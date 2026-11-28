@@ -14,52 +14,123 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using FracturingFog.Help;
 using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
 /// <summary>
 /// Tiny markdown viewer VM. Loads a documentation file from Avalonia
-/// resources (embedded `Docs/*.md`), optionally slices it to the section
-/// matching <c>anchor</c>, and runs the lightweight inline renderer to
-/// produce a list of styled <see cref="Control"/>s the view drops into an
-/// ItemsControl.
+/// resources (embedded `Docs/**/*.md`), renders the WHOLE doc with the
+/// lightweight inline renderer, and scrolls to the requested anchor (#2090 —
+/// it used to slice the doc to one section, which broke the doc's own TOC
+/// links). Keeps Back / Forward / Home history so one viewer window per owner
+/// can be reused for every help request.
+///
+/// Link meaning (anchors, cross-doc, out-of-tree / source-file links, the
+/// User/ ↔ Technical/ fallback) and heading slugs come from
+/// <see cref="HelpLinks"/>, shared with DocSiteGen and the docs link-check test.
 ///
 /// We do NOT bring in a markdown library — the docs use a small subset
-/// (h1/h2/h3, fenced code blocks, bullet lists, paragraphs, inline `code`
-/// spans). HelpMarkdownRenderer below handles exactly that subset; richer
+/// (headings, fenced code blocks, lists, tables, paragraphs, inline spans).
+/// HelpMarkdownRenderer below handles exactly that subset; richer
 /// constructs degrade to plain paragraphs.
 /// </summary>
 public sealed class HelpViewerViewModel : ViewModelBase
 {
+    private const string ResourceRoot = "avares://FracturingFog.UI.Avalonia/Docs/";
+
+    private readonly record struct Location(string DocId, string? Anchor);
+
+    private readonly List<Location> _back = new();
+    private readonly List<Location> _forward = new();
+    private Location _current;
+    private readonly Location _home;
+
     public HelpViewerViewModel(string docId, string? anchor, string title)
     {
         _title = title;
         CloseCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke());
+        BackCommand = ReactiveCommand.Create(GoBack, this.WhenAnyValue(x => x.CanGoBack));
+        ForwardCommand = ReactiveCommand.Create(GoForward, this.WhenAnyValue(x => x.CanGoForward));
+        HomeCommand = ReactiveCommand.Create(GoHome);
         Blocks = new();
+        _home = new Location(docId, anchor);
+        _current = _home;
         Load(docId, anchor);
     }
 
     /// <summary>
-    /// (Re)loads a doc into the viewer. Rebuilds <see cref="Blocks"/> and the
-    /// anchor map. Used both by the ctor and by in-viewer cross-doc navigation
-    /// when the reader clicks a `[…](Other-Guide.md)` link.
+    /// Opens a doc (optionally at an anchor) as a new history entry. Used by
+    /// in-viewer link clicks and by <c>HelpViewerLauncher</c> when a second
+    /// help request reuses an open viewer.
+    /// </summary>
+    public void Navigate(string docId, string? anchor, string? title = null)
+    {
+        if (title != null) Title = title;
+        var next = new Location(docId, anchor);
+        if (next == _current)
+        {
+            // Same place: just re-scroll (the reader may have moved away).
+            ScrollToCurrentAnchor();
+            return;
+        }
+        _back.Add(_current);
+        _forward.Clear();
+        _current = next;
+        Load(docId, anchor);
+        RaiseHistory();
+    }
+
+    private void GoBack()
+    {
+        if (_back.Count == 0) return;
+        _forward.Add(_current);
+        _current = _back[^1];
+        _back.RemoveAt(_back.Count - 1);
+        Load(_current.DocId, _current.Anchor);
+        RaiseHistory();
+    }
+
+    private void GoForward()
+    {
+        if (_forward.Count == 0) return;
+        _back.Add(_current);
+        _current = _forward[^1];
+        _forward.RemoveAt(_forward.Count - 1);
+        Load(_current.DocId, _current.Anchor);
+        RaiseHistory();
+    }
+
+    private void GoHome() => Navigate(_home.DocId, _home.Anchor);
+
+    private bool _canGoBack;
+    public bool CanGoBack { get => _canGoBack; private set => this.RaiseAndSetIfChanged(ref _canGoBack, value); }
+
+    private bool _canGoForward;
+    public bool CanGoForward { get => _canGoForward; private set => this.RaiseAndSetIfChanged(ref _canGoForward, value); }
+
+    private void RaiseHistory()
+    {
+        CanGoBack = _back.Count > 0;
+        CanGoForward = _forward.Count > 0;
+    }
+
+    /// <summary>
+    /// (Re)loads a doc into the viewer: renders the whole document, rebuilds
+    /// the anchor map, and queues a scroll to <paramref name="anchor"/> (a slug,
+    /// an explicit id, or a fragment of the heading text). Does not touch history.
     /// </summary>
     public void Load(string docId, string? anchor)
     {
-        _docId = docId;
-
-        string raw = LoadDocResource(docId);
-        string? sliceTitle;
-        string sliced = anchor != null
-            ? SliceToSection(raw, anchor, out sliceTitle)
-            : (sliceTitle = null, raw).raw;
+        string raw = LoadDocResource(docId, out string resolvedId);
+        _docId = resolvedId;
 
         // Image refs in markdown resolve against the doc's folder so a User/
         // guide can `![](../Images/foo.png)` the shared image bin.
         Bitmap? Resolver(string href)
         {
-            var uri = TryResolveImage(docId, href);
+            var uri = TryResolveImage(resolvedId, href);
             if (uri == null) return null;
             try
             {
@@ -71,66 +142,77 @@ public sealed class HelpViewerViewModel : ViewModelBase
 
         Blocks.Clear();
         _anchors.Clear();
-        foreach (var ctl in HelpMarkdownRenderer.Render(sliced, Resolver, OnLinkActivated))
+        foreach (var ctl in HelpMarkdownRenderer.Render(raw, Resolver, OnLinkActivated))
         {
             Blocks.Add(ctl);
-            // Heading controls carry their GitHub-style slug in Tag so `#anchor`
-            // (TOC) links can scroll to them.
+            // Heading / `<a id>` controls carry their slug in Tag so `#anchor`
+            // (TOC) links can scroll to them. The renderer de-duplicates slugs
+            // the same way HelpLinks.ExtractAnchors does.
             if (ctl.Tag is string slug && slug.Length > 0)
-                _anchors[slug] = ctl;
+                _anchors.TryAdd(slug, ctl);
         }
 
-        HeadingPath = string.IsNullOrEmpty(sliceTitle)
-            ? docId
-            : $"{docId}  →  {sliceTitle}";
+        var target = HelpLinks.FindAnchor(HelpLinks.ExtractAnchors(raw), anchor);
+        _currentAnchorSlug = target?.Slug;
+        HeadingPath = target == null || target.Level == 0
+            ? resolvedId
+            : $"{resolvedId}  →  {target.Title}";
+        ScrollToCurrentAnchor();
     }
+
+    private string? _currentAnchorSlug;
+
+    private void ScrollToCurrentAnchor()
+    {
+        Control? ctl = null;
+        if (_currentAnchorSlug != null) _anchors.TryGetValue(_currentAnchorSlug, out ctl);
+        if (ctl == null && Blocks.Count > 0) ctl = Blocks[0];
+        if (ctl == null) return;
+        PendingScroll = new ScrollRequest(ctl, Highlight: _currentAnchorSlug != null);
+        ScrollToRequested?.Invoke(PendingScroll);
+    }
+
+    /// <summary>A scroll the view should perform: bring <paramref name="Target"/>
+    /// to the top, and flash it when it is the requested section.</summary>
+    public sealed record ScrollRequest(Control Target, bool Highlight);
+
+    /// <summary>Last scroll request — the view consumes it once attached, so
+    /// the anchor requested in the ctor (before the view exists) still lands.</summary>
+    public ScrollRequest? PendingScroll { get; set; }
 
     // Slug → heading control, for in-doc `#anchor` (TOC) link scrolling.
     private readonly Dictionary<string, Control> _anchors = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Raised when a `#anchor` (TOC) link resolves to a heading the
-    /// view should scroll into view.</summary>
-    public event Action<Control>? ScrollToRequested;
+    /// <summary>Raised when the view should scroll to (and maybe flash) a heading.</summary>
+    public event Action<ScrollRequest>? ScrollToRequested;
 
     /// <summary>
-    /// Routes a clicked markdown link. Three kinds:
-    ///   • `#slug`        → in-doc TOC anchor: scroll to the heading (#30).
-    ///   • http/https/mailto → external: hand to the OS default browser,
-    ///                         which opens it in a new tab (#32).
-    ///   • `Other.md[#frag]` → cross-doc: reload the viewer on that guide.
+    /// Routes a clicked markdown link (see <see cref="HelpLinks.Resolve"/>):
+    ///   • `#slug`             → in-doc anchor: scroll to the heading (#30).
+    ///   • http/https/mailto   → external: OS default browser (#32).
+    ///   • `Other.md[#frag]`   → cross-doc: navigate (with history) to that guide,
+    ///                           via the User/ ↔ Technical/ fallback if needed.
+    ///   • anything else in the repo (`.cs`, root `FEATURES.md`, …) → its
+    ///                           GitHub page in the browser (#2090).
     /// </summary>
     private void OnLinkActivated(string href)
     {
-        if (string.IsNullOrWhiteSpace(href)) return;
-        href = href.Trim();
-
-        if (href.StartsWith("#", StringComparison.Ordinal))
+        var link = HelpLinks.Resolve(_docId, href, DocExists, AllDocIds);
+        switch (link.Kind)
         {
-            var slug = href[1..].Trim();
-            if (_anchors.TryGetValue(slug, out var ctl))
-                ScrollToRequested?.Invoke(ctl);
-            return;
-        }
-
-        if (href.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-            href.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
-            href.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
-        {
-            OpenExternal(href);
-            return;
-        }
-
-        // Relative doc link, optionally with a `#fragment`.
-        string path = href;
-        string? frag = null;
-        int hash = href.IndexOf('#');
-        if (hash >= 0) { frag = href[(hash + 1)..].Trim(); path = href[..hash]; }
-        if (path.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
-        {
-            var newDocId = ResolveDocId(_docId, path);
-            Load(newDocId, null);
-            if (!string.IsNullOrEmpty(frag) && _anchors.TryGetValue(frag, out var ctl))
-                ScrollToRequested?.Invoke(ctl);
+            case HelpLinkKind.Anchor:
+                if (_anchors.TryGetValue(link.Fragment ?? "", out var ctl))
+                    ScrollToRequested?.Invoke(new ScrollRequest(ctl, Highlight: true));
+                break;
+            case HelpLinkKind.External:
+                OpenExternal(link.Target);
+                break;
+            case HelpLinkKind.Doc:
+                Navigate(link.Target, string.IsNullOrEmpty(link.Fragment) ? null : link.Fragment);
+                break;
+            case HelpLinkKind.RepoFile:
+                OpenExternal(HelpLinks.RepoUrl(link.Target, link.Line, link.Fragment));
+                break;
         }
     }
 
@@ -146,25 +228,6 @@ public sealed class HelpViewerViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Resolves a relative `.md` link against the current doc's folder
-    /// (e.g. current <c>User/Avalonia-UserGuide.md</c> + <c>Capture-Guide.md</c>
-    /// → <c>User/Capture-Guide.md</c>). Mirrors <see cref="TryResolveImage"/>'s
-    /// segment walk but returns the bare doc-relative path.</summary>
-    internal static string ResolveDocId(string currentDocId, string relPath)
-    {
-        var dir = currentDocId.Replace('\\', '/');
-        int slash = dir.LastIndexOf('/');
-        dir = slash >= 0 ? dir[..slash] : "";
-        var parts = new List<string>(dir.Length > 0 ? dir.Split('/') : Array.Empty<string>());
-        foreach (var seg in relPath.Replace('\\', '/').Split('/'))
-        {
-            if (seg.Length == 0 || seg == ".") continue;
-            if (seg == "..") { if (parts.Count > 0) parts.RemoveAt(parts.Count - 1); continue; }
-            parts.Add(seg);
-        }
-        return string.Join('/', parts);
-    }
-
     private string _title;
     public string Title { get => _title; private set => this.RaiseAndSetIfChanged(ref _title, value); }
 
@@ -174,27 +237,66 @@ public sealed class HelpViewerViewModel : ViewModelBase
     public System.Collections.ObjectModel.ObservableCollection<Control> Blocks { get; }
 
     public ReactiveCommand<Unit, Unit> CloseCommand { get; }
+    public ReactiveCommand<Unit, Unit> BackCommand { get; }
+    public ReactiveCommand<Unit, Unit> ForwardCommand { get; }
+    public ReactiveCommand<Unit, Unit> HomeCommand { get; }
     public event Action? CloseRequested;
 
-    private static string LoadDocResource(string docId)
+    // ── Embedded doc index ────────────────────────────────────────────────
+    private static HashSet<string>? s_docIds;
+
+    /// <summary>Every embedded doc id (path inside `Docs/`), built once.</summary>
+    private static HashSet<string> AllDocIds
+    {
+        get
+        {
+            if (s_docIds != null) return s_docIds;
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (var uri in AssetLoader.GetAssets(new Uri(ResourceRoot), null))
+                {
+                    var path = Uri.UnescapeDataString(uri.AbsolutePath).TrimStart('/');
+                    const string prefix = "Docs/";
+                    if (path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) path = path[prefix.Length..];
+                    if (path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) set.Add(path);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[HelpViewer] Doc index unavailable: {ex.Message}");
+            }
+            return s_docIds = set;
+        }
+    }
+
+    private static bool DocExists(string docId)
+    {
+        var ids = AllDocIds;
+        if (ids.Count > 0) return ids.Contains(docId);
+        try { return AssetLoader.Exists(new Uri(ResourceRoot + docId)); }
+        catch { return false; }
+    }
+
+    private static string LoadDocResource(string docId, out string resolvedId)
     {
         // docId is the relative path inside `Docs/` — e.g. "User/Capture-Guide.md".
-        // Legacy callers may still pass the bare filename (pre-restructure); fall
-        // back to a User/ or Technical/ prefix before erroring out.
-        var attempts = new List<string> { docId };
-        if (!docId.Contains('/') && !docId.Contains('\\'))
-        {
-            attempts.Add($"User/{docId}");
-            attempts.Add($"Technical/{docId}");
-        }
+        // A path that names no embedded doc (a bare legacy filename, or a guide
+        // that moved between User/ and Technical/) falls back to a file-name
+        // lookup across the whole tree before erroring out (#2090).
+        resolvedId = docId.Replace('\\', '/');
+        var attempts = new List<string> { resolvedId };
+        if (!DocExists(resolvedId) && HelpLinks.FindByFileName(resolvedId, AllDocIds) is string fb)
+            attempts.Add(fb);
         Exception? lastError = null;
         foreach (var rel in attempts)
         {
-            var uri = new Uri($"avares://FracturingFog.UI.Avalonia/Docs/{rel}");
+            var uri = new Uri(ResourceRoot + rel);
             try
             {
                 using var stream = AssetLoader.Open(uri);
                 using var sr = new StreamReader(stream);
+                resolvedId = rel;
                 return sr.ReadToEnd();
             }
             catch (Exception ex) { lastError = ex; }
@@ -231,43 +333,6 @@ public sealed class HelpViewerViewModel : ViewModelBase
     }
 
     private string _docId = string.Empty;
-
-    // Find the first heading line whose text contains `anchor` (case-insensitive)
-    // and return the substring from that heading forward, plus the next sibling
-    // heading at the same or shallower level. Falls back to the whole doc when
-    // the anchor is not found.
-    private static string SliceToSection(string source, string anchor, out string? matchedTitle)
-    {
-        matchedTitle = null;
-        var lines = source.Replace("\r\n", "\n").Split('\n');
-        int start = -1;
-        int startLevel = 0;
-        for (int i = 0; i < lines.Length; i++)
-        {
-            var l = lines[i];
-            int level = 0;
-            while (level < l.Length && l[level] == '#') level++;
-            if (level == 0 || level > 6) continue;
-            string headText = l.Substring(level).Trim();
-            if (headText.Contains(anchor, StringComparison.OrdinalIgnoreCase))
-            {
-                start = i;
-                startLevel = level;
-                matchedTitle = headText;
-                break;
-            }
-        }
-        if (start < 0) return source;
-        int end = lines.Length;
-        for (int i = start + 1; i < lines.Length; i++)
-        {
-            var l = lines[i];
-            int level = 0;
-            while (level < l.Length && l[level] == '#') level++;
-            if (level >= 1 && level <= startLevel) { end = i; break; }
-        }
-        return string.Join('\n', lines[start..end]);
-    }
 }
 
 /// <summary>
@@ -306,6 +371,7 @@ internal static class HelpMarkdownRenderer
         var codeBuf = new System.Text.StringBuilder();
         bool inMathBlock = false;
         var mathBuf = new System.Text.StringBuilder();
+        var seenSlugs = new HashSet<string>(StringComparer.Ordinal);
 
         Control? FlushParagraph()
         {
@@ -380,30 +446,42 @@ internal static class HelpMarkdownRenderer
                 continue;
             }
 
-            if (line.StartsWith("# "))
+            // Anchors (#2090): headings and explicit `<a id="…"></a>` tags, in
+            // the same order and with the same de-duplication as
+            // HelpLinks.ExtractAnchors, so every `#slug` the link-check test
+            // accepts has a control to scroll to. The tags themselves are
+            // stripped so they don't show as raw HTML text.
+            var htmlIds = HelpLinks.HtmlAnchorIds(line);
+            if (htmlIds.Count > 0) line = HelpLinks.StripHtmlAnchors(line);
+            int headingLevel = HelpLinks.HeadingLevel(line);
+            string? headingSlug = null;
+            if (headingLevel > 0)
+            {
+                string baseSlug = HelpLinks.Slugify(line[headingLevel..].Trim());
+                headingSlug = baseSlug;
+                for (int n = 1; seenSlugs.Contains(headingSlug); n++) headingSlug = baseSlug + "-" + n;
+                seenSlugs.Add(headingSlug);
+            }
+            foreach (var id in htmlIds)
+            {
+                if (!seenSlugs.Add(id)) continue;
+                var p = FlushParagraph(); if (p != null) yield return p;
+                yield return new Border { Height = 0, Tag = id };
+            }
+            if (headingLevel > 0)
             {
                 var p = FlushParagraph(); if (p != null) yield return p;
-                yield return BuildHeading(line[2..], 22, FontWeight.Bold, "#FFFFFF", topPad: 10);
+                string text = line[headingLevel..];
+                yield return headingLevel switch
+                {
+                    1 => BuildHeading(text, headingSlug!, 22, FontWeight.Bold, "#FFFFFF", topPad: 10),
+                    2 => BuildHeading(text, headingSlug!, 18, FontWeight.SemiBold, "#FFFFFF", topPad: 8),
+                    3 => BuildHeading(text, headingSlug!, 16, FontWeight.SemiBold, "#D4D4D4", topPad: 6),
+                    _ => BuildHeading(text, headingSlug!, 14, FontWeight.SemiBold, "#B4B4B4", topPad: 4),
+                };
                 continue;
             }
-            if (line.StartsWith("## "))
-            {
-                var p = FlushParagraph(); if (p != null) yield return p;
-                yield return BuildHeading(line[3..], 18, FontWeight.SemiBold, "#FFFFFF", topPad: 8);
-                continue;
-            }
-            if (line.StartsWith("### "))
-            {
-                var p = FlushParagraph(); if (p != null) yield return p;
-                yield return BuildHeading(line[4..], 16, FontWeight.SemiBold, "#D4D4D4", topPad: 6);
-                continue;
-            }
-            if (line.StartsWith("#### "))
-            {
-                var p = FlushParagraph(); if (p != null) yield return p;
-                yield return BuildHeading(line[5..], 14, FontWeight.SemiBold, "#B4B4B4", topPad: 4);
-                continue;
-            }
+            if (htmlIds.Count > 0 && string.IsNullOrWhiteSpace(line)) continue;
 
             // Horizontal rule (`---` or `***` alone on the line).
             if (line.Trim() == "---" || line.Trim() == "***" || line.Trim() == "___")
@@ -757,7 +835,7 @@ internal static class HelpMarkdownRenderer
         };
     }
 
-    private static Control BuildHeading(string text, double size, FontWeight weight, string colorHex, int topPad)
+    private static Control BuildHeading(string text, string slug, double size, FontWeight weight, string colorHex, int topPad)
     {
         return new SelectableTextBlock
         {
@@ -767,28 +845,15 @@ internal static class HelpMarkdownRenderer
             Foreground = new SolidColorBrush(Color.Parse(colorHex)),
             Margin = new Thickness(0, topPad, 0, 2),
             TextWrapping = TextWrapping.Wrap,
-            // GitHub-style anchor slug so `[…](#slug)` TOC links can scroll here.
-            Tag = Slugify(text),
+            // Anchor slug (HelpLinks.Slugify, shared with DocSiteGen, made
+            // unique per doc) so `[…](#slug)` TOC links can scroll here.
+            Tag = slug,
         };
     }
 
-    /// <summary>
-    /// GitHub-flavoured heading slug: lower-case, drop punctuation, spaces →
-    /// hyphens, and — critically — do NOT collapse runs of hyphens (so
-    /// `10. Slideshow + Video` → `10-slideshow--video`, matching the anchors
-    /// the docs' own tables of contents were authored against).
-    /// </summary>
-    internal static string Slugify(string headingText)
-    {
-        var sb = new System.Text.StringBuilder();
-        foreach (char c in headingText.Trim().ToLowerInvariant())
-        {
-            if (char.IsLetterOrDigit(c)) sb.Append(c);
-            else if (c == ' ' || c == '-') sb.Append('-');
-            // everything else (., +, /, etc.) is dropped
-        }
-        return sb.ToString();
-    }
+    /// <summary>Heading slug — see <see cref="HelpLinks.Slugify"/> (#2090:
+    /// one slug function for the viewer and the static HTML site).</summary>
+    internal static string Slugify(string headingText) => HelpLinks.Slugify(headingText);
 
     private static Control BuildCodeBlock(string code, string language)
     {

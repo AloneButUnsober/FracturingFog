@@ -988,7 +988,7 @@ startup only; edit and restart to apply.
   Floating Menu, Client + Server admin dialogs.
 - [Distributed Rendering Development Plan](../Technical/DistributedRendering-DevelopmentPlan.md)
   — design rationale, wire protocol, sharding strategy, risk register.
-- [D-6 Session Notes](../Technical/D-6-Session-Notes.md) — the
+- D-6 Session Notes (not published in the repository) — the
   hardening + polish phase that produced this guide.
 
 ---

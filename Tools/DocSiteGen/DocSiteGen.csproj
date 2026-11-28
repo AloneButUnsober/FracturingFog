@@ -22,4 +22,11 @@
     <PackageReference Include="Markdig" Version="0.37.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- #2090: the one slug / link-resolution routine, shared with the in-app
+         help viewer. Linked as source (BCL-only) so this tool stays outside
+         the solution build and needs no project reference. -->
+    <Compile Include="..\..\Abstractions\Help\HelpLinks.cs" Link="Shared\HelpLinks.cs" />
+  </ItemGroup>
+
 </Project>

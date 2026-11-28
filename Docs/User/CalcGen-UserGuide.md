@@ -879,7 +879,7 @@ return d + c;
 ### 13.14 Julia sets (`z₀ seed = c`)
 
 Each pairs an **equation** (a fixed constant where `+ c` used to be) with the
-**z₀ seed** control set to `c` — see [§11.2](#112-z-seed--julia-sets-and-critical-point-seeding).
+**z₀ seed** control set to `c` — see [§11.2](#112-z-seed--julia-sets-and-critical-point-seeding-z-seed).
 
 ```equations
 z*z + (-0.8 + 0.156*i)        // Douady rabbit           (seed: c)
@@ -892,7 +892,7 @@ sin(z) + (1 + 0.2*i)          // transcendental Julia    (seed: c, Escape r: 4)
 ### 13.15 Convergence maps — Newton / Nova (`Converge-if` + `z₀ seed = c`)
 
 Each needs **z₀ seed = `c`** and a **Converge-if** condition — see
-[§11.3](#113-convergence-bailout--newton--magnet--nova).
+[§11.3](#113-convergence-bailout--newton--magnet--nova-converge-if).
 
 ```equations
 // Newton z³ − 1        Converge-if: abs(z - prev) < 0.0001
@@ -992,9 +992,9 @@ Flags:
 | A bounded map (`asin`, `atanh`) renders all-inside | That is correct — those orbits never escape. Add an escaping term (`z*z`). |
 | Negative-power map is blank | Use `pow(z, -k)` (zero-guarded), not `1/z^k` (NaN at `z = 0`). |
 | A **transcendental** map (`sin`/`log`/`exp∘…`) renders one solid colour | Escape radius too large for its small dynamic range. Set **Escape r = 2** — see [§11.1](#111-escape-radius-escape-r). |
-| A `1/z`-style map is all one colour / all interior | The orbit starts at the pole `z₀ = 0` (`1/0`). Set **z₀ seed = c** to start at the pixel — see [§11.2](#112-z-seed--julia-sets-and-critical-point-seeding). |
-| A Newton / root-finding map reads as solid interior | Root maps *converge*, they don't escape. Add a **Converge-if** condition and seed `z₀ = c` — see [§11.3](#113-convergence-bailout--newton--magnet--nova). |
-| A Julia set renders as the Mandelbrot instead | Put the Julia constant in the equation (replace `+ c`) and set **z₀ seed = c** — see [§11.2](#112-z-seed--julia-sets-and-critical-point-seeding). |
+| A `1/z`-style map is all one colour / all interior | The orbit starts at the pole `z₀ = 0` (`1/0`). Set **z₀ seed = c** to start at the pixel — see [§11.2](#112-z-seed--julia-sets-and-critical-point-seeding-z-seed). |
+| A Newton / root-finding map reads as solid interior | Root maps *converge*, they don't escape. Add a **Converge-if** condition and seed `z₀ = c` — see [§11.3](#113-convergence-bailout--newton--magnet--nova-converge-if). |
+| A Julia set renders as the Mandelbrot instead | Put the Julia constant in the equation (replace `+ c`) and set **z₀ seed = c** — see [§11.2](#112-z-seed--julia-sets-and-critical-point-seeding-z-seed). |
 
 ---
 

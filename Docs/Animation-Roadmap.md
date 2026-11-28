@@ -560,7 +560,7 @@ band energy into fractal parameters; Scenes carry it as audio tracks
 Capture already records the framebuffer. Animation playback is just
 frame-by-frame param mutation, so a "record this animation as MP4"
 button is mostly UI glue on top of existing
-[`ImageCapture.cs`](../ImageCapture.cs) + ffmpeg pipeline. Not in
+[`ImageCapture.cs`](https://github.com/AloneButUnsober/FracturingFog/blob/412b448b77d4ddd768f2d8b8a05e4bd23bb72724/ImageCapture.cs) + ffmpeg pipeline. Not in
 the initial scope because the slideshow video path already records
 animated content; standalone "animation only" export is a smaller
 feature than it sounds and ships after the slideshow integration

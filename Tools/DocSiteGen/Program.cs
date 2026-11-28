@@ -26,6 +26,7 @@ using System.Text.RegularExpressions;
 using Markdig;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
+using FracturingFog.Help;
 
 namespace FracturingFog.Tools.DocSiteGen;
 
@@ -76,7 +77,7 @@ internal static class Program
         {
             string md = File.ReadAllText(page.SourcePath);
             string title = ExtractTitle(md, page.RelativePath);
-            string body = Markdown.ToHtml(md, pipeline);
+            string body = RenderWithSharedSlugs(md, pipeline);
             body = RewriteMdLinksToHtml(body, page.RelativePath, pages);
             body = RewriteTocAnchors(body);
             string html = WrapShell(title, body, sidebar, page.RelativePath, pages);
@@ -238,6 +239,28 @@ internal static class Program
 </html>";
     }
 
+    // #2090: heading ids come from HelpLinks.ExtractAnchors — the same slug
+    // function and de-duplication the in-app viewer uses — so a `#slug` that
+    // scrolls in the app also resolves on the static site. Markdig's own auto
+    // identifiers stay on as a fallback for headings ExtractAnchors doesn't
+    // see (setext `===` underlines).
+    private static string RenderWithSharedSlugs(string md, MarkdownPipeline pipeline)
+    {
+        var doc = Markdown.Parse(md, pipeline);
+        var byLine = new Dictionary<int, string>();
+        foreach (var a in HelpLinks.ExtractAnchors(md))
+            if (a.Level > 0) byLine[a.LineIndex] = a.Slug;
+        foreach (var h in doc.Descendants<HeadingBlock>())
+            if (byLine.TryGetValue(h.Line, out var slug))
+                h.GetAttributes().Id = slug;
+        using var writer = new StringWriter();
+        var renderer = new Markdig.Renderers.HtmlRenderer(writer);
+        pipeline.Setup(renderer);
+        renderer.Render(doc);
+        writer.Flush();
+        return writer.ToString();
+    }
+
     private static string HtmlEscape(string s) =>
         s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
@@ -252,8 +275,16 @@ internal static class Program
     // the bare filename up across every page in the tree and emit a corrected
     // relative path. Mirrors the in-app HelpViewer's User/ ↔ Technical/
     // fallback so the static site renders the same links live.
-    private static readonly Regex MdHrefRegex = new(
-        @"href=""(?!https?://|mailto:|#)(?<base>[^""#]+?)\.md(?<anchor>#[^""]*)?""",
+    // Every relative <a href> is classified by HelpLinks.Resolve (#2090), the
+    // same routine the in-app viewer uses:
+    //   • a doc inside Docs/      → its .html page (bare-filename fallback when
+    //                               the folder is wrong, e.g. a User/ page linking
+    //                               `Architecture-Overview.md` without `../Technical/`);
+    //   • Docs/Images/…           → left as is (mirrored under site/Images/);
+    //   • anything else in the repo (source files, root README / FEATURES /
+    //     CLAUDE.md, presets…)    → its GitHub page.
+    private static readonly Regex RelHrefRegex = new(
+        @"href=""(?!https?://|mailto:|#)(?<href>[^""]+)""",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static string RewriteMdLinksToHtml(string html, string currentRelative, List<PageInfo> pages)
@@ -261,38 +292,28 @@ internal static class Program
         string currentDir = currentRelative.Contains('/')
             ? currentRelative[..currentRelative.LastIndexOf('/')]
             : "";
+        var pageIds = pages.Select(p => p.RelativePath).ToList();
+        var pageSet = new HashSet<string>(pageIds, StringComparer.OrdinalIgnoreCase);
 
-        // Bare-name index — every page keyed by filename without extension (case insensitive).
-        var bareIndex = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in pages)
+        return RelHrefRegex.Replace(html, m =>
         {
-            string bare = Path.GetFileNameWithoutExtension(p.RelativePath);
-            // Last writer wins is fine: identically-named pages are not expected.
-            bareIndex[bare] = p.RelativePath;
-        }
-        var pageSet = new HashSet<string>(pages.Select(p => p.RelativePath), StringComparer.OrdinalIgnoreCase);
-
-        return MdHrefRegex.Replace(html, m =>
-        {
-            string href = m.Groups["base"].Value;
-            string anchor = m.Groups["anchor"].Value;
-
-            // Literal join — what does the link resolve to today?
-            string resolved = JoinRelative(currentDir, href + ".md");
-            if (pageSet.Contains(resolved))
-                return $"href=\"{href}.html{anchor}\"";
-
-            // Try bare-name lookup. Lets `[X](X.md)` survive a folder move.
-            string bareName = Path.GetFileNameWithoutExtension(href);
-            if (bareIndex.TryGetValue(bareName, out var targetRel))
+            string href = System.Net.WebUtility.HtmlDecode(m.Groups["href"].Value);
+            var link = HelpLinks.Resolve(currentRelative, href, pageSet.Contains, pageIds);
+            switch (link.Kind)
             {
-                string fixedHref = MakeRelative(currentDir, Path.ChangeExtension(targetRel, ".html"));
-                return $"href=\"{fixedHref}{anchor}\"";
+                case HelpLinkKind.Doc:
+                {
+                    string anchor = string.IsNullOrEmpty(link.Fragment) ? "" : "#" + link.Fragment;
+                    string target = MakeRelative(currentDir, Path.ChangeExtension(link.Target, ".html"));
+                    return $"href=\"{target}{anchor}\"";
+                }
+                case HelpLinkKind.RepoFile:
+                    if (link.Target.StartsWith("Docs/Images/", StringComparison.OrdinalIgnoreCase))
+                        return m.Value;
+                    return $"href=\"{HelpLinks.RepoUrl(link.Target, link.Line, link.Fragment)}\"";
+                default:
+                    return m.Value;
             }
-
-            // Nothing matched — fall back to the literal swap and let the
-            // 404 surface as a visible authoring error.
-            return $"href=\"{href}.html{anchor}\"";
         });
     }
 

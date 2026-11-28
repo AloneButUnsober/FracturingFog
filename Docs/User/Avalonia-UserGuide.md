@@ -121,6 +121,23 @@ Both the toolbar and status bar can be hidden via the Floating Menu (`Status` ch
 - **Region combo (toolbar OR menu):** right-click → `Default` or `By Fractal Type` filter.
 - **Theme combo (toolbar OR menu):** right-click → `Default` / `All A–Z` / per-kind filter (Cycling / Phong3D / PBR3D / …).
 
+### The Help viewer (`?` buttons)
+
+The `?` button on a dialog opens the in-app Help viewer on the matching guide. The
+**whole guide** loads and the viewer scrolls to the relevant section, which flashes
+yellow for a moment; the path above the page shows `guide → section`. The guide's own
+table-of-contents links scroll within the page.
+
+- **One viewer per dialog.** A second `?` from the same dialog reuses its open viewer
+  instead of stacking another window.
+- **Back / Forward / Home** buttons (also `Alt+←` / `Alt+→` and the mouse's back /
+  forward buttons) walk the pages you have visited; **Home** returns to the page the
+  viewer opened on.
+- **Links:** links to other guides open in the viewer (a guide that lives in the other
+  `User/` / `Technical/` folder is still found); web links, links to source files
+  (`.cs` and so on) and repository files outside `Docs/` (such as `FEATURES.md`) open
+  their page in your browser (source files on GitHub).
+
 ---
 
 ## 3. Navigating the Set
