@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 
 using FracturingFog.UI.Avalonia.Controls;
 using FracturingFog.UI.Avalonia.ViewModels;
@@ -62,6 +63,29 @@ public sealed partial class ToolbarView : UserControl
                 ev.Handled = true;
             }, RoutingStrategies.Bubble);
         }
+
+        // #2112 board 2 detail buttons: switch to the type, then open the
+        // region list (current type only) or the theme gallery filtered to
+        // compatible themes.
+        _shell.Main.TypePicker.DetailActionRequested += (id, entry) =>
+        {
+            if (_shell == null) return;
+            _shell.Main.TypePicker.Choose(entry);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_shell == null) return;
+                if (id == "regions" && this.FindControl<ComboBox>("ToolbarRegionCombo") is { } rc)
+                {
+                    _shell.FloatingMenu.RegionsAllTypes = false;
+                    rc.IsDropDownOpen = true;
+                }
+                else if (id == "themes" && this.FindControl<Button>("ThemePickerButton") is { Flyout: { } fly } tb)
+                {
+                    _shell.ThemeGallery.CompatibleOnly = true;
+                    fly.ShowAt(tb);
+                }
+            }, DispatcherPriority.Background);
+        };
 
         _mainRow = this.FindControl<ToolbarOverflowPanel>("MainRow");
         if (this.FindControl<Button>("OverflowButton") is { } more)

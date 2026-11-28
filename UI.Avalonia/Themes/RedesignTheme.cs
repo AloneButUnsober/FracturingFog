@@ -2,9 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 using System;
+using System.Linq;
 
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.VisualTree;
 
 namespace FracturingFog.UI.Avalonia.Themes;
 
@@ -26,4 +29,22 @@ public static class RedesignTheme
             if (d is ResourceInclude ri && ri.Source == Source) return;
         root.Resources.MergedDictionaries.Add(new ResourceInclude(Source) { Source = Source });
     }
+
+    /// <summary>
+    /// The boards draw card headers in capitals ("NOW SHOWING"). Avalonia's
+    /// TextBlock has no text-transform, so upper-case the literal text of every
+    /// <c>TextBlock.section</c> under <paramref name="root"/> (bound headers are
+    /// left alone).
+    /// </summary>
+    public static void CapsSectionHeaders(Control root)
+    {
+        foreach (var tb in root.GetVisualDescendants().OfType<TextBlock>())
+        {
+            if (!tb.Classes.Contains("section") || string.IsNullOrEmpty(tb.Text)) continue;
+            if (tb.IsSet(TextBlock.TextProperty) && !HasBinding(tb)) tb.Text = tb.Text.ToUpperInvariant();
+        }
+    }
+
+    private static bool HasBinding(TextBlock tb)
+        => BindingOperations.GetBindingExpressionBase(tb, TextBlock.TextProperty) != null;
 }

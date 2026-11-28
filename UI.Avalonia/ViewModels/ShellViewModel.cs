@@ -1974,6 +1974,14 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         ? $"■ {FormatElapsed(_liveRec?.LiveRecordingElapsed ?? TimeSpan.Zero)}"
         : "● Rec";
 
+    /// <summary>Board 1 stacked Rec button: the glyph line (● idle, ■ recording).</summary>
+    public string LiveRecordingGlyph => _isLiveRecording ? "■" : "●";
+
+    /// <summary>Board 1 stacked Rec button: the text line ("Rec", or the elapsed time).</summary>
+    public string LiveRecordingText => _isLiveRecording
+        ? FormatElapsed(_liveRec?.LiveRecordingElapsed ?? TimeSpan.Zero)
+        : "Rec";
+
     private DispatcherTimer? _liveRecTimer;
 
     private static string FormatElapsed(TimeSpan t) =>
@@ -1997,7 +2005,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 _liveRecTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background,
                     (_, _) =>
                     {
-                        this.RaisePropertyChanged(nameof(LiveRecordingLabel));
+                        this.RaisePropertyChanged(nameof(LiveRecordingLabel)); this.RaisePropertyChanged(nameof(LiveRecordingGlyph)); this.RaisePropertyChanged(nameof(LiveRecordingText));
                         if (_liveRec is { IsLiveRecording: true } lr)
                             Main.SetStatus($"● REC {FormatElapsed(lr.LiveRecordingElapsed)} — {lr.LiveRecordingFrameCount} frames (F9 to stop)");
                     });
@@ -2013,7 +2021,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             if (result != null) LiveRecordingReady?.Invoke(this, result);
         }
         this.RaisePropertyChanged(nameof(IsLiveRecording));
-        this.RaisePropertyChanged(nameof(LiveRecordingLabel));
+        this.RaisePropertyChanged(nameof(LiveRecordingLabel)); this.RaisePropertyChanged(nameof(LiveRecordingGlyph)); this.RaisePropertyChanged(nameof(LiveRecordingText));
     }
     public ReactiveCommand<Unit, Unit> SaveRegionCommand { get; }
     public ReactiveCommand<Unit, Unit> ScreenshotCommand { get; }

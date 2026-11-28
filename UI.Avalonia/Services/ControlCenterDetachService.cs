@@ -130,7 +130,11 @@ public static class ControlCenterDetachService
         {
             Content = content,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Background = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#141414")),
         };
+        // #2112 — same board look as the docked copy.
+        FracturingFog.UI.Avalonia.Themes.RedesignTheme.Apply(scroller);
+        content.Loaded += (_, _) => FracturingFog.UI.Avalonia.Themes.RedesignTheme.CapsSectionHeaders(content);
 
         var host = new PanelHostWindow(
             scroller,

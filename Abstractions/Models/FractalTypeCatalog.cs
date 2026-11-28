@@ -193,6 +193,47 @@ namespace FracturingFog.Models
             _ => c.ToString(),
         };
 
+        /// <summary>#2112 board 2: the category's colour (rail dot, group header, detail caption).
+        /// Hues only tell categories apart; nothing relies on red vs green.</summary>
+        public static string CategoryColor(FractalTypeCategory c) => c switch
+        {
+            FractalTypeCategory.EscapeTime => "#6FA8FF",
+            FractalTypeCategory.RootFinding => "#6FD3C0",
+            FractalTypeCategory.OrbitDensity => "#C99BFF",
+            FractalTypeCategory.JulibrotSpace => "#FFB36B",
+            FractalTypeCategory.Raymarched3D => "#C8C864",
+            FractalTypeCategory.MobiusCircles => "#7FD0F5",
+            FractalTypeCategory.ChaosMaps => "#FF9E9E",
+            FractalTypeCategory.PhysicsGravity => "#FFCC00",
+            FractalTypeCategory.PhysicsBasins => "#FFCC00",
+            FractalTypeCategory.PhysicsWaves => "#9EE0A0",
+            FractalTypeCategory.Generative => "#FF9EC4",
+            FractalTypeCategory.MathPlane => "#B4B4B4",
+            FractalTypeCategory.UserCode => "#9FB0FF",
+            FractalTypeCategory.CalcGen => "#B4B4B4",
+            _ => "#B4B4B4",
+        };
+
+        /// <summary>#2112 board 2: one line after the category header in the type picker.</summary>
+        public static string CategoryBlurb(FractalTypeCategory c) => c switch
+        {
+            FractalTypeCategory.EscapeTime => "classic z → f(z) + c iteration",
+            FractalTypeCategory.RootFinding => "Newton-style convergence basins",
+            FractalTypeCategory.OrbitDensity => "where orbits spend their time",
+            FractalTypeCategory.JulibrotSpace => "slices through the joint c, z0 space",
+            FractalTypeCategory.Raymarched3D => "3D sets drawn by distance estimation",
+            FractalTypeCategory.MobiusCircles => "circle inversions and Möbius groups",
+            FractalTypeCategory.ChaosMaps => "iterated maps and strange attractors",
+            FractalTypeCategory.PhysicsGravity => "light and bodies under gravity",
+            FractalTypeCategory.PhysicsBasins => "which outcome each start ends in",
+            FractalTypeCategory.PhysicsWaves => "interference and diffraction",
+            FractalTypeCategory.Generative => "patterns built by rules",
+            FractalTypeCategory.MathPlane => "plot equations and fields",
+            FractalTypeCategory.UserCode => "your own equations",
+            FractalTypeCategory.CalcGen => "generated calculators",
+            _ => "",
+        };
+
         /// <summary>Search text for an entry: label, category, enum name,
         /// description and keywords, lower-cased.</summary>
         public static string SearchText(FractalTypeInfo e)

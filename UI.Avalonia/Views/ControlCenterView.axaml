@@ -5,14 +5,16 @@
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
 
-    <!-- #2062 task-based Control Center. A grouped section rail (Start ·
-         Explore · Make it look · Output · Organise · System) with a search box,
-         and the selected section built on demand into a TransitioningContentControl
-         (code-behind) instead of every section existing up front. The rail
-         collapses to icons on a narrow window (CompactInline). No Beginner /
-         Power mode. Each section is its own UserControl
+    <!-- #2062 task-based Control Center, laid out like design board 9 (#2112).
+         A grouped section rail (Start · Explore · Make it look · Output ·
+         Organise · System) with a search box, and the selected section built on
+         demand into a TransitioningContentControl (code-behind) under a page
+         header (title · subtitle · Detach section). The rail collapses to icons
+         on a narrow window (CompactInline). Each section is its own UserControl
          (Views/ControlCenterSections) so it can also be detached into a floating
-         window. Bound through Menu (FloatingMenuViewModel) / Shell (ShellViewModel). -->
+         window. Bound through Menu (FloatingMenuViewModel) / Shell (ShellViewModel).
+         The board look (cards, caps headers, buttons) comes from the scoped
+         RedesignTheme applied in code-behind. -->
 
     <UserControl.Styles>
         <Style Selector="ListBox.navRail">
@@ -20,91 +22,118 @@
             <Setter Property="BorderThickness" Value="0" />
         </Style>
         <Style Selector="ListBox.navRail ListBoxItem">
-            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="8,1" />
+            <Setter Property="CornerRadius" Value="6" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="#B4B4B4" />
+            <Setter Property="Foreground" Value="#DCDCDC" />
+        </Style>
+        <Style Selector="ListBox.navRail ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#232323" />
         </Style>
         <Style Selector="ListBox.navRail ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="#4A4410" />
+            <Setter Property="Background" Value="#2E2E22" />
         </Style>
         <Style Selector="ListBox.navRail ListBoxItem:selected">
-            <Setter Property="Foreground" Value="#FFCC00" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="ListBox.navRail ListBoxItem TextBlock.navGlyph">
+            <Setter Property="Foreground" Value="#777777" />
+        </Style>
+        <Style Selector="ListBox.navRail ListBoxItem:selected TextBlock.navGlyph">
+            <Setter Property="Foreground" Value="#C8C864" />
         </Style>
         <Style Selector="TextBlock.navGlyph">
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="Width" Value="24" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Width" Value="26" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="TextBlock.navGroup">
             <Setter Property="FontSize" Value="10" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="#C8C864" />
-            <Setter Property="Margin" Value="0,6,0,4" />
+            <Setter Property="LetterSpacing" Value="1.2" />
+            <Setter Property="Foreground" Value="#8A8A8A" />
+            <Setter Property="Margin" Value="10,12,0,4" />
         </Style>
     </UserControl.Styles>
 
     <SplitView x:Name="Split" IsPaneOpen="True" DisplayMode="CompactInline"
-               OpenPaneLength="200" CompactPaneLength="52"
-               PaneBackground="#161616">
+               OpenPaneLength="230" CompactPaneLength="52"
+               PaneBackground="#1A1A1A">
 
         <!-- ── Section rail ────────────────────────────────────────────── -->
         <SplitView.Pane>
-            <DockPanel LastChildFill="True">
-                <TextBlock DockPanel.Dock="Top" x:Name="RailTitle"
-                           Text="Control Center"
-                           Foreground="#C8C864" FontWeight="Bold" FontSize="14"
-                           Margin="14,12,14,6" />
+            <Border BorderBrush="#2A2A2A" BorderThickness="0,0,1,0">
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Top" x:Name="RailTitle"
+                               Text="Control Center"
+                               Foreground="#C8C864" FontWeight="Bold" FontSize="15"
+                               Margin="18,16,14,10" />
 
-                <!-- Search: filters the rail; Enter (or the button) searches
-                     types, themes, regions and commands in Quick Switch (#2059). -->
-                <StackPanel DockPanel.Dock="Top" x:Name="SearchBlock" Spacing="4" Margin="10,0,10,6">
-                    <TextBox x:Name="NavSearchBox" Text="{Binding NavSearch, Mode=TwoWay}"
-                             PlaceholderText="Search the Control Center…"
-                             ToolTip.Tip="Filter the sections by name and contents. Enter searches fractal types, themes, regions and commands (Quick Switch, Ctrl+K)." />
-                    <Button Classes="action neutral" Content="Search everything (Ctrl+K)" FontSize="11"
-                            Command="{Binding SearchEverythingCommand}" IsVisible="{Binding HasNavSearch}"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-                </StackPanel>
+                    <!-- Search: filters the rail; Enter (or the button) searches
+                         types, themes, regions and commands in Quick Switch (#2059). -->
+                    <StackPanel DockPanel.Dock="Top" x:Name="SearchBlock" Spacing="4" Margin="12,0,12,8">
+                        <TextBox x:Name="NavSearchBox" Text="{Binding NavSearch, Mode=TwoWay}"
+                                 PlaceholderText="⌕  Search settings &amp; tools"
+                                 ToolTip.Tip="Filter the sections by name and contents. Enter searches fractal types, themes, regions and commands (Quick Switch, Ctrl+K)." />
+                        <Button Classes="ffbtn" Content="Search everything (Ctrl+K)" FontSize="11"
+                                Command="{Binding SearchEverythingCommand}" IsVisible="{Binding HasNavSearch}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    </StackPanel>
 
-                <!-- Detach the current section into its own floating window -->
-                <Button DockPanel.Dock="Bottom" x:Name="DetachButton"
-                        Classes="action neutral"
-                        Content="⧉ Detach section"
-                        Command="{Binding DetachSectionCommand}"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"
-                        Margin="10,8,10,12" FontSize="11"
-                        ToolTip.Tip="Pop the selected section out into its own window (drag it to a second monitor). It stays in sync with the docked copy." />
+                    <TextBlock DockPanel.Dock="Bottom" x:Name="RailHint"
+                               Text="M opens the Control Center" FontSize="11" Foreground="#777777"
+                               Margin="18,8,12,14" />
 
-                <ListBox Classes="navRail"
-                         ItemsSource="{Binding Nav}"
-                         SelectedValueBinding="{Binding Section}"
-                         SelectedValue="{Binding SelectedSection, Mode=TwoWay}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ControlCenterNavItem">
-                            <StackPanel ToolTip.Tip="{Binding Label}">
-                                <TextBlock Classes="navGroup" Text="{Binding GroupHeader}" IsVisible="{Binding HasGroupHeader}" />
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Classes="navGlyph" Text="{Binding Glyph}" />
-                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                    <ListBox Classes="navRail"
+                             ItemsSource="{Binding Nav}"
+                             SelectedValueBinding="{Binding Section}"
+                             SelectedValue="{Binding SelectedSection, Mode=TwoWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ControlCenterNavItem">
+                                <StackPanel ToolTip.Tip="{Binding Label}">
+                                    <TextBlock Classes="navGroup" Text="{Binding GroupCaps}" IsVisible="{Binding HasGroupHeader}" />
+                                    <Grid ColumnDefinitions="Auto,*,Auto" Height="34" Margin="10,0">
+                                        <TextBlock Classes="navGlyph" Text="{Binding Glyph}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" FontSize="11" Foreground="#8A8A8A" FontWeight="Normal"
+                                                   VerticalAlignment="Center" MaxWidth="90" TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding ShowsTypeBadge}"
+                                                   Text="{Binding $parent[UserControl].((vm:ControlCenterViewModel)DataContext).CurrentTypeLabel}" />
+                                    </Grid>
                                 </StackPanel>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
         </SplitView.Pane>
 
-        <!-- ── Content: the selected section, built on demand ──────────── -->
-        <!-- Padding lives on the section (as Margin), NOT on the ScrollViewer:
-             ScrollViewer bottom Padding is not counted in the scroll extent, so
-             the last control could never scroll fully into view. -->
-        <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <TransitioningContentControl x:Name="SectionHost">
-                <TransitioningContentControl.PageTransition>
-                    <CrossFade Duration="0:0:0.12" />
-                </TransitioningContentControl.PageTransition>
-            </TransitioningContentControl>
-        </ScrollViewer>
+        <!-- ── Content: page header + the selected section, built on demand ── -->
+        <DockPanel Background="#141414">
+            <Border DockPanel.Dock="Top" BorderBrush="#2A2A2A" BorderThickness="0,0,0,1" Padding="24,14">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <TextBlock Text="{Binding PageTitle}" FontSize="20" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding PageSubtitle}" Foreground="#9B9B9B" FontSize="13"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <!-- Detach the current section into its own floating window -->
+                    <Button Grid.Column="2" x:Name="DetachButton" Classes="ffbtn"
+                            Content="⧉ Detach section"
+                            Command="{Binding DetachSectionCommand}"
+                            ToolTip.Tip="Pop the selected section out into its own window (drag it to a second monitor). It stays in sync with the docked copy." />
+                </Grid>
+            </Border>
+            <!-- Padding lives on the section (as Margin), NOT on the ScrollViewer:
+                 ScrollViewer bottom Padding is not counted in the scroll extent, so
+                 the last control could never scroll fully into view. -->
+            <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <TransitioningContentControl x:Name="SectionHost">
+                    <TransitioningContentControl.PageTransition>
+                        <CrossFade Duration="0:0:0.12" />
+                    </TransitioningContentControl.PageTransition>
+                </TransitioningContentControl>
+            </ScrollViewer>
+        </DockPanel>
     </SplitView>
 </UserControl>

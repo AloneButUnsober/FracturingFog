@@ -29,6 +29,21 @@ public sealed partial class PickerFlyoutView : UserControl
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         // Escape's KeyDown is swallowed by Avalonia 12 — close on KeyUp.
         AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
+        // #2112: board 2 (full) is wide with a rail and detail pane; board 4
+        // (Compact, Quick Switch) is one narrower list.
+        DataContextChanged += (_, _) =>
+        {
+            bool compact = Vm?.Compact == true;
+            Width = compact ? 720 : 980;
+            Height = compact ? 520 : 620;
+        };
+    }
+
+    // Detail-pane buttons ("Regions for this type", "Compatible themes").
+    private void OnDetailActionClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string id }) Vm?.RunDetailAction(id);
+        e.Handled = true;
     }
 
     private PickerViewModel? Vm => DataContext as PickerViewModel;
@@ -67,6 +82,9 @@ public sealed partial class PickerFlyoutView : UserControl
                 vm.ChooseHighlighted(); e.Handled = true; break;
             case Key.F when (e.KeyModifiers & KeyModifiers.Control) != 0:
                 vm.ToggleFavouriteHighlighted(); e.Handled = true; break;
+            case Key.Tab when vm.Compact:
+                // Board 4: Tab switches scope (All → Types → Themes → …).
+                vm.CycleChip((e.KeyModifiers & KeyModifiers.Shift) != 0 ? -1 : +1); e.Handled = true; break;
         }
     }
 
@@ -84,7 +102,7 @@ public sealed partial class PickerFlyoutView : UserControl
 
     private void ScrollHighlightIntoView()
     {
-        var list = this.FindControl<ListBox>("RowsList");
+        var list = this.FindControl<ListBox>(Vm?.Compact == true ? "CompactList" : "RowsList");
         if (list != null && Vm?.Highlighted is { } row) list.ScrollIntoView(row);
     }
 

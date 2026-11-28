@@ -337,7 +337,22 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             order,
             g => Enum.TryParse<FractalTypeCategory>(g, out var c) ? FractalTypeCatalog.CategoryLabel(c) : g,
             FracturingFog.Pickers.PickerStateStore.Shared)
-        { ChooseVerb = "Render" };
+        {
+            ChooseVerb = "Render",
+            // #2112 board 2: coloured categories with a one-line blurb, a 2D / 3D
+            // tag per row, "2D · enum X" under the detail title, and two
+            // detail buttons (handled by the toolbar, which owns the flyouts).
+            GroupColor = g => Enum.TryParse<FractalTypeCategory>(g, out var c) ? FractalTypeCatalog.CategoryColor(c) : null,
+            GroupBlurb = g => Enum.TryParse<FractalTypeCategory>(g, out var c) ? FractalTypeCatalog.CategoryBlurb(c) : null,
+            Badge = e => System.Linq.Enumerable.Contains(e.Tags, "3d") ? "3D" : System.Linq.Enumerable.Contains(e.Tags, "2d") ? "2D" : null,
+            DetailMeta = e => (System.Linq.Enumerable.Contains(e.Tags, "3d") ? "3D" : "2D")
+                + (e.Payload is FractalTypeInfo ti ? " · enum " + ti.Type : System.Linq.Enumerable.Contains(e.Tags, "promoted") ? " · promoted equation" : ""),
+            DetailActions = new[]
+            {
+                new PickerDetailAction("regions", "Regions for this type"),
+                new PickerDetailAction("themes", "Compatible themes"),
+            },
+        };
         picker.Chosen += SelectFromPicker;
         _typePicker = picker;
         RefreshTypePickerEntries(RegisteredFractalCatalog.Snapshot());

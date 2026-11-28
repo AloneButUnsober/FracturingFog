@@ -48,11 +48,31 @@ public sealed partial class ShellViewModel
                 new PickerChip("command", "Commands"),
             },
             new[] { QsTypes, QsThemes, QsRegions, QsCommands },
-            null,
+            g => g == QsTypes ? "Fractal types" : g,
             PickerStateStore.Shared)
         {
             ChooseVerb = "Go",
             MaxPerGroupUnscoped = 8,
+            // #2112 board 4: one compact list, kind tag per row, key hints.
+            Compact = true,
+            Placeholder = "Find a fractal type, theme, region or command",
+            ChipHint = "prefix t: th: r: >",
+            FooterKeys = "↑ ↓ move    Enter go    Tab switch scope",
+            FooterNote = "Try: basin, julia, plasma, record, spiral",
+            GroupColor = g => g switch
+            {
+                QsTypes => "#6FA8FF",
+                QsThemes => "#C8C864",
+                QsRegions => "#9EE0A0",
+                _ => "#B4B4B4",
+            },
+            Badge = e => e.Group switch
+            {
+                QsTypes => "type",
+                QsThemes => "theme",
+                QsRegions => "region",
+                _ => "command",
+            },
             Prefixes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["t:"] = "type", ["th:"] = "theme", ["r:"] = "region", [">"] = "command",

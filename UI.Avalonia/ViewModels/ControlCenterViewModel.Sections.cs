@@ -124,6 +124,9 @@ public sealed partial class ControlCenterViewModel
         }
     }
 
+    /// <summary>The current type's short name, shown beside "This fractal" in the rail (board 9).</summary>
+    public string CurrentTypeLabel => FractalTypeCatalog.Find(CurrentType)?.Label ?? CurrentType.ToString();
+
     public string ThisFractalDescription
         => FractalTypeCatalog.Find(CurrentType)?.Description ?? "";
 
@@ -136,7 +139,7 @@ public sealed partial class ControlCenterViewModel
                  {
                      nameof(MinibrotToolsApply), nameof(DetectPeriodApplies), nameof(AnglesApply), nameof(AutoExploreApplies),
                      nameof(MinibrotToolsOpacity), nameof(AnglesOpacity), nameof(UserEquationOpacity), nameof(AutoExploreOpacity),
-                     nameof(ThisFractalTitle), nameof(ThisFractalDescription), nameof(IsMathPlaneFamily),
+                     nameof(ThisFractalTitle), nameof(ThisFractalDescription), nameof(IsMathPlaneFamily), nameof(CurrentTypeLabel),
                  })
             this.RaisePropertyChanged(n);
     }
