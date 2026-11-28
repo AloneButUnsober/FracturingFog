@@ -7,7 +7,7 @@ each control means, see the [Volumetric Lighting Guide](Volumetric-Lighting-Guid
 > Companion pages: [User Index](_Index.md) · [Volumetric Lighting Guide](Volumetric-Lighting-Guide.md) · [User Bulb 3D Guide](UserBulb-Guide.md)
 
 All controls are in **Lighting & FX** (Fractal Params → *Open Lighting & FX…*),
-across the **Lights**, **Shadow**, and **Fog / Volumetric** expanders. Colors are
+across the **Lights**, **Shadows & AO**, and **Fog & Volumetrics** sections of the Lighting & FX inspector (use **Find a setting** to jump to any knob by name). Colors are
 `AARRGGBB` hex; keep alpha `FF`.
 
 **Contents**
@@ -118,7 +118,7 @@ recede. Cheap and subtle.
 
 **Why:** with `Volume steps = 0` you get pure Beer–Lambert extinction — distant
 geometry blends toward the sky gradient with almost no cost. Set the **Sky top /
-bottom colors** (Sky / Environment expander) to control the haze tint.
+bottom colors** (Fractal Parameters ▸ background) to control the haze tint.
 
 **Variations:**
 - Warmer haze: sky bottom color to a warm grey (`FFB9A88C`).
@@ -323,13 +323,13 @@ near edge and fall off into the body. Costs extra, so add it last and keep
 Light shafts stabbing down through water, with rippling caustic highlights on
 upward faces. Combines volumetrics with the caustics FX.
 
-| Control | Value | Expander |
+| Control | Value | Section |
 |---|---|---|
-| Fog density | 0.3 | Fog / Volumetric |
-| Volume steps | 32 | Fog / Volumetric |
-| Height falloff | 0.5 | Fog / Volumetric |
-| Anisotropy | 0.7 | Fog / Volumetric |
-| Fog color | **FF2E6E7E** (deep teal) | Fog / Volumetric |
+| Fog density | 0.3 | Fog & Volumetrics |
+| Volume steps | 32 | Fog & Volumetrics |
+| Height falloff | 0.5 | Fog & Volumetrics |
+| Anisotropy | 0.7 | Fog & Volumetrics |
+| Fog color | **FF2E6E7E** (deep teal) | Fog & Volumetrics |
 | Shadow steps | 24 | Shadow |
 | Caustics strength | 0.8 | *(Reflection/Edge/… — caustics)* |
 | Caustics speed | 0.4 | Lights |

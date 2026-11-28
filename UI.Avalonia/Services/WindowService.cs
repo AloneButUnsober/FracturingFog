@@ -126,7 +126,7 @@ namespace FracturingFog.UI.Avalonia.Services
         private static PanelHostOptions LightingFxOptions(string title) =>
             new PanelHostOptions(
                 title,
-                Width: 520, Height: 720, MinWidth: 440, MinHeight: 400,
+                Width: 900, Height: 740, MinWidth: 640, MinHeight: 420,   // #2060 inspector: rail + rows
                 SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                 StartupLocation: WindowStartupLocation.CenterOwner,
                 Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28)));
@@ -156,6 +156,7 @@ namespace FracturingFog.UI.Avalonia.Services
                 if (ReferenceEquals(s_lightingFx, win)) s_lightingFx = null;
             };
             s_lightingFx = win;
+            WindowSizeMemory.Attach(win, "lighting-fx");
             RegisterWindow(WindowRole.LightingFx, win);
 
             var owner = ActiveMainWindow;

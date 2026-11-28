@@ -2925,7 +2925,7 @@ namespace FracturingFog.Hosting
                         new Relief3DDialog(),
                         new PanelHostOptions(
                             "Relief 3D",
-                            Width: 480, Height: 720, MinWidth: 420, MinHeight: 400,
+                            Width: 900, Height: 740, MinWidth: 640, MinHeight: 420,   // #2061 inspector
                             SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                             StartupLocation: WindowStartupLocation.CenterOwner,
                             Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))
@@ -2934,6 +2934,7 @@ namespace FracturingFog.Hosting
                     };
                     win.Closed += (_, _) => s_relief3DWin = null;
                     s_relief3DWin = win;
+                    FracturingFog.UI.Avalonia.Services.WindowSizeMemory.Attach(win, "relief-3d");
                     FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                         global::FracturingFog.Models.WindowRole.Relief3D, win);
 
