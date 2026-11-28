@@ -171,7 +171,7 @@ For huge posters, set Return mode = `saved-path`. The server keeps the file on i
 
 ## 2a. QR Code (a fractal that scans)
 
-**Control Center → Capture → QR Code** saves the current view as a square image that is
+**Control Center → Make → QR Code** saves the current view as a square image that is
 also a working QR code. Point a phone camera at it and it opens your link; look at it and
 you see the fractal. Introduced by epic #1305.
 
@@ -447,7 +447,7 @@ prompt so you can try another format.
 
 ### Quick Record settings
 
-**Control Center ▸ Capture ▸ Quick Record** holds the recorder's defaults:
+**Control Center ▸ Capture ▸ Record** holds the recorder's defaults:
 capture rate, default format / quality / frame rate / size, and **Ask how to
 save when recording stops**. Turn that off to skip the prompt entirely:
 recordings then save straight to the chosen folder (default
@@ -760,7 +760,7 @@ pixels), `minscore`, and the interest weights `wb` / `we` / `wd` (boundary / ent
 dimension, 0..1) and `dc` (preferred dimension, 1..2), as tuned on the Explore heatmap. The same seed always finds the same view. The search path
 and the final `--x --y --zoom` are printed, so you can re-render it without
 exploring. `--explore-regions OUT.json` also writes the finalists as regions
-(**Control Center → Explore → Region → Import…**). In video mode the zoom flies
+(**Control Center → Navigate → Regions ⋯ → Import regions…**). In video mode the zoom flies
 into the found view.
 
 ```

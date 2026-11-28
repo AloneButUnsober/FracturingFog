@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.ThisFractalSectionView"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ This fractal ═══ (#2065) — contextual: a Params summary, then the
+         current type's own editor, picked by FractalType in code-behind (Math
+         Plane → MathPlaneSectionView, Math Plane 3D → MathPlane3DSectionView,
+         Acid Fog → the auto-VJ controls). Replaces the two top-level Math Plane
+         sections; the editors are built only when their type is active. -->
+    <StackPanel Spacing="8">
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="{Binding ThisFractalTitle}" />
+                <TextBlock Text="{Binding ThisFractalDescription}" TextWrapping="Wrap" Foreground="#B4B4B4" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="action help" Content="Fractal Params…" Command="{Binding Shell.ShowFractalParamsCommand}"
+                            ToolTip.Tip="Open the per-fractal parameter editor (P)" />
+                    <Button Classes="action neutral" Content="Change type…" Command="{Binding BrowseTypesCommand}"
+                            ToolTip.Tip="Search every fractal type (Quick Switch, scoped to types). The toolbar Type button opens the full picker." />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- The Math Plane editors used to be top-level sections (with their own
+             "Switch to…" button); they now appear below when their type is
+             active, so offer the switch here otherwise. -->
+        <Border Classes="group" IsVisible="{Binding !IsMathPlaneFamily}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Math Plane" />
+                <TextBlock Text="Interactive 2D and 3D math scenes (plots, vectors, transforms). Their editors appear here once one is the current type."
+                           TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="action" Content="Switch to Math Plane" Command="{Binding Shell.MathPlane.SwitchToMathPlaneCommand}" />
+                    <Button Classes="action" Content="Switch to Math Plane 3D" Command="{Binding Shell.MathPlane3D.SwitchCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group" IsVisible="{Binding Shell.Main.IsAcidFogType}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Acid Fog auto-VJ" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ToggleButton Content="Auto-VJ" IsChecked="{Binding Shell.Main.AcidFogAmbientEnabled, Mode=TwoWay}"
+                                  ToolTip.Tip="Acid Fog auto-VJ ambient loop: hold each pattern while the palette cycles, then fade-to-black and advance through a shuffled, non-repeating pattern playlist (classic first)." />
+                    <ToggleButton Content="Lock" IsChecked="{Binding Shell.Main.AcidFogAmbientLocked, Mode=TwoWay}"
+                                  ToolTip.Tip="Lock the auto-VJ loop: freeze pattern advancement while the colour keeps cycling." />
+                    <ToggleButton Content="Beat" IsChecked="{Binding Shell.Main.AcidFogAmbientBeatSync, Mode=TwoWay}"
+                                  ToolTip.Tip="Beat-lock the auto-VJ loop: advance patterns on the music's downbeats and slave the palette cycle rate to the detected BPM." />
+                    <Button Content="Next ▸" Command="{Binding Shell.Main.AcidFogAmbientNextCommand}"
+                            ToolTip.Tip="Auto-VJ: advance to the next pattern now (works even when locked)." />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- The type's own editor (Math Plane / Math Plane 3D), set in code-behind. -->
+        <ContentControl x:Name="TypeEditorHost" />
+    </StackPanel>
+</UserControl>

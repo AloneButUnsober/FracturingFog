@@ -50,10 +50,10 @@ Tomorrow:
 
 ### Worked example — "Share a region with a friend"
 
-1. Open Control Center → Explore → Region Navigation → **Exp…** (Export).
+1. Open Control Center → Navigate → Regions ⋯ → **Export regions…**.
 2. Pick a `.json` filename and save it. The file is text — a few KB.
 3. Email / DM / Discord that file to your friend.
-4. They open Control Center → Explore → Region Navigation → **Imp…** (Import) and pick the file. Done — the
+4. They open Control Center → Navigate → Regions ⋯ → **Import regions…** and pick the file. Done — the
    region appears in their Region dropdown like any other.
 
 > [!IMPORTANT]
@@ -71,7 +71,7 @@ When deep-zoom enthusiasts swap coordinates online, they paste pipe-separated *l
 Those four numbers are the high-precision representation of one axis. Fracturing Fog reads them
 natively:
 
-1. Open Control Center → Explore → Region Navigation.
+1. Open Control Center → Navigate.
 2. Click into the **CX** textbox and paste the line above. Repeat for **CY** with the imaginary half.
 3. Type your zoom into **Zoom** and your iteration count into **Iter**.
 4. Click **Go**. The view jumps.
@@ -119,7 +119,7 @@ Applying a built-in works; deleting one does not — the Delete button only acts
 ## 3. Save Workflow
 
 1. Pan / zoom / type-switch to the view you want.
-2. Press `V`, or click Control Center → Explore → Region Navigation → **Save**.
+2. Press `V`, or click Control Center → Navigate → **+ Save this view as a region**.
 3. The name prompt opens, pre-filled with a suggested name based on the active fractal + region area.
 4. Type a final name and confirm.
 5. **If the name already exists in the user library**, an overwrite confirmation prompt appears (added in v0.6.2). Confirm to replace, Cancel to back out.
@@ -171,11 +171,11 @@ A non-selectable `— select region —` header is injected at the top of the fi
 
 ### Export
 
-Control Center → Explore → Region Navigation → **Exp…** opens a Save File dialog. The exported JSON contains your entire user region library (built-ins are not exported — they're already in the recipient's EXE).
+Control Center → Navigate → Regions ⋯ → **Export regions…** opens a Save File dialog. The exported JSON contains your entire user region library (built-ins are not exported — they're already in the recipient's EXE).
 
 ### Import
 
-Control Center → Explore → Region Navigation → **Imp…** opens an Open File dialog and merges the loaded regions into your library.
+Control Center → Navigate → Regions ⋯ → **Import regions…** opens an Open File dialog and merges the loaded regions into your library.
 
 **Name-collision handling** (per-entry prompt):
 
@@ -259,7 +259,7 @@ JSON is indented (System.Text.Json) — easy to diff and share. Field omission f
 
 By **default the CX / CY boxes show a single decimal value** — the notation
 every other fractal program uses. A **Pipe notation (FF-native limbs)** checkbox
-in Control Center → Explore switches the display **and** the **Copy** output to
+in Control Center → Navigate switches the display **and** the **Copy** output to
 pipe-delimited limbs for lossless deep-zoom precision. Either way, the boxes
 **accept both notations on paste**, so an FF-native `Hi|Lo|…` value from a
 forum post still pastes correctly whichever mode you are in.

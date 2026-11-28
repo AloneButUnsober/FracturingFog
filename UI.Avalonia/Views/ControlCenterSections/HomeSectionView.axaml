@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.HomeSectionView"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ Home ═══ (#2063) — what is showing now (type / region / theme with
+         Change… into the pickers), the workspace, quick actions and the places
+         visited recently. Every action reuses an existing command. -->
+    <UserControl.Styles>
+        <Style Selector="WrapPanel.cards > Border.group">
+            <Setter Property="Width" Value="440" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+        </Style>
+        <Style Selector="TextBlock.k">
+            <Setter Property="Foreground" Value="#9A9A9A" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="WrapPanel.quick > Button">
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="MinWidth" Value="128" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <WrapPanel Classes="cards" Orientation="Horizontal">
+        <Border Classes="group">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="section" Text="Now showing" />
+                <Grid ColumnDefinitions="70,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+                    <TextBlock Classes="k" Text="Type" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding Shell.Main.TypePicker.CurrentTitle}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Shell.Main.TypePicker.CurrentGroupLabel}" FontSize="11" Foreground="#C8C864" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Change…" Command="{Binding BrowseTypesCommand}"
+                            ToolTip.Tip="Search fractal types (Quick Switch, t:)" />
+
+                    <TextBlock Grid.Row="1" Classes="k" Text="Region" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CurrentRegionLabel}" FontWeight="SemiBold"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Row="1" Grid.Column="2" Content="Change…" Command="{Binding BrowseRegionsCommand}"
+                            ToolTip.Tip="Search regions (Quick Switch, r:)" />
+
+                    <TextBlock Grid.Row="2" Classes="k" Text="Theme" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Spacing="3">
+                        <TextBlock Text="{Binding Shell.ThemeGallery.CurrentName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <Border Height="10" CornerRadius="2" Background="{Binding Shell.ThemeGallery.CurrentSwatch}" />
+                    </StackPanel>
+                    <Button Grid.Row="2" Grid.Column="2" Content="Change…" Command="{Binding BrowseThemesCommand}"
+                            ToolTip.Tip="Search colour themes (Quick Switch, th:). The toolbar Theme button opens the gallery." />
+                </Grid>
+                <Grid ColumnDefinitions="70,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="2" ColumnSpacing="8">
+                    <TextBlock Classes="k" Text="Zoom" />
+                    <TextBlock Grid.Column="1" Text="{Binding Menu.Zoom}" FontFamily="Consolas, Menlo, monospace" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Row="1" Classes="k" Text="Iterations" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Menu.Iter}" FontFamily="Consolas, Menlo, monospace" />
+                    <TextBlock Grid.Row="2" Classes="k" Text="Quality" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Menu.SelectedQuality}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Quick actions" />
+                <WrapPanel Classes="quick" Orientation="Horizontal">
+                    <Button Classes="action go" Content="Surprise me" Command="{Binding SurpriseMeCommand}"
+                            ToolTip.Tip="Jump to a random detail-rich view of this family (Discover ▸ Auto-explore). Backspace returns." />
+                    <Button Classes="action go" Content="Zoom to minibrot" Command="{Binding ZoomToMinibrotCommand}"
+                            ToolTip.Tip="Find a minibrot in view and frame it (Discover). Backspace returns." />
+                    <Button Classes="action neutral" Content="Save region" Command="{Binding Menu.SaveViewCommand}"
+                            ToolTip.Tip="Save the current view as a region" />
+                    <Button Classes="action neutral" Content="Image" Command="{Binding Menu.ScreenshotCommand}"
+                            ToolTip.Tip="High-resolution screenshot" />
+                    <Button Classes="action video" Content="Record (F9)" Command="{Binding Shell.ToggleLiveRecordingCommand}"
+                            ToolTip.Tip="Record exactly what the render window shows; click again (or F9) to stop" />
+                    <Button Classes="action neutral" Content="Slideshow" Command="{Binding Menu.SlideshowCommand}"
+                            ToolTip.Tip="Start or stop the slideshow" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Workspace" />
+                <ComboBox ItemsSource="{Binding Workspaces}" SelectedItem="{Binding SelectedWorkspace}"
+                          HorizontalAlignment="Stretch" ToolTip.Tip="Saved window layouts" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="action neutral" Content="Recall" Command="{Binding ApplyWorkspaceCommand}" ToolTip.Tip="Restore the selected layout" />
+                    <Button Classes="action neutral" Content="Save…" Command="{Binding SaveWorkspaceCommand}" ToolTip.Tip="Save the current window arrangement as a preset (prompts for a name)" />
+                </StackPanel>
+                <TextBlock Text="Import, export and delete layouts in Library ▸ Workspaces; open tool windows in Windows."
+                           TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Recent places" />
+                <TextBlock Text="Regions you visited, any fractal type. Click to go back." Foreground="#9A9A9A" FontSize="11"
+                           IsVisible="{Binding HasRecentPlaces}" />
+                <TextBlock Text="Regions you open appear here." Foreground="#9A9A9A" FontSize="11"
+                           IsVisible="{Binding !HasRecentPlaces}" />
+                <ItemsControl ItemsSource="{Binding RecentPlaces}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:RecentPlace">
+                            <Button Classes="action neutral" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4"
+                                    Command="{Binding $parent[UserControl].((vm:ControlCenterViewModel)DataContext).GoToPlaceCommand}"
+                                    CommandParameter="{Binding Name}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" />
+                                    <TextBlock Text="{Binding TypeLabel}" FontSize="10" Foreground="#9A9A9A" FontWeight="Normal" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </WrapPanel>
+</UserControl>

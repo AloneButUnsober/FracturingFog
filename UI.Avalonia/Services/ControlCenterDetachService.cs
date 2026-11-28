@@ -29,52 +29,66 @@ namespace FracturingFog.UI.Avalonia.Services;
 /// <see cref="WindowRole"/> through the <see cref="WindowService"/> registry.</summary>
 public static class ControlCenterDetachService
 {
-    /// <summary>The registry role for a section's detached window.</summary>
-    public static WindowRole RoleFor(ControlCenterSection section) => section switch
+    /// <summary>The registry role for a section's detached window. Sections
+    /// replaced in #2062 report the role of the section that replaced them.</summary>
+    public static WindowRole RoleFor(ControlCenterSection section) => ControlCenterViewModel.Canonical(section) switch
     {
-        ControlCenterSection.View       => WindowRole.DetachedViewPanel,
-        ControlCenterSection.Explore    => WindowRole.DetachedExplorePanel,
-        ControlCenterSection.ColorLight => WindowRole.DetachedColorLightPanel,
-        ControlCenterSection.Capture    => WindowRole.DetachedCapturePanel,
-        ControlCenterSection.Command    => WindowRole.DetachedCommandPanel,
-        ControlCenterSection.Assets     => WindowRole.DetachedAssetsPanel,
-        ControlCenterSection.Advanced   => WindowRole.DetachedAdvancedPanel,
-        ControlCenterSection.MathPlane  => WindowRole.DetachedMathPlanePanel,
+        ControlCenterSection.Home        => WindowRole.DetachedHomePanel,
+        ControlCenterSection.Navigate    => WindowRole.DetachedNavigatePanel,
+        ControlCenterSection.Discover    => WindowRole.DetachedDiscoverPanel,
+        ControlCenterSection.ThisFractal => WindowRole.DetachedThisFractalPanel,
+        ControlCenterSection.Look        => WindowRole.DetachedLookPanel,
+        ControlCenterSection.Capture     => WindowRole.DetachedCapturePanel,
+        ControlCenterSection.Make        => WindowRole.DetachedMakePanel,
+        ControlCenterSection.Command     => WindowRole.DetachedCommandPanel,
+        ControlCenterSection.Library     => WindowRole.DetachedLibraryPanel,
+        ControlCenterSection.Windows     => WindowRole.DetachedWindowsPanel,
+        ControlCenterSection.Advanced    => WindowRole.DetachedAdvancedPanel,
         ControlCenterSection.Environment => WindowRole.DetachedEnvironmentPanel,
-        ControlCenterSection.MathPlane3D => WindowRole.DetachedMathPlane3DPanel,
-        _                               => WindowRole.DetachedViewPanel,
+        _                                => WindowRole.DetachedHomePanel,
     };
 
-    /// <summary>The section a detached role maps back to, or null when the role is
-    /// not a detached-panel role.</summary>
+    /// <summary>The section a detached-panel role opens (null for other roles).
+    /// Roles of replaced sections open their replacement.</summary>
     public static ControlCenterSection? SectionFor(WindowRole role) => role switch
     {
-        WindowRole.DetachedViewPanel       => ControlCenterSection.View,
-        WindowRole.DetachedExplorePanel    => ControlCenterSection.Explore,
-        WindowRole.DetachedColorLightPanel => ControlCenterSection.ColorLight,
-        WindowRole.DetachedCapturePanel    => ControlCenterSection.Capture,
-        WindowRole.DetachedCommandPanel    => ControlCenterSection.Command,
-        WindowRole.DetachedAssetsPanel     => ControlCenterSection.Assets,
-        WindowRole.DetachedAdvancedPanel   => ControlCenterSection.Advanced,
-        WindowRole.DetachedMathPlanePanel  => ControlCenterSection.MathPlane,
+        WindowRole.DetachedHomePanel        => ControlCenterSection.Home,
+        WindowRole.DetachedNavigatePanel    => ControlCenterSection.Navigate,
+        WindowRole.DetachedDiscoverPanel    => ControlCenterSection.Discover,
+        WindowRole.DetachedThisFractalPanel => ControlCenterSection.ThisFractal,
+        WindowRole.DetachedLookPanel        => ControlCenterSection.Look,
+        WindowRole.DetachedCapturePanel     => ControlCenterSection.Capture,
+        WindowRole.DetachedMakePanel        => ControlCenterSection.Make,
+        WindowRole.DetachedCommandPanel     => ControlCenterSection.Command,
+        WindowRole.DetachedLibraryPanel     => ControlCenterSection.Library,
+        WindowRole.DetachedWindowsPanel     => ControlCenterSection.Windows,
+        WindowRole.DetachedAdvancedPanel    => ControlCenterSection.Advanced,
         WindowRole.DetachedEnvironmentPanel => ControlCenterSection.Environment,
-        WindowRole.DetachedMathPlane3DPanel => ControlCenterSection.MathPlane3D,
-        _                                  => null,
+        WindowRole.DetachedViewPanel        => ControlCenterSection.Windows,
+        WindowRole.DetachedExplorePanel     => ControlCenterSection.Navigate,
+        WindowRole.DetachedColorLightPanel  => ControlCenterSection.Look,
+        WindowRole.DetachedAssetsPanel      => ControlCenterSection.Library,
+        WindowRole.DetachedMathPlanePanel   => ControlCenterSection.ThisFractal,
+        WindowRole.DetachedMathPlane3DPanel => ControlCenterSection.ThisFractal,
+        _                                   => null,
     };
 
-    private static Control NewSectionView(ControlCenterSection section) => section switch
+    /// <summary>A fresh view for a section (docked host and detached windows).</summary>
+    public static Control NewSectionView(ControlCenterSection section) => ControlCenterViewModel.Canonical(section) switch
     {
-        ControlCenterSection.View       => new ViewSectionView(),
-        ControlCenterSection.Explore    => new ExploreSectionView(),
-        ControlCenterSection.ColorLight => new ColorLightSectionView(),
-        ControlCenterSection.Capture    => new CaptureSectionView(),
-        ControlCenterSection.Command    => new CommandSectionView(),
-        ControlCenterSection.Assets     => new AssetsSectionView(),
-        ControlCenterSection.Advanced   => new AdvancedSectionView(),
-        ControlCenterSection.MathPlane  => new MathPlaneSectionView(),
+        ControlCenterSection.Home        => new HomeSectionView(),
+        ControlCenterSection.Navigate    => new NavigateSectionView(),
+        ControlCenterSection.Discover    => new DiscoverSectionView(),
+        ControlCenterSection.ThisFractal => new ThisFractalSectionView(),
+        ControlCenterSection.Look        => new LookSectionView(),
+        ControlCenterSection.Capture     => new CaptureSectionView(),
+        ControlCenterSection.Make        => new MakeSectionView(),
+        ControlCenterSection.Command     => new CommandSectionView(),
+        ControlCenterSection.Library     => new LibrarySectionView(),
+        ControlCenterSection.Windows     => new WindowsSectionView(),
+        ControlCenterSection.Advanced    => new AdvancedSectionView(),
         ControlCenterSection.Environment => new EnvironmentSectionView(),
-        ControlCenterSection.MathPlane3D => new MathPlane3DSectionView(),
-        _                               => new ViewSectionView(),
+        _                                => new HomeSectionView(),
     };
 
     /// <summary>Open the section in its own window (or re-focus the existing one),
@@ -85,6 +99,7 @@ public static class ControlCenterDetachService
     public static void Open(ControlCenterSection section, ControlCenterViewModel vm)
     {
         if (vm == null) return;
+        section = ControlCenterViewModel.Canonical(section);
         var role = RoleFor(section);
 
         var owner = (Application.Current?.ApplicationLifetime
@@ -121,7 +136,7 @@ public static class ControlCenterDetachService
             scroller,
             new PanelHostOptions(
                 "Control Center — " + ControlCenterViewModel.LabelFor(section),
-                Width: 360, MinWidth: 300, Height: 520, MinHeight: 200,
+                Width: 520, MinWidth: 300, Height: 620, MinHeight: 200,
                 SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                 StartupLocation: WindowStartupLocation.CenterOwner,
                 Background: new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x1E))));

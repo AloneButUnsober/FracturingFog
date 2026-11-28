@@ -9,7 +9,7 @@ portraits follow Elias Wegert's *Visual Complex Functions*. Sources are listed i
 [bibliography](../Resources-Bibliography.md); the design is in
 [MathPlane-DesignPlan.md](../Technical/MathPlane-DesignPlan.md).
 
-Open it from **Control Center → Math Plane**. Press **Switch to Math Plane** if another fractal is showing.
+Open it from **Control Center → This fractal**: press **Switch to Math Plane** there if another fractal is showing, and the editor appears in that section.
 
 ---
 
@@ -152,7 +152,7 @@ Hénon–Heiles level `0.5*(x^2 + y^2) + x^2*y - y^3/3 - 0.25` or the three-body
 
 ## 6. Math overlay on other views
 
-Use **Control Center → View → Math overlay** on a normal Mandelbrot or Julia view. It draws the axes and the
+Use **Control Center → Windows → Math overlay** on a normal Mandelbrot or Julia view. It draws the axes and the
 orbit of one point.
 - On a **Mandelbrot** view, the point is c.
 - On a **Julia** view, the point is z0.

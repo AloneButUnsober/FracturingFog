@@ -153,7 +153,7 @@ The VCR row is in its own layout band — never occluded by the GPU swap-chain H
 ## 3a. Travel to Location
 
 Instead of the usual random region order, **travel** plays your regions as a
-*journey* from one point to another. Control Center → Capture → **Travel to
+*journey* from one point to another. Control Center → Capture ▸ Slideshow → **Travel to
 location…** opens a small dialog:
 
 | Field | Meaning |

@@ -1,58 +1,72 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
-        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.ColorLightSectionView"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.LookSectionView"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
-    <!-- ═══ Color & Light ═══ (extracted from ControlCenterView for detach/pop-out) -->
-    <StackPanel Spacing="0">
+    <!-- ═══ Look ═══ (#2065) — the theme card, the Relief 3D and Lighting & FX inspectors, and Post-FX. Post-FX block moved verbatim from the old Color & Light section. -->
+    <UserControl.Styles>
+        <Style Selector="WrapPanel.cards > Border.group">
+            <Setter Property="Width" Value="460" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+        </Style>
+    </UserControl.Styles>
+    <WrapPanel Classes="cards" Orientation="Horizontal">
         <Border Classes="group">
             <StackPanel Spacing="6">
-                <TextBlock Classes="section" Text="Color Themes" />
-                <!-- Right-click sort menu wired in code-behind to match the
-                     toolbar Theme combo (issue #51). -->
-                <ComboBox x:Name="ThemeCombo" ItemsSource="{Binding Menu.ThemeNames}" 
-                          SelectedItem="{Binding Menu.SelectedTheme}" 
-                          Width="315" HorizontalAlignment="Left" Margin="0,4,0,0" />
-                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto">
-                    <Button Grid.Column="0" Classes="action neutral" Content="Export…"   Command="{Binding Menu.ExportThemeCommand}"  ToolTip.Tip="Export current theme to JSON" Margin="0,0,4,0" />
-                    <Button Grid.Column="1" Classes="action neutral" Content="Import…"   Command="{Binding Menu.ImportThemeCommand}"  ToolTip.Tip="Import themes from JSON" Margin="0,0,4,0" />
-                    <Button Grid.Column="2" Classes="action danger"  Content="Delete" Command="{Binding Menu.DeleteThemeCommand}"  ToolTip.Tip="Delete selected user theme" Margin="0,0,4,0" />
-                    <Button Grid.Column="3" Classes="action neutral" Content="Reload" Command="{Binding Menu.ReloadThemesCommand}" ToolTip.Tip="Reload themes from disk" />
-                </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Classes="action help" Content="Edit Theme…" Command="{Binding Menu.EditThemeCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="Open the Color Theme Editor" />
-                    <Button Classes="action neutral" Content="Save Lighting → Theme" Command="{Binding Menu.SaveLightingToThemeCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="Snapshot the active Lighting &amp; FX block as the selected user theme's bundled preset" />
+                <TextBlock Classes="section" Text="Colour theme" />
+                <Border Height="26" CornerRadius="3" Background="{Binding Shell.ThemeGallery.CurrentSwatch}" />
+                <TextBlock Text="{Binding Shell.ThemeGallery.CurrentName}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Shell.ThemeGallery.CurrentFamilyLabel}" Foreground="#9A9A9A" FontSize="11" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="action help" Content="Browse themes…" Command="{Binding BrowseThemesCommand}"
+                            ToolTip.Tip="Search every theme (Quick Switch, scoped to themes). The toolbar Theme button opens the full gallery." />
+                    <Button Classes="action help" Content="Edit…" Command="{Binding Menu.EditThemeCommand}" ToolTip.Tip="Open the Color Theme Editor" />
+                    <Button Content="⋯" ToolTip.Tip="Import, export, delete, reload, save lighting into the theme">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Export current theme…" Command="{Binding Menu.ExportThemeCommand}" />
+                                <MenuItem Header="Import themes…" Command="{Binding Menu.ImportThemeCommand}" />
+                                <MenuItem Header="Reload themes from disk" Command="{Binding Menu.ReloadThemesCommand}" />
+                                <MenuItem Header="Save Lighting → Theme" Command="{Binding Menu.SaveLightingToThemeCommand}"
+                                          ToolTip.Tip="Snapshot the active Lighting &amp; FX block as the selected user theme's bundled preset" />
+                                <Separator />
+                                <MenuItem Header="Delete selected user theme" Command="{Binding Menu.DeleteThemeCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
                 </StackPanel>
             </StackPanel>
         </Border>
-
         <Border Classes="group">
             <StackPanel Spacing="6">
-                <TextBlock Classes="section" Text="Lighting &amp; FX" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Classes="action help" Content="Relief 3D…" Command="{Binding Shell.ShowRelief3DCommand}" HorizontalAlignment="Stretch"
-                        ToolTip.Tip="Opens the standalone Relief 3D panel (2D heightfield → raised relief / oblique 3D raymarch, mesh export). Independent of Fractal Params — stays open when you close Params." />                    
-                    <Button Classes="action help" Content="Volumetric Lighting &amp; FX…" Command="{Binding Shell.ShowLightingFxCommand}" HorizontalAlignment="Stretch"
-                        ToolTip.Tip="Opens the standalone Lighting &amp; FX panel (lights, ambient occlusion, fog, tonemap, HDRI/IBL) — no longer buried inside Fractal Params. Stays open across fractal-type changes." />
-                </StackPanel>
-                
+                <TextBlock Classes="section" Text="Relief 3D" />
+                <TextBlock Text="Raised relief, cast shadows and the oblique 3D raymarch for 2D fractals; mesh export."
+                           TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <Button Classes="action help" Content="Open Relief 3D…" Command="{Binding Shell.ShowRelief3DCommand}" HorizontalAlignment="Left"
+                        ToolTip.Tip="Opens the standalone Relief 3D inspector. Independent of Fractal Params — stays open when you close Params." />
                 <!-- Mirrors the Ctrl+Shift+G hotkey. On = GPU sphere-trace (default,
                      full ShadingPipeline FX parity); off = CPU sphere-trace (the
                      parity oracle). Only affects Relief 3D raymarch mode. -->
-                <CheckBox Content="GPU relief raymarch" IsChecked="{Binding Shell.ReliefGpuRaymarch, Mode=TwoWay}" Margin="0,4,0,0"
+                <CheckBox Content="GPU relief raymarch" IsChecked="{Binding Shell.ReliefGpuRaymarch, Mode=TwoWay}"
                           ToolTip.Tip="GPU sphere-trace for Relief 3D (Ctrl+Shift+G). On (default) = GPU with full ShadingPipeline FX parity. Off = CPU sphere-trace (the parity oracle). Inert unless Relief 3D raymarch mode is active." />
-                
             </StackPanel>
         </Border>
-
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Lighting &amp; FX" />
+                <TextBlock Text="Lights, shadows, AO, fog, materials, tone map, lens, stereo and the OIDN denoiser for 3D and relief renders."
+                           TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <Button Classes="action help" Content="Open Lighting &amp; FX…" Command="{Binding Shell.ShowLightingFxCommand}" HorizontalAlignment="Left"
+                        ToolTip.Tip="Opens the Lighting &amp; FX inspector. Stays open across fractal-type changes." />
+                <CheckBox IsChecked="{Binding Menu.LightingLocked}" Content="Lock Lighting &amp; FX"
+                          ToolTip.Tip="Lock lighting — ignore theme presets: when checked, theme selection won't overwrite the active Lighting &amp; FX block (lights, AO, fog, tonemap, etc.)." />
+            </StackPanel>
+        </Border>
         <Border Classes="group">
             <StackPanel Spacing="4">
                 <TextBlock Classes="section" Text="Post-FX" />
                 <Grid ColumnDefinitions="100,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0" ColumnSpacing="4">
-                    <CheckBox  Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" IsChecked="{Binding Menu.LightingLocked}" 
-                               Content="Lock Lighting &amp; FX"
-                               ToolTip.Tip="Lock lighting — ignore theme presets: When checked, theme selection won't overwrite the active Lighting &amp; FX block (lights, AO, fog, tonemap, etc.)." Margin="0,4,0,0" />
 
                     <TextBlock Grid.Row="1" Grid.Column="0" Classes="fxLabel" 
                                Text="{Binding Menu.BrightnessLabel}" Margin="0,0,12,4"
@@ -163,5 +177,5 @@
                     </UniformGrid>
             </StackPanel>
         </Border>
-    </StackPanel>
+    </WrapPanel>
 </UserControl>

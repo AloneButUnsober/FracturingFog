@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.WindowsSectionView"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ Windows ═══ (#2065) — tool windows as toggles that show whether the
+         window is open, the render window, overlays and UI scale. Moved from the
+         old View section; bindings unchanged. -->
+    <UserControl.Styles>
+        <Style Selector="WrapPanel.cards > Border.group">
+            <Setter Property="Width" Value="440" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+        </Style>
+        <Style Selector="ToggleButton.win">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Padding" Value="10,5" />
+        </Style>
+        <Style Selector="ToggleButton.win:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C8C864" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+    </UserControl.Styles>
+
+    <WrapPanel Classes="cards" Orientation="Horizontal">
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Tool windows" />
+                <TextBlock Text="Lit = open. Click to open or close." Foreground="#9B9B9B" FontSize="11" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                    <ToggleButton Grid.Row="0" Grid.Column="0" Classes="win" Content="Mini Map"
+                                  IsChecked="{Binding Shell.IsMiniMapVisible, Mode=TwoWay}"
+                                  ToolTip.Tip="The mini map overlay window" />
+                    <ToggleButton Grid.Row="0" Grid.Column="1" Classes="win" Content="Mini Depth"
+                                  IsChecked="{Binding Shell.IsMiniDepthVisible, Mode=TwoWay}"
+                                  ToolTip.Tip="The mini depth histogram window" />
+                    <ToggleButton Grid.Row="1" Grid.Column="0" Classes="win" Content="Post-FX HUD"
+                                  IsChecked="{Binding Shell.IsPostFxHudVisible, Mode=TwoWay}"
+                                  ToolTip.Tip="The on-canvas brightness / contrast / adaptive overlay, tethered to the render window (shortcut: X)" />
+                    <ToggleButton Grid.Row="1" Grid.Column="1" Classes="win" Content="Status Panel"
+                                  IsChecked="{Binding Shell.IsStatusPanelVisible, Mode=TwoWay}"
+                                  ToolTip.Tip="A floating, drag-to-move copy of the status bar" />
+                    <ToggleButton Grid.Row="2" Grid.Column="0" Classes="win" Content="Toolbar Panel"
+                                  IsChecked="{Binding Shell.IsToolbarPanelVisible, Mode=TwoWay}"
+                                  ToolTip.Tip="A floating, drag-to-move / resize copy of the toolbar" />
+                    <ToggleButton Grid.Row="2" Grid.Column="1" Classes="win" Content="Ray Paths"
+                                  IsChecked="{Binding Shell.IsBilliardRayInsetVisible, Mode=TwoWay}"
+                                  ToolTip.Tip="Chaotic Billiard: the ray-path inset (hover the render to trace that pixel's ray; Ctrl+click pins it)" />
+                    <Button Grid.Row="3" Grid.Column="0" Classes="action neutral" Content="Lighting &amp; FX…"
+                            Command="{Binding Shell.ShowLightingFxCommand}" HorizontalAlignment="Stretch" Margin="0,0,6,6"
+                            ToolTip.Tip="Open the Lighting &amp; FX inspector" />
+                    <!-- Big Buttons (kid mode): opens the standalone three-button kid
+                         dialog and auto-closes the Control Center. -->
+                    <Button Grid.Row="3" Grid.Column="1" Classes="action neutral" Content="Big Buttons (Kids)"
+                            Command="{Binding Shell.ShowBigButtonsCommand}" HorizontalAlignment="Stretch" Margin="0,0,6,6"
+                            ToolTip.Tip="Open the big three-button dialog for kids (Color / Place / Show) — closes the Control Center" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Render window" />
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="6">
+                    <Button Grid.Column="0" Classes="action neutral" Content="Reset"  Command="{Binding Menu.ResetCommand}"      ToolTip.Tip="Reset view to default center and zoom" Margin="0,0,4,4" />
+                    <Button Grid.Column="1" Classes="action neutral" Content="{Binding Menu.SpanButtonText}" Command="{Binding Menu.SpanCommand}" ToolTip.Tip="Span across all monitors" Margin="0,0,4,4" />
+                    <Button Grid.Column="2" Classes="action neutral" Content="Mini Mode"   Command="{Binding Shell.ToggleMiniModeCommand}"  Margin="0,0,4,4" ToolTip.Tip="Shrink to a compact drag-handle window" />
+                    <Button Grid.Column="3" Classes="action neutral" Content="Toy Mode"    Command="{Binding Shell.ToggleToyModeCommand}"   Margin="0,0,0,4" ToolTip.Tip="Hide toolbar + status for a clean canvas" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Size" VerticalAlignment="Center" Foreground="#9B9B9B" FontWeight="Bold" />
+                    <ComboBox ItemsSource="{Binding Menu.ResolutionNames}"
+                              SelectedItem="{Binding Menu.SelectedResolution}"
+                              Width="200" ToolTip.Tip="Set window dimensions" />
+                </StackPanel>
+                <CheckBox Content="Keep render window on top"
+                          IsChecked="{Binding Shell.IsRenderTopmost, Mode=TwoWay}"
+                          Foreground="#9B9B9B" FontWeight="Bold"
+                          ToolTip.Tip="Keep the render window above other (non-FF) apps and windows. FF dialogs can still overlay it when needed." />
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Overlays" />
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <CheckBox Content="Status" IsChecked="{Binding Menu.ShowStatusBar}" Foreground="#9B9B9B" FontWeight="Bold" />
+                    <CheckBox Content="Grid"   IsChecked="{Binding Menu.ShowGrid}"      Foreground="#9B9B9B" FontWeight="Bold" ToolTip.Tip="Overlay complex-plane grid" />
+                </StackPanel>
+                <!-- #1559 — grid axis label precision. -->
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Grid labels" VerticalAlignment="Center" Foreground="#9B9B9B" FontWeight="Bold" />
+                    <ComboBox ItemsSource="{Binding Menu.GridLabelModes}"
+                              SelectedItem="{Binding Menu.GridLabelMode}" Width="120"
+                              ToolTip.Tip="Auto: decimals follow the grid spacing; long labels switch to scientific, then to offsets from a full-precision anchor (deep zoom). Fixed: set decimals. Scientific: set significant figures. Offset: always anchor + offsets." />
+                    <NumericUpDown Value="{Binding Menu.GridLabelDigits}" Minimum="0" Maximum="30" Increment="1"
+                                   FormatString="0" Width="110"
+                                   IsEnabled="{Binding Menu.GridLabelDigitsEnabled}"
+                                   ToolTip.Tip="Decimals (Fixed) or significant figures (Scientific)" />
+                </StackPanel>
+                <!-- #1554 — math overlay: axes + the orbit of one point (Mandelbrot: c; Julia: z0). -->
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <CheckBox Content="Math overlay" IsChecked="{Binding Shell.Main.MathOverlay}" Foreground="#9B9B9B" FontWeight="Bold"
+                              ToolTip.Tip="Draw the axes and the orbit of a point: on 2D views under z^2 + c (Mandelbrot: the point is c; Julia: z0) with the escape circle |z| = 2; on 3D views under the fractal's own step (Mandelbulb, Mandelbox, KIFS, quaternions) with the bailout sphere, parts behind the fractal dimmed and dashed" />
+                    <CheckBox Content="Follow pointer" IsChecked="{Binding Shell.Main.MathOverlayFollow}" IsEnabled="{Binding Shell.Main.MathOverlay}"
+                              ToolTip.Tip="The orbit follows the pixel under the pointer (live only). Off: it stays on the pinned point." />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Orbit steps" VerticalAlignment="Center" Foreground="#9B9B9B" />
+                    <NumericUpDown Value="{Binding Shell.Main.MathOverlaySteps}" Minimum="1" Maximum="10000" Increment="10" FormatString="0" Width="110"
+                                   IsEnabled="{Binding Shell.Main.MathOverlay}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Shell.Main.MathOverlay}">
+                    <Button Classes="action neutral" Content="Pin last point" Command="{Binding Shell.Main.PinMathOverlayCommand}"
+                            ToolTip.Tip="Pin the last point the pointer was over (on a 3D view, the point on the fractal's surface). Shortcut: O in the render window pins the point under the pointer; exports, the Command builder and --math-overlay / --math-overlay-3d draw the pinned orbit" />
+                    <TextBox Text="{Binding Shell.Main.MathOverlayPinText}" Width="200" FontFamily="Consolas, Menlo, monospace"
+                             ToolTip.Tip="The pinned point: re im on a 2D view, x y z (the fractal's own axes) on a 3D view (empty: none)" />
+                </StackPanel>
+                <TextBlock Text="{Binding Shell.Main.MathOverlayPinError}" Foreground="#FFCC00" TextWrapping="Wrap"
+                           IsVisible="{Binding Shell.Main.MathOverlayPinError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="UI &amp; text scale" />
+                <!-- Global UI scale (#809 / S4 #813). Scales all dialogs + windows
+                     (not the render window). Shortcuts: Ctrl+-, Ctrl+=, Ctrl+0. -->
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Content="A−" Padding="8,2" Command="{Binding UiScaleDownCommand}"
+                            ToolTip.Tip="Make the UI (all dialogs/windows) smaller — Ctrl+-" />
+                    <TextBlock Text="{Binding UiScalePercent}" Width="44" TextAlignment="Center"
+                               VerticalAlignment="Center" Foreground="#DCDCDC" FontWeight="Bold" />
+                    <Button Content="A+" Padding="8,2" Command="{Binding UiScaleUpCommand}"
+                            ToolTip.Tip="Make the UI (all dialogs/windows) larger — Ctrl+=" />
+                    <Button Content="100%" Padding="6,2" Command="{Binding UiScaleResetCommand}"
+                            ToolTip.Tip="Reset UI size to 100% — Ctrl+0" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </WrapPanel>
+</UserControl>

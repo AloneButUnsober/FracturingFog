@@ -4,7 +4,7 @@ Copy-paste recipes for turning 2D fractals into lit relief and 3D terrain. Each
 lists exact controls, explains *why* it works, and offers variations. For what
 each control means, see the [Relief 3D Guide](Relief3D-Guide.md).
 
-All controls are in the **Relief 3D** panel (Control Center → Color & Light →
+All controls are in the **Relief 3D** panel (Control Center → Look →
 *Relief 3D…*, or Fractal Params → *Open Relief 3D…*). Some recipes also use the
 **Lighting & FX** dialog (reachable from the panel's *Open Lighting & FX…*
 button). Colors are `AARRGGBB` hex.

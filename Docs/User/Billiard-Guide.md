@@ -30,7 +30,7 @@ In the fractal parameters panel:
 
 ## 2. The Ray paths window
 
-**Ray paths...** in the panel (or Control Center → View → **Ray Paths**) opens a small window showing the disks
+**Ray paths...** in the panel (or Control Center → Windows → **Ray Paths**) opens a small window showing the disks
 from above.
 
 - In **Chaotic Billiard**, hover the render to see that pixel's ray; **Ctrl+click** pins up to four rays, so

@@ -76,6 +76,19 @@ namespace FracturingFog.Models
 
         // Detached Control Center "Math Plane 3D" section (#1716).
         DetachedMathPlane3DPanel = 27,
+
+        // #2062 task-based Control Center sections. The older section roles above
+        // stay so saved workspaces still restore: they open the section that
+        // replaced them (View → Windows, Explore → Navigate, Color & Light → Look,
+        // Assets → Library, Math Plane / Math Plane 3D → This fractal).
+        DetachedHomePanel = 28,
+        DetachedNavigatePanel = 29,
+        DetachedDiscoverPanel = 30,
+        DetachedThisFractalPanel = 31,
+        DetachedLookPanel = 32,
+        DetachedWindowsPanel = 33,
+        DetachedMakePanel = 34,
+        DetachedLibraryPanel = 35,
     }
 
     /// <summary>Render-window mode. Mirrors the Standard/Mini/Toy/Span shapes the

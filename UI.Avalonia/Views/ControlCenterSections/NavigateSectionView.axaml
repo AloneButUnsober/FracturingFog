@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.NavigateSectionView"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ Navigate ═══ (#2063) — was Explore ▸ Region Navigation. The Type
+         picker lives on the toolbar / Home; this section is the location and
+         the region list. All actions reuse the Menu.* commands. -->
+    <UserControl.Styles>
+        <Style Selector="WrapPanel.cards > Border.group">
+            <Setter Property="Width" Value="460" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+        </Style>
+        <Style Selector="TextBox.loc">
+            <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="ToggleButton.chip">
+            <Setter Property="Padding" Value="10,2" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C8C864" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+    </UserControl.Styles>
+
+    <WrapPanel Classes="cards" Orientation="Horizontal">
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Location" />
+                <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                    <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="CX:" VerticalAlignment="Center" />
+                    <TextBox   Classes="coord loc" Grid.Row="0" Grid.Column="1" Text="{Binding Menu.CX, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="CY:" VerticalAlignment="Center" />
+                    <TextBox   Classes="coord loc" Grid.Row="1" Grid.Column="1" Text="{Binding Menu.CY, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Classes="label" Grid.Row="2" Grid.Column="0" Text="Zoom:" VerticalAlignment="Center" />
+                    <TextBox   Classes="coord loc" Grid.Row="2" Grid.Column="1" Text="{Binding Menu.Zoom, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Classes="label" Grid.Row="3" Grid.Column="0" Text="Iterations:" VerticalAlignment="Center" />
+                    <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Classes="coord loc" Text="{Binding Menu.Iter, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Grid.Column="1" Content="Lock" IsChecked="{Binding Menu.IterLocked}"
+                                  Foreground="#C8C878" FontWeight="Bold" ToolTip.Tip="Lock iteration count — pan/zoom won't recalc" />
+                    </Grid>
+                    <TextBlock Classes="label" Grid.Row="4" Grid.Column="0" Text="Quality:" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Menu.QualityNames}" SelectedItem="{Binding Menu.SelectedQuality}"
+                              HorizontalAlignment="Stretch" />
+                </Grid>
+                <CheckBox Content="Pipe notation (FF-native limbs)" IsChecked="{Binding Menu.UsePipeNotation}"
+                          ToolTip.Tip="Off (default): show/copy CX/CY as a single decimal value. On: show/copy pipe-delimited limbs (Hi|Lo|…) for lossless deep-zoom precision. Paste accepts either." />
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Classes="action go" Content="Go"     Command="{Binding Menu.GoCommand}" />
+                    <Button Classes="action go" Content="Flip Y" Command="{Binding Menu.FlipCommand}" />
+                    <Button Classes="action go" Content="Copy"   Command="{Binding Menu.CopyCoordsCommand}" ToolTip.Tip="Copy CX/CY/Zoom/Iter to clipboard" />
+                    <Button Classes="action neutral" Content="Import .kfr…" Command="{Binding ImportKfrCommand}"
+                            ToolTip.Tip="Open a Kalles Fraktaler location (.kfr, Mandelbrot): centre, zoom (converted for this window) and iterations" />
+                </StackPanel>
+                <TextBlock Text="{Binding KfrStatus}" Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap"
+                           IsVisible="{Binding KfrStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group">
+            <DockPanel LastChildFill="True">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,6">
+                    <TextBlock Classes="section" Text="Regions" VerticalAlignment="Center" />
+                    <ToggleButton Grid.Column="1" Classes="chip" Content="All types"
+                                  IsChecked="{Binding Menu.RegionsAllTypes, Mode=TwoWay}"
+                                  ToolTip.Tip="Off: only the current fractal type's regions. On: every region." />
+                    <Button Grid.Column="2" Content="⋯" ToolTip.Tip="Edit, export, import or delete regions">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Edit region metadata…" Command="{Binding Shell.ShowRegionEditorCommand}" />
+                                <MenuItem Header="Export regions…" Command="{Binding Menu.ExportRegionsCommand}" />
+                                <MenuItem Header="Import regions…" Command="{Binding Menu.ImportRegionsCommand}" />
+                                <Separator />
+                                <MenuItem Header="Delete selected region" Command="{Binding Menu.DeleteRegionCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+                <Button DockPanel.Dock="Bottom" Classes="action go" Content="+ Save this view as a region"
+                        Command="{Binding Menu.SaveViewCommand}" HorizontalAlignment="Stretch" Margin="0,6,0,0"
+                        ToolTip.Tip="Save the current view as a region" />
+                <!-- Click a region to go there. Right-click: edit / filter (same
+                     menu as the toolbar Region combo, wired in code-behind). -->
+                <ListBox x:Name="RegionList" Height="300"
+                         ItemsSource="{Binding Menu.RegionNames}"
+                         SelectedItem="{Binding Menu.SelectedRegion}"
+                         Background="#161616" />
+            </DockPanel>
+        </Border>
+    </WrapPanel>
+</UserControl>

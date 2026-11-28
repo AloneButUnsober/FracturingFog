@@ -21,7 +21,7 @@ session, in the order you typically use them. Everything else is a refinement.
 | 2    | Navigate to something interesting (mouse + keyboard)                                | The render surface itself                |
 | 3    | Pick a **palette / theme** you like                                                 | Toolbar → *Theme* dropdown               |
 | 4    | Bookmark the view (press **`V`**) so you can come back                              | Region Navigation                        |
-| 5    | Capture it — screenshot, poster, QR code, or video                                   | Floating Menu → *Image / Poster / Video*; Control Center → Capture → *QR Code* |
+| 5    | Capture it — screenshot, poster, QR code, or video                                   | Floating Menu → *Image / Poster / Video*; Control Center → Make → *QR Code* |
 
 That is the whole core loop. You can spend an hour on step 2 alone. The hot keys make it muscle memory:
 
@@ -183,7 +183,7 @@ table-of-contents links scroll within the page.
 
 Keyboard pan/zoom/camera keys are **ignored** while a text box has focus (CX, CY, Zoom, Iter, equation editor, search box, …). Clicking the render surface restores focus — including after a toolbar click, since v0.6.2 fixed a focus regression that swallowed keystrokes after toolbar interaction.
 
-### Finding minibrots and spirals (Control Center → Explore → Find)
+### Finding minibrots and spirals (Control Center → Discover)
 
 The **Find** group locates miniature copies of the set ("minibrots") and the exact centres of spirals for you. Everything below works on the Mandelbrot set (z² + c). **Zoom to minibrot**, **Snap to spiral** and **Julia morph** also work on Multibrot (z³, z⁴, …), Burning Ship, Tricorn and User Equation (see the end of the list):
 
@@ -240,7 +240,40 @@ On the Mandelbrot set, **Detect period** and **Zoom to minibrot** also work past
 
 ## 4. Floating Menu
 
-The Floating Menu is a modeless control panel containing every parameter exposed by the renderer. Open with `M`, the toolbar **Menu** button, or `?` for help.
+> [!NOTE]
+> The Floating Menu window is retired: `M`, the toolbar **Menu** button and the render
+> window's right-click all open the **Control Center** (below). The layout further down is
+> kept as a record of the Floating Menu; every control in it lives on in the Control Center.
+
+### The Control Center (#2062)
+
+The Control Center is the main menu. A section list on the left, grouped by task — the rail
+shrinks to icons when the window is narrow — and the selected section on the right, laid out
+as cards that use the full width:
+
+| Group | Section | What's in it |
+|---|---|---|
+| Start | **Home** | *Now showing* (type with its category, region, theme with its gradient — each with **Change…**, which opens Quick Switch scoped to types / regions / themes), zoom / iterations / quality, quick actions (Surprise me, Zoom to minibrot, Save region, Image, Record, Slideshow), the workspace (Recall / Save), and **Recent places** (regions you visited, any type). |
+| Explore | **Navigate** | Location (CX / CY / Zoom in a monospace font, Iterations + Lock, Quality, Pipe notation, Go, Flip Y, Copy, Import .kfr…) and the **Regions** list (current type's regions; **All types** chip; **+ Save this view**; ⋯ for edit / export / import / delete). |
+| Explore | **Discover** | The finders as a grouped list: *Minibrots and spirals*, *External angles*, *Critical points*, *Auto-explore* (with heatmap and weights). Each group names the types it supports; rows that don't apply to the current type are dimmed. |
+| Explore | **This fractal** | The current type's summary with **Fractal Params…**, then its own editor (Math Plane, Math Plane 3D, the Acid Fog auto-VJ). |
+| Make it look | **Look** | The colour theme (Browse / Edit / ⋯ import, export, reload, delete, save lighting into the theme), Relief 3D and Lighting & FX (open the inspectors; GPU relief raymarch; Lock Lighting & FX), and Post-FX. |
+| Output | **Capture** | Tabs: Still · Record · Slideshow · Text art · Watermark. |
+| Output | **Make** | QR Code with its image and mesh export. |
+| Output | **Automate** | The Command builder (the `--batch` command line for the current view). |
+| Organise | **Library** | Cards (with counts) that open the Region, Theme, ColorGen, Scene, Animation and Asset editors, and Workspaces. |
+| Organise | **Windows** | Tool windows as toggles that light up while open (Mini Map, Mini Depth, Post-FX HUD, Status Panel, Toolbar Panel, Ray Paths), the render window (Reset, Span, Mini / Toy Mode, Size, Keep on top), overlays (Status, Grid + labels, Math overlay) and UI & text scale. |
+| System | **Advanced** | Remote rendering, GPU / performance, system, and the deep-zoom diagnostics (accelerator bypasses). |
+| System | **Environment** | The `FF_*` environment switches. |
+
+There is no Beginner / Power mode: every section is always listed. The **Search** box at the
+top of the list filters the sections by name and contents; press **Enter** (or *Search
+everything*) to look up types, themes, regions and commands in Quick Switch (`Ctrl + K`).
+**⧉ Detach section** pops the selected section into its own window.
+
+### The Floating Menu layout (retired)
+
+The Floating Menu was a modeless control panel containing every parameter exposed by the renderer.
 
 ```
 View
@@ -545,7 +578,7 @@ Which signal, curve, mode and range to use for a given look: see the [Fractured 
 
 An applied recipe is ordinary bindings, so it saves with the region and the Command builder writes it as `--audio-bind`. A batch video can also name a recipe: `--audio-preset "Spin with the music"` (needs `--audio`). Its bindings lie over the region's, and `--audio-bind` lies over both.
 
-Audio drive is saved with the region. A batch **video** plays it from a music file: `--batch --mode video --region "<name>" --audio music.wav` drives the region's bindings at each frame's time (same attack / release / Rate / Edge as live) and muxes the music into the video (#1432). `--audio-bind PARAM=SIGNAL,min=…,max=…` adds or replaces one binding, and the Control Center **Command** builder writes one per live binding. An uncompressed WAV needs nothing else; other formats, and the mux, need ffmpeg. A still image renders the knobs at their current values.
+Audio drive is saved with the region. A batch **video** plays it from a music file: `--batch --mode video --region "<name>" --audio music.wav` drives the region's bindings at each frame's time (same attack / release / Rate / Edge as live) and muxes the music into the video (#1432). `--audio-bind PARAM=SIGNAL,min=…,max=…` adds or replaces one binding, and the Control Center **Automate** (Command) builder writes one per live binding. An uncompressed WAV needs nothing else; other formats, and the mux, need ffmpeg. A still image renders the knobs at their current values.
 
 ---
 

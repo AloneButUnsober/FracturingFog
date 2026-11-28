@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.MakeSectionView"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ Make ═══ (#2065) — QR Code with its image / mesh export, moved out of Capture verbatim (#1401 / #1408). -->
+    <UserControl.Styles>
+        <Style Selector="WrapPanel.cards > Border.group">
+            <Setter Property="Width" Value="620" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+        </Style>
+    </UserControl.Styles>
+    <WrapPanel Classes="cards" Orientation="Horizontal">
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="QR Code" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Width="420" HorizontalAlignment="Left">
+                    <TextBlock Grid.Column="0" Text="Text" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding QrCode.Payload, Mode=TwoWay}"
+                             Watermark="https://…"
+                             ToolTip.Tip="What the code carries when scanned - usually a URL. Shorter text makes a smaller code with bigger modules, so more of the fractal survives." />
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="6" Width="420" HorizontalAlignment="Left">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Style" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding QrCode.StyleChoices}"
+                              SelectedIndex="{Binding QrCode.StyleIndex, Mode=TwoWay}"
+                              ToolTip.Tip="Steer: every module recoloured into a dark or light band, hue kept. Dots: only a square at each module's centre is forced, the fractal shows around it. Halftone: each module split 3x3, the centre cell carries the code and the outer cells are the fractal's own halftone. Bevel (3D): dark modules become raised blocks with sloped edges and cast shadows, lit by the theme's 3D lights." />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Error fix" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="0" Grid.Column="3" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding QrCode.ErrorCorrectionChoices}"
+                              SelectedIndex="{Binding QrCode.ErrorCorrectionIndex, Mode=TwoWay}"
+                              ToolTip.Tip="Reed-Solomon error correction: the share of the code that may be damaged and still scan. Higher leaves more room for the fractal but makes the code larger." />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Size" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding QrCode.Size}" Minimum="64" Maximum="8192" Increment="100"
+                                   FormatString="0" ToolTip.Tip="Side of the square image, in pixels. The code is centred with its 4-module quiet zone." />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Module px" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding QrCode.ModulePixels}" Minimum="0" Maximum="256" Increment="1"
+                                   FormatString="0" ToolTip.Tip="Pixels per module. 0 = auto: the largest that fits the image." />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Dot" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding QrCode.DotFraction}" Minimum="0.2" Maximum="0.6" Increment="0.05"
+                                   FormatString="0.00" ToolTip.Tip="Size of the forced centre square as a fraction of the module (Dots style; the strict core in Steer)." />
+                    <CheckBox Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Content="Invert (light on dark)"
+                              IsChecked="{Binding QrCode.Invert, Mode=TwoWay}"
+                              ToolTip.Tip="Light modules on a dark field. Many readers accept it, but not all." />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Version" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding QrCode.MinVersion}" Minimum="1" Maximum="40" Increment="1"
+                                   FormatString="0" ToolTip.Tip="Smallest QR version (1-40). Above what the text needs it makes a bigger code with smaller modules, and leaves more free bits for Shape to the image." />
+                    <CheckBox Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Content="Shape to the image"
+                              IsChecked="{Binding QrCode.Shape, Mode=TwoWay}"
+                              ToolTip.Tip="QArt: choose the data bits a reader never reads so the code's own pattern follows the fractal's light and dark areas, then composite as usual. Lower error fix and a higher version shape more of the code." />
+                </Grid>
+                <!-- #1409 Bevel style controls (shown only for Bevel). -->
+                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="6" Width="420" HorizontalAlignment="Left"
+                      IsVisible="{Binding QrCode.IsBevel}">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Height" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding QrCode.BevelHeight}" Minimum="0.05" Maximum="2" Increment="0.05"
+                                   FormatString="0.00" ToolTip.Tip="Block height as a fraction of the module. Taller blocks cast longer shadows and their edges shade harder." />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Bevel" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding QrCode.BevelWidth}" Minimum="0.05" Maximum="0.45" Increment="0.05"
+                                   FormatString="0.00" ToolTip.Tip="Width of the sloped edge as a fraction of the module." />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Shine" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding QrCode.BevelSpecular}" Minimum="0" Maximum="1" Increment="0.1"
+                                   FormatString="0.00" ToolTip.Tip="Specular highlight on the lit edges." />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Shadow" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding QrCode.BevelShadow}" Minimum="0" Maximum="1" Increment="0.1"
+                                   FormatString="0.00" ToolTip.Tip="How dark the shadow the blocks cast on the floor is." />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4" Content="Light from the 3D theme"
+                              IsChecked="{Binding QrCode.BevelLightFromTheme, Mode=TwoWay}"
+                              ToolTip.Tip="Use the active 3D theme's key, fill and rim lights. A theme without 3D lights gets a light from the upper left. Untick to set the direction yourself." />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Azimuth" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center"
+                               IsVisible="{Binding QrCode.BevelLightExplicit}" />
+                    <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding QrCode.BevelAzimuth}" Minimum="0" Maximum="359" Increment="15"
+                                   FormatString="0" IsVisible="{Binding QrCode.BevelLightExplicit}"
+                                   ToolTip.Tip="Light direction in degrees, counter-clockwise from the right: 0 right, 90 top, 135 upper left, 180 left." />
+                    <TextBlock Grid.Row="3" Grid.Column="2" Text="Elevation" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center"
+                               IsVisible="{Binding QrCode.BevelLightExplicit}" />
+                    <NumericUpDown Grid.Row="3" Grid.Column="3" Value="{Binding QrCode.BevelElevation}" Minimum="1" Maximum="89" Increment="5"
+                                   FormatString="0" IsVisible="{Binding QrCode.BevelLightExplicit}"
+                                   ToolTip.Tip="Light height above the image in degrees. Low light casts long shadows." />
+                </Grid>
+                <!-- #1410 Extrude in Relief 3D. -->
+                <CheckBox Content="Extrude in Relief 3D"
+                          IsChecked="{Binding QrCode.Relief, Mode=TwoWay}"
+                          ToolTip.Tip="Build the code into the Relief 3D scene as raised blocks, so camera tilt, cast shadows, ambient occlusion and the lights act on the code itself. Used when the view is in Relief 3D raymarch mode; otherwise the flat style is exported. The camera is raised to at least the minimum elevation below, and zoomed out if the code would leave the frame." />
+                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="6" Width="420" HorizontalAlignment="Left"
+                      IsVisible="{Binding QrCode.Relief}">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Blocks" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding QrCode.ReliefHeight}" Minimum="0.05" Maximum="3" Increment="0.1"
+                                   FormatString="0.00" ToolTip.Tip="Block height in modules." />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Terrain" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding QrCode.ReliefTerrain}" Minimum="0" Maximum="1" Increment="0.05"
+                                   FormatString="0.00" ToolTip.Tip="How much of the fractal's own relief is kept under the code: 0 = a flat plinth, 1 = the full terrain. Tall terrain casts shadows across modules and can hide them." />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Min elev." Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding QrCode.ReliefMinElevation}" Minimum="5" Maximum="89" Increment="5"
+                                   FormatString="0" ToolTip.Tip="Lowest camera elevation in degrees while the code is extruded; a lower Relief 3D camera is raised to it. Codes stopped scanning below about 50 degrees in testing." />
+                </Grid>
+                <!-- #1411 3D-printable tile (Export QR Mesh...). -->
+                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="6" Width="420" HorizontalAlignment="Left">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Tile mm" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding QrCode.MeshSize}" Minimum="20" Maximum="400" Increment="5"
+                                   FormatString="0.#" ToolTip.Tip="Printed tile side in millimetres (the code plus its quiet zone)." />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Base mm" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding QrCode.MeshBase}" Minimum="0.4" Maximum="20" Increment="0.2"
+                                   FormatString="0.0#" ToolTip.Tip="Base plate thickness in millimetres." />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Raise mm" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding QrCode.MeshHeight}" Minimum="0.2" Maximum="10" Increment="0.2"
+                                   FormatString="0.0#" ToolTip.Tip="How far the dark modules stand above the base, in millimetres. For a two-material print, swap filament at base + this height." />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Terrain mm" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding QrCode.MeshTerrain}" Minimum="0" Maximum="20" Increment="0.5"
+                                   FormatString="0.0#" ToolTip.Tip="Relief from the fractal's brightness under the code, in millimetres. 0 = a flat plate. A two-material (filament swap) print needs 0; with terrain, use 3MF or OBJ colour." />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="action neutral" Content="Find View"
+                            Command="{Binding QrCode.FindViewCommand}"
+                            ToolTip.Tip="Search around the current view (position and zoom) and over the 8 mask patterns for the framing whose own light and dark areas already agree best with the code, then go there. The fractal is altered less; gains are modest because QR data looks random. Backspace returns." />
+                    <Button Classes="action neutral" Content="Export QR Mesh…"
+                            Command="{Binding QrCode.MeshExportCommand}"
+                            ToolTip.Tip="Save the code as a 3D-printable tile: STL (geometry, Z up), 3MF (colour, mm) or OBJ (vertex colour). The tile is checked watertight and decoded from a top-down view of the mesh." />
+                    <Button Classes="action neutral" Content="Export QR Image…"
+                            Command="{Binding QrCode.ExportCommand}"
+                            ToolTip.Tip="Render the current view as a square image with the QR code composited in, save it, then decode the saved file to confirm it scans." />
+                    <TextBlock Text="{Binding QrCode.MaskText}" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding QrCode.Message}" IsVisible="{Binding QrCode.HasMessage}"
+                               Classes="qrstatus" Classes.warn="{Binding QrCode.MessageIsWarning}"
+                               FontSize="11" TextWrapping="Wrap" MaxWidth="300" VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </WrapPanel>
+</UserControl>

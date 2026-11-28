@@ -40,7 +40,9 @@ public sealed partial class PickerFlyoutView : UserControl
         Dispatcher.UIThread.Post(() =>
         {
             box?.Focus();
-            box?.SelectAll();
+            // A prefilled scope ("t: " from a Change… button) keeps the caret at
+            // the end so typing continues it; otherwise nothing to select.
+            if (box != null) box.CaretIndex = box.Text?.Length ?? 0;
             ScrollHighlightIntoView();
         }, DispatcherPriority.Background);
     }
