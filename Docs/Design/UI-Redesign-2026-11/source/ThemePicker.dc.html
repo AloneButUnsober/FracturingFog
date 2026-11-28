@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Color Theme picker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; position: relative; overflow: hidden; background: radial-gradient(ellipse at 40% 55%, #2a1405 0%, #0d0603 55%, #000 100%); color: #DCDCDC; font-family: Inter, system-ui, sans-serif; font-size: 13px">
+
+  <div style="position: absolute; left: 0; top: 0; right: 0; height: 64px; box-sizing: border-box; padding: 6px 12px; background: #1C1C1C; border-bottom: 1px solid #3A3A3A; display: flex; align-items: center; gap: 10px; justify-content: flex-end">
+    <span style="height: 50px; width: 320px; box-sizing: border-box; padding: 0 10px; background: #2A2A20; border: 1px solid #C8C864; border-radius: 6px; display: flex; flex-direction: column; justify-content: center; gap: 4px">
+      <span style="display: flex; justify-content: space-between"><span style="font-size: 11px; color: #9B9B9B">Theme · {{ curCat }}</span><span style="font-size: 10px; padding: 0 5px; border: 1px solid #555; border-radius: 3px; color: #B4B4B4">{{ curKind }}</span></span>
+      <span style="font-weight: 600">{{ curName }}</span>
+      <span style="height: 4px; border-radius: 2px; background: linear-gradient(90deg, {{ curGrad }})"></span>
+    </span>
+    <span style="width: 170px; height: 44px; box-sizing: border-box; padding: 0 12px; background: #282828; border: 1px solid #3A3A3A; border-radius: 8px; display: flex; align-items: center; color: #9B9B9B">⌕ Find anything</span>
+  </div>
+
+  <div role="dialog" aria-label="Choose colour theme" style="position: absolute; right: 196px; top: 70px; width: 1040px; height: 790px; box-sizing: border-box; background: #1C1C1C; border: 1px solid #4A4A4A; border-radius: 10px; box-shadow: 0 24px 60px rgba(0,0,0,0.6); display: flex; flex-direction: column; overflow: hidden">
+
+    <div style="padding: 14px 16px 10px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #3A3A3A">
+      <div style="display: flex; gap: 10px">
+        <label style="flex: 1; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; background: #282828; border: 1px solid #555; border-radius: 6px">
+          <span aria-hidden="true" style="color: #9B9B9B">⌕</span>
+          <input aria-label="Search themes" value="{{ query }}" onInput="{{ onQuery }}" placeholder="Search themes — name, category, kind" style="flex: 1; background: transparent; border: 0; outline: none; color: #EEE; font: inherit; font-size: 14px">
+          <span style="font-size: 11px; color: #9B9B9B">{{ shownFam }} families · {{ shownVar }} themes</span>
+        </label>
+        <button onClick="{{ toggleCompat }}" aria-pressed="{{ compatPressed }}" style="box-sizing: border-box; {{ compatStyle }}">✓ Compatible with Mandelbrot</button>
+      </div>
+      <div style="display: flex; gap: 6px; align-items: center">
+        <span style="color: #9B9B9B; font-size: 12px; margin-right: 4px">Kind</span>
+        <sc-for list="{{ kinds }}" as="c" hint-placeholder-count="5">
+          <button onClick="{{ c.pick }}" style="box-sizing: border-box; {{ c.style }}">{{ c.label }}</button>
+        </sc-for>
+        <span style="flex: 1"></span>
+        <span style="color: #9B9B9B; font-size: 12px">Hover a card to preview live · click to apply · Esc reverts</span>
+      </div>
+    </div>
+
+    <div style="flex: 1; display: flex; min-height: 0">
+      <nav aria-label="Theme categories" style="width: 210px; flex: none; padding: 8px; box-sizing: border-box; border-right: 1px solid #3A3A3A; overflow-y: auto; display: flex; flex-direction: column; gap: 1px">
+        <sc-for list="{{ cats }}" as="k" hint-placeholder-count="8">
+          <button onClick="{{ k.pick }}" style="box-sizing: border-box; {{ k.style }}"><span>{{ k.name }}</span><span style="color: #9B9B9B; font-size: 11px">{{ k.count }}</span></button>
+        </sc-for>
+        <div style="height: 1px; background: #3A3A3A; margin: 8px 4px"></div>
+        <button onClick="{{ pickFavs }}" style="box-sizing: border-box; {{ favStyle }}"><span>★ Favourites</span><span style="color: #9B9B9B; font-size: 11px">{{ favCount }}</span></button>
+      </nav>
+
+      <div style="flex: 1; min-width: 0; overflow-y: auto; padding: 14px 16px">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+          <sc-for list="{{ cards }}" as="f" hint-placeholder-count="9">
+            <div style="box-sizing: border-box; {{ f.cardStyle }}">
+              <button onClick="{{ f.apply }}" aria-label="Apply {{ f.vname }}" style="height: 64px; border: 0; border-radius: 6px 6px 0 0; cursor: pointer; background: linear-gradient(90deg, {{ f.grad }})"></button>
+              <div style="padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px">
+                <div style="display: flex; align-items: center; gap: 6px">
+                  <span style="flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ f.fam }}</span>
+                  <button aria-label="Toggle favourite" onClick="{{ f.fav }}" style="width: 28px; height: 28px; background: transparent; border: 0; color: {{ f.starColor }}; font-size: 15px; cursor: pointer">{{ f.star }}</button>
+                </div>
+                <span style="font-size: 11px; color: #9B9B9B">{{ f.cat }}</span>
+                <div style="display: flex; gap: 4px; flex-wrap: wrap">
+                  <sc-for list="{{ f.vars }}" as="v" hint-placeholder-count="4">
+                    <button onClick="{{ v.pick }}" style="box-sizing: border-box; {{ v.style }}">{{ v.k }}</button>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 40px; color: #9B9B9B; text-align: center">No theme matches these filters.</div>
+        </sc-if>
+      </div>
+    </div>
+
+    <div style="height: 34px; padding: 0 16px; border-top: 1px solid #3A3A3A; display: flex; align-items: center; gap: 18px; color: #9B9B9B; font-size: 11px">
+      <span>← → ↑ ↓ move</span><span>Enter apply</span><span>1–4 switch kind</span><span>[ ] step themes from the toolbar</span>
+      <span style="flex: 1"></span><span>Real data: the 38 themes in colorthemes.json, folded into families. Code-defined themes get a LUT swatch.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p){
+  super(p);
+  this.fams = [{"cat": "3D Relief", "fam": "New 3D", "v": [{"k": "Phong3D", "n": "New 3D", "g": "rgb(0,0,155) 0%,rgb(66,0,25) 20%,rgb(147,10,0) 40%,rgb(221,60,0) 60%,rgb(252,180,85) 80%,rgb(0,0,155) 100%"}, {"k": "Phong3D", "n": "New 3D MOD", "g": "rgb(2,40,12) 0%,rgb(8,74,55) 15%,rgb(13,112,89) 32%,rgb(45,155,140) 50%,rgb(12,186,50) 65%,rgb(82,212,35) 80%,rgb(82,231,30) 92%,rgb(19,38,13) 100%"}, {"k": "Gradient", "n": "New 3D GRAD", "g": "rgb(2,40,12) 0%,rgb(8,74,55) 15%,rgb(13,112,89) 32%,rgb(45,155,140) 50%,rgb(12,186,50) 65%,rgb(82,212,35) 80%,rgb(82,231,30) 92%,rgb(19,38,13) 100%"}, {"k": "Cycling", "n": "New 3D CYC", "g": "rgb(2,40,12) 0%,rgb(8,74,55) 15%,rgb(13,112,89) 32%,rgb(45,155,140) 50%,rgb(12,186,50) 65%,rgb(82,212,35) 80%,rgb(82,231,30) 92%,rgb(19,38,13) 100%"}, {"k": "Pbr3D", "n": "New 3D PBR", "g": "rgb(2,40,12) 0%,rgb(8,74,55) 15%,rgb(13,112,89) 32%,rgb(45,155,140) 50%,rgb(12,186,50) 65%,rgb(82,212,35) 80%,rgb(82,231,30) 92%,rgb(19,38,13) 100%"}, {"k": "Cycling", "n": "New 3D CYC MOD", "g": "rgb(2,40,12) 0%,rgb(8,74,55) 15%,rgb(13,112,89) 32%,rgb(45,155,140) 50%,rgb(12,186,50) 65%,rgb(82,212,35) 80%,rgb(82,231,30) 92%,rgb(19,38,13) 100%"}]}, {"cat": "Cycling Gradient", "fam": "Emerald Ghost", "v": [{"k": "Cycling", "n": "Emerald Ghost", "g": "rgb(2,40,12) 0%,rgb(8,74,55) 15%,rgb(13,112,89) 32%,rgb(45,155,140) 50%,rgb(12,186,50) 65%,rgb(82,212,35) 80%,rgb(82,231,30) 92%,rgb(19,38,13) 100%"}, {"k": "Gradient", "n": "Emerald Ghost GRAD", "g": "rgb(2,40,12) 0%,rgb(8,74,55) 15%,rgb(13,112,89) 32%,rgb(45,155,140) 50%,rgb(12,186,50) 65%,rgb(82,212,35) 80%,rgb(82,231,30) 92%,rgb(19,38,13) 100%"}, {"k": "Gradient", "n": "Emerald Ghost GRAD2", "g": "rgb(2,40,12) 0%,rgb(8,74,55) 20%,rgb(13,112,89) 37%,rgb(45,155,140) 55%,rgb(12,186,50) 68%,rgb(82,212,35) 83%,rgb(82,231,30) 95%,rgb(19,38,13) 100%"}]}, {"cat": "Scientific", "fam": "Plasma 9 TST (4)", "v": [{"k": "Cycling", "n": "Plasma 9 TST (4)", "g": "rgb(13,8,135) 0%,rgb(84,2,163) 11%,rgb(139,10,165) 22%,rgb(185,50,137) 33%,rgb(219,92,104) 44%,rgb(244,136,73) 50%,rgb(254,188,43) 66%,rgb(255,10,25) 77%,rgb(7,0,20) 82%,rgb(254,188,43) 98%,rgb(240,249,33) 100%"}]}, {"cat": "Scientific", "fam": "Plasma 9 TST (2)", "v": [{"k": "Cycling", "n": "Plasma 9 TST (2)", "g": "rgb(13,8,135) 0%,rgb(84,2,163) 11%,rgb(139,10,165) 22%,rgb(185,50,137) 33%,rgb(219,92,104) 44%,rgb(244,136,73) 50%,rgb(254,188,43) 66%,rgb(255,255,255) 77%,rgb(0,0,0) 82%,rgb(254,188,43) 98%,rgb(240,249,33) 100%"}]}, {"cat": "Scientific", "fam": "Plasma 9 TST", "v": [{"k": "Cycling", "n": "Plasma 9 TST", "g": "rgb(13,8,135) 0%,rgb(84,2,163) 11%,rgb(139,10,165) 22%,rgb(185,50,137) 33%,rgb(219,92,104) 44%,rgb(244,136,73) 55%,rgb(254,188,43) 66%,rgb(255,255,255) 77%,rgb(0,0,0) 88%,rgb(254,188,43) 98%,rgb(240,249,33) 100%"}]}, {"cat": "Nature", "fam": "Bird of Paradise", "v": [{"k": "Phong3D", "n": "Bird of Paradise Phong 3D", "g": "rgb(45,0,100) 0%,rgb(75,10,180) 10%,rgb(170,0,210) 22%,rgb(240,0,190) 33%,rgb(255,20,80) 45%,rgb(255,80,10) 55%,rgb(255,155,0) 65%,rgb(255,225,20) 75%,rgb(255,255,180) 85%,rgb(130,248,255) 92%,rgb(0,210,255) 100%"}, {"k": "Pbr3D", "n": "Bird of Paradise PBR", "g": "rgb(45,0,100) 0%,rgb(75,10,180) 10%,rgb(170,0,210) 22%,rgb(240,0,190) 33%,rgb(255,20,80) 45%,rgb(255,80,10) 55%,rgb(255,155,0) 65%,rgb(255,225,20) 75%,rgb(255,255,180) 85%,rgb(130,248,255) 92%,rgb(0,210,255) 100%"}, {"k": "Cycling", "n": "Bird of Paradise Cycling", "g": "rgb(45,0,100) 0%,rgb(75,10,180) 10%,rgb(170,0,210) 22%,rgb(240,0,190) 33%,rgb(255,20,80) 45%,rgb(255,80,10) 55%,rgb(255,155,0) 65%,rgb(255,225,20) 75%,rgb(255,255,180) 85%,rgb(130,248,255) 92%,rgb(0,210,255) 100%"}, {"k": "Gradient", "n": "Bird of Paradise", "g": "rgb(45,0,100) 0%,rgb(75,10,180) 10%,rgb(170,0,210) 22%,rgb(240,0,190) 33%,rgb(255,20,80) 45%,rgb(255,80,10) 55%,rgb(255,155,0) 65%,rgb(255,225,20) 75%,rgb(255,255,180) 85%,rgb(130,248,255) 92%,rgb(0,210,255) 100%"}]}, {"cat": "Mandelbrot Standard", "fam": "MS Standard Blue", "v": [{"k": "Gradient", "n": "MS Standard Blue (GradientLinear)", "g": "rgb(0,7,100) 0%,rgb(32,107,203) 16%,rgb(237,255,255) 42%,rgb(255,170,0) 64%,rgb(40,5,25) 86%,rgb(0,7,100) 100%"}, {"k": "Cycling", "n": "MS Standard Blue (Gradient)", "g": "rgb(0,7,100) 0%,rgb(32,107,203) 16%,rgb(237,255,255) 42%,rgb(255,170,0) 64%,rgb(40,5,25) 86%,rgb(0,7,100) 100%"}, {"k": "Phong3D", "n": "MS Standard Blue (Phong3D)", "g": "rgb(0,7,100) 0%,rgb(32,107,203) 16%,rgb(237,255,255) 42%,rgb(255,170,0) 64%,rgb(40,5,25) 86%,rgb(0,7,100) 100%"}, {"k": "Pbr3D", "n": "MS Standard Blue (Pbr3D)", "g": "rgb(0,7,100) 0%,rgb(32,107,203) 16%,rgb(237,255,255) 42%,rgb(255,170,0) 64%,rgb(40,5,25) 86%,rgb(0,7,100) 100%"}]}, {"cat": "Mandelbrot Standard", "fam": "MS Standard Amber", "v": [{"k": "Gradient", "n": "MS Standard Amber (GradientLinear)", "g": "rgb(40,5,25) 0%,rgb(0,7,100) 14%,rgb(32,107,203) 30%,rgb(237,255,255) 56%,rgb(255,170,0) 78%,rgb(40,5,25) 100%"}, {"k": "Cycling", "n": "MS Standard Amber (Gradient)", "g": "rgb(40,5,25) 0%,rgb(0,7,100) 14%,rgb(32,107,203) 30%,rgb(237,255,255) 56%,rgb(255,170,0) 78%,rgb(40,5,25) 100%"}, {"k": "Phong3D", "n": "MS Standard Amber (Phong3D)", "g": "rgb(40,5,25) 0%,rgb(0,7,100) 14%,rgb(32,107,203) 30%,rgb(237,255,255) 56%,rgb(255,170,0) 78%,rgb(40,5,25) 100%"}, {"k": "Pbr3D", "n": "MS Standard Amber (Pbr3D)", "g": "rgb(40,5,25) 0%,rgb(0,7,100) 14%,rgb(32,107,203) 30%,rgb(237,255,255) 56%,rgb(255,170,0) 78%,rgb(40,5,25) 100%"}]}, {"cat": "Mandelbrot Standard", "fam": "MS Standard Sunrise", "v": [{"k": "Gradient", "n": "MS Standard Sunrise (GradientLinear)", "g": "rgb(255,170,0) 0%,rgb(40,5,25) 22%,rgb(0,7,100) 36%,rgb(32,107,203) 52%,rgb(237,255,255) 78%,rgb(255,170,0) 100%"}, {"k": "Cycling", "n": "MS Standard Sunrise (Gradient)", "g": "rgb(255,170,0) 0%,rgb(40,5,25) 22%,rgb(0,7,100) 36%,rgb(32,107,203) 52%,rgb(237,255,255) 78%,rgb(255,170,0) 100%"}, {"k": "Phong3D", "n": "MS Standard Sunrise (Phong3D)", "g": "rgb(255,170,0) 0%,rgb(40,5,25) 22%,rgb(0,7,100) 36%,rgb(32,107,203) 52%,rgb(237,255,255) 78%,rgb(255,170,0) 100%"}, {"k": "Pbr3D", "n": "MS Standard Sunrise (Pbr3D)", "g": "rgb(255,170,0) 0%,rgb(40,5,25) 22%,rgb(0,7,100) 36%,rgb(32,107,203) 52%,rgb(237,255,255) 78%,rgb(255,170,0) 100%"}]}, {"cat": "Pastel Spiral Bloom", "fam": "Pastel Spiral Bloom", "v": [{"k": "Gradient", "n": "Pastel Spiral Bloom (Gradient)", "g": "rgb(18,14,30) 0%,rgb(75,55,110) 15%,rgb(145,115,170) 32%,rgb(195,130,150) 48%,rgb(165,150,70) 62%,rgb(130,175,120) 75%,rgb(75,165,60) 85%,rgb(250,245,175) 100%"}, {"k": "Cycling", "n": "Pastel Spiral Bloom (Cycling)", "g": "rgb(18,14,30) 0%,rgb(75,55,110) 15%,rgb(145,115,170) 32%,rgb(195,130,150) 48%,rgb(165,150,70) 62%,rgb(130,175,120) 75%,rgb(75,165,60) 85%,rgb(18,14,30) 100%"}, {"k": "Phong3D", "n": "Pastel Spiral Bloom (Phong3D)", "g": "rgb(18,14,30) 0%,rgb(75,55,110) 15%,rgb(145,115,170) 32%,rgb(195,130,150) 48%,rgb(165,150,70) 62%,rgb(130,175,120) 75%,rgb(75,165,60) 85%,rgb(18,14,30) 100%"}, {"k": "Pbr3D", "n": "Pastel Spiral Bloom (Pbr3D)", "g": "rgb(18,14,30) 0%,rgb(75,55,110) 15%,rgb(145,115,170) 32%,rgb(195,130,150) 48%,rgb(165,150,70) 62%,rgb(130,175,120) 75%,rgb(75,165,60) 85%,rgb(250,245,175) 100%"}]}, {"cat": "Eye Trick", "fam": "Acid Carnival Neon", "v": [{"k": "Cycling", "n": "Acid Carnival Neon", "g": "rgb(255,0,200) 0%,rgb(0,255,255) 12%,rgb(255,255,0) 24%,rgb(0,255,60) 36%,rgb(8,0,12) 45%,rgb(255,0,30) 55%,rgb(0,90,255) 68%,rgb(255,110,0) 80%,rgb(8,0,12) 90%,rgb(255,0,200) 100%"}]}, {"cat": "Eye Trick", "fam": "Bubblegum Riot", "v": [{"k": "Cycling", "n": "Bubblegum Riot", "g": "rgb(255,30,180) 0%,rgb(60,255,200) 16%,rgb(80,180,255) 33%,rgb(255,250,60) 50%,rgb(255,90,110) 66%,rgb(200,100,255) 83%,rgb(255,30,180) 100%"}]}, {"cat": "Eye Trick", "fam": "Saturday Morning Cartoon", "v": [{"k": "Phong3D", "n": "Saturday Morning Cartoon", "g": "rgb(255,0,60) 0%,rgb(255,130,0) 17%,rgb(255,240,0) 34%,rgb(0,220,60) 50%,rgb(0,150,255) 66%,rgb(160,0,255) 83%,rgb(255,0,60) 100%"}]}, {"cat": "Eye Trick", "fam": "Vermillion Stab", "v": [{"k": "Gradient", "n": "Vermillion Stab", "g": "rgb(0,0,0) 0%,rgb(40,40,42) 18%,rgb(110,110,112) 35%,rgb(180,180,182) 48%,rgb(255,30,0) 53%,rgb(220,220,222) 58%,rgb(130,130,132) 78%,rgb(250,250,250) 95%,rgb(0,0,0) 100%"}]}, {"cat": "Eye Trick", "fam": "Oilslick Iridescence", "v": [{"k": "Pbr3D", "n": "Oilslick Iridescence", "g": "rgb(80,0,140) 0%,rgb(0,30,220) 12%,rgb(0,200,230) 25%,rgb(0,230,90) 38%,rgb(240,240,0) 50%,rgb(255,130,0) 62%,rgb(230,0,60) 75%,rgb(200,0,220) 88%,rgb(80,0,140) 100%"}]}, {"cat": "Eye Trick", "fam": "Chromostereopsis", "v": [{"k": "Cycling", "n": "Chromostereopsis", "g": "rgb(255,0,0) 0%,rgb(0,0,0) 10%,rgb(0,0,255) 18%,rgb(0,0,0) 30%,rgb(255,0,0) 38%,rgb(0,255,0) 48%,rgb(0,0,255) 58%,rgb(0,0,0) 70%,rgb(255,0,0) 78%,rgb(0,0,255) 88%,rgb(255,0,0) 100%"}]}];
+  this.state = { query: '', cat: 'All', kind: 'All', compat: false, favOnly: false, favs: { 'MS Standard Blue': true, 'Bird of Paradise': true }, pickVar: {}, cur: 'MS Standard Blue (GradientLinear)' };
+}
+renderVals() {
+  const s = this.state;
+  const q = s.query.trim().toLowerCase();
+  const kindNames = ['All', 'Gradient', 'Cycling', 'Phong3D', 'Pbr3D'];
+  let allVar = []; this.fams.forEach(f => f.v.forEach(v => allVar.push(Object.assign({ fam: f.fam, cat: f.cat }, v))));
+  const cur = allVar.find(v => v.n === s.cur) || allVar[0];
+  let shownVar = 0;
+  const cards = [];
+  this.fams.forEach(f => {
+    if (s.cat !== 'All' && f.cat !== s.cat) return;
+    if (s.favOnly && !s.favs[f.fam]) return;
+    let vars = f.v.filter(v => s.kind === 'All' || v.k === s.kind);
+    if (q) vars = vars.filter(v => (v.n + ' ' + f.cat + ' ' + v.k).toLowerCase().indexOf(q) >= 0);
+    if (!vars.length) return;
+    shownVar += vars.length;
+    const idx = Math.min(s.pickVar[f.fam] || 0, vars.length - 1);
+    const active = vars[idx];
+    const isCur = vars.some(v => v.n === s.cur);
+    cards.push({
+      fam: f.fam, cat: f.cat, grad: active.g, vname: active.n,
+      star: s.favs[f.fam] ? '★' : '☆', starColor: s.favs[f.fam] ? '#FFCC00' : '#666',
+      cardStyle: 'display:flex;flex-direction:column;background:#232323;border-radius:8px;' + (isCur ? 'box-shadow:0 0 0 2px #C8C864;' : 'box-shadow:0 0 0 1px #3A3A3A;'),
+      apply: () => this.setState({ cur: active.n }),
+      fav: () => { const m = Object.assign({}, s.favs); m[f.fam] = !m[f.fam]; this.setState({ favs: m }); },
+      vars: vars.map((v, i) => ({ k: v.k, pick: () => { const m = Object.assign({}, s.pickVar); m[f.fam] = i; this.setState({ pickVar: m, cur: v.n }); },
+        style: 'height:26px;padding:0 8px;border-radius:4px;font:inherit;font-size:11px;cursor:pointer;' + (i === idx ? 'background:#3A3A2A;color:#EEE;border:1px solid #C8C864' : 'background:transparent;color:#B4B4B4;border:1px solid #444') }))
+    });
+  });
+  const catNames = ['All']; this.fams.forEach(f => { if (catNames.indexOf(f.cat) < 0) catNames.push(f.cat); });
+  const rail = 'height:34px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:6px;font:inherit;text-align:left;cursor:pointer;';
+  const cats = catNames.map(c => ({ name: c, count: c === 'All' ? this.fams.length : this.fams.filter(f => f.cat === c).length,
+    pick: () => this.setState({ cat: c, favOnly: false }),
+    style: rail + (!s.favOnly && s.cat === c ? 'background:#2E2E22;color:#EEE;font-weight:600' : 'background:transparent;color:#B4B4B4') }));
+  const chip = on => 'height:30px;padding:0 12px;border-radius:15px;font:inherit;font-size:12px;cursor:pointer;' + (on ? 'background:#C8C864;color:#161616;border:1px solid #C8C864;font-weight:600' : 'background:#232323;color:#DCDCDC;border:1px solid #3A3A3A');
+  return {
+    query: s.query, onQuery: e => this.setState({ query: e.target.value }),
+    kinds: kindNames.map(k => ({ label: k, pick: () => this.setState({ kind: k }), style: chip(s.kind === k) })),
+    cats, cards, empty: cards.length === 0, shownFam: cards.length, shownVar,
+    favCount: Object.keys(s.favs).filter(k => s.favs[k]).length,
+    pickFavs: () => this.setState({ favOnly: true, cat: 'All' }),
+    favStyle: rail + (s.favOnly ? 'background:#2E2E22;color:#EEE;font-weight:600' : 'background:transparent;color:#B4B4B4'),
+    toggleCompat: () => this.setState({ compat: !s.compat }), compatPressed: s.compat ? 'true' : 'false',
+    compatStyle: 'height:40px;padding:0 14px;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;' + (s.compat ? 'background:#C8C864;color:#161616;border:1px solid #C8C864;font-weight:600' : 'background:#232323;color:#DCDCDC;border:1px solid #3A3A3A'),
+    curName: cur.n, curCat: cur.cat, curKind: cur.k, curGrad: cur.g
+  };
+}
+}
+</script>
+</body>
+</html>

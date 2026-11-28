@@ -1,0 +1,4 @@
+# Local snapshots from export-issues.ps1 - not committed (issue bodies link to
+# hosts the citation guard would flag, and GitHub stays the source of truth).
+*
+!.gitignore

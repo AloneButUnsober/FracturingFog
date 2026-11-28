@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control Center — today vs proposed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 36px 40px; background: #161616; color: #DCDCDC; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; gap: 24px">
+<div style="flex: 1; min-width: 0; padding: 20px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 20px; font-weight: 700">Today · 10 sections</span><span style="color: #9B9B9B; font-size: 12px"><span style="color: #6FA8FF">■</span> buttons <span style="color: #8A8A5A; margin-left: 8px">■</span> inputs</span></div>
+<div style="display: flex; flex-direction: column"><div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">▦</span><span style="color: #EEE; font-weight: 600">View</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 28%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 15%; background: #8A8A5A; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">Reset, Mini/Toy mode, grid labels, UI scale · 7 window toggles · Workspaces</span></div>
+<span style="text-align: right; color: #9B9B9B; font-weight: 600">31</span></div>
+<div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">⌖</span><span style="color: #EEE; font-weight: 600">Explore</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 35%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 33%; background: #FFCC00; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">Type, Region, coords, zoom, iterations · Find tools · Auto-explore weights · Deep-zoom bypasses</span></div>
+<span style="text-align: right; color: #FFCC00; font-weight: 600">49</span></div>
+<div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">◐</span><span style="color: #EEE; font-weight: 600">Color &amp; Light</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 12%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 29%; background: #8A8A5A; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">Theme combo + import/export · launchers for Relief 3D and Lighting &amp; FX · Post-FX sliders · palette sweep</span></div>
+<span style="text-align: right; color: #9B9B9B; font-weight: 600">30</span></div>
+<div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">◉</span><span style="color: #EEE; font-weight: 600">Capture</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 26%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 49%; background: #FFCC00; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">Stills, video, text art · Slideshow · Quick Record · QR Code (20 numeric fields) · Watermark</span></div>
+<span style="text-align: right; color: #FFCC00; font-weight: 600">54</span></div>
+<div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">⌨</span><span style="color: #EEE; font-weight: 600">Command</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 11%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 19%; background: #8A8A5A; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">CLI command builder</span></div>
+<span style="text-align: right; color: #9B9B9B; font-weight: 600">22</span></div>
+<div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">▤</span><span style="color: #EEE; font-weight: 600">Assets</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 7%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 0%; background: #8A8A5A; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">5 buttons that open editors</span></div>
+<span style="text-align: right; color: #9B9B9B; font-weight: 600">5</span></div>
+<div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">✛</span><span style="color: #EEE; font-weight: 600">Math Plane</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 38%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 65%; background: #FFCC00; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">Scene editor for one fractal type</span></div>
+<span style="text-align: right; color: #FFCC00; font-weight: 600">74</span></div>
+<div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">⬚</span><span style="color: #EEE; font-weight: 600">Math Plane 3D</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 25%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 57%; background: #FFCC00; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">Scene editor for one fractal type</span></div>
+<span style="text-align: right; color: #FFCC00; font-weight: 600">59</span></div>
+<div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">⚙</span><span style="color: #EEE; font-weight: 600">Advanced</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 14%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 8%; background: #8A8A5A; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">Remote, GPU, System launchers</span></div>
+<span style="text-align: right; color: #9B9B9B; font-weight: 600">16</span></div>
+<div style="display: grid; grid-template-columns: 24px 120px 1fr 44px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #9B9B9B">≡</span><span style="color: #EEE; font-weight: 600">Environment</span>
+<div style="display: flex; flex-direction: column; gap: 3px"><div style="display: flex; height: 8px; gap: 2px"><span style="width: 4%; background: #6FA8FF; border-radius: 2px"></span><span style="width: 7%; background: #8A8A5A; border-radius: 2px"></span></div><span style="font-size: 11px; color: #9B9B9B">Environment switches</span></div>
+<span style="text-align: right; color: #9B9B9B; font-weight: 600">8</span></div></div>
+<ul style="margin: 6px 0 0; padding-left: 18px; color: #B4B4B4; line-height: 1.5">
+<li><b style="color: #EEE">36 buttons end in “…”</b> and open another window or a file dialog. The 7 Display buttons open windows too, but don't show whether that window is already open.</li>
+<li><b style="color: #EEE">Content is capped at 425 px wide</b> (Explore), so a large window still shows one narrow column.</li>
+<li><b style="color: #EEE">Two top-level sections serve one fractal type each</b> (Math Plane, Math Plane 3D), and they stay in the list whatever type you're on.</li>
+<li>Type, Region and Theme combos duplicate the toolbar, each with its own import / export / delete row.</li>
+<li>Beginner mode only hides Advanced and Environment, so it does little to simplify the busy sections. (Proposal: drop the mode.)</li>
+</ul>
+</div>
+<div style="flex: 1; min-width: 0; padding: 20px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 20px; font-weight: 700">Proposed · organised by task</span><span style="color: #9B9B9B; font-size: 12px">new section · comes from · what it holds</span></div>
+<div style="display: flex; flex-direction: column"><div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Home</span><span style="color: #9B9B9B; font-size: 12px">new</span><span style="color: #B4B4B4; font-size: 12px">Current view card (type · region · theme with thumbnails), quick actions, recent regions, workspace switcher</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Navigate</span><span style="color: #9B9B9B; font-size: 12px">Explore ▸ Region Navigation</span><span style="color: #B4B4B4; font-size: 12px">Location card, full-width coordinates, region gallery with search (uses the #2056 picker)</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Discover</span><span style="color: #9B9B9B; font-size: 12px">Explore ▸ Find + Auto-explore</span><span style="color: #B4B4B4; font-size: 12px">Tool cards with the types each supports; unavailable tools say why</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">This fractal</span><span style="color: #9B9B9B; font-size: 12px">Math Plane, Math Plane 3D, Params, Auto-VJ</span><span style="color: #B4B4B4; font-size: 12px">Changes with the current type: Params summary + that type's own editor. Two nav items go away</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Look</span><span style="color: #9B9B9B; font-size: 12px">Color &amp; Light</span><span style="color: #B4B4B4; font-size: 12px">Theme gallery (#2058), Relief and Lighting summary cards (#2060/#2061), Post-FX rows</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Capture</span><span style="color: #9B9B9B; font-size: 12px">Capture minus QR</span><span style="color: #B4B4B4; font-size: 12px">Sub-tabs: Still · Record · Slideshow · Text art · Watermark</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Make</span><span style="color: #9B9B9B; font-size: 12px">Capture ▸ QR Code</span><span style="color: #B4B4B4; font-size: 12px">QR code and mesh export get their own page</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Automate</span><span style="color: #9B9B9B; font-size: 12px">Command</span><span style="color: #B4B4B4; font-size: 12px">Command builder, full width</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Library</span><span style="color: #9B9B9B; font-size: 12px">Assets</span><span style="color: #B4B4B4; font-size: 12px">Cards with counts: regions, themes, scenes, animations, ColorGen, workspaces</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Windows</span><span style="color: #9B9B9B; font-size: 12px">View ▸ Display + Workspaces + UI scale</span><span style="color: #B4B4B4; font-size: 12px">Toggles that show which windows are open; workspace cards</span></div>
+<div style="display: grid; grid-template-columns: 120px 190px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2A2A2A">
+<span style="color: #C8C864; font-weight: 600">Advanced · Environment</span><span style="color: #9B9B9B; font-size: 12px">Advanced, Environment, Deep-zoom diagnostics</span><span style="color: #B4B4B4; font-size: 12px">Always listed under System; diagnostics move here from Explore</span></div></div>
+<div style="margin-top: 6px; padding: 12px 14px; background: #20201A; border: 1px solid #4A4A2A; border-radius: 8px; color: #B4B4B4; line-height: 1.5">
+<b style="color: #C8C864">Across every section:</b> search at the top of the list (settings and commands, shared with Quick Switch #2059) · cards in a grid that uses the full width · each card can be detached on its own (today it is a whole section) · launch buttons show the window's state (open / closed, on / off) · Beginner / Power mode is removed: every section, including Advanced and Environment, is always listed.
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

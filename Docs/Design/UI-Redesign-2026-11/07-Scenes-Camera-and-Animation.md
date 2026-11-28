@@ -1,0 +1,67 @@
+# Scene Editor, camera paths and Animation Editor
+
+Phase 1 of the Fracturing Fog UI redesign. Boards 21, 22, 23, 24 on the design canvas (claude.ai/artifact/M1nEmcFSHxv8Eh4Etwv6W4). Back to the [pack README](README.md).
+
+## Issues (the canonical task list)
+
+| Issue | Scope |
+|---|---|
+| [#2077](https://github.com/AloneButUnsober/FracturingFog/issues/2077) | Scenes/Engine: camera model for zooming into objects (3D poses, 2D camera track) |
+| [#2078](https://github.com/AloneButUnsober/FracturingFog/issues/2078) | Scene Editor — timeline |
+| [#2079](https://github.com/AloneButUnsober/FracturingFog/issues/2079) | Camera path editor — Orbit / Dive / Fly-through / Zoom path |
+| [#2080](https://github.com/AloneButUnsober/FracturingFog/issues/2080) | Animation Editor redesign |
+
+The issue bodies are the detailed specification. Snapshot them into `issues/` with `export-issues.ps1` before starting (see README).
+
+## Key decisions
+
+- A real camera model: 3D poses (position, target, roll, FOV) and a 2D camera track, so a camera can go into an object as well as around it. Old orbit keys convert to poses.
+- The orbit drawing tool gains top + side + live camera views; paths inside the object are allowed in Dive mode.
+- The Scene Editor gets a timeline with shot clips, camera keys, global tracks (first UI for SceneGlobalTrack) and audio lanes.
+- Related open issues reviewed before filing: #1279, #1280, #1281, #568.
+
+## Boards
+
+### 21 · Scene Editor, camera path, Animation Editor — audit
+
+![21 · Scene Editor, camera path, Animation Editor — audit](images/21-SceneAnimAudit.png)
+
+Source: `source/SceneAnimAudit.dc.html`
+
+### 22 · Scene Editor — timeline
+
+![22 · Scene Editor — timeline](images/22-SceneStudio.png)
+
+Source: `source/SceneStudio.dc.html`
+
+### 23 · Camera path editor — Orbit / Dive / Fly-through / Zoom path
+
+![23 · Camera path editor — Orbit / Dive / Fly-through / Zoom path](images/23-CameraPath.png)
+
+Source: `source/CameraPath.dc.html`
+
+### 24 · Animation Editor — proposed
+
+![24 · Animation Editor — proposed](images/24-AnimationEditor.png)
+
+Source: `source/AnimationEditor.dc.html`
+
+## Avalonia implementation notes (from the canvas)
+
+### Building blocks (scenes, cameras, animation)
+
+- Timeline: a custom Panel that lays out lanes in seconds → pixels (zoomable, scrollable); shot clips, key diamonds and curve lanes are child controls with drag handles. Global tracks (SceneData.GlobalTracks) get their first editor here.
+- Camera model: today CameraState = (Distance, Theta, Phi) around the origin, bound per 3D type by CameraParamBinding. Proposed: a CameraPose (position, look-at target, roll, FOV) for 3D, plus a 2D track (high-precision centre, log zoom, rotation). Orbit keys convert to poses, so old scenes keep working.
+- Dive: CameraPathFit's 'path enters the object' rejection becomes a per-mode rule; distance is edited on a log axis; DE epsilon / step scale with camera distance in the raymarchers.
+- Path editor views: top + side + live camera thumbnail; keys are draggable in every view; Ramer–Douglas–Peucker and arc-length timing from CameraPathFit stay.
+- Animation Editor: curves drawn from the same AnimationMode formulas the animator uses (one shared sampler); range bar from AnimatableParamDescriptor Min/Max; complex params reuse the complex-c picker (#2073).
+- Batch: every new camera field must reach the scene render plan and the --batch scene path in the same change (CLAUDE.md batch rule).
+
+## Rules that apply to every slice
+
+- **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.
+- **Batch parity** (CLAUDE.md): anything that changes what gets rendered stays reproducible through `--batch` and the Command builder, or is reported in `BatchCommandBuilder.DetectGaps` with an issue.
+- **Avalonia only**: new UI goes in `UI.Avalonia/`; do not edit `FloatingMenuView.axaml(.cs)`.
+- **Update the related help in the same change** (new rule, see [Project-Rules-Update.md](Project-Rules-Update.md)).
+- **Commits** as `ABUDev <56877581+AloneButUnsober@users.noreply.github.com>`, no `Co-Authored-By: Claude` trailer (CLA gate).
+- **Colour**: the user is red/green colour-blind — warnings and highlights use yellow, never red.

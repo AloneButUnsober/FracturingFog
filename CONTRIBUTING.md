@@ -97,6 +97,12 @@ there.
 - **Expose tunables as parameters.** New hardcoded numeric constants should
   surface as `FractalParameters` fields with matching UI controls where it makes
   sense.
+- **Keep help in step with every change.** Any new, changed or removed form,
+  control, fractal type, parameter, hotkey, batch flag or workflow updates its
+  help (`Docs/User/`, `Docs/Help/`, the control's `Help.Topic`) in the same PR.
+  Historical and informational help content is never removed — move or
+  reformat it and update the preservation ledger. If help can't be written yet,
+  file an issue and link it from the PR. See `CLAUDE.md`.
 - **ASCII-only** for region/theme/scene names (back-compat aliases handle
   renames).
 

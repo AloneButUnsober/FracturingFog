@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Relief 3D and Lighting FX — audit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 36px 40px; background: #161616; color: #DCDCDC; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: baseline; gap: 14px"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9B9B9B">Today</span><span style="color: #9B9B9B">Inputs per section, counted from the .axaml (sliders, numerics, checkboxes, combos, text boxes). Yellow = 20 or more.</span></div>
+<div style="display: flex; gap: 20px">
+<div style="flex: 1; min-width: 0; padding: 20px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 20px; font-weight: 700">Relief 3D</span><span style="color: #9B9B9B">72 inputs · 9 sections · one scrolling column</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; font-size: 12px"><div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Top (enable)</span>
+<span style="height: 12px; width: 3%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">1</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">View transform</span>
+<span style="height: 12px; width: 5%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">2</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Relief lighting</span>
+<span style="height: 12px; width: 16%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">6</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Height source</span>
+<span style="height: 12px; width: 13%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">5</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #EEE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Camera &amp; quality</span>
+<span style="height: 12px; width: 100%; background: #FFCC00; border-radius: 2px"></span>
+<span style="text-align: right; color: #FFCC00; font-weight: 600">38</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Filament detail</span>
+<span style="height: 12px; width: 8%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">3</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Height consistency</span>
+<span style="height: 12px; width: 3%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">1</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Relight (post)</span>
+<span style="height: 12px; width: 16%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">6</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Isolation cull</span>
+<span style="height: 12px; width: 13%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">5</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Mesh export</span>
+<span style="height: 12px; width: 13%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">5</span></div></div>
+<ul style="margin: 0; padding-left: 18px; color: #B4B4B4; font-size: 13px; line-height: 1.45"><li style="margin-bottom: 6px"><b style="color: #EEE">One section holds half the dialog.</b> Camera &amp; quality mixes camera, anti-alias, two denoisers, motion blur, SVGF temporal, exposure, level of detail, 7 checkboxes and froxel fog (38 inputs).</li>
+<li style="margin-bottom: 6px"><b style="color: #EEE">Toggles sit in the wrong section.</b> “Oblique 3D raymarch” is the last row of Height source but opens Camera &amp; quality; “Isolate object” sits in Relight but opens Isolation cull.</li>
+<li style="margin-bottom: 6px"><b style="color: #EEE">9 of 24 sliders show no value</b>, so exact numbers can't be read or typed.</li>
+<li style="margin-bottom: 6px">Legacy bilateral denoise rows stay visible next to the note “replaced by Intel OIDN”.</li></ul></div>
+<div style="flex: 1; min-width: 0; padding: 20px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 20px; font-weight: 700">Lighting &amp; FX</span><span style="color: #9B9B9B">144 inputs · 13 sections · one scrolling column</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; font-size: 12px"><div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Top (presets)</span>
+<span style="height: 12px; width: 5%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">2</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Lights</span>
+<span style="height: 12px; width: 32%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">12</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #EEE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Light Types</span>
+<span style="height: 12px; width: 63%; background: #FFCC00; border-radius: 2px"></span>
+<span style="text-align: right; color: #FFCC00; font-weight: 600">24</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Ambient Occlusion</span>
+<span style="height: 12px; width: 13%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">5</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Shadow</span>
+<span style="height: 12px; width: 5%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">2</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #EEE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Fog / Volumetric</span>
+<span style="height: 12px; width: 53%; background: #FFCC00; border-radius: 2px"></span>
+<span style="text-align: right; color: #FFCC00; font-weight: 600">20</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Material</span>
+<span style="height: 12px; width: 26%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">10</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Sky / Environment</span>
+<span style="height: 12px; width: 11%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">4</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Tone Map / Bloom / Lens</span>
+<span style="height: 12px; width: 26%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">10</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #EEE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Reflection / Edge / Stereo / DoF</span>
+<span style="height: 12px; width: 71%; background: #FFCC00; border-radius: 2px"></span>
+<span style="text-align: right; color: #FFCC00; font-weight: 600">27</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Coprime moiré</span>
+<span style="height: 12px; width: 32%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">12</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Denoise (OIDN)</span>
+<span style="height: 12px; width: 3%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">1</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Triplanar Material</span>
+<span style="height: 12px; width: 11%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">4</span></div>
+<div style="display: grid; grid-template-columns: 220px 1fr 32px; align-items: center; gap: 10px; height: 24px">
+<span style="color: #B4B4B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Debug HUD</span>
+<span style="height: 12px; width: 29%; background: #6F6F6F; border-radius: 2px"></span>
+<span style="text-align: right; color: #9B9B9B; font-weight: 400">11</span></div></div>
+<ul style="margin: 0; padding-left: 18px; color: #B4B4B4; font-size: 13px; line-height: 1.45"><li style="margin-bottom: 6px"><b style="color: #EEE">One light is split across two sections.</b> Direction and intensity live in Lights; type, position and cone live in Light Types (3 × 8 stacked rows).</li>
+<li style="margin-bottom: 6px"><b style="color: #EEE">A grab-bag section.</b> Reflection / Edge / Stereo / DoF holds 27 inputs, including two different stereo systems (pair and autostereogram) shown together.</li>
+<li style="margin-bottom: 6px"><b style="color: #EEE">All 60 slider values are read-only text</b> (52 px wide). Typing a value means hunting for a NumericUpDown elsewhere.</li>
+<li style="margin-bottom: 6px">Colours are typed as hex (and BGRA hex) in 5 TextBoxes; no swatch or picker.</li></ul></div>
+</div>
+<div style="padding: 16px 20px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; font-size: 12px; color: #B4B4B4">
+<div style="display: grid; grid-template-columns: 170px 1fr 1fr 1fr; gap: 12px; padding-bottom: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #9B9B9B"><span>Shown in both</span><span>Relief 3D</span><span>Lighting &amp; FX</span><span>Problem</span></div>
+<div style="display: grid; grid-template-columns: 170px 1fr 1fr 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2E2E2E"><span style="color:#EEE; font-weight:600">Exposure / tone map</span><span>View transform + Camera exposure (EV)</span><span>Tone Map / Bloom / Lens · Exposure</span><span style="color:#FFCC00">FX tone map is a no-op on relief (#652) yet looks live</span></div>
+<div style="display: grid; grid-template-columns: 170px 1fr 1fr 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2E2E2E"><span style="color:#EEE; font-weight:600">Depth of field</span><span>DOF aperture, focus dist</span><span>DoF aperture, focus, samples, thin-lens</span><span style="color:#FFCC00">two sets of numbers for one idea</span></div>
+<div style="display: grid; grid-template-columns: 170px 1fr 1fr 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2E2E2E"><span style="color:#EEE; font-weight:600">Froxel fog</span><span>Froxel volumetrics + quality + reprojection</span><span>Froxel volumetrics (3D) + quality + shafts</span><span style="color:#FFCC00">same toggle name, different pipeline</span></div>
+<div style="display: grid; grid-template-columns: 170px 1fr 1fr 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #2E2E2E"><span style="color:#EEE; font-weight:600">Denoise</span><span>Bilateral passes + 3 σ + SVGF</span><span>Intel OIDN (3D + relief)</span><span style="color:#FFCC00">OIDN for relief lives in the other dialog</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

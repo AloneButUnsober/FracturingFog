@@ -101,6 +101,26 @@ For each such change, check and update as needed:
    `BatchCommandBuilder.DetectGaps` (yellow banner) and file a GitHub issue; never
    drop it silently.
 
+## Keep help in step with every change
+
+**Whenever an aspect of the application is altered, update its related help in the
+same change.** This is in addition to all other FF project rules (the source citation
+contract still overrides everything).
+
+- A new or changed form, section, control, fractal type, parameter, hotkey, batch flag
+  or workflow updates the help page(s) that describe it — the user guide in
+  `Docs/User/`, the help pages in `Docs/Help/` (after #2091), and the control's
+  `Help.Topic` key (after #2093).
+- A removed feature's help is rewritten to say what replaced it. Historical and
+  informational content (the Mandelbrot bio, timelines, historical notes, references,
+  About links, math background) is never removed: it may be moved or reformatted, and
+  the preservation ledger (`Docs/Help/_ledger`, #2091) is updated with the new location.
+- Run the help checks before committing (links, contexts, preservation; #2095) along
+  with the citation guard.
+- If help genuinely can't be written yet, file a GitHub issue and link it from the PR.
+
+Origin: UI redesign pack `Docs/Design/UI-Redesign-2026-11/Project-Rules-Update.md`.
+
 ## UI status: Avalonia is the only shell. WinForms was removed (#116).
 
 **All UI work goes into `UI.Avalonia/`.** The legacy WinForms shell —

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Camera path editor — proposed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1880px; height: 1000px; box-sizing: border-box; background: #1C1C1C; color: #DCDCDC; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; border: 1px solid #6A5ACD">
+  <div style="height: 30px; flex: none; padding: 0 12px; display: flex; align-items: center; gap: 8px; background: #202020; border-bottom: 1px solid #2E2E2E; font-size: 12px; color: #B4B4B4"><span style="color: #FFB86B">◆</span>Camera path — [shot 2] · {{ typeName }}<span style="flex: 1"></span><span style="color: #666; letter-spacing: 8px">–□×</span></div>
+  <div style="height: 58px; flex: none; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: #191919; border-bottom: 1px solid #2E2E2E">
+    <span style="color: #9B9B9B; font-size: 12px">Camera move</span>
+    <div role="radiogroup" aria-label="Camera move" style="display: flex; padding: 3px; background: #282828; border-radius: 8px; gap: 2px">
+      <sc-for list="{{ modes }}" as="m" hint-placeholder-count="4"><button onClick="{{ m.pick }}" style="box-sizing: border-box; {{ m.style }}"><span style="font-weight: 600">{{ m.n }}</span><span style="font-size: 10px; opacity: 0.75">{{ m.sub }}</span></button></sc-for>
+    </div>
+    <span style="font-size: 12px; color: #9B9B9B; max-width: 520px">{{ avail }}</span>
+    <span style="flex: 1"></span>
+    <span style="color: #9B9B9B; font-size: 12px">Shape</span>
+    <sc-for list="{{ templates }}" as="t" hint-placeholder-count="4"><span style="padding: 5px 10px; background: #232323; border: 1px solid #3A3A3A; border-radius: 14px; font-size: 12px">{{ t }}</span></sc-for>
+  </div>
+  <div style="flex: 1; min-height: 0; display: flex">
+    <div style="flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: #2E2E2E">
+      <div style="position: relative; background: #141414; overflow: hidden">
+        <span style="position: absolute; left: 10px; top: 8px; font-size: 12px; font-weight: 600">{{ v1 }}</span><span style="position: absolute; right: 10px; top: 8px; font-size: 11px; color: #777">{{ v1hint }}</span>
+        <div style="position: absolute; inset: 34px 12px 12px; background: {{ v1bg }}; border-radius: 6px; opacity: 0.55"></div>
+        <svg aria-hidden="true" viewBox="0 0 600 380" preserveAspectRatio="xMidYMid meet" style="position: absolute; inset: 34px 12px 12px; width: calc(100% - 24px); height: calc(100% - 46px)">
+          <path d="{{ ringsPath }}" fill="none" stroke="#2A2A38"/>
+          <path d="{{ p1 }}" stroke="#C8C864" stroke-width="2.5" fill="none"/>
+          <path d="{{ warn1 }}" stroke="#FFCC00" stroke-width="5" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
+          <path d="{{ k1a }}" fill="#9B9B9B" stroke="#161616" stroke-width="2"/><path d="{{ k1b }}" fill="#9EE6A0" stroke="#161616" stroke-width="2"/><path d="{{ k1c }}" fill="#C8C864" stroke="#161616" stroke-width="2"/>
+          <path d="{{ target }}" fill="none" stroke="#FF9EC4" stroke-width="2"/>
+        </svg>
+        <span style="position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: #FF9EC4">⊕ look-at target</span>
+      </div>
+      <div style="position: relative; background: #141414; overflow: hidden">
+        <span style="position: absolute; left: 10px; top: 8px; font-size: 12px; font-weight: 600">{{ v2 }}</span><span style="position: absolute; right: 10px; top: 8px; font-size: 11px; color: #777">{{ v2hint }}</span>
+        <svg aria-hidden="true" viewBox="0 0 600 380" preserveAspectRatio="none" style="position: absolute; inset: 34px 12px 24px 40px; width: calc(100% - 52px); height: calc(100% - 58px)">
+          <line x1="40" y1="340" x2="580" y2="340" stroke="#3A3A3A"/><line x1="40" y1="20" x2="40" y2="340" stroke="#3A3A3A"/>
+          <path d="{{ gridPath }}" stroke="#262626"/>
+          <path d="{{ obj2 }}" fill="#2A2A3A" stroke="#555"/>
+          <path d="{{ p2 }}" stroke="#7FB8FF" stroke-width="2.5" fill="none"/>
+          <path d="{{ k2a }}" fill="#9B9B9B" stroke="#161616" stroke-width="2"/><path d="{{ k2b }}" fill="#9EE6A0" stroke="#161616" stroke-width="2"/><path d="{{ k2c }}" fill="#C8C864" stroke="#161616" stroke-width="2"/>
+        </svg>
+        <span style="position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 11px; color: #777">{{ v2x }}</span>
+        <div style="position: absolute; left: 14px; top: 44px; bottom: 30px; display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: #777"><sc-for list="{{ grid2 }}" as="g" hint-placeholder-count="3"><span>{{ g.l }}</span></sc-for></div>
+      </div>
+      <div style="position: relative; background: #000; overflow: hidden">
+        <div style="position: absolute; inset: 0; background: {{ camBg }}"></div>
+        <span style="position: absolute; left: 10px; top: 8px; font-size: 12px; font-weight: 600; background: rgba(0,0,0,0.6); padding: 2px 6px; border-radius: 3px">Camera view at the playhead</span>
+        <span style="position: absolute; right: 10px; top: 8px; font-size: 11px; color: #EEE; background: rgba(0,0,0,0.6); padding: 2px 6px; border-radius: 3px">low-res live render · [ms]</span>
+        <div style="position: absolute; left: 33%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.12)"></div><div style="position: absolute; left: 66%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.12)"></div>
+      </div>
+      <div style="padding: 12px 14px; background: #171717; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
+        <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-weight: 600">Timing</span><span style="font-size: 11px; color: #777">drag keys in time · ease per key · speed graph below</span></div>
+        <div style="position: relative; height: 34px; background: #141414; border-radius: 5px">
+          <sc-for list="{{ kt }}" as="k" hint-placeholder-count="4"><span style="position: absolute; left: {{ k.l }}%; top: 10px; width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg); background: {{ k.c }}"></span></sc-for>
+          <span style="position: absolute; left: 37%; top: 0; bottom: 0; width: 2px; background: #FFCC00"></span>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 600 90" preserveAspectRatio="none" style="width: 100%; height: 90px; background: #141414; border-radius: 5px"><path d="{{ speed }}" stroke="#9EE6A0" stroke-width="2" fill="rgba(158,230,160,0.12)"/></svg>
+        <span style="font-size: 11px; color: #9B9B9B">{{ speedNote }}</span>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px">
+          <span style="padding: 4px 10px; background: #C8C864; color: #161616; border-radius: 4px; font-weight: 600">Constant speed</span><span style="padding: 4px 10px; background: #232323; border: 1px solid #3A3A3A; border-radius: 4px">Ease in / out</span><span style="padding: 4px 10px; background: #232323; border: 1px solid #3A3A3A; border-radius: 4px">Per key</span>
+          <span style="flex: 1"></span><span style="padding: 4px 10px; background: #232323; border: 1px solid #3A3A3A; border-radius: 4px">☐ Closed loop</span>
+        </div>
+      </div>
+    </div>
+    <aside style="width: 360px; flex: none; padding: 14px 16px; box-sizing: border-box; border-left: 1px solid #2E2E2E; background: #181818; display: flex; flex-direction: column; gap: 8px; overflow: hidden">
+      <span style="font-weight: 600; font-size: 15px">{{ modeTitle }}</span>
+      <span style="font-size: 12px; color: #9B9B9B; line-height: 1.45">{{ modeDesc }}</span>
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+        <div style="display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: center; min-height: 32px"><span style="color: #B4B4B4; font-size: 12px">{{ r.l }}</span><span style="min-height: 28px; box-sizing: border-box; padding: 4px 8px; display: flex; align-items: center; background: #282828; border: 1px solid #444; border-radius: 4px; font-size: 12px">{{ r.v }}</span></div>
+      </sc-for>
+      <div style="margin-top: 6px; padding: 10px; border: 1px solid #4A4A2A; background: #1A1A14; border-radius: 6px; font-size: 11.5px; color: #B4B4B4; line-height: 1.5"><b style="color: #C8C864">Drawing</b><br>{{ drawHelp }}</div>
+      <sc-if value="{{ hasEngine }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px; border: 1px dashed #5A4A2A; border-radius: 6px; font-size: 11.5px; color: #B4B4B4; line-height: 1.5"><b style="color: #FFCC00">Needs engine work</b><br>{{ engine }}</div></sc-if>
+      <div style="margin-top: auto; display: flex; gap: 6px"><span style="flex: 1; text-align: center; padding: 8px; background: #2D2D32; border: 1px solid #3A3A3A; border-radius: 5px">Cancel</span><span style="flex: 1; text-align: center; padding: 8px; background: #285028; border: 1px solid #3A5A3A; border-radius: 5px; font-weight: 600">Apply to shot</span></div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1880,"height":1000}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { mode: 'orbit' }; }
+renderVals() {
+  const s = this.state;
+  const seg = on => 'height:44px;padding:0 14px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;border:0;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;' + (on ? 'background:#C8C864;color:#161616' : 'background:transparent;color:#DCDCDC');
+  const bulb = 'radial-gradient(circle at 50% 50%, #f0d8a8 0 6%, #c07840 14%, #5a2a18 24%, #1a0c08 34%, #07070c 60%)';
+  const M = {
+    orbit: { n: 'Orbit', sub: 'around the object', avail: '3D types (Mandelbulb, Mandelbox, KIFS, Quaternion, Kleinian, User Bulb, Math Plane 3D, Cosmic Web…) and Relief 3D.',
+      templates: ['Circle', 'Spiral up', 'Figure 8', 'Rise & fall'],
+      v1: 'Top view', v1hint: 'drag keys · drag path to bend · double-click adds a key', v1bg: 'radial-gradient(circle at 50% 50%, rgba(240,216,168,0.5) 0 8%, rgba(192,120,64,0.4) 16%, transparent 30%)',
+      rings: [60, 120, 180], p1: 'M 470 190 C 470 80, 360 40, 300 40 C 200 40, 120 100, 120 190 C 120 290, 210 340, 300 340 C 400 340, 470 280, 470 190', warn1: '',
+      k1: [[470, 190], [300, 40], [120, 190], [300, 340]], tx: 300, ty: 190,
+      v2: 'Side view', v2hint: 'height above the equator over the path', grid2: [[100, '+60°'], [190, '0°'], [280, '−60°']], v2x: 'path position →',
+      obj2: 'M 270 190 m -40 0 a 40 40 0 1 0 80 0 a 40 40 0 1 0 -80 0', p2: 'M 40 230 C 160 120, 300 90, 420 150 S 560 220, 580 200', k2: [[40, 230], [210, 112], [400, 140], [580, 200]],
+      cam: bulb, speed: 'M 0 50 L 600 50 L 600 90 L 0 90 Z', speedNote: 'Constant speed along the path (today\'s fit already times keys by arc length).',
+      title: 'Orbit', desc: 'The camera circles a target. The target is the origin by default, or a point you pick on the object, so you can orbit a detail instead of the whole shape.',
+      rows: [['Target', 'Origin  ·  Pick on render ⊕'], ['Interpolation', 'Catmull-Rom'], ['Keys', '4  (max 12)'], ['Duration', '22.0 s']],
+      draw: 'Draw in the top view for distance and azimuth, then shape the height in the side view (replaces the start / end elevation numbers). Keys stay editable after drawing.', engine: '' },
+    dive: { n: 'Dive', sub: 'into a detail', avail: 'Same 3D types, and Relief 3D (into the heightfield). The camera moves toward a picked surface point; distance shrinks by factors, not steps.',
+      templates: ['Straight in', 'Spiral in', 'Swoop'],
+      v1: 'Top view', v1hint: 'pick the target on the object, then drag the approach', v1bg: 'radial-gradient(circle at 50% 50%, rgba(240,216,168,0.5) 0 8%, rgba(192,120,64,0.4) 16%, transparent 30%)',
+      rings: [60, 120, 180], p1: 'M 540 60 C 470 90, 420 150, 380 170 C 350 182, 336 186, 330 188', warn1: '',
+      k1: [[540, 60], [430, 135], [370, 175], [330, 188]], tx: 324, ty: 190,
+      v2: 'Distance to target', v2hint: 'log scale: each line is 10× closer', grid2: [[60, '1'], [140, '0.1'], [220, '0.01'], [300, '0.001']], v2x: 'time →',
+      obj2: '', p2: 'M 40 60 C 200 80, 380 220, 580 300', k2: [[40, 60], [220, 120], [400, 230], [580, 300]],
+      cam: 'radial-gradient(circle at 46% 54%, #fff3d0 0 3%, #e0a060 9%, #8a4a20 18%, #3a1a0a 30%, #120806 55%)', speed: 'M 0 80 C 150 20, 450 20, 600 80 L 600 90 L 0 90 Z', speedNote: 'Constant zoom rate: the distance shrinks by the same factor every second, so the dive never seems to slow down or rush.',
+      title: 'Dive', desc: 'Fly from outside the object into a detail on its surface. Today\'s path fit rejects any path that passes inside the object, and the camera always looks at the origin; Dive removes both limits.',
+      rows: [['Target point', 'Pick on render ⊕  [x, y, z]'], ['Start distance', '[value]'], ['End distance', '[value]  (10⁻³ of start)'], ['Spin during dive', '90°'], ['Keep clear of surface', 'on']],
+      draw: 'Click the render or the top view to set the target. Drag the approach line; the side view shows distance on a log scale so the last 1% of the dive gets as much room as the first 90%.',
+      engine: 'The orbit camera is three numbers (distance, θ, φ) around the origin per 3D type (CameraParamBinding). A dive needs a look-at target (and later full position + target poses), plus surface detail and step size that scale with camera distance so close-ups stay sharp.' },
+    fly: { n: 'Fly-through', sub: 'free path', avail: '3D types with openings to fly through (Mandelbox, KIFS, Kleinian, Mirror Spheres, Cosmic Web volume). Path segments that hit the surface are flagged.',
+      templates: ['Fly-by', 'Tunnel', 'Corkscrew'],
+      v1: 'Top view', v1hint: 'yellow = the path hits the object here', v1bg: 'repeating-linear-gradient(45deg, rgba(120,120,160,0.25) 0 18px, transparent 18px 36px)',
+      rings: [], p1: 'M 40 300 C 160 300, 220 120, 320 140 S 470 300, 560 90', warn1: 'M 300 138 C 330 140, 350 165, 372 200',
+      k1: [[40, 300], [200, 200], [320, 140], [450, 250], [560, 90]], tx: 600, ty: 40,
+      v2: 'Side view', v2hint: 'height along the path', grid2: [[100, 'high'], [190, 'mid'], [280, 'low']], v2x: 'path position →',
+      obj2: 'M 200 340 L 200 220 L 260 220 L 260 340 Z M 360 340 L 360 160 L 420 160 L 420 340 Z', p2: 'M 40 260 C 160 260, 260 140, 300 140 S 460 200, 580 120', k2: [[40, 260], [180, 220], [300, 140], [440, 190], [580, 120]],
+      cam: 'repeating-linear-gradient(90deg, #1a1208 0 30px, #3a2a14 30px 60px), radial-gradient(circle at 50% 50%, #ffe0a0 0 10%, transparent 40%)', speed: 'M 0 60 C 100 40, 200 75, 300 55 S 500 35, 600 60 L 600 90 L 0 90 Z', speedNote: 'Speed follows the keys; switch to constant speed to even it out.',
+      title: 'Fly-through', desc: 'Keys are full camera poses: position, where it looks, roll and field of view. Look along the path, at a target, or set each key freely.',
+      rows: [['Look', 'Along path  ·  At target  ·  Free'], ['Roll', 'per key'], ['Field of view', 'per key'], ['Hit check', 'warn where the path enters the object']],
+      draw: 'Draw in the top view, lift or drop the path in the side view, and scrub the playhead to check the camera view. Capture adds a key from the live render.',
+      engine: 'Needs camera position + look-at + roll + FOV per 3D type (today only distance, θ, φ), and a quick distance-estimate probe along the path for the hit check.' },
+    zoom: { n: 'Zoom path', sub: '2D deep zoom', avail: '2D zoomable types (Mandelbrot, Julia, Burning Ship, Newton, Apollonian…). Keys are a point on the plane and a zoom depth.',
+      templates: ['Straight zoom', 'Zoom + rotate', 'Zoom to minibrot'],
+      v1: 'Plane view', v1hint: 'each box is the frame at a key', v1bg: 'radial-gradient(circle at 56% 50%, #000 0 14%, #1d3b8f 16%, #9fd0ff 26%, #0a0a2a 60%)',
+      rings: [], p1: 'M 120 80 C 200 140, 280 170, 330 196', warn1: '',
+      k1: [[120, 80], [230, 150], [300, 182], [330, 196]], tx: 334, ty: 198,
+      v2: 'Zoom depth', v2hint: 'log10 of zoom over time', grid2: [[60, '10¹²'], [140, '10⁸'], [220, '10⁴'], [300, '1']], v2x: 'time →',
+      obj2: '', p2: 'M 40 300 L 580 60', k2: [[40, 300], [220, 220], [400, 140], [580, 60]],
+      cam: 'radial-gradient(circle at 52% 48%, #000 0 6%, #ffaa00 7%, #fff 9%, #206bcb 13%, #000764 30%, #000 70%)', speed: 'M 0 50 L 600 50 L 600 90 L 0 90 Z', speedNote: 'Straight line in the depth graph = the same zoom factor every second (what viewers expect from a deep zoom).',
+      title: 'Zoom path', desc: 'A 2D camera path: where to look and how deep. Pick the destination with Discover (minibrot, spiral, external angle) or click the plane.',
+      rows: [['Destination', '[cx, cy]  ·  from Discover ▾'], ['Final zoom', '10¹²'], ['Rotation', '0° → 180°'], ['Precision', 'deep zoom (perturbation) when needed']],
+      draw: 'Drag the frame boxes on the plane; drag points in the depth graph to hold or speed up the zoom. Today 2D zooms go through Video zoom instead of the scene camera.',
+      engine: 'Scenes need a 2D camera track (high-precision centre + log zoom + rotation) alongside the 3D one, so a scene can mix 2D zoom shots and 3D orbit shots.' }
+  };
+  const m = M[s.mode];
+  const circ = (x, y, r) => 'M ' + (x - r) + ' ' + y + ' a ' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0 a ' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0 ';
+  const keyPaths = ks => ({ a: ks.filter((p, i) => i > 1).map(p => circ(p[0], p[1], 6)).join(''), b: ks.length ? circ(ks[0][0], ks[0][1], 6) : '', c: ks.length > 1 ? circ(ks[1][0], ks[1][1], 8) : '' });
+  const kc = (i, n) => i === 1 ? '#C8C864' : (i === 0 ? '#9EE6A0' : '#9B9B9B');
+  return {
+    typeName: s.mode === 'zoom' ? 'Mandelbrot' : 'Mandelbulb (3D)',
+    modes: ['orbit', 'dive', 'fly', 'zoom'].map(k => ({ n: M[k].n, sub: M[k].sub, pick: () => this.setState({ mode: k }), style: seg(s.mode === k) })),
+    avail: m.avail, templates: m.templates, v1: m.v1, v1hint: m.v1hint, v1bg: m.v1bg, ringsPath: m.rings.map(r => circ(300, 190, r)).join(''), p1: m.p1, warn1: m.warn1 || 'M 0 0',
+    k1a: keyPaths(m.k1).a || 'M 0 0', k1b: keyPaths(m.k1).b, k1c: keyPaths(m.k1).c, target: circ(m.tx, m.ty, 7) + 'M ' + m.tx + ' ' + (m.ty - 12) + ' V ' + (m.ty + 12) + ' M ' + (m.tx - 12) + ' ' + m.ty + ' H ' + (m.tx + 12),
+    v2: m.v2, v2hint: m.v2hint, grid2: m.grid2.map(g => ({ l: g[1] })), gridPath: m.grid2.map(g => 'M 40 ' + g[0] + ' H 580 ').join(''), v2x: m.v2x, obj2: m.obj2 || 'M 0 0', p2: m.p2,
+    k2a: keyPaths(m.k2).a || 'M 0 0', k2b: keyPaths(m.k2).b, k2c: keyPaths(m.k2).c,
+    camBg: m.cam, speed: m.speed, speedNote: m.speedNote,
+    kt: m.k1.map((p, i) => ({ l: Math.round(i / (m.k1.length - 1) * 96 + 2), c: kc(i) })),
+    modeTitle: m.title, modeDesc: m.desc, rows: m.rows.map(r => ({ l: r[0], v: r[1] })), drawHelp: m.draw, hasEngine: !!m.engine, engine: m.engine
+  };
+}
+}
+</script>
+</body>
+</html>
