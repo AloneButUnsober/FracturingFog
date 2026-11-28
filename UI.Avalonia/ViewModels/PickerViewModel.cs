@@ -147,7 +147,7 @@ public sealed class PickerViewModel : ViewModelBase
             if (Equals(_selectedRail, value)) return;
             _selectedRail = value;
             this.RaisePropertyChanged();
-            if (!_rebuildingRail) Refresh(keepRail: true);
+            if (!_rebuildingRail) Refresh();
         }
     }
 
@@ -161,7 +161,7 @@ public sealed class PickerViewModel : ViewModelBase
             if (this.RaiseAndSetIfChangedReturnsChanged(ref _currentKey, value))
             {
                 RaiseCurrent();
-                Refresh(keepRail: true);
+                Refresh();
             }
         }
     }
@@ -250,11 +250,13 @@ public sealed class PickerViewModel : ViewModelBase
 
     private bool _rebuildingRail;
 
-    private void Refresh(bool keepRail = false)
+    private void Refresh()
     {
         var fav = Favourites;
         string? chip = ActiveChip;
-        string? group = keepRail ? _selectedRail?.Group : _selectedRail?.Group;
+        // The rail pick survives search / chip changes; it falls back to "All"
+        // below when the new filter leaves that category empty.
+        string? group = _selectedRail?.Group;
 
         // Rail: "All" + every group with its count for the current search + chip.
         var counts = PickerQuery.GroupCounts(_entries, _search, chip, fav);
@@ -349,7 +351,7 @@ public sealed class PickerViewModel : ViewModelBase
         else { _localFavourites.Add(key); now = true; }
         row.IsFavourite = now;
         // Under the ★ chip an un-favourited row must drop out of the list.
-        if (ActiveChip == PickerQuery.FavouritesChip) Refresh(keepRail: true);
+        if (ActiveChip == PickerQuery.FavouritesChip) Refresh();
     }
 
     /// <summary>Picks <paramref name="e"/>: records it as recent, raises
