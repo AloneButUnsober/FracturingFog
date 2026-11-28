@@ -15,33 +15,56 @@ using FracturingFog.UI.Avalonia.Services;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
-/// <summary>The six top-level nav groups the Control Center collapses the old
-/// ~11 menu sections into (UI-Overhaul-Plan §S1).</summary>
+/// <summary>Control Center sections. #2062 reorganised them around tasks; the
+/// pre-#2062 values stay (after the new ones' first use) so saved workspaces and
+/// detached-panel roles still resolve — <see cref="ControlCenterViewModel.Canonical"/>
+/// maps each to the section that replaced it.</summary>
 public enum ControlCenterSection
 {
+    /// <summary>Replaced by <see cref="Windows"/> (#2062).</summary>
     View,
+    /// <summary>Replaced by <see cref="Navigate"/> + <see cref="Discover"/> (#2062).</summary>
     Explore,
+    /// <summary>Replaced by <see cref="Look"/> (#2062).</summary>
     ColorLight,
     Capture,
-    /// <summary>CLI Command Builder (#994) — a front-end on the --batch CLI.</summary>
+    /// <summary>CLI Command Builder (#994), listed as "Automate" since #2062.</summary>
     Command,
+    /// <summary>Replaced by <see cref="Library"/> (#2062).</summary>
     Assets,
     Advanced,
-    /// <summary>Math Plane object editor (#1549).</summary>
+    /// <summary>Math Plane object editor (#1549); shown inside <see cref="ThisFractal"/> since #2062.</summary>
     MathPlane,
     /// <summary>FF_* environment switches (#1669, epic #1667).</summary>
     Environment,
-    /// <summary>Math Plane 3D object editor (#1716).</summary>
+    /// <summary>Math Plane 3D object editor (#1716); shown inside <see cref="ThisFractal"/> since #2062.</summary>
     MathPlane3D,
+    // ── #2062 task-based sections ──
+    Home,
+    Navigate,
+    Discover,
+    ThisFractal,
+    Look,
+    Windows,
+    Make,
+    Library,
 }
 
-/// <summary>A nav-rail entry. <see cref="IsAdvanced"/> items are hidden in
-/// beginner mode (the "guiding hand").</summary>
+/// <summary>A nav-rail entry (#2062): its group, and the group header to draw
+/// above it when it is the group's first entry (null otherwise).</summary>
 public sealed record ControlCenterNavItem(
     ControlCenterSection Section,
     string Label,
     string Glyph,
-    bool IsAdvanced);
+    string Group,
+    string Keywords)
+{
+    /// <summary>Group header shown above this entry, or null.</summary>
+    public string? GroupHeader { get; init; }
+
+    /// <summary>True when <see cref="GroupHeader"/> is set.</summary>
+    public bool HasGroupHeader => GroupHeader != null;
+}
 
 /// <summary>
 /// Phase S1 shell VM. The Control Center is a re-presentation of the existing
@@ -52,22 +75,40 @@ public sealed record ControlCenterNavItem(
 /// </summary>
 public sealed partial class ControlCenterViewModel : ViewModelBase
 {
+    // #2062 — task-based sections, grouped. No Beginner / Power mode: Advanced
+    // and Environment are always listed.
     private static readonly ControlCenterNavItem[] AllNav =
     {
-        new(ControlCenterSection.View,       "View",          "▦", false),
-        new(ControlCenterSection.Explore,    "Explore",       "⌖", false),
-        new(ControlCenterSection.ColorLight, "Color & Light", "◐", false),
-        new(ControlCenterSection.Capture,    "Capture",       "◉", false),
-        new(ControlCenterSection.Command,    "Command",       "⌨", false),
-        new(ControlCenterSection.Assets,     "Assets",        "▤", false),
-        new(ControlCenterSection.MathPlane,  "Math Plane",    "✛", false),
-        new(ControlCenterSection.MathPlane3D, "Math Plane 3D", "⬚", false),
-        new(ControlCenterSection.Advanced,   "Advanced",      "⚙", true),
-        new(ControlCenterSection.Environment, "Environment",  "≡", true),
+        new(ControlCenterSection.Home,        "Home",          "⌂", "Start",        "now showing workspace quick actions recent places"),
+        new(ControlCenterSection.Navigate,    "Navigate",      "⌖", "Explore",      "location coordinates cx cy zoom iterations quality region go flip kfr pipe"),
+        new(ControlCenterSection.Discover,    "Discover",      "✧", "Explore",      "find minibrot spiral julia morph period angle address critical points surprise descend auto-explore heatmap"),
+        new(ControlCenterSection.ThisFractal, "This fractal",  "ƒ", "Explore",      "params parameters math plane 3d acid fog auto-vj type"),
+        new(ControlCenterSection.Look,        "Look",          "◐", "Make it look", "theme colour color relief lighting fx post-fx brightness contrast adaptive gamma deband sweep"),
+        new(ControlCenterSection.Capture,     "Capture",       "◉", "Output",       "image poster video wallpaper record slideshow text art ascii watermark"),
+        new(ControlCenterSection.Make,        "Make",          "▣", "Output",       "qr code mesh print"),
+        new(ControlCenterSection.Command,     "Automate",      "⌨", "Output",       "command builder batch cli"),
+        new(ControlCenterSection.Library,     "Library",       "▤", "Organise",     "regions themes colorgen scenes animations assets workspaces editor"),
+        new(ControlCenterSection.Windows,     "Windows",       "▦", "Organise",     "mini map depth hud status toolbar panel ray paths big buttons render mini toy span on top overlays grid math overlay ui scale"),
+        new(ControlCenterSection.Advanced,    "Advanced",      "⚙", "System",       "remote server gpu performance system diagnostics bypass bla sa rebasing close"),
+        new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "environment switches ff_"),
     };
 
-    private ControlCenterSection _selectedSection = ControlCenterSection.View;
-    private bool _isBeginnerMode = true;
+    /// <summary>The section that replaced a pre-#2062 one (identity otherwise).</summary>
+    public static ControlCenterSection Canonical(ControlCenterSection s) => s switch
+    {
+        ControlCenterSection.View        => ControlCenterSection.Windows,
+        ControlCenterSection.Explore     => ControlCenterSection.Navigate,
+        ControlCenterSection.ColorLight  => ControlCenterSection.Look,
+        ControlCenterSection.Assets      => ControlCenterSection.Library,
+        ControlCenterSection.MathPlane   => ControlCenterSection.ThisFractal,
+        ControlCenterSection.MathPlane3D => ControlCenterSection.ThisFractal,
+        _ => s,
+    };
+
+    /// <summary>Every listed section, in rail order (for tests / search).</summary>
+    public static IReadOnlyList<ControlCenterNavItem> AllSections => AllNav;
+
+    private ControlCenterSection _selectedSection = ControlCenterSection.Home;
 
     public ControlCenterViewModel(ShellViewModel shell)
     {
@@ -75,7 +116,6 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         Menu = shell.FloatingMenu;
         shell.SyncDeepRouteUi();   // #1787 — the deep-zoom toggle / calibration as of now
         Nav = new ObservableCollection<ControlCenterNavItem>();
-        ToggleModeCommand = ReactiveCommand.Create(ToggleMode);
         DetachSectionCommand = ReactiveCommand.Create(
             () => DetachRequested?.Invoke(this, _selectedSection));
         CommandBuilder = new CommandBuilderViewModel(BuildLiveSeed, shell.RequestCopyToClipboard);
@@ -106,10 +146,9 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         InitFinder();
         InitKfr();   // #1615
 
+        InitSections();   // #2062-#2065
         RebuildNav();
     }
-
-    public ReactiveCommand<Unit, Unit> ToggleModeCommand { get; }
 
     /// <summary>S2 — pop the currently-selected section into its own floating
     /// window (2nd-monitor friendly). The view code-behind opens a
@@ -126,7 +165,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
     /// <summary>Human label for a section — reused for the detached window's
     /// title bar so it matches the nav-rail entry.</summary>
     public static string LabelFor(ControlCenterSection section) =>
-        AllNav.First(n => n.Section == section).Label;
+        AllNav.First(n => n.Section == Canonical(section)).Label;
 
     /// <summary>The shell VM — sections bind its Show* commands (Params,
     /// ColorGen, Asset Manager, Mini/Toy) that live outside FloatingMenu.</summary>
@@ -279,87 +318,61 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         WorkspaceLayoutLibrary.Export(file, name, path!);
     }
 
-    /// <summary>Nav-rail entries, filtered by <see cref="IsBeginnerMode"/>.</summary>
+    /// <summary>Nav-rail entries (all sections, or the ones matching <see cref="NavSearch"/>).</summary>
     public ObservableCollection<ControlCenterNavItem> Nav { get; }
 
+    /// <summary>The section shown. A pre-#2062 section is mapped to the one
+    /// that replaced it.</summary>
     public ControlCenterSection SelectedSection
     {
         get => _selectedSection;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _selectedSection, value);
-            RaiseSectionFlags();
-        }
+        set => this.RaiseAndSetIfChanged(ref _selectedSection, Canonical(value));
     }
-
-    /// <summary>Beginner mode hides advanced nav groups + advanced sub-controls
-    /// (the diagnostic bypasses, remote server/cluster, source-equation editors).
-    /// Power mode reveals everything.</summary>
-    public bool IsBeginnerMode
-    {
-        get => _isBeginnerMode;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _isBeginnerMode, value);
-            this.RaisePropertyChanged(nameof(IsPowerMode));
-            this.RaisePropertyChanged(nameof(ModeButtonLabel));
-            this.RaisePropertyChanged(nameof(ModeHint));
-            RebuildNav();
-        }
-    }
-
-    public bool IsPowerMode => !_isBeginnerMode;
-
-    /// <summary>Label for the beginner/power toggle button (shows the mode a
-    /// click switches TO).</summary>
-    public string ModeButtonLabel => _isBeginnerMode ? "Power mode" : "Beginner mode";
-
-    /// <summary>Sub-label under the mode toggle describing the CURRENT mode.</summary>
-    public string ModeHint => _isBeginnerMode ? "Essentials only" : "All tools shown";
-
-    public void ToggleMode() => IsBeginnerMode = !IsBeginnerMode;
-
-    // Section-visibility flags for the content ContentControl. Cheaper than a
-    // converter and keeps the XAML declarative.
-    public bool IsViewSection       => _selectedSection == ControlCenterSection.View;
-    public bool IsExploreSection    => _selectedSection == ControlCenterSection.Explore;
-    public bool IsColorLightSection => _selectedSection == ControlCenterSection.ColorLight;
-    public bool IsCaptureSection    => _selectedSection == ControlCenterSection.Capture;
-    public bool IsCommandSection    => _selectedSection == ControlCenterSection.Command;
-    public bool IsAssetsSection     => _selectedSection == ControlCenterSection.Assets;
-    public bool IsAdvancedSection   => _selectedSection == ControlCenterSection.Advanced;
-    public bool IsMathPlaneSection  => _selectedSection == ControlCenterSection.MathPlane;
-    public bool IsMathPlane3DSection => _selectedSection == ControlCenterSection.MathPlane3D;
-    public bool IsEnvironmentSection => _selectedSection == ControlCenterSection.Environment;
 
     /// <summary>#1669 — the Environment section's view model.</summary>
     public EnvironmentPanelViewModel Environment { get; }
 
-    private void RaiseSectionFlags()
+    private string _navSearch = "";
+    /// <summary>#2062 — filters the rail by section name and contents
+    /// (labels + keywords); Enter / "Search everything" hands the text to Quick
+    /// Switch (#2059) for types, themes, regions and commands.</summary>
+    public string NavSearch
     {
-        this.RaisePropertyChanged(nameof(IsViewSection));
-        this.RaisePropertyChanged(nameof(IsExploreSection));
-        this.RaisePropertyChanged(nameof(IsColorLightSection));
-        this.RaisePropertyChanged(nameof(IsCaptureSection));
-        this.RaisePropertyChanged(nameof(IsCommandSection));
-        this.RaisePropertyChanged(nameof(IsAssetsSection));
-        this.RaisePropertyChanged(nameof(IsAdvancedSection));
-        this.RaisePropertyChanged(nameof(IsMathPlaneSection));
-        this.RaisePropertyChanged(nameof(IsMathPlane3DSection));
-        this.RaisePropertyChanged(nameof(IsEnvironmentSection));
+        get => _navSearch;
+        set
+        {
+            if (!this.RaiseAndSetIfChangedReturnsChanged(ref _navSearch, value ?? "")) return;
+            RebuildNav();
+        }
+    }
+
+    /// <summary>True when <see cref="NavSearch"/> has text.</summary>
+    public bool HasNavSearch => !string.IsNullOrWhiteSpace(_navSearch);
+
+    /// <summary>Rail entries that match <paramref name="query"/> (every term in the
+    /// label, group or keywords), in rail order, each with its group header.</summary>
+    public static List<ControlCenterNavItem> FilterNav(string? query)
+    {
+        var terms = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var list = new List<ControlCenterNavItem>();
+        string? lastGroup = null;
+        foreach (var n in AllNav)
+        {
+            string hay = (n.Label + " " + n.Group + " " + n.Keywords).ToLowerInvariant();
+            if (!terms.All(t => hay.Contains(t, StringComparison.OrdinalIgnoreCase))) continue;
+            list.Add(n with { GroupHeader = n.Group != lastGroup ? n.Group : null });
+            lastGroup = n.Group;
+        }
+        return list;
     }
 
     private void RebuildNav()
     {
-        IEnumerable<ControlCenterNavItem> visible =
-            _isBeginnerMode ? AllNav.Where(n => !n.IsAdvanced) : AllNav;
-
         Nav.Clear();
-        foreach (var n in visible) Nav.Add(n);
-
-        // If the current section was just hidden (switched to beginner while on
-        // Advanced), fall back to the first visible group.
-        if (Nav.All(n => n.Section != _selectedSection))
+        foreach (var n in FilterNav(_navSearch)) Nav.Add(n);
+        this.RaisePropertyChanged(nameof(HasNavSearch));
+        // A search that hides the current section jumps to its first hit.
+        if (Nav.Count > 0 && Nav.All(n => n.Section != _selectedSection))
             SelectedSection = Nav[0].Section;
     }
 

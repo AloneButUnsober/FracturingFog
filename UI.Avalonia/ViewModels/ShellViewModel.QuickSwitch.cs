@@ -164,9 +164,17 @@ public sealed partial class ShellViewModel
     public event EventHandler? QuickSwitchRequested;
 
     /// <summary>Opens Quick Switch.</summary>
-    public void RequestQuickSwitch()
+    public void RequestQuickSwitch() => RequestQuickSwitch(null);
+
+    /// <summary>Opens Quick Switch with <paramref name="query"/> already typed
+    /// (e.g. "t: " from a Control Center Change… button, #2063).</summary>
+    public void RequestQuickSwitch(string? query)
     {
         RefreshQuickSwitch();
+        QuickSwitch.PendingSearch = string.IsNullOrEmpty(query) ? null : query;
         QuickSwitchRequested?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The colour-theme service (Control Center Home / recent places).</summary>
+    internal FracturingFog.Models.IColorThemeService ThemeService => _themeService;
 }

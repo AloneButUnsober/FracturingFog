@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.LibrarySectionView"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ Library ═══ (#2065) — cards that open the asset editors, with counts, plus Workspaces (moved from the old View section). -->
+    <UserControl.Styles>
+        <Style Selector="WrapPanel.cards > Border.group">
+            <Setter Property="Width" Value="340" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+        </Style>
+    </UserControl.Styles>
+    <WrapPanel Classes="cards" Orientation="Horizontal">
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="Regions" />
+                    <TextBlock Grid.Column="1" Text="{Binding RegionCount}" Foreground="#C8C864" FontWeight="Bold" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Text="Saved places: centre, zoom, type, theme and look." TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <Button Classes="action help" Content="Region Editor…" Command="{Binding Shell.ShowRegionEditorCommand}" HorizontalAlignment="Left" ToolTip.Tip="Edit the selected region's metadata" />
+            </StackPanel>
+        </Border>
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="Themes" />
+                    <TextBlock Grid.Column="1" Text="{Binding ThemeCount}" Foreground="#C8C864" FontWeight="Bold" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Text="Colour themes: gradients, cycling, 3D and algorithmic palettes." TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <Button Classes="action help" Content="Theme Editor…" Command="{Binding Menu.EditThemeCommand}" HorizontalAlignment="Left" ToolTip.Tip="Open the Color Theme Editor" />
+            </StackPanel>
+        </Border>
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="ColorGen" />
+                    
+                </Grid>
+                <TextBlock Text="Algorithmic palettes written in the ColorGen language." TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <Button Classes="action help" Content="ColorGen Editor…" Command="{Binding Shell.ShowColorGenEditorCommand}" HorizontalAlignment="Left" ToolTip.Tip="Open the ColorGen palette editor" />
+            </StackPanel>
+        </Border>
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="Scenes" />
+                    
+                </Grid>
+                <TextBlock Text="Shot lists with camera paths, timing and audio." TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <Button Classes="action help" Content="Scene Editor…" Command="{Binding Menu.EditSceneCommand}" HorizontalAlignment="Left" ToolTip.Tip="Open the Scene Editor" />
+            </StackPanel>
+        </Border>
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="Animations" />
+                    
+                </Grid>
+                <TextBlock Text="Parameter animations attached to regions." TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <Button Classes="action help" Content="Animation Editor…" Command="{Binding Menu.EditAnimationCommand}" HorizontalAlignment="Left" ToolTip.Tip="Open the Animation Editor" />
+            </StackPanel>
+        </Border>
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="All assets" />
+                    
+                </Grid>
+                <TextBlock Text="Browse, import and export every saved asset type." TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <Button Classes="action help" Content="Asset Manager…" Command="{Binding Shell.ShowAssetManagerCommand}" HorizontalAlignment="Left" ToolTip.Tip="Browse every saved asset type" />
+            </StackPanel>
+        </Border>
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Workspaces" />
+                <TextBlock Text="Save the window arrangement (render window mode/size/monitor + open tool windows) as a recallable preset."
+                           TextWrapping="Wrap" Foreground="#9B9B9B" FontSize="11" 
+                           
+                           HorizontalAlignment="Left"/>
+                <ComboBox ItemsSource="{Binding Workspaces}"
+                          SelectedItem="{Binding SelectedWorkspace}"
+                          ToolTip.Tip="Saved window layouts" HorizontalAlignment="Stretch"/>
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto">
+                    <Button Grid.Column="0" Classes="action neutral" Content="Save"   Command="{Binding SaveWorkspaceCommand}"   ToolTip.Tip="Save the current window arrangement as a preset (prompts for a name)" Margin="0,0,4,0" />
+                    <Button Grid.Column="1" Classes="action neutral" Content="Recall" Command="{Binding ApplyWorkspaceCommand}"  ToolTip.Tip="Restore the selected layout" Margin="0,0,4,0" />
+                    <Button Grid.Column="2" Classes="action neutral" Content="Delete" Command="{Binding DeleteWorkspaceCommand}" ToolTip.Tip="Delete the selected layout" Margin="0,0,4,0" />
+                    <Button Grid.Column="3" Classes="action neutral" Content="Import" Command="{Binding ImportWorkspaceCommand}" ToolTip.Tip="Import a layout from a file" Margin="0,0,4,0" />
+                    <Button Grid.Column="4" Classes="action neutral" Content="Export" Command="{Binding ExportWorkspaceCommand}" ToolTip.Tip="Export the selected layout to a file" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </WrapPanel>
+</UserControl>

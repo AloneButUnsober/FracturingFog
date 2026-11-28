@@ -69,5 +69,20 @@
                 <Button Classes="action danger"    Content="Close Program"     Command="{Binding Menu.CloseProgramCommand}"    HorizontalAlignment="Stretch" Margin="0,8,0,0" ToolTip.Tip="Exit Fracturing Fog" />
             </StackPanel>
         </Border>
+
+        <!-- Moved from Explore (#2064): the deep-zoom accelerator bypasses. -->
+        <Border Classes="group">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Diagnostics: deep zoom" />
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <CheckBox Content="Bypass BLA+SA" IsChecked="{Binding Menu.BypassAcceleration}"       Foreground="#FFCC00" FontWeight="Bold" ToolTip.Tip="Ctrl+Shift+A" />
+                    <CheckBox Content="Bypass SA"     IsChecked="{Binding Menu.BypassSeriesApproximation}" Foreground="#FFCC00" FontWeight="Bold" ToolTip.Tip="Ctrl+Shift+S" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <CheckBox Content="Bypass DD-BLA"   IsChecked="{Binding Menu.BypassDdBla}"    Foreground="#FFCC00" FontWeight="Bold" ToolTip.Tip="Ctrl+Shift+D" />
+                    <CheckBox Content="Bypass Rebasing" IsChecked="{Binding Menu.BypassRebasing}" Foreground="#FFCC00" FontWeight="Bold" ToolTip.Tip="SM-2: rebasing default ON; check to A/B against legacy per-pixel QD/OD" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

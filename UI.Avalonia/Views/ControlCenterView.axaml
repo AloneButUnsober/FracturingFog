@@ -1,16 +1,18 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
-        xmlns:sections="using:FracturingFog.UI.Avalonia.Views.ControlCenterSections"
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterView"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
 
-    <!-- Phase S1 shell. SplitView nav-rail (6 groups) + sectioned content, all
-         bound through Menu (FloatingMenuViewModel) / Shell (ShellViewModel).
-         Chrome lives on the PanelHostWindow host. S2: each section is its own
-         UserControl (Views/ControlCenterSections) so it can also be detached
-         into a standalone floating window via Detach. -->
+    <!-- #2062 task-based Control Center. A grouped section rail (Start ·
+         Explore · Make it look · Output · Organise · System) with a search box,
+         and the selected section built on demand into a TransitioningContentControl
+         (code-behind) instead of every section existing up front. The rail
+         collapses to icons on a narrow window (CompactInline). No Beginner /
+         Power mode. Each section is its own UserControl
+         (Views/ControlCenterSections) so it can also be detached into a floating
+         window. Bound through Menu (FloatingMenuViewModel) / Shell (ShellViewModel). -->
 
     <UserControl.Styles>
         <Style Selector="ListBox.navRail">
@@ -18,59 +20,61 @@
             <Setter Property="BorderThickness" Value="0" />
         </Style>
         <Style Selector="ListBox.navRail ListBoxItem">
-            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Padding" Value="10,6" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Foreground" Value="#B4B4B4" />
         </Style>
         <Style Selector="ListBox.navRail ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="#282828" />
+            <Setter Property="Background" Value="#4A4410" />
         </Style>
         <Style Selector="ListBox.navRail ListBoxItem:selected">
-            <Setter Property="Foreground" Value="#C8C864" />
+            <Setter Property="Foreground" Value="#FFCC00" />
         </Style>
         <Style Selector="TextBlock.navGlyph">
             <Setter Property="FontSize" Value="15" />
-            <Setter Property="Width" Value="22" />
+            <Setter Property="Width" Value="24" />
             <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.navGroup">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#C8C864" />
+            <Setter Property="Margin" Value="0,6,0,4" />
         </Style>
     </UserControl.Styles>
 
-    <SplitView IsPaneOpen="True" DisplayMode="Inline" OpenPaneLength="180"
+    <SplitView x:Name="Split" IsPaneOpen="True" DisplayMode="CompactInline"
+               OpenPaneLength="200" CompactPaneLength="52"
                PaneBackground="#161616">
 
-        <!-- ── Nav rail ────────────────────────────────────────────────── -->
+        <!-- ── Section rail ────────────────────────────────────────────── -->
         <SplitView.Pane>
             <DockPanel LastChildFill="True">
-
-                <TextBlock DockPanel.Dock="Top"
+                <TextBlock DockPanel.Dock="Top" x:Name="RailTitle"
                            Text="Control Center"
                            Foreground="#C8C864" FontWeight="Bold" FontSize="14"
-                           Margin="14,12,14,4" />
+                           Margin="14,12,14,6" />
+
+                <!-- Search: filters the rail; Enter (or the button) searches
+                     types, themes, regions and commands in Quick Switch (#2059). -->
+                <StackPanel DockPanel.Dock="Top" x:Name="SearchBlock" Spacing="4" Margin="10,0,10,6">
+                    <TextBox x:Name="NavSearchBox" Text="{Binding NavSearch, Mode=TwoWay}"
+                             PlaceholderText="Search the Control Center…"
+                             ToolTip.Tip="Filter the sections by name and contents. Enter searches fractal types, themes, regions and commands (Quick Switch, Ctrl+K)." />
+                    <Button Classes="action neutral" Content="Search everything (Ctrl+K)" FontSize="11"
+                            Command="{Binding SearchEverythingCommand}" IsVisible="{Binding HasNavSearch}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                </StackPanel>
 
                 <!-- Detach the current section into its own floating window -->
-                <Button DockPanel.Dock="Top"
+                <Button DockPanel.Dock="Bottom" x:Name="DetachButton"
                         Classes="action neutral"
                         Content="⧉ Detach section"
                         Command="{Binding DetachSectionCommand}"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
-                        Margin="10,0,10,8" FontSize="11"
+                        Margin="10,8,10,12" FontSize="11"
                         ToolTip.Tip="Pop the selected section out into its own window (drag it to a second monitor). It stays in sync with the docked copy." />
-
-                <!-- Beginner / Power toggle (the guiding hand) -->
-                <Border DockPanel.Dock="Bottom" Margin="10,8,10,12">
-                    <StackPanel Spacing="4">
-                        <Button Classes="action neutral"
-                                Content="{Binding ModeButtonLabel}"
-                                Command="{Binding ToggleModeCommand}"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Center"
-                                ToolTip.Tip="Beginner mode hides advanced groups + diagnostics; Power mode shows everything." />
-                        <TextBlock Text="{Binding ModeHint}"
-                                   Foreground="#7E7E7E" FontSize="10"
-                                   TextWrapping="Wrap" HorizontalAlignment="Center" />
-                    </StackPanel>
-                </Border>
 
                 <ListBox Classes="navRail"
                          ItemsSource="{Binding Nav}"
@@ -78,9 +82,12 @@
                          SelectedValue="{Binding SelectedSection, Mode=TwoWay}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ControlCenterNavItem">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Classes="navGlyph" Text="{Binding Glyph}" />
-                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                            <StackPanel ToolTip.Tip="{Binding Label}">
+                                <TextBlock Classes="navGroup" Text="{Binding GroupHeader}" IsVisible="{Binding HasGroupHeader}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Classes="navGlyph" Text="{Binding Glyph}" />
+                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                </StackPanel>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -88,29 +95,16 @@
             </DockPanel>
         </SplitView.Pane>
 
-        <!-- ── Content ─────────────────────────────────────────────────── -->
-        <!-- Each section is an extracted UserControl; the same control types are
-             re-instantiated in a floating PanelHostWindow when detached. Child
-             DataContext is inherited (this ControlCenterViewModel), so bindings
-             resolve identically docked or detached. -->
-        <!-- Padding lives on the inner Panel (as Margin), NOT on the ScrollViewer:
-             ScrollViewer bottom Padding shrinks the viewport but is not counted in
-             the scroll extent, so the last control (e.g. Color & Light's final
-             checkbox) could never scroll fully into view. Margin is measured as
-             part of the content, so the extent now includes the bottom gap. -->
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <Panel Margin="14,12">
-                <sections:ViewSectionView       IsVisible="{Binding IsViewSection}" />
-                <sections:ExploreSectionView    IsVisible="{Binding IsExploreSection}" />
-                <sections:ColorLightSectionView IsVisible="{Binding IsColorLightSection}" />
-                <sections:CaptureSectionView    IsVisible="{Binding IsCaptureSection}" />
-                <sections:CommandSectionView    IsVisible="{Binding IsCommandSection}" />
-                <sections:AssetsSectionView     IsVisible="{Binding IsAssetsSection}" />
-                <sections:AdvancedSectionView   IsVisible="{Binding IsAdvancedSection}" />
-                <sections:MathPlaneSectionView  IsVisible="{Binding IsMathPlaneSection}" />
-                <sections:MathPlane3DSectionView IsVisible="{Binding IsMathPlane3DSection}" />
-                <sections:EnvironmentSectionView IsVisible="{Binding IsEnvironmentSection}" />
-            </Panel>
+        <!-- ── Content: the selected section, built on demand ──────────── -->
+        <!-- Padding lives on the section (as Margin), NOT on the ScrollViewer:
+             ScrollViewer bottom Padding is not counted in the scroll extent, so
+             the last control could never scroll fully into view. -->
+        <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <TransitioningContentControl x:Name="SectionHost">
+                <TransitioningContentControl.PageTransition>
+                    <CrossFade Duration="0:0:0.12" />
+                </TransitioningContentControl.PageTransition>
+            </TransitioningContentControl>
         </ScrollViewer>
     </SplitView>
 </UserControl>

@@ -207,6 +207,18 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Gradient of the current theme (Control Center Home / Look, #2063).</summary>
+    public IBrush CurrentSwatch
+    {
+        get
+        {
+            EnsureLoaded();
+            var name = _currentTheme();
+            var v = _families.SelectMany(f => f.Variants).FirstOrDefault(x => x.Theme.Name == name);
+            return BuildSwatch(v?.Theme.Swatch);
+        }
+    }
+
     /// <summary>Second line of the toolbar button: the theme name.</summary>
     public string CurrentName => _currentTheme() is { Length: > 0 } n ? n : "(none)";
 
@@ -216,6 +228,7 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         if (_families.Count == 0) EnsureLoaded();
         this.RaisePropertyChanged(nameof(CurrentFamilyLabel));
         this.RaisePropertyChanged(nameof(CurrentName));
+        this.RaisePropertyChanged(nameof(CurrentSwatch));
     }
 
     /// <summary>Gradient brush for a sampled swatch.</summary>

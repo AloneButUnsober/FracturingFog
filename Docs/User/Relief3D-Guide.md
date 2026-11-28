@@ -30,7 +30,7 @@ For ready-made settings, see the companion
 
 Relief 3D has its own standalone panel:
 
-- **Control Center → Color & Light → "Relief 3D…"** — opens the panel. It's
+- **Control Center → Look → "Open Relief 3D…"** — opens the panel. It's
   independent of Fractal Params and stays open when you close Params.
 - **Fractal Params → "Open Relief 3D…"** — the same panel, shown whenever the
   current fractal supports relief.
@@ -303,7 +303,7 @@ seeds AO/shadow/spec only where you haven't set them.
 The oblique raymarch runs on the **GPU by default**, with shading-pipeline
 parity for the surface (shadows, AO, PBR, IBL, reflections) and volumetric fog.
 
-- **Toggle:** `Ctrl+Shift+G`, or **Control Center → Color & Light → "GPU relief
+- **Toggle:** `Ctrl+Shift+G`, or **Control Center → Look → "GPU relief
   raymarch."**
 - **Off** falls back to the **CPU sphere-trace** — the parity oracle used to
   verify the GPU output. The window title gains a **`[RELIEF GPU OFF]`** suffix

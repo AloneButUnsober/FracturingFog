@@ -5435,7 +5435,8 @@ Demos:
 
 A Cartesian plane for the ideas behind the fractals: points,
 vectors, curves, matrix and complex maps, orbits and cobwebs.
-Not a computer-algebra system. Control Center -> Math Plane.
+Not a computer-algebra system. Control Center -> This fractal
+(with Math Plane as the type, or press Switch to Math Plane there).
 
 Demos (top of the section) load a built-in example; each names
 the one idea it shows. Built-ins never change.
@@ -5529,8 +5530,8 @@ Sources: Docs/Resources-Bibliography.md.
 
 Space with a z axis, for the ideas behind the 3D fractals:
 points, vectors, curves and surfaces, and 3x3 matrices acting
-on them. Not a CAD tool or a modeller. Control Center -> Math
-Plane 3D.
+on them. Not a CAD tool or a modeller. Control Center -> This
+fractal (with Math Plane 3D as the type).
 
 Demos (top of the section) load a built-in example; each names
 the one idea it shows. Built-ins never change. Rotations about

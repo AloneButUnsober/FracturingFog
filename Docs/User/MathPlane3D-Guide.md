@@ -11,7 +11,7 @@ Sanderson, *Essence of linear algebra*, chapter 5). Polar frames use Higham's po
 Shoemake's quaternion slerp. Sources are listed in the [bibliography](../Resources-Bibliography.md). The
 design is in [MathPlane3D-DesignPlan.md](../Technical/MathPlane3D-DesignPlan.md).
 
-Open it from **Control Center → Math Plane 3D**. Press **Switch to Math Plane 3D** if another fractal is
+Open it from **Control Center → This fractal**. Press **Switch to Math Plane 3D** there if another fractal is
 showing.
 
 ---

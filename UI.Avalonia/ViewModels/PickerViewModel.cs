@@ -260,9 +260,14 @@ public sealed class PickerViewModel : ViewModelBase
     }
 
     /// <summary>Clears search / chip / rail so a fresh open shows everything.</summary>
+    /// <summary>Search text to start with on the next <see cref="ResetFilters"/>
+    /// (consumed once).</summary>
+    public string? PendingSearch { get; set; }
+
     public void ResetFilters()
     {
-        _search = "";
+        _search = PendingSearch ?? "";
+        PendingSearch = null;
         this.RaisePropertyChanged(nameof(Search));
         for (int i = 0; i < Chips.Count; i++) Chips[i].IsSelected = i == 0;
         _selectedRail = null;
