@@ -126,7 +126,7 @@ namespace FracturingFog.UI.Avalonia.Services
         private static PanelHostOptions LightingFxOptions(string title) =>
             new PanelHostOptions(
                 title,
-                Width: 900, Height: 740, MinWidth: 640, MinHeight: 420,   // #2060 inspector: rail + rows
+                Width: 1180, Height: 780, MinWidth: 640, MinHeight: 420,   // #2060 inspector: rail + rows (board 6 width)
                 SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                 StartupLocation: WindowStartupLocation.CenterOwner,
                 Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28)));

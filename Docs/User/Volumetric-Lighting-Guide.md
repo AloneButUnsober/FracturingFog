@@ -29,7 +29,13 @@ ready-made settings you can copy, see the companion
    Atmosphere · Camera · Effects · Output, a **Find a setting** box, and a **Basic / Advanced** switch
    (expert rows are hidden in Basic). Each row is label · slider · a number you can type · **↺** reset.
    A value changed from its default shows its label in yellow with the ↺ button, and its section gets a
-   yellow dot. Sections with an on/off switch (e.g. Denoise) disable their rows when off.
+   yellow dot. Sections with an on/off switch (e.g. Denoise) disable their rows when off. The footer
+   counts the settings changed from default, next to **Defaults** (click twice to reset everything)
+   and **Close**. The top bar holds the **FX preset** list (**Recall**, **Save…**, and **⋯** for
+   delete / import / export) and **A / B compare**: the first click remembers the current look as A
+   while you keep editing B; each click after that swaps between them, and **Keep** ends the
+   comparison on the look that is showing. In a narrow window the search box and Basic / Advanced
+   move to a second line, and the light cards put the dial above the rows.
    Volumetric controls are split across three sections:
    - **Lights** — the three lights (one card each: Light 1/2/3) and ambient. Lights
      are what the fog scatters, so their direction, intensity, and color set the
@@ -157,14 +163,15 @@ the Color Theme Editor's eyedropper can also match a light to a sampled pixel.
 
 ### 3.2 Aiming Light 1 (θ / φ) for shafts
 
-The two light angles on each **Lights** card (the dial, or the θ / φ numbers under Advanced) are the raw spherical direction
-*toward* the light — not "compass + height above horizon", so they read a little
-unusually. Both are in **radians**.
+The two light angles on each **Lights** card (the dial, or the **Azimuth θ** / **Elevation φ**
+sliders beside it) are the raw spherical direction *toward* the light — not "compass + height
+above horizon", so they read a little unusually. The window shows both in **degrees**; saved
+scenes, presets and the `--lightN-dir` batch flag keep them in **radians** (degrees × π / 180).
 
-- **L1 θ (azim)** — the compass direction (which way around the up-axis). Spinner,
-  range −10 … 10.
-- **L1 φ (elev)** — despite the label, this is the angle measured **down from
-  straight up**, so **larger φ = lower light**. Slider, 0.01 … 3.13 (≈ 0 … π).
+- **Azimuth θ** — the compass direction (which way around the up-axis). Slider,
+  −180° … 180°.
+- **Elevation φ** — despite the label, this is the angle measured **down from
+  straight up**, so **larger φ = lower light**. Slider, 0.6° … 179.3° (0.01 … 3.13 rad).
 
 The direction the app builds from them is:
 

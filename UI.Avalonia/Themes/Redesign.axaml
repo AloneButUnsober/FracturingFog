@@ -1,0 +1,76 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        UI redesign 2026-11 — the look of the design boards
+        (Docs/Design/UI-Redesign-2026-11/images): yellow accent (#C8C864) for
+        selected / on / filled states instead of Fluent's blue, the board
+        palette for inputs and cards. Merged into the Resources of each
+        redesigned form's root (RedesignTheme.Apply), so dialogs that have not
+        been redesigned keep their look. Colour-blind user: accents are yellow,
+        never red / green for meaning.
+    -->
+    <Color x:Key="SystemAccentColor">#C8C864</Color>
+    <Color x:Key="SystemAccentColorDark1">#B4B45A</Color>
+    <Color x:Key="SystemAccentColorDark2">#A0A050</Color>
+    <Color x:Key="SystemAccentColorDark3">#8C8C46</Color>
+    <Color x:Key="SystemAccentColorLight1">#D4D47A</Color>
+    <Color x:Key="SystemAccentColorLight2">#E0E090</Color>
+    <Color x:Key="SystemAccentColorLight3">#E6E6A6</Color>
+
+    <!-- Sliders: yellow filled track, light thumb (boards 6, 7). -->
+    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#C8C864" />
+    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#D4D47A" />
+    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#E0E090" />
+    <SolidColorBrush x:Key="SliderTrackValueFillDisabled" Color="#55553A" />
+    <SolidColorBrush x:Key="SliderTrackFill" Color="#3A3A3A" />
+    <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#444444" />
+    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#444444" />
+    <SolidColorBrush x:Key="SliderThumbBackground" Color="#EEEEEE" />
+    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#FFFFFF" />
+
+    <!-- Toggle switches: yellow when on, dark knob. -->
+    <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#C8C864" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#D4D47A" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#E0E090" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#C8C864" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#161616" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#161616" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#161616" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="#444444" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="#444444" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="#9B9B9B" />
+
+    <!-- Check boxes: yellow box, dark tick. -->
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#C8C864" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#D4D47A" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#E0E090" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#C8C864" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#161616" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#161616" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#161616" />
+
+    <!-- Tabs: yellow selection pipe. -->
+    <SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="#C8C864" />
+
+    <!-- Inputs (boards: #282828 fill, #444 border, 4 px radius). -->
+    <SolidColorBrush x:Key="TextControlBackground" Color="#282828" />
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#2E2E2E" />
+    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#232323" />
+    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#444444" />
+    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#555555" />
+    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#C8C864" />
+    <SolidColorBrush x:Key="ComboBoxBackground" Color="#282828" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#444444" />
+
+    <!-- Board palette, for code-built controls. -->
+    <SolidColorBrush x:Key="FfrCard" Color="#1C1C1C" />
+    <SolidColorBrush x:Key="FfrCardBorder" Color="#3A3A3A" />
+    <SolidColorBrush x:Key="FfrMain" Color="#161616" />
+    <SolidColorBrush x:Key="FfrRail" Color="#1A1A1A" />
+    <SolidColorBrush x:Key="FfrSelected" Color="#2E2E22" />
+    <SolidColorBrush x:Key="FfrAccent" Color="#C8C864" />
+    <SolidColorBrush x:Key="FfrModified" Color="#FFCC00" />
+    <SolidColorBrush x:Key="FfrDim" Color="#9B9B9B" />
+    <SolidColorBrush x:Key="FfrText" Color="#DCDCDC" />
+</ResourceDictionary>

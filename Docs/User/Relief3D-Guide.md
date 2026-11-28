@@ -44,7 +44,9 @@ disabled while its switch is off. The light and camera directions have a **direc
 degree numbers stay typeable). **Quality & detail** has a **Draft / Preview / Final** ladder that sets
 anti-alias, far detail, hi-res field, bicubic sampling and settle together ("Custom" once you change
 one). **Denoise & temporal** points to Intel OIDN (Lighting & FX ▸ Denoise); the bilateral passes and
-their σ values are the legacy denoiser, under Advanced.
+their σ values are the legacy denoiser, under Advanced. The top bar's **Open Lighting & FX** button is
+enabled once the **Camera** switch (Oblique 3D raymarch) is on; the footer counts the settings changed
+from default next to **Defaults** (click twice to reset) and **Close**.
 
 The panel shares the **Lighting & FX** dialog (soft shadows, AO, PBR, IBL/HDRI,
 reflections, volumetric fog). Its **"Open Lighting & FX…"** button opens it

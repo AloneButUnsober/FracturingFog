@@ -35,17 +35,31 @@ public sealed partial class LightingFxDialog : UserControl
     public LightingFxDialog()
     {
         AvaloniaXamlLoader.Load(this);
-        // #2060 — the settings themselves come from the shared schema-driven
-        // inspector; actions that need this view (file pickers) are passed in.
+        // #2060 — the settings come from the shared schema-driven inspector
+        // (board 6 layout); this form adds its preset bar + A / B compare, the
+        // Relief context banner, and Reset / Close (InspectorChrome).
+        RoutedEventArgs Args() => new RoutedEventArgs();
         var inspector = new FracturingFog.UI.Avalonia.Controls.InspectorView(
             FracturingFog.Inspector.InspectorSchemas.LightingFx,
             InspectorDefaults.Create,
             new Dictionary<string, System.Action>
             {
-                ["OnBrowseHdriClick"] = () => OnBrowseHdriClick(this, new RoutedEventArgs()),
+                ["OnBrowseHdriClick"] = () => OnBrowseHdriClick(this, Args()),
             },
-            header: null,
-            settingsKey: "lighting-fx");
+            header: InspectorChrome.LightingHeader(
+                recall: () => OnRecallFxPresetClick(this, Args()),
+                save: () => OnSaveFxPresetClick(this, Args()),
+                delete: () => OnDeleteFxPresetClick(this, Args()),
+                import: () => OnImportFxPresetClick(this, Args()),
+                export: () => OnExportFxPresetClick(this, Args()),
+                abToggle: () => (DataContext as FractalParamsViewModel)?.ToggleAbCompare(),
+                abKeep: () => (DataContext as FractalParamsViewModel)?.KeepAbCompare()),
+            settingsKey: "lighting-fx",
+            footerButtons: InspectorChrome.Row(
+                InspectorChrome.ArmedReset("LightingResetLabel", "LightingResetArmed", "ResetLightingCommand",
+                    "Reset every Lighting & FX knob to sane defaults. Click once to arm, again to confirm (destructive of your in-session tuning)."),
+                InspectorChrome.Btn("Close", () => OnCloseClick(this, Args()))),
+            banner: InspectorChrome.ReliefBanner());
         this.FindControl<ContentControl>("InspectorHost")!.Content = inspector;
         // #580 — populate the "My FX preset" recall list whenever this view binds
         // to a params VM (dialog open / region apply refresh).

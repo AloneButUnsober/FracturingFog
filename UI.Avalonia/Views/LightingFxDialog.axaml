@@ -6,14 +6,12 @@
         Foreground="White">
 
     <!--
-      #2060 — Lighting & FX as a sectioned inspector. Bound to the SAME
-      FractalParamsViewModel as FractalParamsView (the params view passes its
-      DataContext through). Every setting is described once in
-      Abstractions/Inspector/InspectorSchemas.cs (LightingFx); the shared
-      InspectorView builds the section rail, search, Basic / Advanced, rows
-      (label · slider · typeable number · reset) and modified markers from it.
-      This file keeps only the chrome: the Relief context banner, the user FX
-      preset bar, Reset defaults and Close.
+      #2060 — Lighting & FX as a sectioned inspector, laid out like design
+      board 6. Bound to the SAME FractalParamsViewModel as FractalParamsView.
+      Every setting is described once in Abstractions/Inspector/InspectorSchemas.cs
+      (LightingFx); the shared InspectorView builds the top bar, section rail,
+      rows and footer. The form's own pieces (preset bar + A / B compare, Relief banner,
+      Reset / Close) are built in code-behind via InspectorChrome.
     -->
 
     <UserControl.Styles>
@@ -24,61 +22,8 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid Margin="12" RowDefinitions="Auto,Auto,*,Auto">
+    <Panel>
+        <ContentControl x:Name="InspectorHost" />
 
-        <!-- Relief 3D context banner (#652): which FX apply over the relief
-             HDR beauty + G-buffer. #FFCC00 = colorblind-safe advisory. See
-             Docs/Technical/Lighting-FX-3D-vs-Relief3D.md. -->
-        <Border Grid.Row="0" IsVisible="{Binding IsReliefLightingContext}"
-                Background="#33FFCC00" BorderBrush="#FFCC00" BorderThickness="1"
-                CornerRadius="3" Padding="8" Margin="0,0,0,6">
-            <TextBlock TextWrapping="Wrap" Foreground="#FFCC00"
-                       Text="Relief 3D: lights, shadows, AO, fog and volumetrics all apply — and Tone Map, Exposure, Bloom, Lens, SSAO, Edge ink and Stereo apply too (over the relief HDR beauty + G-buffer; Stereo uses the depth-parallax warp). Still 3D-fractal only: Depth of field. Tone Map maps HDR to display; View ▸ View Transform is a look on top. For Relief depth-of-field, use the Relief 3D dialog's own aperture / focus." />
-        </Border>
-
-        <!-- #580 — user-saved Lighting & FX presets, pinned at the top. -->
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,8">
-            <TextBlock Text="My FX preset" VerticalAlignment="Center" Foreground="#C8C864"
-                       ToolTip.Tip="Your own saved Lighting &amp; FX looks — the full lighting/FX block. Pick one and click Recall to apply it. Save snapshots the current settings under a name. Also listed in the Asset Manager." />
-            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
-                      ItemsSource="{Binding UserFxPresets}"
-                      SelectedItem="{Binding SelectedUserFxPreset, Mode=TwoWay}" />
-            <Button Grid.Column="2" Content="Recall" Click="OnRecallFxPresetClick"
-                    ToolTip.Tip="Apply the selected preset to the current view." />
-            <Button Grid.Column="3" Content="Save…" Click="OnSaveFxPresetClick"
-                    ToolTip.Tip="Save the current Lighting &amp; FX settings as a named preset." />
-            <Button Grid.Column="4" Content="⋯" ToolTip.Tip="Delete, import or export presets">
-                <Button.Flyout>
-                    <MenuFlyout>
-                        <MenuItem Header="Delete selected preset" Click="OnDeleteFxPresetClick" />
-                        <MenuItem Header="Import presets…" Click="OnImportFxPresetClick" />
-                        <MenuItem Header="Export selected preset…" Click="OnExportFxPresetClick" />
-                    </MenuFlyout>
-                </Button.Flyout>
-            </Button>
-        </Grid>
-
-        <ContentControl x:Name="InspectorHost" Grid.Row="2" />
-
-        <!-- Defaults + Close -->
-        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
-            <!-- #305 — two-click reset to LightingFxData.CreateDefault(). First
-                 click arms (label flips + turns yellow), second click applies. -->
-            <Button Grid.Column="0"
-                    Content="{Binding LightingResetLabel}"
-                    Classes.armed="{Binding LightingResetArmed}"
-                    Command="{Binding ResetLightingCommand}"
-                    Padding="14,6"
-                    Background="#464646"
-                    Foreground="White"
-                    ToolTip.Tip="Reset every Lighting &amp; FX knob to sane defaults. Click once to arm, again to confirm (destructive of your in-session tuning)." />
-            <Button Grid.Column="2"
-                    Content="Close"
-                    Click="OnCloseClick"
-                    IsCancel="True"
-                    Padding="18,6"
-                    Background="#464646"
-                    Foreground="White" />
-        </Grid>
-    </Grid>
+    </Panel>
 </UserControl>
