@@ -25,12 +25,17 @@ ready-made settings you can copy, see the companion
 1. Open the **Fractal Params** panel.
 2. Under **Lighting & FX**, click **"Open Lighting & FX…"**. (The same dialog is
    reachable from the **Relief 3D** dialog.)
-3. Volumetric controls are split across three expanders:
-   - **Lights** — the three directional lights (Light 1/2/3) and ambient. Lights
+3. The window is an **inspector** (#2060): a section list on the left grouped Light · Surface ·
+   Atmosphere · Camera · Effects · Output, a **Find a setting** box, and a **Basic / Advanced** switch
+   (expert rows are hidden in Basic). Each row is label · slider · a number you can type · **↺** reset.
+   A value changed from its default shows its label in yellow with the ↺ button, and its section gets a
+   yellow dot. Sections with an on/off switch (e.g. Denoise) disable their rows when off.
+   Volumetric controls are split across three sections:
+   - **Lights** — the three lights (one card each: Light 1/2/3) and ambient. Lights
      are what the fog scatters, so their direction, intensity, and color set the
      look of every shaft.
-   - **Shadow** — soft-shadow steps. **Required for shafts** (see below).
-   - **Fog / Volumetric** — the fog medium itself: density, the in-scatter march,
+   - **Shadows & AO** — soft-shadow steps. **Required for shafts** (see below).
+   - **Fog & Volumetrics** — the fog medium itself: density, the in-scatter march,
      cloud noise, phase, medium color, and palette mapping.
 
 Every knob defaults to a value that does **nothing** (fog off), so a fresh scene
@@ -74,7 +79,7 @@ The lit fog is then composited over the surface, tinted by the **medium color**
 and optionally recolored by the active **theme palette**.
 
 That's the whole model: **extinction** (fog hides things) + **in-scatter** (fog
-glows where light reaches it). Everything in the Fog / Volumetric expander is a
+glows where light reaches it). Everything in the Fog & Volumetrics section is a
 handle on one of those two.
 
 For the precise math, see [§5 Technical Reference](#5-technical-reference) and the
@@ -113,17 +118,17 @@ pixel what it was with the feature off.
 | **Fog color** | AARRGGBB hex | FFFFFFFF (white) | *(needs Volume steps > 0)* The medium's own tint (scattering albedo), independent of the lights. White = no tint. `FFFFCC00` = amber haze, `FF66CCFF` = teal mist, `FF88FF88` = eerie green. Multiplies the accumulated in-scatter. |
 | **Palette map** | 0 – 1 | 0 | *(needs Volume steps > 0)* Cross-fades the lit fog toward the **active 3D color theme's gradient**, keyed by fog depth. 0 = physically-based (fog is colored by the lights). 1 = the fog takes the same palette as the fractal surface. A stylised / non-realistic effect (see [§4](#4-the-four-color-layers)). |
 
-### Related controls in other expanders
+### Related controls in other sections
 
-These live outside Fog / Volumetric but directly shape the volumetric look:
+These live outside Fog & Volumetrics but directly shape the volumetric look:
 
-| Control | Expander | Why it matters for fog |
+| Control | Section | Why it matters for fog |
 |---|---|---|
-| **Shadow steps** | Shadow | **Required for shafts.** With 0, the fog glows evenly and there are no god rays — nothing carves the shadow. 24–32 gives crisp shafts. This is the single most common reason "my god rays don't show up". |
-| **Softness k** | Shadow | Edge hardness of the shafts. Higher = sharper shaft edges; low/0 = soft, diffuse shafts. |
-| **Light 1/2/3 θ, φ, intensity** | Lights | The lights the fog scatters. Direction (θ azimuth, φ elevation) decides where shafts point; intensity decides how bright the fog glows. See [§3.1](#31-lights-and-fog-color). |
+| **Shadow steps** | Shadows & AO | **Required for shafts.** With 0, the fog glows evenly and there are no god rays — nothing carves the shadow. 24–32 gives crisp shafts. This is the single most common reason "my god rays don't show up". |
+| **Shadow softness k** | Shadows & AO | Edge hardness of the shafts. Higher = sharper shaft edges; low/0 = soft, diffuse shafts. |
+| **Light 1/2/3 direction (θ, φ), intensity** | Lights (per-light card) | The lights the fog scatters. Direction (θ azimuth, φ elevation) decides where shafts point; intensity decides how bright the fog glows. See [§3.1](#31-lights-and-fog-color). |
 | **Light orbit speed** | Lights | Animates Light 1 around the scene (Lights 2/3 follow, desynced). Sweeps the shafts across the frame over time. |
-| **Sky top / bottom color** | Sky / Environment | The fog fades distant geometry toward the **sky gradient**, so the sky colors also tint the fog's far haze. |
+| **Sky top / bottom color** | Fractal Parameters ▸ background (Bg top / bottom) | The fog fades distant geometry toward the **sky gradient**, so the sky colors also tint the fog's far haze. |
 
 ### 3.1 Lights and fog color
 
@@ -152,7 +157,7 @@ the Color Theme Editor's eyedropper can also match a light to a sampled pixel.
 
 ### 3.2 Aiming Light 1 (θ / φ) for shafts
 
-The two light angles in the **Lights** expander are the raw spherical direction
+The two light angles on each **Lights** card (the dial, or the θ / φ numbers under Advanced) are the raw spherical direction
 *toward* the light — not "compass + height above horizon", so they read a little
 unusually. Both are in **radians**.
 
@@ -203,7 +208,7 @@ flip it behind.
 | L1 φ (elev) | Lights | **1.5** (low, near horizon) |
 | L1 θ (azim) | Lights | far side of the subject — Relief: `camAz°·0.0175 + 3.14` |
 | L1 intensity | Lights | ≥ 1.0 |
-| Anisotropy | Fog / Volumetric | 0.7 – 0.85 (forward punch) |
+| Anisotropy | Fog & Volumetrics | 0.7 – 0.85 (forward punch) |
 
 > [!NOTE]
 > Because the default shadow mask is **Light 1 only**, Light 1 is the light worth

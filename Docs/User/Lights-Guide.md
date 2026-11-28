@@ -25,13 +25,20 @@ fall.
 1. Open the **Fractal Params** panel.
 2. Under **Lighting & FX**, click **"Open Lighting & FX…"**. (The same dialog is
    reachable from the **Relief 3D** dialog.)
-3. The lighting controls span a few expanders:
-   - **Lights** — the three lights' direction (θ/φ), **Intensity** (0 = off), and
-     **Colour**, plus **Ambient**.
-   - **Light Types (Point / Spot)** — per-light **Type**, world **Position**,
-     **Range**, spot **Cone**, and **Area soft** (the area-light control).
-   - **Shadow** — **Shadow steps** (0 = shadows off), **softness**, and the
-     per-light **shadow mask**.
+3. The window is an **inspector** (#2060): a section list on the left grouped Light · Surface ·
+   Atmosphere · Camera · Effects · Output, a **Find a setting** box, and a **Basic / Advanced** switch
+   (expert rows are hidden in Basic). Each row is label · slider · a number you can type · **↺** reset.
+   A value changed from its default shows its label in yellow with the ↺ button, and its section gets a
+   yellow dot. Sections with an on/off switch (e.g. Denoise) disable their rows when off.
+   The lighting controls live in two sections:
+   - **Lights** — one tab per light (**Light 1 / 2 / 3**). Each card has a **direction dial**
+     (drag: angle around the dial = azimuth θ, distance from the centre = elevation φ; the typeable
+     θ / φ numbers are under Advanced), **Intensity** (0 = off), **Colour**, **Type**, and — only
+     for the types that use them — world **Position**, **Range** and spot **Cone**, plus **Area soft**
+     (Advanced) and **Colours the fog**. Below the cards: **Ambient**, and the orbit / caustics speeds.
+   - **Shadows & AO** — **Shadow steps** (0 = shadows off) and **softness**, with the AO
+     controls. (The per-light **shadow mask** travels in saved Lighting & FX presets; it has no
+     control in the window.)
 
 ### Which fractals are lit
 
@@ -70,7 +77,7 @@ Turn a light on by raising its **Intensity** above 0 (range 0–4). Each light h
 
 ## 3. Light types
 
-Set a light's **Type** in the *Light Types (Point / Spot)* expander. The extra
+Set a light's **Type** on its card in the **Lights** section. The extra
 controls (Position, Range, Cone) appear only for the types that use them.
 
 ### Directional (default)
@@ -127,7 +134,7 @@ soft* only ever *softens*, never sharpens.
 ## 4. Shadows
 
 Shadows are what make point / spot / area lights read as physical. In the
-**Shadow** expander:
+**Shadows & AO** section:
 
 - **Shadow steps** — `0` = no shadows (fastest). ~24 is a good soft-shadow budget.
 - **Softness** — the global shadow-edge sharpness. Higher = crisper. (An **Area

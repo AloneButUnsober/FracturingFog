@@ -35,11 +35,24 @@ public sealed partial class LightingFxDialog : UserControl
     public LightingFxDialog()
     {
         AvaloniaXamlLoader.Load(this);
+        // #2060 — the settings themselves come from the shared schema-driven
+        // inspector; actions that need this view (file pickers) are passed in.
+        var inspector = new FracturingFog.UI.Avalonia.Controls.InspectorView(
+            FracturingFog.Inspector.InspectorSchemas.LightingFx,
+            InspectorDefaults.Create,
+            new Dictionary<string, System.Action>
+            {
+                ["OnBrowseHdriClick"] = () => OnBrowseHdriClick(this, new RoutedEventArgs()),
+            },
+            header: null,
+            settingsKey: "lighting-fx");
+        this.FindControl<ContentControl>("InspectorHost")!.Content = inspector;
         // #580 — populate the "My FX preset" recall list whenever this view binds
         // to a params VM (dialog open / region apply refresh).
         DataContextChanged += (_, _) =>
         {
             if (DataContext is FractalParamsViewModel vm) vm.RefreshUserFxPresets();
+            inspector.DataContext = DataContext;
         };
     }
 
@@ -126,7 +139,7 @@ public sealed partial class LightingFxDialog : UserControl
         var owner = TopLevel.GetTopLevel(this) as Window;
         if (owner == null) return null;
 
-        var box = new TextBox { Text = initial, Watermark = label };
+        var box = new TextBox { Text = initial, PlaceholderText = label };
         string? result = null;
 
         var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 72 };

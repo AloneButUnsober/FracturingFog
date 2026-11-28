@@ -23,6 +23,18 @@ public sealed partial class Relief3DDialog : UserControl
     public Relief3DDialog()
     {
         AvaloniaXamlLoader.Load(this);
+        // #2061 — settings come from the shared schema-driven inspector.
+        var inspector = new FracturingFog.UI.Avalonia.Controls.InspectorView(
+            FracturingFog.Inspector.InspectorSchemas.Relief3D,
+            InspectorDefaults.Create,
+            new System.Collections.Generic.Dictionary<string, System.Action>
+            {
+                ["OnOpenLightingFxClick"] = () => OnOpenLightingFxClick(this, new RoutedEventArgs()),
+            },
+            header: null,
+            settingsKey: "relief-3d");
+        this.FindControl<ContentControl>("InspectorHost")!.Content = inspector;
+        DataContextChanged += (_, _) => inspector.DataContext = DataContext;
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e)

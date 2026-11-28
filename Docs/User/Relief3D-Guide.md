@@ -35,6 +35,17 @@ Relief 3D has its own standalone panel:
 - **Fractal Params → "Open Relief 3D…"** — the same panel, shown whenever the
   current fractal supports relief.
 
+The panel is an **inspector** (#2061), like Lighting & FX: a section list grouped Surface · Height ·
+3D View · Output · Export, a **Find a setting** box, **Basic / Advanced**, and rows of label · slider ·
+typeable number · **↺** reset (changed values in yellow; a yellow dot on their section). The main
+toggles are the **section switches**: **Relief & light** = enable relief, **Camera** = Oblique 3D
+raymarch, plus **Volumetric fog**, **Relight (post)** and **Isolate object**; a section's rows are
+disabled while its switch is off. The light and camera directions have a **direction dial** (the
+degree numbers stay typeable). **Quality & detail** has a **Draft / Preview / Final** ladder that sets
+anti-alias, far detail, hi-res field, bicubic sampling and settle together ("Custom" once you change
+one). **Denoise & temporal** points to Intel OIDN (Lighting & FX ▸ Denoise); the bilateral passes and
+their σ values are the legacy denoiser, under Advanced.
+
 The panel shares the **Lighting & FX** dialog (soft shadows, AO, PBR, IBL/HDRI,
 reflections, volumetric fog). Its **"Open Lighting & FX…"** button opens it
 without leaving Relief 3D.
@@ -116,6 +127,9 @@ screen-space relief, but a true 3D scene.
 
 ### Camera & quality
 
+In the panel these rows are split across the **Camera**, **Quality & detail**, **Denoise & temporal**,
+**Motion blur & DOF**, **Volumetric fog** and **Exposure & view** sections.
+
 | Control | Range | What it does |
 |---|---|---|
 | **Camera azimuth** | −180 – 180° | Orbit the terrain around the up axis. 0 = straight on. |
@@ -134,7 +148,7 @@ screen-space relief, but a true 3D scene.
 
 > [!NOTE]
 > On most windows the raymarch draws the relief as a shaded plate at full height: the fractal is shaded
-> as terrain, but the surface stays flat. **Real height (experimental)** (Camera & quality) traces the
+> as terrain, but the surface stays flat. **Real height (experimental)** (Camera ▸ Advanced) traces the
 > real surface instead, so small and large windows show the same shape. The real surface of an
 > iteration-count field is spiky, so Real height smooths it by default (**Terrain smoothing**, 2%). It is
 > still opt-in while it is being evaluated. With Real height, soft shadows and AO follow the real terrain
@@ -230,12 +244,12 @@ which gives gem-like creases. The set itself is a plateau one ramp above the top
 
 ## 5a. Camera exposure (EV)
 
-**Camera exposure (EV)** in the Camera & quality section exposes the relief image
+**Camera exposure (EV)** in the **Exposure & view** section exposes the relief image
 the way a camera does — brighten (+) or darken (−) in **stops**, applied in linear
 light. It's part of the camera, so it saves and animates with your view.
 
-It's **separate from** the View transform's exposure (§ the "View transform"
-expander / Post-FX HUD): the camera exposes the **scene**, then the output view
+It's **separate from** the View transform's exposure (the **View exposure** row in the same
+section / Post-FX HUD): the camera exposes the **scene**, then the output view
 transform tonemaps the result. Use the camera EV to set the working brightness of a
 shot; use the view transform + its exposure to grade the final look. 0 = unchanged.
 
