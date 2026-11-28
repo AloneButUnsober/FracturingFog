@@ -444,13 +444,19 @@ public sealed class MathPlane3DSectionTests
     }
 
     [Fact]
-    public void TheSection_HasItsOwnNavEntryAndDetachedWindowRole()
+    public void TheSection_LivesInThisFractal_AndOldWorkspacesStillRestore()
     {
-        var role = ControlCenterDetachService.RoleFor(ControlCenterSection.MathPlane3D);
-        Assert.Equal(WindowRole.DetachedMathPlane3DPanel, role);
-        Assert.Equal(ControlCenterSection.MathPlane3D, ControlCenterDetachService.SectionFor(role));
-        // Every section has its own role.
-        var roles = Enum.GetValues<ControlCenterSection>().Select(ControlCenterDetachService.RoleFor).ToList();
+        // #2062: the Math Plane 3D editor moved into Control Center ▸ This fractal.
+        Assert.Equal(ControlCenterSection.ThisFractal, ControlCenterViewModel.Canonical(ControlCenterSection.MathPlane3D));
+        Assert.Equal(WindowRole.DetachedThisFractalPanel, ControlCenterDetachService.RoleFor(ControlCenterSection.MathPlane3D));
+        // A workspace saved with the old detached Math Plane 3D panel opens This fractal.
+        Assert.Equal(ControlCenterSection.ThisFractal, ControlCenterDetachService.SectionFor(WindowRole.DetachedMathPlane3DPanel));
+        // Every listed section has its own role, and each role maps back to it.
+        var listed = ControlCenterViewModel.AllSections.Select(n => n.Section).ToList();
+        var roles = listed.Select(ControlCenterDetachService.RoleFor).ToList();
         Assert.Equal(roles.Count, roles.Distinct().Count());
+        foreach (var s in listed)
+            Assert.Equal(s, ControlCenterDetachService.SectionFor(ControlCenterDetachService.RoleFor(s)));
+        Assert.DoesNotContain(ControlCenterSection.MathPlane3D, listed);
     }
 }

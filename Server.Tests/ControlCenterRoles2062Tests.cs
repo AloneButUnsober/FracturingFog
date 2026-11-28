@@ -9,6 +9,7 @@ using System;
 using System.Linq;
 
 using FracturingFog.Models;
+using FracturingFog.UI.Avalonia.ViewModels;
 
 using Xunit;
 
@@ -42,4 +43,43 @@ public sealed class ControlCenterRoles2062Tests
         var values = Enum.GetValues<WindowRole>().Select(v => (int)v).ToList();
         Assert.Equal(values.Count, values.Distinct().Count());
     }
+
+    [Fact]
+    public void Rail_lists_every_section_grouped_with_one_header_per_group()
+    {
+        var nav = ControlCenterViewModel.FilterNav(null);
+        Assert.Equal(ControlCenterViewModel.AllSections.Count, nav.Count);
+        // No Beginner / Power mode: Advanced and Environment are always listed.
+        Assert.Contains(nav, n => n.Section == ControlCenterSection.Advanced);
+        Assert.Contains(nav, n => n.Section == ControlCenterSection.Environment);
+        var headers = nav.Where(n => n.HasGroupHeader).Select(n => n.GroupHeader).ToList();
+        Assert.Equal(new[] { "Start", "Explore", "Make it look", "Output", "Organise", "System" }, headers);
+        // Replaced sections are not listed.
+        foreach (var old in new[] { ControlCenterSection.View, ControlCenterSection.Explore, ControlCenterSection.ColorLight,
+                                    ControlCenterSection.Assets, ControlCenterSection.MathPlane, ControlCenterSection.MathPlane3D })
+            Assert.DoesNotContain(nav, n => n.Section == old);
+    }
+
+    [Theory]
+    [InlineData("qr", ControlCenterSection.Make)]
+    [InlineData("minibrot", ControlCenterSection.Discover)]
+    [InlineData("mini map", ControlCenterSection.Windows)]
+    [InlineData("watermark", ControlCenterSection.Capture)]
+    [InlineData("gamma", ControlCenterSection.Look)]
+    public void Search_finds_sections_by_their_contents(string query, ControlCenterSection expected)
+    {
+        var hits = ControlCenterViewModel.FilterNav(query);
+        Assert.Contains(hits, n => n.Section == expected);
+        Assert.True(hits[0].HasGroupHeader);   // the first hit always shows its group
+    }
+
+    [Theory]
+    [InlineData(ControlCenterSection.View, ControlCenterSection.Windows)]
+    [InlineData(ControlCenterSection.Explore, ControlCenterSection.Navigate)]
+    [InlineData(ControlCenterSection.ColorLight, ControlCenterSection.Look)]
+    [InlineData(ControlCenterSection.Assets, ControlCenterSection.Library)]
+    [InlineData(ControlCenterSection.MathPlane, ControlCenterSection.ThisFractal)]
+    [InlineData(ControlCenterSection.Capture, ControlCenterSection.Capture)]
+    public void Replaced_sections_map_to_their_replacement(ControlCenterSection old, ControlCenterSection now)
+        => Assert.Equal(now, ControlCenterViewModel.Canonical(old));
 }
