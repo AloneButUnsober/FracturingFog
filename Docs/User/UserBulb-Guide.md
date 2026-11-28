@@ -537,7 +537,7 @@ Saved bulbs persist to `%APPDATA%\FracturingFog\userbulbs.json`.
 | Delete | Removes the selected saved entry. |
 | Import… | Reads a single-entry `.fbulb` JSON file. Renames on name collision. |
 | Export… | Writes the selected entry to a `.fbulb` JSON. |
-| Promote to fractal list | When ticked, the saved bulb appears in the main Type combo as a first-class option. |
+| Promote to fractal list | When ticked, the saved bulb appears in the toolbar Type picker (under **User code**) as a first-class option. |
 
 10 default presets ship pre-seeded on first run. Delete / edit / re-save freely.
 

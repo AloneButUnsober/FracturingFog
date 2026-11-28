@@ -1,13 +1,21 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.ToolbarView"
         x:DataType="vm:ShellViewModel">
     <!-- Render-window toolbar content, shared by the docked strip (MainWindow)
          and the floating standalone panel (#514). Styles are scoped here so they
          travel to whichever host renders the control. Binds against the inherited
-         ShellViewModel DataContext. The Type/Region/Theme combos get their
-         right-click sort/filter flyouts wired in code-behind. -->
+         ShellViewModel DataContext.
+
+         #2056 refresh: the Type picker is a two-line button + searchable,
+         categorised flyout (shared PickerFlyoutView) with ‹ › steppers; Render /
+         Terminal / Split are one segmented group; the ASCII toggles and the Acid
+         Fog auto-VJ group live on a contextual sub-bar shown only when relevant;
+         on a narrow window the lowest-priority clusters move into a "…" menu
+         (ToolbarOverflowPanel). The Region / Theme combos keep their right-click
+         sort menus, wired in code-behind. Highlights are yellow, never red. -->
     <UserControl.Styles>
         <Style Selector="Button.toolbar">
             <Setter Property="Padding" Value="10,4" />
@@ -15,8 +23,53 @@
             <Setter Property="Foreground" Value="#EEE" />
             <Setter Property="BorderBrush" Value="#444" />
         </Style>
+        <Style Selector="Button.stepper">
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Background" Value="#222" />
+            <Setter Property="Foreground" Value="#CCC" />
+            <Setter Property="BorderBrush" Value="#444" />
+            <Setter Property="MinWidth" Value="22" />
+        </Style>
+        <Style Selector="Button.picker">
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="Background" Value="#1E1E1E" />
+            <Setter Property="Foreground" Value="#EEE" />
+            <Setter Property="BorderBrush" Value="#555" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
         <Style Selector="ToggleButton.liveRec:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.liveRec:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#FFCC00" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+        <Style Selector="RadioButton.seg">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="SegBorder" Background="#222" BorderBrush="#444" BorderThickness="1"
+                            Padding="10,4" CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="#EEE"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.seg:checked /template/ Border#SegBorder">
+            <Setter Property="Background" Value="#C8C864" />
+        </Style>
+        <Style Selector="RadioButton.seg:checked /template/ ContentPresenter">
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+        <Style Selector="RadioButton.seg:pointerover /template/ Border#SegBorder">
+            <Setter Property="BorderBrush" Value="#888" />
+        </Style>
+        <Style Selector="ToggleButton.chip">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="#222" />
+            <Setter Property="Foreground" Value="#CCC" />
+        </Style>
+        <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C8C864" />
             <Setter Property="Foreground" Value="Black" />
         </Style>
         <Style Selector="ComboBox.toolbar">
@@ -31,140 +84,198 @@
         </Style>
     </UserControl.Styles>
 
-    <DockPanel LastChildFill="False">
-        <StackPanel Orientation="Horizontal" Spacing="6" DockPanel.Dock="Left">
-            <Button Classes="toolbar" Content="Reset"
-                    Command="{Binding Main.ResetViewCommand}" />
-            <!-- Menu now opens the Control Center (the main menu form going
-                 forward). The legacy FloatingMenu view is deprecated. -->
-            <Button Classes="toolbar" Content="Menu"
-                    Command="{Binding ShowControlCenterCommand}"
-                    ToolTip.Tip="Open the Control Center (main menu)" />
+    <Grid RowDefinitions="Auto,Auto">
+        <ctl:ToolbarOverflowPanel x:Name="MainRow" Grid.Row="0" Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Classes="toolbar" Content="Reset"
+                        Command="{Binding Main.ResetViewCommand}" />
+                <!-- Menu opens the Control Center (the main menu form going
+                     forward). The legacy FloatingMenu view is deprecated. -->
+                <Button Classes="toolbar" Content="Menu"
+                        Command="{Binding ShowControlCenterCommand}"
+                        ToolTip.Tip="Open the Control Center (main menu)" />
+            </StackPanel>
+
+            <!-- Render / Terminal / Split: one segmented mode switch. -->
+            <StackPanel Orientation="Horizontal" Spacing="0">
+                <RadioButton Classes="seg" GroupName="ToolbarViewMode" Content="Render" CornerRadius="10,0,0,10"
+                             IsChecked="{Binding IsRenderViewMode, Mode=TwoWay}"
+                             ToolTip.Tip="Render view — the fractal only" />
+                <RadioButton Classes="seg" GroupName="ToolbarViewMode" Content="Terminal" CornerRadius="0"
+                             IsChecked="{Binding IsTerminalViewMode, Mode=TwoWay}"
+                             ToolTip.Tip="Terminal Mode — show the fractal as live ASCII / text art" />
+                <RadioButton Classes="seg" GroupName="ToolbarViewMode" Content="Split" CornerRadius="0,10,10,0"
+                             IsChecked="{Binding IsSplitViewMode, Mode=TwoWay}"
+                             ToolTip.Tip="Side-by-side — full render on the left, live ASCII on the right" />
+            </StackPanel>
+
+            <!-- Type picker: ‹ [category / type ▾] › + Params. -->
+            <StackPanel Orientation="Horizontal" Spacing="2">
+                <Button Classes="stepper" Content="‹" Click="OnTypeStepPrev"
+                        ToolTip.Tip="Previous type in the filtered list (Shift+[)" />
+                <Button x:Name="TypePickerButton" Classes="picker" MinWidth="200" MaxWidth="280"
+                        ToolTip.Tip="{Binding Main.TypePicker.Current.Subtitle}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="0">
+                            <TextBlock Text="{Binding Main.TypePicker.CurrentGroupLabel}"
+                                       FontSize="10" Foreground="#C8C864" />
+                            <TextBlock Text="{Binding Main.TypePicker.CurrentTitle}"
+                                       FontSize="13" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="▾" VerticalAlignment="Center" Margin="6,0,0,0"
+                                   Foreground="#AAA" />
+                    </Grid>
+                </Button>
+                <Button Classes="stepper" Content="›" Click="OnTypeStepNext"
+                        ToolTip.Tip="Next type in the filtered list (Shift+])" />
+            </StackPanel>
+
+            <Button x:Name="ParamsCluster" Classes="toolbar" Content="Params"
+                    ctl:ToolbarOverflowPanel.Priority="50"
+                    Command="{Binding ShowFractalParamsCommand}"
+                    ToolTip.Tip="Edit parameters for the current fractal type (P)" />
+
+            <StackPanel x:Name="QualityCluster" Orientation="Horizontal" Spacing="6"
+                        ctl:ToolbarOverflowPanel.Priority="40">
+                <TextBlock Text="Quality" Classes="label" />
+                <ComboBox Classes="toolbar"
+                          MinWidth="130"
+                          ItemsSource="{Binding Main.QualityPresets}"
+                          SelectedItem="{Binding Main.SelectedQuality}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+
+            <!-- Region: follows the current fractal type unless "All types". -->
+            <StackPanel x:Name="RegionCluster" Orientation="Horizontal" Spacing="4"
+                        ctl:ToolbarOverflowPanel.Priority="70">
+                <TextBlock Text="Region" Classes="label" />
+                <ComboBox x:Name="ToolbarRegionCombo"
+                          Classes="toolbar"
+                          MinWidth="180"
+                          ItemsSource="{Binding FloatingMenu.RegionNames}"
+                          SelectedItem="{Binding FloatingMenu.SelectedRegion}"
+                          ToolTip.Tip="Saved regions for the current fractal type. Right-click for sort / filter." />
+                <ToggleButton Classes="chip" Content="All types"
+                              IsChecked="{Binding FloatingMenu.RegionsAllTypes, Mode=TwoWay}"
+                              ToolTip.Tip="Off: list only the current fractal type's regions. On: every region." />
+            </StackPanel>
+            <Button x:Name="RegionEditCluster" Classes="toolbar" Content="Edit"
+                    ctl:ToolbarOverflowPanel.Priority="60"
+                    ToolTip.Tip="Edit the selected region's metadata (name, animation, curated themes)."
+                    Command="{Binding ShowRegionEditorCommand}" />
+
+            <!-- Theme: ‹ [combo] › (the gallery picker is #2058). -->
+            <StackPanel x:Name="ThemeCluster" Orientation="Horizontal" Spacing="2"
+                        ctl:ToolbarOverflowPanel.Priority="80">
+                <TextBlock Text="Theme" Classes="label" Margin="0,0,4,0" />
+                <Button Classes="stepper" Content="‹" Click="OnThemeStepPrev"
+                        ToolTip.Tip="Previous theme in the list ([)" />
+                <ComboBox x:Name="ToolbarThemeCombo"
+                          Classes="toolbar"
+                          MinWidth="180"
+                          ItemsSource="{Binding FloatingMenu.ThemeNames}"
+                          SelectedItem="{Binding FloatingMenu.SelectedTheme}"
+                          ToolTip.Tip="Colour theme. Wheel or ‹ › step through the list; right-click for sort / filter." />
+                <Button Classes="stepper" Content="›" Click="OnThemeStepNext"
+                        ToolTip.Tip="Next theme in the list (])" />
+            </StackPanel>
+            <Button x:Name="ThemeEditCluster" Classes="toolbar" Content="Edit"
+                    ctl:ToolbarOverflowPanel.Priority="60"
+                    ToolTip.Tip="Open the Color Theme Editor"
+                    Command="{Binding ShowColorThemeEditorCommand}" />
+
             <!-- #945 instant record: capture the render window as-is (themes,
-                 animation, lighting/FX, watermark). F9 toggles too. Stop pops
-                 the export prompt (format / quality / fps / scale). Active
+                 animation, lighting/FX, watermark). F9 toggles too. Active
                  state is yellow, not red (colour-blind friendly). -->
-            <ToggleButton Classes="toolbar liveRec" Content="{Binding LiveRecordingLabel}"
+            <ToggleButton x:Name="RecordCluster" Classes="toolbar liveRec" Content="{Binding LiveRecordingLabel}"
+                          ctl:ToolbarOverflowPanel.Priority="30"
                           MinWidth="64"
                           IsVisible="{Binding IsLiveRecordingAvailable}"
                           IsChecked="{Binding IsLiveRecording, Mode=TwoWay}"
                           ToolTip.Tip="Record exactly what the render window shows (F9). Click again to stop and choose the video format / quality." />
-            <ToggleButton Classes="toolbar" Content="Terminal"
-                          IsChecked="{Binding IsTerminalMode, Mode=TwoWay}"
-                          ToolTip.Tip="Terminal Mode — show the fractal as live ASCII / text art" />
-            <ToggleButton Classes="toolbar" Content="Split"
-                          IsChecked="{Binding IsSideBySideMode, Mode=TwoWay}"
-                          ToolTip.Tip="Side-by-side — full render on the left, live ASCII on the right" />
-            <ToggleButton Classes="toolbar" Content="Ramp: FX"
-                          IsVisible="{Binding IsAsciiVisible}"
-                          IsChecked="{Binding AsciiRampFromColor, Mode=TwoWay}"
-                          ToolTip.Tip="Drive the ASCII glyph ramp from the post-FX image (adaptive / brightness / contrast) instead of the raw iteration field" />
-            <ToggleButton Classes="toolbar" Content="Hue"
-                          IsVisible="{Binding IsAsciiVisible}"
-                          IsChecked="{Binding AsciiFxHue, Mode=TwoWay}"
-                          ToolTip.Tip="ASCII FX — cycle the palette hue over time" />
-            <ToggleButton Classes="toolbar" Content="CRT"
-                          IsVisible="{Binding IsAsciiVisible}"
-                          IsChecked="{Binding AsciiFxCrt, Mode=TwoWay}"
-                          ToolTip.Tip="ASCII FX — CRT scanlines" />
-            <ToggleButton Classes="toolbar" Content="Breathe"
-                          IsVisible="{Binding IsAsciiVisible}"
-                          IsChecked="{Binding AsciiFxBreathe, Mode=TwoWay}"
-                          ToolTip.Tip="ASCII FX — pulse the glyph density over time" />
-            <ToggleButton Classes="toolbar" Content="Beat"
-                          IsVisible="{Binding IsAsciiVisible}"
-                          IsChecked="{Binding AsciiFxAudioReactive, Mode=TwoWay}"
-                          ToolTip.Tip="ASCII FX — drive breathe / bloom / hue / glitch from live audio" />
-            <ComboBox x:Name="AsciiFxPresetCombo"
-                      Classes="toolbar"
-                      MinWidth="140"
-                      IsVisible="{Binding IsAsciiVisible}"
-                      ItemsSource="{Binding AsciiFxPresetNames}"
-                      SelectedItem="{Binding SelectedAsciiFxPreset, Mode=TwoWay}"
-                      ToolTip.Tip="ASCII FX preset — a one-click curated look (Matrix, CRT, Fire, …)" />
-            <ComboBox x:Name="AsciiWatermarkStyleCombo"
-                      Classes="toolbar"
-                      MinWidth="110"
-                      IsVisible="{Binding IsAsciiVisible}"
-                      ItemsSource="{Binding AsciiWatermarkStyles}"
-                      SelectedItem="{Binding SelectedAsciiWatermarkStyle, Mode=TwoWay}"
-                      ToolTip.Tip="ASCII watermark style — how the region/theme watermark is drawn as text art (Block, Plain label, Boxed banner). Shows in Terminal Mode when Watermark is on; always on ASCII exports." />
-            <Button Classes="toolbar" Content="FX…"
-                    IsVisible="{Binding IsAsciiVisible}"
-                    Command="{Binding ShowAsciiFxPanelCommand}"
-                    ToolTip.Tip="Open the full ASCII FX panel for per-effect control" />
-            <ToggleButton Classes="toolbar" Content="● REC"
-                          IsVisible="{Binding IsAsciiVisible}"
-                          IsChecked="{Binding IsAsciiRecording, Mode=TwoWay}"
-                          ToolTip.Tip="Record the live ASCII animation to a file (zoom video / scene / slideshow / interactive). Toggle off to choose .cast / .svg / .ans / .mp4." />
-            <ToggleButton Classes="toolbar" Content="Warp"
-                          IsChecked="{Binding Main.PaletteCycleEnabled, Mode=TwoWay}"
-                          ToolTip.Tip="Warp the palette (colour cycling) over the current view — rotates the colour LUT without moving the camera. Cheap on Acid Fog / procedural types." />
-            <ToggleButton Classes="toolbar" Content="Pulse"
-                          IsChecked="{Binding Main.AudioViewBreathe, Mode=TwoWay}"
-                          ToolTip.Tip="Audio view-breathe: the view zoom-pulses with the music (kick-driven). Base centre/zoom stay exact — the wobble is render-only. Shallow zoom only. Spins up audio capture." />
-            <ToggleButton Classes="toolbar" Content="Auto-VJ"
-                          IsVisible="{Binding Main.IsAcidFogType}"
-                          IsChecked="{Binding Main.AcidFogAmbientEnabled, Mode=TwoWay}"
-                          ToolTip.Tip="Acid Fog auto-VJ ambient loop: hold each pattern while the palette cycles, then fade-to-black and advance through a shuffled, non-repeating pattern playlist (classic first)." />
-            <ToggleButton Classes="toolbar" Content="Lock"
-                          IsVisible="{Binding Main.IsAcidFogType}"
-                          IsChecked="{Binding Main.AcidFogAmbientLocked, Mode=TwoWay}"
-                          ToolTip.Tip="Lock the auto-VJ loop: freeze pattern advancement while the colour keeps cycling." />
-            <ToggleButton Classes="toolbar" Content="Beat"
-                          IsVisible="{Binding Main.IsAcidFogType}"
-                          IsChecked="{Binding Main.AcidFogAmbientBeatSync, Mode=TwoWay}"
-                          ToolTip.Tip="Beat-lock the auto-VJ loop: advance patterns on the music's downbeats and slave the palette cycle rate to the detected BPM." />
-            <Button Classes="toolbar" Content="Next ▸"
-                    IsVisible="{Binding Main.IsAcidFogType}"
-                    Command="{Binding Main.AcidFogAmbientNextCommand}"
-                    ToolTip.Tip="Auto-VJ: advance to the next pattern now (works even when locked)." />
-            <Button Classes="toolbar" Content="?"
+
+            <StackPanel x:Name="MotionCluster" Orientation="Horizontal" Spacing="6"
+                        ctl:ToolbarOverflowPanel.Priority="20">
+                <ToggleButton Classes="toolbar" Content="Warp"
+                              IsChecked="{Binding Main.PaletteCycleEnabled, Mode=TwoWay}"
+                              ToolTip.Tip="Warp the palette (colour cycling) over the current view — rotates the colour LUT without moving the camera. Cheap on Acid Fog / procedural types." />
+                <ToggleButton Classes="toolbar" Content="Pulse"
+                              IsChecked="{Binding Main.AudioViewBreathe, Mode=TwoWay}"
+                              ToolTip.Tip="Audio view-breathe: the view zoom-pulses with the music (kick-driven). Base centre/zoom stay exact — the wobble is render-only. Shallow zoom only. Spins up audio capture." />
+            </StackPanel>
+
+            <Button x:Name="HelpCluster" Classes="toolbar" Content="?"
+                    ctl:ToolbarOverflowPanel.Priority="10"
                     Command="{Binding ShowHelpCommand}"
-                    ToolTip.Tip="Help menu..."/>
-            <TextBlock Text="Type" Classes="label" />
-            <ComboBox x:Name="ToolbarTypeCombo"
-                      Classes="toolbar"
-                      MinWidth="150"
-                      ItemsSource="{Binding Main.FractalEntries}"
-                      SelectedItem="{Binding Main.SelectedFractalEntry}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate DataType="vm:FractalTypeEntry">
-                        <TextBlock Text="{Binding Label}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <Button Classes="toolbar" Content="Params"
-                    Command="{Binding ShowFractalParamsCommand}"
-                    ToolTip.Tip="Edit parameters for the current fractal type" />
-            <TextBlock Text="Quality" Classes="label" Margin="8,0,0,0" />
-            <ComboBox Classes="toolbar"
-                      MinWidth="130"
-                      ItemsSource="{Binding Main.QualityPresets}"
-                      SelectedItem="{Binding Main.SelectedQuality}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Name}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <TextBlock Text="Region" Classes="label" Margin="8,0,0,0" />
-            <ComboBox x:Name="ToolbarRegionCombo"
-                      Classes="toolbar"
-                      MinWidth="180"
-                      ItemsSource="{Binding FloatingMenu.RegionNames}"
-                      SelectedItem="{Binding FloatingMenu.SelectedRegion}" />
-            <Button Classes="toolbar" Content="Edit"
-                    ToolTip.Tip="Edit the selected region's metadata (name, animation, curated themes)."
-                    Command="{Binding ShowRegionEditorCommand}" />
-            <TextBlock Text="Theme" Classes="label" Margin="8,0,0,0" />
-            <ComboBox x:Name="ToolbarThemeCombo"
-                      Classes="toolbar"
-                      MinWidth="180"
-                      ItemsSource="{Binding FloatingMenu.ThemeNames}"
-                      SelectedItem="{Binding FloatingMenu.SelectedTheme}" />
-            <Button Classes="toolbar" Content="Edit"
-                    Command="{Binding ShowColorThemeEditorCommand}" />
-        </StackPanel>
-    </DockPanel>
+                    ToolTip.Tip="Help menu… (F1)"/>
+
+            <Button x:Name="OverflowButton" Classes="toolbar" Content="…"
+                    ctl:ToolbarOverflowPanel.IsOverflowButton="True"
+                    ToolTip.Tip="More toolbar items (the window is too narrow to show them all)" />
+        </ctl:ToolbarOverflowPanel>
+
+        <!-- Contextual sub-bar: only while Terminal / Split is on, or the type
+             is Acid Fog, so the main row stops growing. -->
+        <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0"
+                   IsVisible="{Binding IsToolbarSubBarVisible}">
+            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,12,0"
+                        IsVisible="{Binding IsAsciiVisible}">
+                <TextBlock Text="ASCII" Classes="label" />
+                <ToggleButton Classes="toolbar" Content="Ramp: FX"
+                              IsChecked="{Binding AsciiRampFromColor, Mode=TwoWay}"
+                              ToolTip.Tip="Drive the ASCII glyph ramp from the post-FX image (adaptive / brightness / contrast) instead of the raw iteration field" />
+                <ToggleButton Classes="toolbar" Content="Hue"
+                              IsChecked="{Binding AsciiFxHue, Mode=TwoWay}"
+                              ToolTip.Tip="ASCII FX — cycle the palette hue over time" />
+                <ToggleButton Classes="toolbar" Content="CRT"
+                              IsChecked="{Binding AsciiFxCrt, Mode=TwoWay}"
+                              ToolTip.Tip="ASCII FX — CRT scanlines" />
+                <ToggleButton Classes="toolbar" Content="Breathe"
+                              IsChecked="{Binding AsciiFxBreathe, Mode=TwoWay}"
+                              ToolTip.Tip="ASCII FX — pulse the glyph density over time" />
+                <ToggleButton Classes="toolbar" Content="Beat"
+                              IsChecked="{Binding AsciiFxAudioReactive, Mode=TwoWay}"
+                              ToolTip.Tip="ASCII FX — drive breathe / bloom / hue / glitch from live audio" />
+                <ComboBox x:Name="AsciiFxPresetCombo"
+                          Classes="toolbar"
+                          MinWidth="140"
+                          ItemsSource="{Binding AsciiFxPresetNames}"
+                          SelectedItem="{Binding SelectedAsciiFxPreset, Mode=TwoWay}"
+                          ToolTip.Tip="ASCII FX preset — a one-click curated look (Matrix, CRT, Fire, …)" />
+                <ComboBox x:Name="AsciiWatermarkStyleCombo"
+                          Classes="toolbar"
+                          MinWidth="110"
+                          ItemsSource="{Binding AsciiWatermarkStyles}"
+                          SelectedItem="{Binding SelectedAsciiWatermarkStyle, Mode=TwoWay}"
+                          ToolTip.Tip="ASCII watermark style — how the region/theme watermark is drawn as text art (Block, Plain label, Boxed banner). Shows in Terminal Mode when Watermark is on; always on ASCII exports." />
+                <Button Classes="toolbar" Content="FX…"
+                        Command="{Binding ShowAsciiFxPanelCommand}"
+                        ToolTip.Tip="Open the full ASCII FX panel for per-effect control" />
+                <ToggleButton Classes="toolbar" Content="● REC"
+                              IsChecked="{Binding IsAsciiRecording, Mode=TwoWay}"
+                              ToolTip.Tip="Record the live ASCII animation to a file (zoom video / scene / slideshow / interactive). Toggle off to choose .cast / .svg / .ans / .mp4." />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6"
+                        IsVisible="{Binding Main.IsAcidFogType}">
+                <TextBlock Text="Acid Fog" Classes="label" />
+                <ToggleButton Classes="toolbar" Content="Auto-VJ"
+                              IsChecked="{Binding Main.AcidFogAmbientEnabled, Mode=TwoWay}"
+                              ToolTip.Tip="Acid Fog auto-VJ ambient loop: hold each pattern while the palette cycles, then fade-to-black and advance through a shuffled, non-repeating pattern playlist (classic first)." />
+                <ToggleButton Classes="toolbar" Content="Lock"
+                              IsChecked="{Binding Main.AcidFogAmbientLocked, Mode=TwoWay}"
+                              ToolTip.Tip="Lock the auto-VJ loop: freeze pattern advancement while the colour keeps cycling." />
+                <ToggleButton Classes="toolbar" Content="Beat"
+                              IsChecked="{Binding Main.AcidFogAmbientBeatSync, Mode=TwoWay}"
+                              ToolTip.Tip="Beat-lock the auto-VJ loop: advance patterns on the music's downbeats and slave the palette cycle rate to the detected BPM." />
+                <Button Classes="toolbar" Content="Next ▸"
+                        Command="{Binding Main.AcidFogAmbientNextCommand}"
+                        ToolTip.Tip="Auto-VJ: advance to the next pattern now (works even when locked)." />
+            </StackPanel>
+        </WrapPanel>
+    </Grid>
 </UserControl>

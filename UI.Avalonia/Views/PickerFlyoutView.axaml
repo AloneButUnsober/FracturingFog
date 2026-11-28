@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:p="using:FracturingFog.Pickers"
+        x:Class="FracturingFog.UI.Avalonia.Views.PickerFlyoutView"
+        x:DataType="vm:PickerViewModel"
+        Width="780" Height="480"
+        FontSize="14"
+        Foreground="#EEE">
+    <!-- #2056 shared picker flyout: search, chips, recents, category rail with
+         counts, grouped rows with a star per row, and a detail pane. Keyboard:
+         Up/Down move, Enter picks, Ctrl+F favourites, Tab reaches the rail,
+         Esc closes. Highlights are yellow (red/green colour-blind user). -->
+    <UserControl.Styles>
+        <Style Selector="ToggleButton.chip">
+            <Setter Property="Padding" Value="10,2" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="#2A2A2A" />
+            <Setter Property="Foreground" Value="#DDD" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C8C864" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+        <Style Selector="Button.recent">
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Background" Value="#242424" />
+            <Setter Property="Foreground" Value="#CCC" />
+        </Style>
+        <Style Selector="Button.star">
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#777" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+        <Style Selector="ListBox#RowsList ListBoxItem">
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <Style Selector="ListBox#RailList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#4A4410" />
+        </Style>
+        <Style Selector="ListBox#RowsList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#4A4410" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="#1B1B1B" BorderBrush="#444" BorderThickness="1" Padding="10">
+        <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="6">
+            <TextBox x:Name="SearchBox" Grid.Row="0"
+                     Text="{Binding Search, Mode=TwoWay}"
+                     PlaceholderText="Search…  (name, category, keyword)" />
+
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding Chips}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:PickerChipViewModel">
+                        <ToggleButton Classes="chip" Content="{Binding Label}"
+                                      IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                      Command="{Binding $parent[UserControl].((vm:PickerViewModel)DataContext).SelectChipCommand}"
+                                      CommandParameter="{Binding}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6"
+                        IsVisible="{Binding HasRecents}">
+                <TextBlock Text="Recent" Foreground="#9B9B9B" FontSize="11" VerticalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding RecentEntries}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="p:PickerEntry">
+                            <Button Classes="recent" Content="{Binding Title}"
+                                    Command="{Binding $parent[UserControl].((vm:PickerViewModel)DataContext).ChooseKeyCommand}"
+                                    CommandParameter="{Binding Key}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <Grid Grid.Row="3" ColumnDefinitions="170,*,230" ColumnSpacing="8">
+                <ListBox x:Name="RailList" Grid.Column="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ItemsSource="{Binding Rail}"
+                         SelectedItem="{Binding SelectedRail, Mode=TwoWay}"
+                         Background="#161616">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:PickerRailItem">
+                            <TextBlock Text="{Binding Display}" FontSize="12" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <ListBox x:Name="RowsList" Grid.Column="1"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ItemsSource="{Binding Rows}"
+                         SelectedItem="{Binding Highlighted, Mode=TwoWay}"
+                         Background="#161616">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:PickerRowViewModel">
+                            <Panel>
+                                <TextBlock Text="{Binding Header}" IsVisible="{Binding IsHeader}"
+                                           Foreground="#C8C864" FontWeight="Bold" FontSize="11"
+                                           Margin="0,6,0,0" />
+                                <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding !IsHeader}"
+                                      Background="Transparent" Tapped="OnRowTapped">
+                                    <Button Grid.Column="0" Classes="star"
+                                            Content="{Binding IsFavourite, Converter={x:Static vm:PickerStarConverter.Instance}}"
+                                            Command="{Binding $parent[UserControl].((vm:PickerViewModel)DataContext).ToggleFavouriteCommand}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip.Tip="Favourite (Ctrl+F)" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontSize="13" />
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#8A8A8A"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="●" Foreground="#FFCC00"
+                                               VerticalAlignment="Center" Margin="6,0,2,0"
+                                               IsVisible="{Binding IsCurrent}" ToolTip.Tip="Current" />
+                                </Grid>
+                            </Panel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Border Grid.Column="2" Background="#161616" Padding="10" CornerRadius="3">
+                    <StackPanel Spacing="6" DataContext="{Binding Detail}" x:DataType="p:PickerEntry"
+                                IsVisible="{Binding $parent[UserControl].((vm:PickerViewModel)DataContext).HasDetail}">
+                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding $parent[UserControl].((vm:PickerViewModel)DataContext).DetailGroupLabel}"
+                                   Foreground="#C8C864" FontSize="11" />
+                        <TextBlock Text="{Binding Subtitle}" TextWrapping="Wrap" Foreground="#CCC" FontSize="12" />
+                        <Button Content="{Binding $parent[UserControl].((vm:PickerViewModel)DataContext).ChooseVerb}" Margin="0,6,0,0" HorizontalAlignment="Left" Padding="14,3"
+                                Command="{Binding $parent[UserControl].((vm:PickerViewModel)DataContext).ChooseKeyCommand}"
+                                CommandParameter="{Binding Key}"
+                                ToolTip.Tip="Switch to this (Enter)" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

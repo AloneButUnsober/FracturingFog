@@ -151,7 +151,12 @@ The Slideshow engine uses the same Apply path under the hood — there is no sep
 
 ## 5. Sort + Filter
 
-Right-click any Region combo (toolbar OR menu) for the sort menu:
+The toolbar Region list **follows the current fractal type** by default: it shows only that type's
+regions and refilters when you switch type. Turn on the **All types** chip next to it to list every
+region. (The Control Center's region list shares the same setting.)
+
+Right-click any Region combo (toolbar OR menu) for the sort menu; an explicit pick there replaces
+the follow-the-type default until **All types** is toggled again:
 
 | Item | Effect |
 |---|---|

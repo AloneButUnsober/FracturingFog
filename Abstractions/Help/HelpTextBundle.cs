@@ -3404,8 +3404,10 @@ Not yet supported:
 
 Once generated, add a FractalType enum value, plumb through the four
 FractalRenderHost touchpoints (field / ctor / colour map / Resize /
-SelectAltCalculator dispatch), add a BuiltInFractalLabels entry, and
-the new calc appears in the dropdown alongside Mandelbrot Z².
+SelectAltCalculator dispatch), add a FractalTypeCatalog entry
+(Abstractions/Models/FractalTypeCatalog.cs: label, category, one-line
+description), and the new calc appears in the Type picker under CalcGen
+alongside Mandelbrot Z².
 
 === Where this lives ===
 
@@ -3799,29 +3801,48 @@ The Avalonia MainWindow's top toolbar surfaces the controls you reach
 for most often. Anything not here lives in the Floating Menu (press M)
 or one of the modeless dialogs.
 
-  Type combo       Active fractal family.
-                   • 17 built-ins: Mandelbrot, Julia, Burning Ship,
-                     Tricorn, Multibrot, Phoenix, Newton, Buddhabrot,
-                     IFS, L-System, Strange Attractor, User Equation,
-                     Mandelbulb (3D), Sandbox, User Bulb (3D), Tear
-                     Drop, plus the four generated families
-                     (Mandelbrot Z², Z³, Z⁴, Z⁵).
-                   • A ""— Registered —"" divider follows, then every
-                     User Equation / Sandbox / User Bulb saved with
-                     ""Promote to fractal list"" ticked.
+  Mode switch      Render | Terminal | Split — one segmented group:
+                   the plain render, full-window ASCII (Terminal
+                   Mode), or render + ASCII side by side.
+
+  Type picker      Active fractal family. The button shows the
+                   category above the type; click for a searchable
+                   list grouped by category (Escape-time, Root-
+                   finding, Orbit density, Julibrot space, 3D
+                   raymarched, Mobius & circles, Chaos & maps,
+                   Physics: Gravity / Basins / Waves, Generative,
+                   Math Plane, User code, CalcGen).
+                   • Chips: All, Favourites, 2D, 3D, Physics.
+                   • Star a row to favourite it; Recent row on top.
+                   • Keys: Up / Down move, Enter picks, Ctrl+F
+                     favourites, Tab to the category rail, Esc
+                     clears the search, then closes.
+                   • Saved equations ticked ""Promote to fractal
+                     list"" are listed under User code.
                    Selection updates the calculator + view defaults.
+                   ‹ › beside it (or the mouse wheel, or Shift+[ /
+                   Shift+]) step through the filtered list.
 
   Quality combo    Draft / Standard / High / Ultra / Extreme. Drives
                    the iteration scaler and DD / QD promotion. See
                    the Quality Presets section in Features.
 
-  Region combo     Built-in tour + your saved regions. Right-click for
-                   the sort menu (Default vs by-FractalType filter —
-                   handy when the list grows large).
+  Region combo     Built-in tour + your saved regions. Follows the
+                   current fractal type by default; the ""All types""
+                   chip lists every region. Right-click for the sort
+                   menu (Default vs by-FractalType filter).
 
-  Theme combo      Active color map. Right-click for sort menu
-                   (Default / All A–Z / per-kind: Cycling / Phong3D /
-                   PBR3D / Distance / Domain / …).
+  Theme combo      Active color map. ‹ › beside it (or the mouse
+                   wheel, or [ / ]) step through the list. Right-click
+                   for the sort menu (Default / All A–Z / per-kind:
+                   Cycling / Phong3D / PBR3D / Distance / Domain / …).
+
+  Sub-bar          The ASCII controls show on a second row only while
+                   Terminal or Split is on; the Acid Fog auto-VJ group
+                   only while the type is Acid Fog.
+
+  … (overflow)     On a narrow window the least-used items move into
+                   a ""…"" menu at the end of the row.
 
   Grid toggle      Cartesian complex-plane overlay.
 

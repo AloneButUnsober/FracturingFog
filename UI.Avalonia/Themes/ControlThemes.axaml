@@ -96,6 +96,18 @@
     <Style Selector="FlyoutPresenter">
         <Setter Property="FontSize" Value="{DynamicResource SizeFontPopup}" />
     </Style>
+    <!-- #2056 picker flyouts: the content is a fixed-size panel scaled by its
+         own LayoutTransform (PickerFlyoutHost), so lift Fluent's presenter
+         MaxWidth / MaxHeight (which forced a sideways scroll) and its padding,
+         and keep the base font so the transform doesn't double-scale it. -->
+    <Style Selector="FlyoutPresenter.ffPicker">
+        <Setter Property="MaxWidth" Value="100000" />
+        <Setter Property="MaxHeight" Value="100000" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="{DynamicResource SizeFontBase}" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
     <Style Selector="ContextMenu">
         <Setter Property="FontSize" Value="{DynamicResource SizeFontPopup}" />
     </Style>

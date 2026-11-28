@@ -44,6 +44,14 @@ public sealed class RegionComboSort
     public IReadOnlyList<string> Enumerate(IColorThemeService service)
         => service.EnumerateRegionNames(Mode, TypeFilter);
 
+    /// <summary>Sets the state directly (#2056: the toolbar Region list
+    /// follows the current fractal type unless "All types" is on).</summary>
+    public void Set(RegionSortMode mode, FractalType typeFilter)
+    {
+        Mode = mode;
+        TypeFilter = typeFilter;
+    }
+
     /// <summary>Build the right-click sort menu (Default / per-FractalType).
     /// <paramref name="onChanged"/> runs after a pick so the owner re-pulls.
     /// Mirrors Controls.ShowRegionComboSortMenu.</summary>

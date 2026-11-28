@@ -38,6 +38,8 @@ ignored while a text box has focus (see [Focus Behavior](#focus-behavior)).
 | `P` | Open the **Fractal Parameters** dialog |
 | `O` | **Pin** the math overlay's point under the pointer (View → Math overlay must be on; on a 3D view, the point on the fractal's surface) |
 | `F1` | Open the **Help** window |
+| `[` / `]` | **Previous / next colour theme** in the toolbar Theme list (as currently sorted / filtered) |
+| `Shift + [` / `Shift + ]` | **Previous / next fractal type** in the toolbar Type picker's filtered list |
 
 ---
 

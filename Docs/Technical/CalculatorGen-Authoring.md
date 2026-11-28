@@ -640,7 +640,7 @@ for the MandelbrotZ2 demo, repeat the pattern for further calcs):
 | `Abstractions/Models/Enums.cs`                | New `FractalType` enum value      |
 | `Abstractions/ViewState/FractalViewState.cs`  | Default centre/zoom in `SnapToFractalDefault` |
 | `Rendering/FractalRenderHost.cs`              | Field + ctor + colour map setter + Resize + `SelectAltCalculator` dispatch |
-| `UI.Avalonia/ViewModels/MainViewModel.cs`     | Entry in `BuiltInFractalLabels`   |
+| `Abstractions/Models/FractalTypeCatalog.cs`   | Entry in `FractalTypeCatalog.All` (label, category, description) |
 
 The Avalonia dropdown shows the entry as **"Mandelbrot Z² (Generated)"**.
 The Server allowlist (`Server/Guard/FractalTypeAllowlist.cs`) blocks
