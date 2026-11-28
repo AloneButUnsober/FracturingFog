@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Params — Julibrot Pair</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; box-sizing: border-box; background: #1C1C1C; color: #DCDCDC; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; border: 1px solid #6A5ACD">
+  <div style="height: 30px; flex: none; padding: 0 12px; display: flex; align-items: center; gap: 8px; background: #202020; border-bottom: 1px solid #2E2E2E; font-size: 12px; color: #B4B4B4"><span style="color: #FFB86B">◆</span>Params — Julibrot Pair<span style="flex: 1"></span><span style="color: #666; letter-spacing: 8px">–□×</span></div>
+  <div style="height: 50px; flex: none; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: #191919"><span style="width: 8px; height: 24px; border-radius: 2px; background: #FFB86B"></span><span style="font-weight: 600; font-size: 15px">Julibrot Pair</span><span style="font-size: 11px; color: #FFB86B">Julibrot space · 64 inputs today</span><span style="flex: 1"></span><span style="height: 28px; padding: 0 10px; display: flex; align-items: center; background: #282828; border: 1px solid #444; border-radius: 4px; font-size: 12px">Preset ▾</span><span style="color: #9B9B9B">↺ ⋯</span></div>
+  <div style="flex: 1; min-height: 0; display: flex">
+    <section style="flex: 1; min-width: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #2E2E2E">
+      <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 600; font-size: 15px">What to measure</span><span style="font-size: 12px; color: #777">41 fields in 6 groups · each tile is a live thumbnail of this view</span></div>
+      <div style="display: flex; gap: 4px; flex-wrap: wrap">
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="6"><button onClick="{{ g.pick }}" style="box-sizing: border-box; {{ g.style }}">{{ g.n }} <span style="opacity: 0.6">{{ g.count }}</span></button></sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{ fields }}" as="f" hint-placeholder-count="8">
+          <button onClick="{{ f.pick }}" style="box-sizing: border-box; {{ f.style }}"><span style="height: 92px; width: 100%; background: {{ f.bg }}; display: block"></span><span style="padding: 6px 8px; font-size: 11px; text-align: left; font-family: 'JetBrains Mono', monospace">{{ f.n }}</span></button>
+        </sc-for>
+      </div>
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid #2E2E2E">
+        <span style="font-weight: 600">How to colour it</span>
+        <div style="display: flex; padding: 2px; background: #282828; border-radius: 6px; gap: 2px; flex-wrap: wrap">
+          <sc-for list="{{ modes }}" as="m" hint-placeholder-count="7"><button onClick="{{ m.pick }}" style="box-sizing: border-box; {{ m.style }}">{{ m.n }}</button></sc-for>
+        </div>
+      </div>
+    </section>
+    <aside style="width: 470px; flex: none; padding: 14px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; background: #181818">
+      <div style="display: flex; gap: 2px; border-bottom: 1px solid #2E2E2E"><span style="padding: 7px 10px; font-size: 12px; color: #EEE; border-bottom: 2px solid #C8C864; font-weight: 600">Field</span><span style="padding: 7px 10px; font-size: 12px; color: #9B9B9B">Seeds &amp; map</span><span style="padding: 7px 10px; font-size: 12px; color: #9B9B9B">Overlays</span><span style="padding: 7px 10px; font-size: 12px; color: #9B9B9B">Quality</span></div>
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-weight: 600">Settings for</span><span style="font-family: 'JetBrains Mono', monospace; color: #FFB86B">{{ fieldName }}</span></div>
+      <sc-for list="{{ settings }}" as="r" hint-placeholder-count="5">
+        <div style="display: grid; grid-template-columns: 150px 1fr 70px; gap: 10px; align-items: center; height: 32px"><span style="color: #B4B4B4; font-size: 12px">{{ r.l }}</span><div style="position: relative; height: 3px; background: #3A3A3A; border-radius: 2px"><div style="height: 3px; width: {{ r.p }}%; background: #C8C864; border-radius: 2px"></div><div style="position: absolute; top: -5px; left: calc({{ r.p }}% - 6px); width: 12px; height: 12px; border-radius: 6px; background: #EEE"></div></div><span style="height: 26px; box-sizing: border-box; padding: 0 6px; display: flex; align-items: center; justify-content: flex-end; background: #282828; border: 1px solid #444; border-radius: 3px; font-size: 12px; color: #777">[val]</span></div>
+      </sc-for>
+      <span style="font-size: 11px; color: #777">Only the settings this field reads are shown (the view already has an IsVisible flag per field; the form lists them under the chosen field instead of all at once).</span>
+      <div style="margin-top: 8px; padding-top: 10px; border-top: 1px solid #2E2E2E; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-weight: 600">Seeds &amp; map <span style="font-weight: 400; color: #777; font-size: 12px">(preview of the next tab)</span></span>
+        <div style="display: flex; gap: 12px; align-items: center">
+          <div style="position: relative; width: 150px; height: 150px; flex: none; border-radius: 6px; border: 1px solid #555; background: radial-gradient(circle at 62% 50%, #000 0 18%, #0b1f4a 19%, #2f6ad0 24%, #0a0a18 46%)"><span style="position: absolute; left: 70%; top: 34%; width: 14px; height: 14px; margin: -7px; border-radius: 7px; border: 2px solid #FFCC00"></span><span style="position: absolute; left: 4px; bottom: 3px; font-size: 10px; color: #9B9B9B">drag c-seed</span></div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12px"><span style="color: #9B9B9B">Map</span><div style="display: flex; padding: 2px; background: #282828; border-radius: 6px"><span style="flex: 1; text-align: center; padding: 4px; background: #C8C864; color: #161616; border-radius: 4px; font-weight: 600">ComplexPlane</span><span style="flex: 1; text-align: center; padding: 4px">Quaternion</span></div><span style="color: #777">c-seed real / imag (and k, s_z dial for Quaternion) sit beside the map.</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div style="height: 38px; flex: none; padding: 0 14px; display: flex; align-items: center; gap: 10px; border-top: 1px solid #2E2E2E; background: #171717; font-size: 11px"><span style="color: #FFE680">2 changed</span><span style="font-family: 'JetBrains Mono', monospace; color: #9B9B9B; flex: 1">--param [field key]=… --param [colour-mode key]=…</span><span style="color: #9B9B9B">Relief 3D · Lighting &amp; FX</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.cfg = {"groups": [{"n": "Escape & timing", "f": ["EscapeSeparation", "DeltaN", "EscapeTimeZ", "EscapeTimeC", "DivergenceTime", "ClosestApproach", "ClosestApproachIndex"], "s": ["Bailout radius", "Ratio span (octaves)", "Divergence ratio", "Contour density"]}, {"n": "Angles & winding", "f": ["DualOrbitAngle", "ExternalAngleDelta", "FinalAngleDelta", "PairWinding", "PhaseLag", "PhaseLagFraction", "CyclePeriod"], "s": ["Phase lines per turn", "Winding direction", "Contour lines", "Hue palette"]}, {"n": "Stability", "f": ["MidpointResidual", "MidpointPerturbation", "SecantLyapunov", "GreenRatio", "Ftle", "JacobianAnisotropy", "UncertaintyExponent", "BasinEntropy"], "s": ["Lyapunov span", "FTLE span", "Anisotropy scale", "Uncertainty levels", "Ensemble seeds (N)", "Seed disc radius"]}, {"n": "Traps & stripes", "f": ["TrapZ", "TrapC", "TrapDelta", "StripeZ", "StripeC", "StripeInterference", "TiaZ", "TiaC"], "s": ["Trap shape", "Trap scale", "Trap frame", "Trap angle (°)", "Stripe density", "Phase κ"]}, {"n": "Themes & outlines", "f": ["OrbitThemeZ", "OrbitThemeC", "DistanceZ", "DistanceC", "DualOutline", "BinaryXor", "ItineraryAgreement"], "s": ["z-orbit theme", "c-orbit theme", "Distance scale (px)", "Outline width (px)", "M outline (z)", "M_c outline (c)", "Class colours"]}, {"n": "Path interference", "f": ["PathInterference", "PathInterferencePhase", "PathInterferenceDomain", "PathInterferenceDetections"], "s": ["Interference κ", "Angle damping γ", "Which-path η", "Angular momentum ℓ", "Paths (N)", "Path layout", "Detections", "Dot radius (px)", "Exposure per dot"]}]}; this.state = { g: 0, f: 'EscapeSeparation', mode: 'Field' }; }
+renderVals() {
+  const s = this.state, G = this.cfg.groups;
+  const hues = [210, 30, 140, 280, 50, 330];
+  const grp = G[s.g];
+  const chip = on => 'height:30px;padding:0 12px;border-radius:15px;font:inherit;font-size:12px;cursor:pointer;' + (on ? 'background:#C8C864;color:#161616;border:1px solid #C8C864;font-weight:600' : 'background:#232323;color:#DCDCDC;border:1px solid #3A3A3A');
+  const fields = grp.f.map((n, i) => { const h = (hues[s.g] + i * 23) % 360; const on = n === s.f;
+    return { n, pick: () => this.setState({ f: n }),
+      bg: 'radial-gradient(circle at ' + (30 + i * 9) % 80 + '% ' + (40 + i * 13) % 70 + '%, hsl(' + h + ',70%,60%) 0 8%, hsl(' + (h + 40) % 360 + ',50%,30%) 25%, hsl(' + (h + 90) % 360 + ',40%,12%) 60%, #050505 90%)',
+      style: 'padding:0;display:flex;flex-direction:column;background:#232323;color:#DCDCDC;border-radius:8px;overflow:hidden;font:inherit;cursor:pointer;' + (on ? 'border:2px solid #C8C864' : 'border:1px solid #3A3A3A') }; });
+  const modes = ['Field', 'PerOrbitLayers', 'BoettcherDomain', 'Bivariate2D', 'JointEqualised', 'PerceptualSplit', 'PhaseModulated'].map(m => ({ n: m, pick: () => this.setState({ mode: m }),
+    style: 'padding:6px 10px;border:0;border-radius:4px;font:inherit;font-size:12px;cursor:pointer;' + (s.mode === m ? 'background:#C8C864;color:#161616;font-weight:600' : 'background:transparent;color:#DCDCDC') }));
+  return {
+    groups: G.map((g, i) => ({ n: g.n, count: g.f.length, pick: () => this.setState({ g: i, f: g.f[0] }), style: chip(i === s.g) })),
+    fields, modes, fieldName: s.f,
+    settings: grp.s.map((l, i) => ({ l, p: 20 + (i * 17) % 60 }))
+  };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,526 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Main.dc.html": {
+   "h": 620,
+   "title": "1 · Toolbar — today vs proposed",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "QuickSwitch.dc.html": {
+   "h": 720,
+   "is_interactive": true,
+   "title": "4 · Quick Switch (Ctrl+K)",
+   "w": 1440,
+   "x": 0,
+   "y": 1760
+  },
+  "ThemePicker.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "3 · Color Theme picker (gallery)",
+   "w": 1440,
+   "x": 1520,
+   "y": 740
+  },
+  "TypePicker.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "2 · Fractal Type picker (flyout)",
+   "w": 1440,
+   "x": 0,
+   "y": 740
+  },
+  "DialogAudit.dc.html": {
+   "h": 900,
+   "title": "5 · Relief 3D + Lighting & FX — audit",
+   "w": 1440,
+   "x": 0,
+   "y": 2900
+  },
+  "LightingFx.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "6 · Lighting & FX — proposed inspector",
+   "w": 1440,
+   "x": 1520,
+   "y": 2900
+  },
+  "Relief3D.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "7 · Relief 3D — proposed inspector",
+   "w": 1440,
+   "x": 0,
+   "y": 3920
+  },
+  "CCMap.dc.html": {
+   "h": 900,
+   "title": "8 · Control Center — today vs proposed",
+   "w": 1440,
+   "x": 0,
+   "y": 5240
+  },
+  "ControlCenter.dc.html": {
+   "h": 900,
+   "is_interactive": true,
+   "title": "9 · Control Center — proposed (click the sections)",
+   "w": 1440,
+   "x": 1520,
+   "y": 5240
+  },
+  "Workspace.dc.html": {
+   "h": 980,
+   "title": "10 · Workspace “3D Relief Studio” with compact panels",
+   "w": 1880,
+   "x": 0,
+   "y": 6660
+  },
+  "EditorsAudit.dc.html": {
+   "h": 900,
+   "title": "11 · Color Theme Editor + User Bulb — audit",
+   "w": 1440,
+   "x": 0,
+   "y": 8160
+  },
+  "ThemeDocked.dc.html": {
+   "h": 1000,
+   "title": "12 · Color Theme Editor — render docked",
+   "w": 1880,
+   "x": 0,
+   "y": 9180
+  },
+  "ThemeFloating.dc.html": {
+   "h": 1000,
+   "title": "13 · Color Theme Editor — render floating + compact",
+   "w": 1440,
+   "x": 1960,
+   "y": 9180
+  },
+  "BulbDocked.dc.html": {
+   "h": 1000,
+   "title": "14 · User Bulb 3D — render docked",
+   "w": 1880,
+   "x": 0,
+   "y": 10300
+  },
+  "BulbFloating.dc.html": {
+   "h": 1000,
+   "title": "15 · User Bulb 3D — render floating + compact",
+   "w": 1440,
+   "x": 1960,
+   "y": 10300
+  },
+  "AssetsParamsAudit.dc.html": {
+   "h": 900,
+   "title": "16 · Asset Manager + Params — audit",
+   "w": 1440,
+   "x": 0,
+   "y": 11820
+  },
+  "Library.dc.html": {
+   "h": 1000,
+   "is_interactive": true,
+   "title": "17 · Library (replaces Asset Manager) — click the kinds",
+   "w": 1880,
+   "x": 1520,
+   "y": 11820
+  },
+  "ParamsMap.dc.html": {
+   "h": 1000,
+   "title": "18 · Params — one form per family, 10 templates",
+   "w": 1440,
+   "x": 0,
+   "y": 12940
+  },
+  "ParamsForms.dc.html": {
+   "h": 1000,
+   "title": "19 · Params — example forms (Julia, Three-Body, Black Hole Shadows)",
+   "w": 1880,
+   "x": 1520,
+   "y": 12940
+  },
+  "JulibrotPair.dc.html": {
+   "h": 1000,
+   "is_interactive": true,
+   "title": "20 · Params — Julibrot Pair field gallery",
+   "w": 1440,
+   "x": 0,
+   "y": 14060
+  },
+  "SceneAnimAudit.dc.html": {
+   "h": 900,
+   "title": "21 · Scene Editor, camera path, Animation Editor — audit",
+   "w": 1440,
+   "x": 0,
+   "y": 15580
+  },
+  "SceneStudio.dc.html": {
+   "h": 1000,
+   "title": "22 · Scene Editor — timeline",
+   "w": 1880,
+   "x": 1520,
+   "y": 15580
+  },
+  "CameraPath.dc.html": {
+   "h": 1000,
+   "is_interactive": true,
+   "title": "23 · Camera path editor — Orbit / Dive / Fly-through / Zoom path",
+   "w": 1880,
+   "x": 0,
+   "y": 16700
+  },
+  "AnimationEditor.dc.html": {
+   "h": 1000,
+   "is_interactive": true,
+   "title": "24 · Animation Editor — proposed",
+   "w": 1440,
+   "x": 1960,
+   "y": 16700
+  },
+  "MediaAudit.dc.html": {
+   "h": 900,
+   "title": "25 · Slideshow, Video Zoom, Video Settings, Fractured Waves — audit",
+   "w": 1440,
+   "x": 0,
+   "y": 18220
+  },
+  "SlideshowBuilder.dc.html": {
+   "h": 1000,
+   "is_interactive": true,
+   "title": "26 · Slideshow — proposed (click type and steps)",
+   "w": 1880,
+   "x": 1520,
+   "y": 18220
+  },
+  "VideoZoom.dc.html": {
+   "h": 900,
+   "title": "27 · Video Zoom — From → To",
+   "w": 1440,
+   "x": 0,
+   "y": 19340
+  },
+  "AudioSettings.dc.html": {
+   "h": 1000,
+   "title": "28 · Fractured Waves — live analyzer + binding editor",
+   "w": 1880,
+   "x": 1520,
+   "y": 19340
+  },
+  "LastFormsAudit.dc.html": {
+   "h": 900,
+   "title": "29 · Audit — Poster Print, Command, Math Plane 2D / 3D",
+   "w": 1440,
+   "x": 0,
+   "y": 20740
+  },
+  "PosterPrint.dc.html": {
+   "h": 900,
+   "title": "30 · Poster — Poster Print + Poster Preview merged",
+   "w": 1440,
+   "x": 1520,
+   "y": 20740
+  },
+  "CommandBuilder.dc.html": {
+   "h": 1000,
+   "title": "31 · Command — search, set-only filter, clickable command",
+   "w": 1880,
+   "x": 0,
+   "y": 21760
+  },
+  "MathPlane.dc.html": {
+   "h": 1000,
+   "title": "32 · Math Studio 2D — tools on the render, tabbed panel",
+   "w": 1880,
+   "x": 0,
+   "y": 22880
+  },
+  "MathPlane3D.dc.html": {
+   "h": 1000,
+   "title": "33 · Math Studio 3D — transform presets, view cube, script",
+   "w": 1880,
+   "x": 1960,
+   "y": 22880
+  },
+  "MathEasy.dc.html": {
+   "h": 1000,
+   "title": "34 · Math Plane — ease-of-use patterns + compact",
+   "w": 1880,
+   "x": 0,
+   "y": 24000
+  },
+  "HelpAudit.dc.html": {
+   "h": 900,
+   "title": "35 · Audit — Help today",
+   "w": 1440,
+   "x": 0,
+   "y": 25580
+  },
+  "HelpCentre.dc.html": {
+   "h": 1000,
+   "title": "36 · Help Centre — one window, search, library, history",
+   "w": 1880,
+   "x": 1520,
+   "y": 25580
+  },
+  "ContextHelp.dc.html": {
+   "h": 1000,
+   "title": "37 · Contextual help — F1, Shift+F1, right-click, drawer, panel",
+   "w": 1880,
+   "x": 0,
+   "y": 26700
+  },
+  "HelpModel.dc.html": {
+   "h": 1000,
+   "title": "38 · Help content model — one source, ledger, phases",
+   "w": 1880,
+   "x": 1960,
+   "y": 26700
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-11-25T15:00:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "view": "canvas"
+ },
+ "noteOrder": [
+  "title",
+  "n1",
+  "n2",
+  "title2",
+  "n3",
+  "title3",
+  "n4",
+  "title4",
+  "n5",
+  "title5",
+  "n6",
+  "title6",
+  "n7",
+  "title7",
+  "n8",
+  "title8",
+  "n9",
+  "title9",
+  "n10",
+  "n11",
+  "title10",
+  "n12"
+ ],
+ "notes": {
+  "n1": {
+   "fill": "teal",
+   "size": 24,
+   "text": "Avalonia building blocks (toolbar)\n\n• Picker = Button + Flyout (Placement=BottomEdgeAlignedLeft) hosting a custom PickerPanel UserControl — replaces ComboBox for Type / Region / Theme.\n• ‹ › steppers + mouse-wheel over a picker step through the *filtered* list (KeyBinding: [ and ] for theme, Shift+[ ] for type).\n• Mode buttons → a segmented group of RadioButtons (Render / Terminal / Split) styled as a pill.\n• ASCII toggles move to a contextual sub-bar (IsVisible=IsAsciiVisible) instead of widening the main row.\n• Overflow: a small custom Panel that measures children and pushes the lowest-priority clusters into a '…' MenuFlyout when the window is narrow.\n• Rich ToolTip.Tip templates (thumbnail + description) with ToolTip.ShowDelay ≈ 400 ms.",
+   "w": 560,
+   "x": 1520,
+   "y": 0
+  },
+  "n2": {
+   "fill": "teal",
+   "size": 24,
+   "text": "Avalonia building blocks (lists)\n\n• DynamicData (already shipped with ReactiveUI): SourceCache<Entry> → .Filter(searchObservable) → .Sort() → .Group(category) → ReadOnlyObservableCollection. One pipeline drives every picker.\n• ItemsRepeater/ListBox with VirtualizingStackPanel so 70+ types or 100s of themes/regions stay smooth.\n• Typed entries (IsHeader / Category records) instead of '— Kind —' string rows; headers rendered by DataTemplate per type.\n• WrapPanel gallery for themes; swatch = LinearGradientBrush built from ColorThemeDef stops (or a 256×1 WriteableBitmap LUT for code themes).\n• Favorites + Recents persisted with the existing AtomicFile / AppDataPaths store pattern.",
+   "w": 560,
+   "x": 1520,
+   "y": 1760
+  },
+  "title": {
+   "kind": "title1",
+   "maxW": 2960,
+   "text": "Toolbar & long-list pickers — proposal",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "title2": {
+   "kind": "title1",
+   "maxW": 2960,
+   "text": "Relief 3D & Lighting / FX dialogs — proposal",
+   "x": 0,
+   "y": 2620
+  },
+  "n3": {
+   "fill": "teal",
+   "size": 24,
+   "text": "Avalonia building blocks (inspectors)\n\n• Section rail: TabControl with TabStripPlacement=Left (or a ListBox driving a ContentControl). Each tab header carries a ToggleSwitch (section on/off) and a ‘modified’ dot.\n• One PropertyRow control everywhere: label · Slider · NumericUpDown (typeable, wheel + arrow keys, FormatString) · ↺ reset to default. Your LabeledSlider / LabeledNumericField controls are the starting point.\n• Grid.IsSharedSizeScope + SharedSizeGroup=\"Label\" so label columns line up across sections; a WrapPanel of 360 px rows gives 2 columns when the window is wide.\n• Basic / Advanced: a bool on each row's descriptor, filtered with the same DynamicData pipeline as the pickers; the settings search box uses it too.\n• Direction dial: a small custom control (Render override + pointer drag) for azimuth / elevation, bound to the existing θ / φ properties.\n• Colours: Avalonia.Controls.ColorPicker (already referenced) in a flyout instead of hex TextBoxes.\n• Schema-driven rows (label, range, default, tooltip, section, advanced) make search, reset, modified markers — and a check against the batch LightingFidelity set — come for free.",
+   "w": 560,
+   "x": 1520,
+   "y": 3920
+  },
+  "title3": {
+   "kind": "title1",
+   "maxW": 2960,
+   "text": "Control Center — proposal",
+   "x": 0,
+   "y": 4960
+  },
+  "n4": {
+   "fill": "teal",
+   "size": 24,
+   "w": 560,
+   "x": 3040,
+   "y": 5240,
+   "text": "Avalonia building blocks (Control Center)\n\n• Keep the SplitView, but use DisplayMode=CompactInline (CompactPaneLength≈52) so the rail collapses to icons on narrow windows; group headers come from a Group field on ControlCenterNavItem.\n• Sections become a grid of cards: ItemsControl + a WrapPanel (or ItemsRepeater with UniformGridLayout) instead of one StackPanel capped at MaxWidth 425.\n• TransitioningContentControl (CrossFade / PageSlide) for section changes; bind it to SelectedSection instead of 10 IsVisible panels, so sections are created on demand instead of all 10 being built up front.\n• ‘This fractal’ = a DataTemplate selected by the current FractalType (MathPlane → MathPlaneSectionView, MathPlane3D → MathPlane3DSectionView, else a Params summary).\n• Window launchers become ToggleButtons bound to each tool window's open state (add an IsOpen property where a window doesn't expose one yet), so you can see what's open.\n• Per-card Detach: reuse the PanelHostWindow path, keyed by card id rather than by section.\n• Beginner / Power mode goes away: drop IsAdvanced filtering from Nav so Advanced and Environment are always listed.\n• Search box = the Quick Switch (#2059) index scoped to Control Center cards and settings."
+  },
+  "title4": {
+   "kind": "title1",
+   "maxW": 2960,
+   "text": "Compact panels for workspaces",
+   "x": 0,
+   "y": 6380
+  },
+  "n5": {
+   "fill": "teal",
+   "size": 24,
+   "w": 560,
+   "x": 1960,
+   "y": 6660,
+   "text": "Compact panel rules (every form except the Control Center)\n\n• Same view, narrow layout: the form switches by its own width (Avalonia container queries, or a width threshold on the root). Nothing to configure per workspace.\n• The section rail becomes one header: ‹ [Section · 5 / 13 ▾] › plus the section's on/off switch, ⌕ search and ⋯ (presets, reset section, reset all).\n• Rows are one line: 104 px label · slider · 60 px value box you can type into. Changed values stay highlighted.\n• Advanced rows collapse into a “+N advanced” link at the bottom of the section.\n• No footer: Defaults / Close move into ⋯ and the window's own close button.\n• Light direction uses the same small dial everywhere (Lighting & FX, Relief 3D, Theme Editor).\n• Workspaces save the panel's section and scroll position, so a recalled workspace opens each panel where you left it."
+  },
+  "title5": {
+   "kind": "title1",
+   "maxW": 3400,
+   "text": "Color Theme Editor & User Bulb 3D — proposal",
+   "x": 0,
+   "y": 7880
+  },
+  "n6": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3480,
+   "y": 9180,
+   "text": "Avalonia building blocks (editors)\n\n• Docked render: host the existing IGpuSurface render control inside the editor (a second view of the same scene), or re-parent the render window's content into a ContentControl slot while the editor is open. Floating keeps today's separate window.\n• Gradient bar: a custom control (Render override draws the LinearGradientBrush and the stop handles; pointer events drag, add on double-click, Delete removes). The histogram is a 64–256 bin count of where the current frame's pixels land on the gradient (from the smooth colour index), drawn behind the bar.\n• A | B compare: two images in one Panel with a draggable clip (Clip = RectangleGeometry bound to the splitter X).\n• Preview thumbnails: low-res offscreen renders of 3 regions with the edited theme, throttled like Live preview.\n• Colours: Avalonia.Controls.ColorPicker in a flyout everywhere; keep the desktop eyedropper.\n• Light compass: reuse LightCompassControl for Theme lights, Relief light and Lighting & FX lights.\n• User Bulb editor: DslCodeEditor fills its pane; errors go to a Problems strip and TextMarker underlines; Ctrl+Enter applies.\n• Param sliders: generated from the Params rows (Min/Max become slider ends).\n• Layout by width: ≥1500 docked studio, 900–1500 floating layout, <560 compact panel."
+  },
+  "title6": {
+   "kind": "title1",
+   "maxW": 3400,
+   "text": "Library (Asset Manager) & fractal Params — proposal",
+   "x": 0,
+   "y": 11540
+  },
+  "n7": {
+   "fill": "teal",
+   "size": 24,
+   "w": 620,
+   "x": 1520,
+   "y": 14060,
+   "text": "Avalonia building blocks (Library + Params)\n\n• Library: one shell (kind list · browser · detail), and each kind's browser is its own UserControl that can also open alone as a panel (⧉) through PanelHostWindow, so workspaces can dock e.g. the Regions browser.\n• Browsers: ItemsRepeater with UniformGridLayout (grid) or StackLayout (list), virtualised; thumbnails from AssetDescriptor.ThumbnailBytes / ThumbnailFactory, decoded lazily as today. Regions need a thumbnail source added.\n• IAssetSource grows Rename / Duplicate and an UpdatedAt timestamp; multi-select uses ListBox SelectionMode=Multiple.\n• Drag-and-drop import: DragDrop.AllowDrop + DragDrop.Drop on the window.\n• Params: a ParamsFormRegistry maps FractalType → form UserControl (built from one of 10 templates); FractalParamsView becomes a host that swaps forms and sizes the window to the form. The three giant section views split into per-family files (ProceduralParamsView is 2,189 lines today).\n• Complex-c picker: a small control drawing a cached Mandelbrot thumbnail with a draggable marker, two-way bound to the existing Re/Im properties.\n• Footer --param line: built from RegionFractalParams for the changed keys (the batch CLI already accepts these)."
+  },
+  "title7": {
+   "kind": "title1",
+   "maxW": 3400,
+   "text": "Scene Editor, camera paths & Animation Editor — proposal",
+   "x": 0,
+   "y": 15300
+  },
+  "n8": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3480,
+   "y": 15580,
+   "text": "Building blocks (scenes, cameras, animation)\n\n• Timeline: a custom Panel that lays out lanes in seconds → pixels (zoomable, scrollable); shot clips, key diamonds and curve lanes are child controls with drag handles. Global tracks (SceneData.GlobalTracks) get their first editor here.\n• Camera model: today CameraState = (Distance, Theta, Phi) around the origin, bound per 3D type by CameraParamBinding. Proposed: a CameraPose (position, look-at target, roll, FOV) for 3D, plus a 2D track (high-precision centre, log zoom, rotation). Orbit keys convert to poses, so old scenes keep working.\n• Dive: CameraPathFit's 'path enters the object' rejection becomes a per-mode rule; distance is edited on a log axis; DE epsilon / step scale with camera distance in the raymarchers.\n• Path editor views: top + side + live camera thumbnail; keys are draggable in every view; Ramer–Douglas–Peucker and arc-length timing from CameraPathFit stay.\n• Animation Editor: curves drawn from the same AnimationMode formulas the animator uses (one shared sampler); range bar from AnimatableParamDescriptor Min/Max; complex params reuse the complex-c picker (#2073).\n• Batch: every new camera field must reach the scene render plan and the --batch scene path in the same change (CLAUDE.md batch rule)."
+  },
+  "title8": {
+   "kind": "title1",
+   "maxW": 3400,
+   "text": "Slideshow, Video Zoom & Fractured Waves — proposal",
+   "x": 0,
+   "y": 17940
+  },
+  "n9": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3480,
+   "y": 18220,
+   "text": "Building blocks (slideshow, video, audio)\n\n• Output profile: one saved object (record?, format, encode preset, post-encode, TAA, band dither, iter cap, ask-to-save) used by Slideshow, Video Zoom, Scene Render video… and Quick Record. VideoSettingsConfig is most of it already; the Video Zoom dialog's session-only copies go away.\n• Video Zoom moves from code in AvaloniaDialogs to an .axaml view; From / To thumbnails are small offscreen renders; ⇄ replaces the Reverse checkbox.\n• Slideshow: Type (Image / Video / Animation) drives which steps exist; Pacing is Timer OR Music, never both on screen; the Up next strip runs the same region picker / shuffle the engine uses, so the preview is the real playlist.\n• Filters: 'All matching' is an explicit choice; an empty hand-picked list is not 'everything'.\n• Fractured Waves: analyzer bars and the flux graph bind to the existing beat-detector frames (band levels, flux, beats, BPM); EQ weights and sensitivity are dragged on them.\n• One AudioBindingEditor control for AudioModulationBinding, used here, in Params ▸ Audio (#2072) and in Scene audio lanes (#2078). The curve thumbnail is drawn from AudioResponseCurve.\n• Batch: no setting is added; Output profile and filters must keep round-tripping through SlideshowConfig and the --batch slideshow path (see #1311 for the open parity gap)."
+  },
+  "title9": {
+   "kind": "title1",
+   "maxW": 3400,
+   "text": "Poster Print, Command & Math Plane 2D / 3D — proposal",
+   "x": 0,
+   "y": 20460
+  },
+  "n10": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 1960,
+   "y": 21760,
+   "text": "Avalonia notes — Poster Print & Command\n\n• Merge Poster Print (AvaloniaDialogs.ShowPosterAsync) and Poster Preview (Ctrl+Shift+P, AvaloniaShellBootstrap.ShowPosterPreviewWindow, #511 A / #520) into one PosterView.axaml + VM. Ctrl+Shift+P and the menu both open it; one Save path.\n• Keep the preview's rule: the real render runs only on ⟳ Render preview (CreatePosterRequest → PosterRenderer.RenderToPixels, size capped). What updates live is a cheap overlay: paper outline, screen frame and darkened bands, from the PosterAspectMode maths that the Ctrl+Shift+F guide (#511 C) already uses. A \"settings changed\" chip marks a stale preview.\n• Pass the chosen Maintain mode into the preview request (today it isn't passed), so the preview matches the print.\n• Labels: Aspect → \"Fill (crop)\", View → \"Show more\", Letterbox → \"Fit with bars\". Enum values stay; only the UI text changes.\n• Paper presets are a static list (ISO A-series, US sizes, plus the existing screen Definitions). W/H are NumericUpDown with unit conversion; Portrait/Landscape swaps W and H, so the Portrait checkbox goes.\n• Batch parity: if Maintain mode or a named watermark has no flag, add them via BatchFlags → BatchOptions → BatchRenderer → BatchFlagCatalog, or report a DetectGaps gap. \"Copy as command\" seeds the Command panel.\n• Command: an AutoCompleteBox / TextBox filter over BatchFlagCatalog.All (name, aliases, help, choices). \"Set only\" = Rows.Where(IsSelected). Setting a value sets IsSelected; ⟲ clears it.\n• The command preview becomes a SelectableTextBlock with Run/Inline tokens (or AvaloniaEdit read-only) and a hit-test token → row map. \"Parse pasted\" uses the existing parse round-trip.\n• Group nav is a ListBox bound to Groups (IsVisible, Summary). Rows go into one virtualised ItemsRepeater, grouped by headers.\n• Docked = three columns; compact (Control Center ≤ 425 px) keeps today's single column but adds search + set-only."
+  },
+  "n11": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 22880,
+   "text": "Avalonia notes — Math Plane 2D / 3D\n\n• A \"Math Studio\" workspace (WorkspaceLayoutLibrary): docked render + a tabbed panel. The panel keeps its Control Center section form, compact, with a ‹ section › switcher.\n• Tabs: Start · Objects · Transform · Explore (2D only: complex map, phase, probe, orbit, cobweb, backdrop) · Display. Scene text goes in ⋯ > Edit scene text.\n• On-render tool strip (Select, Pan/Orbit, Point, Vector, …) is an overlay on the render host; a tool replaces the \"Edit on the render\" checkbox. Esc goes back to Select.\n• Objects: ListBox with drag-reorder (replaces Up/Down), eye toggle, colour swatch. Properties use one NumericUpDown per coordinate, generated from the selected kind; they write back into the same scene text the parser reads today.\n• Expressions: a TextBox with inline validation from the existing plot-language parser; chips insert at the caret; Examples = the starter expressions each \"+ kind\" uses today.\n• Transform presets build M from one or two sliders (θ, k, s). Editing a cell switches to Custom. 2D adds draggable î / ĵ handles.\n• 3D parity: add My scenes (MathPlaneSceneStore-style) and the Script timeline; add a view cube with Front / Side / Top / Iso camera presets via MathPlane3DCamera; move axis-lock from Alt-only to a visible segmented control.\n• Fractal objects: the \"KEY=VALUE\" box becomes the family's param template from the Params redesign (ParamsFormRegistry), still saved as KEY=VALUE.\n• Demos: grouped list (topic headers are new metadata on the presets) with the existing DemoIdea text. Opening one pushes the current scene onto undo.\n• Scripted editing: a drag at t > 0 adds a step at the playhead (today: canvas editing only at 0 s) — needs MathPlaneScript design."
+  },
+  "title10": {
+   "kind": "title1",
+   "maxW": 3400,
+   "text": "Phase 2 — Help uplift: unified, contextual, nothing lost",
+   "x": 0,
+   "y": 25300
+  },
+  "n12": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3480,
+   "y": 25580,
+   "text": "Avalonia notes — Help (phase 2)\n\n• Context: an attached property Help.Topic (string key) on any Control. F1 (KeyUp, like today's handler) walks from the focused / pointer-over control up the visual tree to the first Help.Topic, then falls back to the form, the active fractal type, and Help home.\n• Shift+F1 \"What's this?\": an adorner layer outlines every control that has a topic; the next click opens its page instead of acting.\n• Right-click: a shared ContextMenu fragment \"Help on '<label>'\" added by a behaviour, so existing menus (reset, animate, bind to audio) keep their items.\n• Tooltips: a ToolTip template appends \"F1 · More help\" when Help.Topic is set.\n• One viewer: HelpViewerView grows into HelpCentreView (nav TreeView, search, TOC rail, back / forward). FloatingHelpView and the per-form PanelHostWindow viewers become the same view, docked or floating. The drawer is that view in compact mode.\n• Viewer fixes first (H1): load the whole doc and scroll to the anchor instead of slicing; apply the User/Technical fallback to any missing path; .cs links → GitHub URL; one slug function shared with DocSiteGen.\n• Content: HelpTextBundle strings → Docs/Help/**/*.md with front-matter (id, title, aliases, contexts, related, types). The preservation ledger and a test prove every legacy section is still there. AvaloniaResource already embeds Docs/**/*.md.\n• Search: a small in-memory inverted index built at startup from the embedded Markdown (titles, headings, aliases, context labels).\n• HTML: DocSiteGen walks the same tree, so \"Open in browser\" maps page#anchor → Docs/site/…html#anchor."
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "TypePicker.dc.html",
+  "ThemePicker.dc.html",
+  "QuickSwitch.dc.html",
+  "DialogAudit.dc.html",
+  "LightingFx.dc.html",
+  "Relief3D.dc.html",
+  "CCMap.dc.html",
+  "ControlCenter.dc.html",
+  "Workspace.dc.html",
+  "EditorsAudit.dc.html",
+  "ThemeDocked.dc.html",
+  "ThemeFloating.dc.html",
+  "BulbDocked.dc.html",
+  "BulbFloating.dc.html",
+  "AssetsParamsAudit.dc.html",
+  "Library.dc.html",
+  "ParamsMap.dc.html",
+  "ParamsForms.dc.html",
+  "JulibrotPair.dc.html",
+  "SceneAnimAudit.dc.html",
+  "SceneStudio.dc.html",
+  "CameraPath.dc.html",
+  "AnimationEditor.dc.html",
+  "MediaAudit.dc.html",
+  "SlideshowBuilder.dc.html",
+  "VideoZoom.dc.html",
+  "AudioSettings.dc.html",
+  "LastFormsAudit.dc.html",
+  "PosterPrint.dc.html",
+  "CommandBuilder.dc.html",
+  "MathPlane.dc.html",
+  "MathPlane3D.dc.html",
+  "MathEasy.dc.html",
+  "HelpAudit.dc.html",
+  "HelpCentre.dc.html",
+  "ContextHelp.dc.html",
+  "HelpModel.dc.html"
+ ],
+ "pages": [],
+ "title": "Fracturing Fog — Toolbar & Pickers"
+}

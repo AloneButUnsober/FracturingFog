@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Toolbar — today vs proposed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1440px; height: 620px; box-sizing: border-box; padding: 40px 48px; background: #161616; color: #DCDCDC; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; gap: 12px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9B9B9B">Today</span>
+      <span style="font-size: 13px; color: #9B9B9B">One long row; four single-line ComboBoxes; filters hidden behind right-click</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 4px; font-size: 13px; overflow: hidden; white-space: nowrap">
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">Reset</span>
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">Menu</span>
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">Rec</span>
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">Terminal</span>
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">Split</span>
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">Warp</span>
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">Pulse</span>
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">?</span>
+      <b style="color: #9B9B9B; margin-left: 4px">Type</b>
+      <span style="padding: 4px 8px; width: 150px; background: #1E1E1E; border: 1px solid #444; color: #EEE; display: inline-flex; justify-content: space-between">Mandelbrot <span>▾</span></span>
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">Params</span>
+      <b style="color: #9B9B9B; margin-left: 4px">Quality</b>
+      <span style="padding: 4px 8px; width: 110px; background: #1E1E1E; border: 1px solid #444; color: #EEE; display: inline-flex; justify-content: space-between">Normal <span>▾</span></span>
+      <b style="color: #9B9B9B; margin-left: 4px">Region</b>
+      <span style="padding: 4px 8px; width: 160px; background: #1E1E1E; border: 1px solid #444; color: #EEE; display: inline-flex; justify-content: space-between">— select region — <span>▾</span></span>
+      <span style="padding: 4px 10px; background: #222; border: 1px solid #444; color: #EEE">Edit</span>
+      <b style="color: #9B9B9B; margin-left: 4px">Theme</b>
+      <span style="padding: 4px 8px; width: 160px; background: #1E1E1E; border: 1px solid #444; color: #EEE; display: inline-flex; justify-content: space-between">MS Standard Blue (… <span>▾</span></span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; gap: 12px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #C8C864">Proposed</span>
+      <span style="font-size: 13px; color: #9B9B9B">Clustered commands · two-line picker buttons that open rich flyouts · steppers · global search</span>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 14px; padding: 8px 10px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 8px; font-size: 13px">
+
+      <div style="display: flex; gap: 4px">
+        <button style="height: 44px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Reset</button>
+        <button style="height: 44px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Menu</button>
+        <button style="height: 44px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">● Rec</button>
+      </div>
+
+      <div role="radiogroup" aria-label="Display mode" style="display: flex; padding: 3px; background: #282828; border-radius: 8px; gap: 2px">
+        <button style="height: 38px; padding: 0 12px; background: #C8C864; color: #161616; border: 0; border-radius: 6px; font: inherit; font-weight: 600">Render</button>
+        <button style="height: 38px; padding: 0 12px; background: transparent; color: #DCDCDC; border: 0; border-radius: 6px; font: inherit">Terminal</button>
+        <button style="height: 38px; padding: 0 12px; background: transparent; color: #DCDCDC; border: 0; border-radius: 6px; font: inherit">Split</button>
+      </div>
+
+      <div style="width: 1px; height: 36px; background: #3A3A3A"></div>
+
+      <div style="display: flex; align-items: center; gap: 2px">
+        <button aria-label="Previous fractal type" style="width: 28px; height: 52px; background: #232323; color: #9B9B9B; border: 1px solid #3A3A3A; border-radius: 6px 0 0 6px; font: inherit">‹</button>
+        <button style="height: 52px; width: 232px; padding: 0 10px; background: #232323; color: #DCDCDC; border: 1px solid #3A3A3A; border-left: 0; border-right: 0; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit">
+          <span style="width: 32px; height: 32px; border-radius: 6px; background: radial-gradient(circle at 60% 50%, #000 0 30%, #1d3b8f 31%, #9fd0ff 60%, #0a0a2a 100%); flex: none"></span>
+          <span style="display: flex; flex-direction: column; min-width: 0; flex: 1">
+            <span style="font-size: 11px; color: #9B9B9B">Type · Escape-time</span>
+            <span style="font-weight: 600">Mandelbrot</span>
+          </span>
+          <span style="color: #9B9B9B">▾</span>
+        </button>
+        <button aria-label="Next fractal type" style="width: 28px; height: 52px; background: #232323; color: #9B9B9B; border: 1px solid #3A3A3A; border-radius: 0 6px 6px 0; font: inherit">›</button>
+        <button style="height: 52px; margin-left: 4px; padding: 0 10px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Params</button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 2px">
+        <button style="height: 52px; width: 220px; padding: 0 10px; background: #232323; color: #DCDCDC; border: 1px solid #3A3A3A; border-radius: 6px; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit">
+          <span style="display: flex; flex-direction: column; min-width: 0; flex: 1">
+            <span style="font-size: 11px; color: #9B9B9B">Region · for Mandelbrot</span>
+            <span style="font-weight: 600; color: #B4B4B4">Choose a region…</span>
+          </span>
+          <span style="color: #9B9B9B">▾</span>
+        </button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 2px">
+        <button aria-label="Previous theme" style="width: 28px; height: 52px; background: #232323; color: #9B9B9B; border: 1px solid #3A3A3A; border-radius: 6px 0 0 6px; font: inherit">‹</button>
+        <button style="height: 52px; width: 250px; padding: 0 10px; background: #232323; color: #DCDCDC; border: 1px solid #3A3A3A; border-left: 0; border-right: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; text-align: left; font: inherit">
+          <span style="display: flex; justify-content: space-between; width: 100%"><span style="font-size: 11px; color: #9B9B9B">Theme · Mandelbrot Standard</span><span style="font-size: 10px; padding: 0 5px; border: 1px solid #555; border-radius: 3px; color: #B4B4B4">Gradient</span></span>
+          <span style="font-weight: 600">MS Standard Blue</span>
+          <span style="height: 4px; width: 100%; border-radius: 2px; background: linear-gradient(90deg, rgb(0,7,100) 0%, rgb(32,107,203) 16%, rgb(237,255,255) 42%, rgb(255,170,0) 64%, rgb(40,5,25) 86%, rgb(0,7,100) 100%)"></span>
+        </button>
+        <button aria-label="Next theme" style="width: 28px; height: 52px; background: #232323; color: #9B9B9B; border: 1px solid #3A3A3A; border-radius: 0 6px 6px 0; font: inherit">›</button>
+      </div>
+
+      <div style="flex: 1"></div>
+
+      <button style="height: 44px; width: 170px; padding: 0 12px; background: #282828; color: #9B9B9B; border: 1px solid #3A3A3A; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font: inherit">
+        <span>⌕ Find anything</span>
+        <span style="font-size: 11px; padding: 1px 6px; border: 1px solid #555; border-radius: 4px">Ctrl K</span>
+      </button>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 8px; margin-left: 132px; padding: 6px 10px; width: max-content; background: #1A1A14; border: 1px solid #4A4A2A; border-radius: 0 0 8px 8px; font-size: 12px">
+      <span style="color: #C8C864; font-weight: 600">Terminal tools</span>
+      <span style="padding: 3px 8px; background: #2D2D32; border-radius: 4px">Ramp: FX</span>
+      <span style="padding: 3px 8px; background: #2D2D32; border-radius: 4px">Hue</span>
+      <span style="padding: 3px 8px; background: #2D2D32; border-radius: 4px">CRT</span>
+      <span style="padding: 3px 8px; background: #2D2D32; border-radius: 4px">Breathe</span>
+      <span style="padding: 3px 8px; background: #2D2D32; border-radius: 4px">Beat</span>
+      <span style="padding: 3px 8px; background: #2D2D32; border-radius: 4px">Preset ▾</span>
+      <span style="padding: 3px 8px; background: #2D2D32; border-radius: 4px">FX…</span>
+      <span style="color: #9B9B9B; margin-left: 6px">contextual sub-bar, shown only in Terminal / Split (same for Acid Fog Auto-VJ)</span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; font-size: 13px; line-height: 1.45">
+    <div style="padding: 14px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 8px">
+      <div style="color: #C8C864; font-weight: 600; margin-bottom: 6px">Pickers show context</div>
+      <div style="color: #B4B4B4">Two-line buttons: the category or filter on top, the value below. Theme shows its gradient and kind, so you can see what is loaded without opening it.</div>
+    </div>
+    <div style="padding: 14px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 8px">
+      <div style="color: #C8C864; font-weight: 600; margin-bottom: 6px">Step, don't scroll</div>
+      <div style="color: #B4B4B4">‹ › buttons, mouse wheel and [ ] keys walk the filtered list, which is how people browse themes on a live render.</div>
+    </div>
+    <div style="padding: 14px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 8px">
+      <div style="color: #C8C864; font-weight: 600; margin-bottom: 6px">Filters in plain sight</div>
+      <div style="color: #B4B4B4">Right-click filters become visible chips inside each flyout. Region follows the current type by default, so nothing from other fractals shows up there.</div>
+    </div>
+    <div style="padding: 14px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 8px">
+      <div style="color: #C8C864; font-weight: 600; margin-bottom: 6px">Contextual tools</div>
+      <div style="color: #B4B4B4">Mode-specific toggles (ASCII, Auto-VJ) drop into a sub-bar, so the main row stays the same width and the pickers have room.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":620}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

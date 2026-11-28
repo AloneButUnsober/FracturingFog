@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Animation Editor — proposed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; box-sizing: border-box; background: #1C1C1C; color: #DCDCDC; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; border: 1px solid #6A5ACD">
+  <div style="height: 30px; flex: none; padding: 0 12px; display: flex; align-items: center; gap: 8px; background: #202020; border-bottom: 1px solid #2E2E2E; font-size: 12px; color: #B4B4B4"><span style="color: #FFB86B">◆</span>Animation Editor<span style="flex: 1"></span><span style="color: #666; letter-spacing: 8px">–□×</span></div>
+  <div style="height: 50px; flex: none; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: #191919; border-bottom: 1px solid #2E2E2E; font-size: 12px">
+    <span style="height: 32px; width: 220px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: #282828; border: 1px solid #444; border-radius: 5px; font-weight: 600">[animation name]<span style="color: #9B9B9B; font-weight: 400">▾</span></span>
+    <span style="color: #9B9B9B">For</span><span style="padding: 4px 10px; background: #2E2E22; border: 1px solid #C8C864; border-radius: 12px">Julia ✕</span><span style="padding: 4px 10px; border: 1px dashed #555; border-radius: 12px; color: #9B9B9B">+ type</span>
+    <span style="flex: 1"></span>
+    <span style="display: flex; gap: 6px; align-items: center; color: #B4B4B4"><span style="width: 14px; height: 14px; border-radius: 3px; background: #C8C864; color: #161616; font-size: 10px; display: flex; align-items: center; justify-content: center">✓</span>Live preview</span>
+    <span style="padding: 6px 12px; background: #2D2D32; border: 1px solid #3A3A3A; border-radius: 5px">Revert</span><span style="padding: 6px 12px; background: #285028; border: 1px solid #3A5A3A; border-radius: 5px; font-weight: 600">Save</span><span style="padding: 6px 12px; background: #2D2D32; border: 1px solid #3A3A3A; border-radius: 5px">⋯</span>
+  </div>
+  <div style="flex: 1; min-height: 0; display: flex">
+    <nav aria-label="Parameters" style="width: 250px; flex: none; padding: 10px; box-sizing: border-box; border-right: 1px solid #2E2E2E; background: #171717; display: flex; flex-direction: column; gap: 6px">
+      <div style="height: 30px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; background: #282828; border: 1px solid #444; border-radius: 5px; color: #777; font-size: 12px">⌕ Find a parameter</div>
+      <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #666; margin-top: 6px">ANIMATED</span>
+      <sc-for list="{{ tracks }}" as="t" hint-placeholder-count="3">
+        <button onClick="{{ t.pick }}" style="box-sizing: border-box; {{ t.style }}"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{ t.color }}"></span><span style="flex: 1; text-align: left; display: flex; flex-direction: column"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">{{ t.n }}</span><span style="font-size: 10px; color: #777">{{ t.kind }} · {{ t.mode }}</span></span><span style="font-size: 10px; color: {{ t.costC }}">{{ t.cost }}</span></button>
+      </sc-for>
+      <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #666; margin-top: 8px">AVAILABLE FOR JULIA</span>
+      <span style="padding: 6px 10px; font-size: 12px; color: #9B9B9B; font-family: 'JetBrains Mono', monospace">+ [other animatable params for this type]</span>
+      <span style="font-size: 11px; color: #777; padding: 0 4px">Only parameters you animate are listed above; the rest are one click away instead of all showing as disabled rows.</span>
+      <div style="margin-top: auto; padding: 10px; background: #1F1F1F; border: 1px solid #3A3A3A; border-radius: 6px; font-size: 11px; color: #B4B4B4"><b>Frame cost</b><div style="height: 6px; margin: 6px 0; background: #333; border-radius: 3px"><div style="width: 45%; height: 6px; background: #9EE6A0; border-radius: 3px"></div></div>2 moderate tracks · under the animated-param ceiling</div>
+    </nav>
+    <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+      <div style="padding: 12px 16px 6px; display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 600">Motion over time</span><span style="font-size: 12px; color: #777">each track drawn between its Min and Max · scrub to preview</span><span style="flex: 1"></span><span style="font-size: 12px; color: #9B9B9B">Length</span><span style="padding: 3px 10px; background: #282828; border: 1px solid #444; border-radius: 4px; font-size: 12px">20.0 s</span></div>
+      <div style="position: relative; margin: 0 16px; height: 300px; background: #141414; border: 1px solid #2E2E2E; border-radius: 6px">
+        <svg aria-hidden="true" viewBox="0 0 1000 300" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+          <path d="M 0 75 H 1000 M 0 150 H 1000 M 0 225 H 1000 M 250 0 V 300 M 500 0 V 300 M 750 0 V 300" stroke="#222"/>
+          <path d="{{ c0 }}" stroke="#FFB86B" stroke-width="{{ w0 }}" fill="none"/><path d="{{ c1 }}" stroke="#7FB8FF" stroke-width="{{ w1 }}" fill="none"/><path d="{{ c2 }}" stroke="#9EE6A0" stroke-width="{{ w2 }}" fill="none"/>
+          <path d="M 370 0 V 300" stroke="#FFCC00" stroke-width="2"/>
+        </svg>
+        <span style="position: absolute; left: 8px; bottom: 4px; font-size: 10px; color: #666">0 s</span><span style="position: absolute; right: 8px; bottom: 4px; font-size: 10px; color: #666">20 s</span>
+      </div>
+      <div style="display: flex; gap: 16px; padding: 14px 16px; flex: 1; min-height: 0">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-weight: 600">{{ selName }} <span style="font-weight: 400; color: #777; font-size: 12px">{{ selKind }}</span></span>
+          <span style="font-size: 12px; color: #9B9B9B">Shape</span>
+          <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{ shapes }}" as="sh" hint-placeholder-count="6">
+              <button onClick="{{ sh.pick }}" style="box-sizing: border-box; {{ sh.style }}"><svg aria-hidden="true" viewBox="0 0 60 30" style="width: 100%; height: 30px"><path d="{{ sh.d }}" stroke="{{ sh.sc }}" stroke-width="2" fill="none"/></svg><span style="font-size: 10px">{{ sh.n }}</span></button>
+            </sc-for>
+          </div>
+          <span style="font-size: 11px; color: #777">{{ shapeNote }}</span>
+          <span style="font-size: 12px; color: #9B9B9B; margin-top: 4px">Range <span style="color: #666">(allowed {{ allowed }})</span></span>
+          <div style="position: relative; height: 26px"><div style="position: absolute; left: 0; right: 0; top: 11px; height: 4px; background: #333; border-radius: 2px"></div><div style="position: absolute; left: {{ rl }}%; width: {{ rw }}%; top: 11px; height: 4px; background: #C8C864"></div><span style="position: absolute; left: calc({{ rl }}% - 7px); top: 6px; width: 14px; height: 14px; border-radius: 7px; background: #EEE"></span><span style="position: absolute; left: calc({{ rr }}% - 7px); top: 6px; width: 14px; height: 14px; border-radius: 7px; background: #EEE"></span></div>
+          <div style="display: flex; gap: 12px; font-size: 12px; color: #9B9B9B; align-items: center">Min <span style="padding: 3px 8px; background: #282828; border: 1px solid #444; border-radius: 3px; color: #EEE">{{ minV }}</span> Max <span style="padding: 3px 8px; background: #282828; border: 1px solid #444; border-radius: 3px; color: #EEE">{{ maxV }}</span></div>
+          <div style="display: flex; gap: 12px; align-items: center; font-size: 12px; margin-top: 4px"><span style="color: #9B9B9B">Speed</span><span style="display: flex; padding: 2px; background: #282828; border-radius: 5px"><span style="padding: 3px 8px; background: #3A3A2A; border-radius: 3px">one cycle every</span><span style="padding: 3px 8px">Hz</span></span><span style="padding: 3px 8px; background: #282828; border: 1px solid #444; border-radius: 3px">{{ period }}</span><span style="color: #9B9B9B; margin-left: 10px">Phase</span><span style="padding: 3px 8px; background: #282828; border: 1px solid #444; border-radius: 3px">{{ phase }}</span></div>
+        </div>
+        <div style="width: 300px; flex: none; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; color: #9B9B9B">{{ planeTitle }}</span>
+          <div style="position: relative; width: 300px; height: 230px; border-radius: 6px; border: 1px solid #444; overflow: hidden; background: {{ planeBg }}">
+            <svg aria-hidden="true" viewBox="0 0 300 230" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="{{ planePath }}" stroke="#FFCC00" stroke-width="2" fill="none" stroke-dasharray="{{ dash }}"/><path d="{{ planeDot }}" fill="#FFCC00"/></svg>
+          </div>
+          <span style="font-size: 11px; color: #777">{{ planeNote }}</span>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { sel: 0, modes: ['Lissajous', 'Sine', 'Triangle'] }; }
+wave(mode, lo, hi, cycles, phase) {
+  let d = '';
+  for (let i = 0; i <= 200; i++) {
+    const x = i * 5, t = i / 200 * cycles + phase;
+    let u;
+    if (mode === 'Sine' || mode === 'Lissajous') u = 0.5 - 0.5 * Math.cos(2 * Math.PI * t);
+    else if (mode === 'Triangle' || mode === 'CardioidApproach') { const f = t % 1; u = f < 0.5 ? f * 2 : 2 - f * 2; }
+    else if (mode === 'Linear') u = t % 1;
+    else u = 0;
+    const y = 300 - (lo + (hi - lo) * u) * 300;
+    d += (i ? ' L ' : 'M ') + x + ' ' + y.toFixed(1);
+  }
+  return d;
+}
+renderVals() {
+  const s = this.state;
+  const T = [
+    { n: 'JuliaC', kind: 'Complex', cost: 'moderate', costC: '#FFB86B', color: '#FFB86B', lo: 0.55, hi: 0.95, cyc: 1, ph: 0, min: '0.70 (radius)', max: '0.70', allowed: '0.05 – 1.5', rl: 44, rr: 44, period: '20.0 s', phase: '0°' },
+    { n: 'EscapeIterationScale', kind: 'Scalar', cost: 'moderate', costC: '#FFB86B', color: '#7FB8FF', lo: 0.2, hi: 0.5, cyc: 2, ph: 0.25, min: '2.0', max: '3.5', allowed: '1 – 6', rl: 20, rr: 50, period: '10.0 s', phase: '90°' },
+    { n: 'FaithfulImplosionApproach', kind: 'Scalar', cost: 'cheap', costC: '#9EE6A0', color: '#9EE6A0', lo: 0.05, hi: 0.3, cyc: 0.5, ph: 0, min: '0.02', max: '0.08', allowed: '0.02 – 0.14', rl: 0, rr: 50, period: '40.0 s', phase: '0°' }
+  ];
+  const shapesDef = [['Hold', 'M 2 22 H 58'], ['Triangle', 'M 2 26 L 16 4 L 30 26 L 44 4 L 58 26'], ['Sine', 'M 2 26 C 9 26, 9 4, 16 4 S 23 26, 30 26 S 37 4, 44 4 S 51 26, 58 26'], ['Linear', 'M 2 26 L 30 4 L 30 26 L 58 4'], ['Lissajous', 'M 30 15 m -12 0 a 12 10 0 1 0 24 0 a 12 10 0 1 0 -24 0'], ['CardioidApproach', 'M 30 26 C 6 26, 4 4, 22 6 C 28 7, 30 12, 30 12 C 30 12, 32 7, 38 6 C 56 4, 54 26, 30 26']];
+  const cur = T[s.sel], mode = s.modes[s.sel];
+  const complexOK = cur.kind === 'Complex';
+  const curves = T.map((t, i) => this.wave(s.modes[i], t.lo, t.hi, t.cyc, t.ph));
+  const isCard = mode === 'CardioidApproach';
+  const planePath = complexOK ? (isCard ? 'M 210 115 C 210 60, 150 40, 120 70 C 105 85, 100 100, 100 115 C 100 130, 105 145, 120 160 C 150 190, 210 170, 210 115' : 'M 150 115 m -70 0 a 70 70 0 1 0 140 0 a 70 70 0 1 0 -140 0') : 'M 20 200 C 100 40, 200 40, 280 200';
+  return {
+    tracks: T.map((t, i) => ({ n: t.n, kind: t.kind, mode: s.modes[i], cost: t.cost, costC: t.costC, color: t.color, pick: () => this.setState({ sel: i }),
+      style: 'display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font:inherit;color:#DCDCDC;cursor:pointer;' + (s.sel === i ? 'background:#26261C;border:1px solid #C8C864' : 'background:transparent;border:1px solid transparent') })),
+    c0: curves[0], c1: curves[1], c2: curves[2], w0: s.sel === 0 ? 3 : 1.5, w1: s.sel === 1 ? 3 : 1.5, w2: s.sel === 2 ? 3 : 1.5,
+    selName: cur.n, selKind: cur.kind + ' · ' + cur.cost,
+    shapes: shapesDef.map(([n, d]) => { const on = n === mode; const ok = complexOK || (n !== 'Lissajous' && n !== 'CardioidApproach');
+      return { n, d, sc: on ? '#161616' : (ok ? '#C8C864' : '#444'), pick: () => { if (!ok) return; const m = s.modes.slice(); m[s.sel] = n; this.setState({ modes: m }); },
+        style: 'height:58px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:6px;font:inherit;' + (on ? 'background:#C8C864;color:#161616;border:1px solid #C8C864' : 'background:#232323;color:' + (ok ? '#DCDCDC' : '#555') + ';border:1px solid #3A3A3A;cursor:' + (ok ? 'pointer' : 'not-allowed')) }; }),
+    shapeNote: complexOK ? 'Lissajous circles c; CardioidApproach walks c along the main cardioid toward 1/4 (the faithful parabolic implosion).' : 'Lissajous and CardioidApproach are for complex parameters, so they are greyed out here.',
+    allowed: cur.allowed, rl: cur.rl, rw: Math.max(1, cur.rr - cur.rl), rr: cur.rr, minV: cur.min, maxV: cur.max, period: cur.period, phase: cur.phase,
+    planeTitle: complexOK ? 'Path of c on the Mandelbrot map' : 'Value over one cycle',
+    planeBg: complexOK ? 'radial-gradient(circle at 60% 50%, #000 0 20%, #0b1f4a 21%, #2f6ad0 27%, #0a0a18 50%)' : '#141414',
+    planePath, dash: complexOK ? '0' : '0', planeDot: complexOK ? (isCard ? 'M 206 115 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0' : 'M 215 115 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0') : 'M 0 0',
+    planeNote: complexOK ? 'Uses the same complex-c picker as the Julia Params form (#2073): drag the circle to set radius and centre.' : 'Drag the ends of the range bar, or the peaks of the curve above.'
+  };
+}
+}
+</script>
+</body>
+</html>

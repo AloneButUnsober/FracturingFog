@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control Center — proposed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; background: #161616; color: #DCDCDC; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex">
+
+  <nav aria-label="Control Center sections" style="width: 230px; flex: none; box-sizing: border-box; padding: 14px 10px; background: #121212; border-right: 1px solid #2E2E2E; display: flex; flex-direction: column; gap: 2px">
+    <div style="padding: 0 8px 10px; display: flex; align-items: center; justify-content: space-between">
+      <span style="color: #C8C864; font-weight: 700; font-size: 14px">Control Center</span>
+      <span aria-hidden="true" style="color: #666">⟨</span>
+    </div>
+    <label style="display: flex; align-items: center; gap: 8px; height: 36px; margin: 0 2px 10px; padding: 0 10px; background: #232323; border: 1px solid #3A3A3A; border-radius: 6px">
+      <span aria-hidden="true" style="color: #9B9B9B">⌕</span>
+      <input aria-label="Search Control Center" placeholder="Search settings &amp; tools" style="flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #EEE; font: inherit; font-size: 12px">
+    </label>
+    <sc-for list="{{ rail }}" as="r" hint-placeholder-count="11">
+      <sc-if value="{{ r.isGroup }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 10px 10px 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #666">{{ r.name }}</div>
+      </sc-if>
+      <sc-if value="{{ r.isItem }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ r.pick }}" style="box-sizing: border-box; {{ r.style }}"><span style="width: 20px; text-align: center; color: {{ r.glyphColor }}">{{ r.glyph }}</span><span style="flex: 1; text-align: left">{{ r.name }}</span><span style="font-size: 10px; color: #777">{{ r.badge }}</span></button>
+      </sc-if>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <span style="padding: 6px 10px 0; font-size: 11px; color: #777">Ctrl+M opens the Control Center</span>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <div style="height: 56px; flex: none; padding: 0 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #2E2E2E">
+      <span style="font-size: 20px; font-weight: 600">{{ title }}</span>
+      <span style="color: #9B9B9B">{{ subtitle }}</span>
+      <span style="flex: 1"></span>
+      <button style="height: 34px; padding: 0 12px; background: #232323; color: #B4B4B4; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit; font-size: 12px">⧉ Detach section</button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px 28px; box-sizing: border-box">
+
+      <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+          <section style="grid-column: span 2; display: flex; gap: 16px; padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px">
+            <div style="width: 220px; height: 150px; flex: none; border-radius: 8px; background: radial-gradient(circle at 60% 50%, #000 0 22%, #1d3b8f 23%, #9fd0ff 40%, #0a0a2a 75%); display: flex; align-items: flex-end; padding: 6px; box-sizing: border-box"><span style="font-size: 10px; color: #9B9B9B; background: rgba(0,0,0,0.6); padding: 2px 6px; border-radius: 3px">[live render thumbnail]</span></div>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+              <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #9B9B9B">NOW SHOWING</span>
+              <div style="display: grid; grid-template-columns: 70px 1fr auto; gap: 8px 12px; align-items: center">
+                <span style="color: #9B9B9B">Type</span><span style="font-weight: 600">Mandelbrot <span style="color: #6FA8FF; font-weight: 400; font-size: 12px">· Escape-time</span></span><button style="height: 28px; padding: 0 10px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit; font-size: 12px">Change…</button>
+                <span style="color: #9B9B9B">Region</span><span style="color: #B4B4B4">[region name]</span><button style="height: 28px; padding: 0 10px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit; font-size: 12px">Change…</button>
+                <span style="color: #9B9B9B">Theme</span><span style="display: flex; align-items: center; gap: 8px"><span style="width: 80px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, rgb(0,7,100) 0%, rgb(32,107,203) 16%, rgb(237,255,255) 42%, rgb(255,170,0) 64%, rgb(40,5,25) 86%, rgb(0,7,100) 100%)"></span>MS Standard Blue</span><button style="height: 28px; padding: 0 10px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit; font-size: 12px">Change…</button>
+              </div>
+              <div style="display: flex; gap: 14px; color: #9B9B9B; font-size: 12px; font-family: 'JetBrains Mono', monospace"><span>zoom [value]</span><span>iter [value]</span><span>quality Normal</span><span style="color: #FFCC00">Relief 3D on</span></div>
+            </div>
+          </section>
+          <section style="padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #9B9B9B">WORKSPACE</span>
+            <span style="height: 36px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; background: #282828; border: 1px solid #444; border-radius: 6px">[workspace name]<span style="color: #9B9B9B">▾</span></span>
+            <div style="display: flex; gap: 6px"><button style="flex: 1; height: 32px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Recall</button><button style="flex: 1; height: 32px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Save</button></div>
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #9B9B9B; margin-top: 6px">OPEN WINDOWS</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="padding: 4px 8px; background: #2E2E22; border: 1px solid #C8C864; border-radius: 12px; font-size: 11px">Mini Map</span><span style="padding: 4px 8px; background: #2E2E22; border: 1px solid #C8C864; border-radius: 12px; font-size: 11px">Lighting &amp; FX</span><span style="padding: 4px 8px; background: #232323; border: 1px solid #3A3A3A; border-radius: 12px; font-size: 11px; color: #9B9B9B">+ open…</span></div>
+          </section>
+          <section style="grid-column: span 3; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #9B9B9B">QUICK ACTIONS</span>
+            <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+              <sc-for list="{{ quick }}" as="q" hint-placeholder-count="6">
+                <button style="height: 84px; padding: 10px; box-sizing: border-box; background: {{ q.bg }}; color: #EEE; border: 1px solid #3A3A3A; border-radius: 10px; font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer"><span style="font-size: 18px; color: {{ q.color }}">{{ q.icon }}</span><span style="font-weight: 600">{{ q.name }}</span><span style="font-size: 11px; color: #9B9B9B">{{ q.hint }}</span></button>
+              </sc-for>
+            </div>
+          </section>
+          <section style="grid-column: span 3; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #9B9B9B">RECENT PLACES</span><span style="font-size: 11px; color: #666">regions and views you visited, any type</span></div>
+            <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+              <sc-for list="{{ recents }}" as="rc" hint-placeholder-count="6">
+                <button style="height: 120px; padding: 0; box-sizing: border-box; background: #1C1C1C; color: #DCDCDC; border: 1px solid #3A3A3A; border-radius: 10px; font: inherit; text-align: left; display: flex; flex-direction: column; overflow: hidden; cursor: pointer"><span style="height: 76px; width: 100%; background: {{ rc.bg }}"></span><span style="padding: 6px 10px 0; font-size: 12px; font-weight: 600">[region name]</span><span style="padding: 0 10px; font-size: 11px; color: #9B9B9B">{{ rc.type }}</span></button>
+              </sc-for>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isNav }}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <section style="grid-column: span 2; padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center; gap: 10px"><span style="font-weight: 600; font-size: 15px">Location</span><span style="flex: 1"></span><label style="display: flex; gap: 6px; align-items: center; color: #B4B4B4; font-size: 12px"><input type="checkbox"> Pipe notation (lossless limbs)</label></div>
+            <div style="display: grid; grid-template-columns: 60px 1fr auto; gap: 8px 10px; align-items: center">
+              <span style="color: #9B9B9B">CX</span><span style="height: 34px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; background: #282828; border: 1px solid #444; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9B9B9B">[full-precision real coordinate — the field now uses the whole width]</span><button style="height: 34px; padding: 0 10px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Copy</button>
+              <span style="color: #9B9B9B">CY</span><span style="height: 34px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; background: #282828; border: 1px solid #444; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9B9B9B">[full-precision imaginary coordinate]</span><button style="height: 34px; padding: 0 10px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Copy</button>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+              <span style="color: #9B9B9B">Zoom</span><span style="width: 180px; height: 34px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; background: #282828; border: 1px solid #444; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9B9B9B">[zoom]</span>
+              <span style="color: #9B9B9B">Iterations</span><span style="width: 120px; height: 34px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; background: #282828; border: 1px solid #444; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9B9B9B">[iter]</span><label style="display: flex; gap: 6px; align-items: center; color: #B4B4B4; font-size: 12px"><input type="checkbox"> Lock</label>
+              <span style="color: #9B9B9B; margin-left: 8px">Quality</span>
+              <div style="display: flex; padding: 2px; background: #282828; border-radius: 6px; gap: 2px"><span style="padding: 6px 10px; border-radius: 4px">Fast</span><span style="padding: 6px 10px; border-radius: 4px; background: #C8C864; color: #161616; font-weight: 600">Normal</span><span style="padding: 6px 10px; border-radius: 4px">High</span><span style="padding: 6px 10px; border-radius: 4px">Ultra</span></div>
+              <span style="flex: 1"></span>
+              <button style="height: 34px; padding: 0 16px; background: #285028; color: #EEE; border: 1px solid #3A5A3A; border-radius: 6px; font: inherit; font-weight: 600">Go</button>
+              <button style="height: 34px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Flip Y</button>
+              <button style="height: 34px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Import .kfr…</button>
+            </div>
+          </section>
+          <section style="grid-column: span 2; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center; gap: 8px"><span style="font-weight: 600; font-size: 15px">Regions</span><span style="padding: 4px 10px; background: #C8C864; color: #161616; border-radius: 12px; font-size: 12px; font-weight: 600">Mandelbrot</span><span style="padding: 4px 10px; background: #232323; border: 1px solid #3A3A3A; border-radius: 12px; font-size: 12px">All types</span><span style="padding: 4px 10px; background: #232323; border: 1px solid #3A3A3A; border-radius: 12px; font-size: 12px">★ Favourites</span><span style="padding: 4px 10px; background: #232323; border: 1px solid #3A3A3A; border-radius: 12px; font-size: 12px">Mine</span><span style="flex: 1"></span><button style="height: 32px; padding: 0 12px; background: #285028; color: #EEE; border: 1px solid #3A5A3A; border-radius: 6px; font: inherit">+ Save this view</button><button aria-label="More region actions" style="height: 32px; width: 36px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">⋯</button></div>
+            <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+              <sc-for list="{{ regions }}" as="rg" hint-placeholder-count="10">
+                <button style="height: 128px; padding: 0; background: #1C1C1C; color: #DCDCDC; border: 1px solid #3A3A3A; border-radius: 10px; font: inherit; text-align: left; display: flex; flex-direction: column; overflow: hidden; cursor: pointer"><span style="height: 84px; width: 100%; background: {{ rg.bg }}"></span><span style="padding: 6px 10px 0; font-size: 12px; font-weight: 600">[region name]</span><span style="padding: 0 10px; font-size: 11px; color: #9B9B9B">{{ rg.tag }}</span></button>
+              </sc-for>
+            </div>
+            <span style="font-size: 11px; color: #777">Export / Import / Delete / Edit metadata move to ⋯ and to each card's right-click menu. Thumbnails come from the region's saved view.</span>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isDiscover }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 22px; max-width: 1100px">
+          <sc-for list="{{ toolGroups }}" as="g" hint-placeholder-count="3">
+            <section style="display: flex; flex-direction: column">
+              <div style="display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid #3A3A3A">
+                <span style="font-size: 15px; font-weight: 600">{{ g.name }}</span>
+                <span style="font-size: 12px; color: {{ g.supColor }}">{{ g.sup }}</span>
+              </div>
+              <sc-for list="{{ g.rows }}" as="t" hint-placeholder-count="3">
+                <div style="box-sizing: border-box; {{ t.rowStyle }}">
+                  <button style="box-sizing: border-box; {{ t.btnStyle }}">{{ t.name }}</button>
+                  <span style="color: #B4B4B4; line-height: 1.4">{{ t.desc }}</span>
+                  <span style="display: flex; gap: 6px; align-items: center; justify-content: flex-end; color: #9B9B9B; font-size: 12px">{{ t.extra }}</span>
+                </div>
+              </sc-for>
+              <sc-if value="{{ g.hasAngle }}" hint-placeholder-val="{{ false }}">
+                <div style="display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid #262626">
+                  <button style="height: 34px; background: #285028; color: #EEE; border: 1px solid #3A5A3A; border-radius: 6px; font: inherit; font-weight: 600">Go to angle</button>
+                  <span style="display: flex; gap: 8px; align-items: center"><span style="width: 260px; height: 34px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; background: #282828; border: 1px solid #444; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #777">.(001)   1/7   or   1 → 2 → 4</span><span style="color: #9B9B9B; font-size: 12px">then Copy angle · Copy address</span></span>
+                </div>
+              </sc-if>
+              <sc-if value="{{ g.hasAuto }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 0 0">
+                  <span style="font-size: 12px; color: #9B9B9B">What auto-explore looks for</span>
+                  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; row-gap: 4px">
+                    <sc-for list="{{ weights }}" as="w" hint-placeholder-count="4">
+                      <div style="display: grid; grid-template-columns: 130px 1fr 70px 26px; gap: 10px; align-items: center; height: 34px"><span style="color: #B4B4B4">{{ w.l }}</span><div style="position: relative; height: 4px; background: #3A3A3A; border-radius: 2px"><div style="height: 4px; width: {{ w.p }}%; background: #C8C864; border-radius: 2px"></div><div style="position: absolute; top: -6px; left: calc({{ w.p }}% - 8px); width: 16px; height: 16px; border-radius: 8px; background: #EEE"></div></div><span style="height: 30px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; justify-content: flex-end; background: #282828; border: 1px solid #444; border-radius: 4px">{{ w.v }}</span><span style="color: #444; text-align: center">↺</span></div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+            </section>
+          </sc-for>
+          <span style="color: #777; font-size: 12px">Rows that don't apply to the current type are dimmed and their button is disabled; the group header says which types they need.</span>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isLook }}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+          <section style="padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-weight: 600; font-size: 15px">Colour theme</span>
+            <span style="height: 56px; border-radius: 8px; background: linear-gradient(90deg, rgb(0,7,100) 0%, rgb(32,107,203) 16%, rgb(237,255,255) 42%, rgb(255,170,0) 64%, rgb(40,5,25) 86%, rgb(0,7,100) 100%)"></span>
+            <span><b>MS Standard Blue</b> <span style="color: #9B9B9B">· Gradient · Mandelbrot Standard</span></span>
+            <div style="display: flex; gap: 6px"><button style="flex: 1; height: 34px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Browse themes…</button><button style="height: 34px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Edit…</button><button aria-label="More theme actions" style="width: 36px; height: 34px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">⋯</button></div>
+            <span style="font-size: 11px; color: #777">Import / Export / Delete / Reload / Save Lighting → Theme live in ⋯</span>
+          </section>
+          <section style="padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center"><span style="font-weight: 600; font-size: 15px; flex: 1">Relief 3D</span><span role="switch" aria-checked="true" style="width: 34px; height: 20px; border-radius: 10px; background: #C8C864; display: flex; justify-content: flex-end; padding: 2px; box-sizing: border-box"><span style="width: 16px; height: 16px; border-radius: 8px; background: #161616"></span></span></div>
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px"><span style="color: #9B9B9B">Mode</span><span>Oblique 3D raymarch</span><span style="color: #9B9B9B">Quality</span><span>Preview</span><span style="color: #9B9B9B">Changed settings</span><span style="color: #FFE680">3</span></div>
+            <label style="display: flex; gap: 6px; align-items: center; color: #B4B4B4; font-size: 12px"><input type="checkbox" checked> GPU relief raymarch</label>
+            <a href="Relief3D.dc.html" style="height: 34px; display: flex; align-items: center; justify-content: center; background: #283C64; color: #EEE; border: 1px solid #3A5080; border-radius: 6px; text-decoration: none">Open Relief 3D inspector</a>
+          </section>
+          <section style="padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center"><span style="font-weight: 600; font-size: 15px; flex: 1">Lighting &amp; FX</span><label style="display: flex; gap: 6px; align-items: center; color: #B4B4B4; font-size: 12px"><input type="checkbox"> Lock</label></div>
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px"><span style="color: #9B9B9B">Lights</span><span>3 · Directional, Spot, Point</span><span style="color: #9B9B9B">Fog preset</span><span>God rays</span><span style="color: #9B9B9B">Changed settings</span><span style="color: #FFE680">4</span></div>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px"><span style="padding: 3px 8px; background: #232323; border: 1px solid #3A3A3A; border-radius: 10px; font-size: 11px">Soft haze</span><span style="padding: 3px 8px; background: #2E2E22; border: 1px solid #C8C864; border-radius: 10px; font-size: 11px">God rays</span><span style="padding: 3px 8px; background: #232323; border: 1px solid #3A3A3A; border-radius: 10px; font-size: 11px">Storm clouds</span><span style="padding: 3px 8px; background: #232323; border: 1px solid #3A3A3A; border-radius: 10px; font-size: 11px">Amber fog</span><span style="padding: 3px 8px; color: #9B9B9B; font-size: 11px">+7</span></div>
+            <a href="LightingFx.dc.html" style="height: 34px; display: flex; align-items: center; justify-content: center; background: #283C64; color: #EEE; border: 1px solid #3A5080; border-radius: 6px; text-decoration: none">Open Lighting &amp; FX inspector</a>
+          </section>
+          <section style="grid-column: span 3; padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 600; font-size: 15px">Post-FX</span><span style="color: #9B9B9B; font-size: 12px">padlock keeps a value when themes or regions change</span></div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; row-gap: 4px">
+              <sc-for list="{{ postfx }}" as="w" hint-placeholder-count="4">
+                <div style="display: grid; grid-template-columns: 110px 1fr 70px 28px 26px; gap: 10px; align-items: center; height: 36px"><span style="color: #B4B4B4">{{ w.l }}</span><div style="position: relative; height: 4px; background: #3A3A3A; border-radius: 2px"><div style="height: 4px; width: {{ w.p }}%; background: #C8C864; border-radius: 2px"></div><div style="position: absolute; top: -6px; left: calc({{ w.p }}% - 8px); width: 16px; height: 16px; border-radius: 8px; background: #EEE"></div></div><span style="height: 30px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; justify-content: flex-end; background: #282828; border: 1px solid #444; border-radius: 4px">{{ w.v }}</span><label style="display: flex; justify-content: center"><input type="checkbox" aria-label="Lock {{ w.l }}"></label><span style="color: #444; text-align: center">↺</span></div>
+              </sc-for>
+            </div>
+            <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid #2E2E2E; font-size: 12px; color: #B4B4B4">
+              <label style="display: flex; gap: 6px; align-items: center"><input type="checkbox"> Deband</label>
+              <label style="display: flex; gap: 6px; align-items: center"><input type="checkbox"> Alpha preview</label>
+              <span style="width: 1px; height: 20px; background: #3A3A3A"></span>
+              <span style="color: #9B9B9B">Adaptive sweep</span><button style="height: 30px; padding: 0 10px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">▶ Sweep</button>
+              <div style="display: flex; padding: 2px; background: #282828; border-radius: 6px; gap: 2px"><span style="padding: 4px 8px; border-radius: 4px; background: #C8C864; color: #161616; font-weight: 600">Forward</span><span style="padding: 4px 8px">Reverse</span><span style="padding: 4px 8px">Ping-Pong</span></div>
+              <label style="display: flex; gap: 6px; align-items: center"><input type="checkbox"> Loop</label>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isWindows }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <section style="display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 600; font-size: 15px">Tool windows</span><span style="color: #9B9B9B; font-size: 12px">lit = open · click to show or hide</span></div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+              <sc-for list="{{ wins }}" as="w" hint-placeholder-count="8">
+                <button onClick="{{ w.pick }}" aria-pressed="{{ w.aria }}" style="box-sizing: border-box; {{ w.style }}"><span style="font-weight: 600">{{ w.name }}</span><span style="font-size: 11px; color: {{ w.stateColor }}">{{ w.state }}</span></button>
+              </sc-for>
+            </div>
+          </section>
+          <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+            <div style="padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px"><span style="font-weight: 600">Render window</span><label style="display: flex; gap: 6px; align-items: center; color: #B4B4B4"><input type="checkbox"> Keep on top</label><div style="display: flex; gap: 6px"><button style="flex: 1; height: 34px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Mini Mode</button><button style="flex: 1; height: 34px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Toy Mode</button></div></div>
+            <div style="padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px"><span style="font-weight: 600">Overlays</span><label style="display: flex; gap: 6px; align-items: center; color: #B4B4B4"><input type="checkbox" checked> Status</label><label style="display: flex; gap: 6px; align-items: center; color: #B4B4B4"><input type="checkbox"> Grid · size and labels ▸</label><label style="display: flex; gap: 6px; align-items: center; color: #B4B4B4"><input type="checkbox"> Math overlay</label></div>
+            <div style="padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px"><span style="font-weight: 600">UI &amp; text scale</span><div style="display: flex; gap: 6px; align-items: center"><button style="width: 44px; height: 34px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">A−</button><span style="flex: 1; text-align: center; font-weight: 600">100%</span><button style="width: 44px; height: 34px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">A+</button></div></div>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isStub }}" hint-placeholder-val="{{ false }}">
+        <div style="max-width: 760px; padding: 20px; background: #1C1C1C; border: 1px dashed #4A4A4A; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-weight: 600; font-size: 15px">{{ title }}</span>
+          <span style="color: #B4B4B4; line-height: 1.5">{{ stubText }}</span>
+          <span style="color: #777; font-size: 12px">Not drawn in this mockup. The map board lists what moves here.</span>
+        </div>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { sec: 'home', power: false, wins: { 'Mini Map': true } }; }
+renderVals() {
+  const s = this.state;
+  const nav = [
+    { g: 'START' }, { id: 'home', n: 'Home', i: '⌂' },
+    { g: 'EXPLORE' }, { id: 'nav', n: 'Navigate', i: '⌖' }, { id: 'disc', n: 'Discover', i: '✦' }, { id: 'frac', n: 'This fractal', i: '◆', badge: 'Mandelbrot' },
+    { g: 'MAKE IT LOOK' }, { id: 'look', n: 'Look', i: '◐' },
+    { g: 'OUTPUT' }, { id: 'cap', n: 'Capture', i: '◉' }, { id: 'make', n: 'Make', i: '▣' }, { id: 'auto', n: 'Automate', i: '⌨' },
+    { g: 'ORGANISE' }, { id: 'lib', n: 'Library', i: '▤' }, { id: 'win', n: 'Windows', i: '▦' },
+    { g: 'SYSTEM' }, { id: 'sys', n: 'Advanced', i: '⚙' }, { id: 'env', n: 'Environment', i: '≡' }
+  ];
+  const titles = { home: ['Home', 'what you are looking at, and the things you do most'], nav: ['Navigate', 'where you are and where you have been'], disc: ['Discover', 'tools that find interesting places'], frac: ['This fractal', 'changes with the current type'], look: ['Look', 'colour, relief, lighting and post-FX'], cap: ['Capture', 'stills, recording, slideshow, text art'], make: ['Make', 'QR codes and printable meshes'], auto: ['Automate', 'build --batch commands from the live view'], lib: ['Library', 'everything you have saved'], win: ['Windows', 'tool windows, overlays and layout'], sys: ['Advanced', 'remote rendering, GPU and performance, system tools'], env: ['Environment', 'environment switches'] };
+  const stubs = { frac: 'Params summary for the current type with an Open Params button, then that type’s own editor: the Math Plane and Math Plane 3D scene editors appear here only when that type is active, and Acid Fog shows its Auto-VJ controls here. Two top-level items leave the list.', cap: 'Sub-tabs: Still (Image, Wallpaper, fit) · Record (Quick Record capture / format / quality / output / size, ask on stop) · Slideshow (settings, audio, travel to location, lock region) · Text art (Text Art…, Record ASCII…) · Watermark (show / override / custom).', make: 'QR Code moves out of Capture: text, style, error correction, module and dot sizes, then the relief / extrude block and the mesh and image export buttons, laid out with the PropertyRow pattern from #2060.', auto: 'The CLI Command Builder at full width: mode, remote render, seed from live view, shell, script preview, Copy / Save / Run, and the “not available headless yet” gaps banner.', lib: 'Cards with counts that open each editor: Regions (Region Editor), Themes (Theme Editor, ColorGen Editor), Scenes (Scene Editor), Animations (Animation Editor), Assets (Asset Manager), Workspaces.', sys: 'Remote rendering (Server…, Client…), GPU / performance (GPU compute, GPU deep zoom, calibration, dynamic preview resolution, temporal 3D lighting, distance-field cache), System launchers, and Deep-zoom diagnostics (the four Bypass switches) in a Diagnostics group.', env: 'Environment switches with search, Save / Revert / Reset all, and the unsaved-changes marker. The Advanced (probe / test / diagnostic) filter stays as a chip.' };
+  const rail = [];
+  nav.forEach(x => {
+    if (x.g) { rail.push({ isGroup: true, isItem: false, name: x.g }); return; }
+    const sel = s.sec === x.id;
+    rail.push({ isGroup: false, isItem: true, name: x.n, glyph: x.i, badge: x.badge || '', glyphColor: sel ? '#C8C864' : '#777',
+      pick: () => this.setState({ sec: x.id }),
+      style: 'height:36px;padding:0 10px;display:flex;align-items:center;gap:8px;border:0;border-radius:6px;font:inherit;cursor:pointer;' + (sel ? 'background:#26261C;color:#EEE;font-weight:600' : 'background:transparent;color:#B4B4B4') });
+  });
+  const seg = on => 'flex:1;height:30px;border:0;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;' + (on ? 'background:#C8C864;color:#161616;font-weight:600' : 'background:transparent;color:#DCDCDC');
+  const btn = (ok, primary) => 'height:34px;border-radius:6px;font:inherit;font-weight:600;' + (ok ? (primary ? 'background:#285028;color:#EEE;border:1px solid #3A5A3A;cursor:pointer' : 'background:#2D2D32;color:#EEE;border:1px solid #3A3A3A;cursor:pointer') : 'background:#232323;color:#666;border:1px solid #333');
+  const row = (name, desc, extra, ok, primary) => ({ name, desc, extra: extra || '', btnStyle: btn(ok, primary !== false), rowStyle: 'display:grid;grid-template-columns:170px 1fr auto;gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid #262626;' + (ok ? '' : 'opacity:0.5;') });
+  const toolGroups = [
+    { name: 'Minibrots and spirals', sup: 'Works on Mandelbrot, Multibrot, Burning Ship, Tricorn and User Equation', supColor: '#8FD3C1', rows: [
+      row('Zoom to minibrot', 'Find a minibrot whose nucleus is really in view and frame it like the home view.', '', true),
+      row('Snap to spiral', 'Arms a click on the render; the view recentres on the nearest simple Misiurewicz point.', 'reach 48 px', true),
+      row('Julia morph', 'Each click steps toward a nearby minibrot, doubling the pattern. Steps stack.', 'Undo step · Loop video', true),
+      row('Detect period', 'Lowest period candidate in view (a lower bound, read-only).', '', true, false) ] },
+    { name: 'External angles', sup: 'Mandelbrot and Multibrot only (z² + c, z^d + c)', supColor: '#8FD3C1', hasAngle: true, rows: [] },
+    { name: 'Julia set at this point', sup: '', supColor: '#9B9B9B', rows: [
+      row('Critical points', 'Choose a critical point of the current map.', '[critical point ▾]', true, false),
+      row('Use as z0', 'Start the orbit from the chosen critical point.', '', true, false) ] },
+    { name: 'Auto-explore', sup: 'Works on every 2D family', supColor: '#8FD3C1', hasAuto: true, rows: [
+      row('Surprise me', 'Jump to a heuristically interesting spot.', '', true),
+      row('Descend', 'Keep diving with a beam search.', 'Depth [6] · Beam [3] · ☐ Heatmap', true) ] }
+  ];
+  const winNames = ['Mini Map', 'Mini Depth', 'Post-FX HUD', 'Status Panel', 'Toolbar Panel', 'Ray Paths', 'Big Buttons (Kids)', 'Lighting & FX'];
+  const wins = winNames.map(n => { const on = !!s.wins[n]; return { name: n, aria: on ? 'true' : 'false', state: on ? '● open' : 'closed', stateColor: on ? '#FFCC00' : '#777',
+    pick: () => { const m = Object.assign({}, s.wins); m[n] = !m[n]; this.setState({ wins: m }); },
+    style: 'height:64px;padding:0 14px;border-radius:10px;font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:4px;' + (on ? 'background:#26261C;color:#EEE;border:1px solid #C8C864' : 'background:#1C1C1C;color:#B4B4B4;border:1px solid #3A3A3A') }; });
+  const bgs = ['radial-gradient(circle at 60% 50%, #000 0 20%, #1d3b8f 21%, #9fd0ff 40%, #0a0a2a 80%)', 'radial-gradient(circle at 40% 60%, #1a0500 0 15%, #b2400a 30%, #ffd27a 45%, #140600 80%)', 'linear-gradient(135deg, #0b2b1e, #3fae7a 50%, #06120c)', 'radial-gradient(circle at 50% 50%, #000 0 10%, #ffcc00 12%, #2a1405 40%, #000 80%)', 'linear-gradient(90deg, #1a0a2a, #7a3fae, #ff9ec4)', 'radial-gradient(circle at 30% 40%, #fff 0 4%, #3a5080 10%, #0a0a1a 70%)'];
+  const types = ['Mandelbrot', 'Three-Body Basins', 'Kleinian Limit Set (3D)', 'Black Hole Shadows', 'Flame (Apophysis)', 'Julia'];
+  return {
+    rail, title: titles[s.sec][0], subtitle: titles[s.sec][1],
+    isHome: s.sec === 'home', isNav: s.sec === 'nav', isDiscover: s.sec === 'disc', isLook: s.sec === 'look', isWindows: s.sec === 'win',
+    isStub: !!stubs[s.sec], stubText: stubs[s.sec] || '',
+        quick: [
+      { icon: '✦', color: '#FFCC00', name: 'Surprise me', hint: 'auto-explore', bg: '#1C1C1C' },
+      { icon: '◎', color: '#6FA8FF', name: 'Zoom to minibrot', hint: 'Find', bg: '#1C1C1C' },
+      { icon: '+', color: '#8FD3C1', name: 'Save region', hint: 'this view', bg: '#1C1C1C' },
+      { icon: '▢', color: '#B4B4B4', name: 'Image', hint: 'save a still', bg: '#1C1C1C' },
+      { icon: '●', color: '#FFCC00', name: 'Record', hint: 'F9', bg: '#1C1C1C' },
+      { icon: '▶', color: '#9EE6A0', name: 'Slideshow', hint: 'start', bg: '#1C1C1C' }
+    ],
+    recents: bgs.map((b, i) => ({ bg: b, type: types[i] })),
+    regions: bgs.concat(bgs.slice(0, 4)).map((b, i) => ({ bg: b, tag: i < 3 ? 'built-in' : 'mine' })),
+    toolGroups,
+    weights: [{ l: 'Boundary', p: 60, v: '0.60' }, { l: 'Entropy', p: 40, v: '0.40' }, { l: 'Dimension', p: 50, v: '0.50' }, { l: 'Preferred dim.', p: 65, v: '1.30' }],
+    postfx: [{ l: 'Brightness', p: 50, v: '0.00' }, { l: 'Contrast', p: 50, v: '1.00' }, { l: 'Adaptive', p: 30, v: '0.30' }, { l: 'Gamma', p: 45, v: '1.00' }],
+    wins
+  };
+}
+}
+</script>
+</body>
+</html>

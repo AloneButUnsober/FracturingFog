@@ -1,0 +1,78 @@
+# Library (Asset Manager) and fractal Params
+
+Phase 1 of the Fracturing Fog UI redesign. Boards 16, 17, 18, 19, 20 on the design canvas (claude.ai/artifact/M1nEmcFSHxv8Eh4Etwv6W4). Back to the [pack README](README.md).
+
+## Issues (the canonical task list)
+
+| Issue | Scope |
+|---|---|
+| [#2070](https://github.com/AloneButUnsober/FracturingFog/issues/2070) | Assets: IAssetSource — rename, duplicate, timestamps, used-by and region thumbnails |
+| [#2071](https://github.com/AloneButUnsober/FracturingFog/issues/2071) | Library — replace the Asset Manager with per-kind browsers |
+| [#2072](https://github.com/AloneButUnsober/FracturingFog/issues/2072) | Params — one form per fractal type (host, registry, shared frame) |
+| [#2073](https://github.com/AloneButUnsober/FracturingFog/issues/2073) | Params templates — Escape-time 2D and Chaos maps, with a complex-c picker |
+| [#2074](https://github.com/AloneButUnsober/FracturingFog/issues/2074) | Params templates — physics forms |
+| [#2075](https://github.com/AloneButUnsober/FracturingFog/issues/2075) | Params templates — 3D raymarched, Orbit density, Generative, Billiards |
+| [#2076](https://github.com/AloneButUnsober/FracturingFog/issues/2076) | Params — Julibrot Pair form with a field gallery |
+
+The issue bodies are the detailed specification. Snapshot them into `issues/` with `export-issues.ps1` before starting (see README).
+
+## Key decisions
+
+- The Asset Manager becomes a Library: a kind list, a browser per kind and a detail pane. Each browser can also open alone as a panel.
+- Params break out into one form per fractal type, built from 10 family templates and chosen by a ParamsFormRegistry.
+- A shared complex-c picker (Mandelbrot thumbnail with a draggable marker) is reused by Params, Animation Editor and Math Plane.
+- Each Params form footer shows the matching `--param Key=Value` line from RegionFractalParams.
+- #1276 duplicates #2072 (a comment asks to close it).
+
+## Boards
+
+### 16 · Asset Manager + Params — audit
+
+![16 · Asset Manager + Params — audit](images/16-AssetsParamsAudit.png)
+
+Source: `source/AssetsParamsAudit.dc.html`
+
+### 17 · Library (replaces Asset Manager) — click the kinds
+
+![17 · Library (replaces Asset Manager) — click the kinds](images/17-Library.png)
+
+Source: `source/Library.dc.html`
+
+### 18 · Params — one form per family, 10 templates
+
+![18 · Params — one form per family, 10 templates](images/18-ParamsMap.png)
+
+Source: `source/ParamsMap.dc.html`
+
+### 19 · Params — example forms (Julia, Three-Body, Black Hole Shadows)
+
+![19 · Params — example forms (Julia, Three-Body, Black Hole Shadows)](images/19-ParamsForms.png)
+
+Source: `source/ParamsForms.dc.html`
+
+### 20 · Params — Julibrot Pair field gallery
+
+![20 · Params — Julibrot Pair field gallery](images/20-JulibrotPair.png)
+
+Source: `source/JulibrotPair.dc.html`
+
+## Avalonia implementation notes (from the canvas)
+
+### Avalonia building blocks (Library + Params)
+
+- Library: one shell (kind list · browser · detail), and each kind's browser is its own UserControl that can also open alone as a panel (⧉) through PanelHostWindow, so workspaces can dock e.g. the Regions browser.
+- Browsers: ItemsRepeater with UniformGridLayout (grid) or StackLayout (list), virtualised; thumbnails from AssetDescriptor.ThumbnailBytes / ThumbnailFactory, decoded lazily as today. Regions need a thumbnail source added.
+- IAssetSource grows Rename / Duplicate and an UpdatedAt timestamp; multi-select uses ListBox SelectionMode=Multiple.
+- Drag-and-drop import: DragDrop.AllowDrop + DragDrop.Drop on the window.
+- Params: a ParamsFormRegistry maps FractalType → form UserControl (built from one of 10 templates); FractalParamsView becomes a host that swaps forms and sizes the window to the form. The three giant section views split into per-family files (ProceduralParamsView is 2,189 lines today).
+- Complex-c picker: a small control drawing a cached Mandelbrot thumbnail with a draggable marker, two-way bound to the existing Re/Im properties.
+- Footer --param line: built from RegionFractalParams for the changed keys (the batch CLI already accepts these).
+
+## Rules that apply to every slice
+
+- **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.
+- **Batch parity** (CLAUDE.md): anything that changes what gets rendered stays reproducible through `--batch` and the Command builder, or is reported in `BatchCommandBuilder.DetectGaps` with an issue.
+- **Avalonia only**: new UI goes in `UI.Avalonia/`; do not edit `FloatingMenuView.axaml(.cs)`.
+- **Update the related help in the same change** (new rule, see [Project-Rules-Update.md](Project-Rules-Update.md)).
+- **Commits** as `ABUDev <56877581+AloneButUnsober@users.noreply.github.com>`, no `Co-Authored-By: Claude` trailer (CLA gate).
+- **Colour**: the user is red/green colour-blind — warnings and highlights use yellow, never red.

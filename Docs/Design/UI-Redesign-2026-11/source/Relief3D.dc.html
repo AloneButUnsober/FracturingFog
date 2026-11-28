@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Relief 3D — proposed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; background: #0c0c0c; color: #DCDCDC; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column">
+
+  <div style="height: 40px; flex: none; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: #1C1C1C; border-bottom: 1px solid #3A3A3A">
+    <span style="font-weight: 700; color: #FFCC00">Relief 3D</span>
+    <span style="color: #777; font-size: 12px">72 inputs regrouped into 13 sections · Camera &amp; quality (38) split five ways</span>
+    <span style="flex: 1"></span>
+    <span style="color: #777; font-size: 12px">resizable · remembers size · 2 columns when wide</span>
+  </div>
+
+  <div style="height: 60px; flex: none; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: #191919; border-bottom: 1px solid #3A3A3A">
+    <span style="color: #9B9B9B; font-size: 12px">Relief preset</span>
+    <span style="width: 220px; height: 38px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; background: #282828; border: 1px solid #444; border-radius: 6px">[new: relief presets]<span style="color: #9B9B9B">▾</span></span>
+    <button style="height: 38px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Save…</button>
+    <span style="width: 1px; height: 28px; background: #3A3A3A"></span>
+    <a href="LightingFx.dc.html" style="height: 38px; padding: 0 12px; display: flex; align-items: center; background: #283C64; color: #EEE; border: 1px solid #3A5080; border-radius: 6px; text-decoration: none">Open Lighting &amp; FX</a>
+    <span style="flex: 1"></span>
+    <label style="display: flex; align-items: center; gap: 8px; width: 280px; height: 38px; padding: 0 12px; background: #282828; border: 1px solid #555; border-radius: 6px">
+      <span aria-hidden="true" style="color: #9B9B9B">⌕</span>
+      <input aria-label="Find a setting" value="{{ query }}" onInput="{{ onQuery }}" placeholder="Find a setting… (Ctrl+F)" style="flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #EEE; font: inherit">
+    </label>
+    <div role="radiogroup" aria-label="Detail level" style="display: flex; padding: 3px; background: #282828; border-radius: 8px; gap: 2px">
+      <button onClick="{{ setBasic }}" style="box-sizing: border-box; {{ basicStyle }}">Basic</button>
+      <button onClick="{{ setAdv }}" style="box-sizing: border-box; {{ advStyle }}">Advanced</button>
+    </div>
+  </div>
+
+  <div style="flex: 1; min-height: 0; display: flex">
+    <nav aria-label="Sections" style="width: 250px; flex: none; box-sizing: border-box; padding: 10px 8px; background: #161616; border-right: 1px solid #3A3A3A; overflow-y: auto; display: flex; flex-direction: column; gap: 1px">
+      <sc-for list="{{ rail }}" as="r" hint-placeholder-count="12">
+        <sc-if value="{{ r.isGroup }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 12px 10px 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #777">{{ r.name }}</div>
+        </sc-if>
+        <sc-if value="{{ r.isItem }}" hint-placeholder-val="{{ true }}">
+          <div style="box-sizing: border-box; {{ r.style }}">
+            <button onClick="{{ r.pick }}" style="flex: 1; min-width: 0; height: 34px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px">
+              <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.name }}</span>
+              <sc-if value="{{ r.mod }}" hint-placeholder-val="{{ false }}"><span title="Changed from default" style="width: 6px; height: 6px; border-radius: 3px; background: #FFCC00"></span></sc-if>
+            </button>
+            <sc-if value="{{ r.hasSwitch }}" hint-placeholder-val="{{ false }}">
+              <button role="switch" aria-checked="{{ r.onAria }}" aria-label="Enable {{ r.name }}" onClick="{{ r.toggle }}" style="box-sizing: border-box; {{ r.swStyle }}"><span style="box-sizing: border-box; {{ r.knobStyle }}"></span></button>
+            </sc-if>
+          </div>
+        </sc-if>
+      </sc-for>
+    </nav>
+
+    <main style="flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+      <sc-for list="{{ panels }}" as="p" hint-placeholder-count="1">
+        <section style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: baseline; gap: 10px">
+            <span style="font-size: 18px; font-weight: 600">{{ p.name }}</span>
+            <span style="color: #9B9B9B; font-size: 12px">{{ p.note }}</span>
+            <span style="flex: 1"></span>
+            <sc-if value="{{ p.hidden }}" hint-placeholder-val="{{ false }}"><button onClick="{{ setAdv }}" style="height: 28px; padding: 0 10px; background: transparent; color: #C8C864; border: 1px solid #4A4A2A; border-radius: 14px; font: inherit; font-size: 12px; cursor: pointer">+{{ p.hiddenCount }} advanced</button></sc-if>
+            <button style="height: 28px; padding: 0 10px; background: transparent; color: #9B9B9B; border: 1px solid #3A3A3A; border-radius: 14px; font: inherit; font-size: 12px">↺ Reset section</button>
+          </div>
+          <sc-if value="{{ p.off }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 10px 12px; border: 1px dashed #4A4A2A; border-radius: 6px; color: #C8C864; font-size: 12px">This section is switched off — settings are kept but greyed out. Turn it on from the switch in the list.</div>
+          </sc-if>
+          <sc-if value="{{ p.isLights }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 6px">
+              <sc-for list="{{ lightTabs }}" as="t" hint-placeholder-count="3">
+                <button onClick="{{ t.pick }}" style="box-sizing: border-box; {{ t.style }}"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{ t.color }}"></span>{{ t.name }}<span style="color: #9B9B9B; font-size: 11px">{{ t.type }}</span></button>
+              </sc-for>
+            </div>
+            <div style="display: flex; gap: 18px; padding: 16px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px">
+              <div style="width: 210px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px">
+                <div role="img" aria-label="Light direction dial" style="position: relative; width: 190px; height: 190px; border-radius: 95px; background: radial-gradient(circle, #2b2b2b 0%, #1a1a1a 70%); border: 1px solid #4A4A4A">
+                  <div style="position: absolute; left: 47px; top: 47px; width: 94px; height: 94px; border-radius: 47px; border: 1px dashed #3A3A3A"></div>
+                  <div style="position: absolute; left: 94px; top: 0; width: 1px; height: 190px; background: #2E2E2E"></div>
+                  <div style="position: absolute; left: 0; top: 94px; width: 190px; height: 1px; background: #2E2E2E"></div>
+                  <div style="position: absolute; left: {{ dialX }}px; top: {{ dialY }}px; width: 18px; height: 18px; border-radius: 9px; background: {{ lightColor }}; box-shadow: 0 0 12px {{ lightColor }}; border: 2px solid #161616"></div>
+                  <span style="position: absolute; top: 4px; left: 88px; font-size: 10px; color: #777">N</span>
+                </div>
+                <span style="font-size: 11px; color: #9B9B9B; text-align: center">Drag to aim · centre = overhead · rim = horizon</span>
+              </div>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="width: 150px; color: #B4B4B4">Type</span>
+                  <div role="radiogroup" aria-label="Light type" style="display: flex; padding: 3px; background: #282828; border-radius: 8px; gap: 2px">
+                    <sc-for list="{{ typeSeg }}" as="s" hint-placeholder-count="3">
+                      <button onClick="{{ s.pick }}" style="box-sizing: border-box; {{ s.style }}">{{ s.name }}</button>
+                    </sc-for>
+                  </div>
+                </div>
+                <sc-for list="{{ lightRows }}" as="row" hint-placeholder-count="4">
+                  <div style="display: grid; grid-template-columns: 150px 1fr 92px 28px; align-items: center; gap: 10px; height: 34px">
+                    <span style="color: #B4B4B4">{{ row.l }}</span>
+                    <sc-if value="{{ row.isXyz }}" hint-placeholder-val="{{ false }}">
+                      <div style="display: flex; gap: 6px"><span style="flex: 1; height: 30px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; background: #282828; border: 1px solid #444; border-radius: 4px"><span style="color: #777">X</span>0.000</span><span style="flex: 1; height: 30px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; background: #282828; border: 1px solid #444; border-radius: 4px"><span style="color: #777">Y</span>1.500</span><span style="flex: 1; height: 30px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; background: #282828; border: 1px solid #444; border-radius: 4px"><span style="color: #777">Z</span>-2.000</span></div>
+                    </sc-if>
+                    <sc-if value="{{ row.isSlider }}" hint-placeholder-val="{{ true }}">
+                      <div style="position: relative; height: 4px; background: #3A3A3A; border-radius: 2px"><div style="height: 4px; width: {{ row.pct }}%; background: #C8C864; border-radius: 2px"></div><div style="position: absolute; top: -6px; left: calc({{ row.pct }}% - 8px); width: 16px; height: 16px; border-radius: 8px; background: #EEE"></div></div>
+                    </sc-if>
+                    <span style="height: 30px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; justify-content: flex-end; background: #282828; border: 1px solid #444; border-radius: 4px; font-variant-numeric: tabular-nums">{{ row.val }}</span>
+                    <span style="color: #555; text-align: center">↺</span>
+                  </div>
+                </sc-for>
+                <label style="display: flex; align-items: center; gap: 8px; color: #B4B4B4; padding-left: 160px"><input type="checkbox" checked> This light colours the fog</label>
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 8px">
+              <span style="color: #9B9B9B">Animate</span>
+              <button style="height: 32px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">▶ Orbit lights</button>
+              <span style="color: #777; font-size: 12px">speed</span><span style="width: 70px; height: 30px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; justify-content: flex-end; background: #282828; border: 1px solid #444; border-radius: 4px">0.50</span>
+              <span style="width: 1px; height: 24px; background: #3A3A3A; margin: 0 6px"></span>
+              <button style="height: 32px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">▶ Caustics</button>
+              <span style="color: #777; font-size: 12px">speed</span><span style="width: 70px; height: 30px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; justify-content: flex-end; background: #282828; border: 1px solid #444; border-radius: 4px">1.00</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ p.hasChips }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+              <span style="color: #9B9B9B; font-size: 12px; margin-right: 4px">{{ p.chipLabel }}</span>
+              <sc-for list="{{ p.chips }}" as="c" hint-placeholder-count="6">
+                <button onClick="{{ c.pick }}" style="box-sizing: border-box; {{ c.style }}">{{ c.name }}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <div style="box-sizing: border-box; {{ p.gridStyle }}">
+            <sc-for list="{{ p.rows }}" as="row" hint-placeholder-count="6">
+              <div style="box-sizing: border-box; {{ row.wrapStyle }}">
+                <span style="color: {{ row.labelColor }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis" title="{{ row.l }}">{{ row.l }}<sc-if value="{{ row.adv }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 6px; font-size: 9px; padding: 0 4px; border: 1px solid #4A4A2A; border-radius: 3px; color: #C8C864">ADV</span></sc-if></span>
+                <sc-if value="{{ row.isSlider }}" hint-placeholder-val="{{ true }}">
+                  <div style="position: relative; height: 4px; background: #3A3A3A; border-radius: 2px"><div style="height: 4px; width: {{ row.pct }}%; background: #C8C864; border-radius: 2px"></div><div style="position: absolute; top: -6px; left: calc({{ row.pct }}% - 8px); width: 16px; height: 16px; border-radius: 8px; background: #EEE"></div></div>
+                </sc-if>
+                <sc-if value="{{ row.isCheck }}" hint-placeholder-val="{{ false }}">
+                  <label style="display: flex; align-items: center; gap: 8px; color: #B4B4B4; font-size: 12px"><input type="checkbox" checked="{{ row.checked }}">{{ row.hint }}</label>
+                </sc-if>
+                <sc-if value="{{ row.isCombo }}" hint-placeholder-val="{{ false }}">
+                  <span style="height: 30px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; background: #282828; border: 1px solid #444; border-radius: 4px">{{ row.opt }}<span style="color: #9B9B9B">▾</span></span>
+                </sc-if>
+                <sc-if value="{{ row.isSeg }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; padding: 2px; background: #282828; border-radius: 6px; gap: 2px">
+                    <sc-for list="{{ row.segs }}" as="sg" hint-placeholder-count="3"><button onClick="{{ sg.pick }}" style="box-sizing: border-box; {{ sg.style }}">{{ sg.name }}</button></sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ row.isColor }}" hint-placeholder-val="{{ false }}">
+                  <span style="display: flex; align-items: center; gap: 8px"><span style="width: 42px; height: 26px; border-radius: 4px; border: 1px solid #555; background: {{ row.color }}"></span><span style="color: #9B9B9B; font-size: 12px">click for colour picker</span></span>
+                </sc-if>
+                <sc-if value="{{ row.isText }}" hint-placeholder-val="{{ false }}">
+                  <span style="display: flex; gap: 6px"><span style="flex: 1; height: 30px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; background: #282828; border: 1px solid #444; border-radius: 4px; color: #9B9B9B">{{ row.opt }}</span><span style="height: 30px; padding: 0 10px; display: flex; align-items: center; background: #2D2D32; border: 1px solid #3A3A3A; border-radius: 4px">{{ row.btn }}</span></span>
+                </sc-if>
+                <sc-if value="{{ row.isButton }}" hint-placeholder-val="{{ false }}">
+                  <button style="height: 32px; padding: 0 12px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit; justify-self: start">{{ row.btn }}</button>
+                </sc-if>
+                <sc-if value="{{ row.isLink }}" hint-placeholder-val="{{ false }}">
+                  <a href="LightingFx.dc.html" style="font-size: 12px">{{ row.btn }}</a>
+                </sc-if>
+                <sc-if value="{{ row.hasValue }}" hint-placeholder-val="{{ true }}">
+                  <span style="box-sizing: border-box; {{ row.valStyle }}">{{ row.val }}</span>
+                </sc-if>
+                <sc-if value="{{ row.noValue }}" hint-placeholder-val="{{ false }}"><span></span></sc-if>
+                <button aria-label="Reset {{ row.l }}" onClick="{{ row.reset }}" style="width: 26px; height: 26px; background: transparent; border: 0; color: {{ row.resetColor }}; cursor: pointer; font-size: 14px">↺</button>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ p.hasChipGrid }}" hint-placeholder-val="{{ false }}">
+            <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{ p.toggles }}" as="tg" hint-placeholder-count="10">
+                <button onClick="{{ tg.pick }}" aria-pressed="{{ tg.aria }}" style="box-sizing: border-box; {{ tg.style }}">{{ tg.name }}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </section>
+      </sc-for>
+      <sc-if value="{{ noHits }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 40px; text-align: center; color: #9B9B9B">No setting matches “{{ query }}”.</div>
+      </sc-if>
+    </main>
+  </div>
+
+  <div style="height: 48px; flex: none; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: #1C1C1C; border-top: 1px solid #3A3A3A">
+    <span style="color: #9B9B9B; font-size: 12px">{{ modCount }} settings changed from default</span>
+    
+    <span style="flex: 1"></span>
+    <button style="height: 34px; padding: 0 14px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Reset all…</button>
+    <button style="height: 34px; padding: 0 18px; background: #2D2D32; color: #EEE; border: 1px solid #3A3A3A; border-radius: 6px; font: inherit">Close</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p){
+  super(p);
+  this.cfg = {"start": "cam", "sections": [{"id": "relief", "group": "SURFACE", "name": "Relief & light", "sw": true, "note": "master switch moves into the list; light uses the same direction dial as Lighting & FX", "rows": [{"l": "Height scale", "k": "num", "min": 0, "max": 6}, {"l": "Relief strength", "min": 0, "max": 1}, {"l": "Shadow strength", "min": 0, "max": 1}, {"l": "Light azimuth", "min": 0, "max": 360, "unit": "°"}, {"l": "Light elevation", "min": 1, "max": 89, "unit": "°"}, {"l": "Absolute height", "k": "check", "hint": "shade the whole surface"}]}, {"id": "hsrc", "group": "HEIGHT", "name": "Height source", "rows": [{"l": "Height from", "k": "seg", "opts": ["Smooth", "Trap", "Blend", "Distance", "PrimeTerrace"]}, {"l": "Blend (smooth↔trap)", "min": 0, "max": 1}, {"l": "Distance falloff", "min": 0.2, "max": 20, "unit": "%"}, {"l": "Terrace ramp", "min": 0, "max": 8}]}, {"id": "fil", "group": "HEIGHT", "name": "Filament detail", "rows": [{"l": "Detail exaggeration", "min": 1, "max": 6}, {"l": "Feature size", "k": "num", "min": 0, "max": 256, "int": true, "unit": " px"}, {"l": "Height gamma", "min": 0.2, "max": 4}]}, {"id": "cons", "group": "HEIGHT", "name": "Height consistency", "rows": [{"l": "Height mode", "k": "seg", "opts": ["Peak", "Robust", "Fixed"]}, {"l": "Lock", "k": "button", "btn": "Lock current height"}]}, {"id": "cam", "group": "3D VIEW", "name": "Camera", "sw": true, "note": "the switch is “Oblique 3D raymarch” — it used to sit at the end of Height source", "rows": [{"l": "Camera azimuth", "min": -180, "max": 180, "unit": "°"}, {"l": "Camera elevation", "min": 5, "max": 89, "unit": "°"}, {"l": "Field of view", "min": 15, "max": 100, "unit": "°"}, {"l": "Frame-fill zoom", "k": "num", "min": 0.2, "max": 5}, {"l": "Orthographic", "k": "check", "hint": "no perspective stretch", "off": true}, {"l": "Height curve", "k": "seg", "opts": ["Linear", "Sqrt", "Log"]}, {"l": "Edge fade", "min": 0, "max": 0.5}, {"l": "Base ground plane", "k": "check", "hint": "grounds silhouette, catches shadows"}, {"l": "Real height", "k": "check", "hint": "experimental", "adv": true, "off": true}, {"l": "Terrain smoothing", "min": 0, "max": 5, "unit": "%", "adv": true}, {"l": "Same height at any window size", "k": "check", "hint": "", "adv": true}]}, {"id": "qual", "group": "3D VIEW", "name": "Quality & detail", "chipLabel": "Quality ladder (sets the rows below)", "chips": ["Draft", "Preview", "Final", "Custom"], "rows": [{"l": "Anti-alias (N×N)", "min": 1, "max": 4, "int": true}, {"l": "Far detail", "min": 0.15, "max": 1}, {"l": "Detail measured from", "k": "seg", "opts": ["Camera", "Uniform"]}, {"l": "Settle to full detail", "k": "check", "hint": "when the view stops"}, {"l": "Hi-res height field", "k": "check", "hint": "window-independent quality"}, {"l": "Bicubic height sampling", "k": "check", "hint": "smoother, slower", "off": true}, {"l": "Auto lighting defaults", "k": "check", "hint": "AO / shadow / spec"}, {"l": "Field floor", "k": "num", "min": 480, "max": 2160, "int": true, "unit": " px", "adv": true}]}, {"id": "dn", "group": "3D VIEW", "name": "Denoise & temporal", "note": "OIDN is the default; the bilateral filter it replaced is Advanced only", "rows": [{"l": "Intel OIDN", "k": "link", "btn": "On — set in Lighting & FX ▸ Denoise"}, {"l": "Adaptive samples", "k": "check", "hint": "fewer rays while denoising"}, {"l": "Temporal (SVGF)", "k": "check", "hint": "accumulate across frames"}, {"l": "Temporal feedback", "k": "num", "min": 0, "max": 0.98, "adv": true}, {"l": "Variance strength", "k": "num", "min": 0, "max": 16, "adv": true}, {"l": "SIMD denoise", "k": "check", "hint": "faster, not byte-identical", "adv": true}, {"l": "Bilateral passes (legacy)", "k": "num", "min": 0, "max": 8, "int": true, "adv": true}, {"l": "Colour σ (legacy)", "k": "num", "min": 0.001, "max": 4, "adv": true}, {"l": "Normal σ (legacy)", "k": "num", "min": 0.001, "max": 4, "adv": true}, {"l": "Depth σ (legacy)", "k": "num", "min": 0.001, "max": 4, "adv": true}]}, {"id": "mo", "group": "3D VIEW", "name": "Motion blur & DOF", "rows": [{"l": "Motion blur", "k": "num", "min": 0, "max": 4}, {"l": "DOF aperture", "k": "num", "min": 0, "max": 1}, {"l": "DOF focus distance", "k": "num", "min": 0, "max": 100}, {"l": "Motion blur samples", "k": "num", "min": 2, "max": 64, "int": true, "adv": true}]}, {"id": "frox", "group": "3D VIEW", "name": "Volumetric fog", "sw": true, "note": "froxel fog for relief", "rows": [{"l": "Froxel quality", "k": "combo", "v": "[Relief2DFroxelQuality]"}, {"l": "Temporal reprojection", "k": "check", "hint": "stable animated fog"}, {"l": "Feedback", "min": 0, "max": 0.99, "adv": true}, {"l": "Sub-cell reprojection", "k": "check", "hint": "stable under camera motion", "adv": true}]}, {"id": "exp", "group": "OUTPUT", "name": "Exposure & view", "note": "one exposure story: view transform + camera EV side by side", "rows": [{"l": "View transform", "k": "seg", "opts": ["None", "AgX", "ACES", "Filmic"]}, {"l": "View exposure", "min": -16, "max": 16, "unit": " EV"}, {"l": "Camera exposure", "min": -16, "max": 16, "unit": " EV"}]}, {"id": "relight", "group": "OUTPUT", "name": "Relight (post)", "sw": true, "note": "re-shade from stored passes, no re-trace", "rows": [{"l": "Diffuse", "min": 0, "max": 8}, {"l": "Specular", "min": 0, "max": 8}, {"l": "AO", "min": 0, "max": 4}, {"l": "Ambient", "min": 0, "max": 4}]}, {"id": "iso", "group": "OUTPUT", "name": "Isolate object", "sw": true, "note": "the “Isolate object” switch used to sit inside Relight", "rows": [{"l": "Drop low-detail", "k": "check", "hint": "keep filaments"}, {"l": "Drop amount", "min": 0, "max": 1}, {"l": "Drop colours", "k": "check", "hint": "make chosen colours transparent", "off": true}, {"l": "Colours to drop", "k": "color", "color": "#000000"}, {"l": "Colour tolerance", "min": 0, "max": 1}]}, {"id": "mesh", "group": "EXPORT", "name": "Mesh export", "rows": [{"l": "Height", "min": 0.02, "max": 0.6}, {"l": "Smoothing", "min": 0, "max": 1}, {"l": "Detail (grid)", "min": 128, "max": 1536, "int": true}, {"l": "File size cap", "min": 0, "max": 50, "unit": " MB"}, {"l": "Underside", "min": 0, "max": 1}, {"l": "Export", "k": "button", "btn": "Export mesh (OBJ / PLY / glTF / 3MF / STL)…"}]}], "on": {"relief": true, "cam": true, "frox": false, "relight": false, "iso": false}, "mod": {"cam/Field of view": 1, "relief/Height scale": 1, "qual/Far detail": 1}};
+  this.state = { sec: this.cfg.start, query: '', adv: false, on: Object.assign({}, this.cfg.on), mod: Object.assign({}, this.cfg.mod), light: 0, ltype: ['Directional', 'Spot', 'Point'], seg: {}, chip: {}, tg: Object.assign({}, this.cfg.tg || {}) };
+}
+renderVals() {
+  const s = this.state, cfg = this.cfg;
+  const q = s.query.trim().toLowerCase();
+  const segBtn = on => 'height:30px;padding:0 12px;border:0;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;' + (on ? 'background:#C8C864;color:#161616;font-weight:600' : 'background:transparent;color:#DCDCDC');
+  const chip = on => 'height:28px;padding:0 12px;border-radius:14px;font:inherit;font-size:12px;cursor:pointer;' + (on ? 'background:#C8C864;color:#161616;border:1px solid #C8C864;font-weight:600' : 'background:#232323;color:#DCDCDC;border:1px solid #3A3A3A');
+  let hash = 7;
+  const frac = l => { let h = 0; for (let i = 0; i < l.length; i++) h = (h * 31 + l.charCodeAt(i)) % 997; return 0.15 + (h % 70) / 100; };
+  const fmt = (r, f) => { if (r.min === undefined) return f.toFixed(2); const v = r.min + f * (r.max - r.min); return (r.int ? Math.round(v).toString() : (Math.abs(r.max - r.min) >= 50 ? v.toFixed(1) : v.toFixed(2))) + (r.unit || ''); };
+  const segVal = (key, r) => s.seg[key] || r.v || r.opts[0];
+  const buildRow = (sec, r, dim) => {
+    const key = sec.id + '/' + r.l;
+    const f = frac(r.l);
+    const k = r.k || 'slider';
+    const modified = !!s.mod[key];
+    const hasValue = k === 'slider' || k === 'num';
+    return {
+      l: r.l, adv: !!r.adv, hint: r.hint || '', opt: r.v || (r.opts ? r.opts[0] : ''), btn: r.btn || '', color: r.color || '#808080', checked: r.off ? false : true,
+      isSlider: k === 'slider', isCheck: k === 'check', isCombo: k === 'combo', isSeg: k === 'seg', isColor: k === 'color', isText: k === 'text', isButton: k === 'button', isLink: k === 'link',
+      hasValue, noValue: !hasValue, pct: Math.round(f * 100), val: fmt(r, f),
+      segs: k === 'seg' ? r.opts.map(o => ({ name: o, pick: () => { const m = Object.assign({}, s.seg); m[key] = o; this.setState({ seg: m }); }, style: segBtn(segVal(key, r) === o) })) : [],
+      labelColor: dim ? '#666' : (modified ? '#FFE680' : '#B4B4B4'),
+      valStyle: 'height:30px;padding:0 8px;display:flex;align-items:center;justify-content:flex-end;border-radius:4px;font-variant-numeric:tabular-nums;' + (modified ? 'background:#2E2B18;border:1px solid #8A7A2A;color:#FFE680' : 'background:#282828;border:1px solid #444;color:#EEE'),
+      resetColor: modified ? '#FFCC00' : '#444',
+      reset: () => { const m = Object.assign({}, s.mod); delete m[key]; this.setState({ mod: m }); },
+      wrapStyle: 'display:grid;grid-template-columns:160px minmax(0,1fr) ' + (hasValue ? '84px' : '0px') + ' 26px;align-items:center;gap:10px;min-height:36px;' + (dim ? 'opacity:0.45;' : '')
+    };
+  };
+  const visibleRows = sec => {
+    let rows = sec.rows;
+    if (sec.showIf) rows = rows.filter(r => !r.when || r.when.indexOf(segVal(sec.id + '/' + sec.showIf, sec.rows.find(x => x.l === sec.showIf))) >= 0);
+    return rows;
+  };
+  const panels = [];
+  const secs = cfg.sections;
+  const mkPanel = (sec, rowsIn, searchMode) => {
+    const all = rowsIn;
+    const shown = (s.adv || searchMode) ? all : all.filter(r => !r.adv);
+    const dim = sec.sw && !s.on[sec.id];
+    const ch = sec.chips ? sec.chips.map(c => ({ name: c, pick: () => { const m = Object.assign({}, s.chip); m[sec.id] = c; this.setState({ chip: m }); }, style: chip(s.chip[sec.id] === c) })) : [];
+    const tgl = sec.toggles ? sec.toggles.map(t => ({ name: t, aria: s.tg[t] ? 'true' : 'false', pick: () => { const m = Object.assign({}, s.tg); m[t] = !m[t]; this.setState({ tg: m }); },
+      style: 'height:40px;padding:0 10px;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;text-align:left;' + (s.tg[t] ? 'background:#2E2E22;color:#EEE;border:1px solid #C8C864' : 'background:#232323;color:#B4B4B4;border:1px solid #3A3A3A') })) : [];
+    return {
+      name: sec.name, note: sec.note || '', off: dim, isLights: !!sec.lights && !searchMode,
+      hidden: !s.adv && !searchMode && all.some(r => r.adv), hiddenCount: all.filter(r => r.adv).length,
+      hasChips: ch.length > 0 && !searchMode, chips: ch, chipLabel: sec.chipLabel || '',
+      hasChipGrid: tgl.length > 0 && !searchMode, toggles: tgl,
+      rows: shown.map(r => buildRow(sec, r, dim)),
+      gridStyle: 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;row-gap:2px;' + (shown.length ? '' : 'display:none')
+    };
+  };
+  let hits = 0;
+  if (q) {
+    secs.forEach(sec => { const rows = sec.rows.filter(r => (r.l + ' ' + sec.name + ' ' + (r.hint || '')).toLowerCase().indexOf(q) >= 0); if (rows.length) { hits += rows.length; panels.push(Object.assign(mkPanel(sec, rows, true), { note: sec.group })); } });
+  } else {
+    const sec = secs.find(x => x.id === s.sec) || secs[0];
+    panels.push(mkPanel(sec, visibleRows(sec), false));
+    hits = 1;
+  }
+  const rail = [];
+  let lastGroup = '';
+  secs.forEach(sec => {
+    if (sec.group !== lastGroup) { rail.push({ isGroup: true, isItem: false, name: sec.group }); lastGroup = sec.group; }
+    const on = !!s.on[sec.id];
+    const sel = !q && s.sec === sec.id;
+    rail.push({ isGroup: false, isItem: true, name: sec.name, mod: Object.keys(s.mod).some(k => k.indexOf(sec.id + '/') === 0),
+      hasSwitch: !!sec.sw, onAria: on ? 'true' : 'false',
+      pick: () => this.setState({ sec: sec.id, query: '' }),
+      toggle: () => { const m = Object.assign({}, s.on); m[sec.id] = !m[sec.id]; this.setState({ on: m }); },
+      swStyle: 'width:34px;height:20px;flex:none;border-radius:10px;border:0;padding:2px;cursor:pointer;display:flex;' + (on ? 'background:#C8C864;justify-content:flex-end' : 'background:#444;justify-content:flex-start'),
+      knobStyle: 'width:16px;height:16px;border-radius:8px;background:' + (on ? '#161616' : '#9B9B9B'),
+      style: 'display:flex;align-items:center;gap:6px;padding:0 8px 0 10px;border-radius:6px;' + (sel ? 'background:#2E2E22;color:#EEE;font-weight:600' : 'color:' + (sec.sw && !on ? '#777' : '#B4B4B4'))
+    });
+  });
+  const lightColors = ['#FFD27A', '#7FB8FF', '#FF9EC4'];
+  const lt = s.ltype[s.light];
+  const lr = [{ l: 'Azimuth θ', v: [35, 210, 300][s.light] + '°', p: [10, 58, 83][s.light] }, { l: 'Elevation φ', v: [48, 22, 65][s.light] + '°', p: [53, 24, 72][s.light] }, { l: 'Intensity', v: ['1.20', '0.45', '0.30'][s.light], p: [60, 22, 15][s.light] }];
+  if (lt !== 'Directional') { lr.push({ l: 'Position', xyz: true }); lr.push({ l: 'Range', v: '8.00', p: 40 }); }
+  if (lt === 'Spot') { lr.push({ l: 'Cone inner', v: '18°', p: 20 }); lr.push({ l: 'Cone outer', v: '32°', p: 36 }); }
+  lr.push({ l: 'Area softness', v: '2.0°', p: 12 });
+  const az = [35, 210, 300][s.light] * Math.PI / 180, el = [48, 22, 65][s.light];
+  const rad = 86 * (1 - el / 90);
+  return {
+    query: s.query, onQuery: e => this.setState({ query: e.target.value }),
+    setBasic: () => this.setState({ adv: false }), setAdv: () => this.setState({ adv: true }),
+    basicStyle: segBtn(!s.adv), advStyle: segBtn(s.adv),
+    rail, panels, noHits: !!q && hits === 0, modCount: Object.keys(s.mod).length,
+    lightTabs: [0, 1, 2].map(i => ({ name: 'Light ' + (i + 1), type: s.ltype[i], color: lightColors[i], pick: () => this.setState({ light: i }),
+      style: 'height:38px;padding:0 14px;display:flex;align-items:center;gap:8px;border-radius:8px;font:inherit;cursor:pointer;' + (s.light === i ? 'background:#2E2E22;color:#EEE;border:1px solid #C8C864' : 'background:#1C1C1C;color:#B4B4B4;border:1px solid #3A3A3A') })),
+    typeSeg: ['Directional', 'Point', 'Spot'].map(t => ({ name: t, style: segBtn(lt === t), pick: () => { const a = s.ltype.slice(); a[s.light] = t; this.setState({ ltype: a }); } })),
+    lightRows: lr.map(r => ({ l: r.l, isXyz: !!r.xyz, isSlider: !r.xyz, val: r.xyz ? '' : r.v, pct: r.p || 0 })),
+    dialX: Math.round(95 + rad * Math.sin(az) - 9), dialY: Math.round(95 - rad * Math.cos(az) - 9), lightColor: lightColors[s.light]
+  };
+}
+}
+</script>
+</body>
+</html>
