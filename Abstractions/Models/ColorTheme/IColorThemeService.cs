@@ -106,6 +106,16 @@ namespace FracturingFog.Models
         /// menu (the kind enum itself is main-project-only).</summary>
         IReadOnlyList<string> EnumerateThemeKinds();
 
+        /// <summary>#2058 — every theme with its kind, category, description,
+        /// compatibility with <paramref name="compatFor"/> (true for all when
+        /// null) and a sampled colour swatch, for the gallery picker. Flat,
+        /// ordinal-alphabetical. Default: none (hosts without a library).</summary>
+        IReadOnlyList<ThemeInfo> EnumerateThemeInfos(FractalType? compatFor) => System.Array.Empty<ThemeInfo>();
+
+        /// <summary>#2058 — name of the colour map the renderer is using now
+        /// (also when no theme has been picked this session), or null.</summary>
+        string? GetActiveThemeName() => null;
+
         /// <summary>
         /// Region names for a region combo built per <paramref name="mode"/>.
         /// The list always begins with a selectable "— select region —"

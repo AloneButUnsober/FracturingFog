@@ -94,6 +94,8 @@
                 <Button Classes="toolbar" Content="Menu"
                         Command="{Binding ShowControlCenterCommand}"
                         ToolTip.Tip="Open the Control Center (main menu)" />
+                <Button Classes="toolbar" Content="⌕ Find" Click="OnFindClick"
+                        ToolTip.Tip="Quick Switch — find any fractal type, theme, region or command (Ctrl+K). Prefixes: t: types, th: themes, r: regions, &gt; commands." />
             </StackPanel>
 
             <!-- Render / Terminal / Split: one segmented mode switch. -->
@@ -169,20 +171,26 @@
                     ToolTip.Tip="Edit the selected region's metadata (name, animation, curated themes)."
                     Command="{Binding ShowRegionEditorCommand}" />
 
-            <!-- Theme: ‹ [combo] › (the gallery picker is #2058). -->
+            <!-- Theme: ‹ [category · kind / theme ▾] › — the gallery picker (#2058). -->
             <StackPanel x:Name="ThemeCluster" Orientation="Horizontal" Spacing="2"
                         ctl:ToolbarOverflowPanel.Priority="80">
-                <TextBlock Text="Theme" Classes="label" Margin="0,0,4,0" />
                 <Button Classes="stepper" Content="‹" Click="OnThemeStepPrev"
-                        ToolTip.Tip="Previous theme in the list ([)" />
-                <ComboBox x:Name="ToolbarThemeCombo"
-                          Classes="toolbar"
-                          MinWidth="180"
-                          ItemsSource="{Binding FloatingMenu.ThemeNames}"
-                          SelectedItem="{Binding FloatingMenu.SelectedTheme}"
-                          ToolTip.Tip="Colour theme. Wheel or ‹ › step through the list; right-click for sort / filter." />
+                        ToolTip.Tip="Previous theme in the gallery's filtered list ([)" />
+                <Button x:Name="ThemePickerButton" Classes="picker" MinWidth="200" MaxWidth="280"
+                        ToolTip.Tip="Colour theme gallery: palette families with kind variants. Hover previews, click applies, Esc reverts.">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="0">
+                            <TextBlock Text="{Binding ThemeGallery.CurrentFamilyLabel}"
+                                       FontSize="10" Foreground="#C8C864" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding ThemeGallery.CurrentName}"
+                                       FontSize="13" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="▾" VerticalAlignment="Center" Margin="6,0,0,0"
+                                   Foreground="#AAA" />
+                    </Grid>
+                </Button>
                 <Button Classes="stepper" Content="›" Click="OnThemeStepNext"
-                        ToolTip.Tip="Next theme in the list (])" />
+                        ToolTip.Tip="Next theme in the gallery's filtered list (])" />
             </StackPanel>
             <Button x:Name="ThemeEditCluster" Classes="toolbar" Content="Edit"
                     ctl:ToolbarOverflowPanel.Priority="60"

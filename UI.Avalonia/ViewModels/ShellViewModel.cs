@@ -48,7 +48,7 @@ using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
-public sealed class ShellViewModel : ViewModelBase, IDisposable
+public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 {
     private readonly IColorThemeService _themeService;
     private readonly IPaletteExtractionService? _paletteService;
@@ -207,6 +207,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         FloatingMenu.ColorThemeChanged  += (_, name) =>
         {
             Main.SetThemeName(name);
+            _themeGallery?.NotifyCurrentChanged();   // #2058 toolbar button text
             if (string.IsNullOrEmpty(name)) return;
             _themeService.ApplyTheme(name);
             // ApplyTheme already calls RepaintWithPostFx; nothing else needed.
@@ -2301,6 +2302,22 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>True whenever the ASCII view is on screen (either mode). Bound by
     /// controls that should appear only when ASCII is visible (Ramp: FX).</summary>
     public bool IsAsciiVisible => IsTerminalMode || IsSideBySideMode;
+
+    // ── #2058 Color Theme gallery ──────────────────────────────────────────
+
+    private ThemeGalleryViewModel? _themeGallery;
+
+    /// <summary>Toolbar Color Theme gallery (#2058). Hover previews recolour
+    /// through <c>IColorThemeService.ApplyTheme</c> only; a pick goes through
+    /// <see cref="FloatingMenuViewModel.SelectedTheme"/> — the same path as the
+    /// old combo (lighting preset bundle included).</summary>
+    public ThemeGalleryViewModel ThemeGallery => _themeGallery ??= new ThemeGalleryViewModel(
+        ft => _themeService.EnumerateThemeInfos(ft),
+        () => Main.SelectedFractalType,
+        () => string.IsNullOrEmpty(FloatingMenu.SelectedTheme) ? _themeService.GetActiveThemeName() : FloatingMenu.SelectedTheme,
+        name => _themeService.ApplyTheme(name),
+        name => FloatingMenu.SelectedTheme = name,
+        FracturingFog.Pickers.PickerStateStore.Shared);
 
     // ── #2056 toolbar mode switch (Render / Terminal / Split) ─────────────
     // One segmented group over the two existing toggles; picking a mode turns

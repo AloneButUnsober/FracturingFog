@@ -1,0 +1,159 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ThemePickerView"
+        x:DataType="vm:ThemeGalleryViewModel"
+        Width="880" Height="520"
+        FontSize="14"
+        Foreground="#EEE">
+    <!-- #2058 Color Theme gallery: one card per palette family with a gradient
+         swatch and a chip per kind variant. Hover previews live, click / Enter
+         applies, Esc reverts. Keys: arrows move, 1-4 switch variant, Ctrl+F
+         favourites. Highlights are yellow (red/green colour-blind user). -->
+    <UserControl.Styles>
+        <Style Selector="ToggleButton.chip">
+            <Setter Property="Padding" Value="10,2" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="#2A2A2A" />
+            <Setter Property="Foreground" Value="#DDD" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C8C864" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+        <Style Selector="ToggleButton.variant">
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="MinHeight" Value="18" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="#2A2A2A" />
+            <Setter Property="Foreground" Value="#CCC" />
+        </Style>
+        <Style Selector="ToggleButton.variant:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C8C864" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+        <Style Selector="Button.star">
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#888" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="#202020" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Width" Value="180" />
+        </Style>
+        <Style Selector="Border.card:pointerover">
+            <Setter Property="BorderBrush" Value="#888" />
+        </Style>
+        <Style Selector="Border.card.hi">
+            <Setter Property="BorderBrush" Value="#FFCC00" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="ListBox#RailList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#4A4410" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="#1B1B1B" BorderBrush="#444" BorderThickness="1" Padding="10">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
+            <TextBox x:Name="SearchBox" Grid.Row="0"
+                     Text="{Binding Search, Mode=TwoWay}"
+                     PlaceholderText="Search themes…  (name, family, category, kind)" />
+
+            <DockPanel Grid.Row="1" LastChildFill="False">
+                <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding KindChips}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:PickerChipViewModel">
+                            <ToggleButton Classes="chip" Content="{Binding Label}"
+                                          IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                          Command="{Binding $parent[UserControl].((vm:ThemeGalleryViewModel)DataContext).SelectKindCommand}"
+                                          CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ToggleButton DockPanel.Dock="Right" Classes="chip"
+                              Content="{Binding CompatibleLabel}"
+                              IsChecked="{Binding CompatibleOnly, Mode=TwoWay}"
+                              ToolTip.Tip="Only themes whose colour data the current fractal type supplies" />
+            </DockPanel>
+
+            <Grid Grid.Row="2" ColumnDefinitions="170,*" ColumnSpacing="8">
+                <ListBox x:Name="RailList" Grid.Column="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ItemsSource="{Binding Rail}"
+                         SelectedItem="{Binding SelectedRail, Mode=TwoWay}"
+                         Background="#161616">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:PickerRailItem">
+                            <TextBlock Text="{Binding Display}" FontSize="12" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <ScrollViewer x:Name="CardScroller" Grid.Column="1"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto"
+                              Background="#161616" Padding="8,8,0,0">
+                    <ItemsControl x:Name="CardsHost" ItemsSource="{Binding Cards}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:ThemeCardViewModel">
+                                <Border Classes="card" Classes.hi="{Binding IsHighlighted}"
+                                        Background="#202020"
+                                        ToolTip.Tip="{Binding Description}"
+                                        PointerEntered="OnCardPointerEntered"
+                                        Tapped="OnCardTapped">
+                                    <StackPanel Spacing="4">
+                                        <Border Height="26" CornerRadius="3" Background="{Binding Swatch}" />
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="●" Foreground="#FFCC00" FontSize="10"
+                                                       VerticalAlignment="Center" Margin="4,0"
+                                                       IsVisible="{Binding IsCurrent}" ToolTip.Tip="Current theme" />
+                                            <Button Grid.Column="2" Classes="star"
+                                                    Content="{Binding IsFavourite, Converter={x:Static vm:PickerStarConverter.Instance}}"
+                                                    Command="{Binding $parent[UserControl].((vm:ThemeGalleryViewModel)DataContext).ToggleFavouriteCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip.Tip="Favourite (Ctrl+F)" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding Category}" FontSize="10" Foreground="#8A8A8A"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <ItemsControl ItemsSource="{Binding Variants}" IsVisible="{Binding HasManyVariants}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:ThemeVariantChipViewModel">
+                                                    <ToggleButton Classes="variant" Content="{Binding Label}" Margin="0,0,3,3"
+                                                                  IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                  ToolTip.Tip="{Binding Tip}"
+                                                                  PointerEntered="OnVariantPointerEntered"
+                                                                  Command="{Binding $parent[UserControl].((vm:ThemeGalleryViewModel)DataContext).ApplyVariantCommand}"
+                                                                  CommandParameter="{Binding}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

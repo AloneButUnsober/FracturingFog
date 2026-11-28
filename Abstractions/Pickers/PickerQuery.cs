@@ -110,6 +110,27 @@ namespace FracturingFog.Pickers
             return d;
         }
 
+        /// <summary>
+        /// #2059 scope prefixes: when <paramref name="search"/> starts with one
+        /// of <paramref name="prefixes"/>' keys (longest match first, case-
+        /// insensitive) the rest is the search and the value is the chip tag
+        /// to filter by. Otherwise the search is returned unchanged, tag null.
+        /// </summary>
+        public static (string Search, string? Tag) ParsePrefix(string? search, IReadOnlyDictionary<string, string>? prefixes)
+        {
+            string s = (search ?? "").TrimStart();
+            if (prefixes != null)
+                foreach (var kv in prefixes.OrderByDescending(k => k.Key.Length))
+                    if (s.StartsWith(kv.Key, StringComparison.OrdinalIgnoreCase))
+                        return (s.Substring(kv.Key.Length).Trim(), kv.Value);
+            return (search ?? "", null);
+        }
+
+        /// <summary>Keeps the first <paramref name="max"/> rows of each group
+        /// (Quick Switch shows the top hits per group under "All").</summary>
+        public static List<PickerGroup> Limit(IEnumerable<PickerGroup> groups, int max)
+            => groups.Select(g => g.Entries.Count <= max ? g : new PickerGroup(g.Group, g.Entries.Take(max).ToList())).ToList();
+
         /// <summary>Flattens groups back to the order the list shows.</summary>
         public static List<PickerEntry> Flatten(IEnumerable<PickerGroup> groups)
             => groups.SelectMany(g => g.Entries).ToList();

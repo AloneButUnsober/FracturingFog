@@ -38,7 +38,8 @@ ignored while a text box has focus (see [Focus Behavior](#focus-behavior)).
 | `P` | Open the **Fractal Parameters** dialog |
 | `O` | **Pin** the math overlay's point under the pointer (View → Math overlay must be on; on a 3D view, the point on the fractal's surface) |
 | `F1` | Open the **Help** window |
-| `[` / `]` | **Previous / next colour theme** in the toolbar Theme list (as currently sorted / filtered) |
+| `[` / `]` | **Previous / next colour theme** in the toolbar Theme gallery's filtered list |
+| `Ctrl + K` | **Quick Switch** — find any fractal type, colour theme, region or command (prefixes `t:` `th:` `r:` `>`) |
 | `Shift + [` / `Shift + ]` | **Previous / next fractal type** in the toolbar Type picker's filtered list |
 
 ---
@@ -170,7 +171,7 @@ a suffix such as `[ACCEL OFF]` or `[SA OFF]` so you never forget it is engaged.
 
 ## Focus Behavior
 
-Keyboard pan / zoom / camera keys are **ignored** while any text box has keyboard focus (CX, CY, Zoom, Iter, the equation editor, the search box in the theme combo, …).
+Keyboard pan / zoom / camera keys are **ignored** while any text box has keyboard focus (CX, CY, Zoom, Iter, the equation editor, the search boxes in the Type picker, Theme gallery and Quick Switch, …).
 
 Clicking the render surface restores focus to the canvas — including after a toolbar click. (v0.6.2 fixed a regression where toolbar interaction permanently stole focus.)
 

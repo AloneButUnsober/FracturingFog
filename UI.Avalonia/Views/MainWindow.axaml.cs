@@ -567,6 +567,14 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // #2059 Ctrl+K — Quick Switch (types, themes, regions, commands).
+        if (e.Key == Key.K && e.KeyModifiers == KeyModifiers.Control)
+        {
+            _shell.RequestQuickSwitch();
+            e.Handled = true;
+            return;
+        }
+
         // #2056 toolbar steppers: [ / ] = previous / next theme, Shift+[ / ] =
         // previous / next fractal type, both over the pickers' filtered lists.
         if (e.Key is Key.OemOpenBrackets or Key.OemCloseBrackets
@@ -574,7 +582,7 @@ public sealed partial class MainWindow : Window
         {
             int step = e.Key == Key.OemOpenBrackets ? -1 : +1;
             if (e.KeyModifiers == KeyModifiers.Shift) _shell.Main.TypePicker.Step(step);
-            else _shell.FloatingMenu.StepTheme(step);
+            else _shell.ThemeGallery.Step(step);
             e.Handled = true;
             return;
         }
@@ -658,6 +666,18 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
     }
 
+    // #2059 Quick Switch: the shared picker flyout, centred over the window.
+    private global::Avalonia.Controls.Flyout? _quickSwitchFlyout;
+
+    private void OnQuickSwitchRequested(object? sender, EventArgs e)
+    {
+        if (_shell == null || Content is not Control root) return;
+        _quickSwitchFlyout ??= PickerFlyoutHost.CreatePicker(root, () => _shell?.QuickSwitch,
+            global::Avalonia.Controls.PlacementMode.Center).Flyout;
+        if (_quickSwitchFlyout.IsOpen) _quickSwitchFlyout.Hide();
+        else _quickSwitchFlyout.ShowAt(root);
+    }
+
     // Escape-only handler. Avalonia 12.0.4 swallows the Escape KeyDown before
     // it becomes a routed event (verified live), so the two Escape behaviours
     // that used to live in OnWindowKeyDown run here on KeyUp instead.
@@ -727,6 +747,7 @@ public sealed partial class MainWindow : Window
         shell.ToyModeToggleRequested  += OnToyModeToggleRequested;
         shell.TerminalModeToggleRequested += OnTerminalModeToggleRequested;
         shell.SideBySideModeToggleRequested += OnSideBySideModeToggleRequested;
+        shell.QuickSwitchRequested += OnQuickSwitchRequested;
         shell.AsciiFxPanelRequested += OnAsciiFxPanelRequested;
         shell.FxPanel.SettingsChanged += OnAsciiFxPanelChanged;
 
