@@ -109,16 +109,25 @@ If `--server` has already been launched once on this machine, the status bar sho
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Toolbar (top)** — fractal type, quality preset, region / theme combos, overlay toggles, modeless-dialog launchers.
+- **Toolbar (top)** — Render / Terminal / Split mode switch, the fractal **Type picker**, quality preset, region / theme lists, record / warp / pulse toggles, modeless-dialog launchers. See [The toolbar](#the-toolbar) below.
 - **Render surface (center)** — Direct3D 11/12 swap-chain hosted in a `NativeControlHost`. An invisible `Border` ("InputSponge") above it captures pointer / key events for the Avalonia input adapter.
 - **Slideshow VCR row** — only visible while a slideshow is running; never occluded by the swap-chain HWND.
 - **Status bar (bottom)** — live CX / CY / Zoom / Iter, active precision (`SP` = plain double; at depth the perturbation tier `DD-PT` to 1e25, `QD-PT` to 1e50, `OD-PT` beyond — other families show their own path labels), render-time hint, and a colored `● Server` pill.
 
 Both the toolbar and status bar can be hidden via the Floating Menu (`Status` checkbox). Span mode hides them automatically.
 
+### The toolbar
+
+- **Mode switch** — `Render | Terminal | Split` is one segmented group: the plain render, full-window ASCII (Terminal Mode), or render + ASCII side by side.
+- **Type picker** — the two-line button shows the category above the current type. Click it for a searchable, categorised list: type to search (name, category, keywords), filter with the chips (**All**, **★ Favourites**, **2D**, **3D**, **Physics**), narrow to one category from the rail on the left (with counts), star rows to favourite them, or pick from the **Recent** row. The pane on the right describes the highlighted type; **Render** (or Enter) switches to it. Keys inside the picker: `↑` / `↓` move, `Enter` picks, `Ctrl + F` favourites, `Tab` reaches the category rail, `Esc` clears the search then closes. Saved equations promoted to the fractal list appear under **User code**.
+- **Steppers** — `‹` / `›` beside the Type picker and the Theme list (and the mouse wheel over either) step to the previous / next entry of the *filtered* list. Keyboard: `Shift + [` / `Shift + ]` for types, `[` / `]` for themes.
+- **Region list** — follows the current fractal type: it lists that type's regions. Turn on the **All types** chip to list every region.
+- **Contextual sub-bar** — the ASCII controls (Ramp: FX, Hue, CRT, Breathe, Beat, FX preset, watermark style, FX…, ● REC) appear on a second row only while Terminal or Split is on, and the Acid Fog auto-VJ group (Auto-VJ, Lock, Beat, Next ▸) only while the type is Acid Fog.
+- **Narrow windows** — when the window is too narrow for the whole row, the least-used items (Help, Warp / Pulse, Record, Quality, Params, the Edit buttons) move into a **…** menu at the end of the row, so the pickers keep their room.
+
 ### Right-click sort menus
 
-- **Region combo (toolbar OR menu):** right-click → `Default` or `By Fractal Type` filter.
+- **Region combo (toolbar OR menu):** right-click → `Default` or `By Fractal Type` filter. Picking one replaces the follow-the-type default until **All types** is toggled again.
 - **Theme combo (toolbar OR menu):** right-click → `Default` / `All A–Z` / per-kind filter (Cycling / Phong3D / PBR3D / …).
 
 ---
@@ -553,7 +562,7 @@ See [Capture-Guide.md](Capture-Guide.md) for resolution / DPI calculations and f
 
 ## 13. Fractal Families
 
-The Type combo lists 17 built-ins + a `— Registered —` divider + every promoted User Equation / Sandbox / User Bulb saved with the **Promote to fractal list** option.
+The toolbar **Type picker** groups every built-in type by category (Escape-time, Root-finding, Orbit density, Julibrot space, 3D raymarched, Möbius & circles, Chaos & maps, Physics · Gravity / Basins / Waves, Generative, Math Plane, User code, CalcGen) and lists every User Equation / Sandbox / User Bulb saved with the **Promote to fractal list** option under **User code**.
 
 Built-ins:
 
@@ -687,7 +696,7 @@ Format and **( )** are each one **Ctrl+Z** undo step, and say what they did (or
 why they didn't) in a short tooltip. Full key list:
 [Keyboard-Shortcuts.md](Keyboard-Shortcuts.md#code-view-the---button-in-the-equation-box).
 
-All three engines persist to JSON under `%APPDATA%\FracturingFog\`. Saved entries with **Promote to fractal list** ticked appear in the toolbar Type combo as first-class fractal types.
+All three engines persist to JSON under `%APPDATA%\FracturingFog\`. Saved entries with **Promote to fractal list** ticked appear in the toolbar Type picker (under **User code**) as first-class fractal types.
 
 ---
 

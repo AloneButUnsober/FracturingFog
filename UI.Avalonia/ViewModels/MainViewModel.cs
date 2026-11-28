@@ -208,80 +208,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     /// so saved equations are selectable without opening a dialog.</summary>
     public ObservableCollection<FractalTypeEntry> FractalEntries { get; }
 
-    private static readonly (FractalType Type, string Label)[] BuiltInFractalLabels =
-    {
-        (FractalType.Mandelbrot,       "Mandelbrot"),
-        (FractalType.Julia,            "Julia"),
-        (FractalType.BurningShip,      "Burning Ship"),
-        (FractalType.Tricorn,          "Tricorn"),
-        (FractalType.Multibrot,        "Multibrot"),
-        (FractalType.Phoenix,          "Phoenix"),
-        (FractalType.Newton,           "Newton"),
-        (FractalType.Nova,             "Nova"),
-        (FractalType.BuddhaBrot,       "Buddhabrot"),
-        (FractalType.Nebulabrot,       "Nebulabrot"),
-        (FractalType.AntiBuddhabrot,   "Anti-Buddhabrot"),
-        (FractalType.AntiNebulabrot,   "Anti-Nebulabrot"),
-        (FractalType.DualBuddhabrot,   "Dual Buddhabrot"),
-        (FractalType.IFS,              "IFS"),
-        (FractalType.LSystem,          "L-System"),
-        (FractalType.StrangeAttractor, "Strange Attractor"),
-        (FractalType.UserEquation,     "User Equation"),
-        (FractalType.Mandelbulb,       "Mandelbulb (3D)"),
-        (FractalType.Mandelbox,        "Mandelbox (3D)"),
-        (FractalType.Kifs,             "KIFS (3D)"),
-        (FractalType.Sandbox,          "Sandbox"),
-        (FractalType.UserBulb,         "User Bulb (3D)"),
-        (FractalType.TearDrop,         "Tear Drop"),
-        (FractalType.GeneratedMandelbrotZ2, "Mandelbrot Z² (Generated)"),
-        (FractalType.GeneratedMandelbrotZ3, "Mandelbrot Z³ (Generated)"),
-        (FractalType.GeneratedMandelbrotZ4, "Mandelbrot Z⁴ (Generated)"),
-        (FractalType.GeneratedMandelbrotZ5, "Mandelbrot Z⁵ (Generated)"),
-        (FractalType.GeneratedTricorn,      "Tricorn (Generated)"),
-        (FractalType.GeneratedBurningShip,  "Burning Ship (Generated)"),
-        (FractalType.Magnet1,               "Magnet 1"),
-        (FractalType.Magnet2,               "Magnet 2"),
-        (FractalType.Glynn,                 "Glynn"),
-        (FractalType.Logistic,              "Logistic Bifurcation"),
-        (FractalType.Lyapunov,              "Lyapunov"),
-        (FractalType.TranscendentalJulia,   "Transcendental Julia"),
-        (FractalType.Halley,                "Halley"),
-        (FractalType.Secant,                "Secant"),
-        (FractalType.Spider,                "Spider"),
-        (FractalType.QuaternionJulia,       "Quaternion Julia (3D)"),
-        (FractalType.QuaternionMandelbrot,  "Quaternion Mandelbrot (3D)"),
-        (FractalType.Plasma,                "Plasma (Diamond-Square)"),
-        (FractalType.AcidWarp,              "Acid Fog (Palette Cycling)"),
-        (FractalType.Flame,                 "Flame (Apophysis)"),
-        (FractalType.Apollonian,            "Apollonian Gasket"),
-        (FractalType.Kleinian,              "Kleinian Limit Set (3D)"),
-        (FractalType.MirrorSpheres,         "Wada Mirror Spheres (3D)"),   // #1440
-        (FractalType.BicomplexMandelbrot,   "Bicomplex Mandelbrot (3D)"),
-        (FractalType.Coquaternion,          "Coquaternion (3D)"),
-        (FractalType.Julibrot,       "Julibrot (3D)"),          // #1154 (was Dual-Orbit Volume)
-        (FractalType.Dla,                   "DLA (Brownian Tree)"),
-        (FractalType.RandomTile,            "Random Tiling (Bourke)"),
-        (FractalType.ChaoticBilliard,       "Chaotic Billiard (Scatter)"),
-        (FractalType.BilliardRays,          "Billiard Rays (Ray Density)"),   // #1506
-        (FractalType.BlackHoleShadow,       "Black Hole Shadows (Binary)"),   // #1923
-        (FractalType.HenonHeilesBasins,     "Henon-Heiles Basins (Wada)"),    // #1942
-        (FractalType.ThreeBodyBasins,       "Three-Body Basins (Copenhagen)"),// #1943
-        (FractalType.MagnetisedBlackHole,   "Magnetised Black Hole (Wald)"),  // #1944
-        (FractalType.SpinningBinaryBasins,  "Spinning Binaries (PN, Levin)"), // #1945
-        (FractalType.MixmasterBasins,       "Mixmaster Universe (Bianchi IX)"),// #1946
-        (FractalType.BlackHoleRingOrbits,   "Black Hole + Ring (Weyl)"),       // #1947
-        (FractalType.UserPotentialBasins,   "User Potential (V(x, y))"),       // #1994
-        (FractalType.UserHamiltonianBasins, "User Hamiltonian (H(q, p))"),     // #1997
-        (FractalType.MicrolensingMap,       "Microlensing Map (caustics)"),    // #1948
-        (FractalType.CosmicWeb,             "Cosmic Web (Soneira-Peebles)"),   // #2021
-        (FractalType.SlitCascade,           "Slit Cascade (Double-Slit Diffraction)"),   // #1569
-        (FractalType.TalbotCarpet,          "Talbot Carpet (Quantum Carpet)"),           // #1570
-        (FractalType.MathPlane,             "Math Plane (Cartesian)"),        // #1548
-        (FractalType.MathPlane3D,           "Math Plane 3D"),                 // #1713
-        (FractalType.PrecisionField,        "Precision Field (Fragility)"),
-        (FractalType.JulibrotPair,       "Julibrot Pair"),          // #1155 (was Dual-Orbit Escape)
-        (FractalType.IndrasPearls,          "Indra's Pearls (2D Kleinian)"),
-    };
+    // #2057 — built-in labels, categories and descriptions live in
+    // FractalTypeCatalog (Abstractions), shared with the Type picker and any
+    // other list of fractal types. Add a new type there.
 
     /// <summary>Category filter applied to the toolbar Type combo via its
     /// right-click sort menu. Mirrors the Region combo's RegionSortMode. A pure
@@ -347,9 +276,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         }
         else
         {
-            foreach (var (t, label) in BuiltInFractalLabels)
-                if (MatchesFilter(t))
-                    FractalEntries.Add(FractalTypeEntry.BuiltIn(t, label));
+            foreach (var info in FractalTypeCatalog.All)
+                if (MatchesFilter(info.Type))
+                    FractalEntries.Add(FractalTypeEntry.BuiltIn(info.Type, info.Label));
 
             // Promoted equations follow the "— Registered —" divider under the
             // Default view only; the category filters list built-ins alone.
@@ -377,6 +306,88 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         {
             _selectedFractalEntry = restore;
             this.RaisePropertyChanged(nameof(SelectedFractalEntry));
+        }
+        RefreshTypePickerEntries(promoted);
+    }
+
+    // ── #2056 / #2057 Type picker ─────────────────────────────────────────
+
+    /// <summary>Toolbar Type picker: categorised, searchable list of every
+    /// built-in type (FractalTypeCatalog) plus promoted equations under
+    /// "User code". Favourites / recents persist via PickerStateStore.</summary>
+    public PickerViewModel TypePicker => _typePicker ??= CreateTypePicker();
+    private PickerViewModel? _typePicker;
+
+    private const string PromotedKeyPrefix = "promoted:";
+    private static string TypeKey(FractalType t) => "type:" + t;
+
+    private PickerViewModel CreateTypePicker()
+    {
+        var order = new List<string>();
+        foreach (var c in Enum.GetValues<FractalTypeCategory>()) order.Add(c.ToString());
+        var picker = new PickerViewModel("type",
+            new[]
+            {
+                new FracturingFog.Pickers.PickerChip(FracturingFog.Pickers.PickerQuery.AllChip, "All"),
+                new FracturingFog.Pickers.PickerChip(FracturingFog.Pickers.PickerQuery.FavouritesChip, "★ Favourites"),
+                new FracturingFog.Pickers.PickerChip("2d", "2D"),
+                new FracturingFog.Pickers.PickerChip("3d", "3D"),
+                new FracturingFog.Pickers.PickerChip("physics", "Physics"),
+            },
+            order,
+            g => Enum.TryParse<FractalTypeCategory>(g, out var c) ? FractalTypeCatalog.CategoryLabel(c) : g,
+            FracturingFog.Pickers.PickerStateStore.Shared)
+        { ChooseVerb = "Render" };
+        picker.Chosen += OnTypePicked;
+        _typePicker = picker;
+        RefreshTypePickerEntries(RegisteredFractalCatalog.Snapshot());
+        this.WhenAnyValue(x => x.SelectedFractalEntry).Subscribe(_ => SyncTypePickerKey());
+        return picker;
+    }
+
+    private void RefreshTypePickerEntries(IReadOnlyList<RegisteredFractal> promoted)
+    {
+        if (_typePicker == null) return;
+        var entries = new List<FracturingFog.Pickers.PickerEntry>();
+        foreach (var info in FractalTypeCatalog.All)
+        {
+            var tags = new List<string> { info.IsThreeD ? "3d" : "2d" };
+            if (info.IsPhysics) tags.Add("physics");
+            entries.Add(new FracturingFog.Pickers.PickerEntry(TypeKey(info.Type), info.Label, info.Description,
+                info.Category.ToString(), FractalTypeCatalog.SearchText(info), tags, info));
+        }
+        foreach (var r in promoted)
+        {
+            var tags = new List<string> { FractalViewState.IsThreeD(r.Type) ? "3d" : "2d", "promoted" };
+            entries.Add(new FracturingFog.Pickers.PickerEntry(PromotedKeyPrefix + r.Name, r.Name,
+                $"Saved equation ({FractalTypeCatalog.LabelOf(r.Type)})", FractalTypeCategory.UserCode.ToString(),
+                (r.Name + " promoted saved equation user code " + r.Type).ToLowerInvariant(), tags, r));
+        }
+        _typePicker.SetEntries(entries);
+        SyncTypePickerKey();
+    }
+
+    private void SyncTypePickerKey()
+    {
+        if (_typePicker == null) return;
+        var e = _selectedFractalEntry;
+        _typePicker.CurrentKey = e?.Promoted != null ? PromotedKeyPrefix + e.Promoted.Name
+                               : TypeKey(e?.Type ?? _selectedFractalType);
+    }
+
+    private void OnTypePicked(FracturingFog.Pickers.PickerEntry pick)
+    {
+        switch (pick.Payload)
+        {
+            case FractalTypeInfo info:
+                SelectedFractalEntry = FindEntryForType(info.Type) ?? FractalTypeEntry.BuiltIn(info.Type, info.Label);
+                break;
+            case RegisteredFractal r:
+                FractalTypeEntry? match = null;
+                foreach (var fe in FractalEntries)
+                    if (ReferenceEquals(fe.Promoted, r)) { match = fe; break; }
+                SelectedFractalEntry = match ?? FractalTypeEntry.FromPromoted(r);
+                break;
         }
     }
 

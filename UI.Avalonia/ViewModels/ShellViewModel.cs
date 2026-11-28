@@ -439,6 +439,9 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             // fractal type.
             if (ev.PropertyName == nameof(MainViewModel.SelectedFractalType))
                 FloatingMenu.SetCompatFractalType(Main.SelectedFractalType);
+            // #2056 — the toolbar sub-bar also hosts the Acid Fog auto-VJ group.
+            if (ev.PropertyName == nameof(MainViewModel.IsAcidFogType))
+                this.RaisePropertyChanged(nameof(IsToolbarSubBarVisible));
             // Mirror watermark master toggle so the menu checkbox stays in
             // sync with the auto-enable from MainViewModel.UseCustomWatermark
             // and with right-click toggles outside the menu.
@@ -2238,6 +2241,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             if (this.RaiseAndSetIfChangedReturnsChanged(ref _isTerminalMode, value))
             {
                 this.RaisePropertyChanged(nameof(IsAsciiVisible));
+                RaiseViewMode();
                 TerminalModeToggleRequested?.Invoke(this, value);
             }
         }
@@ -2263,6 +2267,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
             if (this.RaiseAndSetIfChangedReturnsChanged(ref _isSideBySideMode, value))
             {
                 this.RaisePropertyChanged(nameof(IsAsciiVisible));
+                RaiseViewMode();
                 SideBySideModeToggleRequested?.Invoke(this, value);
             }
         }
@@ -2296,6 +2301,43 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>True whenever the ASCII view is on screen (either mode). Bound by
     /// controls that should appear only when ASCII is visible (Ramp: FX).</summary>
     public bool IsAsciiVisible => IsTerminalMode || IsSideBySideMode;
+
+    // ── #2056 toolbar mode switch (Render / Terminal / Split) ─────────────
+    // One segmented group over the two existing toggles; picking a mode turns
+    // the other one off first so they never stack. A false write is ignored
+    // (the RadioButton group un-checks the old mode as the new one checks).
+
+    /// <summary>Plain render view (no ASCII).</summary>
+    public bool IsRenderViewMode
+    {
+        get => !IsTerminalMode && !IsSideBySideMode;
+        set { if (value) { IsSideBySideMode = false; IsTerminalMode = false; } }
+    }
+
+    /// <summary>Full-window Terminal (ASCII) view.</summary>
+    public bool IsTerminalViewMode
+    {
+        get => IsTerminalMode && !IsSideBySideMode;
+        set { if (value) { IsSideBySideMode = false; IsTerminalMode = true; } }
+    }
+
+    /// <summary>Side-by-side render + ASCII view.</summary>
+    public bool IsSplitViewMode
+    {
+        get => IsSideBySideMode;
+        set { if (value) { IsTerminalMode = false; IsSideBySideMode = true; } }
+    }
+
+    /// <summary>The contextual sub-bar (ASCII toggles / Acid Fog auto-VJ) has content.</summary>
+    public bool IsToolbarSubBarVisible => IsAsciiVisible || Main.IsAcidFogType;
+
+    private void RaiseViewMode()
+    {
+        this.RaisePropertyChanged(nameof(IsRenderViewMode));
+        this.RaisePropertyChanged(nameof(IsTerminalViewMode));
+        this.RaisePropertyChanged(nameof(IsSplitViewMode));
+        this.RaisePropertyChanged(nameof(IsToolbarSubBarVisible));
+    }
 
     // Terminal Mode: drive the glyph ramp from the post-FX pixel luminance
     // instead of the raw smooth field, so an adaptive sweep (or brightness /

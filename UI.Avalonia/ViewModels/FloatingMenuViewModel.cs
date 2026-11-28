@@ -181,9 +181,56 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     /// rebuilt immediately so the visible options track the new fractal.</summary>
     public void SetCompatFractalType(FractalType ft)
     {
+        _followedType = ft;
+        if (_regionsFollowType && (_regionSort.Mode != RegionSortMode.ByFractalType || _regionSort.TypeFilter != ft))
+        {
+            _regionSort.Set(RegionSortMode.ByFractalType, ft);
+            RefreshRegions();
+        }
         if (_themeSort.CompatFractalType == ft) return;
         _themeSort.CompatFractalType = ft;
         if (_themeSort.Mode == ThemeSortMode.ByFractalCompat) RefreshThemes();
+    }
+
+    /// <summary>#2056 — ‹ › / wheel / [ ] on the toolbar Theme picker: steps
+    /// through the theme list as it is currently sorted / filtered, skipping
+    /// "— Kind —" headers, wrapping at the ends.</summary>
+    public void StepTheme(int delta)
+    {
+        var names = new List<string>();
+        foreach (var n in ThemeNames) if (!IsHeader(n)) names.Add(n);
+        if (names.Count == 0) return;
+        int idx = _selectedTheme == null ? -1 : names.IndexOf(_selectedTheme);
+        int next = idx < 0 ? (delta >= 0 ? 0 : names.Count - 1)
+                           : ((idx + delta) % names.Count + names.Count) % names.Count;
+        SelectedTheme = names[next];
+    }
+
+    private FractalType _followedType = FractalType.Mandelbrot;
+    private bool _regionsFollowType = true;
+
+    /// <summary>#2056 — the Region list shows the current fractal type's
+    /// regions (the default). Off = "All types". Picking a filter from the
+    /// Region combo's right-click menu turns it off.</summary>
+    public bool RegionsFollowType
+    {
+        get => _regionsFollowType;
+        set
+        {
+            if (_regionsFollowType == value) return;
+            _regionsFollowType = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(RegionsAllTypes));
+            _regionSort.Set(value ? RegionSortMode.ByFractalType : RegionSortMode.Default, _followedType);
+            RefreshRegions();
+        }
+    }
+
+    /// <summary>Inverse of <see cref="RegionsFollowType"/> for the "All types" chip.</summary>
+    public bool RegionsAllTypes
+    {
+        get => !_regionsFollowType;
+        set => RegionsFollowType = !value;
     }
 
     /// <summary>Re-pull region names under the current sort state, preserving the
@@ -205,7 +252,17 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     /// <summary>Build the region combo's right-click sort menu (Default /
     /// per-FractalType). Mirrors Controls.ShowRegionComboSortMenu.</summary>
     public IReadOnlyList<ComboMenuItem> BuildRegionSortMenu()
-        => _regionSort.BuildMenu(RefreshRegions);
+        => _regionSort.BuildMenu(() =>
+        {
+            // An explicit pick (Default / one type) overrides follow-the-type.
+            if (_regionsFollowType)
+            {
+                _regionsFollowType = false;
+                this.RaisePropertyChanged(nameof(RegionsFollowType));
+                this.RaisePropertyChanged(nameof(RegionsAllTypes));
+            }
+            RefreshRegions();
+        });
 
     private string? _selectedRegion;
     public string? SelectedRegion

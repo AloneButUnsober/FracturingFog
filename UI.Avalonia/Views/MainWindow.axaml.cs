@@ -567,6 +567,18 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // #2056 toolbar steppers: [ / ] = previous / next theme, Shift+[ / ] =
+        // previous / next fractal type, both over the pickers' filtered lists.
+        if (e.Key is Key.OemOpenBrackets or Key.OemCloseBrackets
+            && (e.KeyModifiers == KeyModifiers.None || e.KeyModifiers == KeyModifiers.Shift))
+        {
+            int step = e.Key == Key.OemOpenBrackets ? -1 : +1;
+            if (e.KeyModifiers == KeyModifiers.Shift) _shell.Main.TypePicker.Step(step);
+            else _shell.FloatingMenu.StepTheme(step);
+            e.Handled = true;
+            return;
+        }
+
         // Command keys (M/T/R/V) — unmodified only; Ctrl/Alt/Shift combos are
         // reserved (diagnostic toggles, precise-pan). Escape is handled in
         // OnWindowKeyUp (its KeyDown is swallowed by Avalonia 12.0.4).
