@@ -139,7 +139,7 @@ public sealed partial class LightingFxDialog : UserControl
         var owner = TopLevel.GetTopLevel(this) as Window;
         if (owner == null) return null;
 
-        var box = new TextBox { Text = initial, Watermark = label };
+        var box = new TextBox { Text = initial, PlaceholderText = label };
         string? result = null;
 
         var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 72 };
