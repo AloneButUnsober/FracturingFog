@@ -60,7 +60,7 @@ system. The codebase is a single .NET 10 solution.
 | Double-slit fractals (interference, slit cascades, Talbot carpets, vortex filaments) | [Double-Slit Fractals R&D](DoubleSlit-Fractal-RnD.md) (epic #1565) |
 | Growing PaletteBuilder into a perceptual, colorblind-first color assistant | [PaletteBuilder Design](PaletteBuilder-Design.md) (roadmap S10, issue #392) |
 | Adding the Acid Warp palette-cycling mode + color-motion ideas | [Acid Warp Mode Design](AcidWarp-Mode-Design.md) |
-| Building the distributed master/worker rendering cluster   | [Distributed Rendering Development Plan](DistributedRendering-DevelopmentPlan.md) — phase notes: [D-1](D-1-Session-Notes.md), [D-2](D-2-Session-Notes.md) |
+| Building the distributed master/worker rendering cluster   | [Distributed Rendering Development Plan](DistributedRendering-DevelopmentPlan.md) — phase notes D-1 and D-2 (session notes not published in the repository) |
 | Maintaining the docs themselves                            | [Documentation Plan](../Documentation-Plan.md)              |
 | Citing the maths behind a piece of code                    | [Resources & Bibliography](../Resources-Bibliography.md)    |
 

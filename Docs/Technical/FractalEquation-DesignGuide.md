@@ -117,8 +117,8 @@ Both are first-class authoring modes in the User Bulb editor; the *Algebra* comb
 > inputs return a non-finite quaternion (which the DE loop escapes as a pixel) rather than throwing, because the
 > hot loop has no `try`/`catch`. The same surface is reachable from the Sandbox DSL via the `q*` functions, and
 > the Sandbox path is what renders quaternion sets on the GPU. See
-> [UserBulb-Guide §4](../User/UserBulb-Guide.md#4-quat-api-4d-mode) and
-> [§19.5](../User/UserBulb-Guide.md#195-functions) for the full API and worked examples.
+> [UserBulb-Guide §4](../User/UserBulb-Guide.md#4-quaternions-quat-mode) and
+> [§19.3](../User/UserBulb-Guide.md#193-quaternion-cookbook) for the full API and worked examples.
 
 ![PLACEHOLDER — Side-by-side: triplex Mandelbulb (p = 8) vs quaternion Mandelbrot slice (d = 0)](../Images/_placeholders/placeholder.svg)
 

@@ -40,26 +40,26 @@ Sandbox-Bulb DSL on the `feature/gpu-compute` branch. Stages 3A + 3B shipped 202
 - UI compiler toggle (Roslyn ↔ Sandbox).
 - Self-tests for parity, chain, analytic.
 
-Files: [Models/SandboxBulbExpression.cs](../Models/SandboxBulbExpression.cs), [Models/SandboxBulbChain.cs](../Models/SandboxBulbChain.cs), [Calculators/UserBulbAnalyticDE.cs](../Calculators/UserBulbAnalyticDE.cs), [Calculators/UserBulbCalculator.cs](../Calculators/UserBulbCalculator.cs).
+Files: [Models/SandboxBulbExpression.cs](../../Engine/Models/SandboxBulbExpression.cs), [Models/SandboxBulbChain.cs](../../Engine/Models/SandboxBulbChain.cs), [Calculators/UserBulbAnalyticDE.cs](../../Engine/Calculators/UserBulbAnalyticDE.cs), [Calculators/UserBulbCalculator.cs](../../Engine/Calculators/UserBulbCalculator.cs).
 
 ## Stage 2 — Coverage, perf, polish (SHIPPED)
 
 | # | Item | Files |
 |---|---|---|
-| #9 | Square pattern detect on AST | [UserBulbAnalyticDE.cs](../Calculators/UserBulbAnalyticDE.cs) |
-| #10 | Quat support — `qmul`, `qconj`, `qpow`, `qvec`, `.w`, Quat eval path | [SandboxBulbExpression.cs](../Models/SandboxBulbExpression.cs), [Quat.cs](../Models/Quat.cs), [UserBulbCalculator.cs](../Calculators/UserBulbCalculator.cs) |
+| #9 | Square pattern detect on AST | [UserBulbAnalyticDE.cs](../../Engine/Calculators/UserBulbAnalyticDE.cs) |
+| #10 | Quat support — `qmul`, `qconj`, `qpow`, `qvec`, `.w`, Quat eval path | [SandboxBulbExpression.cs](../../Engine/Models/SandboxBulbExpression.cs), [Quat.cs](../../Engine/Models/Quat.cs), [UserBulbCalculator.cs](../../Engine/Calculators/UserBulbCalculator.cs) |
 | #11 | User guide Sandbox chapter | [UserBulb-Guide.md](UserBulb-Guide.md) §19 |
-| #12 | UI badge + tooltips + compiler-aware gating | [UserBulbView.axaml](../UI.Avalonia/Views/UserBulbView.axaml), [UserBulbViewModel.cs](../UI.Avalonia/ViewModels/UserBulbViewModel.cs) |
-| #13 | ILGPU emitter foundation — `Sbx3Node → C#` walker with per-subtree kind inference | [UserBulbSandboxEmitter.cs](../Calculators/UserBulbSandboxEmitter.cs) |
-| #14 | Emitter→Roslyn E2E parity test | [UserBulbSelfTest.cs](../UserBulbSelfTest.cs) |
-| #15 | `qpow` emit — literal int unfolded, runtime `Quat.Pow` fallback | [UserBulbSandboxEmitter.cs](../Calculators/UserBulbSandboxEmitter.cs), [Quat.cs](../Models/Quat.cs) |
-| #16 | `z^N + c` operator-form AnalyticDE detect | [UserBulbAnalyticDE.cs](../Calculators/UserBulbAnalyticDE.cs) |
-| #17 | Inline let emit (no IIFE — no delegate dispatch) | [UserBulbSandboxEmitter.cs](../Calculators/UserBulbSandboxEmitter.cs) |
-| #18 | Reject `sin/cos/...` on Quat (interpreter + emitter) | [SandboxBulbExpression.cs](../Models/SandboxBulbExpression.cs), [UserBulbSandboxEmitter.cs](../Calculators/UserBulbSandboxEmitter.cs) |
-| #19 | Parser error spans → UI highlight with focus guard | [SandboxBulbExpression.cs](../Models/SandboxBulbExpression.cs), [UserBulbCalculator.cs](../Calculators/UserBulbCalculator.cs), [UserBulbViewModel.cs](../UI.Avalonia/ViewModels/UserBulbViewModel.cs), [UserBulbView.axaml.cs](../UI.Avalonia/Views/UserBulbView.axaml.cs) |
-| #20 | Translator cache (`ConcurrentDictionary`, cap 32) | [UserBulbIlgpuTranslator.cs](../Calculators/UserBulbIlgpuTranslator.cs) |
-| #21 | Chain AnalyticDE detect — last-step pattern + Lipschitz-≤1 fold prefix | [UserBulbAnalyticDE.cs](../Calculators/UserBulbAnalyticDE.cs), [SandboxBulbChain.cs](../Models/SandboxBulbChain.cs) |
-| #22 | Help anchor jump to Sandbox section when compiler=Sandbox | [UserBulbViewModel.cs](../UI.Avalonia/ViewModels/UserBulbViewModel.cs) |
+| #12 | UI badge + tooltips + compiler-aware gating | [UserBulbView.axaml](../../UI.Avalonia/Views/UserBulbView.axaml), [UserBulbViewModel.cs](../../UI.Avalonia/ViewModels/UserBulbViewModel.cs) |
+| #13 | ILGPU emitter foundation — `Sbx3Node → C#` walker with per-subtree kind inference | [UserBulbSandboxEmitter.cs](../../Engine/Calculators/UserBulbSandboxEmitter.cs) |
+| #14 | Emitter→Roslyn E2E parity test | [UserBulbSelfTest.cs](../../UserBulbSelfTest.cs) |
+| #15 | `qpow` emit — literal int unfolded, runtime `Quat.Pow` fallback | [UserBulbSandboxEmitter.cs](../../Engine/Calculators/UserBulbSandboxEmitter.cs), [Quat.cs](../../Engine/Models/Quat.cs) |
+| #16 | `z^N + c` operator-form AnalyticDE detect | [UserBulbAnalyticDE.cs](../../Engine/Calculators/UserBulbAnalyticDE.cs) |
+| #17 | Inline let emit (no IIFE — no delegate dispatch) | [UserBulbSandboxEmitter.cs](../../Engine/Calculators/UserBulbSandboxEmitter.cs) |
+| #18 | Reject `sin/cos/...` on Quat (interpreter + emitter) | [SandboxBulbExpression.cs](../../Engine/Models/SandboxBulbExpression.cs), [UserBulbSandboxEmitter.cs](../../Engine/Calculators/UserBulbSandboxEmitter.cs) |
+| #19 | Parser error spans → UI highlight with focus guard | [SandboxBulbExpression.cs](../../Engine/Models/SandboxBulbExpression.cs), [UserBulbCalculator.cs](../../Engine/Calculators/UserBulbCalculator.cs), [UserBulbViewModel.cs](../../UI.Avalonia/ViewModels/UserBulbViewModel.cs), [UserBulbView.axaml.cs](../../UI.Avalonia/Views/UserBulbView.axaml.cs) |
+| #20 | Translator cache (`ConcurrentDictionary`, cap 32) | [UserBulbIlgpuTranslator.cs](../../Engine/Calculators/UserBulbIlgpuTranslator.cs) |
+| #21 | Chain AnalyticDE detect — last-step pattern + Lipschitz-≤1 fold prefix | [UserBulbAnalyticDE.cs](../../Engine/Calculators/UserBulbAnalyticDE.cs), [SandboxBulbChain.cs](../../Engine/Models/SandboxBulbChain.cs) |
+| #22 | Help anchor jump to Sandbox section when compiler=Sandbox | [UserBulbViewModel.cs](../../UI.Avalonia/ViewModels/UserBulbViewModel.cs) |
 
 ---
 
@@ -67,14 +67,14 @@ Files: [Models/SandboxBulbExpression.cs](../Models/SandboxBulbExpression.cs), [M
 
 ### 3A — Sandbox → Roslyn → ILGPU kernel (SHIPPED 2026-06-10)
 
-Stage 3A end-to-end runtime path: Sandbox DSL → AST → emitter (`gpuTarget: true`) → Roslyn in-memory asm → ILGPU `LoadAutoGroupedStreamKernel`. Wired into [UserBulbCalculator.cs](../Calculators/UserBulbCalculator.cs) GPU gate ahead of the legacy [UserBulbGpuCalculator.cs](../Calculators/UserBulbGpuCalculator.cs) power-N path.
+Stage 3A end-to-end runtime path: Sandbox DSL → AST → emitter (`gpuTarget: true`) → Roslyn in-memory asm → ILGPU `LoadAutoGroupedStreamKernel`. Wired into [UserBulbCalculator.cs](../../Engine/Calculators/UserBulbCalculator.cs) GPU gate ahead of the legacy [UserBulbGpuCalculator.cs](../../Engine/Calculators/UserBulbGpuCalculator.cs) power-N path.
 
 | File | Role |
 |---|---|
-| [Models/Vec3GpuOps.cs](../Models/Vec3GpuOps.cs) | Device-safe mirrors of `Vec3.Pow`/`Rot`/`BoxFold`/`SphereFold`/`Mod`/`Normalized` using scalar `if`-clamps (no `Math.Clamp` Throw). |
-| [Calculators/UserBulbSandboxEmitter.cs](../Calculators/UserBulbSandboxEmitter.cs) | New `Emit(..., gpuTarget: bool)` overload routes `Vec3.*` → `Vec3GpuOps.*` and `Math.Clamp` → `Vec3GpuOps.Clamp` when true. (3B: Quat axis also supported — runtime `qpow` → `QuatGpuOps.Pow`.) |
-| [Calculators/UserBulbSandboxGpuCompiler.cs](../Calculators/UserBulbSandboxGpuCompiler.cs) | Bridge. Parses, emits, wraps in kernel source (mirrors `BulbKernel` shape), Roslyn-compiles, JITs via ILGPU. Caches kernel by `(source, paramNames, axisMode)`. fp64 fallback: catches `CapabilityNotSupportedException` and re-JITs on CPU accelerator. |
-| [Calculators/UserBulbCalculator.cs](../Calculators/UserBulbCalculator.cs) | GPU gate now routes to `UserBulbSandboxGpuCompiler` when `Compiler=Sandbox` and chain-less; falls through to `UserBulbGpuCalculator` on any failure. |
+| [Models/Vec3GpuOps.cs](../../Engine/Models/Vec3GpuOps.cs) | Device-safe mirrors of `Vec3.Pow`/`Rot`/`BoxFold`/`SphereFold`/`Mod`/`Normalized` using scalar `if`-clamps (no `Math.Clamp` Throw). |
+| [Calculators/UserBulbSandboxEmitter.cs](../../Engine/Calculators/UserBulbSandboxEmitter.cs) | New `Emit(..., gpuTarget: bool)` overload routes `Vec3.*` → `Vec3GpuOps.*` and `Math.Clamp` → `Vec3GpuOps.Clamp` when true. (3B: Quat axis also supported — runtime `qpow` → `QuatGpuOps.Pow`.) |
+| [Calculators/UserBulbSandboxGpuCompiler.cs](../../Engine/Calculators/UserBulbSandboxGpuCompiler.cs) | Bridge. Parses, emits, wraps in kernel source (mirrors `BulbKernel` shape), Roslyn-compiles, JITs via ILGPU. Caches kernel by `(source, paramNames, axisMode)`. fp64 fallback: catches `CapabilityNotSupportedException` and re-JITs on CPU accelerator. |
+| [Calculators/UserBulbCalculator.cs](../../Engine/Calculators/UserBulbCalculator.cs) | GPU gate now routes to `UserBulbSandboxGpuCompiler` when `Compiler=Sandbox` and chain-less; falls through to `UserBulbGpuCalculator` on any failure. |
 
 **Smoke (`dotnet run -- --ubspike`):** T1/T2/T3/T4 all pass on this box (Intel UHD OpenCL → CPU-accel fp64 fallback). T5 added in 3B (see below).
 
@@ -97,17 +97,17 @@ Extends 3A's vec-mode kernel with a Quat-mode variant. Emitter routes Quat const
 
 | File | Role |
 |---|---|
-| [Models/QuatGpuOps.cs](../Models/QuatGpuOps.cs) | `Pow(Quat, double)` mirror — rounds + clamps to `[0, MaxIter]`, loops Hamilton-multiply. No throw on non-integer/negative/non-finite. |
-| [Calculators/UserBulbSandboxEmitter.cs](../Calculators/UserBulbSandboxEmitter.cs) | Drops `gpuTarget && quatMode` early-return. Runtime-exponent `qpow` routes to `QuatGpuOps.Pow` on GPU. |
-| [Calculators/UserBulbSandboxGpuCompiler.cs](../Calculators/UserBulbSandboxGpuCompiler.cs) | `BuildKernelSource(stepBody, paramNames, quatMode)`. Quat branch builds `Quat Step(Quat z, Quat c, …)` + `Quat`-typed analytic DE loop using `p.QuatSliceW` as `c.W`. |
-| [Calculators/UserBulbGpuCalculator.cs](../Calculators/UserBulbGpuCalculator.cs) | `GpuRenderParams.QuatSliceW` added. |
-| [Calculators/UserBulbCalculator.cs](../Calculators/UserBulbCalculator.cs) | GPU gate drops `!quatMode` guard at top, gates only the legacy Roslyn-translator branch on `!quatMode`. Populates `gp.QuatSliceW`. |
+| [Models/QuatGpuOps.cs](../../Engine/Models/QuatGpuOps.cs) | `Pow(Quat, double)` mirror — rounds + clamps to `[0, MaxIter]`, loops Hamilton-multiply. No throw on non-integer/negative/non-finite. |
+| [Calculators/UserBulbSandboxEmitter.cs](../../Engine/Calculators/UserBulbSandboxEmitter.cs) | Drops `gpuTarget && quatMode` early-return. Runtime-exponent `qpow` routes to `QuatGpuOps.Pow` on GPU. |
+| [Calculators/UserBulbSandboxGpuCompiler.cs](../../Engine/Calculators/UserBulbSandboxGpuCompiler.cs) | `BuildKernelSource(stepBody, paramNames, quatMode)`. Quat branch builds `Quat Step(Quat z, Quat c, …)` + `Quat`-typed analytic DE loop using `p.QuatSliceW` as `c.W`. |
+| [Calculators/UserBulbGpuCalculator.cs](../../Engine/Calculators/UserBulbGpuCalculator.cs) | `GpuRenderParams.QuatSliceW` added. |
+| [Calculators/UserBulbCalculator.cs](../../Engine/Calculators/UserBulbCalculator.cs) | GPU gate drops `!quatMode` guard at top, gates only the legacy Roslyn-translator branch on `!quatMode`. Populates `gp.QuatSliceW`. |
 
 **T5 smoke:** `qpow(z, 2) + c` in Quat mode, 32×32, DEIter=12 → hit=284, bg=740 on the fp64-fallback CPU accelerator.
 
 ### 3A spike — VIABILITY CONFIRMED (2026-06-10, retained for context)
 
-Three tiered probes run via `dotnet run -- --ubspike` ([UserBulbSandboxGpuSpike.cs](../Calculators/UserBulbSandboxGpuSpike.cs)) against the CPU accelerator (the OpenCL/Intel UHD device on this box has no fp64).
+Three tiered probes run via `dotnet run -- --ubspike` ([UserBulbSandboxGpuSpike.cs](../../Engine/Calculators/UserBulbSandboxGpuSpike.cs)) against the CPU accelerator (the OpenCL/Intel UHD device on this box has no fp64).
 
 | Tier | What | Result |
 |---|---|---|
@@ -147,6 +147,6 @@ Lower priority once 3A lands — GPU wins dominate for big renders.
 
 1. Build clean.
 2. `dotnet run -- --ubtest` self-test passes, all existing scenarios green.
-3. New scenario added under [UserBulbSelfTest.cs](../UserBulbSelfTest.cs) for the new path.
+3. New scenario added under [UserBulbSelfTest.cs](../../UserBulbSelfTest.cs) for the new path.
 4. Manual smoke render in Avalonia shell (`dotnet run`) — confirm no visual regression on a saved preset.
 5. Performance: no item slows `triplex(z, 8) + c` Sandbox path below the 34 ms baseline.

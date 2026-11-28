@@ -40,7 +40,7 @@ Validate build + manual smoke render between phases.
 - All hot-path math: `[MethodImpl(MethodImplOptions.AggressiveInlining)]`.
 - All new `FractalParameters` fields: add to `Clone()` in same commit.
 - Default values must reproduce current visuals when feature is off/zero.
-- Verify perf with [run](skills/run) skill after each Phase 1 + Phase 2 task.
+- Verify perf with `run` skill after each Phase 1 + Phase 2 task.
 
 ---
 
@@ -437,7 +437,7 @@ Then launch and smoke-render:
 dotnet run --project FracturingFog.csproj
 ```
 
-(Or invoke [run](skills/run) skill if available.)
+(Or invoke `run` skill if available.)
 
 Validate:
 

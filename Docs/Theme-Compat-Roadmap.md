@@ -86,8 +86,8 @@ goes empty (no zero-pool failure mode).
 - `ColorPalette.GetPaletteNamesFor(FractalType ft, double zoom)` —
   combines zoom cap with compat predicate; falls back to
   `GetPaletteNamesForZoom(zoom)` if intersection is empty.
-- Swap [Slideshow.cs:299](../Slideshow.cs) and
-  [VideoZoom.cs:1616](../VideoZoom.cs) to call the new helper.
+- Swap [Slideshow.cs:299](https://github.com/AloneButUnsober/FracturingFog/blob/412b448b77d4ddd768f2d8b8a05e4bd23bb72724/Slideshow.cs) and
+  [VideoZoom.cs:1616](https://github.com/AloneButUnsober/FracturingFog/blob/412b448b77d4ddd768f2d8b8a05e4bd23bb72724/VideoZoom.cs) to call the new helper.
 
 **Files touched:** `Engine/Models/ColorPalettes.cs`, `Slideshow.cs`,
 `VideoZoom.cs`.
@@ -109,7 +109,7 @@ goes empty (no zero-pool failure mode).
 ### P4 — UI: ByFractalCompat sort mode — **status: done**
 
 - Add `ByFractalCompat` value to
-  [Views/Controls.cs ColorComboSortMode](../Views/Controls.cs):190.
+  [Views/Controls.cs ColorComboSortMode](https://github.com/AloneButUnsober/FracturingFog/blob/412b448b77d4ddd768f2d8b8a05e4bd23bb72724/Views/Controls.cs):190.
 - Add `FractalType CompatFor { get; set; }` on `ColorComboSortState`.
 - Context menu item "Compatible with current fractal" toggling the
   mode; updates `CompatFor` from the active fractal type.
@@ -167,7 +167,7 @@ goes empty (no zero-pool failure mode).
 - Theme metadata: [Engine/Interefaces/IColorMap.cs](../Engine/Interefaces/IColorMap.cs)
 - Theme registry: [Engine/Models/ColorPalettes.cs](../Engine/Models/ColorPalettes.cs)
 - Existing recommender (Sandbox/UserEquation only): [Engine/Models/ThemeRecommender.cs](../Engine/Models/ThemeRecommender.cs)
-- Combo build: [Views/Controls.cs](../Views/Controls.cs)
-- Slideshow loop: [Slideshow.cs](../Slideshow.cs)
-- Video Slideshow loop: [VideoZoom.cs](../VideoZoom.cs)
+- Combo build: [Views/Controls.cs](https://github.com/AloneButUnsober/FracturingFog/blob/412b448b77d4ddd768f2d8b8a05e4bd23bb72724/Views/Controls.cs)
+- Slideshow loop: [Slideshow.cs](https://github.com/AloneButUnsober/FracturingFog/blob/412b448b77d4ddd768f2d8b8a05e4bd23bb72724/Slideshow.cs)
+- Video Slideshow loop: [VideoZoom.cs](https://github.com/AloneButUnsober/FracturingFog/blob/412b448b77d4ddd768f2d8b8a05e4bd23bb72724/VideoZoom.cs)
 - Fractal type enum: [Abstractions/Models/Enums.cs](../Abstractions/Models/Enums.cs)
