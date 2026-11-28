@@ -24,7 +24,7 @@ namespace FracturingFog.Assets
     /// by sampling <see cref="IColorMap.Map(float,float,int,float,float)"/> across
     /// the iteration range. Returns null if the map is null or rasterisation
     /// throws (a swatch is never worth crashing the manager over).</summary>
-    internal static class ColorMapStrip
+    public static class ColorMapStrip
     {
         private const int Width = 120;
         private const int Height = 20;
@@ -33,6 +33,38 @@ namespace FracturingFog.Assets
         // sets MaxIterations = 500 before reading a swatch sample, so a built-in
         // shows the same colours here as it does in the toolbar dropdown.
         private const int SampleIterations = 500;
+
+        /// <summary>#2058 — the same sampling as <see cref="RenderPng"/>, as
+        /// 0xAARRGGBB colours (toolbar Theme gallery swatches). Null on failure.</summary>
+        public static uint[]? SampleArgb(IColorMap? map, int samples)
+        {
+            if (map == null || samples < 2) return null;
+            // The map may be the one the renderer is using right now: put its
+            // MaxIterations back afterwards, and leave PixelScale alone (it is
+            // write-only and the renderer owns it).
+            int prevIter = map.MaxIterations;
+            try
+            {
+                map.MaxIterations = SampleIterations;
+                var result = new uint[samples];
+                for (int x = 0; x < samples; x++)
+                {
+                    float t = (float)x / (samples - 1);
+                    float smooth = t * (SampleIterations - 1);
+                    int argb = map.Map(smooth, 0.05f, SampleIterations, 0.30f, 0.20f);
+                    result[x] = 0xFF000000u | ((uint)argb & 0x00FFFFFFu);
+                }
+                return result;
+            }
+            catch
+            {
+                return null;
+            }
+            finally
+            {
+                map.MaxIterations = prevIter;
+            }
+        }
 
         public static byte[]? RenderPng(IColorMap? map)
         {

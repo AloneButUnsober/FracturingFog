@@ -162,6 +162,50 @@ namespace FracturingFog.Hosting
         }
 
         /// <inheritdoc/>
+        public IReadOnlyList<ThemeInfo> EnumerateThemeInfos(FractalType? compatFor)
+        {
+            ColorPalette.LoadUserThemes();
+            var result = new List<ThemeInfo>();
+            foreach (var type in Enum.GetValues<ColorPaletteType>())
+            {
+                foreach (var kv in ColorPalette.GetPalettesByType(type))
+                {
+                    if (kv.Value.Count == 0) continue;
+                    var map = kv.Value[0];
+                    bool compat = true;
+                    try { if (compatFor is FractalType ft) compat = ColorPalette.IsCompatible(map, ft); }
+                    catch { compat = true; }
+                    result.Add(new ThemeInfo(kv.Key, type.ToString(),
+                        SafeString(() => ColorPalette.GetStaticCategory(map)),
+                        SafeString(() => ColorPalette.GetStaticDescription(map)),
+                        compat, SampleSwatch(map)));
+                }
+            }
+            result.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
+            return result;
+        }
+
+        /// <inheritdoc/>
+        public string? GetActiveThemeName()
+        {
+            try { return _renderHost?.ColorMap is IColorMap m ? ColorPalette.GetStaticName(m) : null; }
+            catch { return null; }
+        }
+
+        private static string SafeString(Func<string> f)
+        {
+            try { return f() ?? ""; } catch { return ""; }
+        }
+
+        /// <summary>#2058 gallery swatch — the Asset Manager strip's sampling
+        /// (ColorMapStrip: MaxIterations 500, small distance, tilted normal so 3D
+        /// relief themes show shading). Like that strip and the old toolbar
+        /// owner-draw, it sets MaxIterations on the shared map; the renderer
+        /// re-sets it every frame.</summary>
+        internal static uint[]? SampleSwatch(IColorMap map, int samples = 32)
+            => FracturingFog.Assets.ColorMapStrip.SampleArgb(map, samples);
+
+        /// <inheritdoc/>
         public IReadOnlyList<string> EnumerateThemeKinds()
             => Enum.GetValues<ColorPaletteType>().Select(t => t.ToString()).ToList();
 

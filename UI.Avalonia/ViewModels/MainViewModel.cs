@@ -338,7 +338,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             g => Enum.TryParse<FractalTypeCategory>(g, out var c) ? FractalTypeCatalog.CategoryLabel(c) : g,
             FracturingFog.Pickers.PickerStateStore.Shared)
         { ChooseVerb = "Render" };
-        picker.Chosen += OnTypePicked;
+        picker.Chosen += SelectFromPicker;
         _typePicker = picker;
         RefreshTypePickerEntries(RegisteredFractalCatalog.Snapshot());
         this.WhenAnyValue(x => x.SelectedFractalEntry).Subscribe(_ => SyncTypePickerKey());
@@ -348,6 +348,14 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private void RefreshTypePickerEntries(IReadOnlyList<RegisteredFractal> promoted)
     {
         if (_typePicker == null) return;
+        _typePicker.SetEntries(BuildTypePickerEntries(promoted));
+        SyncTypePickerKey();
+    }
+
+    /// <summary>Type-picker rows: every catalog type + promoted equations
+    /// (Payload = FractalTypeInfo / RegisteredFractal). Shared with Quick Switch.</summary>
+    public static List<FracturingFog.Pickers.PickerEntry> BuildTypePickerEntries(IReadOnlyList<RegisteredFractal> promoted)
+    {
         var entries = new List<FracturingFog.Pickers.PickerEntry>();
         foreach (var info in FractalTypeCatalog.All)
         {
@@ -363,8 +371,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
                 $"Saved equation ({FractalTypeCatalog.LabelOf(r.Type)})", FractalTypeCategory.UserCode.ToString(),
                 (r.Name + " promoted saved equation user code " + r.Type).ToLowerInvariant(), tags, r));
         }
-        _typePicker.SetEntries(entries);
-        SyncTypePickerKey();
+        return entries;
     }
 
     private void SyncTypePickerKey()
@@ -375,7 +382,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
                                : TypeKey(e?.Type ?? _selectedFractalType);
     }
 
-    private void OnTypePicked(FracturingFog.Pickers.PickerEntry pick)
+    /// <summary>Switch to a Type-picker entry (built-in or promoted). Also used by
+    /// Quick Switch (#2059) so both go through the same selection path.</summary>
+    public void SelectFromPicker(FracturingFog.Pickers.PickerEntry pick)
     {
         switch (pick.Payload)
         {

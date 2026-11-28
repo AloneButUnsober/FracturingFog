@@ -3832,10 +3832,21 @@ or one of the modeless dialogs.
                    chip lists every region. Right-click for the sort
                    menu (Default vs by-FractalType filter).
 
-  Theme combo      Active color map. ‹ › beside it (or the mouse
-                   wheel, or [ / ]) step through the list. Right-click
-                   for the sort menu (Default / All A–Z / per-kind:
-                   Cycling / Phong3D / PBR3D / Distance / Domain / …).
+  Theme gallery    Active color map. The button shows category · kind
+                   above the theme. Click for a gallery of palette
+                   families: one card per palette with a gradient
+                   swatch and a chip per kind (Gradient / Cycling /
+                   Phong 3D / PBR). Search, category rail with
+                   Favourites, kind chips, and a ""Compatible with
+                   <type>"" toggle. Hover previews live, click applies,
+                   Esc reverts. Keys: arrows, Enter, 1-4 switch kind,
+                   Ctrl+F favourites. ‹ › beside it (or the mouse
+                   wheel, or [ / ]) step through the filtered list.
+
+  Find (Ctrl+K)    Quick Switch: search fractal types, themes, regions
+                   and commands from one box. Prefixes: t: types,
+                   th: themes, r: regions, > commands. Up / Down,
+                   Enter runs, Esc closes.
 
   Sub-bar          The ASCII controls show on a second row only while
                    Terminal or Split is on; the Acid Fog auto-VJ group

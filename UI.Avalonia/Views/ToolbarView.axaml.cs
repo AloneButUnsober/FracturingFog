@@ -40,8 +40,6 @@ public sealed partial class ToolbarView : UserControl
         // correct across DataContext swaps.
         ComboSortMenu.Attach(this.FindControl<ComboBox>("ToolbarRegionCombo"),
             BuildRegionComboMenu);
-        ComboSortMenu.Attach(this.FindControl<ComboBox>("ToolbarThemeCombo"),
-            () => _shell?.FloatingMenu.BuildThemeSortMenu() ?? Array.Empty<ComboMenuItem>());
 
         // #2056 Type picker: a flyout hosting the shared picker view; the
         // mouse wheel over the button steps through the filtered list.
@@ -54,15 +52,15 @@ public sealed partial class ToolbarView : UserControl
                 ev.Handled = true;
             }, RoutingStrategies.Bubble);
         }
-        // Wheel over the (closed) theme combo steps the theme.
-        if (this.FindControl<ComboBox>("ToolbarThemeCombo") is { } themeCombo)
+        // #2058 theme gallery; the wheel over its button steps the theme.
+        if (this.FindControl<Button>("ThemePickerButton") is { } themeButton)
         {
-            themeCombo.AddHandler(PointerWheelChangedEvent, (_, ev) =>
+            ThemePickerView.Attach(themeButton, () => _shell?.ThemeGallery);
+            themeButton.AddHandler(PointerWheelChangedEvent, (_, ev) =>
             {
-                if (themeCombo.IsDropDownOpen) return;
-                _shell?.FloatingMenu.StepTheme(ev.Delta.Y > 0 ? -1 : +1);
+                _shell?.ThemeGallery.Step(ev.Delta.Y > 0 ? -1 : +1);
                 ev.Handled = true;
-            }, RoutingStrategies.Tunnel);
+            }, RoutingStrategies.Bubble);
         }
 
         _mainRow = this.FindControl<ToolbarOverflowPanel>("MainRow");
@@ -74,8 +72,9 @@ public sealed partial class ToolbarView : UserControl
 
     private void OnTypeStepPrev(object? sender, RoutedEventArgs e) => _shell?.Main.TypePicker.Step(-1);
     private void OnTypeStepNext(object? sender, RoutedEventArgs e) => _shell?.Main.TypePicker.Step(+1);
-    private void OnThemeStepPrev(object? sender, RoutedEventArgs e) => _shell?.FloatingMenu.StepTheme(-1);
-    private void OnThemeStepNext(object? sender, RoutedEventArgs e) => _shell?.FloatingMenu.StepTheme(+1);
+    private void OnThemeStepPrev(object? sender, RoutedEventArgs e) => _shell?.ThemeGallery.Step(-1);
+    private void OnThemeStepNext(object? sender, RoutedEventArgs e) => _shell?.ThemeGallery.Step(+1);
+    private void OnFindClick(object? sender, RoutedEventArgs e) => _shell?.RequestQuickSwitch();
 
     // Region combo right-click menu: "Edit region…" + separator, then the
     // FloatingMenu's filter-by-fractal-type entries (RegionSortMode). Rebuilt on
@@ -129,8 +128,8 @@ public sealed partial class ToolbarView : UserControl
                     flyout.Items.Add(Item("Edit region…", () => shell.ShowRegionEditorCommand.Execute().Subscribe()));
                     break;
                 case "ThemeCluster":
-                    flyout.Items.Add(Item("Previous theme", () => shell.FloatingMenu.StepTheme(-1)));
-                    flyout.Items.Add(Item("Next theme", () => shell.FloatingMenu.StepTheme(+1)));
+                    flyout.Items.Add(Item("Previous theme", () => shell.ThemeGallery.Step(-1)));
+                    flyout.Items.Add(Item("Next theme", () => shell.ThemeGallery.Step(+1)));
                     break;
                 case "ThemeEditCluster":
                     flyout.Items.Add(Item("Edit theme…", () => shell.ShowColorThemeEditorCommand.Execute().Subscribe()));

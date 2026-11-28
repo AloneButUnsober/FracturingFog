@@ -226,6 +226,28 @@ public sealed class PickerViewModel : ViewModelBase
 
     private string? ActiveChip => Chips.FirstOrDefault(c => c.IsSelected)?.Chip.Tag;
 
+    /// <summary>#2059 — search prefixes that pick a scope ("t:" → types…).</summary>
+    public IReadOnlyDictionary<string, string>? Prefixes { get; init; }
+
+    /// <summary>#2059 — rows kept per group while no scope / category narrows the list.</summary>
+    public int? MaxPerGroupUnscoped { get; init; }
+
+    /// <summary>Search + chip after prefix parsing (a prefix overrides the chip).</summary>
+    private (string Search, string? Chip) Effective()
+    {
+        var (search, tag) = PickerQuery.ParsePrefix(_search, Prefixes);
+        return (search, tag ?? ActiveChip);
+    }
+
+    private List<PickerGroup> Filtered(string? group)
+    {
+        var (search, chip) = Effective();
+        var groups = PickerQuery.Apply(_entries, search, chip, group, Favourites, _groupOrder);
+        if (MaxPerGroupUnscoped is int max && string.IsNullOrEmpty(chip) && group == null)
+            groups = PickerQuery.Limit(groups, max);
+        return groups;
+    }
+
     private IReadOnlySet<string> Favourites => _store?.Favourites(_pickerId) ?? _localFavourites;
     private readonly HashSet<string> _localFavourites = new(StringComparer.Ordinal);
 
@@ -253,13 +275,13 @@ public sealed class PickerViewModel : ViewModelBase
     private void Refresh()
     {
         var fav = Favourites;
-        string? chip = ActiveChip;
+        var (search, chip) = Effective();
         // The rail pick survives search / chip changes; it falls back to "All"
         // below when the new filter leaves that category empty.
         string? group = _selectedRail?.Group;
 
         // Rail: "All" + every group with its count for the current search + chip.
-        var counts = PickerQuery.GroupCounts(_entries, _search, chip, fav);
+        var counts = PickerQuery.GroupCounts(_entries, search, chip, fav);
         _rebuildingRail = true;
         try
         {
@@ -281,7 +303,7 @@ public sealed class PickerViewModel : ViewModelBase
         }
         finally { _rebuildingRail = false; }
 
-        var groups = PickerQuery.Apply(_entries, _search, chip, group, fav, _groupOrder);
+        var groups = Filtered(group);
         string? prevHighlight = _highlighted?.Entry?.Key;
         _highlighted = null;
         Rows.Clear();
@@ -370,7 +392,7 @@ public sealed class PickerViewModel : ViewModelBase
     /// Does not close anything — the picker may not be open.</summary>
     public PickerEntry? Step(int delta)
     {
-        var groups = PickerQuery.Apply(_entries, _search, ActiveChip, _selectedRail?.Group, Favourites, _groupOrder);
+        var groups = Filtered(_selectedRail?.Group);
         var next = PickerQuery.Step(PickerQuery.Flatten(groups), _currentKey, delta);
         if (next == null) return null;
         CurrentKey = next.Key;
