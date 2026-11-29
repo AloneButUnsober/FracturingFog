@@ -297,6 +297,12 @@ section each of these panels was showing and how far it was scrolled, and reopen
 
 ### Render inside editor windows
 
+The **Color Theme Editor** (#2068) uses this for its studio layout: theme library on the left,
+the render (with A | B compare and *Preview on*) and the gradient bar in the middle, and the
+kind inspector on the right; floating, it shows the library, the settings and a small live
+preview; under 560 px it is a one-section-at-a-time panel. See the
+[Colour Theme Editor guide](ColorThemeEditor-Guide.md#2-layout).
+
 The **Color Theme Editor** and the **User Bulb (3D)** editor can show the live render inside
 their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
 pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag,

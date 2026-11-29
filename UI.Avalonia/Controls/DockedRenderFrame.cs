@@ -29,6 +29,22 @@ using FracturingFog.UI.Avalonia.Themes;
 
 namespace FracturingFog.UI.Avalonia.Controls;
 
+/// <summary>
+/// #2068: an editor that lays the render out itself (e.g. the Color Theme
+/// Editor's studio: library | render | inspector). The frame then does not
+/// place the mirror or show its own strip; it tells the editor the mode and
+/// offers its actions (Snap beside me, Dock here, Float).
+/// </summary>
+public interface IDockedRenderClient
+{
+    /// <summary>Called once, before the first <see cref="ApplyRenderMode"/>.</summary>
+    void AttachFrame(DockedRenderFrame frame);
+
+    /// <summary>The layout for the current width. In Docked mode the editor puts
+    /// <see cref="DockedRenderFrame.Mirror"/> where it wants it.</summary>
+    void ApplyRenderMode(DockedRenderMode mode);
+}
+
 /// <summary>Editor content plus a docked / floating render (#2067).</summary>
 public sealed class DockedRenderFrame : UserControl
 {
@@ -44,6 +60,9 @@ public sealed class DockedRenderFrame : UserControl
     private readonly Border _strip;
     private readonly TextBlock _stats = new() { FontSize = 11, Foreground = Dim };
     private DockedRenderMode _mode = (DockedRenderMode)(-1);
+    private readonly IDockedRenderClient? _client;
+    private readonly IFractalRenderHost _host;
+    private readonly IFractalInputController? _input;
 
     /// <param name="editor">The editor's own content.</param>
     /// <param name="key">Remembers Float / Dock per editor for the session.</param>
@@ -55,6 +74,9 @@ public sealed class DockedRenderFrame : UserControl
         _editor = editor ?? throw new ArgumentNullException(nameof(editor));
         _key = key;
         _renderWindow = renderWindow;
+        _host = host;
+        _input = input;
+        _client = editor as IDockedRenderClient;
 
         _mirror = new RenderMirrorView(host, input)
         {
@@ -79,12 +101,46 @@ public sealed class DockedRenderFrame : UserControl
         Grid.SetColumn(_mirror, 2);
         _grid.Children.Add(_strip);
         _grid.Children.Add(_editor);
-        _grid.Children.Add(_splitter);
-        _grid.Children.Add(_mirror);
+        if (_client == null)
+        {
+            _grid.Children.Add(_splitter);
+            _grid.Children.Add(_mirror);
+        }
         Content = _grid;
+        _client?.AttachFrame(this);
 
-        SizeChanged += (_, e) => Apply(e.NewSize.Width);
+        SizeChanged += (_, e) => { if (_top == null) Apply(e.NewSize.Width); };
         Apply(0);
+    }
+
+    // Decide from the window's width, not from this control's own bounds: a
+    // layout with a large minimum (e.g. the theme editor's floating three
+    // columns) is arranged at its desired width inside the UI-scale wrapper,
+    // so it would hold the frame wide enough never to switch to compact (#2068).
+    private double _offered;
+    private TopLevel? _top;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _top = TopLevel.GetTopLevel(this);
+        if (_top != null) _top.SizeChanged += OnTopSized;
+        OnTopSized(null, null);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (_top != null) _top.SizeChanged -= OnTopSized;
+        _top = null;
+    }
+
+    private void OnTopSized(object? sender, SizeChangedEventArgs? e)
+    {
+        if (_top == null) return;
+        double scale = FracturingFog.UI.Avalonia.Services.UiScaleService.Scale;
+        _offered = _top.ClientSize.Width / (scale > 0 ? scale : 1);
+        Apply(_offered);
     }
 
     /// <summary>Current layout.</summary>
@@ -92,6 +148,34 @@ public sealed class DockedRenderFrame : UserControl
 
     /// <summary>The mirror (editors put their own overlays in its slots, #2068 / #2069).</summary>
     public RenderMirrorView Mirror => _mirror;
+
+    /// <summary>The render host being mirrored (for editors that read frames, e.g. a histogram).</summary>
+    public IFractalRenderHost Host => _host;
+
+    /// <summary>A further mirror of the same render (e.g. a small live preview in the floating layout).</summary>
+    public RenderMirrorView CreateMirror(bool withInput = false)
+    {
+        var m = new RenderMirrorView(_host, withInput ? _input : null);
+        RedesignTheme.Apply(m);
+        return m;
+    }
+
+    /// <summary>"Snap render window beside me".</summary>
+    public void SnapBeside() => SnapRenderBeside();
+
+    /// <summary>"Dock render here".</summary>
+    public void Dock() => DockHere();
+
+    /// <summary>"Float": keep the render in its own window.</summary>
+    public void Float()
+    {
+        Preference = DockPreference.Floating;
+        Reapply();
+        ShowRenderWindow();
+    }
+
+    /// <summary>Bring the render window forward.</summary>
+    public void ShowRender() => ShowRenderWindow();
 
     private DockPreference Preference
     {
@@ -104,6 +188,13 @@ public sealed class DockedRenderFrame : UserControl
         var mode = DockedRenderLayout.ModeFor(width, Preference);
         if (mode == _mode) return;
         _mode = mode;
+        if (_client != null)
+        {
+            _strip.IsVisible = false;
+            Grid.SetColumnSpan(_editor, 3);
+            _client.ApplyRenderMode(mode);
+            return;
+        }
         bool docked = mode == DockedRenderMode.Docked;
         _strip.IsVisible = mode == DockedRenderMode.Floating;
         _splitter.IsVisible = docked;
@@ -126,7 +217,7 @@ public sealed class DockedRenderFrame : UserControl
         var live = new TextBlock { Text = "● Live render", FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#FFCC00")) };
         var floatBtn = new Button { Content = "⧉ Float", Classes = { "pill" }, Padding = new Thickness(8, 1) };
         ToolTip.SetTip(floatBtn, "Show the render in its own window instead (stays floating until you dock it again)");
-        floatBtn.Click += (_, _) => { Preference = DockPreference.Floating; Reapply(); ShowRenderWindow(); };
+        floatBtn.Click += (_, _) => Float();
         var renderBtn = new Button { Content = "Render window", Classes = { "pill" }, Padding = new Thickness(8, 1) };
         ToolTip.SetTip(renderBtn, "Bring the render window to the front (toolbar, status bar, recording)");
         renderBtn.Click += (_, _) => ShowRenderWindow();
@@ -167,7 +258,7 @@ public sealed class DockedRenderFrame : UserControl
     private void Reapply()
     {
         _mode = (DockedRenderMode)(-1);
-        Apply(Bounds.Width);
+        Apply(_offered > 0 ? _offered : Bounds.Width);
     }
 
     private void ShowRenderWindow()
@@ -182,12 +273,13 @@ public sealed class DockedRenderFrame : UserControl
     {
         Preference = DockPreference.Docked;
         var win = TopLevel.GetTopLevel(this) as Window;
-        if (win != null && Bounds.Width < DockedRenderLayout.DockedFrom && win.WindowState == WindowState.Normal)
+        double width = _offered > 0 ? _offered : Bounds.Width;
+        if (win != null && width < DockedRenderLayout.DockedFrom && win.WindowState == WindowState.Normal)
         {
             var screen = win.Screens.ScreenFromWindow(win);
             double scale = screen?.Scaling ?? 1;
             double avail = screen != null ? screen.WorkingArea.Width / scale : DockedRenderLayout.DockWidth;
-            double extra = win.Bounds.Width - Bounds.Width;   // window chrome around the frame
+            double extra = Math.Max(0, win.Bounds.Width - width);   // window chrome around the frame
             double want = Math.Min(DockedRenderLayout.DockWidth + extra, avail);
             win.Width = want;
             if (screen != null)

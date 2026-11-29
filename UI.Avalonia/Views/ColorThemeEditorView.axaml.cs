@@ -1,152 +1,651 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
-using System;
+// #2068 — Color Theme Editor (boards 12 / 13). The XAML declares each section
+// once as a named part; this code places the parts into one of three layouts
+// by the editor's width (DockedRenderFrame decides the mode):
+//
+//   Docked   header / [library + random] | [render + gradient + blend] | [kind inspector]
+//   Floating header / gradient / [library] | [settings] | [live preview, snap, random]
+//   Compact  header / gradient / ‹ section ▾ › / one section
+//
+// It also feeds the gradient bar's histogram from the render (throttled,
+// off the UI thread), keeps the A side of A | B compare (the last frame shown
+// before the first edit), builds the library list, and keeps the light card
+// on the Key / Fill / Rim tab that is picked (or grabbed on the compass).
 
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
+using FracturingFog.Models;
 using FracturingFog.UI.Avalonia.Controls;
+using FracturingFog.UI.Avalonia.Themes;
 using FracturingFog.UI.Avalonia.ViewModels;
 
 namespace FracturingFog.UI.Avalonia.Views;
 
 /// <summary>
-/// Avalonia port of <c>ColorThemeEditor</c>. Hybrid-shell: a UserControl hosted
-/// modeless by MainWindow.SyncEditor, which owns the window chrome and the
-/// unsaved-changes guard on the host's Closing. The host also wires the VM's
-/// events: PreviewRequested, RegionRequested, EditorThemeSelected,
-/// ThemeSavedToLibrary, HelpRequested, MessageRequested, SaveFileRequested,
-/// FromImageRequested, ImportPaletteRequested, ExportPaletteRequested,
-/// SampleColorRequested. This view keeps the presentation-only concerns that
-/// need the live control tree (sort menus, scroll-into-view, name focus,
-/// row-select pointer routing).
+/// Colour theme editor view. Hosted modeless by MainWindow.SyncEditor (inside a
+/// DockedRenderFrame), which owns the window chrome and the unsaved-changes
+/// guard; the host wires the view model's events.
 /// </summary>
-public sealed partial class ColorThemeEditorView : UserControl
+public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderClient
 {
-    private bool _sortMenusAttached;
     private ColorThemeEditorViewModel? _boundVm;
+    private DockedRenderFrame? _frame;
+    private DockedRenderMode _mode = (DockedRenderMode)(-1);
+    private bool _sortMenuAttached;
+
+    // Parts.
+    private readonly ContentControl _host;
+    private readonly Control _header, _gradient, _blend, _kind, _trap, _prime, _categorical, _lighting,
+        _inSet, _background, _cycle, _postFx, _identity, _random, _library, _previewOn;
+    private readonly GradientBar _bar;
+    private readonly ToggleButton _histToggle;
+
+    // Docked render toolbar + floating preview.
+    private readonly ToggleButton _compareToggle = new() { Classes = { "chip" }, Content = "A | B compare" };
+    private RenderMirrorView? _preview;
+
+    // Compact stepper.
+    private readonly ComboBox _sectionCombo = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ContentControl _compactBody = new();
+    private List<(string Title, Func<Control> Build)> _compactSections = new();
+    private int _compactIndex;
+
+    // Histogram.
+    private readonly DispatcherTimer _histTimer;
+    private bool _histBusy;
 
     public ColorThemeEditorView()
     {
         AvaloniaXamlLoader.Load(this);
-        // Loaded (first attach) is the UserControl analogue of the former
-        // Window.Opened hook — the sort-menu attach must run once the visual
-        // tree + inherited DataContext exist.
-        Loaded += (_, _) => AttachSortMenus();
+        RedesignTheme.Apply(this);
+
+        _host = this.FindControl<ContentControl>("LayoutHost")!;
+        _header = Part("HeaderBar");
+        _gradient = Part("GradientCore");
+        _blend = Part("BlendSection");
+        _kind = Part("KindSection");
+        _trap = Part("OrbitTrapSection");
+        _prime = Part("PrimeBandsSection");
+        _categorical = Part("CategoricalSection");
+        _lighting = Part("LightingSection");
+        _inSet = Part("InSetSection");
+        _background = Part("BackgroundSection");
+        _cycle = Part("CycleSection");
+        _postFx = Part("PostFxSection");
+        _identity = Part("IdentitySection");
+        _random = Part("RandomPanel");
+        _library = Part("LibraryPanel");
+        _previewOn = Part("PreviewOnRow");
+        _bar = this.FindControl<GradientBar>("Bar")!;
+        _histToggle = this.FindControl<ToggleButton>("HistogramToggle")!;
+        _histToggle.IsCheckedChanged += (_, _) => _bar.ShowHistogram = _histToggle.IsChecked == true;
+
+        _histTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (_, _) => { _histTimer!.Stop(); UpdateHistogram(); });
+
+        WireLightTabs();
+        WireLibrary();
+        _compareToggle.IsCheckedChanged += (_, _) => { if (_frame != null) _frame.Mirror.IsComparing = _compareToggle.IsChecked == true; };
+        ToolTip.SetTip(_compareToggle, "Drag the divider: A = the theme as loaded or last saved, B = your edit");
+        _sectionCombo.SelectionChanged += (_, _) =>
+        {
+            if (_sectionCombo.SelectedIndex >= 0 && _sectionCombo.SelectedIndex != _compactIndex) ShowCompactSection(_sectionCombo.SelectedIndex);
+        };
+
         DataContextChanged += OnDataContextChanged;
-
-        // Route any pointer-press inside a stop row up to the parent VM as
-        // a selection. Inner controls (NumericUpDown, ColorPicker) consume
-        // their own clicks first; this handler fires on bubble for the
-        // Border background and any unhandled hits, which is the closest
-        // approximation to "click anywhere on the row to select it".
-        AddHandler(InputElement.PointerPressedEvent, OnAnyPointerPressed,
-            RoutingStrategies.Bubble, handledEventsToo: false);
-
-        // Width-responsive columns: side by side when wide, right column
-        // stacked under the left when narrow, so nothing clips off-screen.
-        if (this.FindControl<ScrollViewer>("ContentScroll") is { } scroll)
-            scroll.SizeChanged += (_, e) => ApplyColumnLayout(e.NewSize.Width);
+        Loaded += (_, _) =>
+        {
+            AttachSortMenu();
+            if (_mode == (DockedRenderMode)(-1)) ApplyRenderMode(DockedRenderLayout.ModeFor(Bounds.Width, DockPreference.Auto));
+        };
     }
 
-    /// <summary>Below this content width the two columns stack. Each column's
-    /// widest unbreakable row (colour-stop row / 3D grid) needs ~540 px.</summary>
-    private const double StackBreakpoint = 1100;
+    private Control Part(string name) => this.FindControl<Control>(name)!;
 
-    private bool? _stacked;
+    // ── IDockedRenderClient ─────────────────────────────────────────────────
 
-    private void ApplyColumnLayout(double width)
+    public void AttachFrame(DockedRenderFrame frame)
     {
-        bool stack = width < StackBreakpoint;
-        if (_stacked == stack) return;
-        _stacked = stack;
-        var grid = this.FindControl<Grid>("ColumnsGrid");
-        var right = this.FindControl<StackPanel>("RightColumn");
-        var left = this.FindControl<StackPanel>("LeftColumn");
-        if (grid == null || right == null || left == null) return;
-
-        grid.ColumnDefinitions = stack
-            ? new ColumnDefinitions("*,0,0")
-            : new ColumnDefinitions("*,8,*");
-        Grid.SetRow(right, stack ? 1 : 0);
-        Grid.SetColumn(right, stack ? 0 : 2);
-        Grid.SetColumnSpan(right, stack ? 3 : 1);
-        Grid.SetColumnSpan(left, stack ? 3 : 1);
+        _frame = frame;
+        frame.Host.FrameBufferChanged += (_, _) => Dispatcher.UIThread.Post(KickHistogram);
+        frame.Mirror.FrameShown += (_, _) => MaybeCaptureA();
+        frame.Mirror.SetCompareLabels("A · saved theme", "B · your edit");
     }
+
+    public void ApplyRenderMode(DockedRenderMode mode)
+    {
+        if (mode == _mode) return;
+        _mode = mode;
+        DetachAll();
+        _host.Content = mode switch
+        {
+            DockedRenderMode.Docked => BuildDocked(),
+            DockedRenderMode.Compact => BuildCompact(),
+            _ => BuildFloating(),
+        };
+        KickHistogram();
+    }
+
+    // ── Layouts ─────────────────────────────────────────────────────────────
+
+    private void DetachAll()
+    {
+        foreach (var c in new[] { _header, _gradient, _blend, _kind, _trap, _prime, _categorical, _lighting, _inSet, _background, _cycle, _postFx, _identity, _random, _library, _previewOn })
+            Detach(c);
+        if (_frame != null) Detach(_frame.Mirror);
+        if (_preview != null) Detach(_preview);
+        Detach(_compareToggle);
+        Detach(_sectionCombo);
+        Detach(_compactBody);
+        _compactBody.Content = null;
+    }
+
+    private static void Detach(Control c)
+    {
+        switch (c.Parent)
+        {
+            case Panel p: p.Children.Remove(c); break;
+            case ContentControl cc when ReferenceEquals(cc.Content, c): cc.Content = null; break;
+            case Decorator d when ReferenceEquals(d.Child, c): d.Child = null; break;
+            case global::Avalonia.Controls.Presenters.ContentPresenter cp when ReferenceEquals(cp.Content, c): cp.Content = null; break;
+        }
+    }
+
+    private static Border Pane(Control child, double pad = 14) => new() { Padding = new Thickness(pad, 12), Child = child };
+
+    private static Expander Fold(string title, string hint, Control body) => new()
+    {
+        Header = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 8,
+            Children =
+            {
+                new TextBlock { Text = title, FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = hint, Foreground = new SolidColorBrush(Color.Parse("#8C8C8C")), FontSize = 11, VerticalAlignment = VerticalAlignment.Center },
+            },
+        },
+        Content = body,
+    };
+
+    private static Border Rule() => new() { Height = 1, Background = new SolidColorBrush(Color.Parse("#2E2E2E")), Margin = new Thickness(0, 6) };
+
+    private Control KindInspector(bool foldMost)
+    {
+        var s = new StackPanel { Spacing = 10 };
+        s.Children.Add(_kind);
+        s.Children.Add(_trap);
+        s.Children.Add(_prime);
+        s.Children.Add(_categorical);
+        s.Children.Add(_lighting);
+        if (foldMost)
+        {
+            s.Children.Add(Fold("Cycle", "speed, density, wrap, sparkle", _cycle).Also(e => e.Bind(IsVisibleProperty, new global::Avalonia.Data.Binding(nameof(ColorThemeEditorViewModel.ShowCycle)))));
+            s.Children.Add(Fold("In-set & surround", "interior colour, alpha", _inSet));
+            s.Children.Add(Fold("Background (2D)", "checkerboard, solid, gradient, image", _background).Also(e => e.Bind(IsVisibleProperty, new global::Avalonia.Data.Binding(nameof(ColorThemeEditorViewModel.HasViewParams)))));
+        }
+        s.Children.Add(Fold("Post-FX defaults", "brightness, contrast, adaptive", _postFx));
+        s.Children.Add(Fold("Identity", "name, category, description, max zoom", _identity));
+        return s;
+    }
+
+    private Control BuildDocked()
+    {
+        var root = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(_header, Dock.Top);
+        root.Children.Add(_header);
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("280,*,410") };
+
+        // Left: library + random.
+        var left = new DockPanel { LastChildFill = true, Margin = new Thickness(12, 12, 8, 12) };
+        DockPanel.SetDock(_random, Dock.Bottom);
+        _random.Margin = new Thickness(0, 10, 0, 0);
+        left.Children.Add(_random);
+        left.Children.Add(_library);
+        grid.Children.Add(new Border { Child = left, BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(0, 0, 1, 0) });
+
+        // Centre: render toolbar, render, gradient + blend.
+        var centre = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+        var tools = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(12, 10, 12, 8) };
+        tools.Children.Add(_previewOn);
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        right.Children.Add(_compareToggle);
+        var floatBtn = new Button { Classes = { "pill" }, Content = "⧉ Float" };
+        ToolTip.SetTip(floatBtn, "Show the render in its own window instead");
+        floatBtn.Click += (_, _) => _frame?.Float();
+        right.Children.Add(floatBtn);
+        Grid.SetColumn(right, 1);
+        tools.Children.Add(right);
+        centre.Children.Add(tools);
+        if (_frame != null)
+        {
+            Grid.SetRow(_frame.Mirror, 1);
+            _frame.Mirror.IsVisible = true;
+            _frame.Mirror.TopOverlay = null;
+            centre.Children.Add(_frame.Mirror);
+        }
+        var under = new StackPanel { Spacing = 12, Margin = new Thickness(14, 10, 14, 12) };
+        under.Children.Add(_gradient);
+        under.Children.Add(_blend);
+        var underBorder = new Border { Child = under, BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(0, 1, 0, 0) };
+        Grid.SetRow(underBorder, 2);
+        centre.Children.Add(underBorder);
+        Grid.SetColumn(centre, 1);
+        grid.Children.Add(centre);
+
+        // Right: kind inspector.
+        var insp = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = Pane(KindInspector(foldMost: true)) };
+        var rb = new Border { Child = insp, BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(1, 0, 0, 0) };
+        Grid.SetColumn(rb, 2);
+        grid.Children.Add(rb);
+
+        root.Children.Add(grid);
+        return root;
+    }
+
+    private Control BuildFloating()
+    {
+        var root = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(_header, Dock.Top);
+        root.Children.Add(_header);
+        var grad = new Border
+        {
+            Child = _gradient, Padding = new Thickness(14, 10, 14, 10),
+            BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(0, 0, 0, 1),
+        };
+        DockPanel.SetDock(grad, Dock.Top);
+        root.Children.Add(grad);
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,*,300") };
+        var lib = new Border { Child = _library, Padding = new Thickness(12, 12, 8, 12), BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(0, 0, 1, 0) };
+        grid.Children.Add(lib);
+
+        var settings = new StackPanel { Spacing = 12 };
+        settings.Children.Add(_kind);
+        settings.Children.Add(_trap);
+        settings.Children.Add(_prime);
+        settings.Children.Add(_categorical);
+        settings.Children.Add(Titled("Interpolation", _blend));
+        settings.Children.Add(Titled("In-set & surround", _inSet));
+        settings.Children.Add(Titled("Background (2D)", _background).Also(t => t.Bind(IsVisibleProperty, new global::Avalonia.Data.Binding(nameof(ColorThemeEditorViewModel.HasViewParams)))));
+        settings.Children.Add(_lighting);
+        settings.Children.Add(Titled("Cycle", _cycle).Also(t => t.Bind(IsVisibleProperty, new global::Avalonia.Data.Binding(nameof(ColorThemeEditorViewModel.ShowCycle)))));
+        settings.Children.Add(Fold("Post-FX defaults", "brightness, contrast, adaptive", _postFx));
+        settings.Children.Add(Fold("Identity", "name, category, description, max zoom", _identity));
+        var mid = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = Pane(settings, 16) };
+        Grid.SetColumn(mid, 1);
+        grid.Children.Add(mid);
+
+        // Right: live preview (a small mirror of the render), snap / dock, random.
+        var right = new DockPanel { LastChildFill = false, Margin = new Thickness(10, 12, 12, 12) };
+        var top = new StackPanel { Spacing = 8 };
+        top.Children.Add(new TextBlock { Text = "Preview", FontWeight = FontWeight.SemiBold, FontSize = 13 });
+        if (_frame != null)
+        {
+            _preview ??= _frame.CreateMirror();
+            _preview.Height = 200;
+            top.Children.Add(new Border { Child = _preview, CornerRadius = new CornerRadius(4), ClipToBounds = true, BorderBrush = new SolidColorBrush(Color.Parse("#3A3A3A")), BorderThickness = new Thickness(1) });
+        }
+        top.Children.Add(new TextBlock
+        {
+            Text = "A live copy of the render, so you can judge the theme even when the render window is on another screen.",
+            Foreground = new SolidColorBrush(Color.Parse("#8C8C8C")), FontSize = 11, TextWrapping = TextWrapping.Wrap,
+        });
+        top.Children.Add(_previewOn);
+        var snap = new Button { Classes = { "action", "neutral" }, Content = "Snap render window beside me", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
+        ToolTip.SetTip(snap, "Move the render window next to this editor, the same height, without overlapping it");
+        snap.Click += (_, _) => _frame?.SnapBeside();
+        var dock = new Button { Classes = { "pill", "dock" }, Content = "Dock render here", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
+        ToolTip.SetTip(dock, "Show the render inside this editor (widens the window when the screen allows)");
+        dock.Click += (_, _) => _frame?.Dock();
+        top.Children.Add(snap);
+        top.Children.Add(dock);
+        DockPanel.SetDock(top, Dock.Top);
+        right.Children.Add(top);
+        DockPanel.SetDock(_random, Dock.Bottom);
+        _random.Margin = new Thickness(0);
+        right.Children.Add(_random);
+        var rb = new Border { Child = right, BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(1, 0, 0, 0) };
+        Grid.SetColumn(rb, 2);
+        grid.Children.Add(rb);
+
+        root.Children.Add(grid);
+        return root;
+    }
+
+    private static Control Titled(string title, Control body)
+    {
+        var s = new StackPanel { Spacing = 8 };
+        s.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 13 });
+        s.Children.Add(body);
+        return s;
+    }
+
+    private Control BuildCompact()
+    {
+        var vm = _boundVm;
+        _compactSections = new List<(string, Func<Control>)>
+        {
+            ("Blend", () => _blend),
+            ("Kind", () => Stack(_kind, _trap, _prime, _categorical)),
+        };
+        if (vm == null || vm.Show3D) _compactSections.Add(("Lighting (3D)", () => _lighting));
+        _compactSections.Add(("In-set & background", () => Stack(_inSet, Rule(), _background)));
+        if (vm == null || vm.ShowCycle) _compactSections.Add(("Cycle", () => _cycle));
+        _compactSections.Add(("Post-FX", () => _postFx));
+        _compactSections.Add(("Random", () => _random));
+        _compactSections.Add(("Identity", () => _identity));
+        _compactSections.Add(("Library", () => Stack(_previewOn, _library)));
+
+        var root = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(_header, Dock.Top);
+        root.Children.Add(_header);
+        var grad = new Border { Child = _gradient, Padding = new Thickness(10, 8) };
+        DockPanel.SetDock(grad, Dock.Top);
+        root.Children.Add(grad);
+
+        var prev = new Button { Content = "‹", Classes = { "pill" } };
+        var next = new Button { Content = "›", Classes = { "pill" } };
+        prev.Click += (_, _) => ShowCompactSection((_compactIndex + _compactSections.Count - 1) % _compactSections.Count);
+        next.Click += (_, _) => ShowCompactSection((_compactIndex + 1) % _compactSections.Count);
+        var stepper = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 6, Margin = new Thickness(10, 4, 10, 6) };
+        stepper.Children.Add(prev);
+        Grid.SetColumn(_sectionCombo, 1);
+        stepper.Children.Add(_sectionCombo);
+        Grid.SetColumn(next, 2);
+        stepper.Children.Add(next);
+        DockPanel.SetDock(stepper, Dock.Top);
+        root.Children.Add(stepper);
+        root.Children.Add(new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = new Border { Padding = new Thickness(12, 4, 12, 12), Child = _compactBody } });
+
+        _sectionCombo.ItemsSource = _compactSections.Select((s, i) => $"{s.Title}   {i + 1} / {_compactSections.Count}").ToList();
+        ShowCompactSection(Math.Min(_compactIndex, _compactSections.Count - 1));
+        return root;
+    }
+
+    private static StackPanel Stack(params Control[] parts)
+    {
+        var s = new StackPanel { Spacing = 12 };
+        foreach (var p in parts) { Detach(p); s.Children.Add(p); }
+        return s;
+    }
+
+    private void ShowCompactSection(int index)
+    {
+        if (_compactSections.Count == 0) return;
+        // Release the parts of the section that was showing.
+        if (_compactBody.Content is Control old)
+        {
+            _compactBody.Content = null;
+            if (old is StackPanel sp && !IsPart(old)) sp.Children.Clear();
+        }
+        _compactIndex = index;
+        var body = _compactSections[index].Build();
+        Detach(body);
+        _compactBody.Content = body;
+        if (_sectionCombo.SelectedIndex != index) _sectionCombo.SelectedIndex = index;
+    }
+
+    private bool IsPart(Control c) => c == _blend || c == _kind || c == _lighting || c == _cycle || c == _postFx
+        || c == _random || c == _identity || c == _inSet || c == _background || c == _library;
+
+    // ── Light tabs ──────────────────────────────────────────────────────────
+
+    private void WireLightTabs()
+    {
+        var key = this.FindControl<ToggleButton>("TabKey")!;
+        var fill = this.FindControl<ToggleButton>("TabFill")!;
+        var rim = this.FindControl<ToggleButton>("TabRim")!;
+        var card = this.FindControl<Control>("LightCard")!;
+        void Pick(string tag)
+        {
+            key.IsChecked = tag == "K";
+            fill.IsChecked = tag == "F";
+            rim.IsChecked = tag == "R";
+            card.DataContext = _boundVm == null ? null : tag switch
+            {
+                "F" => _boundVm.FillLight,
+                "R" => _boundVm.RimLight,
+                _ => _boundVm.KeyLight,
+            };
+            card.IsEnabled = tag != "R" || _boundVm?.UseRim == true;
+            _lightTag = tag;
+        }
+        key.Click += (_, _) => Pick("K");
+        fill.Click += (_, _) => Pick("F");
+        rim.Click += (_, _) => Pick("R");
+        this.FindControl<LightCompassControl>("Compass")!.LightPicked += (_, tag) => Pick(tag);
+        _pickLight = Pick;
+    }
+
+    private string _lightTag = "K";
+    private Action<string>? _pickLight;
+
+    // ── Library ─────────────────────────────────────────────────────────────
+
+    private void WireLibrary()
+    {
+        var search = this.FindControl<TextBox>("LibrarySearch")!;
+        var all = this.FindControl<ToggleButton>("FilterAll")!;
+        var mine = this.FindControl<ToggleButton>("FilterMine")!;
+        var kind = this.FindControl<ToggleButton>("FilterKind")!;
+        search.TextChanged += (_, _) => BuildLibrary();
+        all.Click += (_, _) => { all.IsChecked = true; mine.IsChecked = false; kind.IsChecked = false; BuildLibrary(); };
+        mine.Click += (_, _) => { all.IsChecked = mine.IsChecked != true && kind.IsChecked != true; BuildLibrary(); };
+        kind.Click += (_, _) => { all.IsChecked = mine.IsChecked != true && kind.IsChecked != true; BuildLibrary(); };
+    }
+
+    private static readonly IBrush CapsBrush = new SolidColorBrush(Color.Parse("#8C8C8C"));
+    private static readonly IBrush SelBorder = new SolidColorBrush(Color.Parse("#C8C864"));
+
+    private void BuildLibrary()
+    {
+        var list = this.FindControl<StackPanel>("LibraryList");
+        var vm = _boundVm;
+        if (list == null || vm == null) return;
+        list.Children.Clear();
+        string q = this.FindControl<TextBox>("LibrarySearch")?.Text?.Trim() ?? "";
+        bool mine = this.FindControl<ToggleButton>("FilterMine")?.IsChecked == true;
+        bool sameKind = this.FindControl<ToggleButton>("FilterKind")?.IsChecked == true;
+        string kindName = vm.Kind.ToString();
+
+        var themes = vm.LibraryThemes.Where(t =>
+            (q.Length == 0 || t.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || t.Category.Contains(q, StringComparison.OrdinalIgnoreCase))
+            && (!mine || string.Equals(t.Category, "User", StringComparison.OrdinalIgnoreCase))
+            && (!sameKind || KindMatches(t.Kind, kindName)));
+
+        string current = vm.LoadedThemeName ?? "";
+        foreach (var g in themes.GroupBy(t => string.IsNullOrWhiteSpace(t.Category) ? "Other" : t.Category).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            list.Children.Add(new TextBlock { Text = g.Key.ToUpperInvariant(), Classes = { "caps" }, Foreground = CapsBrush, FontSize = 10, Margin = new Thickness(4, 10, 0, 4) });
+            foreach (var t in g)
+            {
+                var swatch = new Border
+                {
+                    Width = 54, Height = 16, CornerRadius = new CornerRadius(2), VerticalAlignment = VerticalAlignment.Center,
+                    Background = ThemeGalleryViewModel.BuildSwatch(t.Swatch),
+                };
+                var text = new StackPanel { Spacing = 0, VerticalAlignment = VerticalAlignment.Center };
+                text.Children.Add(new TextBlock { Text = t.Name, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
+                text.Children.Add(new TextBlock { Text = t.Kind, FontSize = 10, Foreground = CapsBrush, TextTrimming = TextTrimming.CharacterEllipsis });
+                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 8 };
+                row.Children.Add(swatch);
+                Grid.SetColumn(text, 1);
+                row.Children.Add(text);
+                bool sel = string.Equals(t.Name, current, StringComparison.Ordinal);
+                var item = new Border
+                {
+                    Child = row, Padding = new Thickness(6, 4), CornerRadius = new CornerRadius(4), Cursor = new Cursor(StandardCursorType.Hand),
+                    BorderThickness = new Thickness(1), BorderBrush = sel ? SelBorder : Brushes.Transparent,
+                    Background = sel ? new SolidColorBrush(Color.Parse("#26261A")) : Brushes.Transparent,
+                };
+                ToolTip.SetTip(item, string.IsNullOrWhiteSpace(t.Description) ? t.Name : t.Name + "\n" + t.Description);
+                var name = t.Name;
+                item.PointerPressed += (_, e) => { vm.OpenTheme(name); e.Handled = true; };
+                list.Children.Add(item);
+            }
+        }
+        if (list.Children.Count == 0)
+            list.Children.Add(new TextBlock { Text = "No theme matches.", Foreground = CapsBrush, Margin = new Thickness(6, 12) });
+    }
+
+    private static bool KindMatches(string themeKind, string editorKind)
+    {
+        string a = themeKind.Replace(" ", "").ToLowerInvariant(), b = editorKind.ToLowerInvariant();
+        return a == b || (b == "gradient" && a.StartsWith("gradient")) || (b == "cycling" && (a.Contains("cycl") || a == "gradientcyclic"))
+            || (b == "phong3d" && a.Contains("phong")) || (b == "pbr3d" && a.Contains("pbr"));
+    }
+
+    // ── Histogram ───────────────────────────────────────────────────────────
+
+    private void KickHistogram()
+    {
+        if (!IsLoaded) return;
+        _histTimer.Stop();
+        _histTimer.Start();
+    }
+
+    private void UpdateHistogram()
+    {
+        var host = _frame?.Host;
+        var strip = _boundVm?.GradientStrip;
+        if (host == null || strip == null || _histBusy || _histToggle.IsChecked != true) return;
+        _histBusy = true;
+        Task.Run(() =>
+        {
+            double[]? hist = null;
+            try
+            {
+                var frame = host.SnapshotFrame(out int w, out int h);
+                if (w > 0 && h > 0) hist = GradientHistogram.Compute(frame, w, h, strip);
+            }
+            catch { }
+            Dispatcher.UIThread.Post(() =>
+            {
+                _histBusy = false;
+                if (hist != null) _bar.Histogram = hist;
+            });
+        });
+    }
+
+    // ── A | B compare ───────────────────────────────────────────────────────
+
+    // A = the last frame shown while the theme was still as loaded / saved, so
+    // it follows pans and zooms until the first edit, then holds.
+    private void MaybeCaptureA()
+    {
+        if (_frame == null || _boundVm == null || _boundVm.IsDirty) return;
+        var bmp = _frame.Mirror.CaptureBitmap();
+        if (bmp != null) _frame.Mirror.CompareImage = bmp;
+    }
+
+    // ── View model ──────────────────────────────────────────────────────────
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (_boundVm != null)
         {
-            _boundVm.ScrollStopIntoViewRequested -= OnScrollStopRequested;
-            _boundVm.ScrollBandIntoViewRequested -= OnScrollBandRequested;
             _boundVm.FocusNameRequested -= OnFocusNameRequested;
+            _boundVm.LibraryChanged -= OnLibraryChanged;
+            _boundVm.PropertyChanged -= OnVmChanged;
+            _boundVm.ThemeLoaded -= OnThemeLoaded;
         }
         _boundVm = DataContext as ColorThemeEditorViewModel;
         if (_boundVm != null)
         {
-            _boundVm.ScrollStopIntoViewRequested += OnScrollStopRequested;
-            _boundVm.ScrollBandIntoViewRequested += OnScrollBandRequested;
             _boundVm.FocusNameRequested += OnFocusNameRequested;
+            _boundVm.LibraryChanged += OnLibraryChanged;
+            _boundVm.PropertyChanged += OnVmChanged;
+            _boundVm.ThemeLoaded += OnThemeLoaded;
+            BuildLibrary();
+            _pickLight?.Invoke(_lightTag);
+        }
+        SyncStopFields();
+    }
+
+    private void SyncStopFields()
+    {
+        if (this.FindControl<Control>("StopFields") is { } f) f.IsVisible = _boundVm?.SelectedStop != null;
+    }
+
+    private void OnLibraryChanged(object? sender, EventArgs e) => BuildLibrary();
+
+    private void OnThemeLoaded(object? sender, EventArgs e)
+    {
+        BuildLibrary();
+        if (_frame != null) _frame.Mirror.CompareImage = null;   // retaken from the next clean frame
+        KickHistogram();
+    }
+
+    private void OnVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(ColorThemeEditorViewModel.GradientStrip):
+                KickHistogram();
+                break;
+            case nameof(ColorThemeEditorViewModel.SelectedStop):
+                SyncStopFields();
+                break;
+            case nameof(ColorThemeEditorViewModel.Kind):
+                if (this.FindControl<ToggleButton>("FilterKind")?.IsChecked == true) BuildLibrary();
+                if (_mode == DockedRenderMode.Compact)
+                {
+                    // Sections that exist for the kind changed (Lighting, Cycle).
+                    _mode = (DockedRenderMode)(-1);
+                    ApplyRenderMode(DockedRenderMode.Compact);
+                }
+                break;
+            case nameof(ColorThemeEditorViewModel.UseRim):
+                _pickLight?.Invoke(_lightTag);
+                break;
         }
     }
 
     private void OnFocusNameRequested(object? sender, EventArgs e)
     {
-        // After "Save" pick: bring this window to front and put keyboard
-        // focus + caret in the Name field so the user can rename + Save.
+        // After "Save" in the unsaved-changes prompt: bring the window forward
+        // and put the caret in the Name field (opening Identity if folded).
         Dispatcher.UIThread.Post(() =>
         {
             try
             {
-                // Bring the *host window* to front (UserControl has no Activate);
-                // bail if the host is hidden so we don't steal focus while the
-                // editor is tucked away.
                 if (TopLevel.GetTopLevel(this) is not Window w || !w.IsVisible) return;
                 w.Activate();
-                var tb = this.FindControl<TextBox>("NameField");
-                if (tb != null)
+                if (_identity.FindAncestorOfType<Expander>() is { } exp) exp.IsExpanded = true;
+                if (_mode == DockedRenderMode.Compact)
                 {
-                    tb.Focus();
-                    tb.SelectAll();
+                    int i = _compactSections.FindIndex(s => s.Title == "Identity");
+                    if (i >= 0) ShowCompactSection(i);
                 }
+                var tb = this.FindControl<TextBox>("NameField");
+                tb?.Focus();
+                tb?.SelectAll();
             }
             catch { }
         }, DispatcherPriority.Background);
     }
 
-    private void OnScrollStopRequested(object? sender, ColorStopRowVm row)
-        => ScrollItemIntoView("StopsItems", row);
-
-    private void OnScrollBandRequested(object? sender, MaterialBandRowVm row)
-        => ScrollItemIntoView("BandsItems", row);
-
-    /// <summary>Walks the named ItemsControl, finds the container for the
-    /// row item, and scrolls it into view. Containers are realised lazily
-    /// inside a virtualizing stack panel, so a Dispatcher hop covers the
-    /// case where the container hasn't been materialised yet.</summary>
-    private void ScrollItemIntoView(string itemsControlName, object item)
+    private void AttachSortMenu()
     {
-        var ic = this.FindControl<ItemsControl>(itemsControlName);
-        if (ic == null) return;
-        Dispatcher.UIThread.Post(() =>
-        {
-            var container = ic.ContainerFromItem(item) as Control;
-            container?.BringIntoView();
-        }, DispatcherPriority.Background);
-    }
-
-    private void AttachSortMenus()
-    {
-        if (_sortMenusAttached || DataContext is not ColorThemeEditorViewModel vm) return;
+        if (_sortMenuAttached || DataContext is not ColorThemeEditorViewModel vm) return;
         ComboSortMenu.Attach(this.FindControl<ComboBox>("RegionCombo"), vm.BuildRegionSortMenu);
-        ComboSortMenu.Attach(this.FindControl<ComboBox>("ThemeCombo"), vm.BuildThemeSortMenu);
-        _sortMenusAttached = true;
+        _sortMenuAttached = true;
     }
 
     private void OnHelpClick(object? sender, RoutedEventArgs e)
@@ -155,22 +654,10 @@ public sealed partial class ColorThemeEditorView : UserControl
             "User/ColorThemeEditor-Guide.md",
             null,
             "Colour Theme Editor — Help");
+}
 
-    private void OnAnyPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (DataContext is not ColorThemeEditorViewModel vm) return;
-        // Walk up the visual ancestry until we find a Border whose
-        // DataContext is a ColorStopRowVm — that's the row container the
-        // ItemsControl template wrapped each entry in.
-        var src = e.Source as global::Avalonia.Controls.Control;
-        while (src != null)
-        {
-            if (src.DataContext is ColorStopRowVm row)
-            {
-                vm.SelectRow(row);
-                return;
-            }
-            src = src.GetVisualParent() as global::Avalonia.Controls.Control;
-        }
-    }
+internal static class ControlExtensions
+{
+    /// <summary>Run <paramref name="f"/> on <paramref name="c"/> and return it (inline setup).</summary>
+    public static T Also<T>(this T c, Action<T> f) where T : Control { f(c); return c; }
 }

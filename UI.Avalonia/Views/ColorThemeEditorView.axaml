@@ -1,946 +1,546 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
-             xmlns:m="using:FracturingFog.Models"
-             xmlns:cp="using:Avalonia.Controls"
              xmlns:views="using:FracturingFog.UI.Avalonia.Views"
+             xmlns:ctrl="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:conv="using:FracturingFog.UI.Avalonia.Converters"
              x:Class="FracturingFog.UI.Avalonia.Views.ColorThemeEditorView"
              x:DataType="vm:ColorThemeEditorViewModel"
-             Foreground="#DCDCDC" >
+             Foreground="#DCDCDC">
+
+    <!-- #2068 — Color Theme Editor redesign (boards 12 / 13).
+         Every section below is one named part. The code-behind places the parts
+         into one of three layouts by the editor's width (DockedRenderFrame):
+           Docked  (≥ 1500): library | render + gradient | kind inspector
+           Floating         : gradient on top; library | settings | live preview
+           Compact (< 560)  : gradient on top; one section at a time
+         Bindings are the same view-model properties as before the redesign. -->
+
+    <UserControl.Resources>
+        <conv:HexColorConverter x:Key="Hex" />
+        <conv:HexColorConverter x:Key="HexA" WithAlpha="True" />
+    </UserControl.Resources>
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.section">
-            <Setter Property="Foreground" Value="#C8C864" />
-            <Setter Property="FontWeight" Value="Bold" />
-        </Style>
-        <Style Selector="TextBlock.label">
+        <Style Selector="TextBlock.lbl">
             <Setter Property="Foreground" Value="#B4B4B4" />
-            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="Foreground" Value="#8C8C8C" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.title">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#E6E6E6" />
+            <Setter Property="Margin" Value="0,2,0,6" />
+        </Style>
+        <Style Selector="Border.chipLabel">
+            <Setter Property="BorderBrush" Value="#4A4A4A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,1" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="Border.group">
-            <Setter Property="BorderBrush" Value="#3A3A3A" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="3" />
-            <Setter Property="Padding" Value="8" />
-            <Setter Property="Margin" Value="0,0,0,8" />
+        <Style Selector="Border.pane">
+            <Setter Property="Padding" Value="14,12" />
         </Style>
-        <Style Selector="Button.action">
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="Margin" Value="0,0,4,0" />
+        <Style Selector="Expander">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0,4,0,0" />
         </Style>
-        <Style Selector="Button.new">     <Setter Property="Background" Value="#37374B" /> </Style>
-        <Style Selector="Button.revert">  <Setter Property="Background" Value="#503C1E" /> </Style>
-        <Style Selector="Button.apply">   <Setter Property="Background" Value="#285028" /> </Style>
-        <Style Selector="Button.save">    <Setter Property="Background" Value="#283C64" /> </Style>
-        <Style Selector="Button.export">  <Setter Property="Background" Value="#3C325A" /> </Style>
-        <Style Selector="Button.danger">  <Setter Property="Background" Value="#502323" /> </Style>
-        <Style Selector="Button.add">     <Setter Property="Background" Value="#283C28" /> </Style>
-        <Style Selector="Button.help">    <Setter Property="Background" Value="#283C64" /> </Style>
-        <Style Selector="GridSplitter.splitter">
-            <Setter Property="Background" Value="#C8C864"/>
+        <Style Selector="ColorPicker">
+            <Setter Property="MinWidth" Value="44" />
         </Style>
     </UserControl.Styles>
 
-    <!-- No MinWidth: the host window may be narrower (min 780), and a
-         wider centred child clipped BOTH edges. Width is now constrained to the
-         window; the two columns stack below StackBreakpoint (code-behind). -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10" MaxWidth="1400">
+    <Panel>
+        <!-- Layout root: filled by the code-behind. -->
+        <ContentControl x:Name="LayoutHost" />
 
-        <!-- Title row -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-            <TextBlock Grid.Column="0"
-                       Text="{Binding TitleText}"
-                       Foreground="#C8C864"
-                       FontSize="14"
-                       FontWeight="Bold"
-                       VerticalAlignment="Center" />
-            <!-- Phase D: scoped markdown help. HelpCommand still raises HelpRequested
-            for legacy host hooks (ShellViewModel listens), so VM contract unchanged. -->
-            <Button Grid.Column="1"
-                    Classes="action help"
-                    Content="?"
-                    Click="OnHelpClick"
-                    ToolTip.Tip="Open the Colour Theme Editor guide"
-                    Width="32" />
-        </Grid>
+        <!-- Parts (moved into the layout by the code-behind). -->
+        <Panel x:Name="Parts" IsVisible="False">
 
-        <!-- Action row -->
-        <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,8">
-            <CheckBox Content="Live preview"
-                      IsChecked="{Binding LivePreview}"
-                      Foreground="#C8C878"
-                      FontWeight="Bold"
-                      VerticalAlignment="Center"
-                      Margin="0,0,12,0" />
-            <Button Classes="action new"     Content="New"          Command="{Binding NewBlankCommand}" />
-            <Button Classes="action new"     Content="Copy current" Command="{Binding CopyCurrentCommand}" />
-            <Button Classes="action revert"  Content="Revert"       Command="{Binding RevertCommand}" />
-            <Button Classes="action apply"   Content="Apply"        Command="{Binding ApplyCommand}"      IsEnabled="{Binding CanApply}" />
-            <Button Classes="action save"    Content="Save"         Command="{Binding SaveCommand}"       IsEnabled="{Binding CanApply}" />
-            <Button Classes="action export"  Content="Export JSON…" Command="{Binding ExportJsonCommand}" IsEnabled="{Binding CanApply}" />
-            <Button Classes="action export"  Content="Export C#…"   Command="{Binding ExportCSharpCommand}" IsEnabled="{Binding CanApply}" />
-        </WrapPanel>
+            <!-- ── Header ──────────────────────────────────────────── -->
+            <Border x:Name="HeaderBar" Padding="14,10" Background="#181818" BorderBrush="#2E2E2E" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto">
+                    <WrapPanel Grid.Column="0" Orientation="Horizontal" ItemSpacing="10" LineSpacing="4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" Foreground="#F0F0F0"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="460" />
+                        <TextBlock Text="● edited" Foreground="#FFCC00" FontSize="12" VerticalAlignment="Center"
+                                   IsVisible="{Binding IsDirty}" ToolTip.Tip="Changed since it was loaded or saved" />
+                        <Border Classes="chipLabel"><TextBlock Text="{Binding Category}" FontSize="11" Foreground="#C8C8C8" /></Border>
+                        <Border Classes="chipLabel"><TextBlock Text="{Binding KindLabel}" FontSize="11" Foreground="#C8C8C8" /></Border>
+                        <TextBlock Text="{Binding TitleText}" Classes="hint" VerticalAlignment="Center"
+                                   IsVisible="{Binding !CanApply}" />
+                    </WrapPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <CheckBox Content="Live" IsChecked="{Binding LivePreview}"
+                                  ToolTip.Tip="Push every edit to the render (150 ms after the last change)" />
+                        <Button Classes="action neutral" Content="Revert" Command="{Binding RevertCommand}"
+                                ToolTip.Tip="Reload the theme as it was last saved" />
+                        <Button Classes="action neutral" Content="Apply" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}"
+                                ToolTip.Tip="Push the theme to the render now" />
+                        <Button Classes="action go" Content="Save" Command="{Binding SaveCommand}" IsEnabled="{Binding CanApply}"
+                                ToolTip.Tip="Save to your theme library" />
+                        <Button x:Name="MoreButton" Classes="action neutral" Content="⋯" ToolTip.Tip="New, copy, import / export, help">
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem Header="New theme" Command="{Binding NewBlankCommand}" />
+                                    <MenuItem Header="Copy current" Command="{Binding CopyCurrentCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="Stops from image…" Command="{Binding FromImageCommand}" />
+                                    <MenuItem Header="Import palette…" Command="{Binding ImportPaletteCommand}" />
+                                    <MenuItem Header="Export palette…" Command="{Binding ExportPaletteCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="Export JSON…" Command="{Binding ExportJsonCommand}" IsEnabled="{Binding CanApply}" />
+                                    <MenuItem Header="Export C#…" Command="{Binding ExportCSharpCommand}" IsEnabled="{Binding CanApply}" />
+                                    <Separator />
+                                    <MenuItem Header="Help — Colour Theme Editor guide" Click="OnHelpClick" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-        <!-- Main two-column content -->
-        <ScrollViewer x:Name="ContentScroll" Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <Grid x:Name="ColumnsGrid" ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto">
+            <!-- ── Gradient (bar + selected stop) ──────────────────── -->
+            <StackPanel x:Name="GradientCore" Spacing="6">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <TextBlock Text="Gradient" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="hint" Margin="10,0,0,0" VerticalAlignment="Center"
+                               Text="the bars above show where the current view's pixels land along the gradient, so you know which stops matter" />
+                    <ToggleButton x:Name="HistogramToggle" Grid.Column="2" Classes="chip" Content="Histogram" IsChecked="True"
+                                  ToolTip.Tip="Show where the current view's pixels land along the gradient" />
+                </Grid>
+                <ctrl:GradientBar x:Name="Bar" Source="{Binding}" HorizontalAlignment="Stretch"
+                                  ToolTip.Tip="Drag a stop to move it · double-click the bar to add one · Delete removes the selected stop · ← → nudge" />
+                <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="6">
+                    <TextBlock Text="{Binding SelectedStopLabel}" Foreground="#FFCC00" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="76" />
+                    <StackPanel x:Name="StopFields" Orientation="Horizontal" Spacing="6" DataContext="{Binding SelectedStop}" IsVisible="False">
+                        <TextBlock Classes="lbl" Text="Position" />
+                        <NumericUpDown x:DataType="vm:ColorStopRowVm" Value="{Binding Position}" Minimum="0" Maximum="1" Increment="0.01" FormatString="0.00#" Width="70" ShowButtonSpinner="False" />
+                        <TextBlock Classes="lbl" Text="Colour" Margin="6,0,0,0" />
+                        <ColorPicker x:DataType="vm:ColorStopRowVm" Color="{Binding StopColor, Mode=TwoWay}" />
+                        <Button x:DataType="vm:ColorStopRowVm" Classes="pill" Content="◎" Command="{Binding SampleCommand}"
+                                ToolTip.Tip="Eyedropper: pick this stop's colour from anywhere on the desktop" />
+                        <TextBlock Classes="lbl" Text="Alpha" Margin="6,0,0,0" />
+                        <NumericUpDown x:DataType="vm:ColorStopRowVm" Value="{Binding A}" Minimum="0" Maximum="255" Increment="5" FormatString="0" Width="60" ShowButtonSpinner="False"
+                                       ToolTip.Tip="Stop opacity (255 = opaque). Below 255 the 2D background shows through." />
+                        <TextBlock Classes="lbl" Text="Midpoint" Margin="6,0,0,0" />
+                        <NumericUpDown x:DataType="vm:ColorStopRowVm" Value="{Binding Midpoint}" Minimum="0.01" Maximum="0.99" Increment="0.05" FormatString="0.00" Width="60" ShowButtonSpinner="False"
+                                       ToolTip.Tip="Where the blend to the next stop is half-way (0.5 = even)" />
+                    </StackPanel>
+                    <TextBlock Classes="hint" VerticalAlignment="Center" Text="double-click bar to add · Del removes" />
+                    <Button Classes="pill" Content="+ Stop" Command="{Binding AddStopCommand}" ToolTip.Tip="Add a stop" />
+                    <Button Classes="pill" Content="⋯" ToolTip.Tip="Inspect, sample, palettes">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Inspect: click the render to find a stop" ToggleType="CheckBox"
+                                          IsChecked="{Binding InspectActive}" IsEnabled="{Binding InspectStopEnabled}" />
+                                <MenuItem Header="Sample the selected stop from the desktop" Command="{Binding SampleSelectedCommand}" />
+                                <Separator />
+                                <MenuItem Header="Stops from image…" Command="{Binding FromImageCommand}" />
+                                <MenuItem Header="Import palette…" Command="{Binding ImportPaletteCommand}" />
+                                <MenuItem Header="Export palette…" Command="{Binding ExportPaletteCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </WrapPanel>
+            </StackPanel>
 
-                <!-- LEFT COLUMN -->
-                <StackPanel x:Name="LeftColumn" Grid.Column="0" Orientation="Vertical">
+            <!-- ── Blend (interpolation) ───────────────────────────── -->
+            <StackPanel x:Name="BlendSection" Spacing="8">
+                <Grid ColumnDefinitions="70,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                    <TextBlock Classes="lbl" Text="Space" />
+                    <ctrl:SegChoice Grid.Column="1" ItemsSource="{Binding ColorSpaceOptions}" SelectedItem="{Binding InterpSpace}"
+                                    ToolTip.Tip="Colour space the gradient blends in. OkLab = even mid-tones; Hsv = shorter hue arc." />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Curve" />
+                    <ctrl:SegChoice Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CurveOptions}" SelectedItem="{Binding InterpCurve}"
+                                    ToolTip.Tip="Blend shape between stops. Cubic = smooth spline through the stops; Step = hard bands." />
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Transfer" />
+                    <ctrl:SegChoice Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TransferOptions}" SelectedItem="{Binding TransferFn}"
+                                    ToolTip.Tip="Reshapes the value before it is looked up in the gradient (Gradient and Cycling kinds)." />
+                    <TextBlock Grid.Row="3" Classes="lbl" Text="Strength" />
+                    <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Slider Value="{Binding TransferStrength}" Minimum="0" Maximum="1" VerticalAlignment="Center"
+                                ToolTip.Tip="0 = no transfer, 1 = the full curve" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding TransferStrength}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" />
+                    </Grid>
+                    <TextBlock Grid.Row="4" Classes="lbl" Text="Gamma" />
+                    <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Slider Value="{Binding PaletteGamma}" Minimum="0.2" Maximum="3" VerticalAlignment="Center"
+                                ToolTip.Tip="Palette gamma, baked into the theme. 1 = neutral; above 1 lifts shadows, below 1 darkens." />
+                        <NumericUpDown Grid.Column="1" Value="{Binding PaletteGamma}" Minimum="0.2" Maximum="3" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" />
+                    </Grid>
+                </Grid>
+            </StackPanel>
 
-                    <!-- Target -->
-                    <Border Classes="group">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="section" Text="Target" />
-                            <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto" Margin="0,4,0,0">
-                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Region:" Margin="0,0,8,4" />
-                                <ComboBox x:Name="RegionCombo"
-                                          Grid.Row="0" Grid.Column="1"
-                                          ItemsSource="{Binding RegionNames}"
-                                          SelectedItem="{Binding SelectedRegion}"
-                                          Margin="0,0,0,4">
-                                    <ComboBox.Styles>
-                                        <Style Selector="ComboBox">
-                                            <Setter Property="HorizontalAlignment" Value="Stretch" />
-                                        </Style>
-                                    </ComboBox.Styles>
-                                </ComboBox>
-                                <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Theme:" Margin="0,0,8,0" />
-                                <ComboBox x:Name="ThemeCombo"
-                                          Grid.Row="1" Grid.Column="1"
-                                          ItemsSource="{Binding ThemeNames}"
-                                          SelectedItem="{Binding SelectedTheme}"
-                                          HorizontalAlignment="Stretch" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Identity -->
-                    <Border Classes="group">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="section" Text="Identity" />
-                            <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,4,0,0">
-                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Name:" 
-                                           Margin="0,0,8,4" MaxWidth="90" MinWidth="0"/>
-                                <TextBox   x:Name="NameField" Grid.Row="0" Grid.Column="1" Text="{Binding Name}" 
-                                           TextWrapping="Wrap" MinWidth="0"
-                                           Margin="0,0,0,4"  />
-                                <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Category:" 
-                                           Margin="0,0,8,4" MaxWidth="90"/>
-                                <TextBox   Grid.Row="1" Grid.Column="1" Text="{Binding Category}"    TextWrapping="Wrap" MinWidth="0" Margin="0,0,0,4" />
-                                <TextBlock Classes="label" Grid.Row="2" Grid.Column="0" Text="Desc:" 
-                                           Margin="0,0,8,4" MaxWidth="50"/>
-                                <TextBox   Grid.Row="2" Grid.Column="1" Text="{Binding Description}" TextWrapping="Wrap" MinWidth="0" Margin="0,0,0,4" />
-                                <TextBlock Classes="label" Grid.Row="3" Grid.Column="0" Text="Max zoom:" 
-                                           Margin="0,0,8,0" MaxWidth="90"/>
-                                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8" MinWidth="0">
-                                    <NumericUpDown Value="{Binding MaxRecommendedZoom}"
-                                                   Minimum="0" Maximum="1000000000"
-                                                   FormatString="0" Width="160"
-                                                   IsEnabled="{Binding MaxZoomEnabled}"
-                                                   MinWidth="0"/>
-                                    <CheckBox Content="Limited" IsChecked="{Binding MaxZoomEnabled}" Foreground="#B4B4B4" 
-                                              VerticalAlignment="Center" MinWidth="0"/>
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Kind -->
-                    <Border Classes="group">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="section" Text="Kind" />
-                            <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto">
-                                <RadioButton Grid.Column="0" Grid.Row="0" Margin="0,0,8,0"
-                                             Content="Gradient" GroupName="kind" IsChecked="{Binding IsGradient}" Foreground="#DCDCDC" />
-                                <RadioButton Grid.Column="1" Grid.Row="0" Margin="0,0,8,0"
-                                             Content="Cycling"  GroupName="kind" IsChecked="{Binding IsCycling}"  Foreground="#DCDCDC" />
-                                <RadioButton Grid.Column="2" Grid.Row="0" Margin="0,0,8,0"
-                                             Content="Phong3D"  GroupName="kind" IsChecked="{Binding IsPhong}"    Foreground="#DCDCDC" />
-                                <RadioButton Grid.Column="0" Grid.Row="1" Margin="0,0,8,0"
-                                             Content="Pbr3D"    GroupName="kind" IsChecked="{Binding IsPbr}"      Foreground="#DCDCDC" />
-                                <RadioButton Grid.Column="1" Grid.Row="1" Margin="0,0,8,0"
-                                             Content="Orbit Trap" GroupName="kind" IsChecked="{Binding IsOrbitTrap}" Foreground="#DCDCDC"
-                                             ToolTip.Tip="Colour by the minimum distance from the orbit to a chosen shape (point / ring / hexagon / …), mapped through the gradient below. Orbit-aware." />
-                                <RadioButton Grid.Column="2" Grid.Row="1" Margin="0,0,8,0"
-                                             Content="Categorical" GroupName="kind" IsChecked="{Binding IsCategorical}" Foreground="#DCDCDC"
-                                             ToolTip.Tip="Per-gate categorical colouring for the chaotic-billiard scatterer. Colour stops below are the per-gate palette; the In-set colour is the trapped set." />
-                                <RadioButton Grid.Column="0" Grid.Row="2" Margin="0,0,8,0"
-                                             Content="Prime Bands" GroupName="kind" IsChecked="{Binding IsPrimeBands}" Foreground="#DCDCDC"
-                                             ToolTip.Tip="Escape counts that are prime get flat colours by class (n mod 4 or mod 6); every other count shows the gradient below, dimmed. The editable form of the built-in Prime Escape (Gold-Cyan)." />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Orbit Trap (F13) -->
-                    <Border Classes="group" IsVisible="{Binding ShowOrbitTrap}">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="section" Text="Orbit Trap" />
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
-                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Shape:" Margin="0,0,8,4" />
-                                <ComboBox Grid.Row="0" Grid.Column="1"
-                                          ItemsSource="{Binding TrapShapeOptions}" SelectedItem="{Binding TrapShape}"
-                                          HorizontalAlignment="Left" Width="170" Margin="0,0,0,4"
-                                          ToolTip.Tip="Geometric shape the per-iteration orbit distance is measured against." />
-                                <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Scale:" Margin="0,0,8,4" />
-                                <NumericUpDown Grid.Row="1" Grid.Column="1"
-                                               Value="{Binding TrapScale}" Minimum="0.05" Maximum="100" Increment="0.25"
-                                               FormatString="0.00" Width="135" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                               ToolTip.Tip="Trap distances above this clamp to the gradient end — smaller pulls more pixels toward the bright end." />
-                                <TextBlock Classes="label" Grid.Row="2" Grid.Column="0" Text="Power:" Margin="0,0,8,4" />
-                                <NumericUpDown Grid.Row="2" Grid.Column="1"
-                                               Value="{Binding TrapPower}" Minimum="0.05" Maximum="8" Increment="0.05"
-                                               FormatString="0.00" Width="135" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                               ToolTip.Tip="Response exponent — smaller expands small trap values into the gradient body (more filament detail)." />
-                                <CheckBox Grid.Row="3" Grid.Column="1"
-                                          Content="Colour interior (orbit)" IsChecked="{Binding ColorInterior}"
-                                          Foreground="#B4B4B4"
-                                          ToolTip.Tip="Colour in-set (non-escaping) pixels by their orbit instead of a flat fill. Takes effect on the Mandelbrot and User-Equation paths." />
-
-                                <!-- #1634 — GaussianPrime shape settings -->
-                                <TextBlock Classes="label" Grid.Row="4" Grid.Column="0" Text="Lattice scale:" Margin="0,0,8,4"
-                                           IsVisible="{Binding ShowGaussianPrime}" />
-                                <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding ShowGaussianPrime}"
-                                               Value="{Binding GaussianLatticeScale}" Minimum="0.5" Maximum="16" Increment="0.5"
-                                               FormatString="0.0" Width="135" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                               ToolTip.Tip="The orbit is scaled by this before measuring to the Gaussian primes. Larger = a finer lattice, more and smaller domes. 6 = the built-in Gaussian Prime Trap." />
-                                <TextBlock Classes="label" Grid.Row="5" Grid.Column="0" Text="Tail window:" Margin="0,0,8,4"
-                                           IsVisible="{Binding ShowGaussianPrime}" />
-                                <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding ShowGaussianPrime}"
-                                               Value="{Binding GaussianTailBlock}" Minimum="0" Maximum="1000" Increment="1"
-                                               FormatString="0" Width="135" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                               ToolTip.Tip="Trap only the last N to 2N-1 iterations before escape (10 = the built-in). Keeps contrast when zoomed in. 0 = the whole orbit, which goes flat past shallow zoom." />
-                                <CheckBox Grid.Row="6" Grid.Column="1" IsVisible="{Binding ShowGaussianPrime}"
-                                          Content="Interior by prime hits" IsChecked="{Binding GaussianInteriorHits}"
-                                          Foreground="#B4B4B4"
-                                          ToolTip.Tip="With Colour interior on: colour the set by the share of its attracting cycle's points that land on a Gaussian prime (carves the cardioid into blocks, as the built-in Gaussian Prime Hits) instead of by trap distance." />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Prime bands (#1634) -->
-                    <Border Classes="group" IsVisible="{Binding ShowPrimeBands}">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="section" Text="Prime Bands" />
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
-                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Classes:" Margin="0,0,8,4" />
-                                <ComboBox Grid.Row="0" Grid.Column="1"
-                                          ItemsSource="{Binding PrimeModulusOptions}" SelectedItem="{Binding PrimeModulus}"
-                                          HorizontalAlignment="Left" Width="170" Margin="0,0,0,4"
-                                          ToolTip.Tip="Mod4: primes 1 mod 4 get colour A, 3 mod 4 colour B, 2 the special colour (the built-in's split). Mod6: 1 mod 6 = A, 5 mod 6 = B, 2 and 3 special. Single: every odd prime A." />
-                                <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Colour A (hex):" Margin="0,0,8,4" />
-                                <TextBox Grid.Row="1" Grid.Column="1" Width="135" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                         Text="{Binding PrimeColorAHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip.Tip="RRGGBB. Empty = gold FFCC00 (the built-in)." />
-                                <TextBlock Classes="label" Grid.Row="2" Grid.Column="0" Text="Colour B (hex):" Margin="0,0,8,4" />
-                                <TextBox Grid.Row="2" Grid.Column="1" Width="135" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                         Text="{Binding PrimeColorBHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip.Tip="RRGGBB. Empty = cyan 1A99FF (the built-in)." />
-                                <TextBlock Classes="label" Grid.Row="3" Grid.Column="0" Text="Special (hex):" Margin="0,0,8,4" />
-                                <TextBox Grid.Row="3" Grid.Column="1" Width="135" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                         Text="{Binding PrimeColorSpecialHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip.Tip="RRGGBB colour for 2 (and 3 under Mod6). Empty = white." />
-                                <TextBlock Classes="label" Grid.Row="4" Grid.Column="0" Text="Others dim:" Margin="0,0,8,4" />
-                                <NumericUpDown Grid.Row="4" Grid.Column="1"
-                                               Value="{Binding PrimeCompositeDim}" Minimum="0" Maximum="1" Increment="0.05"
-                                               FormatString="0.00" Width="135" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                               ToolTip.Tip="Brightness of the gradient on escape counts that are not prime (0 = black, 1 = full)." />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Categorical / Billiard (#630) -->
-                    <Border Classes="group" IsVisible="{Binding ShowCategorical}">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="section" Text="Categorical / Billiard" />
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" Margin="0,4,0,0">
-                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Secondary:" Margin="0,0,8,4" />
-                                <ComboBox Grid.Row="0" Grid.Column="1"
-                                          ItemsSource="{Binding BilliardDriveOptions}" SelectedItem="{Binding BilliardDrive}"
-                                          HorizontalAlignment="Left" Width="170" Margin="0,0,0,4"
-                                          ToolTip.Tip="How the escape outcome modulates the per-gate colour: Flat (gate only), BounceShade (darken with bounce count), PathLength (ramp the stops as a gradient by path length), BounceCyclic (cycle the palette by bounce count)." />
-                            </Grid>
-                            <TextBlock TextWrapping="Wrap" Foreground="#B4B4B4" FontSize="11" 
-                                       MaxWidth="475" HorizontalAlignment="Left"
-                                       Text="Colour stops below are the per-gate palette (stop order = escape gate). The In-set colour is the trapped set. For a colour-blind-safe base, seed from a built-in &quot;Billiard - …&quot; theme." />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Stops -->
-                    <Border Classes="group">
-                        <StackPanel Spacing="6">
-                            <Border BorderBrush="#2A2A2A" BorderThickness="0" Background="Transparent">
-                                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto">
-                                    <TextBlock Grid.Column="0" Grid.Row="0" Classes="section" Grid.ColumnSpan="2"
-                                               Text="Color stops" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                                    <StackPanel Orientation="Horizontal" Grid.Column="0" Grid.Row="1" Grid.RowSpan="4">
-                                        <Button Grid.Column="1"  Grid.Row="1" Classes="action add"    Content="Add"   Command="{Binding AddStopCommand}" />
-                                    <Button Grid.Column="2"   Grid.Row="1" Classes="action export" Content="From image…" Command="{Binding FromImageCommand}" />
-                                    <Button Grid.Column="3"  Grid.Row="1" Classes="action save"   Content="Import…"     Command="{Binding ImportPaletteCommand}" />
-                                    <Button Grid.Column="4"  Grid.Row="1" Classes="action export" Content="Export…"     Command="{Binding ExportPaletteCommand}" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                            <Border BorderBrush="#2A2A2A" BorderThickness="0" Background="Transparent">
-                            <Grid ColumnDefinitions="Auto,Auto,*">
-                                <CheckBox  Grid.Column="0" Content="Inspect"  IsChecked="{Binding InspectActive}"
-                                           IsEnabled="{Binding InspectStopEnabled}"
-                                           Foreground="#C8C878" FontWeight="Bold" VerticalAlignment="Center"
-                                           ToolTip.Tip="Single-click the rendered fractal to highlight the closest matching stop." />
-                                <Button    Grid.Column="1" Classes="action save"
-                                           Margin="30,0,0,0"
-                                           Command="{Binding SampleSelectedCommand}"
-                                           Content="◎"
-                                           ToolTip.Tip="Eyedropper: click a stop row first, then sample any pixel on the desktop to replace its color." />
-                                <!--<Image Source="avares://FracturingFog.UI.Avalonia/Assets/Sampler.png"
-                                Width="20" Height="20"/>-->
-                                <!--</Button>-->
-                                <TextBlock Grid.Column="2" Text="(click a stop to select it)"
-                                           Foreground="#808080" FontStyle="Italic"
-                                           VerticalAlignment="Center" Margin="12,0,0,0" />
-                            </Grid>    
-                            </Border>                            
-                            <Border BorderBrush="#2A2A2A" BorderThickness="1" Background="#1A1A1A" MaxHeight="260">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl x:Name="StopsItems" ItemsSource="{Binding Stops}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="vm:ColorStopRowVm">
-                                                <Border Background="{Binding RowBackground}" CornerRadius="2" Margin="2,1" Padding="2">
-                                                    <Grid ColumnDefinitions="132,Auto,32,Auto,Auto,12" Margin="1,1">
-                                                        <Grid.Styles>
-                                                            <Style Selector="Grid">
-                                                                <Setter Property="Background" Value="Transparent" />
-                                                            </Style>
-                                                        </Grid.Styles>
-                                                        <NumericUpDown Grid.Column="0"
-                                                                       Value="{Binding Position}"
-                                                                       Minimum="0" Maximum="1"
-                                                                       Increment="0.05"
-                                                                       FormatString="0.###" MaxWidth="130" MinWidth="80"/>
-                                                        <!--<Border Grid.Column="1" Width="32" Height="22" Margin="6,0"
-                                                        Background="{Binding SwatchBrush}"
-                                                        BorderBrush="#444" BorderThickness="1" />-->
-                                                        <ColorPicker Grid.Column="1" Color="{Binding StopColor, Mode=TwoWay}"
-                                                                     Margin="1,0" HorizontalAlignment="Left" MaxWidth="80" MinWidth="25"/>
-                                                        <Button Grid.Column="2" Content="◎" Width="32" Margin="0.5,0,12,0"
-                                                                Background="#325A6E" Foreground="White" FontWeight="Bold"
-                                                                Command="{Binding SampleCommand}"
-                                                                ToolTip.Tip="Sample a color from anywhere on the desktop and apply to this stop." />
-                                                        <NumericUpDown Grid.Column="3" Value="{Binding A}"
-                                                                       Minimum="0" Maximum="255" Increment="5"
-                                                                       FormatString="0" Margin="0,0,4,0"
-                                                                       ToolTip.Tip="Per-stop alpha (0 = transparent, 255 = opaque). Authored + saved now; visible in the render/export path in a later F10 update."
-                                                                       MaxWidth="120" MinWidth="80"/>
-                                                        <NumericUpDown Grid.Column="4" Value="{Binding Midpoint}"
-                                                                       Minimum="0.01" Maximum="0.99" Increment="0.05"
-                                                                       FormatString="0.00" Margin="0,0,4,0"
-                                                                       ToolTip.Tip="Segment midpoint bias for the blend starting at this stop (0.5 = linear)."
-                                                                       MaxWidth="120" MinWidth="80" />
-                                                        <Button Grid.Column="5"  Background="#502323"
-                                                                Foreground="White"
-                                                                FontWeight="Bold"
-                                                                Content="X" Width="20"
-                                                                Padding="1,0,1,0" Margin="0,0,1,0"
-                                                                Command="{Binding $parent[ItemsControl].((vm:ColorThemeEditorViewModel)DataContext).RemoveStopCommand}"
-                                                                CommandParameter="{Binding}" />
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
-                            </Border>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Gradient interpolation (F1 space, F2 curve, F3 transfer) -->
-                    <Border Classes="group">
-                        <WrapPanel Orientation="Horizontal">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="section" Text="Interpolation" />
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
-                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Space:" Margin="0,0,8,4"/>
-                                <ComboBox Grid.Row="0" Grid.Column="1"
-                                          ItemsSource="{Binding ColorSpaceOptions}" SelectedItem="{Binding InterpSpace}"
-                                          HorizontalAlignment="Left" Width="170" Margin="0,0,0,4"
-                                          ToolTip.Tip="Colour space the gradient LUT blends in. OkLab = perceptually smooth mid-tones; HSV = shorter-arc hue." />
-                                <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Curve:" Margin="0,0,8,4" />
-                                <ComboBox Grid.Row="1" Grid.Column="1"
-                                          ItemsSource="{Binding CurveOptions}" SelectedItem="{Binding InterpCurve}"
-                                          HorizontalAlignment="Left" Width="170" Margin="0,0,0,4"
-                                          ToolTip.Tip="Segment blend shape. Cubic = Catmull-Rom spline through stops; Step = hard bands." />
-                                <TextBlock Classes="label" Grid.Row="2" Grid.Column="0" Text="Transfer:" Margin="0,0,8,4" />
-                                <ComboBox Grid.Row="2" Grid.Column="1"
-                                          ItemsSource="{Binding TransferOptions}" SelectedItem="{Binding TransferFn}"
-                                          HorizontalAlignment="Left" Width="170" Margin="0,0,0,4"
-                                          ToolTip.Tip="Remaps the mapping scalar before palette lookup (Gradient + Cycling kinds; 3D albedo unaffected)." />
-                                <TextBlock Classes="label" Grid.Row="3" Grid.Column="0" Text="Strength:" Margin="0,0,8,4" />
-                                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
-                                    <Slider Value="{Binding TransferStrength}" Minimum="0" Maximum="1"
-                                            Width="170" VerticalAlignment="Center"
-                                            ToolTip.Tip="Blend from identity (0) to full transfer curve (1)." />
-                                    <TextBlock Text="{Binding TransferStrength, StringFormat=0.00}"
-                                               Foreground="#9B9B9B" Width="36" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <TextBlock Classes="label" Grid.Row="4" Grid.Column="0" Text="Gamma:" Margin="0,0,8,0" />
-                                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                    <Slider Value="{Binding PaletteGamma}" Minimum="0.2" Maximum="3"
-                                            Width="170" VerticalAlignment="Center"
-                                            ToolTip.Tip="Per-theme palette gamma, baked into the LUT (out = in^(1/gamma)). 1.0 = neutral; &gt;1 lifts shadows/brightens, &lt;1 darkens. Compounds with the live image-gamma slider." />
-                                    <TextBlock Text="{Binding PaletteGamma, StringFormat=0.00}"
-                                               Foreground="#9B9B9B" Width="36" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Grid>
-                            
-                                <StackPanel Spacing="6" Margin="8,0,0,0">
-                                <TextBlock Classes="section" Text="Out-of-bounds (surround)" />
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <CheckBox Content="Override" IsChecked="{Binding UseOutOfBounds}" Foreground="#B4B4B4" VerticalAlignment="Center" />
-                                    <ColorPicker Color="{Binding OutOfBoundsColor, Mode=TwoWay}"
-                                                 IsEnabled="{Binding UseOutOfBounds}" Width="130"/>
-                                </StackPanel>
-                                <TextBlock Text="Colours the flat disk seen when zoomed out (beyond the escape radius), independently of the fractal. 2D escape-time types."
-                                           Foreground="#8C8C8C" TextWrapping="Wrap" FontSize="11" 
-                                           MaxWidth="255"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <!-- In-set -->
-                            <StackPanel Spacing="6" Margin="8,0,0,0">
-                                <TextBlock Classes="section" Text="In-set (interior)" />
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <CheckBox Content="Override" IsChecked="{Binding UseInSet}" Foreground="#B4B4B4" VerticalAlignment="Center" />
-                                    <!--<Border Width="40" Height="22"
-                                    Background="{Binding InSetSwatchBrush}"
-                                    BorderBrush="#444" BorderThickness="1" />-->
-                                    <ColorPicker Color="{Binding InSetColor, Mode=TwoWay}"
-                                                 IsEnabled="{Binding UseInSet}" Width="130"/>
-                                </StackPanel>
-                                <!-- Per-theme interior alpha (#96). Composites the in-set
-                                     region over the 2D background; the global InteriorAlpha
-                                     knob (Params) multiplies this. -->
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="Alpha" Foreground="#B4B4B4" VerticalAlignment="Center" Width="44" />
-                                    <Slider Minimum="0" Maximum="255" Width="130"
-                                            Value="{Binding InSetA, Mode=TwoWay}"
-                                            IsEnabled="{Binding UseInSet}"
-                                            VerticalAlignment="Center"
-                                            ToolTip.Tip="Interior opacity. 255 = opaque. Below 255 the in-set region shows the 2D background through it." />
-                                    <TextBlock Text="{Binding InSetA}" Foreground="#B4B4B4"
-                                               VerticalAlignment="Center" Width="30" TextAlignment="Right" />
-                                </StackPanel>
-
-                                <!-- Global 2D background (mirrors Params ▸ Interior; edits the
-                                     shared view params, applies to interior + colour-stop alpha). -->
-                                <StackPanel Spacing="4" IsVisible="{Binding HasViewParams}">
-                                    <TextBlock Text="Background (2D)" Foreground="#B4B4B4" Margin="0,4,0,0" />
-                                    <ComboBox HorizontalAlignment="Stretch"
-                                              ItemsSource="{Binding Interior2DBackgroundModes}"
-                                              SelectedItem="{Binding Interior2DBackground, Mode=TwoWay}"
-                                              ToolTip.Tip="What shows through translucent interior AND colour stops. Checkerboard is the default see-through aid; Solid/Gradient/Image paint a backdrop; Transparent keeps straight alpha for export." />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="Top/solid" Foreground="#B4B4B4" VerticalAlignment="Center" Width="64" />
-                                        <TextBox Width="112"
-                                                 Text="{Binding Interior2DBgTopHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                 ToolTip.Tip="AARRGGBB. Top colour for Gradient, fill for Solid." />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="Bottom" Foreground="#B4B4B4" VerticalAlignment="Center" Width="64" />
-                                        <TextBox Width="112"
-                                                 Text="{Binding Interior2DBgBottomHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                 ToolTip.Tip="AARRGGBB. Bottom (horizon) colour for Gradient." />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="Image" Foreground="#B4B4B4" VerticalAlignment="Center" Width="64" />
-                                        <TextBox Width="112"
-                                                 Text="{Binding Interior2DBgImagePath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                 TextWrapping="Wrap"
-                                                 Watermark="path\to\image.png"
-                                                 ToolTip.Tip="Used when Background = Image. Stretched to fill the viewport." />
-                                    </StackPanel>
-                                </StackPanel>
-                            </StackPanel>
-                        </WrapPanel>
-                    </Border>
-
-                    <!-- Cycle -->
-                    <Border Classes="group">
-                        <WrapPanel Orientation="Horizontal">
-                            <StackPanel Spacing="6" IsEnabled="{Binding ShowCycle}">
-                                <TextBlock Classes="section" Text="Cycle" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Classes="label" Text="Speed:" Width="56" />
-                                    <NumericUpDown Value="{Binding CycleSpeed}"
-                                                   Minimum="0.0001" Maximum="10" Increment="0.001"
-                                                   FormatString="0.0000" Width="135" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Classes="label" Text="Offset:" Width="56" />
-                                    <NumericUpDown Value="{Binding ColorOffset}"
-                                                   Minimum="-10" Maximum="10" Increment="0.01"
-                                                   FormatString="0.000" Width="135"
-                                                   ToolTip.Tip="Additive phase — rotates the palette along the iteration axis (F4)." />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Classes="label" Text="Density:" Width="56" />
-                                    <NumericUpDown Value="{Binding ColorDensity}"
-                                                   Minimum="0" Maximum="20" Increment="0.05"
-                                                   FormatString="0.000" Width="135"
-                                                   ToolTip.Tip="Multiplies cycling frequency — palette cycles per rhythm unit (F4)." />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Classes="label" Text="Wrap:" Width="56" />
-                                    <ComboBox ItemsSource="{Binding WrapModeOptions}" SelectedItem="{Binding WrapMode}"
-                                              Width="135" HorizontalAlignment="Left"
-                                              ToolTip.Tip="Boundary behaviour: Repeat (modulo), PingPong (seamless mirror), Clamp (F5)." />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Classes="label" Text="Scale:" Width="56" />
-                                    <ComboBox ItemsSource="{Binding ScaleModeOptions}" SelectedItem="{Binding ScaleMode}"
-                                              Width="135" HorizontalAlignment="Left"
-                                              ToolTip.Tip="Iterations = the palette repeats on a fixed iteration rhythm (the classic look). FitToRange = density 1 spreads the palette once over 0..max iterations, for types that scale their value to that range (Lyapunov, Precision Field, Julibrot Pair fields, Slit Cascade, Talbot Carpet). Use Clamp for brightness, Repeat for phase (one turn)." />
-                                </StackPanel>
-                                <CheckBox IsChecked="{Binding SeamlessCycle}"
-                                          Content="Seamless cycling (close the loop)"
-                                          ToolTip.Tip="#255 — nudge the palette so its last colour ramps back to the first, so palette cycling shows no seam. Opt-in: leave off to keep a deliberate hard seam." />
-                            </StackPanel>
-
-                             <!-- Sparkle/XOR -->
-                            <StackPanel Spacing="6" Margin="8,0,0,0">
-                                <TextBlock Classes="section" Text="" />
-                                <StackPanel Orientation="Vertical" Spacing="4">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Classes="label" Text="Sparkle:" Width="56" />
-                                        <Slider Minimum="0" Maximum="128" Width="130" TickFrequency="1"
-                                            Value="{Binding SparkleStride, Mode=TwoWay}"
-                                            VerticalAlignment="Center"
-                                            ToolTip.Tip="Brighten every Nth of 256 LUT entries (glitter/lightning). 0 = off." />
-                                        <TextBlock Text="{Binding SparkleStride}" Foreground="#B4B4B4"
-                                               VerticalAlignment="Center" Width="30" TextAlignment="Right" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Classes="label" Text="Boost:" Width="56" />
-                                        <Slider Minimum="0" Maximum="1" Width="130" TickFrequency="0.05"
-                                            Value="{Binding SparkleBoost, Mode=TwoWay}"
-                                            VerticalAlignment="Center"
-                                            ToolTip.Tip="Sparkle brightness boost (fraction of white). 0 = off." />
-                                        <TextBlock Text="{Binding SparkleBoost}" Foreground="#B4B4B4"
-                                               VerticalAlignment="Center" Width="30" TextAlignment="Right" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <StackPanel Orientation="Vertical" Spacing="4">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Classes="label" Text="XOR:" Width="56" />
-                                        <Slider Minimum="0" Maximum="256" Width="130" TickFrequency="1"
-                                            Value="{Binding XorLevels, Mode=TwoWay}"
-                                            VerticalAlignment="Center"
-                                            ToolTip.Tip="Quantise the palette index to N levels then XOR, shattering the gradient into a plaid/moiré on any field. 0 = off." />
-                                        <TextBlock Text="{Binding XorLevels}" Foreground="#B4B4B4"
-                                               VerticalAlignment="Center" Width="30" TextAlignment="Right" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Classes="label" Text="Mask:" Width="56" />
-                                        <Slider Minimum="0" Maximum="255" Width="130" TickFrequency="1"
-                                            Value="{Binding XorMask, Mode=TwoWay}"
-                                            VerticalAlignment="Center"
-                                            ToolTip.Tip="XOR mask — different masks give different weaves." />
-                                        <TextBlock Text="{Binding XorMask}" Foreground="#B4B4B4"
-                                               VerticalAlignment="Center" Width="30" TextAlignment="Right" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </StackPanel>
-                        </WrapPanel>
-                    </Border>
-
-                    <!-- Post-FX defaults -->
-                    <Border Classes="group">
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="section" Text="Post-FX defaults" />
-                            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,4,0,0">
-                                <CheckBox Grid.Row="0" Grid.Column="0" Content="Brightness" IsChecked="{Binding UseBrightness}"
-                                          Foreground="#B4B4B4" Margin="0,0,12,4" VerticalAlignment="Center" />
-                                <Slider Grid.Row="0" Grid.Column="1" Value="{Binding Brightness}" Minimum="-100" Maximum="100"
-                                        TickFrequency="10" IsSnapToTickEnabled="False" IsEnabled="{Binding UseBrightness}"
-                                        Margin="0,0,0,4" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Brightness}" Foreground="#9B9B9B"
-                                           Width="32" TextAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,4" />
-
-                                <CheckBox Grid.Row="1" Grid.Column="0" Content="Contrast" IsChecked="{Binding UseContrast}" Foreground="#B4B4B4" Margin="0,0,12,4" VerticalAlignment="Center" />
-                                <Slider Grid.Row="1" Grid.Column="1" Value="{Binding Contrast}" Minimum="-100" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="False" IsEnabled="{Binding UseContrast}" Margin="0,0,0,4" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Contrast}" Foreground="#9B9B9B" Width="32" TextAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,4" />
-
-                                <CheckBox Grid.Row="2" Grid.Column="0" Content="Adaptive" IsChecked="{Binding UseAdaptive}" Foreground="#B4B4B4" Margin="0,0,12,0" VerticalAlignment="Center" />
-                                <Slider Grid.Row="2" Grid.Column="1" Value="{Binding Adaptive}" Minimum="0" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="False" IsEnabled="{Binding UseAdaptive}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Adaptive}" Foreground="#9B9B9B" Width="32" TextAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
+            <!-- ── Kind ─────────────────────────────────────────────── -->
+            <StackPanel x:Name="KindSection" Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Kind" FontWeight="SemiBold" FontSize="13" />
+                    <TextBlock Classes="hint" Text="what the stops feed" VerticalAlignment="Bottom" />
                 </StackPanel>
-                <!--<GridSplitter Grid.Column="1"
-                              ResizeDirection="Columns"
-                              Classes="splitter"
-                              HorizontalAlignment="Center"
-                              Margin="4,0,4,0"
-                              Width="4"/>-->
-                <!-- RIGHT COLUMN -->
-                <StackPanel x:Name="RightColumn" Grid.Column="2" Orientation="Vertical">
-                    <!-- Randomize scope / mode toggles (#83) -->
-                            <Border Classes="group">
-                                <StackPanel Spacing="6">
-                                    <TextBlock Classes="section" Text="Random Color Theme" />
-                                    
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button Grid.Column="2"  Grid.Row="1" Classes="action new"    Content="🎲 Random"
-                                            Command="{Binding RandomizeCommand}"
-                                            ToolTip.Tip="Generate a random theme: golden-ratio palette plus Kind-aware extras (cycle, 3D lights, PBR, In-set, Post-FX). See the toggles below. Seed recorded in Description." />
-                                        <TextBlock Text="Seed:" Foreground="#DCDCDC" VerticalAlignment="Center"/>
-                                        <TextBox Width="130" Text="{Binding RandomSeedText}"
-                                                 IsEnabled="{Binding UseRandomSeed}"
-                                                 PlaceholderText="(random)"
-                                                 ToolTip.Tip="When 'Use Seed' is on, enter a positive integer here and click Random to reproduce a theme. The seed used is always shown here afterward." />
-                                        <CheckBox Content="Use Seed" IsChecked="{Binding UseRandomSeed}"
-                                                  Foreground="#DCDCDC" VerticalAlignment="Center"
-                                                  ToolTip.Tip="Off: ignore the Seed field, use a fresh random seed each click. On: use the Seed field value for the next Random click." />
-                                        
-                                    </StackPanel>
-                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="4,0,0,0">
-                                        
-                                        <CheckBox Grid.Column="0" Grid.Row="0"
-                                                  Content="Experimental" IsChecked="{Binding RandomExperimental}"
-                                                  Foreground="#DCDCDC" VerticalAlignment="Center"
-                                                  ToolTip.Tip="Off: keep random values in artful, logical ranges. On: remove caps and go wild." 
-                                                  Margin="0,0,8,0"/>
-                                       <CheckBox Grid.Column="1" Grid.Row="0"
-                                                 Content="Interpolation" IsChecked="{Binding RandomIncludeInterpolation}"
-                                                  Foreground="#DCDCDC" VerticalAlignment="Center"
-                                                  ToolTip.Tip="Include random Interpolation settings (Space / Curve / Transfer / Strength / Gamma) when generating a random theme." />                                        
-                                        
-                                    
-                                        <CheckBox Grid.Column="0" Grid.Row="1"
-                                                  Content="Post-FX" IsChecked="{Binding RandomIncludePostFx}"
-                                                  Foreground="#DCDCDC" VerticalAlignment="Center"
-                                                  ToolTip.Tip="Include random Post-FX defaults (Brightness / Contrast / Adaptive-HE) when generating a random theme." />
-                                       <CheckBox Grid.Column="1" Grid.Row="1"
-                                                 Content="Theme light colour" IsChecked="{Binding RandomInclude3DLightColor}"
-                                                  Foreground="#DCDCDC" VerticalAlignment="Center"
-                                                  ToolTip.Tip="For Phong3D / PBR3D themes: include random diffuse + specular colours for the theme's Key/Fill/Rim light rig. Off keeps each light's current colour while still re-placing the rig + re-rolling intensity/shininess (#524)." />
-                                        
-                                    
-                                        <CheckBox Grid.Column="0" Grid.Row="2"
-                                                  Content="In-set" IsChecked="{Binding RandomIncludeInSet}"
-                                                  Foreground="#DCDCDC" VerticalAlignment="Center"
-                                                  ToolTip.Tip="Include a random In-set (interior) colour when generating a random theme." />
-                                        <CheckBox Grid.Column="1" Grid.Row="2"
-                                                  Content="Scene light colour" IsChecked="{Binding RandomIncludeSceneLightColor}"
-                                                  IsVisible="{Binding HasViewParams}"
-                                                  Foreground="#DCDCDC" VerticalAlignment="Center"
-                                                  ToolTip.Tip="Also randomize the SCENE 3D lighting colours — the live Lighting-FX directional lights (Relief3D / Volumetric). Off leaves the scene lights' current colours untouched (#524)." />
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-                    <!-- 3D shared -->
-                    <Border Classes="group" IsVisible="{Binding Show3D}">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="section" Text="3D lighting (Phong / PBR)" />
-                            <Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto" Margin="0,4,0,0" HorizontalAlignment="Left">
-                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Steepness:" Margin="0,0,8,0" 
-                                           HorizontalAlignment="Left"/>
-                                <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding Steepness}"
-                                               Minimum="0.1" Maximum="10" Increment="0.05"
-                                               FormatString="0.00" Width="130"  HorizontalAlignment="Left"/>
-                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="2" Text="Ambient:" Margin="16,0,8,0" 
-                                           HorizontalAlignment="Left"/>
-                                <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding Ambient}"
-                                               Minimum="0" Maximum="1" Increment="0.01"
-                                               FormatString="0.000" Width="130" 
-                                               HorizontalAlignment="Left"/>
-                                <CheckBox Grid.Row="1" Grid.Column="1"
-                                          Content="Inspect"
-                                          IsChecked="{Binding Inspect3DActive}"
-                                          IsEnabled="{Binding Inspect3DEnabled}"
-                                          Foreground="#C8C878" FontWeight="Bold"
-                                          Margin="0,4,0,0"
-                                          ToolTip.Tip="Single-click the rendered fractal to highlight the light whose diffuse color best matches the sampled pixel." />
-                            </Grid>
+                <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6">
+                    <RadioButton Classes="seg" GroupName="kind" Content="Gradient" IsChecked="{Binding IsGradient}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                 ToolTip.Tip="The gradient spread once over the escape count" />
+                    <RadioButton Classes="seg" GroupName="kind" Content="Cycling" IsChecked="{Binding IsCycling}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                 ToolTip.Tip="The gradient repeats along the escape count (speed, density, wrap)" />
+                    <RadioButton Classes="seg" GroupName="kind" Content="Phong3D" IsChecked="{Binding IsPhong}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                 ToolTip.Tip="Lit relief: the gradient is the surface colour, shaded by three lights" />
+                    <RadioButton Classes="seg" GroupName="kind" Content="Pbr3D" IsChecked="{Binding IsPbr}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                 ToolTip.Tip="Physically based relief: metal / roughness bands along the gradient" />
+                    <RadioButton Classes="seg" GroupName="kind" Content="Orbit Trap" IsChecked="{Binding IsOrbitTrap}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                 ToolTip.Tip="Colour by how close the orbit comes to a shape (point, ring, hexagon, …)" />
+                    <RadioButton Classes="seg" GroupName="kind" Content="Categorical" IsChecked="{Binding IsCategorical}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                 ToolTip.Tip="Per-gate colours for the chaotic-billiard scatterer; stops are the per-gate palette" />
+                    <RadioButton Classes="seg" GroupName="kind" Content="Prime Bands" IsChecked="{Binding IsPrimeBands}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                 ToolTip.Tip="Prime escape counts get flat colours by class; other counts show the gradient, dimmed" />
+                </UniformGrid>
+                <TextBlock Classes="hint" Text="Only the sections this kind uses are shown." />
+            </StackPanel>
 
-                            <!-- Directional light compass (issue #84 companion):
-                            live top-down view of the Key/Fill/Rim rig. -->
-                            <views:LightCompassControl Source="{Binding}"
-                                                       Width="150" Height="150"
-                                                       HorizontalAlignment="Left" Margin="0,8,0,0"
-                                                       ToolTip.Tip="Top-down light compass. Each line points to where a light sits — K=key, F=fill, R=rim, coloured by its diffuse. Screen up = +Z, right = +X; a near-vertical light collapses toward the centre." />
+            <!-- ── Orbit Trap ───────────────────────────────────────── -->
+            <StackPanel x:Name="OrbitTrapSection" Spacing="6" IsVisible="{Binding ShowOrbitTrap}">
+                <TextBlock Classes="title" Text="Orbit trap" />
+                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                    <TextBlock Classes="lbl" Text="Shape" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding TrapShapeOptions}" SelectedItem="{Binding TrapShape}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="The shape the orbit's distance is measured to" />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Scale" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding TrapScale}" Minimum="0.05" Maximum="100" Increment="0.25" FormatString="0.00"
+                                   ToolTip.Tip="Trap distances above this reach the end of the gradient; smaller pulls more pixels to the bright end" />
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Power" />
+                    <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding TrapPower}" Minimum="0.05" Maximum="8" Increment="0.05" FormatString="0.00"
+                                   ToolTip.Tip="Response exponent; smaller spreads small distances over more of the gradient (finer filaments)" />
+                    <CheckBox Grid.Row="3" Grid.Column="1" Content="Colour interior (orbit)" IsChecked="{Binding ColorInterior}"
+                              ToolTip.Tip="Colour the set by its orbit instead of a flat fill (Mandelbrot and User Equation)" />
+                    <TextBlock Grid.Row="4" Classes="lbl" Text="Lattice scale" IsVisible="{Binding ShowGaussianPrime}" />
+                    <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding ShowGaussianPrime}" Value="{Binding GaussianLatticeScale}" Minimum="0.5" Maximum="16" Increment="0.5" FormatString="0.0"
+                                   ToolTip.Tip="The orbit is scaled by this before measuring to the Gaussian primes (6 = the built-in)" />
+                    <TextBlock Grid.Row="5" Classes="lbl" Text="Tail window" IsVisible="{Binding ShowGaussianPrime}" />
+                    <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding ShowGaussianPrime}" Value="{Binding GaussianTailBlock}" Minimum="0" Maximum="1000" Increment="1" FormatString="0"
+                                   ToolTip.Tip="Trap only the last N to 2N-1 iterations before escape (10 = the built-in; 0 = the whole orbit)" />
+                    <CheckBox Grid.Row="6" Grid.Column="1" IsVisible="{Binding ShowGaussianPrime}" Content="Interior by prime hits" IsChecked="{Binding GaussianInteriorHits}"
+                              ToolTip.Tip="With Colour interior on: colour the set by the share of its cycle's points on a Gaussian prime" />
+                </Grid>
+            </StackPanel>
 
-                            <!-- Key Light -->
-                            <Border DataContext="{Binding KeyLight}"
-                                    Background="{Binding RowBackground}"
-                                    BorderBrush="#2A2A2A" BorderThickness="1" Padding="6" Margin="0,8,0,0">
-                                <StackPanel Spacing="4" Orientation="Horizontal">
-                                    <StackPanel Spacing="4" Orientation="Vertical">
-                                        <TextBlock Foreground="#A0A0A0" FontWeight="Bold" Text="Key light" />
-                                        <StackPanel Spacing="4" Orientation="Horizontal">
-                                            <TextBlock Classes="label" Grid.Column="0" Text="X" Margin="8,0,4,0" />
-                                            <NumericUpDown Grid.Column="1" Value="{Binding Lx}"
-                                                           Minimum="-10" Maximum="10" Increment="0.05"
-                                                           FormatString="0.000" Width="130" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="4" Orientation="Horizontal">
-                                            <TextBlock Classes="label" Grid.Column="2" Text="Y" Margin="8,0,4,0" />
-                                            <NumericUpDown Grid.Column="3" Value="{Binding Ly}"
-                                                           Minimum="-10" Maximum="10" Increment="0.05"
-                                                           FormatString="0.000" Width="130" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="4" Orientation="Horizontal">
-                                            <TextBlock Classes="label" Grid.Column="4" Text="Z" Margin="8,0,4,0" />
-                                            <NumericUpDown Grid.Column="5" Value="{Binding Lz}"
-                                                           Minimum="-10" Maximum="10" Increment="0.05"
-                                                           FormatString="0.000" Width="130" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <StackPanel Spacing="4" Orientation="Vertical">
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="label" Text="Diffuse" Width="70" Margin="8,20,0,0"/>
-                                            <ColorPicker Color="{Binding DiffColor, Mode=TwoWay}" Margin="0,22,0,0" Width="130"/>
-                                            <Button Content="◎" Width="28" Margin="2,22,0,0"
-                                                    Background="#325A6E" Foreground="White" FontWeight="Bold"
-                                                    Command="{Binding SampleDiffCommand}"
-                                                    ToolTip.Tip="Sample a color from anywhere on the desktop and apply to this light's diffuse." />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="label" Text="Specular" Width="70" Margin="8,0,0,0"/>
-                                            <ColorPicker Color="{Binding SpecColor, Mode=TwoWay}" Width="130" />
-                                            <Button Content="◎" Width="28" Margin="2,0,0,0"
-                                                    Background="#325A6E" Foreground="White" FontWeight="Bold"
-                                                    Command="{Binding SampleSpecCommand}"
-                                                    ToolTip.Tip="Sample a color from anywhere on the desktop and apply to this light's specular." />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="label" Text="Shininess" Width="70" Margin="8,0,0,0"/>
-                                            <NumericUpDown Value="{Binding Shininess}" Minimum="1" Maximum="512"
-                                                           Width="130" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
+            <!-- ── Prime Bands ──────────────────────────────────────── -->
+            <StackPanel x:Name="PrimeBandsSection" Spacing="6" IsVisible="{Binding ShowPrimeBands}">
+                <TextBlock Classes="title" Text="Prime bands" />
+                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                    <TextBlock Classes="lbl" Text="Classes" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding PrimeModulusOptions}" SelectedItem="{Binding PrimeModulus}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="Mod4: 1 mod 4 = A, 3 mod 4 = B, 2 = special. Mod6: 1 mod 6 = A, 5 mod 6 = B, 2 and 3 special. Single: every odd prime A." />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Colours" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="lbl" Text="A" />
+                        <ColorPicker Color="{Binding PrimeColorAHex, Mode=TwoWay, Converter={StaticResource Hex}, ConverterParameter=FFCC00}" ToolTip.Tip="Class A (default gold)" />
+                        <TextBlock Classes="lbl" Text="B" />
+                        <ColorPicker Color="{Binding PrimeColorBHex, Mode=TwoWay, Converter={StaticResource Hex}, ConverterParameter=1A99FF}" ToolTip.Tip="Class B (default cyan)" />
+                        <TextBlock Classes="lbl" Text="Special" />
+                        <ColorPicker Color="{Binding PrimeColorSpecialHex, Mode=TwoWay, Converter={StaticResource Hex}, ConverterParameter=FFFFFF}" ToolTip.Tip="2 (and 3 under Mod6); default white" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Others dim" />
+                    <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Slider Value="{Binding PrimeCompositeDim}" Minimum="0" Maximum="1" VerticalAlignment="Center"
+                                ToolTip.Tip="Brightness of the gradient on counts that are not prime (0 = black)" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding PrimeCompositeDim}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" />
+                    </Grid>
+                </Grid>
+            </StackPanel>
 
-                            <!-- Fill Light -->
-                            <Border DataContext="{Binding FillLight}"
-                                    Background="{Binding RowBackground}"
-                                    BorderBrush="#2A2A2A" BorderThickness="1" Padding="6" Margin="0,4,0,0">
-                                <StackPanel Spacing="4" Orientation="Horizontal">
-                                    <StackPanel Spacing="4" Orientation="Vertical">
-                                        <TextBlock Foreground="#A0A0A0" FontWeight="Bold" Text="Fill light" />
-                                        <StackPanel Spacing="4" Orientation="Horizontal">
-                                            <TextBlock Classes="label" Grid.Column="0" Text="X" Margin="8,0,4,0" />
-                                            <NumericUpDown Grid.Column="1" Value="{Binding Lx}" Minimum="-10" Maximum="10"
-                                                           Increment="0.05" FormatString="0.000" Width="130" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="4" Orientation="Horizontal">
-                                            <TextBlock Classes="label" Grid.Column="2" Text="Y" Margin="8,0,4,0" />
-                                            <NumericUpDown Grid.Column="3" Value="{Binding Ly}" Minimum="-10" Maximum="10"
-                                                           Increment="0.05" FormatString="0.000" Width="130" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="4" Orientation="Horizontal">
-                                            <TextBlock Classes="label" Grid.Column="4" Text="Z" Margin="8,0,4,0" />
-                                            <NumericUpDown Grid.Column="5" Value="{Binding Lz}" Minimum="-10" Maximum="10"
-                                                           Increment="0.05" FormatString="0.000" Width="130" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <StackPanel Spacing="4" Orientation="Vertical">
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="label" Text="Diffuse" Width="70" Margin="8,20,0,0"/>
-                                            <ColorPicker Color="{Binding DiffColor, Mode=TwoWay}" Margin="0,22,0,0" Width="130"/>
-                                            <Button Content="◎" Width="28" Margin="2,22,0,0"
-                                                    Background="#325A6E" Foreground="White" FontWeight="Bold"
-                                                    Command="{Binding SampleDiffCommand}"
-                                                    ToolTip.Tip="Sample a color from anywhere on the desktop and apply to this light's diffuse." />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="label" Text="Specular" Width="70" Margin="8,0,0,0"/>
-                                            <ColorPicker Color="{Binding SpecColor, Mode=TwoWay}" Width="130"/>
-                                            <Button Content="◎" Width="28" Margin="2,0,0,0"
-                                                    Background="#325A6E" Foreground="White" FontWeight="Bold"
-                                                    Command="{Binding SampleSpecCommand}"
-                                                    ToolTip.Tip="Sample a color from anywhere on the desktop and apply to this light's specular." />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="label" Text="Shininess" Width="70" Margin="8,0,0,0"/>
-                                            <NumericUpDown Value="{Binding Shininess}" Minimum="1" Maximum="512" Width="130" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
+            <!-- ── Categorical ──────────────────────────────────────── -->
+            <StackPanel x:Name="CategoricalSection" Spacing="6" IsVisible="{Binding ShowCategorical}">
+                <TextBlock Classes="title" Text="Categorical / billiard" />
+                <Grid ColumnDefinitions="110,*">
+                    <TextBlock Classes="lbl" Text="Secondary" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding BilliardDriveOptions}" SelectedItem="{Binding BilliardDrive}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="Flat (gate only), BounceShade (darker with bounces), PathLength (ramp by path length), BounceCyclic (cycle by bounces)" />
+                </Grid>
+                <TextBlock Classes="hint" Text="The stops are the per-gate palette (stop order = escape gate); the In-set colour is the trapped set. For a colour-blind-safe start, open a built-in &quot;Billiard - …&quot; theme." />
+            </StackPanel>
 
-                            <!-- Rim Light -->
-                            <CheckBox Content="Enable rim light" IsChecked="{Binding UseRim}" Foreground="#C8C878" FontWeight="Bold" Margin="0,8,0,0" />
-                            <Border DataContext="{Binding RimLight}"
-                                    Background="{Binding RowBackground}"
-                                    BorderBrush="#2A2A2A" BorderThickness="1" Padding="6" IsEnabled="{Binding IsEnabled}">
-                                <StackPanel Spacing="4" Orientation="Horizontal">
-                                    <StackPanel Spacing="4" Orientation="Vertical">
-                                        <TextBlock Foreground="#A0A0A0" FontWeight="Bold" Text="Rim light" />
-                                        <StackPanel Spacing="4" Orientation="Horizontal">
-                                            <TextBlock Classes="label" Grid.Column="0" Text="X" Margin="8,0,4,0" />
-                                            <NumericUpDown Grid.Column="1" Value="{Binding Lx}" Minimum="-10" Maximum="10"
-                                                           Increment="0.05" FormatString="0.000" Width="130" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="4" Orientation="Horizontal">
-                                            <TextBlock Classes="label" Grid.Column="2" Text="Y" Margin="8,0,4,0" />
-                                            <NumericUpDown Grid.Column="3" Value="{Binding Ly}" Minimum="-10" Maximum="10"
-                                                           Increment="0.05" FormatString="0.000" Width="130" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="4" Orientation="Horizontal">
-                                            <TextBlock Classes="label" Grid.Column="4" Text="Z" Margin="8,0,4,0" />
-                                            <NumericUpDown Grid.Column="5" Value="{Binding Lz}" Minimum="-10" Maximum="10"
-                                                           Increment="0.05" FormatString="0.000" Width="130" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <StackPanel Spacing="4" Orientation="Vertical">
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="label" Text="Diffuse" Width="70" Margin="8,20,0,0"/>
-                                            <ColorPicker Color="{Binding DiffColor, Mode=TwoWay}" Margin="0,22,0,0" Width="130"/>
-                                            <Button Content="◎" Width="28" Margin="2,22,0,0"
-                                                    Background="#325A6E" Foreground="White" FontWeight="Bold"
-                                                    Command="{Binding SampleDiffCommand}"
-                                                    ToolTip.Tip="Sample a color from anywhere on the desktop and apply to this light's diffuse." />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="label" Text="Specular" Width="70" Margin="8,0,0,0"/>
-                                            <ColorPicker Color="{Binding SpecColor, Mode=TwoWay}" Width="130" />
-                                            <Button Content="◎" Width="28" Margin="2,0,0,0"
-                                                    Background="#325A6E" Foreground="White" FontWeight="Bold"
-                                                    Command="{Binding SampleSpecCommand}"
-                                                    ToolTip.Tip="Sample a color from anywhere on the desktop and apply to this light's specular." />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="label" Text="Shininess" Width="70" Margin="8,0,0,0"/>
-                                            <NumericUpDown Value="{Binding Shininess}" Minimum="1" Maximum="512" Width="130" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Phong extras -->
-                    <Border Classes="group" IsVisible="{Binding ShowPhongExtras}">
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="section" Text="Phong3D extras" />
-                            <StackPanel Spacing="4" Orientation="Horizontal">
-                                <StackPanel Spacing="4" Orientation="Vertical">
-                                    <TextBlock Foreground="#A0A0A0" FontWeight="Bold" Text="Specular" />
-                                    <StackPanel Spacing="4" Orientation="Horizontal">
-                                        <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Key:"
-                                                   Margin="0,0,8,4" Width="25" />
-                                        <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding KeySpec}"
-                                                       Minimum="0" Maximum="10" Increment="0.05"
-                                                       FormatString="0.000" Width="130"
-                                                       HorizontalAlignment="Left" Margin="0,0,0,4" />
-                                    </StackPanel>
-                                    <StackPanel Spacing="4" Orientation="Horizontal">
-                                        <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Fill:"
-                                                   Margin="0,0,8,4" Width="25"/>
-                                        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding FillSpec}"
-                                                       Minimum="0" Maximum="10" Increment="0.05"
-                                                       FormatString="0.000" Width="130"
-                                                       HorizontalAlignment="Left" Margin="0,0,0,4" />
-                                    </StackPanel>
-                                    <StackPanel Spacing="4" Orientation="Horizontal">
-                                        <TextBlock Classes="label" Grid.Row="3" Grid.Column="0" Text="Rim spec:"
-                                                   Margin="0,0,8,4" Width="25"/>
-                                        <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding RimSpec}"
-                                                       Minimum="0" Maximum="10" Increment="0.05"
-                                                       FormatString="0.000" Width="130"
-                                                       HorizontalAlignment="Left" Margin="0,0,0,4" IsEnabled="{Binding UseRim}" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <StackPanel Spacing="4" Orientation="Vertical">
-                                    <TextBlock Foreground="#A0A0A0" FontWeight="Bold" Text="Diffuse" />
-                                    <StackPanel Spacing="4" Orientation="Horizontal">
-                                        <TextBlock Classes="label" Grid.Row="2" Grid.Column="0" Text="Fill:"
-                                                   Margin="8,0,8,4" Width="25" />
-                                        <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding FillDiff}"
-                                                       Minimum="0" Maximum="10" Increment="0.05"
-                                                       FormatString="0.000" Width="130"
-                                                       HorizontalAlignment="Left" Margin="0,0,0,4" />
-                                    </StackPanel>
-                                    <StackPanel Spacing="4" Orientation="Horizontal">
-                                        <TextBlock Classes="label" Grid.Row="4" Grid.Column="0" Text="Rim:"
-                                                   Margin="8,0,8,0" Width="25"/>
-                                        <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding RimDiff}"
-                                                       Minimum="0" Maximum="10" Increment="0.05"
-                                                       FormatString="0.000" Width="130"
-                                                       HorizontalAlignment="Left" IsEnabled="{Binding UseRim}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </StackPanel>
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- PBR extras -->
-                    <Border Classes="group" IsVisible="{Binding ShowPbrExtras}">
-                        <StackPanel Spacing="6">
-                            <TextBlock Classes="section" Text="Pbr3D extras" />
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4,0,0">
-                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Lighting:" Margin="0,0,8,4" />
-                                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding PbrLightingModes}" SelectedItem="{Binding PbrLightingMode}" Width="220" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                                <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Glow exp:" Margin="0,0,8,4" />
-                                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding GlowExponent}" Minimum="0" Maximum="50"
-                                               Increment="0.5" FormatString="0.00" Width="130" HorizontalAlignment="Left" Margin="0,0,0,4" />
-                                <TextBlock Classes="label" Grid.Row="2" Grid.Column="0" Text="Glow scale:" Margin="0,0,8,0" />
-                                <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding GlowScale}" Minimum="0" Maximum="10"
-                                               Increment="0.05" FormatString="0.000" Width="130" HorizontalAlignment="Left" />
-                            </Grid>
-
-                            <Grid ColumnDefinitions="Auto,Auto,*" Margin="16,4,0,0" HorizontalAlignment="Left">
-                                <TextBlock Grid.Column="0" Classes="label" Text="Material bands (UpperT / Metal / Rough):" VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Classes="action add" Content="+ Add band" Command="{Binding AddBandCommand}" 
-                                        Margin="4"/>
-                                <CheckBox Content="Inspect" Grid.Column="2"
-                                      IsChecked="{Binding InspectBandActive}"
-                                      IsEnabled="{Binding InspectBandEnabled}"
-                                      Foreground="#C8C878" FontWeight="Bold"
-                                      Margin="0,2,0,2"
-                                      ToolTip.Tip="Single-click the rendered fractal to highlight the material band whose UpperT range covers the sampled stop position." />
-                            </Grid>
-                            <Border BorderBrush="#2A2A2A" BorderThickness="1" Background="#1A1A1A" MaxHeight="200">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl x:Name="BandsItems" ItemsSource="{Binding MaterialBands}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="vm:MaterialBandRowVm">
-                                                <Border Background="{Binding RowBackground}" CornerRadius="2" Margin="2,1" Padding="2">
-                                                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" Margin="4,2">
-                                                        <NumericUpDown Grid.Column="0" Value="{Binding UpperT}"    Minimum="0" Maximum="2"
-                                                                       Increment="0.05" FormatString="0.###" Width="130" Margin="0,0,4,0" />
-                                                        <NumericUpDown Grid.Column="1" Value="{Binding Metal}"     Minimum="0" Maximum="1"
-                                                                       Increment="0.05" FormatString="0.###" Width="130" Margin="2,0" />
-                                                        <NumericUpDown Grid.Column="2" Value="{Binding Roughness}" Minimum="0" Maximum="1"
-                                                                       Increment="0.05" FormatString="0.###" Width="130" Margin="2,0,6,0" />
-                                                        <Button Grid.Column="3" Classes="action danger" Content="X" Width="28"
-                                                                Command="{Binding $parent[ItemsControl].((vm:ColorThemeEditorViewModel)DataContext).RemoveBandCommand}"
-                                                                CommandParameter="{Binding}" />
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
-                            </Border>
-                        </StackPanel>
-                    </Border>
+            <!-- ── 3D lighting (Phong / PBR) ───────────────────────── -->
+            <StackPanel x:Name="LightingSection" Spacing="8" IsVisible="{Binding Show3D}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="3D lighting" FontWeight="SemiBold" FontSize="13" />
+                    <TextBlock Classes="hint" Text="{Binding KindLabel}" VerticalAlignment="Bottom" />
                 </StackPanel>
-            </Grid>
-        </ScrollViewer>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <views:LightCompassControl x:Name="Compass" Source="{Binding}" IsInteractive="True" Width="150" Height="150" VerticalAlignment="Top"
+                                               ToolTip.Tip="Drag K / F / R to aim each light (top-down: up = +Z, right = +X; the centre = straight down)" />
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <Grid ColumnDefinitions="78,*,62" ColumnSpacing="6">
+                            <TextBlock Classes="lbl" Text="Steepness" />
+                            <Slider Grid.Column="1" Value="{Binding Steepness}" Minimum="0.1" Maximum="10" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Column="2" Value="{Binding Steepness}" Minimum="0.1" Maximum="10" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" />
+                        </Grid>
+                        <Grid ColumnDefinitions="78,*,62" ColumnSpacing="6">
+                            <TextBlock Classes="lbl" Text="Ambient" />
+                            <Slider Grid.Column="1" Value="{Binding Ambient}" Minimum="0" Maximum="1" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Column="2" Value="{Binding Ambient}" Minimum="0" Maximum="1" Increment="0.01" FormatString="0.00" ShowButtonSpinner="False" />
+                        </Grid>
+                        <TextBlock Classes="hint" Text="Drag K / F / R on the compass to aim each light." />
+                        <CheckBox Content="Inspect: click the render to find a light" IsChecked="{Binding Inspect3DActive}" IsEnabled="{Binding Inspect3DEnabled}" FontSize="11" />
+                    </StackPanel>
+                </Grid>
+                <UniformGrid Columns="3" ColumnSpacing="6">
+                    <ToggleButton x:Name="TabKey" Classes="cardtab" Content="Key" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsChecked="True" />
+                    <ToggleButton x:Name="TabFill" Classes="cardtab" Content="Fill" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    <ToggleButton x:Name="TabRim" Classes="cardtab" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Rim" VerticalAlignment="Center" />
+                            <CheckBox IsChecked="{Binding UseRim}" MinWidth="0" Padding="0" ToolTip.Tip="Use a rim light" />
+                        </StackPanel>
+                    </ToggleButton>
+                </UniformGrid>
+                <Grid x:Name="LightCard" ColumnDefinitions="70,*,70,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="6" x:DataType="vm:LightSourceRowVm">
+                    <TextBlock Classes="lbl" Text="Diffuse" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                        <ColorPicker Color="{Binding DiffColor, Mode=TwoWay}" />
+                        <Button Classes="pill" Content="◎" Command="{Binding SampleDiffCommand}" ToolTip.Tip="Pick the diffuse colour from the desktop" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Classes="lbl" Text="Specular" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+                        <ColorPicker Color="{Binding SpecColor, Mode=TwoWay}" />
+                        <Button Classes="pill" Content="◎" Command="{Binding SampleSpecCommand}" ToolTip.Tip="Pick the specular colour from the desktop" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Shininess" />
+                    <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Slider Value="{Binding Shininess}" Minimum="1" Maximum="512" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding Shininess}" Minimum="1" Maximum="512" Increment="1" FormatString="0" ShowButtonSpinner="False" />
+                    </Grid>
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Direction" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="lbl" Text="X" />
+                        <NumericUpDown Value="{Binding Lx}" Minimum="-10" Maximum="10" Increment="0.05" FormatString="0.00" Width="64" ShowButtonSpinner="False" />
+                        <TextBlock Classes="lbl" Text="Y" />
+                        <NumericUpDown Value="{Binding Ly}" Minimum="-10" Maximum="10" Increment="0.05" FormatString="0.00" Width="64" ShowButtonSpinner="False" />
+                        <TextBlock Classes="lbl" Text="Z" />
+                        <NumericUpDown Value="{Binding Lz}" Minimum="-10" Maximum="10" Increment="0.05" FormatString="0.00" Width="64" ShowButtonSpinner="False" />
+                    </StackPanel>
+                </Grid>
 
-        <!-- Footer: close hint -->
-        <TextBlock Grid.Row="3"
-                   Text="Tip: live preview pushes to the main view 150 ms after the last edit. Hit Apply to force, Save to commit to the user library."
-                   Foreground="#808080"
-                   FontStyle="Italic"
-                   TextWrapping="Wrap"
-                   Margin="0,6,0,0" />
-    </Grid>
+                <StackPanel Spacing="6" IsVisible="{Binding ShowPhongExtras}">
+                    <TextBlock Classes="title" Text="Highlights" />
+                    <Grid ColumnDefinitions="100,*,70" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                        <TextBlock Classes="lbl" Text="Key specular" />
+                        <Slider Grid.Column="1" Value="{Binding KeySpec}" Minimum="0" Maximum="10" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="2" Value="{Binding KeySpec}" Minimum="0" Maximum="10" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" />
+                        <TextBlock Grid.Row="1" Classes="lbl" Text="Fill specular" />
+                        <Slider Grid.Row="1" Grid.Column="1" Value="{Binding FillSpec}" Minimum="0" Maximum="10" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding FillSpec}" Minimum="0" Maximum="10" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" />
+                        <TextBlock Grid.Row="2" Classes="lbl" Text="Fill diffuse" />
+                        <Slider Grid.Row="2" Grid.Column="1" Value="{Binding FillDiff}" Minimum="0" Maximum="10" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Row="2" Grid.Column="2" Value="{Binding FillDiff}" Minimum="0" Maximum="10" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" />
+                        <TextBlock Grid.Row="3" Classes="lbl" Text="Rim specular" />
+                        <Slider Grid.Row="3" Grid.Column="1" Value="{Binding RimSpec}" Minimum="0" Maximum="10" VerticalAlignment="Center" IsEnabled="{Binding UseRim}" />
+                        <NumericUpDown Grid.Row="3" Grid.Column="2" Value="{Binding RimSpec}" Minimum="0" Maximum="10" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" IsEnabled="{Binding UseRim}" />
+                        <TextBlock Grid.Row="4" Classes="lbl" Text="Rim diffuse" />
+                        <Slider Grid.Row="4" Grid.Column="1" Value="{Binding RimDiff}" Minimum="0" Maximum="10" VerticalAlignment="Center" IsEnabled="{Binding UseRim}" />
+                        <NumericUpDown Grid.Row="4" Grid.Column="2" Value="{Binding RimDiff}" Minimum="0" Maximum="10" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" IsEnabled="{Binding UseRim}" />
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel Spacing="6" IsVisible="{Binding ShowPbrExtras}">
+                    <TextBlock Classes="title" Text="PBR material" />
+                    <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                        <TextBlock Classes="lbl" Text="Lighting" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding PbrLightingModes}" SelectedItem="{Binding PbrLightingMode}" HorizontalAlignment="Stretch" />
+                        <TextBlock Grid.Row="1" Classes="lbl" Text="Glow exponent" />
+                        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding GlowExponent}" Minimum="0" Maximum="50" Increment="0.5" FormatString="0.00" />
+                        <TextBlock Grid.Row="2" Classes="lbl" Text="Glow scale" />
+                        <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding GlowScale}" Minimum="0" Maximum="10" Increment="0.05" FormatString="0.000" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="lbl" Text="Material bands (up to · metal · roughness)" />
+                        <Button Classes="pill" Content="+ Band" Command="{Binding AddBandCommand}" />
+                        <CheckBox Content="Inspect" IsChecked="{Binding InspectBandActive}" IsEnabled="{Binding InspectBandEnabled}" FontSize="11"
+                                  ToolTip.Tip="Click the render to find the band covering that point of the gradient" />
+                    </StackPanel>
+                    <ItemsControl x:Name="BandsItems" ItemsSource="{Binding MaterialBands}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:MaterialBandRowVm">
+                                <Border Background="{Binding RowBackground}" CornerRadius="3" Margin="0,1" Padding="4,2">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <NumericUpDown Value="{Binding UpperT}" Minimum="0" Maximum="2" Increment="0.05" FormatString="0.###" Width="96" ToolTip.Tip="Band ends at this gradient position" />
+                                        <NumericUpDown Value="{Binding Metal}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.###" Width="96" ToolTip.Tip="Metalness" />
+                                        <NumericUpDown Value="{Binding Roughness}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.###" Width="96" ToolTip.Tip="Roughness" />
+                                        <Button Classes="pill" Content="✕"
+                                                Command="{Binding $parent[ItemsControl].((vm:ColorThemeEditorViewModel)DataContext).RemoveBandCommand}"
+                                                CommandParameter="{Binding}" ToolTip.Tip="Remove band" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- ── In-set & surround ───────────────────────────────── -->
+            <StackPanel x:Name="InSetSection" Spacing="8">
+                <Grid ColumnDefinitions="120,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                    <TextBlock Classes="lbl" Text="In-set colour" />
+                    <ColorPicker Grid.Column="1" Color="{Binding InSetColor, Mode=TwoWay}" IsEnabled="{Binding UseInSet}" />
+                    <CheckBox Grid.Column="2" Content="Override" IsChecked="{Binding UseInSet}" ToolTip.Tip="Give the theme its own interior colour" />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="In-set alpha" />
+                    <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Slider Value="{Binding InSetA, Mode=TwoWay}" Minimum="0" Maximum="255" IsEnabled="{Binding UseInSet}" VerticalAlignment="Center"
+                                ToolTip.Tip="Interior opacity (255 = opaque). Below 255 the 2D background shows through." />
+                        <NumericUpDown Grid.Column="1" Value="{Binding InSetA}" Minimum="0" Maximum="255" Increment="5" FormatString="0" IsEnabled="{Binding UseInSet}" ShowButtonSpinner="False" />
+                    </Grid>
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Surround colour" />
+                    <ColorPicker Grid.Row="2" Grid.Column="1" Color="{Binding OutOfBoundsColor, Mode=TwoWay}" IsEnabled="{Binding UseOutOfBounds}" />
+                    <CheckBox Grid.Row="2" Grid.Column="2" Content="Override" IsChecked="{Binding UseOutOfBounds}"
+                              ToolTip.Tip="Colour of the flat disc seen when zoomed out beyond the escape radius (2D escape-time types)" />
+                </Grid>
+            </StackPanel>
+
+            <!-- ── Background (2D) ─────────────────────────────────── -->
+            <StackPanel x:Name="BackgroundSection" Spacing="8" IsVisible="{Binding HasViewParams}">
+                <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                    <TextBlock Classes="lbl" Text="Mode" />
+                    <ctrl:SegChoice Grid.Column="1" ItemsSource="{Binding Interior2DBackgroundModes}" SelectedItem="{Binding Interior2DBackground}"
+                                    ToolTip.Tip="What shows through a see-through interior and stops. Checkerboard = a see-through aid; Transparent keeps alpha for export." />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Top / solid · bottom" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <ColorPicker Color="{Binding Interior2DBgTopHex, Mode=TwoWay, Converter={StaticResource HexA}, ConverterParameter=FF202040}" ToolTip.Tip="Top colour (Gradient) or the fill (Solid)" />
+                        <ColorPicker Color="{Binding Interior2DBgBottomHex, Mode=TwoWay, Converter={StaticResource HexA}, ConverterParameter=FF101018}" ToolTip.Tip="Bottom (horizon) colour (Gradient)" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Image" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Interior2DBgImagePath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                             PlaceholderText="path\to\image.png" ToolTip.Tip="Used when the mode is Image; stretched to fill the view" />
+                </Grid>
+                <TextBlock Classes="hint" Text="Shared with Params ▸ Interior: this is the view's background, not part of the theme." />
+            </StackPanel>
+
+            <!-- ── Cycle ────────────────────────────────────────────── -->
+            <StackPanel x:Name="CycleSection" Spacing="8" IsVisible="{Binding ShowCycle}">
+                <Grid ColumnDefinitions="90,*,70" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                    <TextBlock Classes="lbl" Text="Speed" />
+                    <NumericUpDown Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding CycleSpeed}" Minimum="0.0001" Maximum="10" Increment="0.001" FormatString="0.0000"
+                                   ToolTip.Tip="How fast the palette cycles while animating" />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Offset" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding ColorOffset}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000"
+                                   ToolTip.Tip="Rotates the palette along the escape count" />
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Density" />
+                    <NumericUpDown Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding ColorDensity}" Minimum="0" Maximum="20" Increment="0.05" FormatString="0.000"
+                                   ToolTip.Tip="Palette repeats per rhythm unit" />
+                    <TextBlock Grid.Row="3" Classes="lbl" Text="Wrap" />
+                    <ctrl:SegChoice Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding WrapModeOptions}" SelectedItem="{Binding WrapMode}"
+                                    ToolTip.Tip="Repeat (modulo), PingPong (seamless mirror), Clamp" />
+                    <TextBlock Grid.Row="4" Classes="lbl" Text="Scale" />
+                    <ctrl:SegChoice Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding ScaleModeOptions}" SelectedItem="{Binding ScaleMode}"
+                                    ToolTip.Tip="Iterations = a fixed iteration rhythm (classic). FitToRange = density 1 spreads the palette once over 0..max iterations." />
+                    <CheckBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" IsChecked="{Binding SeamlessCycle}" Content="Seamless cycling (close the loop)"
+                              ToolTip.Tip="Ramp the last colour back to the first so cycling shows no seam" />
+                    <TextBlock Grid.Row="6" Classes="lbl" Text="Sparkle" />
+                    <Slider Grid.Row="6" Grid.Column="1" Minimum="0" Maximum="128" Value="{Binding SparkleStride, Mode=TwoWay}" VerticalAlignment="Center"
+                            ToolTip.Tip="Brighten every Nth of 256 palette entries (glitter). 0 = off." />
+                    <NumericUpDown Grid.Row="6" Grid.Column="2" Value="{Binding SparkleStride}" Minimum="0" Maximum="128" Increment="1" FormatString="0" ShowButtonSpinner="False" />
+                    <TextBlock Grid.Row="7" Classes="lbl" Text="Boost" />
+                    <Slider Grid.Row="7" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding SparkleBoost, Mode=TwoWay}" VerticalAlignment="Center"
+                            ToolTip.Tip="Sparkle brightness (fraction of white). 0 = off." />
+                    <NumericUpDown Grid.Row="7" Grid.Column="2" Value="{Binding SparkleBoost}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" />
+                    <TextBlock Grid.Row="8" Classes="lbl" Text="XOR levels" />
+                    <Slider Grid.Row="8" Grid.Column="1" Minimum="0" Maximum="256" Value="{Binding XorLevels, Mode=TwoWay}" VerticalAlignment="Center"
+                            ToolTip.Tip="Quantise the palette index to N levels, then XOR: a plaid / moiré weave. 0 = off." />
+                    <NumericUpDown Grid.Row="8" Grid.Column="2" Value="{Binding XorLevels}" Minimum="0" Maximum="256" Increment="1" FormatString="0" ShowButtonSpinner="False" />
+                    <TextBlock Grid.Row="9" Classes="lbl" Text="XOR mask" />
+                    <Slider Grid.Row="9" Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding XorMask, Mode=TwoWay}" VerticalAlignment="Center"
+                            ToolTip.Tip="Different masks give different weaves" />
+                    <NumericUpDown Grid.Row="9" Grid.Column="2" Value="{Binding XorMask}" Minimum="0" Maximum="255" Increment="1" FormatString="0" ShowButtonSpinner="False" />
+                </Grid>
+            </StackPanel>
+
+            <!-- ── Post-FX defaults ─────────────────────────────────── -->
+            <StackPanel x:Name="PostFxSection" Spacing="6">
+                <Grid ColumnDefinitions="110,*,50" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                    <CheckBox Content="Brightness" IsChecked="{Binding UseBrightness}" />
+                    <Slider Grid.Column="1" Value="{Binding Brightness}" Minimum="-100" Maximum="100" IsEnabled="{Binding UseBrightness}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="lbl" Text="{Binding Brightness}" TextAlignment="Right" />
+                    <CheckBox Grid.Row="1" Content="Contrast" IsChecked="{Binding UseContrast}" />
+                    <Slider Grid.Row="1" Grid.Column="1" Value="{Binding Contrast}" Minimum="-100" Maximum="100" IsEnabled="{Binding UseContrast}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="lbl" Text="{Binding Contrast}" TextAlignment="Right" />
+                    <CheckBox Grid.Row="2" Content="Adaptive" IsChecked="{Binding UseAdaptive}" />
+                    <Slider Grid.Row="2" Grid.Column="1" Value="{Binding Adaptive}" Minimum="0" Maximum="100" IsEnabled="{Binding UseAdaptive}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Classes="lbl" Text="{Binding Adaptive}" TextAlignment="Right" />
+                </Grid>
+                <TextBlock Classes="hint" Text="Ticked values are applied to the view whenever this theme is chosen." />
+            </StackPanel>
+
+            <!-- ── Identity ─────────────────────────────────────────── -->
+            <StackPanel x:Name="IdentitySection" Spacing="6">
+                <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                    <TextBlock Classes="lbl" Text="Name" />
+                    <TextBox x:Name="NameField" Grid.Column="1" Text="{Binding Name}" />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Category" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Category}" />
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Description" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Description}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="3" Classes="lbl" Text="Max zoom" />
+                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <NumericUpDown Value="{Binding MaxRecommendedZoom}" Minimum="0" Maximum="1000000000" FormatString="0" Width="160" IsEnabled="{Binding MaxZoomEnabled}" />
+                        <CheckBox Content="Limited" IsChecked="{Binding MaxZoomEnabled}" ToolTip.Tip="Recommend this theme only up to this zoom" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- ── Random theme ─────────────────────────────────────── -->
+            <Border x:Name="RandomPanel" Classes="group" Padding="10">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Random theme" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="action neutral" Content="Randomise" Command="{Binding RandomizeCommand}"
+                                ToolTip.Tip="A random palette (golden-ratio hues) plus kind-aware extras; the seed is written into the description" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="lbl" Text="Seed" />
+                        <TextBox Width="110" Text="{Binding RandomSeedText}" IsEnabled="{Binding UseRandomSeed}" PlaceholderText="(random)"
+                                 ToolTip.Tip="With Use seed on, the same number gives the same theme" />
+                        <CheckBox Content="Use seed" IsChecked="{Binding UseRandomSeed}" />
+                    </StackPanel>
+                    <TextBlock Classes="hint" Text="Randomise these parts:" />
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                        <ToggleButton Classes="chip" Content="Experimental" IsChecked="{Binding RandomExperimental}" ToolTip.Tip="Off: artful ranges. On: no caps." />
+                        <ToggleButton Classes="chip" Content="Interpolation" IsChecked="{Binding RandomIncludeInterpolation}" />
+                        <ToggleButton Classes="chip" Content="Post-FX" IsChecked="{Binding RandomIncludePostFx}" />
+                        <ToggleButton Classes="chip" Content="Theme light colour" IsChecked="{Binding RandomInclude3DLightColor}" ToolTip.Tip="Phong / PBR: random diffuse + specular for Key / Fill / Rim" />
+                        <ToggleButton Classes="chip" Content="In-set" IsChecked="{Binding RandomIncludeInSet}" />
+                        <ToggleButton Classes="chip" Content="Scene light colour" IsChecked="{Binding RandomIncludeSceneLightColor}" IsVisible="{Binding HasViewParams}"
+                                      ToolTip.Tip="Also randomise the scene's Lighting &amp; FX light colours" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ── Library ──────────────────────────────────────────── -->
+            <DockPanel x:Name="LibraryPanel" LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+                    <TextBlock x:Name="LibraryTitle" Text="Library" FontWeight="SemiBold" FontSize="13" />
+                    <TextBox x:Name="LibrarySearch" PlaceholderText="⌕ Search themes" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ToggleButton x:Name="FilterAll" Classes="chip" Content="All" IsChecked="True" />
+                        <ToggleButton x:Name="FilterMine" Classes="chip" Content="Mine" ToolTip.Tip="Your saved themes (category User)" />
+                        <ToggleButton x:Name="FilterKind" Classes="chip" Content="This kind" ToolTip.Tip="Themes of the kind being edited" />
+                    </StackPanel>
+                </StackPanel>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="LibraryList" Spacing="1" />
+                </ScrollViewer>
+            </DockPanel>
+
+            <!-- ── Preview on (region) ──────────────────────────────── -->
+            <StackPanel x:Name="PreviewOnRow" Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="lbl" Text="Preview on" />
+                <ComboBox x:Name="RegionCombo" ItemsSource="{Binding RegionNames}" SelectedItem="{Binding SelectedRegion}" MinWidth="200" PlaceholderText="Current view"
+                          ToolTip.Tip="Jump the render to a saved region to judge the theme there (right-click to sort)" />
+            </StackPanel>
+        </Panel>
+    </Panel>
 </UserControl>

@@ -112,6 +112,13 @@ namespace FracturingFog.Models
         /// ordinal-alphabetical. Default: none (hosts without a library).</summary>
         IReadOnlyList<ThemeInfo> EnumerateThemeInfos(FractalType? compatFor) => System.Array.Empty<ThemeInfo>();
 
+        /// <summary>#2068 — <paramref name="samples"/> ARGB colours along the
+        /// theme's palette (0 → 1), built from <paramref name="def"/> the same
+        /// way the renderer builds it (space, curve, transfer, gamma). Drives
+        /// the editor's gradient bar and its pixel histogram. Null when the host
+        /// cannot build a colour map (the editor then blends the stops itself).</summary>
+        uint[]? SampleThemeStrip(ColorThemeDef def, int samples) => null;
+
         /// <summary>#2058 — name of the colour map the renderer is using now
         /// (also when no theme has been picked this session), or null.</summary>
         string? GetActiveThemeName() => null;

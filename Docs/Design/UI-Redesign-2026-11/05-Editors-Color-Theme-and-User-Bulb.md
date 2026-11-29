@@ -63,6 +63,15 @@ Source: `source/BulbFloating.dc.html`
 - Param sliders: generated from the Params rows (Min/Max become slider ends).
 - Layout by width: ≥1500 docked studio, 900–1500 floating layout, <560 compact panel.
 
+## As built — Color Theme Editor (#2068)
+
+- Layouts: docked studio / floating / compact as boards 12–13, driven by `DockedRenderFrame` (#2067); the editor implements `IDockedRenderClient` and places the render in its centre column itself.
+- Gradient bar: `GradientBar` draws the strip the host samples from the real colour map (`IColorThemeService.SampleThemeStrip`, as a Gradient-kind copy so it reads 0 → 1 for every kind). The histogram (`GradientHistogram`) matches each displayed pixel to the nearest strip colour, because the UI has the frame, not the smooth colour index; exact for the 2D gradient kinds, an estimate for shaded 3D kinds and with Post-FX.
+- A | B compare: A is the last frame shown while the theme was still as loaded / saved (it follows pans and zooms until the first edit), not a second render with the saved theme.
+- Floating preview: one live mirror of the render instead of four region thumbnails (those need offscreen renders; follow-up #2118).
+- Not built: the ★ favourites chip in the library, **Fit** in the render bar, and **Delete** in the ⋯ menu (the editor has no delete-from-library command yet) — all in #2118.
+- Light compass handles are draggable (`CompassMath.Aim`: keeps the light's length and up / down side).
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

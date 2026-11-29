@@ -1835,7 +1835,7 @@ public sealed partial class MainWindow : Window
                         _shell.Main.RenderHost, _shell.Main.Input, () => this),
                     new PanelHostOptions(
                         "Color Theme Editor",
-                        Width: 1140, Height: 900, MinWidth: 780, MinHeight: 600,
+                        Width: 1140, Height: 900, MinWidth: 380, MinHeight: 480,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
