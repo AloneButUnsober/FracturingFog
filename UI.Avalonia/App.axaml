@@ -25,6 +25,8 @@
         <!-- Shared control styles (button/label/group/coord classes) hoisted
              out of individual dialogs. See Themes/ControlThemes.axaml. -->
         <StyleInclude Source="avares://FracturingFog.UI.Avalonia/Themes/ControlThemes.axaml" />
+        <!-- UI redesign 2026-11 styles, scoped to the "ffr" class (RedesignTheme.Apply). -->
+        <StyleInclude Source="avares://FracturingFog.UI.Avalonia/Themes/RedesignStyles.axaml" />
     </Application.Styles>
 
 </Application>

@@ -194,6 +194,16 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
 
     public int ResultCount => Cards.Count;
 
+    /// <summary>Board 3 search-box count: "16 families · 38 themes" shown.</summary>
+    public string CountLabel
+    {
+        get
+        {
+            int themes = Cards.Sum(c => c.Variants.Count == 0 ? 1 : c.Variants.Count);
+            return $"{Cards.Count} {(Cards.Count == 1 ? "family" : "families")} · {themes} {(themes == 1 ? "theme" : "themes")}";
+        }
+    }
+
     /// <summary>Top line of the toolbar button: family + variant.</summary>
     public string CurrentFamilyLabel
     {
@@ -208,6 +218,28 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
     }
 
     /// <summary>Gradient of the current theme (Control Center Home / Look, #2063).</summary>
+    /// <summary>Board 1 theme button caption: the current theme's category ("Theme · Mandelbrot Standard").</summary>
+    public string CurrentCategory
+    {
+        get
+        {
+            var name = _currentTheme();
+            var info = string.IsNullOrEmpty(name) ? null : _families.SelectMany(f => f.Variants).FirstOrDefault(v => v.Theme.Name == name);
+            return info?.Theme.Category ?? "";
+        }
+    }
+
+    /// <summary>Board 1 theme button kind badge ("Gradient", "Smooth", ...); empty when unknown.</summary>
+    public string CurrentKind
+    {
+        get
+        {
+            var name = _currentTheme();
+            var info = string.IsNullOrEmpty(name) ? null : _families.SelectMany(f => f.Variants).FirstOrDefault(v => v.Theme.Name == name);
+            return info?.Label ?? "";
+        }
+    }
+
     public IBrush CurrentSwatch
     {
         get
@@ -229,6 +261,8 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(CurrentFamilyLabel));
         this.RaisePropertyChanged(nameof(CurrentName));
         this.RaisePropertyChanged(nameof(CurrentSwatch));
+        this.RaisePropertyChanged(nameof(CurrentCategory));
+        this.RaisePropertyChanged(nameof(CurrentKind));
     }
 
     /// <summary>Gradient brush for a sampled swatch.</summary>
@@ -328,8 +362,8 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
             Rail.Clear();
             var all = new PickerRailItem(null, "All", _families.Count(f => Matches(f, null)));
             Rail.Add(all);
+            // #2112 board 3: ★ Favourites sits at the bottom of the rail.
             var favItem = new PickerRailItem(FavRail, "★ Favourites", _families.Count(f => Matches(f, FavRail)));
-            Rail.Add(favItem);
             PickerRailItem? keep = group == FavRail ? favItem : null;
             foreach (var cat in _families.Select(f => f.Category).Distinct().OrderBy(c => c, StringComparer.OrdinalIgnoreCase))
             {
@@ -339,6 +373,7 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
                 Rail.Add(item);
                 if (cat == group) keep = item;
             }
+            Rail.Add(favItem);
             _selectedRail = keep ?? all;
             this.RaisePropertyChanged(nameof(SelectedRail));
         }
@@ -351,6 +386,7 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
             if (Matches(f, _selectedRail?.Group))
                 Cards.Add(new ThemeCardViewModel(f, current, fav.Contains(f.Name)));
         this.RaisePropertyChanged(nameof(ResultCount));
+        this.RaisePropertyChanged(nameof(CountLabel));
         Highlighted = Cards.FirstOrDefault(c => c.Name == prevHighlight)
                       ?? (string.IsNullOrWhiteSpace(_search) ? Cards.FirstOrDefault(c => c.IsCurrent) : null)
                       ?? Cards.FirstOrDefault();

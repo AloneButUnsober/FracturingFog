@@ -34,6 +34,8 @@ public sealed partial class ControlCenterView : UserControl
     public ControlCenterView()
     {
         AvaloniaXamlLoader.Load(this);
+        // #2112: board 9 look (cards, caps headers, buttons) for every section.
+        FracturingFog.UI.Avalonia.Themes.RedesignTheme.Apply(this);
         DataContextChanged += (_, _) => Rewire();
         // Enter in the rail search hands the text to Quick Switch.
         this.FindControl<TextBox>("NavSearchBox")!.KeyUp += (_, e) =>
@@ -57,7 +59,7 @@ public sealed partial class ControlCenterView : UserControl
             split.IsPaneOpen = open;
             this.FindControl<Control>("RailTitle")!.IsVisible = open;
             this.FindControl<Control>("SearchBlock")!.IsVisible = open;
-            this.FindControl<Control>("DetachButton")!.IsVisible = open;
+            this.FindControl<Control>("RailHint")!.IsVisible = open;
         }
     }
 
@@ -89,7 +91,8 @@ public sealed partial class ControlCenterView : UserControl
         if (!_views.TryGetValue(section, out var view))
         {
             view = ControlCenterDetachService.NewSectionView(section);
-            view.Margin = new Thickness(14, 12);
+            view.Margin = new Thickness(24, 18);
+            view.Loaded += (_, _) => FracturingFog.UI.Avalonia.Themes.RedesignTheme.CapsSectionHeaders(view);
             _views[section] = view;
         }
         this.FindControl<TransitioningContentControl>("SectionHost")!.Content = view;

@@ -15,31 +15,16 @@
 
     <!--
       Standalone Relief 3D (2D heightfield) panel (#137), on the shared
-      inspector shell since #2061. Bound to the SAME FractalParamsViewModel as
-      FractalParamsView, so every Relief2D* setting routes through the existing
-      bindings. Every setting is described once in
-      Abstractions/Inspector/InspectorSchemas.cs (Relief3D); the section switches
-      are the real gating toggles (Relief & light = Enable, Camera = Oblique 3D
-      raymarch, Isolate object, Relight, Volumetric fog). Reusable for any type
-      where IsRelief2DApplicable is true.
+      inspector shell since #2061 and laid out like design board 7. Bound to the
+      SAME FractalParamsViewModel as FractalParamsView. Every setting is
+      described once in Abstractions/Inspector/InspectorSchemas.cs (Relief3D);
+      the section switches are the real gating toggles (Relief & light = Enable,
+      Camera = Oblique 3D raymarch, Isolate object, Relight, Volumetric fog).
+      The top-bar and footer buttons are built in code-behind (InspectorChrome).
     -->
 
-    <Grid Margin="12" RowDefinitions="*,Auto">
-        <ContentControl x:Name="InspectorHost" Grid.Row="0" />
+    <Panel>
+        <ContentControl x:Name="InspectorHost" />
 
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Margin="0,10,0,0">
-            <!-- #305 — two-click reset of the Relief2D* look to defaults (the
-                 Enable / raymarch mode toggles are preserved). -->
-            <Button Grid.Column="0"
-                    Content="{Binding Relief3DResetLabel}"
-                    Classes.armed="{Binding Relief3DResetArmed}"
-                    Command="{Binding ResetRelief3DCommand}"
-                    Padding="14,6"
-                    ToolTip.Tip="Reset the Relief 3D settings to sane defaults (keeps the Enable / Oblique-raymarch toggles). Click once to arm, again to confirm (destructive of your in-session tuning)." />
-            <Button Grid.Column="1" Content="Open Lighting &amp; FX…" Click="OnOpenLightingFxClick"
-                    IsEnabled="{Binding Relief2DRaymarch}" Padding="12,6"
-                    ToolTip.Tip="Lights, shadows, AO, fog, materials and the Intel OIDN denoiser for the oblique 3D view." />
-            <Button Grid.Column="3" Content="Close" Click="OnCloseClick" Padding="16,6" />
-        </Grid>
-    </Grid>
+    </Panel>
 </UserControl>

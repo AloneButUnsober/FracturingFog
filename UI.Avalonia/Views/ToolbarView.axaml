@@ -17,36 +17,87 @@
          (ToolbarOverflowPanel). The Region / Theme combos keep their right-click
          sort menus, wired in code-behind. Highlights are yellow, never red. -->
     <UserControl.Styles>
-        <Style Selector="Button.toolbar">
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="Background" Value="#222" />
+        <!-- #2112 board 1 look: rounded #2D2D32 buttons, two-line pickers in a
+             dark container with attached ‹ › steppers, one segmented mode group. -->
+        <Style Selector="Button.toolbar, ToggleButton.toolbar">
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="#2D2D32" />
             <Setter Property="Foreground" Value="#EEE" />
-            <Setter Property="BorderBrush" Value="#444" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="Button.toolbar:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.toolbar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#38383E" />
+            <Setter Property="BorderBrush" Value="#555" />
+            <Setter Property="Foreground" Value="#FFF" />
+        </Style>
+        <Style Selector="ToggleButton.toolbar:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2E2E22" />
+            <Setter Property="BorderBrush" Value="#C8C864" />
+            <Setter Property="Foreground" Value="#FFF" />
         </Style>
         <Style Selector="Button.stepper">
-            <Setter Property="Padding" Value="6,4" />
-            <Setter Property="Background" Value="#222" />
-            <Setter Property="Foreground" Value="#CCC" />
-            <Setter Property="BorderBrush" Value="#444" />
-            <Setter Property="MinWidth" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Width" Value="26" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#AAA" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="Button.stepper:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2D2D32" />
+            <Setter Property="Foreground" Value="#FFF" />
+        </Style>
+        <Style Selector="Border.pickerBox">
+            <Setter Property="Background" Value="#232323" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="ClipToBounds" Value="True" />
         </Style>
         <Style Selector="Button.picker">
-            <Setter Property="Padding" Value="8,1" />
-            <Setter Property="Background" Value="#1E1E1E" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="#EEE" />
-            <Setter Property="BorderBrush" Value="#555" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="BorderThickness" Value="1,0" />
+            <Setter Property="CornerRadius" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.picker:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2A2A2A" />
+            <Setter Property="Foreground" Value="#FFF" />
+        </Style>
+        <Style Selector="TextBlock.cap">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Foreground" Value="#9B9B9B" />
         </Style>
         <Style Selector="ToggleButton.liveRec:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.liveRec:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#FFCC00" />
             <Setter Property="Foreground" Value="Black" />
         </Style>
+        <Style Selector="Border.segGroup">
+            <Setter Property="Background" Value="#232323" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="3" />
+        </Style>
         <Style Selector="RadioButton.seg">
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border x:Name="SegBorder" Background="#222" BorderBrush="#444" BorderThickness="1"
-                            Padding="10,4" CornerRadius="{TemplateBinding CornerRadius}">
-                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="#EEE"
+                    <Border x:Name="SegBorder" Background="Transparent" Padding="14,0" CornerRadius="6"
+                            MinHeight="34">
+                        <ContentPresenter x:Name="SegText" Content="{TemplateBinding Content}" Foreground="#DCDCDC"
                                           VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
@@ -55,17 +106,20 @@
         <Style Selector="RadioButton.seg:checked /template/ Border#SegBorder">
             <Setter Property="Background" Value="#C8C864" />
         </Style>
-        <Style Selector="RadioButton.seg:checked /template/ ContentPresenter">
-            <Setter Property="Foreground" Value="Black" />
+        <Style Selector="RadioButton.seg:checked /template/ ContentPresenter#SegText">
+            <Setter Property="Foreground" Value="#161616" />
         </Style>
-        <Style Selector="RadioButton.seg:pointerover /template/ Border#SegBorder">
-            <Setter Property="BorderBrush" Value="#888" />
+        <Style Selector="RadioButton.seg:pointerover:not(:checked) /template/ Border#SegBorder">
+            <Setter Property="Background" Value="#2D2D32" />
         </Style>
         <Style Selector="ToggleButton.chip">
             <Setter Property="Padding" Value="8,2" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Background" Value="#222" />
+            <Setter Property="Background" Value="#232323" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="#CCC" />
         </Style>
         <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
@@ -73,9 +127,19 @@
             <Setter Property="Foreground" Value="Black" />
         </Style>
         <Style Selector="ComboBox.toolbar">
-            <Setter Property="Background" Value="#1E1E1E" />
+            <Setter Property="Background" Value="#232323" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Foreground" Value="#EEE" />
             <Setter Property="MinHeight" Value="26" />
+        </Style>
+        <!-- Region combo inside the two-line picker box: no own chrome. -->
+        <Style Selector="ComboBox.inBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="TextBlock.label">
             <Setter Property="Foreground" Value="#9B9B9B" />
@@ -96,10 +160,24 @@
                         ToolTip.Tip="Open the Control Center (main menu)" />
                 <Button Classes="toolbar" Content="⌕ Find" Click="OnFindClick"
                         ToolTip.Tip="Quick Switch — find any fractal type, theme, region or command (Ctrl+K). Prefixes: t: types, th: themes, r: regions, &gt; commands." />
+                <!-- #945 instant record: capture the render window as-is (themes,
+                     animation, lighting/FX, watermark). F9 toggles too. Active
+                     state is yellow, not red (colour-blind friendly). Board 1:
+                     glyph over label, beside Menu. -->
+                <ToggleButton x:Name="RecordCluster" Classes="toolbar liveRec" Padding="10,0"
+                              MinWidth="52"
+                              IsVisible="{Binding IsLiveRecordingAvailable}"
+                              IsChecked="{Binding IsLiveRecording, Mode=TwoWay}"
+                              ToolTip.Tip="Record exactly what the render window shows (F9). Click again to stop and choose the video format / quality.">
+                    <StackPanel Spacing="0" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding LiveRecordingGlyph}" FontSize="10" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding LiveRecordingText}" FontSize="12" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
             </StackPanel>
 
             <!-- Render / Terminal / Split: one segmented mode switch. -->
-            <StackPanel Orientation="Horizontal" Spacing="0">
+            <Border Classes="segGroup"><StackPanel Orientation="Horizontal" Spacing="2">
                 <RadioButton Classes="seg" GroupName="ToolbarViewMode" Content="Render" CornerRadius="10,0,0,10"
                              IsChecked="{Binding IsRenderViewMode, Mode=TwoWay}"
                              ToolTip.Tip="Render view — the fractal only" />
@@ -109,28 +187,32 @@
                 <RadioButton Classes="seg" GroupName="ToolbarViewMode" Content="Split" CornerRadius="0,10,10,0"
                              IsChecked="{Binding IsSplitViewMode, Mode=TwoWay}"
                              ToolTip.Tip="Side-by-side — full render on the left, live ASCII on the right" />
-            </StackPanel>
+            </StackPanel></Border>
 
-            <!-- Type picker: ‹ [category / type ▾] › + Params. -->
-            <StackPanel Orientation="Horizontal" Spacing="2">
-                <Button Classes="stepper" Content="‹" Click="OnTypeStepPrev"
-                        ToolTip.Tip="Previous type in the filtered list (Shift+[)" />
-                <Button x:Name="TypePickerButton" Classes="picker" MinWidth="200" MaxWidth="280"
-                        ToolTip.Tip="{Binding Main.TypePicker.Current.Subtitle}">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="0">
-                            <TextBlock Text="{Binding Main.TypePicker.CurrentGroupLabel}"
-                                       FontSize="10" Foreground="#C8C864" />
-                            <TextBlock Text="{Binding Main.TypePicker.CurrentTitle}"
-                                       FontSize="13" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Text="▾" VerticalAlignment="Center" Margin="6,0,0,0"
-                                   Foreground="#AAA" />
-                    </Grid>
-                </Button>
-                <Button Classes="stepper" Content="›" Click="OnTypeStepNext"
-                        ToolTip.Tip="Next type in the filtered list (Shift+])" />
-            </StackPanel>
+            <!-- Type picker: ‹ [Type · category / type ▾] › + Params (board 1). -->
+            <Border Classes="pickerBox">
+                <StackPanel Orientation="Horizontal" Spacing="0">
+                    <Button Classes="stepper" Content="‹" Click="OnTypeStepPrev"
+                            ToolTip.Tip="Previous type in the filtered list (Shift+[)" />
+                    <Button x:Name="TypePickerButton" Classes="picker" MinWidth="200" MaxWidth="280"
+                            ToolTip.Tip="{Binding Main.TypePicker.Current.Subtitle}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Classes="cap" Text="Type · " />
+                                    <TextBlock Classes="cap" Text="{Binding Main.TypePicker.CurrentGroupLabel}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Main.TypePicker.CurrentTitle}"
+                                           FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="▾" VerticalAlignment="Center" Margin="8,0,0,0"
+                                       Foreground="#AAA" />
+                        </Grid>
+                    </Button>
+                    <Button Classes="stepper" Content="›" Click="OnTypeStepNext"
+                            ToolTip.Tip="Next type in the filtered list (Shift+])" />
+                </StackPanel>
+            </Border>
 
             <Button x:Name="ParamsCluster" Classes="toolbar" Content="Params"
                     ctl:ToolbarOverflowPanel.Priority="50"
@@ -152,16 +234,28 @@
                 </ComboBox>
             </StackPanel>
 
-            <!-- Region: follows the current fractal type unless "All types". -->
+            <!-- Region: follows the current fractal type unless "All types" (board 1:
+                 two-line "Region · for <type>" over the chosen region). -->
             <StackPanel x:Name="RegionCluster" Orientation="Horizontal" Spacing="4"
                         ctl:ToolbarOverflowPanel.Priority="70">
-                <TextBlock Text="Region" Classes="label" />
-                <ComboBox x:Name="ToolbarRegionCombo"
-                          Classes="toolbar"
-                          MinWidth="180"
-                          ItemsSource="{Binding FloatingMenu.RegionNames}"
-                          SelectedItem="{Binding FloatingMenu.SelectedRegion}"
-                          ToolTip.Tip="Saved regions for the current fractal type. Right-click for sort / filter." />
+                <Border Classes="pickerBox" Padding="10,3,4,3" MinHeight="40">
+                    <StackPanel Spacing="0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Classes="cap" Text="Region · " />
+                            <TextBlock Classes="cap" Text="for " IsVisible="{Binding !FloatingMenu.RegionsAllTypes}" />
+                            <TextBlock Classes="cap" Text="{Binding Main.TypePicker.CurrentTitle}" IsVisible="{Binding !FloatingMenu.RegionsAllTypes}"
+                                       MaxWidth="140" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="cap" Text="all types" IsVisible="{Binding FloatingMenu.RegionsAllTypes}" />
+                        </StackPanel>
+                        <ComboBox x:Name="ToolbarRegionCombo"
+                                  Classes="toolbar inBox"
+                                  MinWidth="180"
+                                  PlaceholderText="Choose a region…"
+                                  ItemsSource="{Binding FloatingMenu.RegionNames}"
+                                  SelectedItem="{Binding FloatingMenu.SelectedRegion}"
+                                  ToolTip.Tip="Saved regions for the current fractal type. Right-click for sort / filter." />
+                    </StackPanel>
+                </Border>
                 <ToggleButton Classes="chip" Content="All types"
                               IsChecked="{Binding FloatingMenu.RegionsAllTypes, Mode=TwoWay}"
                               ToolTip.Tip="Off: list only the current fractal type's regions. On: every region." />
@@ -171,41 +265,40 @@
                     ToolTip.Tip="Edit the selected region's metadata (name, animation, curated themes)."
                     Command="{Binding ShowRegionEditorCommand}" />
 
-            <!-- Theme: ‹ [category · kind / theme ▾] › — the gallery picker (#2058). -->
-            <StackPanel x:Name="ThemeCluster" Orientation="Horizontal" Spacing="2"
-                        ctl:ToolbarOverflowPanel.Priority="80">
-                <Button Classes="stepper" Content="‹" Click="OnThemeStepPrev"
-                        ToolTip.Tip="Previous theme in the gallery's filtered list ([)" />
-                <Button x:Name="ThemePickerButton" Classes="picker" MinWidth="200" MaxWidth="280"
-                        ToolTip.Tip="Colour theme gallery: palette families with kind variants. Hover previews, click applies, Esc reverts.">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="0">
-                            <TextBlock Text="{Binding ThemeGallery.CurrentFamilyLabel}"
-                                       FontSize="10" Foreground="#C8C864" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding ThemeGallery.CurrentName}"
-                                       FontSize="13" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Text="▾" VerticalAlignment="Center" Margin="6,0,0,0"
-                                   Foreground="#AAA" />
-                    </Grid>
-                </Button>
-                <Button Classes="stepper" Content="›" Click="OnThemeStepNext"
-                        ToolTip.Tip="Next theme in the gallery's filtered list (])" />
-            </StackPanel>
+            <!-- Theme: ‹ [Theme · category  (kind) / name / gradient ▾] › — the
+                 gallery picker (#2058), drawn like board 1. -->
+            <Border x:Name="ThemeCluster" Classes="pickerBox"
+                    ctl:ToolbarOverflowPanel.Priority="80">
+                <StackPanel Orientation="Horizontal" Spacing="0">
+                    <Button Classes="stepper" Content="‹" Click="OnThemeStepPrev"
+                            ToolTip.Tip="Previous theme in the gallery's filtered list ([)" />
+                    <Button x:Name="ThemePickerButton" Classes="picker" MinWidth="230" MaxWidth="300"
+                            ToolTip.Tip="Colour theme gallery: palette families with kind variants. Hover previews, click applies, Esc reverts.">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="cap" Text="Theme" />
+                                <TextBlock Classes="cap" Text=" · " IsVisible="{Binding ThemeGallery.CurrentCategory, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Classes="cap" Text="{Binding ThemeGallery.CurrentCategory}" MaxWidth="150" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <Border Grid.Column="1" BorderBrush="#555" BorderThickness="1" CornerRadius="3" Padding="5,0"
+                                    Margin="8,0,0,0" HorizontalAlignment="Right"
+                                    IsVisible="{Binding ThemeGallery.CurrentKind, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{Binding ThemeGallery.CurrentKind}" FontSize="9" Foreground="#DCDCDC" />
+                            </Border>
+                            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding ThemeGallery.CurrentName}"
+                                       FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <Border Grid.Row="2" Grid.ColumnSpan="2" Height="3" CornerRadius="1" Margin="0,2,0,0"
+                                    Background="{Binding ThemeGallery.CurrentSwatch}" />
+                        </Grid>
+                    </Button>
+                    <Button Classes="stepper" Content="›" Click="OnThemeStepNext"
+                            ToolTip.Tip="Next theme in the gallery's filtered list (])" />
+                </StackPanel>
+            </Border>
             <Button x:Name="ThemeEditCluster" Classes="toolbar" Content="Edit"
                     ctl:ToolbarOverflowPanel.Priority="60"
                     ToolTip.Tip="Open the Color Theme Editor"
                     Command="{Binding ShowColorThemeEditorCommand}" />
-
-            <!-- #945 instant record: capture the render window as-is (themes,
-                 animation, lighting/FX, watermark). F9 toggles too. Active
-                 state is yellow, not red (colour-blind friendly). -->
-            <ToggleButton x:Name="RecordCluster" Classes="toolbar liveRec" Content="{Binding LiveRecordingLabel}"
-                          ctl:ToolbarOverflowPanel.Priority="30"
-                          MinWidth="64"
-                          IsVisible="{Binding IsLiveRecordingAvailable}"
-                          IsChecked="{Binding IsLiveRecording, Mode=TwoWay}"
-                          ToolTip.Tip="Record exactly what the render window shows (F9). Click again to stop and choose the video format / quality." />
 
             <StackPanel x:Name="MotionCluster" Orientation="Horizontal" Spacing="6"
                         ctl:ToolbarOverflowPanel.Priority="20">

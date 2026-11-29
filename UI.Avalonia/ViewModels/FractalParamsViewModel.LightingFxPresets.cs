@@ -80,6 +80,51 @@ public sealed partial class FractalParamsViewModel
         Fire();
     }
 
+    // ── #2060 A / B compare ──────────────────────────────────────────────
+    // First click remembers the current look as "A" and keeps editing "B";
+    // each further click swaps the live block between the two (the same
+    // whole-block apply as a preset recall). "Keep" ends the comparison on
+    // whatever is showing.
+    private LightingFxPresetData? _abOther;
+    private bool _abShowingA;
+
+    /// <summary>True while an A / B comparison is running.</summary>
+    public bool IsAbComparing => _abOther != null;
+
+    /// <summary>Text of the A / B button.</summary>
+    public string AbCompareLabel => _abOther == null ? "A / B compare"
+        : _abShowingA ? "Showing A · click for B" : "Showing B · click for A";
+
+    /// <summary>Start a comparison, or swap A and B.</summary>
+    public void ToggleAbCompare()
+    {
+        var current = LightingFxPresetData.FromFx(_p.Lighting);
+        if (_abOther == null)
+        {
+            _abOther = current;      // A = the look before you started editing
+            _abShowingA = false;     // you keep editing B
+        }
+        else
+        {
+            var other = _abOther;
+            _abOther = current;
+            _abShowingA = !_abShowingA;
+            other.ApplyTo(_p);
+            RaiseLightingKnobsChanged();
+            Fire();
+        }
+        this.RaisePropertyChanged(nameof(IsAbComparing));
+        this.RaisePropertyChanged(nameof(AbCompareLabel));
+    }
+
+    /// <summary>End the comparison, keeping the look that is showing.</summary>
+    public void KeepAbCompare()
+    {
+        _abOther = null;
+        this.RaisePropertyChanged(nameof(IsAbComparing));
+        this.RaisePropertyChanged(nameof(AbCompareLabel));
+    }
+
     /// <summary>Snapshot the live lighting/FX block as a named preset (add or
     /// replace), persist, and select it. Blank names are ignored.</summary>
     public void SaveUserFxPreset(string name)

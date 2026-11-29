@@ -23,7 +23,10 @@ public sealed partial class Relief3DDialog : UserControl
     public Relief3DDialog()
     {
         AvaloniaXamlLoader.Load(this);
-        // #2061 — settings come from the shared schema-driven inspector.
+        // #2061 — settings come from the shared schema-driven inspector (board 7).
+        var openFx = InspectorChrome.Btn("Open Lighting & FX", () => OnOpenLightingFxClick(this, new RoutedEventArgs()),
+            "Lights, shadows, AO, fog, materials and the Intel OIDN denoiser for the oblique 3D view.", "primary");
+        InspectorChrome.Late(openFx, IsEnabledProperty, () => new global::Avalonia.Data.Binding("Relief2DRaymarch"));
         var inspector = new FracturingFog.UI.Avalonia.Controls.InspectorView(
             FracturingFog.Inspector.InspectorSchemas.Relief3D,
             InspectorDefaults.Create,
@@ -31,8 +34,12 @@ public sealed partial class Relief3DDialog : UserControl
             {
                 ["OnOpenLightingFxClick"] = () => OnOpenLightingFxClick(this, new RoutedEventArgs()),
             },
-            header: null,
-            settingsKey: "relief-3d");
+            header: InspectorChrome.Row(openFx),
+            settingsKey: "relief-3d",
+            footerButtons: InspectorChrome.Row(
+                InspectorChrome.ArmedReset("Relief3DResetLabel", "Relief3DResetArmed", "ResetRelief3DCommand",
+                    "Reset the Relief 3D settings to sane defaults (keeps the Enable / Oblique-raymarch toggles). Click once to arm, again to confirm (destructive of your in-session tuning)."),
+                InspectorChrome.Btn("Close", () => OnCloseClick(this, new RoutedEventArgs()))));
         this.FindControl<ContentControl>("InspectorHost")!.Content = inspector;
         DataContextChanged += (_, _) => inspector.DataContext = DataContext;
     }

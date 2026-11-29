@@ -63,13 +63,20 @@ namespace FracturingFog.Inspector
     /// <param name="Max2">Dial elevation upper bound.</param>
     /// <param name="DialDegrees">Dial properties are in degrees (else radians).</param>
     /// <param name="Highlight">Note / status shown as a yellow advisory.</param>
+    /// <param name="Scale">Display = value × Scale (e.g. 180/π shows radians as degrees);
+    /// <see cref="Min"/> / <see cref="Max"/> are in display units when set.</param>
+    /// <param name="Unit">Suffix shown in the value box ("°").</param>
+    /// <param name="Strip">Rows sharing a strip name render together in one
+    /// horizontal card (e.g. "Animate": orbit + caustics with their speeds).</param>
+    /// <param name="LabelProp">Property supplying a live button label (commands).</param>
     public sealed record InspectorRow(
         RowKind Kind, string Label, string? Prop,
         string? Items = null, double? Min = null, double? Max = null, double? Step = null,
         string? Format = null, string? Tip = null, bool Advanced = false,
         string? VisibleWhen = null, string? EnabledWhen = null, string? Card = null,
         string? Prop2 = null, double? Min2 = null, double? Max2 = null, bool DialDegrees = false,
-        bool Highlight = false)
+        bool Highlight = false, double? Scale = null, string? Unit = null, string? Strip = null,
+        string? LabelProp = null)
     {
         /// <summary>True for rows that hold a value (so they can be reset / marked modified).</summary>
         public bool HasValue => Kind is RowKind.Slider or RowKind.Number or RowKind.Toggle or RowKind.Choice
@@ -96,9 +103,13 @@ namespace FracturingFog.Inspector
     /// <param name="Note">Text shown at the top of the section.</param>
     /// <param name="VisibleWhen">Bool property that shows the section.</param>
     /// <param name="SwitchEnabledWhen">Bool property that enables the switch.</param>
+    /// <param name="CardSubtitles">Card → property shown under the card's tab name
+    /// (e.g. "Light 1" → Light1Type).</param>
+    /// <param name="CardColors">Card → dot colour (#RRGGBB) on the card's tab.</param>
     public sealed record InspectorSection(
         string Key, string Title, string Group, IReadOnlyList<InspectorRow> Rows,
-        string? SwitchProp = null, string? Note = null, string? VisibleWhen = null, string? SwitchEnabledWhen = null)
+        string? SwitchProp = null, string? Note = null, string? VisibleWhen = null, string? SwitchEnabledWhen = null,
+        IReadOnlyDictionary<string, string>? CardSubtitles = null, IReadOnlyDictionary<string, string>? CardColors = null)
     {
         /// <summary>Card names in first-appearance order (empty when none).</summary>
         public IReadOnlyList<string> Cards => Rows.Where(r => r.Card != null).Select(r => r.Card!).Distinct().ToList();

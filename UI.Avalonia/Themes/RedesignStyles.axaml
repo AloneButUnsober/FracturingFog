@@ -1,0 +1,261 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        UI redesign 2026-11 control styles, scoped to the "ffr" class on a
+        redesigned form's root (RedesignTheme.Apply) so other dialogs are
+        unchanged. Values follow the design boards: cards #1C1C1C / #3A3A3A /
+        8 px; buttons #2D2D32 / #3A3A3A / 6 px; pills 14 px; inputs #282828 /
+        #444 / 4 px; accent #C8C864; selected #2E2E22; modified #FFCC00.
+    -->
+
+    <!-- ── Cards and text ────────────────────────────────────────────── -->
+    <Style Selector=".ffr Border.card">
+        <Setter Property="Background" Value="#1C1C1C" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="14" />
+    </Style>
+    <Style Selector=".ffr TextBlock.h1">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="#EEEEEE" />
+    </Style>
+    <Style Selector=".ffr TextBlock.sub">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="#9B9B9B" />
+    </Style>
+    <Style Selector=".ffr TextBlock.caps">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="#9B9B9B" />
+        <Setter Property="LetterSpacing" Value="1" />
+    </Style>
+
+    <!-- ── Buttons ───────────────────────────────────────────────────── -->
+    <Style Selector=".ffr Button.ffbtn">
+        <Setter Property="Background" Value="#2D2D32" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Foreground" Value="#EEEEEE" />
+    </Style>
+    <Style Selector=".ffr Button.ffbtn.primary">
+        <Setter Property="Background" Value="#283C64" />
+        <Setter Property="BorderBrush" Value="#3A5080" />
+    </Style>
+    <Style Selector=".ffr Button.ffbtn.go">
+        <Setter Property="Background" Value="#285028" />
+        <Setter Property="BorderBrush" Value="#3A5A3A" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Local Background setters beat Fluent's :disabled template look, so dim explicitly. -->
+    <Style Selector=".ffr Button:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <!-- Rounded outline pill ("↺ Reset section", "+3 advanced"). -->
+    <Style Selector=".ffr Button.pill">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="#9B9B9B" />
+    </Style>
+    <Style Selector=".ffr Button.pill.accent">
+        <Setter Property="BorderBrush" Value="#4A4A2A" />
+        <Setter Property="Foreground" Value="#C8C864" />
+    </Style>
+    <!-- Small icon-only reset (↺): dim, yellow when the value is changed. -->
+    <Style Selector=".ffr Button.reset">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="Foreground" Value="#555555" />
+        <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector=".ffr Button.reset.mod">
+        <Setter Property="Foreground" Value="#FFCC00" />
+    </Style>
+
+    <!-- ── Chips (filter pills) ──────────────────────────────────────── -->
+    <Style Selector=".ffr ToggleButton.chip">
+        <Setter Property="Background" Value="#232323" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="12,3" />
+        <Setter Property="Foreground" Value="#DCDCDC" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector=".ffr ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#C8C864" />
+        <Setter Property="BorderBrush" Value="#C8C864" />
+        <Setter Property="Foreground" Value="#161616" />
+    </Style>
+    <!-- Per-light card tabs (board 6): dark pill, selected = yellow outline on #2E2E22. -->
+    <Style Selector=".ffr ToggleButton.cardtab">
+        <Setter Property="Background" Value="#232323" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="Foreground" Value="#EEEEEE" />
+    </Style>
+    <Style Selector=".ffr ToggleButton.cardtab:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#2E2E22" />
+        <Setter Property="BorderBrush" Value="#C8C864" />
+        <Setter Property="Foreground" Value="#EEEEEE" />
+    </Style>
+    <Style Selector=".ffr ToggleButton.cardtab:pointerover:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#2A2A2A" />
+        <Setter Property="BorderBrush" Value="#555555" />
+        <Setter Property="Foreground" Value="#EEEEEE" />
+    </Style>
+    <!-- Outlined variant chip (theme kinds): selected = yellow outline. -->
+    <Style Selector=".ffr ToggleButton.variant">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="Foreground" Value="#B4B4B4" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector=".ffr ToggleButton.variant:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#2E2E22" />
+        <Setter Property="BorderBrush" Value="#C8C864" />
+        <Setter Property="Foreground" Value="#EEEEEE" />
+    </Style>
+
+    <!-- ── Segmented control (Basic / Advanced, Directional / Point / Spot) ── -->
+    <Style Selector=".ffr Border.segbar">
+        <Setter Property="Background" Value="#282828" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="3" />
+    </Style>
+    <Style Selector=".ffr RadioButton.seg">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="SegBorder" Background="Transparent" CornerRadius="6" Padding="12,4">
+                    <ContentPresenter x:Name="SegText" Content="{TemplateBinding Content}" Foreground="#DCDCDC"
+                                      VerticalAlignment="Center" HorizontalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector=".ffr RadioButton.seg:checked /template/ Border#SegBorder">
+        <Setter Property="Background" Value="#C8C864" />
+    </Style>
+    <Style Selector=".ffr RadioButton.seg:checked /template/ ContentPresenter#SegText">
+        <Setter Property="Foreground" Value="#161616" />
+    </Style>
+    <Style Selector=".ffr RadioButton.seg:pointerover:not(:checked) /template/ Border#SegBorder">
+        <Setter Property="Background" Value="#333333" />
+    </Style>
+
+    <!-- ── Inputs ────────────────────────────────────────────────────── -->
+    <Style Selector=".ffr NumericUpDown.val">
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector=".ffr NumericUpDown.val.mod /template/ TextBox">
+        <Setter Property="Background" Value="#2E2E22" />
+        <Setter Property="BorderBrush" Value="#FFCC00" />
+    </Style>
+
+    <!-- ── Rails (section lists) ─────────────────────────────────────── -->
+    <Style Selector=".ffr Border.railItem">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="10,7,8,7" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector=".ffr Border.railItem:pointerover">
+        <Setter Property="Background" Value="#232323" />
+    </Style>
+    <Style Selector=".ffr Border.railItem.sel">
+        <Setter Property="Background" Value="#2E2E22" />
+    </Style>
+    <Style Selector=".ffr Border.railItem.sel TextBlock.railText">
+        <Setter Property="Foreground" Value="#EEEEEE" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=".ffr TextBlock.railText">
+        <Setter Property="Foreground" Value="#B4B4B4" />
+    </Style>
+
+    <!-- ── Footer bar ────────────────────────────────────────────────── -->
+    <Style Selector=".ffr Border.footer">
+        <Setter Property="Background" Value="#1C1C1C" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="16,8" />
+    </Style>
+    <Style Selector=".ffr Border.topbar">
+        <Setter Property="Background" Value="#1C1C1C" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="16,10" />
+    </Style>
+
+    <!-- ── Shared classes re-skinned inside redesigned forms (board 9) ──
+         Control Center sections use the app-wide Border.group / TextBlock.section /
+         Button.action classes; under .ffr they take the board look. -->
+    <Style Selector=".ffr Border.group">
+        <Setter Property="Background" Value="#1C1C1C" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16,14" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style Selector=".ffr TextBlock.section">
+        <Setter Property="Foreground" Value="#9B9B9B" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="LetterSpacing" Value="1.2" />
+    </Style>
+    <Style Selector=".ffr Button.action">
+        <Setter Property="Foreground" Value="#EEEEEE" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,6" />
+    </Style>
+    <Style Selector=".ffr Button.action.neutral"><Setter Property="Background" Value="#2D2D32" /></Style>
+    <Style Selector=".ffr Button.action.go"><Setter Property="Background" Value="#285028" /><Setter Property="BorderBrush" Value="#3A5A3A" /></Style>
+    <Style Selector=".ffr Button.action.video"><Setter Property="Background" Value="#283C64" /><Setter Property="BorderBrush" Value="#3A5080" /></Style>
+    <Style Selector=".ffr Button.action.slideshow"><Setter Property="Background" Value="#283C64" /><Setter Property="BorderBrush" Value="#3A5080" /></Style>
+    <Style Selector=".ffr Button.action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="#C8C864" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <!-- Quick-action tile (board 9): icon, title, hint, on a card. -->
+    <Style Selector=".ffr Button.tile">
+        <Setter Property="Background" Value="#1C1C1C" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Foreground" Value="#EEEEEE" />
+    </Style>
+    <Style Selector=".ffr Button.tile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#232323" />
+        <Setter Property="BorderBrush" Value="#C8C864" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector=".ffr TextBlock.tileHint">
+        <Setter Property="Foreground" Value="#9B9B9B" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+</Styles>

@@ -57,13 +57,20 @@ public sealed record ControlCenterNavItem(
     string Label,
     string Glyph,
     string Group,
-    string Keywords)
+    string Keywords,
+    string Subtitle = "")
 {
+    /// <summary>The "This fractal" entry, which shows the current type name at the right of the rail (board 9).</summary>
+    public bool ShowsTypeBadge => Section == ControlCenterSection.ThisFractal;
+
     /// <summary>Group header shown above this entry, or null.</summary>
     public string? GroupHeader { get; init; }
 
     /// <summary>True when <see cref="GroupHeader"/> is set.</summary>
     public bool HasGroupHeader => GroupHeader != null;
+
+    /// <summary>The group header in capitals, as the rail draws it (board 9).</summary>
+    public string? GroupCaps => GroupHeader?.ToUpperInvariant();
 }
 
 /// <summary>
@@ -79,18 +86,18 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
     // and Environment are always listed.
     private static readonly ControlCenterNavItem[] AllNav =
     {
-        new(ControlCenterSection.Home,        "Home",          "⌂", "Start",        "now showing workspace quick actions recent places"),
-        new(ControlCenterSection.Navigate,    "Navigate",      "⌖", "Explore",      "location coordinates cx cy zoom iterations quality region go flip kfr pipe"),
-        new(ControlCenterSection.Discover,    "Discover",      "✧", "Explore",      "find minibrot spiral julia morph period angle address critical points surprise descend auto-explore heatmap"),
-        new(ControlCenterSection.ThisFractal, "This fractal",  "ƒ", "Explore",      "params parameters math plane 3d acid fog auto-vj type"),
-        new(ControlCenterSection.Look,        "Look",          "◐", "Make it look", "theme colour color relief lighting fx post-fx brightness contrast adaptive gamma deband sweep"),
-        new(ControlCenterSection.Capture,     "Capture",       "◉", "Output",       "image poster video wallpaper record slideshow text art ascii watermark"),
-        new(ControlCenterSection.Make,        "Make",          "▣", "Output",       "qr code mesh print"),
-        new(ControlCenterSection.Command,     "Automate",      "⌨", "Output",       "command builder batch cli"),
-        new(ControlCenterSection.Library,     "Library",       "▤", "Organise",     "regions themes colorgen scenes animations assets workspaces editor"),
-        new(ControlCenterSection.Windows,     "Windows",       "▦", "Organise",     "mini map depth hud status toolbar panel ray paths big buttons render mini toy span on top overlays grid math overlay ui scale"),
-        new(ControlCenterSection.Advanced,    "Advanced",      "⚙", "System",       "remote server gpu performance system diagnostics bypass bla sa rebasing close"),
-        new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "environment switches ff_"),
+        new(ControlCenterSection.Home,        "Home",          "⌂", "Start",        "now showing workspace quick actions recent places", "what you are looking at, and the things you do most"),
+        new(ControlCenterSection.Navigate,    "Navigate",      "⌖", "Explore",      "location coordinates cx cy zoom iterations quality region go flip kfr pipe", "where you are and where you have been"),
+        new(ControlCenterSection.Discover,    "Discover",      "✧", "Explore",      "find minibrot spiral julia morph period angle address critical points surprise descend auto-explore heatmap", "tools that find interesting places"),
+        new(ControlCenterSection.ThisFractal, "This fractal",  "ƒ", "Explore",      "params parameters math plane 3d acid fog auto-vj type", "changes with the current type"),
+        new(ControlCenterSection.Look,        "Look",          "◐", "Make it look", "theme colour color relief lighting fx post-fx brightness contrast adaptive gamma deband sweep", "colour, relief, lighting and post-FX"),
+        new(ControlCenterSection.Capture,     "Capture",       "◉", "Output",       "image poster video wallpaper record slideshow text art ascii watermark", "stills, recording, slideshow, text art"),
+        new(ControlCenterSection.Make,        "Make",          "▣", "Output",       "qr code mesh print", "QR codes and printable meshes"),
+        new(ControlCenterSection.Command,     "Automate",      "⌨", "Output",       "command builder batch cli", "build --batch commands from the live view"),
+        new(ControlCenterSection.Library,     "Library",       "▤", "Organise",     "regions themes colorgen scenes animations assets workspaces editor", "everything you have saved"),
+        new(ControlCenterSection.Windows,     "Windows",       "▦", "Organise",     "mini map depth hud status toolbar panel ray paths big buttons render mini toy span on top overlays grid math overlay ui scale", "tool windows, overlays and layout"),
+        new(ControlCenterSection.Advanced,    "Advanced",      "⚙", "System",       "remote server gpu performance system diagnostics bypass bla sa rebasing close", "remote rendering, GPU and performance, system tools"),
+        new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "environment switches ff_", "environment switches"),
     };
 
     /// <summary>The section that replaced a pre-#2062 one (identity otherwise).</summary>
@@ -326,8 +333,19 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
     public ControlCenterSection SelectedSection
     {
         get => _selectedSection;
-        set => this.RaiseAndSetIfChanged(ref _selectedSection, Canonical(value));
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedSection, Canonical(value));
+            this.RaisePropertyChanged(nameof(PageTitle));
+            this.RaisePropertyChanged(nameof(PageSubtitle));
+        }
     }
+
+    /// <summary>Board 9 page header: the selected section's name and its one-line summary.</summary>
+    public string PageTitle => AllNav.FirstOrDefault(n => n.Section == _selectedSection)?.Label ?? "";
+
+    /// <summary>Board 9 page header subtitle (design source ControlCenter.dc.html).</summary>
+    public string PageSubtitle => AllNav.FirstOrDefault(n => n.Section == _selectedSection)?.Subtitle ?? "";
 
     /// <summary>#1669 — the Environment section's view model.</summary>
     public EnvironmentPanelViewModel Environment { get; }

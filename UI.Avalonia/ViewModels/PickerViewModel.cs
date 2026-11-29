@@ -24,14 +24,47 @@ namespace FracturingFog.UI.Avalonia.ViewModels;
 /// <summary>One row of the picker list: a group header or an entry.</summary>
 public sealed class PickerRowViewModel : ViewModelBase
 {
-    public PickerRowViewModel(string header) { Header = header; }
+    public PickerRowViewModel(string header, string? color = null, string? blurb = null, int count = 0)
+    {
+        Header = header;
+        Color = color;
+        Blurb = blurb;
+        Count = count;
+    }
 
-    public PickerRowViewModel(PickerEntry entry, bool favourite, bool current)
+    /// <summary>Entries under a header (board 4 "FRACTAL TYPES · 3").</summary>
+    public int Count { get; }
+
+    /// <summary>Header in capitals with its count, for the compact (Quick Switch) layout.</summary>
+    public string HeaderCaps => (Header ?? "").ToUpperInvariant();
+
+    public string CountText => Count > 0 ? "· " + Count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+
+    /// <summary>Header colour: the group colour, else the accent.</summary>
+    public string HeaderColor => Color ?? "#C8C864";
+
+    /// <summary>Row icon colour: the group colour, else the accent.</summary>
+    public string IconColor { get; init; } = "#C8C864";
+
+    public PickerRowViewModel(PickerEntry entry, bool favourite, bool current, string? badge = null)
     {
         Entry = entry;
         _isFavourite = favourite;
         IsCurrent = current;
+        Badge = badge;
     }
+
+    /// <summary>Header colour (#2112 board 2: coloured category headers), or null.</summary>
+    public string? Color { get; }
+
+    /// <summary>Header description shown after the name ("classic z → f(z) + c iteration").</summary>
+    public string? Blurb { get; }
+
+    /// <summary>Small tag at the right of an entry row ("2D", "3D"), or null.</summary>
+    public string? Badge { get; }
+
+    public bool HasBadge => !string.IsNullOrEmpty(Badge);
+    public bool HasBlurb => !string.IsNullOrEmpty(Blurb);
 
     public PickerEntry? Entry { get; }
     public string? Header { get; }
@@ -48,10 +81,19 @@ public sealed class PickerRowViewModel : ViewModelBase
 }
 
 /// <summary>One row of the category rail.</summary>
-public sealed record PickerRailItem(string? Group, string Label, int Count)
+public sealed record PickerRailItem(string? Group, string Label, int Count, string? Color = null)
 {
     public string Display => Count > 0 ? $"{Label}  ({Count})" : Label;
+
+    /// <summary>Right-aligned count (board 2 rail).</summary>
+    public string CountText => Count > 0 ? Count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+
+    /// <summary>Category dot colour; grey when the picker gives none.</summary>
+    public string DotColor => Color ?? "#8A8A8A";
 }
+
+/// <summary>A button under the detail pane (#2112 board 2: "Regions for this type").</summary>
+public sealed record PickerDetailAction(string Id, string Label);
 
 /// <summary>A selectable chip.</summary>
 public sealed class PickerChipViewModel : ViewModelBase
@@ -62,6 +104,28 @@ public sealed class PickerChipViewModel : ViewModelBase
 
     private bool _isSelected;
     public bool IsSelected { get => _isSelected; set => this.RaiseAndSetIfChanged(ref _isSelected, value); }
+}
+
+/// <summary>Upper-cases a string (board 2 caps captions; TextBlock has no text-transform).</summary>
+public sealed class PickerUpperConverter : global::Avalonia.Data.Converters.IValueConverter
+{
+    public static readonly PickerUpperConverter Instance = new();
+    public object? Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+        => (value as string)?.ToUpperInvariant() ?? value;
+    public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+/// <summary>Yellow for a favourite star, grey otherwise (#2112 board 3).</summary>
+public sealed class ThemeStarBrushConverter : global::Avalonia.Data.Converters.IValueConverter
+{
+    public static readonly ThemeStarBrushConverter Instance = new();
+    private static readonly global::Avalonia.Media.IBrush On = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#FFCC00"));
+    private static readonly global::Avalonia.Media.IBrush Off = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#888888"));
+    public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+        => value is true ? On : Off;
+    public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+        => throw new NotSupportedException();
 }
 
 /// <summary>★ / ☆ for a favourite flag.</summary>
@@ -191,6 +255,8 @@ public sealed class PickerViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(Detail));
         this.RaisePropertyChanged(nameof(HasDetail));
         this.RaisePropertyChanged(nameof(DetailGroupLabel));
+        this.RaisePropertyChanged(nameof(DetailMetaText));
+        this.RaisePropertyChanged(nameof(DetailColor));
     }
 
     private void RaiseCurrent()
@@ -209,6 +275,68 @@ public sealed class PickerViewModel : ViewModelBase
     /// <summary>Category label of <see cref="Detail"/>.</summary>
     public string DetailGroupLabel => Detail == null ? "" : _groupLabel(Detail.Group);
 
+    /// <summary>#2112 board 2 — optional group colour (rail dot, header, detail caption).</summary>
+    public Func<string, string?>? GroupColor { get; init; }
+
+    /// <summary>#2112 board 2 — optional one-line description after a group header.</summary>
+    public Func<string, string?>? GroupBlurb { get; init; }
+
+    /// <summary>#2112 board 2 — optional row tag ("2D" / "3D").</summary>
+    public Func<PickerEntry, string?>? Badge { get; init; }
+
+    /// <summary>#2112 board 2 — optional detail line under the title ("2D · enum Mandelbrot").</summary>
+    public Func<PickerEntry, string?>? DetailMeta { get; init; }
+
+    /// <summary>#2112 board 2 — extra buttons under the detail pane's main action.</summary>
+    public IReadOnlyList<PickerDetailAction> DetailActions { get; init; } = Array.Empty<PickerDetailAction>();
+
+    /// <summary>Raised when a <see cref="DetailActions"/> button is pressed, with the detail entry.</summary>
+    public event Action<string, PickerEntry>? DetailActionRequested;
+
+    /// <summary>Run a detail action on the shown entry, then close the flyout.</summary>
+    public void RunDetailAction(string id)
+    {
+        if (Detail is not { } e) return;
+        DetailActionRequested?.Invoke(id, e);
+        CloseRequested?.Invoke();
+    }
+
+    public string DetailMetaText => Detail == null ? "" : DetailMeta?.Invoke(Detail) ?? "";
+    public string DetailColor => Detail == null ? "#C8C864" : GroupColor?.Invoke(Detail.Group) ?? "#C8C864";
+
+    /// <summary>Every entry (for the "n of m" count in the search box).</summary>
+    public int TotalCount => _entries.Count;
+
+    /// <summary>"70 of 70" — rows shown out of all entries (board 2 search box).</summary>
+    public string CountLabel => $"{ResultCount} of {TotalCount}";
+
+    /// <summary>#2112 board 4 — single list, no rail or detail pane (Quick Switch).</summary>
+    public bool Compact { get; init; }
+
+    /// <summary>Not <see cref="Compact"/> (the full rail + list + detail layout).</summary>
+    public bool IsFull => !Compact;
+
+    /// <summary>Search placeholder.</summary>
+    public string Placeholder { get; init; } = "Search name, family or keyword";
+
+    /// <summary>Hint at the right of the chip row (board 4 "prefix t: th: r: &gt;").</summary>
+    public string? ChipHint { get; init; }
+
+    /// <summary>Footer key hints (left).</summary>
+    public string FooterKeys { get; init; } = "↑ ↓ move    Enter pick    Ctrl+F favourite    Tab categories    Esc close";
+
+    /// <summary>Footer note (right).</summary>
+    public string? FooterNote { get; init; }
+
+    /// <summary>Move to the next / previous chip (Tab in the compact layout).</summary>
+    public void CycleChip(int delta)
+    {
+        if (Chips.Count == 0) return;
+        int i = Chips.IndexOf(Chips.FirstOrDefault(c => c.IsSelected) ?? Chips[0]);
+        int n = ((i + delta) % Chips.Count + Chips.Count) % Chips.Count;
+        SelectChipCommand.Execute(Chips[n]).Subscribe();
+    }
+
     /// <summary>Category label of <see cref="Current"/> (top line of the picker button).</summary>
     public string CurrentGroupLabel => Current == null ? "" : _groupLabel(Current.Group);
 
@@ -217,6 +345,12 @@ public sealed class PickerViewModel : ViewModelBase
 
     /// <summary>Text of the detail pane's action button ("Render" for types).</summary>
     public string ChooseVerb { get; init; } = "Select";
+
+    /// <summary>The three most recent, as board 2 shows them beside the chips.</summary>
+    public IEnumerable<PickerEntry> RecentTop => RecentEntries.Take(3).ToList();
+
+    /// <summary>Recents beside the chips — full layout only (Compact shows the prefix hint there).</summary>
+    public bool ShowRecents => HasRecents && !Compact;
 
     /// <summary>True when the Recent row has entries.</summary>
     public bool HasRecents => RecentEntries.Count > 0;
@@ -292,13 +426,13 @@ public sealed class PickerViewModel : ViewModelBase
         {
             Rail.Clear();
             int total = counts.Values.Sum();
-            var all = new PickerRailItem(null, "All", total);
+            var all = new PickerRailItem(null, "All", total, "#DCDCDC");
             Rail.Add(all);
             PickerRailItem? keep = null;
             foreach (var g in _groupOrder.Concat(counts.Keys.Where(k => !_groupOrder.Contains(k))))
             {
                 if (!counts.TryGetValue(g, out int n)) continue;
-                var item = new PickerRailItem(g, _groupLabel(g), n);
+                var item = new PickerRailItem(g, _groupLabel(g), n, GroupColor?.Invoke(g));
                 Rail.Add(item);
                 if (g == group) keep = item;
             }
@@ -316,10 +450,13 @@ public sealed class PickerViewModel : ViewModelBase
         PickerRowViewModel? toHighlight = null, currentRow = null, firstRow = null;
         foreach (var g in groups)
         {
-            Rows.Add(new PickerRowViewModel(_groupLabel(g.Group)));
+            Rows.Add(new PickerRowViewModel(_groupLabel(g.Group), GroupColor?.Invoke(g.Group), GroupBlurb?.Invoke(g.Group), g.Entries.Count));
             foreach (var e in g.Entries)
             {
-                var row = new PickerRowViewModel(e, fav.Contains(e.Key), e.Key == _currentKey);
+                var row = new PickerRowViewModel(e, fav.Contains(e.Key), e.Key == _currentKey, Badge?.Invoke(e))
+                {
+                    IconColor = GroupColor?.Invoke(e.Group) ?? "#C8C864",
+                };
                 Rows.Add(row);
                 count++;
                 firstRow ??= row;
@@ -329,6 +466,7 @@ public sealed class PickerViewModel : ViewModelBase
         }
         ResultCount = count;
         this.RaisePropertyChanged(nameof(ResultCount));
+        this.RaisePropertyChanged(nameof(CountLabel));
         // Typing a search highlights the first hit so Enter picks it; otherwise
         // keep the previous highlight, falling back to the current value.
         Highlighted = !string.IsNullOrWhiteSpace(_search) ? (toHighlight ?? firstRow) : (toHighlight ?? currentRow ?? firstRow);
@@ -341,7 +479,7 @@ public sealed class PickerViewModel : ViewModelBase
             var e = _entries.FirstOrDefault(x => x.Key == k);
             if (e != null) RecentEntries.Add(e);
         }
-        this.RaisePropertyChanged(nameof(HasRecents));
+        this.RaisePropertyChanged(nameof(HasRecents)); this.RaisePropertyChanged(nameof(RecentTop)); this.RaisePropertyChanged(nameof(ShowRecents));
     }
 
     private readonly List<string> _localRecents = new();

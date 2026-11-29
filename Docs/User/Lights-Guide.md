@@ -29,13 +29,22 @@ fall.
    Atmosphere · Camera · Effects · Output, a **Find a setting** box, and a **Basic / Advanced** switch
    (expert rows are hidden in Basic). Each row is label · slider · a number you can type · **↺** reset.
    A value changed from its default shows its label in yellow with the ↺ button, and its section gets a
-   yellow dot. Sections with an on/off switch (e.g. Denoise) disable their rows when off.
+   yellow dot. Sections with an on/off switch (e.g. Denoise) disable their rows when off. The footer
+   counts the settings changed from default, next to **Defaults** (click twice to reset everything)
+   and **Close**. The top bar holds the **FX preset** list (**Recall**, **Save…**, and **⋯** for
+   delete / import / export) and **A / B compare**: the first click remembers the current look as A
+   while you keep editing B; each click after that swaps between them, and **Keep** ends the
+   comparison on the look that is showing. In a narrow window the search box and Basic / Advanced
+   move to a second line, and the light cards put the dial above the rows.
    The lighting controls live in two sections:
-   - **Lights** — one tab per light (**Light 1 / 2 / 3**). Each card has a **direction dial**
-     (drag: angle around the dial = azimuth θ, distance from the centre = elevation φ; the typeable
-     θ / φ numbers are under Advanced), **Intensity** (0 = off), **Colour**, **Type**, and — only
-     for the types that use them — world **Position**, **Range** and spot **Cone**, plus **Area soft**
-     (Advanced) and **Colours the fog**. Below the cards: **Ambient**, and the orbit / caustics speeds.
+   - **Lights** — one tab per light (**Light 1 / 2 / 3**) in a row across the top; each tab shows
+     the light's colour dot and its type. Each card has a **direction dial** on the left (drag: angle
+     around the dial = azimuth θ, distance from the centre = elevation φ) and the rows on the right:
+     **Azimuth θ** and **Elevation φ** in **degrees**, **Intensity** (0 = off), **Colour**, **Type**
+     (Directional / Point / Spot), and — only for the types that use them — world **Position**,
+     **Range** and spot **Cone**, plus **Area softness** (degrees) and **Colours the fog**. Below the
+     cards, the **Animate** strip has **▶ Orbit lights** and **▶ Caustics** with their speeds, then
+     **Ambient**.
    - **Shadows & AO** — **Shadow steps** (0 = shadows off) and **softness**, with the AO
      controls. (The per-light **shadow mask** travels in saved Lighting & FX presets; it has no
      control in the window.)

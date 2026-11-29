@@ -69,6 +69,7 @@ public sealed class InspectorSchema2060Tests
             Check(s.SwitchProp, s.Key + " switch");
             Check(s.SwitchEnabledWhen, s.Key + " switch-enabled");
             Check(s.VisibleWhen, s.Key + " visible");
+            if (s.CardSubtitles != null) foreach (var sub in s.CardSubtitles.Values) Check(sub, s.Key + " card subtitle");
             foreach (var r in s.Rows)
             {
                 string where = $"{s.Key}/{r.Label}";
@@ -77,6 +78,7 @@ public sealed class InspectorSchema2060Tests
                 Check(r.Items, where);
                 Check(r.VisibleWhen, where);
                 Check(r.EnabledWhen, where);
+                Check(r.LabelProp, where + " label");
             }
         }
         Assert.True(missing.Count == 0, "Not on FractalParamsViewModel:\n" + string.Join("\n", missing));

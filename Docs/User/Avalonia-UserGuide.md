@@ -118,14 +118,21 @@ Both the toolbar and status bar can be hidden via the Floating Menu (`Status` ch
 
 ### The toolbar
 
+- **Layout** — **Reset**, **Menu**, **Find** and **Rec** sit together at the left. **Rec** shows a dot over
+  the word "Rec"; while recording it turns yellow and shows the elapsed time.
 - **Mode switch** — `Render | Terminal | Split` is one segmented group: the plain render, full-window ASCII (Terminal Mode), or render + ASCII side by side.
-- **Type picker** — the two-line button shows the category above the current type. Click it for a searchable, categorised list: type to search (name, category, keywords), filter with the chips (**All**, **★ Favourites**, **2D**, **3D**, **Physics**), narrow to one category from the rail on the left (with counts), star rows to favourite them, or pick from the **Recent** row. The pane on the right describes the highlighted type; **Render** (or Enter) switches to it. Keys inside the picker: `↑` / `↓` move, `Enter` picks, `Ctrl + F` favourites, `Tab` reaches the category rail, `Esc` clears the search then closes. Saved equations promoted to the fractal list appear under **User code**.
-- **Theme gallery** — the Theme button shows *category · kind* above the theme name. Click it for a gallery of palette **families**: a theme saved as several kinds (Gradient, Cycling, Phong 3D, PBR) is one card with a gradient swatch and a chip per kind. Search, pick a category or **★ Favourites** from the rail, filter by **kind**, or turn on **Compatible with <current type>** to hide themes the current fractal type can't feed. Hovering a card or chip previews it live on the render; clicking applies it; `Esc` (or clicking away) puts the previous theme back. Keys: arrows move across the grid, `Enter` applies, `1`–`4` switch the highlighted card's kind, `Ctrl + F` favourites.
+- **Pickers** — the Type, Region and Theme pickers are two-line boxes: a small grey caption on top and
+  the current value below. Type reads *Type · category*; Region reads *Region · for <type>* (or
+  *Region · all types*) over the chosen region, or *Choose a region…*; Theme reads *Theme · category*
+  with the kind (Gradient, Cycling, …) as a small badge, the theme name, and its gradient as a thin
+  strip underneath.
+- **Type picker** — the two-line button shows the category above the current type. Click it for a searchable, categorised list: type to search (name, category, keywords; the box shows how many types match, e.g. *70 of 77*), filter with the chips (**All**, **★ Favourites**, **2D**, **3D**, **Physics**), narrow to one category from the rail on the left (each with a colour dot and its count), star rows to favourite them, or pick from the **Recent** types at the right of the chip row. Each category heading has its colour and a one-line description, and each row is tagged **2D** or **3D**. The pane on the right shows the highlighted type's category, name, *2D · enum <name>* and description, with **Render <type>** (or Enter) to switch to it, **Regions for this type** (switches and opens the region list for that type) and **Compatible themes** (switches and opens the theme gallery with *Compatible with* on). Keys inside the picker: `↑` / `↓` move, `Enter` picks, `Ctrl + F` favourites, `Tab` reaches the category rail, `Esc` clears the search then closes. Saved equations promoted to the fractal list appear under **User code**.
+- **Theme gallery** — the Theme button shows the category, the kind badge, the theme name and its gradient. Click it for a gallery of palette **families** in three columns: a theme saved as several kinds (Gradient, Cycling, Phong 3D, PBR) is one card with a full-width gradient swatch, its name and star, its category, and a chip per kind. The search box shows how many families and themes are listed. Search, pick a category from the rail (with counts) or **★ Favourites** at the bottom of it, filter by **Kind**, or turn on **✓ Compatible with <current type>** to hide themes the current fractal type can't feed. The current theme's card has a yellow border. Hovering a card or chip previews it live on the render; clicking applies it; `Esc` (or clicking away) puts the previous theme back. Keys: arrows move across the grid, `Enter` applies, `1`–`4` switch the highlighted card's kind, `Ctrl + F` favourites.
 - **Steppers** — `‹` / `›` beside the Type picker and the Theme gallery (and the mouse wheel over either) step to the previous / next entry of the *filtered* list. Keyboard: `Shift + [` / `Shift + ]` for types, `[` / `]` for themes.
-- **Find (`Ctrl + K`)** — Quick Switch: one search box over fractal types, colour themes, regions (labelled with their fractal type) and commands (Reset view, Record, Render / Terminal / Split, Warp, Pulse, Params, the region and theme editors, Control Center, Help, and the Explore tools: Zoom to minibrot, Snap to spiral, Detect period, Julia morph, Surprise me). Chips narrow the scope, or type a prefix: `t:` types, `th:` themes, `r:` regions, `>` commands. Under **All** each group shows its top 8 hits. `↑` / `↓`, `Enter` runs the highlighted row, `Esc` closes. Each command runs exactly as its own button does.
+- **Find (`Ctrl + K`)** — Quick Switch: one search box over fractal types, colour themes, regions (labelled with their fractal type) and commands (Reset view, Record, Render / Terminal / Split, Warp, Pulse, Params, the region and theme editors, Control Center, Help, and the Explore tools: Zoom to minibrot, Snap to spiral, Detect period, Julia morph, Surprise me). It is one compact list: each group has a capitalised heading with its count, and each row a coloured mark and its kind (*type*, *theme*, *region*, *command*) at the right. Chips narrow the scope (`Tab` / `Shift + Tab` step through them), or type a prefix: `t:` types, `th:` themes, `r:` regions, `>` commands. Under **All** each group shows its top 8 hits. `↑` / `↓`, `Enter` runs the highlighted row, `Esc` closes. Each command runs exactly as its own button does.
 - **Region list** — follows the current fractal type: it lists that type's regions. Turn on the **All types** chip to list every region.
 - **Contextual sub-bar** — the ASCII controls (Ramp: FX, Hue, CRT, Breathe, Beat, FX preset, watermark style, FX…, ● REC) appear on a second row only while Terminal or Split is on, and the Acid Fog auto-VJ group (Auto-VJ, Lock, Beat, Next ▸) only while the type is Acid Fog.
-- **Narrow windows** — when the window is too narrow for the whole row, the least-used items (Help, Warp / Pulse, Record, Quality, Params, the Edit buttons) move into a **…** menu at the end of the row, so the pickers keep their room.
+- **Narrow windows** — when the window is too narrow for the whole row, the least-used items (Help, Warp / Pulse, Quality, Params, the Edit buttons) move into a **…** menu at the end of the row, so the pickers keep their room.
 
 ### Right-click sort menus
 
@@ -269,7 +276,12 @@ as cards that use the full width:
 There is no Beginner / Power mode: every section is always listed. The **Search** box at the
 top of the list filters the sections by name and contents; press **Enter** (or *Search
 everything*) to look up types, themes, regions and commands in Quick Switch (`Ctrl + K`).
-**⧉ Detach section** pops the selected section into its own window.
+Each section opens under a header with its name and a one-line summary;
+**⧉ Detach section** at the right of that header pops the section into its own window. The
+**This fractal** entry shows the current type's name, and the foot of the list reminds you that
+`M` opens the Control Center. On **Home**, Now showing and Workspace sit side by side, the quick
+actions are tiles (icon, name, hint) and Recent places are cards; in a narrow window they
+reflow to three or two per row and Workspace moves under Now showing.
 
 ### The Floating Menu layout (retired)
 

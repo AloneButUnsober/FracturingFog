@@ -19,7 +19,7 @@ namespace FracturingFog.UI.Avalonia.Views;
 /// <summary>#2058 Color Theme gallery content; state in <see cref="ThemeGalleryViewModel"/>.</summary>
 public sealed partial class ThemePickerView : UserControl
 {
-    private const double CardStride = 188; // card width 180 + 8 margin
+    private const double CardStride = 262; // card width 252 + 10 margin (#2112 board 3: three columns)
 
     public ThemePickerView()
     {
