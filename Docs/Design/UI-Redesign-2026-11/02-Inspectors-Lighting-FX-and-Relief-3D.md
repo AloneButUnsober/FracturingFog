@@ -16,7 +16,7 @@ The issue bodies are the detailed specification. Snapshot them into `issues/` wi
 - Both dialogs (144 and 72 inputs) move to one inspector shell: a section rail with on/off switches and changed-value dots, and PropertyRow rows (label · slider · typeable number · reset).
 - Relief 3D's "Camera & quality" (38 inputs) is split up; toggles that gate other rows actually disable or hide them.
 - Per-light cards with a small direction dial replace X/Y/Z number triples.
-- A settings search box and Basic / Advanced filtering work through the same row descriptors.
+- A settings search box and Basic / Advanced filtering work through the same row descriptors. **Superseded by #2115:** users found the hidden rows confusing, so FF shows every row and has no Basic / Advanced filter; the row flag is kept as metadata only.
 
 ## Boards
 
@@ -45,7 +45,7 @@ Source: `source/Relief3D.dc.html`
 - Section rail: TabControl with TabStripPlacement=Left (or a ListBox driving a ContentControl). Each tab header carries a ToggleSwitch (section on/off) and a ‘modified’ dot.
 - One PropertyRow control everywhere: label · Slider · NumericUpDown (typeable, wheel + arrow keys, FormatString) · ↺ reset to default. Your LabeledSlider / LabeledNumericField controls are the starting point.
 - Grid.IsSharedSizeScope + SharedSizeGroup="Label" so label columns line up across sections; a WrapPanel of 360 px rows gives 2 columns when the window is wide.
-- Basic / Advanced: a bool on each row's descriptor, filtered with the same DynamicData pipeline as the pickers; the settings search box uses it too.
+- Basic / Advanced: a bool on each row's descriptor, filtered with the same DynamicData pipeline as the pickers; the settings search box uses it too. **Superseded by #2115:** users found the hidden rows confusing, so FF shows every row and has no Basic / Advanced filter; the row flag is kept as metadata only.
 - Direction dial: a small custom control (Render override + pointer drag) for azimuth / elevation, bound to the existing θ / φ properties.
 - Colours: Avalonia.Controls.ColorPicker (already referenced) in a flyout instead of hex TextBoxes.
 - Schema-driven rows (label, range, default, tooltip, section, advanced) make search, reset, modified markers — and a check against the batch LightingFidelity set — come for free.

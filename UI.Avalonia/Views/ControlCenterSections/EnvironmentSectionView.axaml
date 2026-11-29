@@ -33,7 +33,8 @@
                            Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBox Grid.Column="0" Text="{Binding Search}" Watermark="Search name, description or group" FontSize="11" />
-                    <CheckBox Grid.Column="1" Margin="10,0,0,0" Content="Advanced (probe / test / diagnostic)"
+                    <CheckBox Grid.Column="1" Margin="10,0,0,0" Content="Show developer switches"
+                              ToolTip.Tip="Also list the probe, test and diagnostic FF_* switches"
                               IsChecked="{Binding ShowAdvanced}" FontSize="11" />
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="8">

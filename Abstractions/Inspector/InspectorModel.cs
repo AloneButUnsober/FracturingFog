@@ -54,7 +54,7 @@ namespace FracturingFog.Inspector
     /// <param name="Step">Spinner increment.</param>
     /// <param name="Format">Number format.</param>
     /// <param name="Tip">Tooltip.</param>
-    /// <param name="Advanced">Hidden in Basic mode.</param>
+    /// <param name="Advanced">Expert setting. Metadata only: since #2115 the inspector shows every row (no Basic / Advanced filter).</param>
     /// <param name="VisibleWhen">Bool property ("!Prop" negates) that shows the row.</param>
     /// <param name="EnabledWhen">Bool property ("!Prop" negates) that enables the row.</param>
     /// <param name="Card">Card / tab inside the section (per-light cards).</param>

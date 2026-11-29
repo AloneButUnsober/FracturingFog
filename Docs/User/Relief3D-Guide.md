@@ -36,7 +36,7 @@ Relief 3D has its own standalone panel:
   current fractal supports relief.
 
 The panel is an **inspector** (#2061), like Lighting & FX: a section list grouped Surface · Height ·
-3D View · Output · Export, a **Find a setting** box, **Basic / Advanced**, and rows of label · slider ·
+3D View · Output · Export, a **Find a setting** box, and rows of label · slider ·
 typeable number · **↺** reset (changed values in yellow; a yellow dot on their section). The main
 toggles are the **section switches**: **Relief & light** = enable relief, **Camera** = Oblique 3D
 raymarch, plus **Volumetric fog**, **Relight (post)** and **Isolate object**; a section's rows are
@@ -44,12 +44,13 @@ disabled while its switch is off. The light and camera directions have a **direc
 degree numbers stay typeable). **Quality & detail** has a **Draft / Preview / Final** ladder that sets
 anti-alias, far detail, hi-res field, bicubic sampling and settle together ("Custom" once you change
 one). **Denoise & temporal** points to Intel OIDN (Lighting & FX ▸ Denoise); the bilateral passes and
-their σ values are the legacy denoiser, under Advanced. The top bar's **Open Lighting & FX** button is
+their σ values are the legacy denoiser. Every setting is listed; there is no Basic / Advanced filter
+any more (#2115). The top bar's **Open Lighting & FX** button is
 enabled once the **Camera** switch (Oblique 3D raymarch) is on; the footer counts the settings changed
 from default next to **Defaults** (click twice to reset) and **Close**. Below about 560 px wide (a
 workspace panel) the panel switches to a compact layout by itself: one header row with `‹` [*Section ·
-n / N* ▾] `›`, the section switch, **⌕** and **⋯** (advanced settings, reset section, reset all),
-one-line rows, a **+N advanced** link, and **Open Lighting & FX** at the bottom.
+n / N* ▾] `›`, the section switch, **⌕** and **⋯** (reset section, reset all),
+one-line rows with every setting listed, and **Open Lighting & FX** at the bottom.
 
 The panel shares the **Lighting & FX** dialog (soft shadows, AO, PBR, IBL/HDRI,
 reflections, volumetric fog). Its **"Open Lighting & FX…"** button opens it
