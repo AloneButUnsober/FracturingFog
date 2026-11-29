@@ -56,12 +56,12 @@ public sealed class RenderMirrorView : UserControl
         Cursor = new global::Avalonia.Input.Cursor(global::Avalonia.Input.StandardCursorType.SizeWestEast),
         Child = new TextBlock { Text = "A | B", FontSize = 10, Foreground = new SolidColorBrush(Color.Parse("#FFCC00")), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
     };
-    private readonly Border _aLabel = Tag("A · saved theme", HorizontalAlignment.Left);
-    private readonly Border _bLabel = Tag("B · your edit", HorizontalAlignment.Right);
+    private readonly Border _aLabel = CompareLabel("A · saved theme", HorizontalAlignment.Left);
+    private readonly Border _bLabel = CompareLabel("B · your edit", HorizontalAlignment.Right);
     private double _split = 0.5;
     private bool _dragKnob;
 
-    private static Border Tag(string text, HorizontalAlignment h) => new()
+    private static Border CompareLabel(string text, HorizontalAlignment h) => new()
     {
         Background = new SolidColorBrush(Color.Parse("#CC141414")), CornerRadius = new CornerRadius(3), Padding = new Thickness(6, 2),
         Margin = new Thickness(6), HorizontalAlignment = h, VerticalAlignment = VerticalAlignment.Bottom, IsVisible = false, IsHitTestVisible = false,
