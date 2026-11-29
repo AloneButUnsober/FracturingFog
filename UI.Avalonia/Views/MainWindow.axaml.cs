@@ -742,6 +742,7 @@ public sealed partial class MainWindow : Window
         // control, so FindControl from here would no longer resolve them.
 
         shell.PropertyChanged += OnShellPropertyChanged;
+        shell.LibraryPanelRequested += (_, kind) => OpenLibraryPanel(kind);   // #2071
         shell.Main.PropertyChanged += OnMainPropertyChanged;
         shell.MiniModeToggleRequested += OnMiniModeToggleRequested;
         shell.ToyModeToggleRequested  += OnToyModeToggleRequested;
@@ -2042,16 +2043,17 @@ public sealed partial class MainWindow : Window
         {
             if (_assetManagerWin == null)
             {
+                // #2071: the Library replaces the Asset Manager's name list.
                 _assetManagerWin = new PanelHostWindow(
-                    new AssetManagerView(),
+                    new LibraryView(),
                     new PanelHostOptions(
-                        "Asset Manager",
-                        Width: 820, Height: 540, MinWidth: 640, MinHeight: 380,
+                        "Library",
+                        Width: 1240, Height: 760, MinWidth: 820, MinHeight: 480,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
-                    DataContext = _shell.AssetManager,
+                    DataContext = _shell.Library,
                 };
                 _assetManagerWin.Closing += (_, ev) =>
                 {
@@ -2060,9 +2062,9 @@ public sealed partial class MainWindow : Window
                     if (_shell != null) _shell.IsAssetManagerVisible = false;
                 };
             }
-            else if (_assetManagerWin.DataContext != _shell.AssetManager)
+            else if (_assetManagerWin.DataContext != _shell.Library)
             {
-                _assetManagerWin.DataContext = _shell.AssetManager;
+                _assetManagerWin.DataContext = _shell.Library;
             }
             if (!_assetManagerWin.IsVisible) _assetManagerWin.Show(this);
         }
@@ -2070,6 +2072,26 @@ public sealed partial class MainWindow : Window
         {
             _assetManagerWin?.Hide();
         }
+    }
+
+    // #2071: one kind's browser as its own panel (workspaces can keep it).
+    private void OpenLibraryPanel(FracturingFog.Abstractions.Assets.AssetKind kind)
+    {
+        if (_shell == null) return;
+        var vm = _shell.CreateLibraryPanel(kind);
+        var title = vm.SelectedKind?.Title ?? "Library";
+        var win = new PanelHostWindow(
+            new LibraryView(),
+            new PanelHostOptions(
+                title,
+                Width: 980, Height: 640, MinWidth: 640, MinHeight: 360,
+                SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                StartupLocation: WindowStartupLocation.CenterOwner,
+                Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
+        {
+            DataContext = vm,
+        };
+        win.Show(this);
     }
 
     private void SyncHelp()

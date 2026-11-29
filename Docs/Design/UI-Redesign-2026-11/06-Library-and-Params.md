@@ -68,6 +68,13 @@ Source: `source/JulibrotPair.dc.html`
 - Complex-c picker: a small control drawing a cached Mandelbrot thumbnail with a draggable marker, two-way bound to the existing Re/Im properties.
 - Footer --param line: built from RegionFractalParams for the changed keys (the batch CLI already accepts these).
 
+## As built — Library (#2070, #2071)
+
+- Back end (#2070): `IAssetSource.Rename` / `Duplicate` (defaults over export / import JSON), `AssetStamps` sidecar for Created / Updated (stamped by every store's Save; older assets show none until saved again), `AssetLibraryOps.UsedBy` / `Rename` (references in scenes, slideshows, workspaces are updated; batch scripts are not), `RegionThumbnails` (cached per region content, rendered by the host with one fixed theme).
+- `LibraryView` / `LibraryViewModel` replace the Asset Manager window; the export / import / bundle-drop paths of `AssetManagerViewModel` are reused.
+- The grid is a virtualised list of card rows (no ItemsRepeater package is referenced), so only visible cards load pictures.
+- Differences from board 17: themes are shown one card per theme, not folded into palette families; primary actions for presets, watermarks, animations, slideshows and code open the item in its editor or settings rather than applying / playing directly; drop accepts `.zip` bundles (not single `.json` files); *Back up library* writes the all-assets bundle rather than a `UserDataBackup` file snapshot.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

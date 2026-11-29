@@ -68,8 +68,8 @@
                     <TextBlock Classes="section" Text="All assets" />
                     
                 </Grid>
-                <TextBlock Text="Browse, import and export every saved asset type." TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
-                <Button Classes="action help" Content="Asset Manager…" Command="{Binding Shell.ShowAssetManagerCommand}" HorizontalAlignment="Left" ToolTip.Tip="Browse every saved asset type" />
+                <TextBlock Text="Browse, rename, copy, import and export everything you've saved." TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <Button Classes="action help" Content="Open Library…" Command="{Binding Shell.ShowAssetManagerCommand}" HorizontalAlignment="Left" ToolTip.Tip="Everything you've saved, by kind (replaces the Asset Manager)" />
             </StackPanel>
         </Border>
         <Border Classes="group">

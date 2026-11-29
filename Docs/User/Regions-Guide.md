@@ -188,11 +188,11 @@ Control Center → Navigate → Regions ⋯ → **Import regions…** opens an O
 
 ### Bundles (regions alongside your other assets)
 
-Regions are one of the asset kinds the **Asset Manager** can pack into a `.zip`
+Regions are one of the asset kinds the **Library** (Control Center ▸ Library) can pack into a `.zip`
 bundle with your themes, equations, workspaces and the rest. Two extra paths:
 
-- **Asset Manager → Export ▾** — *Selected…*, *All in this Type…* (every region),
-  or *Everything…*. Handy when you want to move a whole setup, not just regions.
+- **Library → Regions** — select regions and **Export selected…**, or use **⋯ ▸ Export this
+  kind…** (every region) / *Export everything…*. Handy when you want to move a whole setup, not just regions.
 - **Drag a bundle `.zip` onto the render window** — imports everything inside it,
   including any regions, after a single overwrite prompt. The Region dropdowns
   refresh in place.

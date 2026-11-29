@@ -3278,6 +3278,17 @@ namespace FracturingFog.Hosting
             // #531 — asset bundle .zip(s) dropped on the render window. Same shape
             // as the bundle import above (one overwrite prompt, then import), but
             // the file(s) come from the drop payload instead of a picker.
+            // #2071: Library hooks — Engine owns "used by" and rename-with-references;
+            // .zip bundles dropped on the Library import like the render-window drop.
+            FracturingFog.UI.Avalonia.ViewModels.LibraryViewModel.UsedByProvider = (kind, name) =>
+                FracturingFog.Assets.AssetLibraryOps.CanBeReferenced(kind)
+                    ? FracturingFog.Assets.AssetLibraryOps.UsedBy(kind, name)
+                        .Select(r => $"{FracturingFog.UI.Avalonia.ViewModels.LibraryViewModel.StoreName(r.ContainerKind).TrimEnd('s')} “{r.ContainerName}”").ToList()
+                    : null;
+            FracturingFog.UI.Avalonia.ViewModels.LibraryViewModel.RenameProvider = (src, oldName, newName) =>
+                FracturingFog.Assets.AssetLibraryOps.Rename(src, oldName, newName);
+            FracturingFog.UI.Avalonia.Views.LibraryView.BundlesDropped = paths => shell.RaiseAssetFilesDropped(paths);
+
             shell.AssetFilesDropped += (_, paths) =>
             {
                 Dispatcher.UIThread.Post(async () =>
