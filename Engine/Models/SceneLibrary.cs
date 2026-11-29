@@ -93,6 +93,7 @@ namespace FracturingFog.Models
             try
             {
                 Directory.CreateDirectory(SettingsDir);
+                FracturingFog.Abstractions.Assets.AssetStamps.Observe(FracturingFog.Abstractions.Assets.AssetKind.Scene, Scenes, x => x.Name);   // #2070
                 string json = _persisted.Serialize(Scenes, BuildJsonOptions(), s => s.Name);
                 AtomicFile.WriteAllText(ScenesFile, json);
             }

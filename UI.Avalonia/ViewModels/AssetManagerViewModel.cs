@@ -519,8 +519,8 @@ public sealed class AssetSortOption
     {
         new AssetSortOption(AssetSortMode.NameAsc,     "Name (A→Z)"),
         new AssetSortOption(AssetSortMode.NameDesc,    "Name (Z→A)"),
-        new AssetSortOption(AssetSortMode.SizeDesc,    "Size (largest first)"),
-        new AssetSortOption(AssetSortMode.SizeAsc,     "Size (smallest first)"),
+        new AssetSortOption(AssetSortMode.SizeDesc,    "Size, approx. (largest first)"),
+        new AssetSortOption(AssetSortMode.SizeAsc,     "Size, approx. (smallest first)"),
         new AssetSortOption(AssetSortMode.NewestFirst, "Created (newest first)"),
         new AssetSortOption(AssetSortMode.OldestFirst, "Created (oldest first)"),
     };
@@ -546,8 +546,10 @@ public sealed class AssetTypeNode
 }
 
 /// <summary>Middle-pane / detail row — display wrapper over an AssetDescriptor.</summary>
-public sealed class AssetRowViewModel
+public sealed class AssetRowViewModel : System.ComponentModel.INotifyPropertyChanged
 {
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
     public AssetRowViewModel(AssetDescriptor descriptor) => Descriptor = descriptor;
 
     public AssetDescriptor Descriptor { get; }
@@ -555,7 +557,10 @@ public sealed class AssetRowViewModel
     public string Name => Descriptor.Name;
     public string KindLabel => Descriptor.Kind.ToString();
     public string SizeText => FormatSize(Descriptor.SizeOnDisk);
-    public string CreatedText => Descriptor.CreatedAt?.ToString("yyyy-MM-dd HH:mm") ?? "—";
+    public string CreatedText => Descriptor.CreatedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—";
+
+    /// <summary>#2070: last saved (local time); "—" until the asset is saved again after the stamps shipped.</summary>
+    public string UpdatedText => Descriptor.UpdatedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—";
 
     /// <summary>True for app-shipped assets (e.g. built-in colour themes) that
     /// aren't in the user's library — read-only, no size on disk.</summary>
@@ -579,6 +584,25 @@ public sealed class AssetRowViewModel
             {
                 _thumbnailLoaded = true;
                 var bytes = Descriptor.ThumbnailBytes;
+                if ((bytes == null || bytes.Length == 0) && Descriptor.ThumbnailFactory != null && Descriptor.Kind == AssetKind.Region)
+                {
+                    // #2070: region pictures are real renders: draw them off the UI thread.
+                    var factory = Descriptor.ThumbnailFactory;
+                    System.Threading.Tasks.Task.Run(() =>
+                    {
+                        byte[]? b = null;
+                        try { b = factory(); } catch { }
+                        global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                        {
+                            if (b == null || b.Length == 0) return;
+                            try { using var ms = new MemoryStream(b); _thumbnail = new global::Avalonia.Media.Imaging.Bitmap(ms); }
+                            catch { return; }
+                            PropertyChanged?.Invoke(this, new(nameof(Thumbnail)));
+                            PropertyChanged?.Invoke(this, new(nameof(HasThumbnail)));
+                        });
+                    });
+                    return null;
+                }
                 if ((bytes == null || bytes.Length == 0) && Descriptor.ThumbnailFactory != null)
                 {
                     try { bytes = Descriptor.ThumbnailFactory.Invoke(); }

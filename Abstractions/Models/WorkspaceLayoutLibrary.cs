@@ -75,6 +75,7 @@ namespace FracturingFog.Models
             try
             {
                 Directory.CreateDirectory(SettingsDir);
+                FracturingFog.Abstractions.Assets.AssetStamps.Observe(FracturingFog.Abstractions.Assets.AssetKind.Workspace, file.Layouts, x => x.Name);   // #2070
                 var json = SerializeFile(file);
                 AtomicFile.WriteAllText(LayoutsFile, json);
             }

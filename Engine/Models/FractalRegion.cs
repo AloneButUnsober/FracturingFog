@@ -6249,6 +6249,7 @@ namespace FracturingFog.Models
             try
             {
                 Directory.CreateDirectory(SettingsDir);
+                FracturingFog.Abstractions.Assets.AssetStamps.Observe(FracturingFog.Abstractions.Assets.AssetKind.Region, UserRegions, x => x.Name);   // #2070
                 var options = new JsonSerializerOptions { WriteIndented = true };
                 string json = _persisted.Serialize(UserRegions, options, r => r.Name);
 
