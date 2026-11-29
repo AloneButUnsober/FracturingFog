@@ -283,6 +283,18 @@ Each section opens under a header with its name and a one-line summary;
 actions are tiles (icon, name, hint) and Recent places are cards; in a narrow window they
 reflow to three or two per row and Workspace moves under Now showing.
 
+### Workspaces and compact panels
+
+A workspace (Control Center ▸ Home ▸ Workspace, or Library ▸ Workspaces) saves where every tool
+window sits. The inspector-style panels — **Lighting & FX** and **Relief 3D** — switch to a
+**compact layout** by themselves when they are narrower than about 560 px, so they fit side by
+side in a workspace: a single header with `‹` [*Section · n / N* ▾] `›`, the section's on / off
+switch, **⌕** to find a setting and **⋯** for *Show advanced settings*, *Reset <section>* and
+*Reset all to defaults*; one-line rows (label · slider · typeable value, changed values in yellow);
+a **+N advanced** link under the rows; and the form's own buttons at the bottom. Widen the panel
+and the full layout (section list, footer) comes back. A saved workspace also remembers which
+section each of these panels was showing and how far it was scrolled, and reopens them there.
+
 ### The Floating Menu layout (retired)
 
 The Floating Menu was a modeless control panel containing every parameter exposed by the renderer.

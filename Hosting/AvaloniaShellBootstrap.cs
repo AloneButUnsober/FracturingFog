@@ -2925,7 +2925,7 @@ namespace FracturingFog.Hosting
                         new Relief3DDialog(),
                         new PanelHostOptions(
                             "Relief 3D",
-                            Width: 900, Height: 740, MinWidth: 640, MinHeight: 420,   // #2061 inspector
+                            Width: 900, Height: 740, MinWidth: 380, MinHeight: 360,   // #2061 inspector; #2066 compact below 560
                             SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                             StartupLocation: WindowStartupLocation.CenterOwner,
                             Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))

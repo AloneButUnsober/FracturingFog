@@ -34,8 +34,14 @@ ready-made settings you can copy, see the companion
    and **Close**. The top bar holds the **FX preset** list (**Recall**, **Save…**, and **⋯** for
    delete / import / export) and **A / B compare**: the first click remembers the current look as A
    while you keep editing B; each click after that swaps between them, and **Keep** ends the
-   comparison on the look that is showing. In a narrow window the search box and Basic / Advanced
-   move to a second line, and the light cards put the dial above the rows.
+   comparison on the look that is showing. In a narrower window the search box and Basic / Advanced
+   move to a second line, and the light cards put the dial above the rows. Below about 560 px wide (a panel in a workspace) the window switches to its **compact
+   layout** by itself: one header row with `‹` [*Section · n / N* ▾] `›`, the section's on / off
+   switch, **⌕** (find a setting) and **⋯** (show advanced settings, reset this section, reset all
+   to defaults); one-line rows (label · slider · value); expert rows behind a **+N advanced** link
+   at the bottom of the section; the small dial beside each light's rows; and the form's own bar
+   (FX preset, Recall, Save…, A / B compare) at the bottom. There is no footer; close the panel
+   with the window's own close button.
    Volumetric controls are split across three sections:
    - **Lights** — the three lights (one card each: Light 1/2/3) and ambient. Lights
      are what the fog scatters, so their direction, intensity, and color set the

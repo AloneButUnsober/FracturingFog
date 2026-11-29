@@ -72,9 +72,10 @@ internal static class InspectorChrome
         return b;
     }
 
-    public static StackPanel Row(params Control[] children)
+    // Wraps so a narrow (compact, #2066) panel puts the preset bar on two lines.
+    public static WrapPanel Row(params Control[] children)
     {
-        var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        var p = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 6, VerticalAlignment = VerticalAlignment.Center };
         foreach (var c in children) p.Children.Add(c);
         return p;
     }

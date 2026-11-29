@@ -26,6 +26,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 using FracturingFog.Models;
 using FracturingFog.UI.Avalonia.ViewModels;
@@ -70,8 +71,12 @@ namespace FracturingFog.UI.Avalonia.Services
             foreach (var (role, win) in WindowService.RegisteredWindows())
             {
                 if (role == WindowRole.RenderWindow) continue;
+                // #2066: where the panel was inside (section + scroll).
+                var panel = win.GetVisualDescendants().OfType<IWorkspacePanelState>().FirstOrDefault();
                 layout.Satellites.Add(new SatelliteWindowState
                 {
+                    PanelSection = panel?.PanelSection,
+                    PanelScroll = panel?.PanelScroll,
                     Role = role,
                     Visible = win.IsVisible,
                     DisplayState = ToDisplayState(win.WindowState),
@@ -275,6 +280,7 @@ namespace FracturingFog.UI.Avalonia.Services
                 }
                 ApplyGeometry(win, s);
                 Reassert(s, SatelliteReasserts);
+                RestorePanelState(win, s);
             }, DispatcherPriority.Background);
         }
 
@@ -288,6 +294,21 @@ namespace FracturingFog.UI.Avalonia.Services
                 var win = WindowService.Find(s.Role);
                 if (win is { IsVisible: true }) ApplyGeometry(win, s);
                 Reassert(s, left - 1);
+            }, DispatcherPriority.Background);
+        }
+
+        // #2066: reopen the panel on its saved section and scroll position.
+        private static void RestorePanelState(Window win, SatelliteWindowState s)
+        {
+            if (s.PanelSection == null && s.PanelScroll == null) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    var panel = win.GetVisualDescendants().OfType<IWorkspacePanelState>().FirstOrDefault();
+                    panel?.RestorePanel(s.PanelSection, s.PanelScroll ?? 0);
+                }
+                catch { }
             }, DispatcherPriority.Background);
         }
 
