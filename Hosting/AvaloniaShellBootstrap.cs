@@ -695,6 +695,17 @@ namespace FracturingFog.Hosting
             // WireShellHostEvents can reach it for the SaveRegion / Delete
             // / ReloadThemes flows.
             s_themeService = new HostColorThemeService(s_renderHost);
+            // #2070: region thumbnails for the Library, rendered off-screen with one
+            // fixed built-in theme (regions carry no theme) so they stay stable.
+            if (ColorPalette.GetPaletteByName(FracturingFog.Assets.RegionThumbnails.ThemeName) == null)
+                FracturingFog.Assets.RegionThumbnails.ThemeName = ColorPalette.GetStaticName(ColorPalette.BuiltIns[0]);
+            FracturingFog.Assets.RegionAssetSource.ThumbnailRenderer = (r, w, h) =>
+            {
+                var svc = s_themeService;
+                if (svc == null) return null;
+                string theme = FracturingFog.Assets.RegionThumbnails.ThemeName;
+                return svc.RenderRegionThumbnail(r.Name, theme, null, w, h);
+            };
             var themeService = s_themeService;
             // Phase X.0 / Slice 0.3b — Hardware tab probe. Windows installs
             // WindowsD3D11BootstrapHooks.HardwareInfoProvider via the bootstrap hook so the

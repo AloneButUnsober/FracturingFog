@@ -36,6 +36,13 @@ namespace FracturingFog.Assets
             catch { return 0; }
         }
 
+        // #2070: Created / Updated from the sidecar stamp index.
+        public static AssetDescriptor Stamp(AssetDescriptor d)
+        {
+            var st = AssetStamps.Get(d.Kind, d.Name);
+            return d with { CreatedAt = st.CreatedAt, UpdatedAt = st.UpdatedAt };
+        }
+
         // Standalone indented JSON for one entry (bulk-export bundle, A3).
         public static string? Json<T>(T? entry) where T : class
         {
@@ -83,13 +90,21 @@ namespace FracturingFog.Assets
 
     public sealed class RegionAssetSource : IAssetSource
     {
+        /// <summary>#2070: renders a region off-screen (set by the host at startup,
+        /// which owns the calculators). Null = no region thumbnails.</summary>
+        public static System.Func<FractalRegion, int, int, uint[]?>? ThumbnailRenderer { get; set; }
+
         public AssetKind Kind => AssetKind.Region;
         public string DisplayName => "Regions";
 
         public IEnumerable<AssetDescriptor> Enumerate()
         {
             foreach (var r in FractalRegionLibrary.Instance.UserRegions)
-                yield return new AssetDescriptor(r.Name, Kind, null, AssetSizing.Bytes(r), null);
+            {
+                var captured = r;
+                yield return AssetSizing.Stamp(new AssetDescriptor(r.Name, Kind, null, AssetSizing.Bytes(r), null,
+                    ThumbnailFactory: ThumbnailRenderer == null ? null : () => RegionThumbnails.Get(captured, ThumbnailRenderer)));
+            }
         }
 
         public bool Delete(string name) => FractalRegionLibrary.Instance.RemoveUserRegion(name);
@@ -119,7 +134,7 @@ namespace FracturingFog.Assets
             // describe a swatch, so ThemeSwatch rasterises it eagerly (few of
             // them, cheap).
             foreach (var t in UserColorThemeLibrary.Instance.Themes)
-                yield return new AssetDescriptor(t.Name, Kind, null, AssetSizing.Bytes(t), ThemeSwatch.RenderPng(t));
+                yield return AssetSizing.Stamp(new AssetDescriptor(t.Name, Kind, null, AssetSizing.Bytes(t), ThemeSwatch.RenderPng(t)));
 
             // Then the built-in curated roster (ColorPalette.BuiltIns) — the same
             // themes shown in the toolbar combo. These are C# IColorMap classes,
@@ -168,7 +183,7 @@ namespace FracturingFog.Assets
         public IEnumerable<AssetDescriptor> Enumerate()
         {
             foreach (var a in AnimationLibrary.Instance.Animations)
-                yield return new AssetDescriptor(a.Name, Kind, null, AssetSizing.Bytes(a), null);
+                yield return AssetSizing.Stamp(new AssetDescriptor(a.Name, Kind, null, AssetSizing.Bytes(a), null));
         }
 
         public bool Delete(string name) => AnimationLibrary.Instance.Remove(name);
@@ -195,7 +210,7 @@ namespace FracturingFog.Assets
         public IEnumerable<AssetDescriptor> Enumerate()
         {
             foreach (var e in UserEquationStore.Instance.Equations)
-                yield return new AssetDescriptor(e.Name, Kind, null, AssetSizing.Bytes(e), null);
+                yield return AssetSizing.Stamp(new AssetDescriptor(e.Name, Kind, null, AssetSizing.Bytes(e), null));
         }
 
         public bool Delete(string name) => UserEquationStore.Instance.Remove(name);
@@ -222,7 +237,7 @@ namespace FracturingFog.Assets
         public IEnumerable<AssetDescriptor> Enumerate()
         {
             foreach (var e in SandboxEquationStore.Instance.Equations)
-                yield return new AssetDescriptor(e.Name, Kind, null, AssetSizing.Bytes(e), null);
+                yield return AssetSizing.Stamp(new AssetDescriptor(e.Name, Kind, null, AssetSizing.Bytes(e), null));
         }
 
         public bool Delete(string name) => SandboxEquationStore.Instance.Remove(name);
@@ -249,7 +264,7 @@ namespace FracturingFog.Assets
         public IEnumerable<AssetDescriptor> Enumerate()
         {
             foreach (var e in UserBulbStore.Instance.Equations)
-                yield return new AssetDescriptor(e.Name, Kind, null, AssetSizing.Bytes(e), null);
+                yield return AssetSizing.Stamp(new AssetDescriptor(e.Name, Kind, null, AssetSizing.Bytes(e), null));
         }
 
         public bool Delete(string name) => UserBulbStore.Instance.Remove(name);
@@ -282,7 +297,7 @@ namespace FracturingFog.Assets
         {
             var file = SlideshowConfigLibrary.Load();
             foreach (var c in file.Configs)
-                yield return new AssetDescriptor(c.Name, Kind, null, AssetSizing.Bytes(c), null);
+                yield return AssetSizing.Stamp(new AssetDescriptor(c.Name, Kind, null, AssetSizing.Bytes(c), null));
         }
 
         public bool Delete(string name)
@@ -323,7 +338,7 @@ namespace FracturingFog.Assets
         public IEnumerable<AssetDescriptor> Enumerate()
         {
             foreach (var s in SceneLibrary.Instance.Scenes)
-                yield return new AssetDescriptor(s.Name, Kind, null, SceneBytes(s), null);
+                yield return AssetSizing.Stamp(new AssetDescriptor(s.Name, Kind, null, SceneBytes(s), null));
         }
 
         public bool Delete(string name) => SceneLibrary.Instance.Remove(name);
@@ -373,7 +388,7 @@ namespace FracturingFog.Assets
         {
             var file = WorkspaceLayoutLibrary.Load();
             foreach (var w in file.Layouts)
-                yield return new AssetDescriptor(w.Name, Kind, null, AssetSizing.Bytes(w), null);
+                yield return AssetSizing.Stamp(new AssetDescriptor(w.Name, Kind, null, AssetSizing.Bytes(w), null));
         }
 
         public bool Delete(string name)
@@ -412,7 +427,7 @@ namespace FracturingFog.Assets
         {
             var file = LightingFxPresetLibrary.Load();
             foreach (var p in file.Presets)
-                yield return new AssetDescriptor(p.Name, Kind, null, AssetSizing.Bytes(p), null);
+                yield return AssetSizing.Stamp(new AssetDescriptor(p.Name, Kind, null, AssetSizing.Bytes(p), null));
         }
 
         public bool Delete(string name)
@@ -445,7 +460,7 @@ namespace FracturingFog.Assets
         public IEnumerable<AssetDescriptor> Enumerate()
         {
             foreach (var w in UserWatermarkStore.Instance.Watermarks)
-                yield return new AssetDescriptor(w.Name, Kind, null, AssetSizing.Bytes(w), null);
+                yield return AssetSizing.Stamp(new AssetDescriptor(w.Name, Kind, null, AssetSizing.Bytes(w), null));
         }
 
         public bool Delete(string name) => UserWatermarkStore.Instance.Remove(name);

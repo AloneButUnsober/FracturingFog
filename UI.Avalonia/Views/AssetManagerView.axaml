@@ -151,6 +151,8 @@
                     <StackPanel Spacing="2">
                         <TextBlock Classes="label" Text="Created" HorizontalAlignment="Left"/>
                         <TextBlock Classes="value" Text="{Binding SelectedAsset.CreatedText}" />
+                        <TextBlock Classes="label" Text="Updated" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                        <TextBlock Classes="value" Text="{Binding SelectedAsset.UpdatedText}" />
                     </StackPanel>
                     <Button Classes="action neutral"
                             Content="Edit in editor…"

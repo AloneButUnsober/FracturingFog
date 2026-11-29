@@ -209,6 +209,7 @@ namespace FracturingFog.Models
             try
             {
                 Directory.CreateDirectory(SettingsDir);
+                FracturingFog.Abstractions.Assets.AssetStamps.Observe(FracturingFog.Abstractions.Assets.AssetKind.ColorTheme, Themes, x => x.Name);   // #2070
                 string json = _persisted.Serialize(Themes, BuildJsonOptions(), t => t.Name);
                 AtomicFile.WriteAllText(ThemesFile, json);
             }

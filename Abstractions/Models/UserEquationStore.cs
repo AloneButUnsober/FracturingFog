@@ -189,6 +189,7 @@ namespace FracturingFog.Models
             try
             {
                 Directory.CreateDirectory(SettingsDir);
+                FracturingFog.Abstractions.Assets.AssetStamps.Observe(FracturingFog.Abstractions.Assets.AssetKind.UserEquation, Equations, x => x.Name);   // #2070
                 string json = _persisted.Serialize(Equations, BuildJsonOptions(), x => x.Name);
                 AtomicFile.WriteAllText(EquationsFile, json);
             }

@@ -55,6 +55,7 @@ namespace FracturingFog.Models
             try
             {
                 Directory.CreateDirectory(SettingsDir);
+                FracturingFog.Abstractions.Assets.AssetStamps.Observe(FracturingFog.Abstractions.Assets.AssetKind.Watermark, Watermarks, x => x.Name);   // #2070
                 string json = _persisted.Serialize(Watermarks, BuildJsonOptions(), x => x.Name);
                 AtomicFile.WriteAllText(WatermarksFile, json);
             }

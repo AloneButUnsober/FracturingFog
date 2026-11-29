@@ -382,6 +382,15 @@ Pick the region in any combo. The view jumps with full precision, iter count res
 - **Exp…** writes your user library to a JSON file.
 - **Imp…** merges a region JSON into your library. Name collisions prompt per-region: Skip / Overwrite / Rename.
 - **Drag-and-drop an asset bundle** (#531): drop a `.zip` asset bundle (exported from the Asset Manager's **Export ▾**) anywhere on the render window to import it. One overwrite prompt appears, then every asset in the bundle is merged and the affected lists refresh — no need to open the Asset Manager first. Multiple `.zip`s dropped at once are all imported; non-zip files are ignored.
+- **Asset dates and region pictures** (#2070): the Asset Manager shows when each saved asset was
+  **Created** and last **Updated**. Fracturing Fog records these whenever a library saves, so an
+  asset saved before this version shows "—" until you save it again. Size sorting is marked
+  *approx.*: the libraries keep many assets per file, so the size is that asset's share of the
+  file. Saved regions get a small picture, rendered once with the default theme and kept with the
+  region library (`thumbnails/regions` in the data folder); it is redrawn when the region changes.
+  Renaming a region, theme, Lighting & FX preset, watermark or animation (in the coming Library)
+  also updates the scenes, slideshows and workspaces that name it; batch scripts that name the old
+  name are not changed.
 
 ### Built-in tour
 
