@@ -207,12 +207,20 @@ namespace FracturingFog.Models
 
         public MonitorRef? Monitor { get; set; }
 
+        /// <summary>#2066: the section the panel was showing (inspector section key), or null.</summary>
+        public string? PanelSection { get; set; }
+
+        /// <summary>#2066: the panel's vertical scroll offset; null when not captured.</summary>
+        public double? PanelScroll { get; set; }
+
         public SatelliteWindowState Clone() => new()
         {
             Role = Role,
             Visible = Visible,
             DisplayState = DisplayState,
             X = X, Y = Y, Width = Width, Height = Height,
+            PanelSection = PanelSection,
+            PanelScroll = PanelScroll,
             Monitor = Monitor?.Clone(),
         };
     }

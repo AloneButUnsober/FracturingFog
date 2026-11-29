@@ -46,7 +46,10 @@ anti-alias, far detail, hi-res field, bicubic sampling and settle together ("Cus
 one). **Denoise & temporal** points to Intel OIDN (Lighting & FX ▸ Denoise); the bilateral passes and
 their σ values are the legacy denoiser, under Advanced. The top bar's **Open Lighting & FX** button is
 enabled once the **Camera** switch (Oblique 3D raymarch) is on; the footer counts the settings changed
-from default next to **Defaults** (click twice to reset) and **Close**.
+from default next to **Defaults** (click twice to reset) and **Close**. Below about 560 px wide (a
+workspace panel) the panel switches to a compact layout by itself: one header row with `‹` [*Section ·
+n / N* ▾] `›`, the section switch, **⌕** and **⋯** (advanced settings, reset section, reset all),
+one-line rows, a **+N advanced** link, and **Open Lighting & FX** at the bottom.
 
 The panel shares the **Lighting & FX** dialog (soft shadows, AO, PBR, IBL/HDRI,
 reflections, volumetric fog). Its **"Open Lighting & FX…"** button opens it

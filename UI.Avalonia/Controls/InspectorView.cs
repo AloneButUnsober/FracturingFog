@@ -37,16 +37,23 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 
 using FracturingFog.Inspector;
+using FracturingFog.UI.Avalonia.Services;
 using FracturingFog.UI.Avalonia.Themes;
 
 namespace FracturingFog.UI.Avalonia.Controls;
 
 /// <summary>Schema-driven settings inspector (#2060 / #2061).</summary>
-public sealed class InspectorView : UserControl
+public sealed class InspectorView : UserControl, IWorkspacePanelState
 {
-    private const double LabelWidth = 170;
-    private const double ValueWidth = 84;
     private const double TwoColumnsFrom = 980;
+
+    /// <summary>#2066: below this width (a workspace panel is ~440 px) the inspector
+    /// switches to its compact layout by itself.</summary>
+    public const double CompactBelow = 560;
+
+    // Full layout: 170 label · slider · 84 value · ↺. Compact: 104 · slider · 60, no ↺.
+    private double LabelWidth => _compact ? 104 : 170;
+    private double ValueWidth => _compact ? 60 : 84;
 
     private static readonly IBrush Yellow = new SolidColorBrush(Color.Parse("#FFCC00"));
     private static readonly IBrush LabelBrush = new SolidColorBrush(Color.Parse("#DCDCDC"));
@@ -64,6 +71,28 @@ public sealed class InspectorView : UserControl
     private readonly RadioButton _basic = new() { Content = "Basic", GroupName = "insp", Classes = { "seg" } };
     private readonly RadioButton _advanced = new() { Content = "Advanced", GroupName = "insp", Classes = { "seg" } };
     private readonly TextBlock _footerText = new() { Foreground = Dim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+
+    // #2066 compact layout pieces. The form's header, the search box, the banner
+    // and the content scroller are single controls moved between the two roots.
+    private bool _compact;
+    private readonly Control? _header;
+    private readonly Control? _banner;
+    private readonly DockPanel _fullRoot = new() { LastChildFill = true };
+    private readonly DockPanel _compactRoot = new() { LastChildFill = true };
+    private readonly ContentControl _headerSlotFull = new();
+    private readonly ContentControl _headerSlotCompact = new();
+    private readonly ContentControl _searchSlotFull = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly Border _searchSlotCompact = new() { Padding = new Thickness(10, 0, 10, 8), IsVisible = false };
+    private readonly ContentControl _bannerSlotFull = new();
+    private readonly ContentControl _bannerSlotCompact = new();
+    private readonly ContentControl _bodySlotFull = new();
+    private readonly ContentControl _bodySlotCompact = new();
+    private readonly ComboBox _sectionCombo = new() { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
+    private readonly ToggleSwitch _compactSwitch = new() { OnContent = null, OffContent = null, MinWidth = 0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -6, -8, -6) };
+    private readonly List<InspectorSection> _comboSections = new();
+    private bool _syncingCombo;
+    private string? _pendingSection;
+    private double? _pendingScroll;
 
     private InspectorSection? _current;
     private object? _defaultVm;
@@ -100,6 +129,8 @@ public sealed class InspectorView : UserControl
         _defaults = defaults;
         _actions = actions;
         _settingsKey = settingsKey;
+        _header = header;
+        _banner = banner;
         RedesignTheme.Apply(this);
 
         bool adv = s_advanced.TryGetValue(settingsKey, out var a) && a;
@@ -121,14 +152,14 @@ public sealed class InspectorView : UserControl
         };
         var searchBox = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), VerticalAlignment = VerticalAlignment.Center };
         searchBox.Children.Add(new TextBlock { Text = "⌕", Foreground = Dim, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
-        Grid.SetColumn(_search, 1);
-        searchBox.Children.Add(_search);
+        Grid.SetColumn(_searchSlotFull, 1);
+        searchBox.Children.Add(_searchSlotFull);
         // Header left, search + Basic/Advanced right (board 6/7). When the window
         // is too narrow for both, the right group drops to a second line instead
         // of overlapping the form's own buttons.
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { searchBox, seg } };
         var topGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 12 };
-        if (header != null) topGrid.Children.Add(header);
+        if (header != null) topGrid.Children.Add(_headerSlotFull);
         topGrid.Children.Add(right);
         void Flow(double width)
         {
@@ -166,18 +197,26 @@ public sealed class InspectorView : UserControl
         _contentScroll.Background = new SolidColorBrush(Color.Parse("#141414"));
         var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         body.Children.Add(railBorder);
-        Grid.SetColumn(_contentScroll, 1);
-        body.Children.Add(_contentScroll);
+        Grid.SetColumn(_bodySlotFull, 1);
+        body.Children.Add(_bodySlotFull);
         _contentScroll.SizeChanged += (_, _) => UpdateColumns();
 
-        var root = new DockPanel { LastChildFill = true };
-        if (banner != null) { DockPanel.SetDock(banner, Dock.Top); root.Children.Add(banner); }
+        var root = _fullRoot;
+        DockPanel.SetDock(_bannerSlotFull, Dock.Top); root.Children.Add(_bannerSlotFull);
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
         DockPanel.SetDock(foot, Dock.Bottom);
         root.Children.Add(foot);
         root.Children.Add(body);
-        Content = root;
+
+        BuildCompactRoot();
+        PlaceShared();
+        Content = _fullRoot;
+        SizeChanged += (_, e) =>
+        {
+            bool c = e.NewSize.Width > 0 && e.NewSize.Width < CompactBelow;
+            if (c != _compact) SetCompact(c);
+        };
 
         DataContextChanged += (_, _) => OnDataContextChanged();
         AttachedToVisualTree += (_, _) => { if (!ReferenceEquals(_bound, DataContext)) OnDataContextChanged(); };
@@ -185,12 +224,191 @@ public sealed class InspectorView : UserControl
         {
             if (e.Key == Key.F && (e.KeyModifiers & KeyModifiers.Control) != 0)
             {
+                if (_compact) _searchSlotCompact.IsVisible = true;
                 _search.Focus();
                 _search.SelectAll();
                 e.Handled = true;
             }
         }, global::Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
+
+    // ── Compact layout (#2066) ──────────────────────────────────────────────
+
+    /// <summary>True while the narrow (workspace panel) layout is showing.</summary>
+    public bool IsCompact => _compact;
+
+    // One header instead of the rail: ‹ [Section · n / N ▾] › · switch · ⌕ · ⋯.
+    // The form's own header (presets, Open Lighting & FX…) sits at the bottom;
+    // Defaults / Close move into ⋯ and the window's close button.
+    private void BuildCompactRoot()
+    {
+        var prev = new Button { Classes = { "ffbtn" }, Content = "‹", Padding = new Thickness(8, 4) };
+        ToolTip.SetTip(prev, "Previous section");
+        prev.Click += (_, _) => StepSection(-1);
+        var next = new Button { Classes = { "ffbtn" }, Content = "›", Padding = new Thickness(8, 4) };
+        ToolTip.SetTip(next, "Next section");
+        next.Click += (_, _) => StepSection(+1);
+        _sectionCombo.SelectionChanged += (_, _) =>
+        {
+            if (_syncingCombo) return;
+            int i = _sectionCombo.SelectedIndex;
+            if (i >= 0 && i < _comboSections.Count) { _search.Text = ""; Select(_comboSections[i]); }
+        };
+        _sectionCombo.DropDownOpened += (_, _) => SyncCompactHeader();
+        ToolTip.SetTip(_compactSwitch, "This section on / off");
+        _compactSwitch.AttachedToVisualTree += (_, _) => BindCompactSwitch();
+
+        var find = new ToggleButton { Classes = { "ffbtn" }, Content = "⌕", Padding = new Thickness(8, 4) };
+        ToolTip.SetTip(find, "Find a setting (Ctrl+F)");
+        find.IsCheckedChanged += (_, _) =>
+        {
+            _searchSlotCompact.IsVisible = find.IsChecked == true;
+            if (find.IsChecked == true) _search.Focus(); else _search.Text = "";
+        };
+        var more = new Button { Classes = { "ffbtn" }, Content = "⋯", Padding = new Thickness(8, 4) };
+        ToolTip.SetTip(more, "Advanced settings, reset section, reset all");
+        more.Click += (_, _) => CompactMenu().ShowAt(more);
+
+        var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto,Auto,Auto"), ColumnSpacing = 6 };
+        bar.Children.Add(prev);
+        Grid.SetColumn(_sectionCombo, 1); bar.Children.Add(_sectionCombo);
+        Grid.SetColumn(next, 2); bar.Children.Add(next);
+        Grid.SetColumn(_compactSwitch, 3); bar.Children.Add(_compactSwitch);
+        Grid.SetColumn(find, 4); bar.Children.Add(find);
+        Grid.SetColumn(more, 5); bar.Children.Add(more);
+        var top = new Border { Child = bar, Padding = new Thickness(10, 8), BorderBrush = new SolidColorBrush(Color.Parse("#3A3A3A")), BorderThickness = new Thickness(0, 0, 0, 1) };
+
+        var bottom = new Border { Child = _headerSlotCompact, Padding = new Thickness(10, 8), BorderBrush = new SolidColorBrush(Color.Parse("#3A3A3A")), BorderThickness = new Thickness(0, 1, 0, 0) };
+        bottom.Bind(IsVisibleProperty, new Binding(nameof(ContentControl.Content)) { Source = _headerSlotCompact, Converter = ObjectConverters.IsNotNull });
+
+        DockPanel.SetDock(_bannerSlotCompact, Dock.Top); _compactRoot.Children.Add(_bannerSlotCompact);
+        DockPanel.SetDock(top, Dock.Top); _compactRoot.Children.Add(top);
+        DockPanel.SetDock(_searchSlotCompact, Dock.Top); _compactRoot.Children.Add(_searchSlotCompact);
+        DockPanel.SetDock(bottom, Dock.Bottom); _compactRoot.Children.Add(bottom);
+        _compactRoot.Children.Add(_bodySlotCompact);
+    }
+
+    // Puts the shared controls into the slots of the layout that is showing.
+    private void PlaceShared()
+    {
+        _headerSlotFull.Content = null; _headerSlotCompact.Content = null;
+        _searchSlotFull.Content = null; _searchSlotCompact.Child = null;
+        _bannerSlotFull.Content = null; _bannerSlotCompact.Content = null;
+        _bodySlotFull.Content = null; _bodySlotCompact.Content = null;
+        if (_compact)
+        {
+            _headerSlotCompact.Content = _header;
+            _searchSlotCompact.Child = _search;
+            _bannerSlotCompact.Content = _banner;
+            _bodySlotCompact.Content = _contentScroll;
+        }
+        else
+        {
+            _headerSlotFull.Content = _header;
+            _searchSlotFull.Content = _search;
+            _bannerSlotFull.Content = _banner;
+            _bodySlotFull.Content = _contentScroll;
+        }
+        _search.Width = _compact ? double.NaN : 280;
+    }
+
+    private void SetCompact(bool compact)
+    {
+        _compact = compact;
+        Content = null;
+        PlaceShared();
+        Content = compact ? _compactRoot : _fullRoot;
+        if (!compact) _searchSlotCompact.IsVisible = false;
+        SyncCompactHeader();
+        Rebuild();
+    }
+
+    private IReadOnlyList<InspectorSection> VisibleSections()
+        => _sections.Where(s => !_railItems.TryGetValue(s, out var item) || item.IsVisible).ToList();
+
+    private void StepSection(int delta)
+    {
+        var list = VisibleSections();
+        if (list.Count == 0) return;
+        int i = _current == null ? -1 : list.ToList().IndexOf(_current);
+        int n = ((i + delta) % list.Count + list.Count) % list.Count;
+        _search.Text = "";
+        Select(list[n]);
+    }
+
+    private void SyncCompactHeader()
+    {
+        var list = VisibleSections();
+        _syncingCombo = true;
+        try
+        {
+            _comboSections.Clear();
+            _comboSections.AddRange(list);
+            var items = new List<string>();
+            for (int i = 0; i < list.Count; i++) items.Add($"{list[i].Title}   {i + 1} / {list.Count}");
+            _sectionCombo.ItemsSource = items;
+            _sectionCombo.SelectedIndex = _current == null ? -1 : list.ToList().IndexOf(_current);
+        }
+        finally { _syncingCombo = false; }
+        BindCompactSwitch();
+    }
+
+    private void BindCompactSwitch()
+    {
+        var prop = _current?.SwitchProp;
+        _compactSwitch.IsVisible = prop != null;
+        if (prop == null || !_compactSwitch.IsAttachedToVisualTree() || DataContext == null) return;
+        _compactSwitch.Bind(ToggleButton.IsCheckedProperty, new Binding(prop) { Mode = BindingMode.TwoWay });
+        if (_current!.SwitchEnabledWhen != null) BindCondition(_compactSwitch, IsEnabledProperty, _current.SwitchEnabledWhen);
+        else _compactSwitch.IsEnabled = true;
+    }
+
+    private MenuFlyout CompactMenu()
+    {
+        var flyout = new MenuFlyout();
+        var adv = new MenuItem { Header = "Show advanced settings", ToggleType = MenuItemToggleType.CheckBox, IsChecked = ShowAdvanced };
+        adv.Click += (_, _) => _advanced.IsChecked = !ShowAdvanced;
+        flyout.Items.Add(adv);
+        flyout.Items.Add(new Separator());
+        if (_current != null)
+        {
+            var sec = _current;
+            var rs = new MenuItem { Header = $"Reset {sec.Title}" };
+            rs.Click += (_, _) => { foreach (var r in sec.Rows) ResetRow(r); };
+            flyout.Items.Add(rs);
+        }
+        var all = new MenuItem { Header = "Reset all to defaults" };
+        all.Click += (_, _) => { foreach (var s in _sections) foreach (var r in s.Rows) ResetRow(r); };
+        flyout.Items.Add(all);
+        return flyout;
+    }
+
+    // ── Workspace panel state (#2066) ───────────────────────────────────────
+
+    /// <inheritdoc />
+    public string? PanelSection => _current?.Key;
+
+    /// <inheritdoc />
+    public double PanelScroll => _contentScroll.Offset.Y;
+
+    /// <inheritdoc />
+    public void RestorePanel(string? section, double scroll)
+    {
+        var s = section == null ? null : _sections.FirstOrDefault(x => x.Key == section);
+        if (_rail.Children.Count == 0)
+        {
+            // Not bound yet: open there once the view model arrives.
+            _pendingSection = section;
+            _pendingScroll = scroll;
+            return;
+        }
+        if (s != null) { _search.Text = ""; Select(s); }
+        ScrollLater(scroll);
+    }
+
+    private void ScrollLater(double y)
+        => global::Avalonia.Threading.Dispatcher.UIThread.Post(
+            () => _contentScroll.Offset = new Vector(0, y), global::Avalonia.Threading.DispatcherPriority.Background);
 
     private static readonly Dictionary<string, bool> s_advanced = new();
     private static readonly Dictionary<string, string> s_lastSection = new();
@@ -211,8 +429,12 @@ public sealed class InspectorView : UserControl
         if (_hooked != null) _hooked.PropertyChanged += OnVmPropertyChanged;
         try { _defaultVm = _defaults(); } catch { _defaultVm = null; }
         BuildRail();
-        var last = s_lastSection.TryGetValue(_settingsKey, out var k) ? _sections.FirstOrDefault(s => s.Key == k) : null;
+        string? want = _pendingSection ?? (s_lastSection.TryGetValue(_settingsKey, out var k) ? k : null);
+        var last = want != null ? _sections.FirstOrDefault(s => s.Key == want) : null;
         Select(last ?? _sections.FirstOrDefault());
+        if (_pendingScroll is double py) ScrollLater(py);
+        _pendingSection = null;
+        _pendingScroll = null;
     }
 
     // ── Property access ─────────────────────────────────────────────────────
@@ -343,6 +565,7 @@ public sealed class InspectorView : UserControl
         _current = s;
         if (s != null) s_lastSection[_settingsKey] = s.Key;
         foreach (var (sec, item) in _railItems) item.Classes.Set("sel", ReferenceEquals(sec, s));
+        SyncCompactHeader();
         Rebuild();
     }
 
@@ -355,7 +578,7 @@ public sealed class InspectorView : UserControl
         _rowsByProp.Clear();
         _liveUpdaters.Clear();
         _wraps.Clear();
-        var panel = new StackPanel { Spacing = 12, Margin = new Thickness(22, 18, 22, 22) };
+        var panel = new StackPanel { Spacing = _compact ? 8 : 12, Margin = _compact ? new Thickness(12, 10, 10, 14) : new Thickness(22, 18, 22, 22) };
         string q = _search.Text ?? "";
         if (!string.IsNullOrWhiteSpace(q))
         {
@@ -376,7 +599,8 @@ public sealed class InspectorView : UserControl
             var s = _current;
             var rows = s.Rows.Where(r => ShowAdvanced || !r.Advanced).ToList();
             int hidden = s.Rows.Count(r => r.Advanced) - rows.Count(r => r.Advanced);
-            panel.Children.Add(SectionHead(s, hidden, clickable: false));
+            if (!_compact) panel.Children.Add(SectionHead(s, hidden, clickable: false));
+            else if (!string.IsNullOrEmpty(s.Note) && s.Cards.Count == 0) panel.Children.Add(NoteText(s.Note));
             if (s.Cards.Count > 0) panel.Children.Add(CardsBlock(s, rows));
             // Strips (e.g. Animate) and plain rows, in schema order.
             var plain = new List<InspectorRow>();
@@ -392,6 +616,18 @@ public sealed class InspectorView : UserControl
                 else plain.Add(r);
             }
             if (plain.Count > 0) panel.Children.Add(RowsWrap(s, plain));
+            // Compact (#2066): advanced rows collapse into a link at the bottom.
+            if (_compact && s.Rows.Any(r => r.Advanced))
+            {
+                var link = new Button
+                {
+                    Classes = { "pill", "accent" }, HorizontalAlignment = HorizontalAlignment.Right,
+                    Content = hidden > 0 ? $"+{hidden} advanced" : "Hide advanced",
+                };
+                ToolTip.SetTip(link, hidden > 0 ? "Show the expert settings in this panel" : "Back to the basic settings");
+                link.Click += (_, _) => _advanced.IsChecked = hidden > 0;
+                panel.Children.Add(link);
+            }
         }
         _contentScroll.Content = panel;
         foreach (var list in _rowsByProp.Values) foreach (var r in list) UpdateMarker(r);
@@ -458,7 +694,7 @@ public sealed class InspectorView : UserControl
 
     private void UpdateColumns()
     {
-        double w = _contentScroll.Bounds.Width - 44 - 16;
+        double w = _contentScroll.Bounds.Width - (_compact ? 22 + 8 : 44 + 16);
         if (w <= 0) return;
         double item = w >= TwoColumnsFrom ? Math.Floor((w - 24) / 2) : w;
         foreach (var wrap in _wraps)
@@ -514,17 +750,17 @@ public sealed class InspectorView : UserControl
     // One card: dial on the left, its rows stacked on the right.
     private Control Card(InspectorSection s, IReadOnlyList<InspectorRow> rows)
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 24 };
-        var left = new StackPanel { Spacing = 6, Width = 210 };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = _compact ? 10 : 24 };
+        var left = new StackPanel { Spacing = 6, Width = _compact ? 116 : 210 };
         var right = new StackPanel { Spacing = 2 };
         foreach (var r in rows)
         {
             if (r.Kind == RowKind.Dial)
             {
-                var d = Dial(r, size: 190);
+                var d = Dial(r, size: _compact ? 112 : 190);
                 d.HorizontalAlignment = HorizontalAlignment.Center;
                 left.Children.Add(d);
-                left.Children.Add(new TextBlock
+                if (!_compact) left.Children.Add(new TextBlock
                 {
                     Text = "Drag to aim · centre = overhead · rim = horizon",
                     Foreground = Dim, FontSize = 11, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
@@ -540,7 +776,8 @@ public sealed class InspectorView : UserControl
         // in a narrow window so the sliders and segmented choices keep their width.
         void Lay(double w)
         {
-            bool stack = w > 0 && w < 640;
+            // Compact panels keep the small dial beside the rows (board 10).
+            bool stack = !_compact && w > 0 && w < 640;
             grid.ColumnDefinitions = new ColumnDefinitions(stack ? "*" : "Auto,*");
             grid.RowDefinitions = new RowDefinitions(stack ? "Auto,Auto" : "Auto");
             grid.RowSpacing = stack ? 14 : 0;
@@ -549,7 +786,7 @@ public sealed class InspectorView : UserControl
             left.HorizontalAlignment = stack ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
         }
         Lay(0);
-        var card = new Border { Classes = { "card" }, Child = grid, Padding = new Thickness(18) };
+        var card = new Border { Classes = { "card" }, Child = grid, Padding = new Thickness(_compact ? 10 : 18) };
         card.SizeChanged += (_, e) => { if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > 0.5) Lay(e.NewSize.Width); };
         return card;
     }
@@ -699,16 +936,17 @@ public sealed class InspectorView : UserControl
         {
             Text = labelled ? r.Label : "",
             VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
-            Foreground = LabelBrush, Margin = new Thickness(0, 0, 10, 0),
+            Foreground = LabelBrush, Margin = new Thickness(0, 0, _compact ? 6 : 10, 0),
+            FontSize = _compact ? 12 : 13,
         };
-        var reset = new Button { Classes = { "reset" }, Content = "↺", VerticalAlignment = VerticalAlignment.Center, IsVisible = r.HasValue, IsEnabled = false };
+        var reset = new Button { Classes = { "reset" }, Content = "↺", VerticalAlignment = VerticalAlignment.Center, IsVisible = r.HasValue && !_compact, IsEnabled = false };
         ToolTip.SetTip(reset, "Reset to default");
         reset.Click += (_, _) => ResetRow(r);
 
         var grid = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*,{(value != null ? ValueWidth : 0)},28"),
-            Margin = new Thickness(0, 3, 24, 3), MinHeight = 32,
+            ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*,{(value != null ? ValueWidth : 0)},{(_compact ? 0 : 28)}"),
+            Margin = _compact ? new Thickness(0, 1, 2, 1) : new Thickness(0, 3, 24, 3), MinHeight = _compact ? 28 : 32,
         };
         if (wide) grid.Tag = "wide";
         grid.Children.Add(label);
@@ -787,7 +1025,9 @@ public sealed class InspectorView : UserControl
     private Control Choice(InspectorRow r)
     {
         var items = (Read(DataContext, r.Items) as IEnumerable)?.Cast<object?>().ToList();
-        if (items != null && items.Count is >= 2 and <= 4 && items.All(i => (i?.ToString()?.Length ?? 99) <= 14))
+        // Compact panels (#2066) keep a segmented bar only when its labels fit.
+        if (items != null && items.Count is >= 2 and <= 4 && items.All(i => (i?.ToString()?.Length ?? 99) <= 14)
+            && (!_compact || items.Sum(i => i?.ToString()?.Length ?? 0) <= 18))
         {
             var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
             string group = "seg-" + r.Prop + "-" + Guid.NewGuid().ToString("N");
