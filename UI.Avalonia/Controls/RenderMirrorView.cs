@@ -45,6 +45,29 @@ public sealed class RenderMirrorView : UserControl
     private readonly IFractalInputController? _input;
     private readonly Image _image = new() { Stretch = Stretch.Fill };
     private readonly Border _sponge = new() { Background = Brushes.Transparent, Focusable = true };
+    // #2068 A | B compare: the A image over the left part of the frame.
+    private readonly Image _aImage = new() { Stretch = Stretch.Fill, IsHitTestVisible = false, IsVisible = false };
+    private readonly Border _divider = new() { Width = 2, Background = new SolidColorBrush(Color.Parse("#FFCC00")), HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false, IsHitTestVisible = false };
+    private readonly Border _knob = new()
+    {
+        Width = 40, Height = 22, CornerRadius = new CornerRadius(11), Background = new SolidColorBrush(Color.Parse("#E0141414")),
+        BorderBrush = new SolidColorBrush(Color.Parse("#FFCC00")), BorderThickness = new Thickness(1),
+        HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, IsVisible = false,
+        Cursor = new global::Avalonia.Input.Cursor(global::Avalonia.Input.StandardCursorType.SizeWestEast),
+        Child = new TextBlock { Text = "A | B", FontSize = 10, Foreground = new SolidColorBrush(Color.Parse("#FFCC00")), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+    };
+    private readonly Border _aLabel = CompareLabel("A · saved theme", HorizontalAlignment.Left);
+    private readonly Border _bLabel = CompareLabel("B · your edit", HorizontalAlignment.Right);
+    private double _split = 0.5;
+    private bool _dragKnob;
+
+    private static Border CompareLabel(string text, HorizontalAlignment h) => new()
+    {
+        Background = new SolidColorBrush(Color.Parse("#CC141414")), CornerRadius = new CornerRadius(3), Padding = new Thickness(6, 2),
+        Margin = new Thickness(6), HorizontalAlignment = h, VerticalAlignment = VerticalAlignment.Bottom, IsVisible = false, IsHitTestVisible = false,
+        Child = new TextBlock { Text = text, FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#DCDCDC")) },
+    };
+
     private readonly Grid _fitted = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly ContentControl _top = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 10, 0, 0) };
     private readonly ContentControl _bottom = new() { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) };
@@ -82,7 +105,21 @@ public sealed class RenderMirrorView : UserControl
         Background = new SolidColorBrush(Color.Parse("#0E0E0E"));
 
         _fitted.Children.Add(_image);
+        _fitted.Children.Add(_aImage);
         _fitted.Children.Add(_sponge);
+        _fitted.Children.Add(_divider);
+        _fitted.Children.Add(_aLabel);
+        _fitted.Children.Add(_bLabel);
+        _fitted.Children.Add(_knob);
+        _knob.PointerPressed += (_, e) => { _dragKnob = true; e.Pointer.Capture(_knob); e.Handled = true; };
+        _knob.PointerMoved += (_, e) =>
+        {
+            if (!_dragKnob || _fitted.Bounds.Width <= 0) return;
+            _split = Math.Clamp(e.GetPosition(_fitted).X / _fitted.Bounds.Width, 0, 1);
+            LayoutCompare();
+        };
+        _knob.PointerReleased += (_, e) => { _dragKnob = false; e.Pointer.Capture(null); };
+        _fitted.SizeChanged += (_, _) => LayoutCompare();
         var root = new Grid();
         root.Children.Add(_empty);
         root.Children.Add(_fitted);
@@ -101,6 +138,60 @@ public sealed class RenderMirrorView : UserControl
 
     /// <summary>Widget in the bottom-right corner (light compass, stats).</summary>
     public object? CornerOverlay { get => _corner.Content; set => _corner.Content = value; }
+
+    /// <summary>#2068: a copy of the frame on show (for the A side of A | B compare), or null.</summary>
+    public Bitmap? CaptureBitmap()
+    {
+        if (_bitmap == null || _frameW <= 0) return null;
+        var copy = new WriteableBitmap(new PixelSize(_frameW, _frameH), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
+        using (var src = _bitmap.Lock())
+        using (var dst = copy.Lock())
+        {
+            int rowBytes = _frameW * 4;
+            var row = new byte[rowBytes];
+            for (int y = 0; y < _frameH; y++)
+            {
+                Marshal.Copy(src.Address + y * src.RowBytes, row, 0, rowBytes);
+                Marshal.Copy(row, 0, dst.Address + y * dst.RowBytes, rowBytes);
+            }
+        }
+        return copy;
+    }
+
+    /// <summary>#2068: the A image for A | B compare (left of the divider). Null clears it.</summary>
+    public Bitmap? CompareImage
+    {
+        get => _aImage.Source as Bitmap;
+        set { _aImage.Source = value; LayoutCompare(); }
+    }
+
+    private bool _comparing;
+
+    /// <summary>#2068: show A | B compare (needs <see cref="CompareImage"/>).</summary>
+    public bool IsComparing
+    {
+        get => _comparing;
+        set { _comparing = value; LayoutCompare(); }
+    }
+
+    /// <summary>Labels for the two sides.</summary>
+    public void SetCompareLabels(string a, string b)
+    {
+        ((TextBlock)_aLabel.Child!).Text = a;
+        ((TextBlock)_bLabel.Child!).Text = b;
+    }
+
+    private void LayoutCompare()
+    {
+        bool on = _comparing && _aImage.Source != null;
+        _aImage.IsVisible = _divider.IsVisible = _knob.IsVisible = _aLabel.IsVisible = _bLabel.IsVisible = on;
+        if (!on) return;
+        double w = _fitted.Bounds.Width, h = _fitted.Bounds.Height;
+        double x = Math.Round(w * _split);
+        _aImage.Clip = new RectangleGeometry(new Rect(0, 0, x, h));
+        _divider.Margin = new Thickness(x - 1, 0, 0, 0);
+        _knob.Margin = new Thickness(x - _knob.Width / 2, 0, 0, 0);
+    }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {

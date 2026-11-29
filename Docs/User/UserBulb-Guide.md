@@ -99,9 +99,45 @@ absolute-value step makes the map non-smooth.
 
 ## 1. Open the Editor
 
-Fractal Type → **User Bulb (3D)** → Floating Menu → **Params** button (or click the gear icon in the toolbar).
+Fractal Type → **User Bulb (3D)**, then press **P** (or right-click the render ▸ **Params**). Press P again to close it.
 
-Modeless dialog. **Render inside the editor (#2067).** When the editor window is at least 1500 px wide, the live
+Modeless window (#2069, design boards 14 / 15):
+
+```
+┌ [saved equation ▾] Save ⋯ · Algebra Vec3|Quat · DE Auto|Analytic|Numerical|NonEscaping ·
+│ Backend CPU|GPU (exp.)                                   ☑ Auto-apply   ▶ Apply Ctrl+Enter ┐
+│ Step · DE body · Chain   (hint) │  render (docked)            │ Params Shape Quality     │
+│ 1  return new Vec3(…          │  Orbit: drag · Zoom: wheel   │ Colour & light Export    │
+│ 2    …                         │                   light (L)  │ power  ───●──── 8.00  ⋯  │
+│                                │  ▶ t ────●──── speed  loop  │ + Param                  │
+│ ● Compiled   DE detect: …      │                              │                          │
+└────────────────────────────────┴──────────────────────────────┴──────────────────────────┘
+```
+
+- **Header** — the saved-equation list, **Save** and **⋯** (*Import…*, *Export…*, *Delete*,
+  *Promote to fractal list*, *Promote to primitive list*, *Help*); **Algebra**, **DE** and
+  **Backend** as segmented buttons; **Auto-apply** and **▶ Apply (Ctrl+Enter)**. With Auto-apply
+  off, edits wait (a yellow dot on Apply) until you press Apply or turn Auto-apply back on.
+- **Code pane** — the code editor fills it. Tabs: **Step** (the equation; its signature is shown
+  on the tab), **DE body** (NonEscaping only) and **Chain** (*n steps · overrides Step*). The
+  **Problems** strip at the bottom shows the compile state, the *DE detect* badge, the error
+  with its line, and **Apply fix (Ctrl+.)**; the error is also underlined in the editor (a
+  chain-step error opens the Chain tab).
+- **Tabs** — **Params** (one slider per param; its ends are the param's Min / Max, set from the
+  row's **⋯**, which also removes it; click a name to rename it; **+ Param**), **Shape**
+  (iterations, bailout, K-scale, Slice W, cull r, Julia mode and c), **Quality** (max steps,
+  epsilon, Jac h, the NonEscaping DE mult / clamp, supersampling, FOV, clip at +Y),
+  **Colour & light** (colour driver, axis, trap offset, light 1–3, AO, fog) and **Export** (mesh).
+- **Docked** (≥ 1500 px, or *Dock render here*): the render sits between the code and the tabs.
+  Orbit, zoom and pan in it as in the render window; the **L** compass in its corner aims the
+  light; the **t** timeline (play, scrub, speed, loop) runs along its bottom.
+- **Floating**: code | tabs, with a **View** tab (camera distance / θ / φ sliders, the light
+  compass and *Reset camera*) and **Animation (t)** under the tabs, plus *Snap render window
+  beside me* and *Dock render here*.
+- **Compact** (< 560 px, a workspace panel): one section at a time — Params, Animation (t), View,
+  Shape, Quality, Colour & light — with ▶ Apply; the code editor stays in the full window.
+
+**Render inside the editor (#2067).** When the editor window is at least 1500 px wide, the live
 render appears inside it, to the right of the controls (drag the divider to share the space). A pill
 bar on top has **⧉ Float** (send the render back to its own window, and keep it there while you
 work) and **Render window** (bring the main window forward for its toolbar, status bar and
@@ -113,7 +149,7 @@ editor when the screen allows, and docks the render from about 920 px). Below 56
 compact workspace panel without the strip. The docked view mirrors the main render window, at the
 main window's size and shape; it does not render a second time.
 
-Auto-compiles shortly after the last keystroke. Errors show in yellow below the editor, with the bad token selected (or, in code view, underlined). Camera, lighting, iter count, epsilon, bailout, Jacobian h, params, animation, color driver, lighting weights, and view knobs update without recompiling — only changes to source body / algebra / chain steps / param names trigger a fresh compile.
+Auto-compiles shortly after the last keystroke (unless Auto-apply is off). Errors show in the Problems strip under the editor, with the bad token selected (or, in code view, underlined). Camera, lighting, iter count, epsilon, bailout, Jacobian h, params, animation, color driver, lighting weights, and view knobs update without recompiling — only changes to source body / algebra / chain steps / param names trigger a fresh compile.
 
 **Code view.** The **`{ }`** button at the top-right of the source box turns on a
 code editor for the source, the DE body and every chain step at once (#1360):
@@ -402,7 +438,10 @@ To check whether GPU translation succeeded: render at a known-fast resolution; i
 | Distance | 0.5 – 100 | 3.0 |
 | Theta (azimuth) | 0 – 360° | 45° |
 | Phi (elevation) | 1 – 179° | 63° |
-| Reset cam | — | restores canonical view |
+| Reset camera | — | restores canonical view |
+
+The camera sliders are on the **View** tab (floating / compact); docked, you move the camera in
+the render itself.
 
 ### Lighting (key direction)
 
@@ -410,6 +449,10 @@ To check whether GPU translation succeeded: render at a known-fast resolution; i
 |---|---|---|
 | Light theta | 0 – 360° | 45° |
 | Light phi | 1 – 179° | 60° |
+
+Drag the **L** handle on the light compass (View tab, or the render's corner when docked) to aim
+the light: top-down, the centre is straight above and the rim is level; the handle keeps the
+side (above / below) it is on.
 
 L1 / L2 / L3 intensity sliders weight three directional contributions (key / fill / rim).
 
@@ -442,7 +485,9 @@ Cull radius gates ray entry — rays missing the bounding sphere render the sky 
 
 ## 10. Param Bank
 
-Add arbitrary scalar params from the Params panel. Each row: Name, Value, Min, Max, X (remove).
+Add arbitrary scalar params with **+ Param** on the Params tab. Each row: the name (click to
+rename), a slider from Min to Max, the value (typeable, may go past the ends) and **⋯** (Min, Max,
+Remove).
 
 In the equation, use each param by its name (a real):
 
@@ -451,13 +496,16 @@ In the equation, use each param by its name (a real):
 z^k + c + sin(z * freq) * twist
 ```
 
-Changing a value re-renders (no recompile). Changing a NAME / adding / removing triggers a recompile.
+Changing a value (dragging its slider) re-renders without a recompile. Changing a NAME / adding /
+removing triggers a recompile.
 
 ---
 
 ## 11. Animation (global t)
 
-The Animation bar plays a continuously increasing clock `t` (seconds × Speed).
+The **t** timeline (under the render when docked; *Animation (t)* otherwise) plays a continuously
+increasing clock `t` (seconds × Speed); drag its slider to scrub (0 … the loop length, or 0 … 10 s
+with no loop).
 
 Use it by name in the equation:
 
@@ -501,7 +549,7 @@ Selects what the IColorMap receives as input per pixel.
 
 ## 14. Chain Editor
 
-When the Chain panel has ≥ 1 step, the single-source editor is **ignored**. Each chain step:
+The **Chain** tab of the code pane holds the chain. When it has ≥ 1 step, the Step equation is **ignored** (the tab says *n steps · overrides Step*). Each chain step:
 
 | Field | Purpose |
 |---|---|
@@ -533,7 +581,7 @@ Two toolbar buttons make composing 3D hybrids one click:
 
 Each primitive is plain `Vec3` source you can edit after dropping it in — change the box-fold limit, the sphere-fold radii, the Mandelbulb power, or the KIFS scale to taste. Output names auto-uniquify on insertion so duplicate primitives compose cleanly.
 
-**Promote your own equation to a primitive (#535).** Select a saved single-source equation, then tick **Promote to primitive list**. It then appears in the **+ Primitive ▾** menu (below the built-ins) so you can drop it into any chain. The editor validates suitability first — the equation must be single-source (not itself a chain), must parse, and must reference `z` so it can compose with the prior step. A chain-bearing entry disables the checkbox. Any saved KIFS scale is carried over, so a promoted fold still auto-engages the scalar-KIFS DE when inserted.
+**Promote your own equation to a primitive (#535).** Select a saved single-source equation, then tick **⋯ ▸ Promote to primitive list**. It then appears in the **+ Primitive ▾** menu (below the built-ins) so you can drop it into any chain. The editor validates suitability first — the equation must be single-source (not itself a chain), must parse, and must reference `z` so it can compose with the prior step. A chain-bearing entry disables the checkbox. Any saved KIFS scale is carried over, so a promoted fold still auto-engages the scalar-KIFS DE when inserted.
 
 The two built-in hybrid examples (`Hybrid: Mandelbox + Mandelbulb` and `Hybrid: Menger + Mandelbulb`) are also seeded in the saved-equation dropdown, so you can recall them by name later.
 
@@ -543,13 +591,15 @@ The two built-in hybrid examples (`Hybrid: Mandelbox + Mandelbulb` and `Hybrid: 
 
 Saved bulbs persist to `%APPDATA%\FracturingFog\userbulbs.json`.
 
+**Save** is in the header; the rest is in the header's **⋯** menu (#2069).
+
 | Button | Action |
 |---|---|
-| Save… | Stores the current editor text under the typed name. Overwrite confirmation if name exists (v0.6.2+). |
-| Delete | Removes the selected saved entry. |
-| Import… | Reads a single-entry `.fbulb` JSON file. Renames on name collision. |
-| Export… | Writes the selected entry to a `.fbulb` JSON. |
-| Promote to fractal list | When ticked, the saved bulb appears in the toolbar Type picker (under **User code**) as a first-class option. |
+| Save | Stores the current editor text under the typed name. Overwrite confirmation if name exists (v0.6.2+). |
+| ⋯ ▸ Delete | Removes the selected saved entry. |
+| ⋯ ▸ Import… | Reads a single-entry `.fbulb` JSON file. Renames on name collision. |
+| ⋯ ▸ Export… | Writes the selected entry to a `.fbulb` JSON. |
+| ⋯ ▸ Promote to fractal list | When ticked, the saved bulb appears in the toolbar Type picker (under **User code**) as a first-class option. |
 
 10 default presets ship pre-seeded on first run. Delete / edit / re-save freely.
 
@@ -557,7 +607,7 @@ Saved bulbs persist to `%APPDATA%\FracturingFog\userbulbs.json`.
 
 ## 16. Mesh Export (OBJ / STL)
 
-Click **Export mesh (OBJ)…** to sample the DE field on a uniform N³ grid inside a cube of side `2·Range` centred at origin and extract the surface with **marching cubes** (interpolated triangles, not blocky voxels). Choose `.obj` (ASCII, smooth per-vertex normals) or `.stl` (binary, faceted) in the save dialog.
+On the **Export** tab, click **Export mesh (OBJ)…** to sample the DE field on a uniform N³ grid inside a cube of side `2·Range` centred at origin and extract the surface with **marching cubes** (interpolated triangles, not blocky voxels). Choose `.obj` (ASCII, smooth per-vertex normals) or `.stl` (binary, faceted) in the save dialog.
 
 The export runs on a **background thread** — the app stays responsive. A status-bar chip reads **"Exporting mesh…"** with a **Cancel** button; cancelling aborts the run and leaves any existing file untouched (no half-written stub). The export + Auto buttons disable while a run is in flight, so you can't launch two at once.
 

@@ -48,7 +48,7 @@ using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
-public sealed class ColorThemeEditorViewModel : ViewModelBase
+public sealed partial class ColorThemeEditorViewModel : ViewModelBase
 {
     private readonly IColorThemeService _service;
     // Live global view params (issue #96). Optional — when supplied the editor's
@@ -136,6 +136,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
         }
 
         UpdateVisibleKindSections();
+        InitStudio();   // #2068
     }
 
     // ── Theme + region combos ─────────────────────────────────────────────
@@ -285,26 +286,26 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     // ── Identity ──────────────────────────────────────────────────────────
 
     private string _name = "My Theme";
-    public string Name { get => _name; set { this.RaiseAndSetIfChanged(ref _name, value); FieldChanged(); } }
+    public string Name { get => _name; set { if (EditorValue.Same(_name, value)) return; this.RaiseAndSetIfChanged(ref _name, value); FieldChanged(); } }
 
     private string _category = "User";
-    public string Category { get => _category; set { this.RaiseAndSetIfChanged(ref _category, value); FieldChanged(); } }
+    public string Category { get => _category; set { if (EditorValue.Same(_category, value)) return; this.RaiseAndSetIfChanged(ref _category, value); FieldChanged(); } }
 
     private string _description = "";
-    public string Description { get => _description; set { this.RaiseAndSetIfChanged(ref _description, value); FieldChanged(); } }
+    public string Description { get => _description; set { if (EditorValue.Same(_description, value)) return; this.RaiseAndSetIfChanged(ref _description, value); FieldChanged(); } }
 
     private double _maxRecommendedZoom;
     public double MaxRecommendedZoom
     {
         get => _maxRecommendedZoom;
-        set { this.RaiseAndSetIfChanged(ref _maxRecommendedZoom, value); FieldChanged(); }
+        set { if (EditorValue.Same(_maxRecommendedZoom, value)) return; this.RaiseAndSetIfChanged(ref _maxRecommendedZoom, value); FieldChanged(); }
     }
 
     private bool _maxZoomEnabled;
     public bool MaxZoomEnabled
     {
         get => _maxZoomEnabled;
-        set { this.RaiseAndSetIfChanged(ref _maxZoomEnabled, value); FieldChanged(); }
+        set { if (EditorValue.Same(_maxZoomEnabled, value)) return; this.RaiseAndSetIfChanged(ref _maxZoomEnabled, value); FieldChanged(); }
     }
 
     // ── Kind ──────────────────────────────────────────────────────────────
@@ -391,7 +392,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public double GaussianLatticeScale
     {
         get => _gaussianLatticeScale;
-        set { this.RaiseAndSetIfChanged(ref _gaussianLatticeScale, Math.Clamp(value, 0.5d, 16d)); FieldChanged(); }
+        set { if (EditorValue.Same(_gaussianLatticeScale, Math.Clamp(value, 0.5d, 16d))) return; this.RaiseAndSetIfChanged(ref _gaussianLatticeScale, Math.Clamp(value, 0.5d, 16d)); FieldChanged(); }
     }
 
     private int _gaussianTailBlock = 10;
@@ -399,7 +400,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public int GaussianTailBlock
     {
         get => _gaussianTailBlock;
-        set { this.RaiseAndSetIfChanged(ref _gaussianTailBlock, Math.Clamp(value, 0, 1000)); FieldChanged(); }
+        set { if (EditorValue.Same(_gaussianTailBlock, Math.Clamp(value, 0, 1000))) return; this.RaiseAndSetIfChanged(ref _gaussianTailBlock, Math.Clamp(value, 0, 1000)); FieldChanged(); }
     }
 
     private bool _gaussianInteriorHits;
@@ -407,7 +408,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public bool GaussianInteriorHits
     {
         get => _gaussianInteriorHits;
-        set { this.RaiseAndSetIfChanged(ref _gaussianInteriorHits, value); FieldChanged(); }
+        set { if (EditorValue.Same(_gaussianInteriorHits, value)) return; this.RaiseAndSetIfChanged(ref _gaussianInteriorHits, value); FieldChanged(); }
     }
 
     // ── Prime bands (#1634) ─────────────────────────────────────────────────
@@ -417,7 +418,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public PrimeBandModulusDef PrimeModulus
     {
         get => _primeModulus;
-        set { this.RaiseAndSetIfChanged(ref _primeModulus, value); FieldChanged(); }
+        set { if (EditorValue.Same(_primeModulus, value)) return; this.RaiseAndSetIfChanged(ref _primeModulus, value); FieldChanged(); }
     }
 
     private double _primeCompositeDim = 0.25d;
@@ -425,15 +426,15 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public double PrimeCompositeDim
     {
         get => _primeCompositeDim;
-        set { this.RaiseAndSetIfChanged(ref _primeCompositeDim, Math.Clamp(value, 0d, 1d)); FieldChanged(); }
+        set { if (EditorValue.Same(_primeCompositeDim, Math.Clamp(value, 0d, 1d))) return; this.RaiseAndSetIfChanged(ref _primeCompositeDim, Math.Clamp(value, 0d, 1d)); FieldChanged(); }
     }
 
     private string _primeColorAHex = "", _primeColorBHex = "", _primeColorSpecialHex = "";
     /// <summary>Class-A / class-B / special prime colours as RRGGBB hex; empty = the
     /// built-in's gold / cyan / white.</summary>
-    public string PrimeColorAHex { get => _primeColorAHex; set { this.RaiseAndSetIfChanged(ref _primeColorAHex, NormHex(value)); FieldChanged(); } }
-    public string PrimeColorBHex { get => _primeColorBHex; set { this.RaiseAndSetIfChanged(ref _primeColorBHex, NormHex(value)); FieldChanged(); } }
-    public string PrimeColorSpecialHex { get => _primeColorSpecialHex; set { this.RaiseAndSetIfChanged(ref _primeColorSpecialHex, NormHex(value)); FieldChanged(); } }
+    public string PrimeColorAHex { get => _primeColorAHex; set { if (EditorValue.Same(_primeColorAHex, NormHex(value))) return; this.RaiseAndSetIfChanged(ref _primeColorAHex, NormHex(value)); FieldChanged(); } }
+    public string PrimeColorBHex { get => _primeColorBHex; set { if (EditorValue.Same(_primeColorBHex, NormHex(value))) return; this.RaiseAndSetIfChanged(ref _primeColorBHex, NormHex(value)); FieldChanged(); } }
+    public string PrimeColorSpecialHex { get => _primeColorSpecialHex; set { if (EditorValue.Same(_primeColorSpecialHex, NormHex(value))) return; this.RaiseAndSetIfChanged(ref _primeColorSpecialHex, NormHex(value)); FieldChanged(); } }
 
     /// <summary>"#ffcc00" / "FFCC00" → "FFCC00"; anything else (incl. empty) → "".</summary>
     internal static string NormHex(string? s)
@@ -460,7 +461,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public BilliardDriveDef BilliardDrive
     {
         get => _billiardDrive;
-        set { this.RaiseAndSetIfChanged(ref _billiardDrive, value); FieldChanged(); }
+        set { if (EditorValue.Same(_billiardDrive, value)) return; this.RaiseAndSetIfChanged(ref _billiardDrive, value); FieldChanged(); }
     }
 
     // ── Orbit Trap (F13) ──────────────────────────────────────────────────
@@ -472,7 +473,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public OrbitTrapShapeDef TrapShape
     {
         get => _trapShape;
-        set { this.RaiseAndSetIfChanged(ref _trapShape, value); UpdateVisibleKindSections(); FieldChanged(); }
+        set { if (EditorValue.Same(_trapShape, value)) return; this.RaiseAndSetIfChanged(ref _trapShape, value); UpdateVisibleKindSections(); FieldChanged(); }
     }
 
     private double _trapScale = 2d;
@@ -481,7 +482,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public double TrapScale
     {
         get => _trapScale;
-        set { this.RaiseAndSetIfChanged(ref _trapScale, Math.Clamp(value, 0.05d, 100d)); FieldChanged(); }
+        set { if (EditorValue.Same(_trapScale, Math.Clamp(value, 0.05d, 100d))) return; this.RaiseAndSetIfChanged(ref _trapScale, Math.Clamp(value, 0.05d, 100d)); FieldChanged(); }
     }
 
     private double _trapPower = 0.35d;
@@ -490,7 +491,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public double TrapPower
     {
         get => _trapPower;
-        set { this.RaiseAndSetIfChanged(ref _trapPower, Math.Clamp(value, 0.05d, 8d)); FieldChanged(); }
+        set { if (EditorValue.Same(_trapPower, Math.Clamp(value, 0.05d, 8d))) return; this.RaiseAndSetIfChanged(ref _trapPower, Math.Clamp(value, 0.05d, 8d)); FieldChanged(); }
     }
 
     private bool _colorInterior;
@@ -500,7 +501,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public bool ColorInterior
     {
         get => _colorInterior;
-        set { this.RaiseAndSetIfChanged(ref _colorInterior, value); FieldChanged(); }
+        set { if (EditorValue.Same(_colorInterior, value)) return; this.RaiseAndSetIfChanged(ref _colorInterior, value); FieldChanged(); }
     }
 
     // ── Gradient interpolation (Phase A F1 / Phase B F2, F3) ──────────────
@@ -519,28 +520,28 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public GradientColorSpaceDef InterpSpace
     {
         get => _interpSpace;
-        set { this.RaiseAndSetIfChanged(ref _interpSpace, value); FieldChanged(); }
+        set { if (EditorValue.Same(_interpSpace, value)) return; this.RaiseAndSetIfChanged(ref _interpSpace, value); FieldChanged(); }
     }
 
     private InterpolationCurveDef _interpCurve = InterpolationCurveDef.Linear;
     public InterpolationCurveDef InterpCurve
     {
         get => _interpCurve;
-        set { this.RaiseAndSetIfChanged(ref _interpCurve, value); FieldChanged(); }
+        set { if (EditorValue.Same(_interpCurve, value)) return; this.RaiseAndSetIfChanged(ref _interpCurve, value); FieldChanged(); }
     }
 
     private TransferFunctionDef _transferFn = TransferFunctionDef.Linear;
     public TransferFunctionDef TransferFn
     {
         get => _transferFn;
-        set { this.RaiseAndSetIfChanged(ref _transferFn, value); FieldChanged(); }
+        set { if (EditorValue.Same(_transferFn, value)) return; this.RaiseAndSetIfChanged(ref _transferFn, value); FieldChanged(); }
     }
 
     private double _transferStrength = 1d;
     public double TransferStrength
     {
         get => _transferStrength;
-        set { this.RaiseAndSetIfChanged(ref _transferStrength, Math.Clamp(value, 0d, 1d)); FieldChanged(); }
+        set { if (EditorValue.Same(_transferStrength, Math.Clamp(value, 0d, 1d))) return; this.RaiseAndSetIfChanged(ref _transferStrength, Math.Clamp(value, 0d, 1d)); FieldChanged(); }
     }
 
     private double _paletteGamma = 1d;
@@ -550,7 +551,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public double PaletteGamma
     {
         get => _paletteGamma;
-        set { this.RaiseAndSetIfChanged(ref _paletteGamma, Math.Clamp(value, 0.2d, 3d)); FieldChanged(); }
+        set { if (EditorValue.Same(_paletteGamma, Math.Clamp(value, 0.2d, 3d))) return; this.RaiseAndSetIfChanged(ref _paletteGamma, Math.Clamp(value, 0.2d, 3d)); FieldChanged(); }
     }
 
     // ── Cycling phase / density / wrap (Phase A F4, F5) ───────────────────
@@ -559,21 +560,21 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public decimal ColorOffset
     {
         get => _colorOffset;
-        set { this.RaiseAndSetIfChanged(ref _colorOffset, value); FieldChanged(); }
+        set { if (EditorValue.Same(_colorOffset, value)) return; this.RaiseAndSetIfChanged(ref _colorOffset, value); FieldChanged(); }
     }
 
     private decimal _colorDensity = 1M;
     public decimal ColorDensity
     {
         get => _colorDensity;
-        set { this.RaiseAndSetIfChanged(ref _colorDensity, value); FieldChanged(); }
+        set { if (EditorValue.Same(_colorDensity, value)) return; this.RaiseAndSetIfChanged(ref _colorDensity, value); FieldChanged(); }
     }
 
     private ColorWrapModeDef _wrapMode = ColorWrapModeDef.Repeat;
     public ColorWrapModeDef WrapMode
     {
         get => _wrapMode;
-        set { this.RaiseAndSetIfChanged(ref _wrapMode, value); FieldChanged(); }
+        set { if (EditorValue.Same(_wrapMode, value)) return; this.RaiseAndSetIfChanged(ref _wrapMode, value); FieldChanged(); }
     }
 
     // #1590 — cycle on iterations (historical) or spread over 0..MaxIterations.
@@ -581,7 +582,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public ColorScaleModeDef ScaleMode
     {
         get => _scaleMode;
-        set { this.RaiseAndSetIfChanged(ref _scaleMode, value); FieldChanged(); }
+        set { if (EditorValue.Same(_scaleMode, value)) return; this.RaiseAndSetIfChanged(ref _scaleMode, value); FieldChanged(); }
     }
 
     // ── Palette post-fx: sparkle (#254) + seamless cycling (#255) ──────────
@@ -591,7 +592,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public int SparkleStride
     {
         get => _sparkleStride;
-        set { this.RaiseAndSetIfChanged(ref _sparkleStride, Math.Max(0, value)); FieldChanged(); }
+        set { if (EditorValue.Same(_sparkleStride, Math.Max(0, value))) return; this.RaiseAndSetIfChanged(ref _sparkleStride, Math.Max(0, value)); FieldChanged(); }
     }
 
     private double _sparkleBoost;
@@ -599,7 +600,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public double SparkleBoost
     {
         get => _sparkleBoost;
-        set { this.RaiseAndSetIfChanged(ref _sparkleBoost, Math.Clamp(value, 0d, 1d)); FieldChanged(); }
+        set { if (EditorValue.Same(_sparkleBoost, Math.Clamp(value, 0d, 1d))) return; this.RaiseAndSetIfChanged(ref _sparkleBoost, Math.Clamp(value, 0d, 1d)); FieldChanged(); }
     }
 
     private bool _seamlessCycle;
@@ -608,7 +609,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public bool SeamlessCycle
     {
         get => _seamlessCycle;
-        set { this.RaiseAndSetIfChanged(ref _seamlessCycle, value); FieldChanged(); }
+        set { if (EditorValue.Same(_seamlessCycle, value)) return; this.RaiseAndSetIfChanged(ref _seamlessCycle, value); FieldChanged(); }
     }
 
     private int _xorLevels;
@@ -617,7 +618,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public int XorLevels
     {
         get => _xorLevels;
-        set { this.RaiseAndSetIfChanged(ref _xorLevels, Math.Max(0, value)); FieldChanged(); }
+        set { if (EditorValue.Same(_xorLevels, Math.Max(0, value))) return; this.RaiseAndSetIfChanged(ref _xorLevels, Math.Max(0, value)); FieldChanged(); }
     }
 
     private int _xorMask;
@@ -625,7 +626,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public int XorMask
     {
         get => _xorMask;
-        set { this.RaiseAndSetIfChanged(ref _xorMask, Math.Max(0, value)); FieldChanged(); }
+        set { if (EditorValue.Same(_xorMask, Math.Max(0, value))) return; this.RaiseAndSetIfChanged(ref _xorMask, Math.Max(0, value)); FieldChanged(); }
     }
 
     // ── Stops ─────────────────────────────────────────────────────────────
@@ -1322,15 +1323,15 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     // ── Cycle ─────────────────────────────────────────────────────────────
 
     private decimal _cycleSpeed = 0.02M;
-    public decimal CycleSpeed { get => _cycleSpeed; set { this.RaiseAndSetIfChanged(ref _cycleSpeed, value); FieldChanged(); } }
+    public decimal CycleSpeed { get => _cycleSpeed; set { if (EditorValue.Same(_cycleSpeed, value)) return; this.RaiseAndSetIfChanged(ref _cycleSpeed, value); FieldChanged(); } }
 
     // ── 3D shared ─────────────────────────────────────────────────────────
 
     private decimal _steepness = 1.6M;
-    public decimal Steepness { get => _steepness; set { this.RaiseAndSetIfChanged(ref _steepness, value); FieldChanged(); } }
+    public decimal Steepness { get => _steepness; set { if (EditorValue.Same(_steepness, value)) return; this.RaiseAndSetIfChanged(ref _steepness, value); FieldChanged(); } }
 
     private decimal _ambient = 0.12M;
-    public decimal Ambient { get => _ambient; set { this.RaiseAndSetIfChanged(ref _ambient, value); FieldChanged(); } }
+    public decimal Ambient { get => _ambient; set { if (EditorValue.Same(_ambient, value)) return; this.RaiseAndSetIfChanged(ref _ambient, value); FieldChanged(); } }
 
     public LightSourceRowVm KeyLight { get; }
     public LightSourceRowVm FillLight { get; }
@@ -1342,6 +1343,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
         get => _useRim;
         set
         {
+            if (EditorValue.Same(_useRim, value)) return;
             this.RaiseAndSetIfChanged(ref _useRim, value);
             RimLight.IsEnabled = value;
             this.RaisePropertyChanged(nameof(RimSpec));
@@ -1354,19 +1356,19 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     // ── Phong extras ──────────────────────────────────────────────────────
 
     private decimal _keySpec = 0.85M;
-    public decimal KeySpec { get => _keySpec; set { this.RaiseAndSetIfChanged(ref _keySpec, value); FieldChanged(); } }
+    public decimal KeySpec { get => _keySpec; set { if (EditorValue.Same(_keySpec, value)) return; this.RaiseAndSetIfChanged(ref _keySpec, value); FieldChanged(); } }
 
     private decimal _fillSpec = 0.25M;
-    public decimal FillSpec { get => _fillSpec; set { this.RaiseAndSetIfChanged(ref _fillSpec, value); FieldChanged(); } }
+    public decimal FillSpec { get => _fillSpec; set { if (EditorValue.Same(_fillSpec, value)) return; this.RaiseAndSetIfChanged(ref _fillSpec, value); FieldChanged(); } }
 
     private decimal _fillDiff = 0.35M;
-    public decimal FillDiff { get => _fillDiff; set { this.RaiseAndSetIfChanged(ref _fillDiff, value); FieldChanged(); } }
+    public decimal FillDiff { get => _fillDiff; set { if (EditorValue.Same(_fillDiff, value)) return; this.RaiseAndSetIfChanged(ref _fillDiff, value); FieldChanged(); } }
 
     private decimal _rimSpec = 1.0M;
-    public decimal RimSpec { get => _rimSpec; set { this.RaiseAndSetIfChanged(ref _rimSpec, value); FieldChanged(); } }
+    public decimal RimSpec { get => _rimSpec; set { if (EditorValue.Same(_rimSpec, value)) return; this.RaiseAndSetIfChanged(ref _rimSpec, value); FieldChanged(); } }
 
     private decimal _rimDiff = 0.20M;
-    public decimal RimDiff { get => _rimDiff; set { this.RaiseAndSetIfChanged(ref _rimDiff, value); FieldChanged(); } }
+    public decimal RimDiff { get => _rimDiff; set { if (EditorValue.Same(_rimDiff, value)) return; this.RaiseAndSetIfChanged(ref _rimDiff, value); FieldChanged(); } }
 
     // ── PBR extras ────────────────────────────────────────────────────────
 
@@ -1376,14 +1378,14 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public PbrLightingModeDef PbrLightingMode
     {
         get => _pbrLightingMode;
-        set { this.RaiseAndSetIfChanged(ref _pbrLightingMode, value); FieldChanged(); }
+        set { if (EditorValue.Same(_pbrLightingMode, value)) return; this.RaiseAndSetIfChanged(ref _pbrLightingMode, value); FieldChanged(); }
     }
 
     private decimal _glowExponent = 8M;
-    public decimal GlowExponent { get => _glowExponent; set { this.RaiseAndSetIfChanged(ref _glowExponent, value); FieldChanged(); } }
+    public decimal GlowExponent { get => _glowExponent; set { if (EditorValue.Same(_glowExponent, value)) return; this.RaiseAndSetIfChanged(ref _glowExponent, value); FieldChanged(); } }
 
     private decimal _glowScale;
-    public decimal GlowScale { get => _glowScale; set { this.RaiseAndSetIfChanged(ref _glowScale, value); FieldChanged(); } }
+    public decimal GlowScale { get => _glowScale; set { if (EditorValue.Same(_glowScale, value)) return; this.RaiseAndSetIfChanged(ref _glowScale, value); FieldChanged(); } }
 
     public ObservableCollection<MaterialBandRowVm> MaterialBands { get; } = new();
 
@@ -1408,6 +1410,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
         get => _useInSet;
         set
         {
+            if (EditorValue.Same(_useInSet, value)) return;
             this.RaiseAndSetIfChanged(ref _useInSet, value);
             this.RaisePropertyChanged(nameof(InSetSwatchBrush));
             FieldChanged();
@@ -1418,21 +1421,21 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public byte InSetR
     {
         get => _inSetR;
-        set { this.RaiseAndSetIfChanged(ref _inSetR, value); this.RaisePropertyChanged(nameof(InSetSwatchBrush)); FieldChanged(); }
+        set { if (EditorValue.Same(_inSetR, value)) return; this.RaiseAndSetIfChanged(ref _inSetR, value); this.RaisePropertyChanged(nameof(InSetSwatchBrush)); FieldChanged(); }
     }
 
     private byte _inSetG;
     public byte InSetG
     {
         get => _inSetG;
-        set { this.RaiseAndSetIfChanged(ref _inSetG, value); this.RaisePropertyChanged(nameof(InSetSwatchBrush)); FieldChanged(); }
+        set { if (EditorValue.Same(_inSetG, value)) return; this.RaiseAndSetIfChanged(ref _inSetG, value); this.RaisePropertyChanged(nameof(InSetSwatchBrush)); FieldChanged(); }
     }
 
     private byte _inSetB;
     public byte InSetB
     {
         get => _inSetB;
-        set { this.RaiseAndSetIfChanged(ref _inSetB, value); this.RaisePropertyChanged(nameof(InSetSwatchBrush)); FieldChanged(); }
+        set { if (EditorValue.Same(_inSetB, value)) return; this.RaiseAndSetIfChanged(ref _inSetB, value); this.RaisePropertyChanged(nameof(InSetSwatchBrush)); FieldChanged(); }
     }
 
     private byte _inSetA = 255;
@@ -1442,7 +1445,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public byte InSetA
     {
         get => _inSetA;
-        set { this.RaiseAndSetIfChanged(ref _inSetA, value); this.RaisePropertyChanged(nameof(InSetSwatchBrush)); FieldChanged(); }
+        set { if (EditorValue.Same(_inSetA, value)) return; this.RaiseAndSetIfChanged(ref _inSetA, value); this.RaisePropertyChanged(nameof(InSetSwatchBrush)); FieldChanged(); }
     }
 
     /// <summary>Solid swatch brush for the in-set colour preview. Carries the
@@ -1470,6 +1473,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
         get => _useOutOfBounds;
         set
         {
+            if (EditorValue.Same(_useOutOfBounds, value)) return;
             this.RaiseAndSetIfChanged(ref _useOutOfBounds, value);
             this.RaisePropertyChanged(nameof(OutOfBoundsSwatchBrush));
             FieldChanged();
@@ -1480,21 +1484,21 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public byte OobR
     {
         get => _oobR;
-        set { this.RaiseAndSetIfChanged(ref _oobR, value); this.RaisePropertyChanged(nameof(OutOfBoundsSwatchBrush)); FieldChanged(); }
+        set { if (EditorValue.Same(_oobR, value)) return; this.RaiseAndSetIfChanged(ref _oobR, value); this.RaisePropertyChanged(nameof(OutOfBoundsSwatchBrush)); FieldChanged(); }
     }
 
     private byte _oobG;
     public byte OobG
     {
         get => _oobG;
-        set { this.RaiseAndSetIfChanged(ref _oobG, value); this.RaisePropertyChanged(nameof(OutOfBoundsSwatchBrush)); FieldChanged(); }
+        set { if (EditorValue.Same(_oobG, value)) return; this.RaiseAndSetIfChanged(ref _oobG, value); this.RaisePropertyChanged(nameof(OutOfBoundsSwatchBrush)); FieldChanged(); }
     }
 
     private byte _oobB;
     public byte OobB
     {
         get => _oobB;
-        set { this.RaiseAndSetIfChanged(ref _oobB, value); this.RaisePropertyChanged(nameof(OutOfBoundsSwatchBrush)); FieldChanged(); }
+        set { if (EditorValue.Same(_oobB, value)) return; this.RaiseAndSetIfChanged(ref _oobB, value); this.RaisePropertyChanged(nameof(OutOfBoundsSwatchBrush)); FieldChanged(); }
     }
 
     private byte _oobA = 255;
@@ -1503,7 +1507,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     public byte OobA
     {
         get => _oobA;
-        set { this.RaiseAndSetIfChanged(ref _oobA, value); this.RaisePropertyChanged(nameof(OutOfBoundsSwatchBrush)); FieldChanged(); }
+        set { if (EditorValue.Same(_oobA, value)) return; this.RaiseAndSetIfChanged(ref _oobA, value); this.RaisePropertyChanged(nameof(OutOfBoundsSwatchBrush)); FieldChanged(); }
     }
 
     /// <summary>Solid swatch brush for the out-of-bounds colour preview.</summary>
@@ -1602,7 +1606,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     // ── Post-FX defaults ──────────────────────────────────────────────────
 
     private bool _useBrightness;
-    public bool UseBrightness { get => _useBrightness; set { this.RaiseAndSetIfChanged(ref _useBrightness, value); FieldChanged(); } }
+    public bool UseBrightness { get => _useBrightness; set { if (EditorValue.Same(_useBrightness, value)) return; this.RaiseAndSetIfChanged(ref _useBrightness, value); FieldChanged(); } }
 
     private int _brightness;
     public int Brightness
@@ -1616,7 +1620,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     }
 
     private bool _useContrast;
-    public bool UseContrast { get => _useContrast; set { this.RaiseAndSetIfChanged(ref _useContrast, value); FieldChanged(); } }
+    public bool UseContrast { get => _useContrast; set { if (EditorValue.Same(_useContrast, value)) return; this.RaiseAndSetIfChanged(ref _useContrast, value); FieldChanged(); } }
 
     private int _contrast;
     public int Contrast
@@ -1630,7 +1634,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
     }
 
     private bool _useAdaptive;
-    public bool UseAdaptive { get => _useAdaptive; set { this.RaiseAndSetIfChanged(ref _useAdaptive, value); FieldChanged(); } }
+    public bool UseAdaptive { get => _useAdaptive; set { if (EditorValue.Same(_useAdaptive, value)) return; this.RaiseAndSetIfChanged(ref _useAdaptive, value); FieldChanged(); } }
 
     private int _adaptive;
     public int Adaptive
@@ -1760,6 +1764,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
         // Any real (non-suppressed) field change marks the editor dirty so
         // theme switch / window close prompts the user to save or discard.
         IsDirty = true;
+        ScheduleStrip();   // #2068 gradient bar
         if (!LivePreview) return;
         // 150 ms debounce — matches the legacy timer interval.
         _previewDebounce.Disposable = Observable
@@ -1912,6 +1917,7 @@ public sealed class ColorThemeEditorViewModel : ViewModelBase
             // this point flips IsDirty back to true via FieldChanged.
             IsDirty = false;
         }
+        OnLoadedDef();   // #2068: gradient strip + A side of A | B compare
     }
 
     private ColorThemeDef BuildDef()
@@ -2265,6 +2271,7 @@ public sealed class ColorStopRowVm : ReactiveObject
         set
         {
             float clamped = value < 0f ? 0f : (value > 1f ? 1f : value);
+            if (EditorValue.Same(_position, clamped)) return;
             this.RaiseAndSetIfChanged(ref _position, clamped);
             _parent.NotifyRowChanged();
         }
@@ -2274,21 +2281,21 @@ public sealed class ColorStopRowVm : ReactiveObject
     public byte R
     {
         get => _r;
-        set { this.RaiseAndSetIfChanged(ref _r, value); this.RaisePropertyChanged(nameof(SwatchBrush)); _parent.NotifyRowChanged(); }
+        set { if (EditorValue.Same(_r, value)) return; this.RaiseAndSetIfChanged(ref _r, value); this.RaisePropertyChanged(nameof(SwatchBrush)); _parent.NotifyRowChanged(); }
     }
 
     private byte _g;
     public byte G
     {
         get => _g;
-        set { this.RaiseAndSetIfChanged(ref _g, value); this.RaisePropertyChanged(nameof(SwatchBrush)); _parent.NotifyRowChanged(); }
+        set { if (EditorValue.Same(_g, value)) return; this.RaiseAndSetIfChanged(ref _g, value); this.RaisePropertyChanged(nameof(SwatchBrush)); _parent.NotifyRowChanged(); }
     }
 
     private byte _b;
     public byte B
     {
         get => _b;
-        set { this.RaiseAndSetIfChanged(ref _b, value); this.RaisePropertyChanged(nameof(SwatchBrush)); _parent.NotifyRowChanged(); }
+        set { if (EditorValue.Same(_b, value)) return; this.RaiseAndSetIfChanged(ref _b, value); this.RaisePropertyChanged(nameof(SwatchBrush)); _parent.NotifyRowChanged(); }
     }
 
     private byte _a;
@@ -2298,7 +2305,7 @@ public sealed class ColorStopRowVm : ReactiveObject
     public byte A
     {
         get => _a;
-        set { this.RaiseAndSetIfChanged(ref _a, value); this.RaisePropertyChanged(nameof(SwatchBrush)); this.RaisePropertyChanged(nameof(StopColor)); _parent.NotifyRowChanged(); }
+        set { if (EditorValue.Same(_a, value)) return; this.RaiseAndSetIfChanged(ref _a, value); this.RaisePropertyChanged(nameof(SwatchBrush)); this.RaisePropertyChanged(nameof(StopColor)); _parent.NotifyRowChanged(); }
     }
 
     // Swatch reflects the authored alpha so a translucent stop reads as a
@@ -2315,6 +2322,7 @@ public sealed class ColorStopRowVm : ReactiveObject
         set
         {
             float clamped = value < 0.01f ? 0.01f : (value > 0.99f ? 0.99f : value);
+            if (EditorValue.Same(_midpoint, clamped)) return;
             this.RaiseAndSetIfChanged(ref _midpoint, clamped);
             _parent.NotifyRowChanged();
         }
@@ -2393,21 +2401,21 @@ public sealed class MaterialBandRowVm : ReactiveObject
     public float UpperT
     {
         get => _upperT;
-        set { this.RaiseAndSetIfChanged(ref _upperT, value); _parent.NotifyRowChanged(); }
+        set { if (EditorValue.Same(_upperT, value)) return; this.RaiseAndSetIfChanged(ref _upperT, value); _parent.NotifyRowChanged(); }
     }
 
     private float _metal;
     public float Metal
     {
         get => _metal;
-        set { this.RaiseAndSetIfChanged(ref _metal, value); _parent.NotifyRowChanged(); }
+        set { if (EditorValue.Same(_metal, value)) return; this.RaiseAndSetIfChanged(ref _metal, value); _parent.NotifyRowChanged(); }
     }
 
     private float _roughness;
     public float Roughness
     {
         get => _roughness;
-        set { this.RaiseAndSetIfChanged(ref _roughness, value); _parent.NotifyRowChanged(); }
+        set { if (EditorValue.Same(_roughness, value)) return; this.RaiseAndSetIfChanged(ref _roughness, value); _parent.NotifyRowChanged(); }
     }
 
     public PbrMaterialBandDef ToDef() => new() { UpperT = UpperT, Metal = Metal, Roughness = Roughness };
@@ -2535,38 +2543,38 @@ public sealed class LightSourceRowVm : ReactiveObject
     }
 
     private float _lx;
-    public float Lx { get => _lx; set { this.RaiseAndSetIfChanged(ref _lx, value); _parent.NotifyRowChanged(); } }
+    public float Lx { get => _lx; set { if (EditorValue.Same(_lx, value)) return; this.RaiseAndSetIfChanged(ref _lx, value); _parent.NotifyRowChanged(); } }
 
     private float _ly;
-    public float Ly { get => _ly; set { this.RaiseAndSetIfChanged(ref _ly, value); _parent.NotifyRowChanged(); } }
+    public float Ly { get => _ly; set { if (EditorValue.Same(_ly, value)) return; this.RaiseAndSetIfChanged(ref _ly, value); _parent.NotifyRowChanged(); } }
 
     private float _lz;
-    public float Lz { get => _lz; set { this.RaiseAndSetIfChanged(ref _lz, value); _parent.NotifyRowChanged(); } }
+    public float Lz { get => _lz; set { if (EditorValue.Same(_lz, value)) return; this.RaiseAndSetIfChanged(ref _lz, value); _parent.NotifyRowChanged(); } }
 
     // #524 — each channel setter also raises the composite DiffColor/SpecColor so
     // the bound ColorPicker swatch refreshes when Randomize (or any code path) sets
     // the channels programmatically. Without the composite raise the ColorPicker,
     // bound to DiffColor, never saw the change and the swatch stayed put.
     private byte _diffR;
-    public byte DiffR { get => _diffR; set { this.RaiseAndSetIfChanged(ref _diffR, value); this.RaisePropertyChanged(nameof(DiffSwatchBrush)); this.RaisePropertyChanged(nameof(DiffColor)); _parent.NotifyRowChanged(); } }
+    public byte DiffR { get => _diffR; set { if (EditorValue.Same(_diffR, value)) return; this.RaiseAndSetIfChanged(ref _diffR, value); this.RaisePropertyChanged(nameof(DiffSwatchBrush)); this.RaisePropertyChanged(nameof(DiffColor)); _parent.NotifyRowChanged(); } }
 
     private byte _diffG;
-    public byte DiffG { get => _diffG; set { this.RaiseAndSetIfChanged(ref _diffG, value); this.RaisePropertyChanged(nameof(DiffSwatchBrush)); this.RaisePropertyChanged(nameof(DiffColor)); _parent.NotifyRowChanged(); } }
+    public byte DiffG { get => _diffG; set { if (EditorValue.Same(_diffG, value)) return; this.RaiseAndSetIfChanged(ref _diffG, value); this.RaisePropertyChanged(nameof(DiffSwatchBrush)); this.RaisePropertyChanged(nameof(DiffColor)); _parent.NotifyRowChanged(); } }
 
     private byte _diffB;
-    public byte DiffB { get => _diffB; set { this.RaiseAndSetIfChanged(ref _diffB, value); this.RaisePropertyChanged(nameof(DiffSwatchBrush)); this.RaisePropertyChanged(nameof(DiffColor)); _parent.NotifyRowChanged(); } }
+    public byte DiffB { get => _diffB; set { if (EditorValue.Same(_diffB, value)) return; this.RaiseAndSetIfChanged(ref _diffB, value); this.RaisePropertyChanged(nameof(DiffSwatchBrush)); this.RaisePropertyChanged(nameof(DiffColor)); _parent.NotifyRowChanged(); } }
 
     private byte _specR;
-    public byte SpecR { get => _specR; set { this.RaiseAndSetIfChanged(ref _specR, value); this.RaisePropertyChanged(nameof(SpecSwatchBrush)); this.RaisePropertyChanged(nameof(SpecColor)); _parent.NotifyRowChanged(); } }
+    public byte SpecR { get => _specR; set { if (EditorValue.Same(_specR, value)) return; this.RaiseAndSetIfChanged(ref _specR, value); this.RaisePropertyChanged(nameof(SpecSwatchBrush)); this.RaisePropertyChanged(nameof(SpecColor)); _parent.NotifyRowChanged(); } }
 
     private byte _specG;
-    public byte SpecG { get => _specG; set { this.RaiseAndSetIfChanged(ref _specG, value); this.RaisePropertyChanged(nameof(SpecSwatchBrush)); this.RaisePropertyChanged(nameof(SpecColor)); _parent.NotifyRowChanged(); } }
+    public byte SpecG { get => _specG; set { if (EditorValue.Same(_specG, value)) return; this.RaiseAndSetIfChanged(ref _specG, value); this.RaisePropertyChanged(nameof(SpecSwatchBrush)); this.RaisePropertyChanged(nameof(SpecColor)); _parent.NotifyRowChanged(); } }
 
     private byte _specB;
-    public byte SpecB { get => _specB; set { this.RaiseAndSetIfChanged(ref _specB, value); this.RaisePropertyChanged(nameof(SpecSwatchBrush)); this.RaisePropertyChanged(nameof(SpecColor)); _parent.NotifyRowChanged(); } }
+    public byte SpecB { get => _specB; set { if (EditorValue.Same(_specB, value)) return; this.RaiseAndSetIfChanged(ref _specB, value); this.RaisePropertyChanged(nameof(SpecSwatchBrush)); this.RaisePropertyChanged(nameof(SpecColor)); _parent.NotifyRowChanged(); } }
 
     private int _shininess;
-    public int Shininess { get => _shininess; set { this.RaiseAndSetIfChanged(ref _shininess, Math.Clamp(value, 1, 512)); _parent.NotifyRowChanged(); } }
+    public int Shininess { get => _shininess; set { if (EditorValue.Same(_shininess, Math.Clamp(value, 1, 512))) return; this.RaiseAndSetIfChanged(ref _shininess, Math.Clamp(value, 1, 512)); _parent.NotifyRowChanged(); } }
 
     public IBrush DiffSwatchBrush => new ImmutableSolidColorBrush(Color.FromRgb(DiffR, DiffG, DiffB));
     public IBrush SpecSwatchBrush => new ImmutableSolidColorBrush(Color.FromRgb(SpecR, SpecG, SpecB));

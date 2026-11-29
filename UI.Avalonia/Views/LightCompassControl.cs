@@ -11,16 +11,21 @@
 // line length = the light's horizontal magnitude (a light pointing straight
 // down the Y axis collapses to the centre dot).
 //
-// This is display-only: it reads the live LightSourceRowVm values off the
-// bound ColorThemeEditorViewModel and repaints on its LightsChanged event. It
-// never mutates theme state, so it stays out of the undo / dirty / preview
-// pipeline entirely (issue #84 companion — "overlay works with the editor's
-// lights" without touching the render path).
+// It reads the live LightSourceRowVm values off the bound
+// ColorThemeEditorViewModel and repaints on its LightsChanged event.
+//
+// #2068: with IsInteractive the K / F / R handles can be dragged to aim each
+// light (CompassMath.Aim keeps the light's length and up / down side; the
+// distance from the centre sets how far it leans from vertical). Dragging
+// writes Lx / Ly / Lz through the row, which marks the theme edited and
+// previews it like typing the numbers. LightPicked tells the editor which
+// light was grabbed (it switches the Key / Fill / Rim tab).
 
 using System;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 
@@ -41,6 +46,67 @@ public sealed class LightCompassControl : Control
     }
 
     private ColorThemeEditorViewModel? _hooked;
+
+    /// <summary>#2068: allow dragging the K / F / R handles.</summary>
+    public static readonly StyledProperty<bool> IsInteractiveProperty =
+        AvaloniaProperty.Register<LightCompassControl, bool>(nameof(IsInteractive));
+
+    public bool IsInteractive { get => GetValue(IsInteractiveProperty); set => SetValue(IsInteractiveProperty, value); }
+
+    /// <summary>Raised with "K", "F" or "R" when a handle is grabbed.</summary>
+    public event EventHandler<string>? LightPicked;
+
+    private LightSourceRowVm? _drag;
+
+    private (double Cx, double Cy, double R) Geometry()
+    {
+        double w = Bounds.Width, h = Bounds.Height;
+        return (w * 0.5, h * 0.5, Math.Min(w, h) * 0.5 - 10);
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        var vm = Source;
+        if (!IsInteractive || vm == null) return;
+        var (cx, cy, r) = Geometry();
+        if (r < 4) return;
+        var p = e.GetPosition(this);
+        LightSourceRowVm? best = null;
+        string tag = "";
+        double bestD = 14;   // px grab radius around a handle
+        foreach (var (row, t, on) in new[] { (vm.KeyLight, "K", true), (vm.FillLight, "F", true), (vm.RimLight, "R", vm.UseRim) })
+        {
+            if (row == null || !on) continue;
+            var (hx, hy) = CompassMath.HandlePoint(row.Lx, row.Ly, row.Lz, cx, cy, r);
+            double d = Math.Sqrt((p.X - hx) * (p.X - hx) + (p.Y - hy) * (p.Y - hy));
+            if (d < bestD) { bestD = d; best = row; tag = t; }
+        }
+        if (best == null) return;
+        _drag = best;
+        LightPicked?.Invoke(this, tag);
+        e.Pointer.Capture(this);
+        e.Handled = true;
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (_drag == null) return;
+        var (cx, cy, r) = Geometry();
+        var p = e.GetPosition(this);
+        var (lx, ly, lz) = CompassMath.Aim(_drag.Lx, _drag.Ly, _drag.Lz, (p.X - cx) / r, -(p.Y - cy) / r);
+        _drag.Lx = (float)Math.Round(lx, 3);
+        _drag.Ly = (float)Math.Round(ly, 3);
+        _drag.Lz = (float)Math.Round(lz, 3);
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (_drag != null) e.Pointer.Capture(null);
+        _drag = null;
+    }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -139,5 +205,34 @@ public sealed class LightCompassControl : Control
             FlowDirection.LeftToRight,
             new Typeface(FontFamily.Default), 10, brush);
         ctx.DrawText(ft, new Point(x, y));
+    }
+}
+
+/// <summary>#2068: the compass projection and its inverse (pure, unit-tested).
+/// Screen X = world X, screen up = world +Z; the handle sits at the light's
+/// unit direction's horizontal part times the radius.</summary>
+public static class CompassMath
+{
+    /// <summary>Where a light's handle is drawn.</summary>
+    public static (double X, double Y) HandlePoint(double lx, double ly, double lz, double cx, double cy, double radius)
+    {
+        double len = Math.Sqrt(lx * lx + ly * ly + lz * lz);
+        if (len < 1e-9) return (cx, cy);
+        return (cx + lx / len * radius, cy - lz / len * radius);
+    }
+
+    /// <summary>
+    /// New light vector for a handle dragged to (<paramref name="u"/>, <paramref name="v"/>)
+    /// in radius units (u = right = +X, v = up = +Z). Keeps the vector's length
+    /// and the sign of its Y (above / below); a drag past the rim lays it flat.
+    /// </summary>
+    public static (double X, double Y, double Z) Aim(double lx, double ly, double lz, double u, double v)
+    {
+        double len = Math.Sqrt(lx * lx + ly * ly + lz * lz);
+        if (len < 1e-9) len = 1;
+        double h = Math.Sqrt(u * u + v * v);
+        if (h > 1) { u /= h; v /= h; h = 1; }
+        double y = Math.Sqrt(Math.Max(0, 1 - h * h)) * (ly < 0 ? -1 : 1);
+        return (u * len, y * len, v * len);
     }
 }

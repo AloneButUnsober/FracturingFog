@@ -186,6 +186,17 @@ namespace FracturingFog.Hosting
         }
 
         /// <inheritdoc/>
+        public uint[]? SampleThemeStrip(ColorThemeDef def, int samples)
+        {
+            try
+            {
+                var map = BuildColorMap(def);
+                return map == null ? null : SampleSwatch(map, Math.Max(2, samples));
+            }
+            catch { return null; }
+        }
+
+        /// <inheritdoc/>
         public string? GetActiveThemeName()
         {
             try { return _renderHost?.ColorMap is IColorMap m ? ColorPalette.GetStaticName(m) : null; }

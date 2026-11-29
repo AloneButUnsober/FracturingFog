@@ -3796,7 +3796,7 @@ namespace FracturingFog.Hosting
                     () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow),
                 new PanelHostOptions(
                     "User Bulb (3D)",
-                    Width: 1280, Height: 940, MinWidth: 980, MinHeight: 700,
+                    Width: 1280, Height: 940, MinWidth: 380, MinHeight: 480,
                     SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                     StartupLocation: WindowStartupLocation.CenterOwner,
                     Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))

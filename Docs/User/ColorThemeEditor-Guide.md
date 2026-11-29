@@ -29,23 +29,23 @@ visualised.
 
 ### Worked example — "Make my own sunset palette in two minutes"
 
-1. Open Floating Menu → **Edit Theme…** (or press **`T`**).
+1. Click **Edit** next to the toolbar's Theme picker (or press **`T`**).
 2. Pick **Kind = Gradient**.
-3. Empty the existing stop list and create four new stops:
+3. On the gradient bar, double-click to add stops (select one and press Delete to remove it) until there are four:
    - position `0.00` — `#1A0040` (very dark purple)
    - position `0.40` — `#C42E1C` (deep orange-red)
    - position `0.75` — `#FFB347` (warm orange)
    - position `1.00` — `#FFF4B5` (pale yellow)
 4. Tick **Live Preview**. The fractal repaints with the sunset.
-5. Tweak each stop's position by dragging it left/right. Watch the colour zones grow / shrink.
-6. Type a name (`Sunset over Mandelbrot`) and click **Save to Library**.
+5. Tweak each stop's position by dragging its handle left/right. Watch the colour zones grow / shrink.
+6. Type a name (`Sunset over Mandelbrot`) in **Identity** and click **Save**.
 7. The new theme appears in the main *Theme* dropdown — you can pick it any time.
 
 ![Seahorse Valley at zoom 10³ painted with the "MS Standard Sunrise" gradient — warm amber filaments on cool blue voids.](../Images/examples/seahorse-sunset.png)
 
 ### Worked example — "Sample colours from a photo"
 
-1. Click **From Image…** at the bottom of the editor.
+1. Choose **⋯ ▸ Stops from image…** in the editor's header.
 2. Pick any JPG / PNG (an album cover, a landscape photo, a fabric swatch).
 3. The Image Palette helper opens, samples the photo with k-means in CIELAB colour space, and
    gives you back five evenly-spaced stops.
@@ -62,8 +62,8 @@ visualised.
 2. Switch **Kind = Pbr3D** (physically-based 3-D lighting).
 3. **Steepness** = `1.5`. **Ambient** = `0.10`. **Glow exp** = `2.0`, **Glow scale** = `0.4`.
 4. Material bands: a single entry with `metallic = 0.95`, `roughness = 0.15`.
-5. Drag the **Key Light** direction so it falls roughly top-left. Set its **Diffuse RGB** to a
-   warm white `#FFEBD0`.
+5. Drag **K** on the light compass so the key light falls roughly top-left. Set its **Diffuse**
+   colour to a warm white `#FFEBD0`.
 6. Tick Live Preview. The fractal grows a metallic sheen with crisp specular highlights.
 
 ---
@@ -94,8 +94,8 @@ visualised.
 
 Three entry points:
 
-- Toolbar **Edit Theme** button.
-- Floating Menu → Color Themes → **Edit Theme…** button.
+- Toolbar **Edit** button next to the Theme picker.
+- Control Center ▸ Look ▸ Colour theme ▸ **Edit…**.
 - Hotkey `T`.
 
 The editor seeds from the currently-selected theme. Cancel-without-Save restores the previously active theme on close — your live preview edits don't pollute the library.
@@ -104,56 +104,49 @@ The editor seeds from the currently-selected theme. Cancel-without-Save restores
 
 ## 2. Layout
 
-**Render inside the editor (#2067).** When the editor window is at least 1500 px wide, the live
-render appears inside it, to the right of the controls (drag the divider to share the space). A pill
-bar on top has **⧉ Float** (send the render back to its own window, and keep it there while you
-work) and **Render window** (bring the main window forward for its toolbar, status bar and
-recording); the corner shows the render size and how many frames a second the docked view is
-showing. Drag, scroll and double-click on the docked render exactly as on the main window. In a
-narrower window a strip at the top offers **Snap render window beside me** (moves the render window
-next to the editor, the same height, without overlapping it) and **Dock render here** (widens the
-editor when the screen allows, and docks the render from about 920 px). Below 560 px the editor is a
-compact workspace panel without the strip. The docked view mirrors the main render window, at the
-main window's size and shape; it does not render a second time.
+The editor (#2068, design boards 12 / 13) picks one of three layouts from its own width. The
+**gradient bar** is on top in every layout.
 
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│ Target  : Region ▾   Base theme ▾                                │
-│ Identity: Name __________  Kind ▾  Category ▾                    │
-│           Description ___________  Max zoom _____                │
-├──────────────────┬───────────────────────────────────────────────┤
-│ Color Stops      │ 3D Lighting                                   │
-│  Add 🎲Random    │  Steepness ___   Ambient ___                  │
-│   From/Import/Exp │  Key   Dir XYZ  Diffuse RGB  Spec RGB  Shine  │
-│  ☐Experim ☑In-set│  Fill  Dir XYZ  Diffuse RGB  Spec RGB  Shine  │
-│   ☐Post-FX       │  ☐ Rim light                                  │
-│   Seed ___ ☐Use  │                                               │
-│      ☑Interp     │                                               │
-│  ☐Inspect  ◎     │                                               │
-│  [pos] [swatch]  │                                               │
-│  [pos] [swatch]  │                                               │
-│ Cycle            │ Phong3D extras                                │
-│  Speed ___       │  Key/Fill/Rim  spec + diff scales             │
-│                  │                                               │
-│ In-Set           │ Pbr3D extras                                  │
-│  ☐ Override RGBA │  Lighting mode ▾  Glow exp / scl              │
-│                  │  Material bands [start end metal rough] …     │
-│ Post-FX defaults │                                               │
-│  Brightness ___  │                                               │
-│  Contrast   ___  │                                               │
-│  Adaptive   ___  │                                               │
-│                  │                                               │
-│ Actions          │                                               │
-│  ☑ Live preview  │                                               │
-│  [Apply] [Blank] │                                               │
-│  [Revert]        │                                               │
-│  [Save] [Export] │                                               │
-│  [Save C#]       │                                               │
-│  [From Image…]   │                                               │
-└──────────────────┴───────────────────────────────────────────────┘
+Docked studio (≥ 1500 px, or "Dock render here")
+┌ Name · edited · Category · Kind ─────────────── Live  Revert  Apply  Save  ⋯ ┐
+│ Library        │ Preview on [Current view ▾]   A | B compare  ⧉ Float │ Kind  (7 buttons)│
+│ ⌕ search       │                                                      │ kind sections    │
+│ All Mine Kind  │              live render (drag / scroll here)        │ 3D lighting:     │
+│ CATEGORY       │                                                      │  compass K F R   │
+│ ▬ theme  kind  │ Gradient  ▁▂▅▇▅▂▁ (histogram)                        │  Key Fill Rim    │
+│ ▬ theme  kind  │ ███████████████████ ◆ stops                          │ Highlights / PBR │
+│                │ Stop 3 of 6 · Position · Colour ◎ · Alpha · Midpoint │ ▸ Cycle          │
+│ Random theme   │ Space · Curve · Transfer · Strength · Gamma          │ ▸ In-set, ▸ 2D bg│
+│                │                                                      │ ▸ Post-FX ▸ Id.  │
+└────────────────┴──────────────────────────────────────────────────────┴──────────────────┘
+
+Floating (560–1500 px): header · gradient bar · [ library | settings | live preview,
+  Snap render window beside me, Dock render here, Random theme ]
+Compact (< 560 px, a workspace panel): header · gradient bar · ‹ [Section · n / N ▾] › ·
+  one section at a time (Blend, Kind, Lighting (3D), In-set & background, Cycle, Post-FX,
+  Random, Identity, Library)
 ```
 
-Sections collapse when irrelevant — Phong3D / PBR3D extras hide for Gradient + Cycling kinds.
+- **Header** — the theme's name, a yellow **● edited** marker once you change something, its
+  category and kind; **Live** (preview every edit), **Revert**, **Apply**, **Save** and **⋯**
+  (*New theme*, *Copy current*, *Stops from image…*, *Import / Export palette…*,
+  *Export JSON…*, *Export C#…*, *Help*). Opening a theme does not mark it edited.
+- **Library** — every theme with its swatch, grouped by category; type to search, **Mine**
+  shows your saved themes (category *User*), **This kind** the themes of the kind you are
+  editing. Click a theme to open it (you are asked first if you have unsaved changes).
+- **Render** — docked: the live render inside the editor with **Preview on** (jump to a saved
+  region), **A | B compare** (drag the divider: A = the theme as loaded or last saved, B = your
+  edit; A follows pans and zooms until your first edit) and **⧉ Float**. Floating: a small live
+  copy of the render, **Snap render window beside me** and **Dock render here**.
+- **Kind inspector** — the seven kinds as buttons; only the sections the kind uses are shown.
+
+**Render inside the editor (#2067).** The docked view is a live copy of the main render window
+(same size and shape, letterboxed); it does not render a second time. Drag, scroll and
+double-click on it exactly as on the main window. **⧉ Float** keeps the render in its own window
+for the rest of the session; **Dock render here** brings it back (it widens the editor when the
+screen allows, and docks from about 920 px on smaller screens). On screens narrower than 1500 px the editor
+docks only after **Dock render here**.
 
 ---
 
@@ -181,23 +174,34 @@ Sections collapse when irrelevant — Phong3D / PBR3D extras hide for Gradient +
 | **Pbr3D** | Cycling gradient + Cook-Torrance physically-based shading + per-band metallic/roughness. Gives a real-material look (chrome, brushed steel, ceramic, glass). |
 | **Orbit Trap** | Colours by the closest distance from the orbit to a chosen **Shape**, mapped through the stops by **Scale** / **Power**. **Colour interior** colours the set from its orbit too. The **GaussianPrime** shape (#1634) traps against the Gaussian primes; it adds **Lattice scale** (6 = the built-in *Gaussian Prime Trap*; larger = more, smaller domes), **Tail window** (trap only the last N to 2N−1 iterations before escape, which keeps contrast when zoomed in; 0 = whole orbit) and **Interior by prime hits** (with Colour interior: carve the set into blocks by the share of its cycle on Gaussian primes, as the built-in *Gaussian Prime Hits*). |
 | **Categorical** | Per-gate colours for the chaotic-billiard scatterer; stops are the per-gate palette. |
-| **Prime Bands** | (#1634) Escape counts that are prime get flat colours by class, every other count the gradient (as Gradient) dimmed by **Others dim**. **Classes**: `Mod4` (1 mod 4 → colour A, 3 mod 4 → B, 2 → special; the built-in *Prime Escape (Gold-Cyan)*), `Mod6` (1 / 5 mod 6, with 2 and 3 special) or `Single`. Colours are RRGGBB hex; empty = the built-in's gold / cyan / white. |
+| **Prime Bands** | (#1634) Escape counts that are prime get flat colours by class, every other count the gradient (as Gradient) dimmed by **Others dim**. **Classes**: `Mod4` (1 mod 4 → colour A, 3 mod 4 → B, 2 → special; the built-in *Prime Escape (Gold-Cyan)*), `Mod6` (1 / 5 mod 6, with 2 and 3 special) or `Single`. Colours **A**, **B** and **Special** are colour pickers; left at the built-in's gold / cyan / white they are stored as "default" (empty). |
 
-Changing Kind shows / hides the relevant lighting sections.
+The kinds are a grid of buttons at the top of the kind inspector. Changing Kind shows / hides the relevant sections (lighting, cycle, orbit trap, prime bands, categorical).
 
 ---
 
 ## 5. Color Stops
 
-| Control | Behavior |
-|---|---|
-| Position [0, 1] | Normalised stop along the gradient. 0 = low iter, 1 = high iter. |
-| Swatch | Click for the color picker. RGB / hex entry below the swatch also works. |
-| Add | Insert a new stop above the selected one. |
-| Delete | Remove the selected stop. Editor enforces ≥ 2 stops. |
-| Reorder | Drag the position handle to reposition. |
+The stops live on the **gradient bar** (#2068). The bar shows the gradient as the renderer builds
+it (with the chosen space, curve, transfer and gamma), one handle under each stop, and — behind
+it — a **histogram** of where the current view's pixels land along the gradient, so you can see
+which stops matter for this view (**Histogram** toggles it). The histogram matches each pixel to
+the nearest gradient colour, so for the 3D kinds and with Post-FX it is an estimate.
 
-Stops interpolate linearly between adjacent positions. Outside [0, 1] the outer stops clamp.
+| Action | Behavior |
+|---|---|
+| Click a handle | Select the stop (its handle and a line on the bar turn yellow). |
+| Drag a handle | Move the stop (Position). |
+| Double-click the bar | Add a stop there, in the colour the gradient has at that point. |
+| Delete / Backspace | Remove the selected stop. The editor keeps at least 2 stops. |
+| ← / → | Nudge the selected stop by 0.01 (Shift: 0.001). |
+| **+ Stop** | Add a stop. |
+| Stop row | *Stop n of N* · **Position** · **Colour** (picker) · **◎** (pick from the desktop) · **Alpha** · **Midpoint** (where the blend to the next stop is half-way). |
+| **⋯** | *Inspect* (click the render to find the stop for that colour), sample the selected stop from the desktop, stops from an image, import / export a palette. |
+
+The blend between stops follows **Space** (Srgb / OkLab / Hsv), **Curve** (Linear / Cosine /
+Cubic / Step) and **Transfer** (Linear / Sqrt / Cubic / Log / Sine), plus **Strength** and
+**Gamma** — segmented buttons under the bar (the *Blend* section in the compact panel).
 
 **Tip:** for smooth gradients, space stops by perceptual distance, not numeric distance. Two close stops in dark regions look smoother than the same stops evenly placed across the full range.
 
@@ -205,7 +209,7 @@ Stops interpolate linearly between adjacent positions. Outside [0, 1] the outer 
 
 ## 6. Randomize — Random Theme Generator
 
-The **🎲 Random** button (top of the Color Stops section) generates a complete theme in one click — not just the palette. It always builds a fresh set of colour stops via a golden-ratio hue walk (maximally-spaced hues so no two stops crowd the wheel), then layers on extra randomized settings chosen by the **current Kind** and by the toggle row directly beneath the button.
+The **Randomise** button (the *Random theme* panel: under the library when docked, under the preview when floating, the *Random* section in the compact panel) generates a complete theme in one click — not just the palette. It always builds a fresh set of colour stops via a golden-ratio hue walk (maximally-spaced hues so no two stops crowd the wheel), then layers on extra randomized settings chosen by the **current Kind** and by the toggle row directly beneath the button.
 
 ### What gets randomized
 
@@ -267,14 +271,18 @@ Shared parameters between Phong3D and Pbr3D kinds:
 
 ### Lights
 
-Each light carries:
+**Aim the lights on the compass** (#2068): the compass is a top-down view (up = +Z, right = +X,
+the centre = straight down). Drag **K**, **F** or **R** to aim that light; the distance from the
+centre sets how far it leans from vertical, and its length and up / down side are kept. Grabbing
+a handle also opens that light's tab. **Key / Fill / Rim** tabs show one light at a time (the box
+on the Rim tab turns the rim light on). Each light carries:
 
 | Field | Description |
 |---|---|
-| Direction (X, Y, Z) | Normalised direction vector. (0, 0, 1) = straight at camera. |
-| Diffuse RGB | Color of the diffuse contribution. Bright key, dim fill is typical. |
-| Specular RGB | Color of the highlight. White / warm for key, cool for fill. |
-| Shininess | Specular exponent. 1 = matte, 256 = chrome. |
+| Diffuse | Colour picker (◎ picks from the desktop). Bright key, dim fill is typical. |
+| Specular | Colour of the highlight (picker + ◎). White / warm for key, cool for fill. |
+| Shininess | Specular exponent (slider). 1 = matte, 256 = chrome. |
+| Direction X / Y / Z | The light vector, typeable (the compass writes these). |
 
 **Key Light** is the strong, often warm primary. **Fill Light** is the dim, often cool sim of sky / bounce. **Rim Light** (optional) is a back-light that highlights silhouette edges.
 
@@ -314,7 +322,12 @@ Material bands are evaluated in declared order — the first band whose `(start,
 
 ## 11. In-Set Color
 
-When the **Override** checkbox is ticked, the picker sets the RGBA color for points that never escape (the cardioid + bulbs).
+*In-set & surround* (folded in the docked inspector, a section of its own when floating or
+compact). When the **Override** checkbox is ticked, the picker sets the colour for points that
+never escape (the cardioid + bulbs) and **In-set alpha** its opacity. **Surround colour** (with
+its own Override) colours the flat disc seen when zoomed out past the escape radius. The 2D
+**Background** (Checkerboard / SolidColor / Gradient / Image / Transparent, two colour pickers
+and an image path) is the view's background, shared with Params ▸ Interior.
 
 Default behavior (override off) draws the in-set with opaque black. Useful overrides:
 - Dark navy `(8, 12, 32)` to keep contrast without harshness.
@@ -339,16 +352,19 @@ When you select this theme from a combo, the renderer snaps each slider to the c
 
 ## 13. Live Preview + Actions
 
+Header buttons, with the rest in the header's **⋯** menu (#2068):
+
 | Action | Behavior |
 |---|---|
-| Live preview | Edits push to the main render via 150 ms debounce. Drag freely; the calculator re-runs once per debounced commit. |
+| Live | Edits push to the main render via 150 ms debounce. Drag freely; the calculator re-runs once per debounced commit. |
 | Apply | Force a push regardless of live-preview state. |
-| New Blank | Discard edits; start from a fresh Gradient (2 stops, black → white). |
+| ⋯ ▸ New theme | Discard edits; start from a fresh Gradient (2 stops, black → white). |
+| ⋯ ▸ Copy current | Start a new theme from the one being edited ("Copy of …"). |
 | Revert | Reload from the last source theme name. |
-| Save to Library | Validate Name + ≥ 2 stops, upsert into `colorthemes.json`. Prompts to confirm overwrite if the name already exists. |
-| Export JSON… | Write a single-theme JSON array to disk. |
-| Save C#… | Write a compilable `ColorThemeData` C# class via `ColorThemeCsExporter`. Drop the file into `Models/ColorSchemes/Generated/` and rebuild to ship as built-in. |
-| From Image… | Open the Image Palette helper. |
+| Save | Validate Name + ≥ 2 stops, upsert into `colorthemes.json`. Prompts to confirm overwrite if the name already exists. |
+| ⋯ ▸ Export JSON… | Write a single-theme JSON array to disk. |
+| ⋯ ▸ Export C#… | Write a compilable `ColorThemeData` C# class via `ColorThemeCsExporter`. Drop the file into `Models/ColorSchemes/Generated/` and rebuild to ship as built-in. |
+| ⋯ ▸ Stops from image… | Open the Image Palette helper. |
 
 ---
 

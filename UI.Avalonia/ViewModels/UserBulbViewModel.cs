@@ -37,7 +37,7 @@ using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
-public sealed class UserBulbViewModel : ViewModelBase
+public sealed partial class UserBulbViewModel : ViewModelBase
 {
     private readonly FractalParameters _params;
     private readonly System.Reactive.Disposables.SerialDisposable _debounce = new();
@@ -146,6 +146,7 @@ public sealed class UserBulbViewModel : ViewModelBase
             HelpRequested?.Invoke(this, ("User/UserBulb-Guide.md", "Step Language", "User Bulb 3D — Help")));
         ApplyFixCommand = ReactiveCommand.Create(OnApplyFix,
             this.WhenAnyValue(x => x.SuggestedFix).Select(f => !string.IsNullOrEmpty(f)));
+        InitStudio();   // #2069
     }
 
     // ── Source + debounce ──────────────────────────────────────────────
@@ -190,6 +191,8 @@ public sealed class UserBulbViewModel : ViewModelBase
 
     private void ScheduleCompile()
     {
+        // #2069: with Auto-apply off the edit waits for Apply (Ctrl+Enter).
+        if (HoldForApply()) return;
         // 1200 ms debounce matches the User Equation editor — shorter values
         // let the selection-based error-span highlight clobber the next
         // keystroke during fast typing. See [[feedback_validation_debounce]].
