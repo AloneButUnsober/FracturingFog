@@ -5,9 +5,9 @@
 //
 // #2060 / #2061 — the shared inspector shell, laid out like design boards 6
 // and 7 (Docs/Design/UI-Redesign-2026-11/images): a top bar (the form's own
-// preset controls, "Find a setting… (Ctrl+F)", a Basic / Advanced segmented
-// switch), a grouped section rail (on/off switch + yellow "changed" dot per
-// section), a section head ("+N advanced", "↺ Reset section"), rows of
+// preset controls, "Find a setting… (Ctrl+F)"), a grouped section rail (on/off
+// switch + yellow "changed" dot per section), a section head ("↺ Reset
+// section"), rows of
 // label · slider · typeable value · ↺ (two columns when wide), per-light cards
 // with the direction dial beside their rows, horizontal strips (Animate),
 // segmented buttons for short choice lists, and a footer with the number of
@@ -17,6 +17,9 @@
 // property name to the DataContext (FractalParamsViewModel), so the existing
 // view-model setters (clamping, ParamChanged, re-render) are unchanged.
 // Changed values are yellow — the user is red/green colour-blind.
+//
+// #2115: there is no Basic / Advanced filter. Every row shows; the boards'
+// "+N advanced" disclosure confused users (settings looked missing).
 
 using System;
 using System.Collections;
@@ -68,8 +71,6 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
     private readonly StackPanel _rail = new() { Spacing = 2, Margin = new Thickness(8, 10, 8, 10) };
     private readonly ScrollViewer _contentScroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
     private readonly TextBox _search = new() { PlaceholderText = "Find a setting… (Ctrl+F)", Width = 280, VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly RadioButton _basic = new() { Content = "Basic", GroupName = "insp", Classes = { "seg" } };
-    private readonly RadioButton _advanced = new() { Content = "Advanced", GroupName = "insp", Classes = { "seg" } };
     private readonly TextBlock _footerText = new() { Foreground = Dim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
 
     // #2066 compact layout pieces. The form's header, the search box, the banner
@@ -118,7 +119,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
     /// <param name="defaults">Factory for a view model holding default values (reset / changed markers).</param>
     /// <param name="actions">Action rows by key.</param>
     /// <param name="header">The form's own controls at the left of the top bar (presets…).</param>
-    /// <param name="settingsKey">Remembers the last section / Advanced state per inspector.</param>
+    /// <param name="settingsKey">Remembers the last section per inspector.</param>
     /// <param name="footerButtons">The form's own buttons at the right of the footer.</param>
     /// <param name="banner">Optional strip above the top bar (context advisories).</param>
     public InspectorView(IReadOnlyList<InspectorSection> sections, Func<object?> defaults,
@@ -133,31 +134,17 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         _banner = banner;
         RedesignTheme.Apply(this);
 
-        bool adv = s_advanced.TryGetValue(settingsKey, out var a) && a;
-        _advanced.IsChecked = adv;
-        _basic.IsChecked = !adv;
-        _advanced.IsCheckedChanged += (_, _) =>
-        {
-            s_advanced[_settingsKey] = _advanced.IsChecked == true;
-            Rebuild();
-        };
         _search.TextChanged += (_, _) => Rebuild();
 
         // ── Top bar ──
-        var seg = new Border
-        {
-            Classes = { "segbar" },
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { _basic, _advanced } },
-            VerticalAlignment = VerticalAlignment.Center,
-        };
         var searchBox = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), VerticalAlignment = VerticalAlignment.Center };
         searchBox.Children.Add(new TextBlock { Text = "⌕", Foreground = Dim, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
         Grid.SetColumn(_searchSlotFull, 1);
         searchBox.Children.Add(_searchSlotFull);
-        // Header left, search + Basic/Advanced right (board 6/7). When the window
+        // Header left, search right (board 6/7). When the window
         // is too narrow for both, the right group drops to a second line instead
         // of overlapping the form's own buttons.
-        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { searchBox, seg } };
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { searchBox } };
         var topGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 12 };
         if (header != null) topGrid.Children.Add(_headerSlotFull);
         topGrid.Children.Add(right);
@@ -266,7 +253,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
             if (find.IsChecked == true) _search.Focus(); else _search.Text = "";
         };
         var more = new Button { Classes = { "ffbtn" }, Content = "⋯", Padding = new Thickness(8, 4) };
-        ToolTip.SetTip(more, "Advanced settings, reset section, reset all");
+        ToolTip.SetTip(more, "Reset section, reset all");
         more.Click += (_, _) => CompactMenu().ShowAt(more);
 
         var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto,Auto,Auto"), ColumnSpacing = 6 };
@@ -366,10 +353,6 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
     private MenuFlyout CompactMenu()
     {
         var flyout = new MenuFlyout();
-        var adv = new MenuItem { Header = "Show advanced settings", ToggleType = MenuItemToggleType.CheckBox, IsChecked = ShowAdvanced };
-        adv.Click += (_, _) => _advanced.IsChecked = !ShowAdvanced;
-        flyout.Items.Add(adv);
-        flyout.Items.Add(new Separator());
         if (_current != null)
         {
             var sec = _current;
@@ -410,7 +393,6 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         => global::Avalonia.Threading.Dispatcher.UIThread.Post(
             () => _contentScroll.Offset = new Vector(0, y), global::Avalonia.Threading.DispatcherPriority.Background);
 
-    private static readonly Dictionary<string, bool> s_advanced = new();
     private static readonly Dictionary<string, string> s_lastSection = new();
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -571,8 +553,6 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
 
     // ── Content ─────────────────────────────────────────────────────────────
 
-    private bool ShowAdvanced => _advanced.IsChecked == true;
-
     private void Rebuild()
     {
         _rowsByProp.Clear();
@@ -588,7 +568,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
                 var rows = s.Rows.Where(r => r.Matches(q, s)).ToList();
                 if (rows.Count == 0) continue;
                 hits += rows.Count;
-                panel.Children.Add(SectionHead(s, hiddenAdvanced: 0, clickable: true));
+                panel.Children.Add(SectionHead(s, clickable: true));
                 panel.Children.Add(RowsWrap(s, rows));
             }
             if (hits == 0)
@@ -597,9 +577,8 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         else if (_current != null)
         {
             var s = _current;
-            var rows = s.Rows.Where(r => ShowAdvanced || !r.Advanced).ToList();
-            int hidden = s.Rows.Count(r => r.Advanced) - rows.Count(r => r.Advanced);
-            if (!_compact) panel.Children.Add(SectionHead(s, hidden, clickable: false));
+            var rows = s.Rows.ToList();
+            if (!_compact) panel.Children.Add(SectionHead(s, clickable: false));
             else if (!string.IsNullOrEmpty(s.Note) && s.Cards.Count == 0) panel.Children.Add(NoteText(s.Note));
             if (s.Cards.Count > 0) panel.Children.Add(CardsBlock(s, rows));
             // Strips (e.g. Animate) and plain rows, in schema order.
@@ -616,18 +595,6 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
                 else plain.Add(r);
             }
             if (plain.Count > 0) panel.Children.Add(RowsWrap(s, plain));
-            // Compact (#2066): advanced rows collapse into a link at the bottom.
-            if (_compact && s.Rows.Any(r => r.Advanced))
-            {
-                var link = new Button
-                {
-                    Classes = { "pill", "accent" }, HorizontalAlignment = HorizontalAlignment.Right,
-                    Content = hidden > 0 ? $"+{hidden} advanced" : "Hide advanced",
-                };
-                ToolTip.SetTip(link, hidden > 0 ? "Show the expert settings in this panel" : "Back to the basic settings");
-                link.Click += (_, _) => _advanced.IsChecked = hidden > 0;
-                panel.Children.Add(link);
-            }
         }
         _contentScroll.Content = panel;
         foreach (var list in _rowsByProp.Values) foreach (var r in list) UpdateMarker(r);
@@ -636,7 +603,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         UpdateColumns();
     }
 
-    private Control SectionHead(InspectorSection s, int hiddenAdvanced, bool clickable)
+    private Control SectionHead(InspectorSection s, bool clickable)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), ColumnSpacing = 10 };
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
@@ -651,14 +618,6 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
             ToolTip.SetTip(title, "Open this section");
             title.PointerPressed += (_, _) => { _search.Text = ""; Select(s); };
             return g;
-        }
-        if (hiddenAdvanced > 0)
-        {
-            var more = new Button { Classes = { "pill", "accent" }, Content = $"+{hiddenAdvanced} advanced", VerticalAlignment = VerticalAlignment.Center };
-            ToolTip.SetTip(more, "Show the expert settings (Advanced)");
-            more.Click += (_, _) => { _advanced.IsChecked = true; };
-            Grid.SetColumn(more, 2);
-            g.Children.Add(more);
         }
         var reset = new Button { Classes = { "pill" }, Content = "↺ Reset section", VerticalAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(reset, $"Put every {s.Title} setting back to its default");

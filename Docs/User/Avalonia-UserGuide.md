@@ -271,7 +271,7 @@ as cards that use the full width:
 | Organise | **Library** | Cards (with counts) that open the Region, Theme, ColorGen, Scene, Animation and Asset editors, and Workspaces. |
 | Organise | **Windows** | Tool windows as toggles that light up while open (Mini Map, Mini Depth, Post-FX HUD, Status Panel, Toolbar Panel, Ray Paths), the render window (Reset, Span, Mini / Toy Mode, Size, Keep on top), overlays (Status, Grid + labels, Math overlay) and UI & text scale. |
 | System | **Advanced** | Remote rendering, GPU / performance, system, and the deep-zoom diagnostics (accelerator bypasses). |
-| System | **Environment** | The `FF_*` environment switches. |
+| System | **Environment** | The `FF_*` environment switches. Probe, test and diagnostic switches are listed only with **Show developer switches** ticked. |
 
 There is no Beginner / Power mode: every section is always listed. The **Search** box at the
 top of the list filters the sections by name and contents; press **Enter** (or *Search
@@ -289,9 +289,9 @@ A workspace (Control Center ▸ Home ▸ Workspace, or Library ▸ Workspaces) s
 window sits. The inspector-style panels — **Lighting & FX** and **Relief 3D** — switch to a
 **compact layout** by themselves when they are narrower than about 560 px, so they fit side by
 side in a workspace: a single header with `‹` [*Section · n / N* ▾] `›`, the section's on / off
-switch, **⌕** to find a setting and **⋯** for *Show advanced settings*, *Reset <section>* and
-*Reset all to defaults*; one-line rows (label · slider · typeable value, changed values in yellow);
-a **+N advanced** link under the rows; and the form's own buttons at the bottom. Widen the panel
+switch, **⌕** to find a setting and **⋯** for *Reset <section>* and *Reset all to defaults*; one-line
+rows (label · slider · typeable value, changed values in yellow), every setting listed (there is no
+Basic / Advanced filter, #2115); and the form's own buttons at the bottom. Widen the panel
 and the full layout (section list, footer) comes back. A saved workspace also remembers which
 section each of these panels was showing and how far it was scrolled, and reopens them there.
 

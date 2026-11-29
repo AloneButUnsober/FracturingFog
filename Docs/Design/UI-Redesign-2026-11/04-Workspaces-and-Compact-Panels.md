@@ -31,7 +31,7 @@ Source: `source/Workspace.dc.html`
 - Same view, narrow layout: the form switches by its own width (Avalonia container queries, or a width threshold on the root). Nothing to configure per workspace.
 - The section rail becomes one header: ‹ [Section · 5 / 13 ▾] › plus the section's on/off switch, ⌕ search and ⋯ (presets, reset section, reset all).
 - Rows are one line: 104 px label · slider · 60 px value box you can type into. Changed values stay highlighted.
-- Advanced rows collapse into a “+N advanced” link at the bottom of the section.
+- Advanced rows collapse into a “+N advanced” link at the bottom of the section. **Superseded by #2115:** compact panels list every row too; there is no “+N advanced” link.
 - No footer: Defaults / Close move into ⋯ and the window's own close button.
 - Light direction uses the same small dial everywhere (Lighting & FX, Relief 3D, Theme Editor).
 - Workspaces save the panel's section and scroll position, so a recalled workspace opens each panel where you left it.

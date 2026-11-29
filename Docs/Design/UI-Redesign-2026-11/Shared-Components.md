@@ -7,7 +7,7 @@ Pieces that several areas use. Build each once, in `UI.Avalonia/Controls/` (or
 |---|---|---|
 | **Picker flyout** | Button + Flyout hosting a PickerPanel: search, category groups, favourites, recents, ‹ › steppers and wheel stepping over the filtered list. One DynamicData pipeline (filter → sort → group). | Type / Region / Theme pickers (#2056–#2058), Quick Switch index (#2059), Library browsers (#2071) |
 | **PropertyRow** | Label · Slider · typeable NumericUpDown (wheel, arrow keys, FormatString) · ↺ reset; changed values highlighted. Built from a row descriptor (label, range, default, tooltip, section, advanced). Start from the existing LabeledSlider / LabeledNumericField. | Inspectors (#2060, #2061), Params templates (#2072–#2076), Theme Editor (#2068), Animation Editor (#2080) |
-| **Inspector shell** | Section rail (TabStripPlacement=Left) with on/off switch and changed dot per section, settings search, Basic / Advanced. | Lighting & FX, Relief 3D, Theme Editor |
+| **Inspector shell** | Section rail (TabStripPlacement=Left) with on/off switch and changed dot per section, settings search, Basic / Advanced (removed in #2115: every row shows). | Lighting & FX, Relief 3D, Theme Editor |
 | **Compact header** | One line `‹ [Section · n / N ▾] ›` + section switch + ⌕ + ⋯ (presets, reset). Rows one line: 104 px label · slider · 60 px value. | Every compact panel (#2066) |
 | **Direction dial** | Small control for azimuth / elevation (pointer drag), bound to existing θ / φ; LightCompassControl is the starting point. | Lighting & FX, Relief 3D, Theme Editor lights |
 | **Colour flyout** | Avalonia.Controls.ColorPicker in a flyout, desktop eyedropper kept. Replaces hex TextBoxes. | Theme Editor, Lighting & FX, Math Plane colours |

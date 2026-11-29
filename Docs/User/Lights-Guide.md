@@ -26,20 +26,19 @@ fall.
 2. Under **Lighting & FX**, click **"Open Lighting & FX…"**. (The same dialog is
    reachable from the **Relief 3D** dialog.)
 3. The window is an **inspector** (#2060): a section list on the left grouped Light · Surface ·
-   Atmosphere · Camera · Effects · Output, a **Find a setting** box, and a **Basic / Advanced** switch
-   (expert rows are hidden in Basic). Each row is label · slider · a number you can type · **↺** reset.
+   Atmosphere · Camera · Effects · Output and a **Find a setting** box. Every setting is listed; there
+   is no Basic / Advanced filter any more (#2115). Each row is label · slider · a number you can type · **↺** reset.
    A value changed from its default shows its label in yellow with the ↺ button, and its section gets a
    yellow dot. Sections with an on/off switch (e.g. Denoise) disable their rows when off. The footer
    counts the settings changed from default, next to **Defaults** (click twice to reset everything)
    and **Close**. The top bar holds the **FX preset** list (**Recall**, **Save…**, and **⋯** for
    delete / import / export) and **A / B compare**: the first click remembers the current look as A
    while you keep editing B; each click after that swaps between them, and **Keep** ends the
-   comparison on the look that is showing. In a narrower window the search box and Basic / Advanced
-   move to a second line, and the light cards put the dial above the rows. Below about 560 px wide (a panel in a workspace) the window switches to its **compact
+   comparison on the look that is showing. In a narrower window the search box
+   moves to a second line, and the light cards put the dial above the rows. Below about 560 px wide (a panel in a workspace) the window switches to its **compact
    layout** by itself: one header row with `‹` [*Section · n / N* ▾] `›`, the section's on / off
-   switch, **⌕** (find a setting) and **⋯** (show advanced settings, reset this section, reset all
-   to defaults); one-line rows (label · slider · value); expert rows behind a **+N advanced** link
-   at the bottom of the section; the small dial beside each light's rows; and the form's own bar
+   switch, **⌕** (find a setting) and **⋯** (reset this section, reset all to defaults); one-line
+   rows (label · slider · value), every setting listed; the small dial beside each light's rows; and the form's own bar
    (FX preset, Recall, Save…, A / B compare) at the bottom. There is no footer; close the panel
    with the window's own close button.
    The lighting controls live in two sections:
