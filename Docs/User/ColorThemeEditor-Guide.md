@@ -104,6 +104,18 @@ The editor seeds from the currently-selected theme. Cancel-without-Save restores
 
 ## 2. Layout
 
+**Render inside the editor (#2067).** When the editor window is at least 1500 px wide, the live
+render appears inside it, to the right of the controls (drag the divider to share the space). A pill
+bar on top has **⧉ Float** (send the render back to its own window, and keep it there while you
+work) and **Render window** (bring the main window forward for its toolbar, status bar and
+recording); the corner shows the render size and how many frames a second the docked view is
+showing. Drag, scroll and double-click on the docked render exactly as on the main window. In a
+narrower window a strip at the top offers **Snap render window beside me** (moves the render window
+next to the editor, the same height, without overlapping it) and **Dock render here** (widens the
+editor when the screen allows, and docks the render from about 920 px). Below 560 px the editor is a
+compact workspace panel without the strip. The docked view mirrors the main render window, at the
+main window's size and shape; it does not render a second time.
+
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │ Target  : Region ▾   Base theme ▾                                │

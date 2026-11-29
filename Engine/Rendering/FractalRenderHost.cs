@@ -5756,6 +5756,26 @@ namespace FracturingFog.Rendering
         }
 
         /// <inheritdoc/>
+        public uint[] SnapshotPresentedFrame(out int width, out int height)
+        {
+            // #2067: previews write _lastPresentedBuffer outside _uploadGate; a
+            // copy racing the next preview can mix two previews, which only
+            // costs one mirrored frame (the next FrameLanded repaints it).
+            lock (_uploadGate)
+            {
+                var buf = _lastPresentedBuffer;
+                int w = _lastPresentedWidth, h = _lastPresentedHeight;
+                if (buf == null || w <= 0 || h <= 0 || buf.Length < (long)w * h)
+                    return SnapshotFrame(out width, out height);
+                width = w;
+                height = h;
+                var copy = new uint[w * h];
+                Array.Copy(buf, copy, copy.Length);
+                return copy;
+            }
+        }
+
+        /// <inheritdoc/>
         public void PresentBuffer(uint[] bgra, int width, int height)
         {
             if (_disposed || bgra == null || width <= 0 || height <= 0) return;

@@ -3789,8 +3789,11 @@ namespace FracturingFog.Hosting
             timer.Start();
             s_userBulbAnimTimer = timer;
 
+            // #2067: the render docks inside the editor when it is wide enough.
             var win = new PanelHostWindow(
-                new UserBulbView(),
+                new global::FracturingFog.UI.Avalonia.Controls.DockedRenderFrame(
+                    new UserBulbView(), "UserBulb", s_renderHost, s_shell?.Main.Input,
+                    () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow),
                 new PanelHostOptions(
                     "User Bulb (3D)",
                     Width: 1280, Height: 940, MinWidth: 980, MinHeight: 700,

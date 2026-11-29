@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Bradley Brown
+
+// #2067: wraps an editor window's content so the render can sit inside it.
+//
+//   ≥ 1500 px  Docked   — editor controls | splitter | live render mirror
+//                         (RenderMirrorView: pill bar, bottom strip, corner stats)
+//   560–1500   Floating — editor controls with a slim strip on top:
+//                         "Render: own window · Snap beside me · Dock here"
+//   < 560      Compact  — editor controls only (workspace panel, #2066)
+//
+// The render window itself stays where it is and keeps rendering; the docked
+// view is a mirror of it (see RenderMirrorView and
+// Docs/Technical/Docked-Render-Host-Spike-2067.md). "Float" in the pill bar
+// keeps the editor floating at any width for the rest of the session.
+
+using System;
+using System.Collections.Generic;
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+
+using FracturingFog.Input;
+using FracturingFog.Render;
+using FracturingFog.UI.Avalonia.Themes;
+
+namespace FracturingFog.UI.Avalonia.Controls;
+
+/// <summary>Editor content plus a docked / floating render (#2067).</summary>
+public sealed class DockedRenderFrame : UserControl
+{
+    private static readonly Dictionary<string, DockPreference> s_preference = new();
+    private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#9B9B9B"));
+
+    private readonly string _key;
+    private readonly Func<Window?> _renderWindow;
+    private readonly Control _editor;
+    private readonly RenderMirrorView _mirror;
+    private readonly Grid _grid = new();
+    private readonly GridSplitter _splitter = new() { Width = 5, Background = new SolidColorBrush(Color.Parse("#2A2A2A")), ResizeDirection = GridResizeDirection.Columns };
+    private readonly Border _strip;
+    private readonly TextBlock _stats = new() { FontSize = 11, Foreground = Dim };
+    private DockedRenderMode _mode = (DockedRenderMode)(-1);
+
+    /// <param name="editor">The editor's own content.</param>
+    /// <param name="key">Remembers Float / Dock per editor for the session.</param>
+    /// <param name="host">Render host to mirror.</param>
+    /// <param name="input">Input controller shared with the render window (orbit / zoom / pan).</param>
+    /// <param name="renderWindow">The render window (for Snap beside me and Show).</param>
+    public DockedRenderFrame(Control editor, string key, IFractalRenderHost host, IFractalInputController? input, Func<Window?> renderWindow)
+    {
+        _editor = editor ?? throw new ArgumentNullException(nameof(editor));
+        _key = key;
+        _renderWindow = renderWindow;
+
+        _mirror = new RenderMirrorView(host, input)
+        {
+            TopOverlay = PillBar(),
+            CornerOverlay = new Border { Classes = { "overlayPill" }, Child = _stats },
+        };
+        _mirror.FrameShown += (_, _) => UpdateStats();
+
+        _strip = FloatingStrip();
+        // Theme only the frame's own parts: the editor keeps its own styles.
+        RedesignTheme.Apply(_mirror);
+        RedesignTheme.Apply(_strip);
+
+        _grid.ColumnDefinitions = new ColumnDefinitions("*,Auto,0");
+        _grid.RowDefinitions = new RowDefinitions("Auto,*");
+        Grid.SetRow(_strip, 0);
+        Grid.SetColumnSpan(_strip, 3);
+        Grid.SetRow(_editor, 1);
+        Grid.SetRow(_splitter, 1);
+        Grid.SetColumn(_splitter, 1);
+        Grid.SetRow(_mirror, 1);
+        Grid.SetColumn(_mirror, 2);
+        _grid.Children.Add(_strip);
+        _grid.Children.Add(_editor);
+        _grid.Children.Add(_splitter);
+        _grid.Children.Add(_mirror);
+        Content = _grid;
+
+        SizeChanged += (_, e) => Apply(e.NewSize.Width);
+        Apply(0);
+    }
+
+    /// <summary>Current layout.</summary>
+    public DockedRenderMode Mode => _mode;
+
+    /// <summary>The mirror (editors put their own overlays in its slots, #2068 / #2069).</summary>
+    public RenderMirrorView Mirror => _mirror;
+
+    private DockPreference Preference
+    {
+        get => s_preference.TryGetValue(_key, out var v) ? v : DockPreference.Auto;
+        set => s_preference[_key] = value;
+    }
+
+    private void Apply(double width)
+    {
+        var mode = DockedRenderLayout.ModeFor(width, Preference);
+        if (mode == _mode) return;
+        _mode = mode;
+        bool docked = mode == DockedRenderMode.Docked;
+        _strip.IsVisible = mode == DockedRenderMode.Floating;
+        _splitter.IsVisible = docked;
+        _mirror.IsVisible = docked;
+        Grid.SetColumnSpan(_editor, docked ? 1 : 3);
+        _grid.ColumnDefinitions[0] = new ColumnDefinition(docked ? new GridLength(0.42, GridUnitType.Star) : new GridLength(1, GridUnitType.Star))
+        {
+            MinWidth = docked ? DockedRenderLayout.EditorMinWidth : 0,
+        };
+        _grid.ColumnDefinitions[2] = new ColumnDefinition(docked ? new GridLength(0.58, GridUnitType.Star) : new GridLength(0))
+        {
+            MinWidth = docked ? DockedRenderLayout.RenderMinWidth : 0,
+        };
+    }
+
+    // ── Overlays ────────────────────────────────────────────────────────────
+
+    private Control PillBar()
+    {
+        var live = new TextBlock { Text = "● Live render", FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#FFCC00")) };
+        var floatBtn = new Button { Content = "⧉ Float", Classes = { "pill" }, Padding = new Thickness(8, 1) };
+        ToolTip.SetTip(floatBtn, "Show the render in its own window instead (stays floating until you dock it again)");
+        floatBtn.Click += (_, _) => { Preference = DockPreference.Floating; Reapply(); ShowRenderWindow(); };
+        var renderBtn = new Button { Content = "Render window", Classes = { "pill" }, Padding = new Thickness(8, 1) };
+        ToolTip.SetTip(renderBtn, "Bring the render window to the front (toolbar, status bar, recording)");
+        renderBtn.Click += (_, _) => ShowRenderWindow();
+        return new Border
+        {
+            Classes = { "overlayPill" },
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { live, floatBtn, renderBtn } },
+        };
+    }
+
+    private Border FloatingStrip()
+    {
+        var text = new TextBlock { Text = "The render is in its own window.", Foreground = Dim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        var snap = new Button { Content = "Snap render window beside me", Classes = { "pill" } };
+        ToolTip.SetTip(snap, "Move the render window next to this editor, at the same height, without overlapping it");
+        snap.Click += (_, _) => SnapRenderBeside();
+        var dock = new Button { Content = "Dock render here", Classes = { "pill", "dock" } };
+        ToolTip.SetTip(dock, $"Show the render inside this editor (widens the window to {DockedRenderLayout.DockWidth:0} px when the screen allows)");
+        dock.Click += (_, _) => DockHere();
+        return new Border
+        {
+            Padding = new Thickness(10, 6),
+            Background = new SolidColorBrush(Color.Parse("#1A1A1A")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#333333")),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 10, LineSpacing = 6, Children = { text, snap, dock } },
+        };
+    }
+
+    private void UpdateStats()
+    {
+        var s = _mirror.FrameSize;
+        _stats.Text = $"{s.Width}×{s.Height} · {_mirror.MirrorFps} fps";
+    }
+
+    // ── Actions ─────────────────────────────────────────────────────────────
+
+    private void Reapply()
+    {
+        _mode = (DockedRenderMode)(-1);
+        Apply(Bounds.Width);
+    }
+
+    private void ShowRenderWindow()
+    {
+        var w = _renderWindow();
+        if (w == null) return;
+        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        w.Activate();
+    }
+
+    private void DockHere()
+    {
+        Preference = DockPreference.Docked;
+        var win = TopLevel.GetTopLevel(this) as Window;
+        if (win != null && Bounds.Width < DockedRenderLayout.DockedFrom && win.WindowState == WindowState.Normal)
+        {
+            var screen = win.Screens.ScreenFromWindow(win);
+            double scale = screen?.Scaling ?? 1;
+            double avail = screen != null ? screen.WorkingArea.Width / scale : DockedRenderLayout.DockWidth;
+            double extra = win.Bounds.Width - Bounds.Width;   // window chrome around the frame
+            double want = Math.Min(DockedRenderLayout.DockWidth + extra, avail);
+            win.Width = want;
+            if (screen != null)
+            {
+                double left = screen.WorkingArea.X / scale, right = left + avail;
+                double x = win.Position.X / scale;
+                if (x + want > right) win.Position = new PixelPoint((int)((right - want) * scale), win.Position.Y);
+                else if (x < left) win.Position = new PixelPoint((int)(left * scale), win.Position.Y);
+            }
+        }
+        Dispatcher.UIThread.Post(Reapply, DispatcherPriority.Background);
+    }
+
+    private void SnapRenderBeside()
+    {
+        var editorWin = TopLevel.GetTopLevel(this) as Window;
+        var render = _renderWindow();
+        if (editorWin == null || render == null) return;
+        var screen = editorWin.Screens.ScreenFromWindow(editorWin);
+        if (screen == null) return;
+        double scale = screen.Scaling;
+        var wa = screen.WorkingArea;
+        var work = new ScreenRect(wa.X / scale, wa.Y / scale, wa.Width / scale, wa.Height / scale);
+        var ed = new ScreenRect(editorWin.Position.X / scale, editorWin.Position.Y / scale, editorWin.Bounds.Width, editorWin.Bounds.Height);
+        if (render.WindowState != WindowState.Normal) render.WindowState = WindowState.Normal;
+        var place = DockedRenderLayout.SnapBeside(ed, work, render.Bounds.Width, render.Bounds.Height);
+        render.Width = place.Width;
+        render.Height = place.Height;
+        render.Position = new PixelPoint((int)Math.Round(place.X * scale), (int)Math.Round(place.Y * scale));
+        render.Activate();
+        editorWin.Activate();
+    }
+}

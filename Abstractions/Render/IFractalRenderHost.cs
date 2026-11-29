@@ -138,6 +138,16 @@ namespace FracturingFog.Render
         uint[] SnapshotFrame(out int width, out int height);
 
         /// <summary>
+        /// #2067 — copy what is on screen right now, including a progressive
+        /// drag preview (which <see cref="SnapshotFrame"/> skips: previews do
+        /// not replace the last full upload). Pair with <see cref="FrameLanded"/>
+        /// and <see cref="FrameBufferChanged"/> to mirror the render live (the
+        /// docked render in editor windows). Empty with zero size before the
+        /// first present. A preview copy may be a lower-resolution frame.
+        /// </summary>
+        uint[] SnapshotPresentedFrame(out int width, out int height);
+
+        /// <summary>
         /// Upload an externally-prepared BGRA buffer straight to the renderer and
         /// present it — no calculation, no post-FX, no overlay. Used by the
         /// slideshow cross-fade to push each blended transition frame. The buffer
