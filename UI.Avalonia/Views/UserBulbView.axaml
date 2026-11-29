@@ -5,596 +5,424 @@
              xmlns:m="using:FracturingFog.Models"
              x:Class="FracturingFog.UI.Avalonia.Views.UserBulbView"
              x:DataType="vm:UserBulbViewModel"
-             Foreground="White">
+             Foreground="#DCDCDC">
+
+    <!-- #2069 — User Bulb (3D) redesign (boards 14 / 15). Each section is one
+         named part; the code-behind places the parts into a layout by width
+         (DockedRenderFrame):
+           Docked  : code (Step / DE body / Chain + Problems) | render with
+                     overlays (gestures, light compass, t timeline) | tabs
+           Floating: code | tabs (Params, View, Shape, Quality, Colour & light,
+                     Export) + Animation
+           Compact : one section at a time (Params, Animation, View, Shape,
+                     Quality, Colour & light)
+         Bindings are the same view-model properties as before the redesign. -->
 
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+OemPeriod" Command="{Binding ApplyFixCommand}" />
+        <KeyBinding Gesture="Ctrl+Enter" Command="{Binding ApplyNowCommand}" />
     </UserControl.KeyBindings>
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.header">
-            <Setter Property="Foreground" Value="#C8C8FF" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Margin" Value="0,8,0,4" />
-        </Style>
-        <Style Selector="TextBlock.label">
-            <Setter Property="Foreground" Value="#DCDCDC" />
+        <Style Selector="TextBlock.lbl">
+            <Setter Property="Foreground" Value="#B4B4B4" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="FontSize" Value="12" />
         </Style>
-        <Style Selector="Button.tool">
-            <Setter Property="Background" Value="#464646" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="Padding" Value="10,3" />
+        <Style Selector="TextBlock.hint">
+            <Setter Property="Foreground" Value="#8C8C8C" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.title">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#E6E6E6" />
+            <Setter Property="Margin" Value="0,4,0,4" />
         </Style>
         <Style Selector="ctrl|DslCodeEditor.code">
             <Setter Property="FontFamily" Value="Consolas, monospace" />
-            <Setter Property="Background" Value="#1C1C1C" />
+            <Setter Property="Background" Value="#151515" />
             <Setter Property="Foreground" Value="White" />
         </Style>
-        <Style Selector="TextBlock.error">
-            <Setter Property="Foreground" Value="#FFCC00" />
-            <Setter Property="FontFamily" Value="Consolas, monospace" />
-            <Setter Property="FontSize" Value="11" />
+        <Style Selector="NumericUpDown.v">
+            <Setter Property="ShowButtonSpinner" Value="False" />
+            <Setter Property="Width" Value="76" />
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
         </Style>
-        <Style Selector="TextBlock.ok">
-            <Setter Property="Foreground" Value="#64FF64" />
-            <Setter Property="FontFamily" Value="Consolas, monospace" />
-            <Setter Property="FontSize" Value="11" />
-        </Style>
-        <Style Selector="GridSplitter.splitter">
-            <Setter Property="Background" Value="#C8C864"/>
+        <Style Selector="Grid.rows">
+            <Setter Property="ColumnSpacing" Value="8" />
+            <Setter Property="RowSpacing" Value="8" />
         </Style>
     </UserControl.Styles>
 
-    <Grid Margin="10" ColumnDefinitions="620,12,*" RowDefinitions="*">
+    <Panel>
+        <ContentControl x:Name="LayoutHost" />
 
-        <!-- ── LEFT COLUMN ──────────────────────────────────────────── -->
-        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" >
-            <StackPanel Spacing="6">
+        <Panel x:Name="Parts" IsVisible="False">
+
+            <!-- ── Header ──────────────────────────────────────────── -->
+            <Border x:Name="HeaderBar" Padding="12,8" Background="#181818" BorderBrush="#2E2E2E" BorderThickness="0,0,0,1">
                 <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0" Text="{Binding HintText}" Foreground="#B4B4B4" TextWrapping="Wrap" />
-                    <Button Grid.Column="1"
-                            Content="?"
-                            Command="{Binding OpenHelpCommand}"
-                            ToolTip.Tip="Help for the User Bulb 3D editor"
-                            Margin="8,0,0,0"
-                            Width="28" Height="28"
-                            VerticalAlignment="Top" />
-                </Grid>
-
-                <!-- Saved row -->
-                <Grid ColumnDefinitions="50,*,Auto,Auto" Margin="0,4,0,0">
-                    <TextBlock Grid.Column="0" Classes="label" Text="Saved:" />
-                    <ComboBox  Grid.Column="1"
-                               ItemsSource="{Binding SavedNames}"
-                               SelectedItem="{Binding SelectedSavedName, Mode=TwoWay}"
-                               HorizontalAlignment="Stretch"
-                               MinWidth="380" />
-                    <Button    Grid.Column="2" Classes="tool" Content="Save…"
-                               Command="{Binding SaveCommand}" Margin="6,0,4,0" />
-                    <Button    Grid.Column="3" Classes="tool" Content="Delete"
-                               Command="{Binding DeleteCommand}" />
-                </Grid>
-                <Grid ColumnDefinitions="50,*,Auto,Auto">
-                    <CheckBox  Grid.Column="1" Content="Promote to fractal list"
-                               IsChecked="{Binding Promote, Mode=TwoWay}"
-                               IsEnabled="{Binding PromoteEnabled}" />
-                    <Button    Grid.Column="2" Classes="tool" Content="Import…"
-                               Command="{Binding ImportCommand}" Margin="6,0,4,0" />
-                    <Button    Grid.Column="3" Classes="tool" Content="Export…"
-                               Command="{Binding ExportCommand}" />
-                </Grid>
-                <!-- #535 — promote the selected single-source equation to the chain
-                     "+ Primitive" menu. Disabled for chain-bearing entries. -->
-                <Grid ColumnDefinitions="50,*">
-                    <CheckBox  Grid.Column="1" Content="Promote to primitive list"
-                               IsChecked="{Binding AsPrimitive, Mode=TwoWay}"
-                               IsEnabled="{Binding AsPrimitiveEnabled}"
-                               ToolTip.Tip="Offer this saved equation in the Chain '+ Primitive' menu so it can be dropped into a chain. Only single-source equations that parse and reference z can be promoted." />
-                </Grid>
-
-                <!-- Source editor -->
-                <Border BorderBrush="#5A5A5A" BorderThickness="1" Background="#1C1C1C">
-                    <!-- #1362 — DslCodeEditor; all User Bulb boxes share the "UserBulb" mode. -->
-                    <ctrl:DslCodeEditor x:Name="SourceEditor"
-                             Classes="code"
-                             Language="Bulb"
-                             PrefsKey="UserBulb"
-                             Text="{Binding Source, Mode=TwoWay}"
-                             MinHeight="110"/>
-                </Border>
-
-                <!-- #281 — NonEscaping dr body editor; visible only in NonEscaping mode. -->
-                <StackPanel IsVisible="{Binding NonEscapingEnabled}" Margin="0,4,0,0">
-                    <TextBlock Classes="label"
-                               Text="DE body (dr) — returns new dr; z,c,n,dr,de,t + params in scope. Empty = numerical tangent."
-                               TextWrapping="Wrap" Margin="0,0,0,2"/>
-                    <Border BorderBrush="#5A5A5A" BorderThickness="1" Background="#1C1C1C">
-                        <ctrl:DslCodeEditor x:Name="DeBodyEditor"
-                                 Classes="code"
-                                 Language="Bulb"
-                                 PrefsKey="UserBulb"
-                                 ShowModeToggle="False"
-                                 Text="{Binding DeBody, Mode=TwoWay}"
-                                 MinHeight="70"
-                                 ToolTip.Tip="Optional Sandbox-DSL scalar expression evaluated once per iteration, returning the new running-derivative bound dr. In scope: the pre-step orbit point z, the constant c, iteration n, animation t, the named params, and the previous dr / de. The engine owns de = min(de, 1/dr) and the final DEMultiplier*de. Example (Amoser): let ez = exp(z.z) in let s = max(StretchMax, StretchScale*sqrt(0.5*(ez*ez + 1/(ez*ez)))) in drScale*s*dr + drOffset"/>
-                    </Border>
-                </StackPanel>
-                <TextBlock Classes="error"
-                           Text="{Binding StatusMessage}"
-                           TextWrapping="Wrap"
-                           IsVisible="{Binding StatusIsError}" />
-                <!-- #1102 — the parser's Did-you-mean as a one-click fix (Ctrl+.). -->
-                <Button Content="{Binding SuggestedFix, StringFormat='Apply fix: {0}  (Ctrl+Period)'}"
-                        Command="{Binding ApplyFixCommand}"
-                        IsVisible="{Binding HasSuggestedFix}"
-                        HorizontalAlignment="Left"
-                        ToolTip.Tip="Replace the highlighted name with the suggestion. Shortcut: Ctrl+Period (the full-stop key; Ctrl and + scales the UI)."
-                        Margin="0,4,0,0"
-                        Padding="10,4" />
-                <TextBlock Classes="ok"
-                           Text="{Binding StatusMessage}"
-                           IsVisible="{Binding !StatusIsError}" />
-
-                <!-- Camera -->
-                <TextBlock Classes="header" Text="Camera" />
-                <Grid ColumnDefinitions="75,Auto,75,Auto,75,Auto"
-                      RowDefinitions="Auto,Auto" Margin="0,0,0,4"
-                      RowSpacing="4">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="Distance:" />
-                    <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0.1" Maximum="500" Increment="0.1" FormatString="0.00"
-                                   Value="{Binding CamDistance}" MinWidth="120"/>
-                    <TextBlock Grid.Row="0" Grid.Column="2" Classes="label" Text="Theta°:" Margin="10,0,4,0" />
-                    <NumericUpDown Grid.Row="0" Grid.Column="3" Minimum="-360" Maximum="360" Increment="5" FormatString="0.0"
-                                   Value="{Binding CamThetaDeg}" MinWidth="120" />
-                    <TextBlock Grid.Row="0" Grid.Column="4" Classes="label" Text="Phi°:" Margin="10,0,4,0" />
-                    <NumericUpDown Grid.Row="0" Grid.Column="5" Minimum="1" Maximum="179" Increment="5" FormatString="0.0"
-                                   Value="{Binding CamPhiDeg}" MinWidth="120" />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="Light θ°:" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="-360" Maximum="360" Increment="5" FormatString="0.0"
-                                   Value="{Binding LightThetaDeg}" MinWidth="120" />
-                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Light φ°:" Margin="10,0,4,0" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="3" Minimum="1" Maximum="179" Increment="5" FormatString="0.0"
-                                   Value="{Binding LightPhiDeg}" MinWidth="120" />
-                    <Button        Grid.Row="1" Grid.Column="4" Grid.ColumnSpan="2" Classes="tool" Content="Reset cam"
-                                   Command="{Binding ResetCameraCommand}"
-                                   HorizontalAlignment="Right" Margin="10,0,0,0" />
-                </Grid>
-
-                <!-- Render -->
-                <Grid ColumnDefinitions="Auto" RowDefinitions="Auto,Auto,Auto">
-                    <Grid Grid.Row="0" Grid.Column="0" ColumnDefinitions="75,75,Auto,Auto" 
-                          RowDefinitions="Auto,Auto" Margin="0,0,0,4">
-                        <TextBlock Grid.Column="0" Grid.Row="0" Classes="header" Text="Render" 
-                                   Margin="0,4,0,0"/>    
-                        <TextBlock Grid.Column="1" Grid.Row="0" Text="DE detect:" 
-                               FontSize="12" Foreground="#64F070" Margin="0,4,0,0"/>
-
-                        <Grid Grid.Column="2" Grid.Row="0" Grid.ColumnSpan="2"
-                              Margin="0,5,0,0"
-                          ToolTip.Tip="Closed-form DE pattern detected on the current source. When 'Analytic engaged', the raymarch runs a single trajectory with the Hubbard-Douady recurrence instead of four-trajectory numerical Jacobian — typically 3-4x faster.">
-                        <TextBlock Text="{Binding AnalyticBadgeText}"
-                                   IsVisible="{Binding AnalyticBadgeOk}"
-                                   Foreground="#64FF64"
-                                   FontFamily="Consolas, monospace"
-                                   FontSize="11"
-                                   VerticalAlignment="Center"
-                                   HorizontalAlignment="Center"/>
-                        <TextBlock Text="{Binding AnalyticBadgeText}"
-                                   IsVisible="{Binding !AnalyticBadgeOk}"
-                                   Foreground="#888888"
-                                   FontFamily="Consolas, monospace"
-                                   FontSize="11"
-                                   VerticalAlignment="Center"
-                                   HorizontalAlignment="Center"/>
-                        </Grid>
-                    </Grid>
-                    <Grid Grid.Row="1" Grid.Column="0" ColumnDefinitions="75,Auto,75,Auto,75,Auto"
-                          RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
-                        <TextBlock Grid.Column="0" Classes="label" Text="Algebra:" Margin="10,0,4,0"/>
-                        <ComboBox Grid.Column="1" SelectedIndex="{Binding AxisModeIndex}"
-                                 ToolTip.Tip="Vec3 = 3D mandelbulb-style. Quat = 4D quaternion fractal (slice W picks the hyperplane). Sandbox compiler in Quat mode: use qmul, qpow, qconj, qinv, qvec(x,y,z,w), .w member access, plus quaternion-algebra transcendentals qexp/qlog/qsqrt/qsin/qcos/qtan/qsinh/qcosh/qtanh/qasin/qacos/qatan (and reciprocals qcsc/qsec/qcot)."
-                                  MinWidth="120">
-                        <ComboBoxItem Content="Vec3 (3D)" />
-                        <ComboBoxItem Content="Quat (4D)" />
-                    </ComboBox>
-                        <!-- #27 Phase 3 — the raw-C# Roslyn bulb compiler was
-                             removed; the safe Sandbox DSL is the only path, so
-                             the Compiler selector is retired. -->
-                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="DE mode:" Margin="10,0,4,0"/>
-                    <ComboBox Grid.Row="1" Grid.Column="1" SelectedIndex="{Binding DEModeIndex}" MinWidth="120"
-                              ToolTip.Tip="Auto/Analytic/Numerical are escape-time estimators. NonEscaping seeds the orbit at the sample point and accumulates min(1/dr) with a stability clamp instead of an escape test — for pseudo-Kleinian / lattice maps (e.g. Amoser complex-sine) that never escape.">
-                        <ComboBoxItem Content="Auto" />
-                        <ComboBoxItem Content="Analytic" />
-                        <ComboBoxItem Content="Numerical" />
-                        <ComboBoxItem Content="NonEscaping" />
-                    </ComboBox>
-                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Backend:" Margin="8,0,4,0" />
-                    <ComboBox    Grid.Row="1" Grid.Column="3" SelectedIndex="{Binding BackendIndex}" MinWidth="120"
-                                 Grid.ColumnSpan="2">
-                        <ComboBoxItem Content="CPU" />
-                        <ComboBoxItem Content="GPU (experimental)" />
-                    </ComboBox>
-                                          
-                        </Grid>
-                    <Border Grid.Row="2" Grid.Column="0" BorderBrush="#5A5A5A" BorderThickness="1"
-                            Margin="0,4,0,0" Padding="0,2,0,2">
-                            <Grid ColumnDefinitions="75,Auto,75,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto"
-                                  RowSpacing="4">
-                                <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="Iterations:" />
-                    <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="2" Maximum="64" Increment="1" FormatString="0"
-                                   Value="{Binding Iterations}" MinWidth="120" />
-                    <TextBlock Grid.Row="0" Grid.Column="2" Classes="label" Text="Bailout:" Margin="10,0,6,0" />
-                    <NumericUpDown Grid.Row="0" Grid.Column="3" Minimum="1" Maximum="100" Increment="0.5" FormatString="0.0"
-                                   Value="{Binding Bailout}" MinWidth="120" />
-                    <TextBlock Grid.Row="0" Grid.Column="4" Classes="label" Text="Max steps:" Margin="10,0,6,0" />
-                    <NumericUpDown Grid.Row="0" Grid.Column="5" Minimum="16" Maximum="512" Increment="8" FormatString="0"
-                                   Value="{Binding MaxSteps}" MinWidth="120" />
-
-                                <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="K-scale:" Margin="10,0,6,0" />
-                                <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="20" Increment="0.5" FormatString="0.0"
-                                   ToolTip.Tip="Per-iteration linear scale for the scalar KIFS/Mandelbox distance estimator. 0 = off (use DE Mode). Set to the map's scale factor (e.g. 3 for the Kaleidoscopic-IFS preset) to render fold+rotation IFS whose folds have discontinuities the numerical Jacobian can't handle. CPU-only; overrides DE Mode when > 0."
-                                   Value="{Binding KifsScale}" MinWidth="120" />
-                                <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Slice W:" Margin="10,0,6,0" />
-                                <NumericUpDown Grid.Row="1" Grid.Column="3" Minimum="-10" Maximum="10" Increment="0.05" FormatString="0.000"
-                                   IsEnabled="{Binding QuatEnabled}"
-                                   Value="{Binding QuatSliceW}" MinWidth="120" 
-                                   ToolTip.Tip="Set the KIFS scale value"/>
-                                <TextBlock Grid.Row="1" Grid.Column="4" Classes="label" Text="Cull r:" Margin="10,0,6,0" />
-                                <NumericUpDown Grid.Row="1" Grid.Column="5" Minimum="0.1" Maximum="50" Increment="0.25" FormatString="0.00"
-                                   Value="{Binding CullRadius}" MinWidth="120" />  
-
-                                <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="7" ColumnDefinitions="75,Auto,75,Auto">
-                                    <TextBlock Grid.Column="0" Classes="label" Text="Epsilon:" />
-                                    <NumericUpDown Grid.Column="1" Minimum="0.00001" Maximum="0.1" Increment="0.0005" FormatString="0.00000" 
-                                                   Value="{Binding Epsilon}" MinWidth="120" />
-                                    <TextBlock Grid.Column="2" Classes="label" Text="Jac h:" Margin="10,0,6,0" />
-                                    <NumericUpDown Grid.Column="3" Minimum="0.0000001" Maximum="0.01" Increment="0.00005" FormatString="0.0000000"
-                                                   Value="{Binding JacobianH}" MinWidth="120" />
-                                </Grid>
-
-                                <!-- #280 — NonEscaping DE controls; visible only when DE Mode = NonEscaping. -->
-                                <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="7"
-                                      ColumnDefinitions="75,Auto,90,Auto,90,Auto"
-                                      IsVisible="{Binding NonEscapingEnabled}">
-                                    <TextBlock Grid.Column="0" Classes="label" Text="DE mult:" />
-                                    <NumericUpDown Grid.Column="1" Minimum="0.01" Maximum="4" Increment="0.05" FormatString="0.00"
-                                                   ToolTip.Tip="NonEscaping DE global multiplier (the reference DEMultiplier / FudgeFactor). Below 1 pulls the surface in to suppress overstepping on pointy features. Reference default 0.5."
-                                                   Value="{Binding NonEscDEMultiplier}" MinWidth="110" />
-                                    <TextBlock Grid.Column="2" Classes="label" Text="Clamp axis:" Margin="10,0,6,0" />
-                                    <ComboBox Grid.Column="3" SelectedIndex="{Binding NonEscStabilityAxis}" MinWidth="80"
-                                              ToolTip.Tip="Component whose magnitude triggers the NonEscaping stability clamp. This is a numeric-overflow guard (cosh/sinh can overflow), NOT an escape test.">
-                                        <ComboBoxItem Content="x" />
-                                        <ComboBoxItem Content="y" />
-                                        <ComboBoxItem Content="z" />
-                                    </ComboBox>
-                                    <TextBlock Grid.Column="4" Classes="label" Text="Clamp lim:" Margin="10,0,6,0" />
-                                    <NumericUpDown Grid.Column="5" Minimum="1" Maximum="64" Increment="1" FormatString="0.0"
-                                                   ToolTip.Tip="Magnitude threshold for the NonEscaping stability clamp. Reference 8."
-                                                   Value="{Binding NonEscStabilityLimit}" MinWidth="110" />
-                                </Grid>
-                            </Grid>
-                        </Border>
-                </Grid>
-
-                <!-- Params -->
-                <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
-                    <TextBlock Grid.Column="0" Classes="header" Text="Params" Margin="0,0,0,0" />
-                    <Button    Grid.Column="1" Classes="tool" Content="+ Add"
-                               Command="{Binding AddParamCommand}" />
-                </Grid>
-                <Border BorderBrush="#5A5A5A" BorderThickness="1" Background="#232323">
-                    <ItemsControl ItemsSource="{Binding Params}" MaxHeight="180">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="m:UserBulbParam">
-                                <Grid ColumnDefinitions="80,*,*,*,Auto" Margin="2">
-                                    <TextBox       Grid.Column="0" Text="{Binding Name, Mode=TwoWay}" />
-                                    <NumericUpDown Grid.Column="1" Value="{Binding Value, Mode=TwoWay}" FormatString="0.0000" />
-                                    <NumericUpDown Grid.Column="2" Value="{Binding Min,   Mode=TwoWay}" FormatString="0.000" />
-                                    <NumericUpDown Grid.Column="3" Value="{Binding Max,   Mode=TwoWay}" FormatString="0.000" />
-                                    <Button        Grid.Column="4" Content="X" Background="#5A3232" Foreground="White"
-                                                   Command="{Binding $parent[ItemsControl].((vm:UserBulbViewModel)DataContext).RemoveParamCommand}"
-                                                   CommandParameter="{Binding}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Animation -->
-                <TextBlock Classes="header" Text="Animation (t)" />
-                <Grid ColumnDefinitions="Auto" RowDefinitions="Auto,Auto" RowSpacing="4">
-                <Grid Grid.Row="0" ColumnDefinitions="Auto">
-                    <Button        Grid.Column="0" Classes="tool" Content="{Binding PlayPauseLabel}"
-                                   Command="{Binding TogglePlayCommand}" />
-                    </Grid>
-                    <Grid Grid.Row="1" ColumnDefinitions="75,Auto,75,Auto,75,*">
-                    <TextBlock     Grid.Column="0" Classes="label" Text="Speed:" Margin="10,0,4,0" />
-                    <NumericUpDown Grid.Column="1" Minimum="-10" Maximum="10" Increment="0.1" FormatString="0.00"
-                                   Value="{Binding AnimSpeed}" MinWidth="120"/>
-                    <TextBlock     Grid.Column="2" Classes="label" Text="Loop s:" Margin="10,0,4,0"
-                                   ToolTip.Tip="Loop length in seconds. 0 = no loop." />
-                    <NumericUpDown Grid.Column="3" Minimum="0" Maximum="600" Increment="0.5" FormatString="0.00"
-                                   Value="{Binding AnimLoopSeconds}" MinWidth="120"/>
-                    <TextBlock     Grid.Column="4" Classes="label" Text="t:" Margin="10,0,4,0" />
-                    <NumericUpDown Grid.Column="5" Minimum="-1000000" Maximum="1000000" Increment="0.1" FormatString="0.000"
-                                   Value="{Binding AnimTime}" MinWidth="140" />
-                        </Grid>
-                </Grid>
-
-                <!-- Julia -->
-                <TextBlock Classes="header" Text="Julia mode" />
-                <CheckBox  Content="Enable (fix c)"
-                           IsChecked="{Binding JuliaMode}"
-                           Margin="0,0,0,2" />
-                <Grid ColumnDefinitions="*" RowDefinitions="Auto,Auto" RowSpacing="4">
-                <Grid Grid.Row="0" ColumnDefinitions="75,Auto,75,Auto,75,Auto,75,Auto" >
-                    <TextBlock     Grid.Column="0" Classes="label" Text="c.X:" Margin="10,0,4,0" />
-                    <NumericUpDown Grid.Column="1" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000"
-                                   Value="{Binding JuliaCX}" MinWidth="120" />
-                    <TextBlock     Grid.Column="2" Classes="label" Text="c.Y:" Margin="10,0,4,0" />
-                    <NumericUpDown Grid.Column="3" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000"
-                                   Value="{Binding JuliaCY}" MinWidth="120" />
-                    <TextBlock     Grid.Column="4" Classes="label" Text="c.Z:" Margin="10,0,4,0" />
-                    <NumericUpDown Grid.Column="5" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000"
-                                   Value="{Binding JuliaCZ}" MinWidth="120" />
-                </Grid>
-                    <Grid Grid.Row="1" ColumnDefinitions="75,Auto">
-                        
-                    <TextBlock     Grid.Column="0" Classes="label" Text="c.W:" Margin="0,0,4,0" />
-                    <NumericUpDown Grid.Column="1" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000"
-                                   IsEnabled="{Binding QuatEnabled}"
-                                   Value="{Binding JuliaCW}" MinWidth="120" />
-                    </Grid>
-                </Grid>
-            </StackPanel>
-        </ScrollViewer>
-        <GridSplitter Grid.Column="1"
-                      ResizeDirection="Columns"
-                      Classes="splitter"
-                      HorizontalAlignment="Center"
-                      Margin="4,0,4,0"
-                      Width="4"/>
-        <!-- ── RIGHT COLUMN ─────────────────────────────────────────── -->
-             <Grid Grid.Column="2" 
-                   Margin="12,0,0,0"
-                   ColumnDefinitions="*" 
-                   RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*">
-                    <!-- Color driver -->
-                <TextBlock Grid.Row="0" Classes="header" Text="Color driver" />
-                <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="4">
-                    <Grid Grid.Row="0" ColumnDefinitions="50,Auto,50,Auto">
-                        <TextBlock Grid.Column="0" Classes="label" Text="Type:" Margin="4,0,4,0" Grid.Row="0" />
-                        <ComboBox Grid.Column="1" SelectedIndex="{Binding ColorDriverIndex}" Grid.Row="0" MinWidth="125">
-                            <ComboBoxItem Content="StepDepth" />
-                            <ComboBoxItem Content="OrbitTrap" />
-                            <ComboBoxItem Content="EscapeAngle" />
-                            <ComboBoxItem Content="FinalMagnitude" />
-                            <ComboBoxItem Content="IterComponent" />
-                            <ComboBoxItem Content="Normal" />
-                        </ComboBox>
-                        <TextBlock Grid.Column="2" Classes="label" Text="axis:" Margin="4,0,4,0" Grid.Row="0" />
-                        <ComboBox Grid.Column="3" SelectedIndex="{Binding IterAxis}" MinWidth="60" Grid.Row="0">
-                            <ComboBoxItem Content="X" />
-                            <ComboBoxItem Content="Y" />
-                            <ComboBoxItem Content="Z" />
-                        </ComboBox>
-                    </Grid>
-
-                    <Grid Grid.Row="1" ColumnDefinitions="50,Auto,50,Auto,50,Auto" Grid.Column="0">
-                        <TextBlock Grid.Column="0" Classes="label" Text="tx:" Margin="10,0,4,0"/>
-                        <NumericUpDown Grid.Column="1" Minimum="-10" Maximum="10" Increment="0.01"
-                                       FormatString="0.000" Value="{Binding TrapX}" MinWidth="120"/>
-                        <TextBlock     Grid.Column="2" Classes="label" Text="ty:" Margin="10,0,4,0"/>
-                        <NumericUpDown Grid.Column="3" Minimum="-10" Maximum="10" Increment="0.01"
-                                       FormatString="0.000" Value="{Binding TrapY}" MinWidth="120" />
-                        <TextBlock     Grid.Column="4" Classes="label" Text="tz:" Margin="10,0,4,0" />
-                        <NumericUpDown Grid.Column="5" Minimum="-10" Maximum="10" Increment="0.01"
-                                       FormatString="0.000" Value="{Binding TrapZ}" MinWidth="120" />
-                    </Grid>
-                </Grid>
-
-                <!-- Lighting -->
-                <TextBlock Grid.Row="2" Classes="header" Text="Lighting (L1/L2/L3 intensity, AO, fog)" />
-                <Grid Grid.Row="3" ColumnDefinitions="50,Auto,50,Auto,50,Auto" RowDefinitions="Auto,Auto" RowSpacing="4">
-                    <TextBlock     Grid.Column="0" Classes="label" Text="L1:" Grid.Row="0"/>
-                    <NumericUpDown Grid.Column="1" Minimum="-10" Maximum="10" Increment="0.05"
-                                   FormatString="0.000" Value="{Binding Light1}" Grid.Row="0" MinWidth="120"/>
-                    <TextBlock     Grid.Column="2" Classes="label" Text="L2:" Margin="10,0,4,0" Grid.Row="0" />
-                    <NumericUpDown Grid.Column="3" Minimum="-10" Maximum="10" Increment="0.05"
-                                   FormatString="0.000" Value="{Binding Light2}"  Grid.Row="0" MinWidth="120"/>
-                    <TextBlock     Grid.Column="4" Classes="label" Text="L3:" Margin="10,0,4,0" Grid.Row="0" />
-                    <NumericUpDown Grid.Column="5" Minimum="-10" Maximum="10" Increment="0.05"
-                                   FormatString="0.000" Value="{Binding Light3}"  Grid.Row="0" MinWidth="120"/>
-                    <TextBlock     Grid.Column="0" Classes="label" Text="AO:" Margin="10,0,4,0" Grid.Row="1"
-                                   ToolTip.Tip="Ambient-occlusion samples on the bulb's surface (0 = use Lighting &amp; FX's AO). When set it overrides Lighting &amp; FX. AO darkens creases on the object; it has no effect on empty space." />
-                    <NumericUpDown Grid.Column="1" Minimum="0" Maximum="16" Increment="1"
-                                   FormatString="0" Value="{Binding AOSamples}" Grid.Row="1" MinWidth="120"/>
-                    <TextBlock     Grid.Column="2" Classes="label" Text="Fog:" Margin="10,0,4,0" Grid.Row="1"
-                                   ToolTip.Tip="Scene fog density (0 = use Lighting &amp; FX's fog). When set it overrides Lighting &amp; FX and fogs both the bulb and the background. For light shafts that fill the scene, turn on Froxel 3D in Lighting &amp; FX; this fog then drives that volume." />
-                    <NumericUpDown Grid.Column="3" Minimum="0" Maximum="5" Increment="0.05"
-                                   FormatString="0.000" Value="{Binding FogDensity}" Grid.Row="1" MinWidth="120"/>
-                </Grid>
-
-                <!-- View -->
-                <TextBlock Grid.Row="4" Classes="header" Text="View (FOV / clip / SS)" />
-                <Grid Grid.Row="5" ColumnDefinitions="50,Auto,Auto,Auto,80">
-                    <TextBlock     Grid.Column="0" Classes="label" Text="FOV°:" />
-                    <NumericUpDown Grid.Column="1" Minimum="5" Maximum="170" Increment="1"
-                                   FormatString="0.0" Value="{Binding FovDegrees}" MinWidth="120"/>
-                    <CheckBox      Grid.Column="2" Content="Clip+Y" Margin="14,0,0,0" IsChecked="{Binding ClipPlane}" />
-                    <TextBlock     Grid.Column="3" Classes="label" Text="SS:" Margin="14,0,4,0" />
-                    <ComboBox      Grid.Column="4" SelectedIndex="{Binding SSIndex}">
-                        <ComboBoxItem Content="1x" />
-                        <ComboBoxItem Content="2x" />
-                        <ComboBoxItem Content="4x" />
-                    </ComboBox>
-                </Grid>
-
-                <Grid Grid.Row="6" ColumnDefinitions="*" Margin="0,8,0,0" RowDefinitions="Auto,Auto" RowSpacing="4">
-                    <!-- Export -->
-                    <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Horizontal">
-                    <TextBlock Classes="header" Text="Export Mesh Object" Margin="0,0,12,0"/>
-                    
-                    <TextBlock Text="(uses Iterations + JacobianH)" VerticalAlignment="Center" Margin="0,0,0,4"
-                               Opacity="0.7" FontStyle="Italic"
-                               ToolTip.Tip="Mesh DE quality reuses the panel's Iterations + JacobianH. For crisp export geometry raise Iterations (native quaternion types use 11–14; the render default 8 is blobby) and/or lower JacobianH toward 1e-5." />
-                        
-                    </StackPanel>
-                             
-                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*" RowDefinitions="Auto,Auto,Auto" Grid.Row="1" Grid.Column="0">
-                        <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Horizontal" Margin="6,0,0,0"
-                                    VerticalAlignment="Center" Spacing="8">
-                            <Button Classes="tool"
-                                    Content="Export mesh (OBJ)…"
-                                    Command="{Binding ExportMeshCommand}"
-                                    HorizontalAlignment="Left" />
-                            <TextBlock Text="Exporting mesh…" VerticalAlignment="Center"
-                                       Foreground="#FFCC00" FontStyle="Italic"
-                                       IsVisible="{Binding IsExporting}"
-                                       ToolTip.Tip="A mesh export is running on a background thread. High Grid/SS can take a while; the app stays responsive — no need to force-quit." />
-                        </StackPanel>
-
-                        <!-- Mesh-export knobs on their own row beneath the buttons
-                             so the numeric fields are wide enough to read and wrap
-                             onto new lines on a narrow panel instead of crushing
-                             off to the right. Each label+field is grouped so a wrap
-                             never splits a pair. -->
-                             <Grid Grid.Row="1" Grid.Column="0" 
-                                   ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="4"
-                                   Margin="0,8,0,8">
-                                 <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" 
-                                             Spacing="4" Margin="13,0,4,0">
-                                    <TextBlock Text="Grid:" VerticalAlignment="Center" 
-                                               ToolTip.Tip="Marching-cubes resolution per axis. Higher = finer mesh (cost ~N³). 96 = native-exporter parity." />
-                                    <NumericUpDown MinWidth="140" Minimum="16" Maximum="512" Increment="16" FormatString="F0"
-                                                   Value="{Binding ExportGridN, Mode=TwoWay}" />
-                                 </StackPanel>
-                                 <StackPanel Grid.Column="0" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" 
-                                             Spacing="4" Margin="0,0,4,0" Grid.ColumnSpan="2">
-                                    <TextBlock Text="Range:" VerticalAlignment="Center"
-                                               ToolTip.Tip="Object-space half-extent of the sampled cube. Must enclose the fractal; too small clips it." />
-                                    <NumericUpDown MinWidth="140" Minimum="0.25" Maximum="64" Increment="0.25" FormatString="F2"
-                                                   Value="{Binding ExportRange, Mode=TwoWay}" />
-                                    <Button Classes="tool" Content="Auto" Margin="4,0,0,0"
-                                            Command="{Binding AutoRangeCommand}"
-                                            ToolTip.Tip="Probe the fractal's extent (using the export Iterations + JacobianH) and set Range to just enclose it — avoids clipping and wasted resolution." />
-                                 </StackPanel>
-                                 <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" 
-                                             Spacing="4" Margin="89,0,4,0" Grid.ColumnSpan="2">
-                                    <TextBlock Text="Iso:" VerticalAlignment="Center"
-                                               ToolTip.Tip="Surface level. As a cell fraction (abs off) 0.5 sits a half-cell OUTSIDE the true surface, so filaments inflate into fat tubes and gaps fuse into a ball; lower toward 0.1–0.25 to hug the surface and keep filament detail, raise to bridge gaps if the mesh shatters. With abs on it is an object-space distance (grid-independent)." />
-                                    <NumericUpDown MinWidth="140" Minimum="0.005" Maximum="2" Increment="0.01" FormatString="F3"
-                                                   Value="{Binding ExportIsoScale, Mode=TwoWay}" />
-                                    <CheckBox Content="abs" VerticalAlignment="Center" Margin="4,0,0,0"
-                                              IsChecked="{Binding ExportIsoAbsolute, Mode=TwoWay}"
-                                              ToolTip.Tip="Treat Iso as an absolute object-space distance (grid-independent surface level) instead of a fraction of the cell size. Change the Grid without re-tuning Iso." />
-                                 </StackPanel>
-                                 <StackPanel Grid.Column="2" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" 
-                                             Spacing="4" Margin="10,0,4,0">
-                                    <TextBlock Text="SS:" VerticalAlignment="Center"
-                                               ToolTip.Tip="Supersampling: box-average an s×s×s DE stencil per grid corner (1 = off). Antialiases thin sub-cell filaments into continuous surface instead of broken tubes/dots. Cost ~s³× — keep it 2–3 on fine grids." />
-                                    <NumericUpDown MinWidth="140" Minimum="1" Maximum="4" Increment="1" FormatString="F0"
-                                                   Value="{Binding ExportSuperSamples, Mode=TwoWay}" />
-                                 </StackPanel>
-                                 <StackPanel Grid.Column="1" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" 
-                                             Spacing="4" Margin="10,0,4,0">
-                                    <TextBlock Text="Crease°:" VerticalAlignment="Center"
-                                               ToolTip.Tip="Crease angle. Faces differing by more than this keep a hard edge (Mandelbox facets stay crisp) while curved bulb arms still smooth. 180 = smooth everything (default); ~30 preserves facets." />
-                                    <NumericUpDown MinWidth="140" Minimum="5" Maximum="180" Increment="5" FormatString="F0"
-                                                   Value="{Binding ExportCreaseDegrees, Mode=TwoWay}" />
-                                 </StackPanel>
-                                 <StackPanel Grid.Column="3" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center"
-                                             Spacing="4" Margin="10,0,4,0">
-                                    <CheckBox Content="Seal box faces" VerticalAlignment="Center"
-                                              IsChecked="{Binding ExportCapBoundary, Mode=TwoWay}"
-                                              ToolTip.Tip="Cap the mesh where the solid crosses a face of the sample cube. On (default) → a watertight, print-ready solid even when the fractal exits the box. Off → leaves open holes where the surface exits (a shell, not a solid). No effect when the fractal is fully inside the Range. Applies to both Marching Cubes and Dual contouring." />
-                                 </StackPanel>
-                                 <StackPanel Grid.Column="3" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                             Spacing="4" Margin="10,0,4,0">
-                                    <TextBlock Text="Mesher:" VerticalAlignment="Center"
-                                               ToolTip.Tip="Isosurface algorithm. Marching Cubes is smooth but rounds hard edges onto the grid; Dual contouring places one vertex per cell to keep hard creases sharp (Mandelbox facets, KIFS corners). Crease and SS apply to Marching Cubes only; Seal box faces applies to both." />
-                                    <ComboBox MinWidth="150" SelectedIndex="{Binding ExportMeshingModeIndex}">
-                                        <ComboBoxItem Content="Marching Cubes (smooth)" />
-                                        <ComboBoxItem Content="Dual contouring (sharp)" />
-                                    </ComboBox>
-                                 </StackPanel>
-                                 <StackPanel Grid.Column="4" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center"
-                                             Spacing="4" Margin="10,0,4,0">
-                                    <CheckBox Content="Repair" VerticalAlignment="Center"
-                                              IsChecked="{Binding ExportRepair, Mode=TwoWay}"
-                                              ToolTip.Tip="Run an export-time manifold repair: drop degenerate / duplicate faces and make the winding consistent + outward. A safety net for pathological settings; a no-op on already-clean output. Does not fill holes." />
-                                 </StackPanel>
-                             </Grid>
-                        <!--<WrapPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5" Grid.RowSpan="2"
-                                   Orientation="Horizontal" Margin="0,8,0,0">
-                            
-                            
-                           
-                            
-                            
-                            </WrapPanel>-->
-                    </Grid>
-                </Grid>
-                <!-- Chain -->
-                <Grid ColumnDefinitions="*" RowDefinitions="Auto,Auto,*" Grid.Row="7" RowSpacing="4">
-                    <TextBlock Grid.Column="0" Classes="header" Text="Chain (when non-empty, overrides single source)"
-                               Margin="0,0,0,0" Grid.Row="0"/>
-                    <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto">
-                    <Button    Grid.Column="0" Grid.Row="0" Classes="tool" Content="+ Step"
-                                   Command="{Binding AddChainCommand}" Margin="6,0,0,0" />
-                        <Button    Grid.Column="1" Grid.Row="0" Classes="tool" Content="+ Primitive ▾" Margin="6,0,0,0"
-                                   ToolTip.Tip="Append a fold/power primitive to the chain">
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
+                        <ComboBox ItemsSource="{Binding SavedNames}" SelectedItem="{Binding SelectedSavedName, Mode=TwoWay}"
+                                  MinWidth="200" PlaceholderText="[saved equation]" ToolTip.Tip="Open a saved equation" />
+                        <Button Classes="action neutral" Content="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Save this equation (name prompt)" />
+                        <Button Classes="action neutral" Content="⋯" ToolTip.Tip="Import, export, delete, promote, help">
                             <Button.Flyout>
-                                <MenuFlyout ItemsSource="{Binding ChainPrimitives}">
-                                    <MenuFlyout.ItemTemplate>
-                                        <DataTemplate DataType="m:UserBulbChainPrimitive">
-                                            <MenuItem Header="{Binding DisplayName}"
-                                                      Command="{Binding $parent[Window].((vm:UserBulbViewModel)DataContext).InsertPrimitiveCommand}"
-                                                      CommandParameter="{Binding}" />
-                                        </DataTemplate>
-                                    </MenuFlyout.ItemTemplate>
+                                <MenuFlyout>
+                                    <MenuItem Header="Import…" Command="{Binding ImportCommand}" />
+                                    <MenuItem Header="Export…" Command="{Binding ExportCommand}" />
+                                    <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="Promote to fractal list" ToggleType="CheckBox" IsChecked="{Binding Promote, Mode=TwoWay}" IsEnabled="{Binding PromoteEnabled}" />
+                                    <MenuItem Header="Promote to primitive list" ToggleType="CheckBox" IsChecked="{Binding AsPrimitive, Mode=TwoWay}" IsEnabled="{Binding AsPrimitiveEnabled}"
+                                              ToolTip.Tip="Offer this saved equation in the Chain '+ Primitive' menu (single-source equations that parse and use z)" />
+                                    <Separator />
+                                    <MenuItem Header="Help — User Bulb guide" Command="{Binding OpenHelpCommand}" />
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
-                        <Button Grid.Column="2" Grid.Row="0"  Classes="tool" Content="Hybrid ▾" Margin="6,0,0,0"
-                                ToolTip.Tip="Replace chain with a worked-example hybrid">
-                            <Button.Flyout>
-                                <MenuFlyout>
-                                    <MenuItem Header="Mandelbox + Mandelbulb"
-                                              Command="{Binding LoadHybridCommand}"
-                                              CommandParameter="mbox+bulb" />
-                                    <MenuItem Header="Menger + Mandelbulb"
-                                              Command="{Binding LoadHybridCommand}"
-                                              CommandParameter="menger+bulb" />
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button></Grid>
+                        <TextBlock Classes="lbl" Text="Algebra" Margin="6,0,0,0" />
+                        <ctrl:SegChoice SelectedIndex="{Binding AxisModeIndex}" HorizontalAlignment="Left"
+                                        ToolTip.Tip="Vec3 = 3D bulb-style. Quat = 4D quaternion (Slice W picks the hyperplane; qmul, qpow, qexp, … in scope)" ItemsText="Vec3|Quat" />
+                        <TextBlock Classes="lbl" Text="DE" Margin="6,0,0,0" />
+                        <ctrl:SegChoice SelectedIndex="{Binding DEModeIndex}" HorizontalAlignment="Left"
+                                        ToolTip.Tip="Auto / Analytic / Numerical are escape-time estimators. NonEscaping accumulates min(1/dr) with a stability clamp, for maps that never escape (pseudo-Kleinian, lattices)." ItemsText="Auto|Analytic|Numerical|NonEscaping" />
+                        <TextBlock Classes="lbl" Text="Backend" Margin="6,0,0,0" />
+                        <ctrl:SegChoice SelectedIndex="{Binding BackendIndex}" HorizontalAlignment="Left" ItemsText="CPU|GPU (exp.)" />
+                    </WrapPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <CheckBox Content="Auto-apply" IsChecked="{Binding AutoApply}" ToolTip.Tip="Compile shortly after you stop typing. Off: only on Apply." />
+                        <Button Classes="action go" Command="{Binding ApplyNowCommand}" ToolTip.Tip="Compile and render now (Ctrl+Enter)">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="▶ Apply" />
+                                <TextBlock Text="Ctrl+Enter" Opacity="0.7" FontSize="11" VerticalAlignment="Center" />
+                                <TextBlock Text="●" Foreground="#FFCC00" IsVisible="{Binding HasPendingApply}" ToolTip.Tip="Edits waiting for Apply" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-                    <Border Grid.Row="2" Grid.Column="0" BorderBrush="#5A5A5A" BorderThickness="1" Background="#232323" >
-                            <ScrollViewer VerticalScrollBarVisibility="Auto"> 
-                            <ItemsControl x:Name="ChainItems" ItemsSource="{Binding Chain}" >
+            <!-- ── Code pane ────────────────────────────────────────── -->
+            <DockPanel x:Name="CodePane" LastChildFill="True">
+                <Border DockPanel.Dock="Top" Padding="10,6,10,0" BorderBrush="#2E2E2E" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <ToggleButton x:Name="TabStep" Classes="cardtab" IsChecked="True">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="Step" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding QuatEnabled, Converter={x:Static ctrl:BoolText.QuatSig}}" FontSize="10" Opacity="0.7" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <ToggleButton x:Name="TabDe" Classes="cardtab" IsVisible="{Binding NonEscapingEnabled}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="DE body" />
+                                    <TextBlock Text="NonEscaping" FontSize="10" Opacity="0.7" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <ToggleButton x:Name="TabChain" Classes="cardtab">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="Chain" />
+                                    <TextBlock Text="{Binding ChainSummary}" FontSize="10" Opacity="0.7" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Classes="hint" Text="{Binding HintText}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="12,0,0,0" ToolTip.Tip="{Binding HintText}" />
+                    </Grid>
+                </Border>
+
+                <!-- Problems strip -->
+                <Border DockPanel.Dock="Bottom" Padding="10,6" Background="#161616" BorderBrush="#2E2E2E" BorderThickness="0,1,0,0">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="●" Foreground="#64C8FF" IsVisible="{Binding !StatusIsError}" VerticalAlignment="Center" />
+                                <TextBlock Text="▲" Foreground="#FFCC00" IsVisible="{Binding StatusIsError}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding StatusMessage}" FontFamily="Consolas, monospace" FontSize="11" TextWrapping="Wrap" MaxWidth="560"
+                                           Foreground="#DCDCDC" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top"
+                                        ToolTip.Tip="Closed-form DE pattern found in the source. When engaged the raymarch runs one trajectory instead of a four-trajectory numerical Jacobian (typically 3-4× faster).">
+                                <TextBlock Text="DE detect:" FontSize="11" Foreground="#8C8C8C" />
+                                <TextBlock Text="{Binding AnalyticBadgeText}" FontFamily="Consolas, monospace" FontSize="11"
+                                           Foreground="#64C8FF" IsVisible="{Binding AnalyticBadgeOk}" />
+                                <TextBlock Text="{Binding AnalyticBadgeText}" FontFamily="Consolas, monospace" FontSize="11"
+                                           Foreground="#888888" IsVisible="{Binding !AnalyticBadgeOk}" />
+                            </StackPanel>
+                        </Grid>
+                        <Button Classes="pill" Content="{Binding SuggestedFix, StringFormat='Apply fix: {0}  (Ctrl+.)'}" Command="{Binding ApplyFixCommand}"
+                                IsVisible="{Binding HasSuggestedFix}" HorizontalAlignment="Left"
+                                ToolTip.Tip="Replace the underlined name with the suggestion (Ctrl+Period)" />
+                    </StackPanel>
+                </Border>
+
+                <Panel>
+                    <ctrl:DslCodeEditor x:Name="SourceEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb"
+                                        Text="{Binding Source, Mode=TwoWay}" />
+                    <DockPanel x:Name="DePanel" IsVisible="False">
+                        <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="10,6"
+                                   Text="DE body (dr): returns the new dr; z, c, n, dr, de, t and your params are in scope. Empty = numerical tangent." />
+                        <ctrl:DslCodeEditor x:Name="DeBodyEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb" ShowModeToggle="False"
+                                            Text="{Binding DeBody, Mode=TwoWay}" />
+                    </DockPanel>
+                    <DockPanel x:Name="ChainPanel" IsVisible="False">
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="10,8">
+                            <Button Classes="pill" Content="+ Step" Command="{Binding AddChainCommand}" />
+                            <Button Classes="pill" Content="+ Primitive ▾" ToolTip.Tip="Append a fold / power primitive">
+                                <Button.Flyout>
+                                    <MenuFlyout ItemsSource="{Binding ChainPrimitives}">
+                                        <MenuFlyout.ItemTemplate>
+                                            <DataTemplate DataType="m:UserBulbChainPrimitive">
+                                                <MenuItem Header="{Binding DisplayName}"
+                                                          Command="{Binding $parent[Window].((vm:UserBulbViewModel)DataContext).InsertPrimitiveCommand}"
+                                                          CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </MenuFlyout.ItemTemplate>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button Classes="pill" Content="Hybrid ▾" ToolTip.Tip="Replace the chain with a worked-example hybrid">
+                                <Button.Flyout>
+                                    <MenuFlyout>
+                                        <MenuItem Header="Mandelbox + Mandelbulb" Command="{Binding LoadHybridCommand}" CommandParameter="mbox+bulb" />
+                                        <MenuItem Header="Menger + Mandelbulb" Command="{Binding LoadHybridCommand}" CommandParameter="menger+bulb" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <TextBlock Classes="hint" VerticalAlignment="Center" Text="A non-empty chain overrides Step." />
+                        </StackPanel>
+                        <ScrollViewer>
+                            <ItemsControl x:Name="ChainItems" ItemsSource="{Binding Chain}" Margin="8,0,8,8">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="m:UserBulbChainStep">
-                                            <Grid ColumnDefinitions="70,*,Auto" Margin="2">
-                                                <TextBox Grid.Column="0" Text="{Binding OutputName, Mode=TwoWay}" />
-                                                <ctrl:DslCodeEditor Grid.Column="1" Classes="code"
-                                                         Language="Bulb"
-                                                         PrefsKey="UserBulb"
-                                                         ShowModeToggle="False"
-                                                         AcceptsReturn="False"
-                                                         Text="{Binding Source, Mode=TwoWay}" Margin="4,0,4,0" />
-                                                <Button  Grid.Column="2" Content="X" Background="#5A3232" Foreground="White"
-                                                         Command="{Binding $parent[ItemsControl].((vm:UserBulbViewModel)DataContext).RemoveChainCommand}"
-                                                         CommandParameter="{Binding}" />
-                                            </Grid>
+                                        <Grid ColumnDefinitions="80,*,Auto" ColumnSpacing="6" Margin="0,2">
+                                            <TextBox Text="{Binding OutputName, Mode=TwoWay}" ToolTip.Tip="Output name (later steps can use it)" />
+                                            <ctrl:DslCodeEditor Grid.Column="1" Classes="code" Language="Bulb" PrefsKey="UserBulb" ShowModeToggle="False"
+                                                                AcceptsReturn="False" Text="{Binding Source, Mode=TwoWay}" />
+                                            <Button Grid.Column="2" Classes="pill" Content="✕"
+                                                    Command="{Binding $parent[ItemsControl].((vm:UserBulbViewModel)DataContext).RemoveChainCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Remove step" />
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </ScrollViewer> 
-                    </Border>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Panel>
+            </DockPanel>
+
+            <!-- ── Params ───────────────────────────────────────────── -->
+            <StackPanel x:Name="ParamsPart" Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="title" Text="Your params" />
+                    <TextBlock Classes="hint" Text="they come from your source" VerticalAlignment="Center" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding ParamRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:UserBulbParamRow">
+                            <Grid ColumnDefinitions="90,*,76,Auto" ColumnSpacing="8" Margin="0,2">
+                                <TextBox Text="{Binding Name, Mode=TwoWay}" FontFamily="Consolas, monospace" Background="Transparent" BorderThickness="0"
+                                         VerticalAlignment="Center" ToolTip.Tip="Click to rename (the source uses this name)" />
+                                <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                    <Slider Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Min}" Maximum="{Binding Max}" Margin="0,-6,0,-8" />
+                                    <TextBlock Text="{Binding RangeText}" FontSize="9" Foreground="#7A7A7A" />
+                                </StackPanel>
+                                <NumericUpDown Grid.Column="2" Classes="v" Value="{Binding Value, Mode=TwoWay}" FormatString="0.00##" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Classes="pill" Content="⋯" VerticalAlignment="Center" ToolTip.Tip="Range, remove">
+                                    <Button.Flyout>
+                                        <Flyout>
+                                            <StackPanel Spacing="6" Width="220">
+                                                <Grid ColumnDefinitions="40,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+                                                    <TextBlock Classes="lbl" Text="Min" />
+                                                    <NumericUpDown Grid.Column="1" Value="{Binding Min, Mode=TwoWay}" FormatString="0.###" />
+                                                    <TextBlock Grid.Row="1" Classes="lbl" Text="Max" />
+                                                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Max, Mode=TwoWay}" FormatString="0.###" />
+                                                </Grid>
+                                                <TextBlock Classes="hint" Text="The range sets the slider ends; typed values may go past it." />
+                                                <Button Classes="pill" Content="Remove param"
+                                                        Command="{Binding $parent[ItemsControl].((vm:UserBulbViewModel)DataContext).RemoveParamCommand}"
+                                                        CommandParameter="{Binding Model}" />
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="pill" Content="+ Param" Command="{Binding AddParamCommand}" />
+                    <TextBlock Classes="hint" VerticalAlignment="Center" Text="click a name to rename · ⋯ sets the slider ends" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- ── Shape ────────────────────────────────────────────── -->
+            <Grid x:Name="ShapePart" Classes="rows" ColumnDefinitions="90,*,76" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Classes="lbl" Text="Iterations" />
+                <Slider Grid.Column="1" Value="{Binding Iterations}" Minimum="2" Maximum="64" IsSnapToTickEnabled="True" TickFrequency="1" />
+                <NumericUpDown Grid.Column="2" Classes="v" Value="{Binding Iterations}" Minimum="2" Maximum="64" FormatString="0" />
+                <TextBlock Grid.Row="1" Classes="lbl" Text="Bailout" />
+                <Slider Grid.Row="1" Grid.Column="1" Value="{Binding Bailout}" Minimum="1" Maximum="100" />
+                <NumericUpDown Grid.Row="1" Grid.Column="2" Classes="v" Value="{Binding Bailout}" Minimum="1" Maximum="100" FormatString="0.0" />
+                <TextBlock Grid.Row="2" Classes="lbl" Text="K-scale" ToolTip.Tip="Per-iteration scale for the KIFS / Mandelbox distance estimate (0 = off, use DE mode). CPU only." />
+                <Slider Grid.Row="2" Grid.Column="1" Value="{Binding KifsScale}" Minimum="0" Maximum="20" />
+                <NumericUpDown Grid.Row="2" Grid.Column="2" Classes="v" Value="{Binding KifsScale}" Minimum="0" Maximum="20" FormatString="0.0" />
+                <TextBlock Grid.Row="3" Classes="lbl" Text="Slice W" IsEnabled="{Binding QuatEnabled}" ToolTip.Tip="Quat: the 4D hyperplane to slice" />
+                <Slider Grid.Row="3" Grid.Column="1" Value="{Binding QuatSliceW}" Minimum="-2" Maximum="2" IsEnabled="{Binding QuatEnabled}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="2" Classes="v" Value="{Binding QuatSliceW}" Minimum="-10" Maximum="10" FormatString="0.000" IsEnabled="{Binding QuatEnabled}" />
+                <TextBlock Grid.Row="4" Classes="lbl" Text="Cull r" ToolTip.Tip="Bounding-sphere radius: rays that miss it are skipped" />
+                <Slider Grid.Row="4" Grid.Column="1" Value="{Binding CullRadius}" Minimum="0.1" Maximum="10" />
+                <NumericUpDown Grid.Row="4" Grid.Column="2" Classes="v" Value="{Binding CullRadius}" Minimum="0.1" Maximum="50" FormatString="0.00" />
+                <CheckBox Grid.Row="5" Grid.ColumnSpan="3" Content="Julia mode (fix c)" IsChecked="{Binding JuliaMode}" />
+                <StackPanel Grid.Row="6" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6" IsEnabled="{Binding JuliaMode}">
+                    <TextBlock Classes="lbl" Text="c" />
+                    <NumericUpDown Classes="v" Value="{Binding JuliaCX}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.x" />
+                    <NumericUpDown Classes="v" Value="{Binding JuliaCY}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.y" />
+                    <NumericUpDown Classes="v" Value="{Binding JuliaCZ}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.z" />
+                    <NumericUpDown Classes="v" Value="{Binding JuliaCW}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.w (Quat)" IsEnabled="{Binding QuatEnabled}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ── Quality ──────────────────────────────────────────── -->
+            <Grid x:Name="QualityPart" Classes="rows" ColumnDefinitions="90,*,76" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Classes="lbl" Text="Max steps" />
+                <Slider Grid.Column="1" Value="{Binding MaxSteps}" Minimum="16" Maximum="512" IsSnapToTickEnabled="True" TickFrequency="8" />
+                <NumericUpDown Grid.Column="2" Classes="v" Value="{Binding MaxSteps}" Minimum="16" Maximum="512" FormatString="0" />
+                <TextBlock Grid.Row="1" Classes="lbl" Text="Epsilon" ToolTip.Tip="Surface hit distance" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding Epsilon}" Minimum="0.00001" Maximum="0.1" Increment="0.0005" FormatString="0.00000" />
+                <TextBlock Grid.Row="2" Classes="lbl" Text="Jac h" ToolTip.Tip="Numerical Jacobian step" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding JacobianH}" Minimum="0.0000001" Maximum="0.01" Increment="0.00005" FormatString="0.0000000" />
+                <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6" IsVisible="{Binding NonEscapingEnabled}">
+                    <TextBlock Classes="lbl" Text="DE mult" ToolTip.Tip="NonEscaping DE multiplier (reference 0.5)" />
+                    <NumericUpDown Classes="v" Value="{Binding NonEscDEMultiplier}" Minimum="0.01" Maximum="4" Increment="0.05" FormatString="0.00" />
+                    <TextBlock Classes="lbl" Text="Clamp" ToolTip.Tip="Component and limit for the NonEscaping overflow guard (reference 8)" />
+                    <ComboBox SelectedIndex="{Binding NonEscStabilityAxis}" MinWidth="60">
+                        <ComboBoxItem Content="x" /><ComboBoxItem Content="y" /><ComboBoxItem Content="z" />
+                    </ComboBox>
+                    <NumericUpDown Classes="v" Value="{Binding NonEscStabilityLimit}" Minimum="1" Maximum="64" Increment="1" FormatString="0.0" />
+                </StackPanel>
+                <TextBlock Grid.Row="4" Classes="lbl" Text="Supersample" />
+                <ctrl:SegChoice Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" SelectedIndex="{Binding SSIndex}" ItemsText="1×|2×|4×" />
+                <TextBlock Grid.Row="5" Classes="lbl" Text="FOV°" />
+                <Slider Grid.Row="5" Grid.Column="1" Value="{Binding FovDegrees}" Minimum="5" Maximum="170" />
+                <NumericUpDown Grid.Row="5" Grid.Column="2" Classes="v" Value="{Binding FovDegrees}" Minimum="5" Maximum="170" FormatString="0.0" />
+                <CheckBox Grid.Row="6" Grid.ColumnSpan="3" Content="Clip at +Y (cut-away)" IsChecked="{Binding ClipPlane}" />
+            </Grid>
+
+            <!-- ── Colour & light ───────────────────────────────────── -->
+            <Grid x:Name="ColourPart" Classes="rows" ColumnDefinitions="90,*,76" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Classes="lbl" Text="Colour by" />
+                <ComboBox Grid.Column="1" Grid.ColumnSpan="2" SelectedIndex="{Binding ColorDriverIndex}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="StepDepth" /><ComboBoxItem Content="OrbitTrap" /><ComboBoxItem Content="EscapeAngle" />
+                    <ComboBoxItem Content="FinalMagnitude" /><ComboBoxItem Content="IterComponent" /><ComboBoxItem Content="Normal" />
+                </ComboBox>
+                <TextBlock Grid.Row="1" Classes="lbl" Text="Axis" />
+                <ctrl:SegChoice Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" SelectedIndex="{Binding IterAxis}" ItemsText="X|Y|Z" />
+                <TextBlock Grid.Row="2" Classes="lbl" Text="Trap offset" />
+                <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6">
+                    <NumericUpDown Classes="v" Value="{Binding TrapX}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="tx" />
+                    <NumericUpDown Classes="v" Value="{Binding TrapY}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="ty" />
+                    <NumericUpDown Classes="v" Value="{Binding TrapZ}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="tz" />
+                </StackPanel>
+                <TextBlock Grid.Row="3" Classes="lbl" Text="Light 1" />
+                <Slider Grid.Row="3" Grid.Column="1" Value="{Binding Light1}" Minimum="0" Maximum="3" />
+                <NumericUpDown Grid.Row="3" Grid.Column="2" Classes="v" Value="{Binding Light1}" Minimum="-10" Maximum="10" FormatString="0.00" />
+                <TextBlock Grid.Row="4" Classes="lbl" Text="Light 2" />
+                <Slider Grid.Row="4" Grid.Column="1" Value="{Binding Light2}" Minimum="0" Maximum="3" />
+                <NumericUpDown Grid.Row="4" Grid.Column="2" Classes="v" Value="{Binding Light2}" Minimum="-10" Maximum="10" FormatString="0.00" />
+                <TextBlock Grid.Row="5" Classes="lbl" Text="Light 3" />
+                <Slider Grid.Row="5" Grid.Column="1" Value="{Binding Light3}" Minimum="0" Maximum="3" />
+                <NumericUpDown Grid.Row="5" Grid.Column="2" Classes="v" Value="{Binding Light3}" Minimum="-10" Maximum="10" FormatString="0.00" />
+                <TextBlock Grid.Row="6" Classes="lbl" Text="AO samples" ToolTip.Tip="Ambient occlusion on the bulb (0 = use Lighting &amp; FX's AO)" />
+                <Slider Grid.Row="6" Grid.Column="1" Value="{Binding AOSamples}" Minimum="0" Maximum="16" IsSnapToTickEnabled="True" TickFrequency="1" />
+                <NumericUpDown Grid.Row="6" Grid.Column="2" Classes="v" Value="{Binding AOSamples}" Minimum="0" Maximum="16" FormatString="0" />
+                <TextBlock Grid.Row="7" Classes="lbl" Text="Fog" ToolTip.Tip="Scene fog density (0 = use Lighting &amp; FX's fog)" />
+                <Slider Grid.Row="7" Grid.Column="1" Value="{Binding FogDensity}" Minimum="0" Maximum="1" />
+                <NumericUpDown Grid.Row="7" Grid.Column="2" Classes="v" Value="{Binding FogDensity}" Minimum="0" Maximum="5" FormatString="0.000" />
+            </Grid>
+
+            <!-- ── View (camera + light) ────────────────────────────── -->
+            <Grid x:Name="ViewPart" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <StackPanel Spacing="4">
+                    <ctrl:AngleCompass Width="130" Height="130" Theta="{Binding LightThetaDeg}" Phi="{Binding LightPhiDeg}" TagText="L"
+                                       ToolTip.Tip="Drag to aim the light (top-down; the centre is straight above)" />
+                    <TextBlock Classes="hint" Text="Compass = light θ / φ" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Grid Grid.Column="1" Classes="rows" ColumnDefinitions="60,*,70" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Classes="lbl" Text="Distance" />
+                    <Slider Grid.Column="1" Value="{Binding CamDistance}" Minimum="0.5" Maximum="20" />
+                    <NumericUpDown Grid.Column="2" Classes="v" Value="{Binding CamDistance}" Minimum="0.1" Maximum="500" FormatString="0.00" />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Theta°" />
+                    <Slider Grid.Row="1" Grid.Column="1" Value="{Binding CamThetaDeg}" Minimum="-180" Maximum="180" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="2" Classes="v" Value="{Binding CamThetaDeg}" Minimum="-360" Maximum="360" FormatString="0.0" />
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Phi°" />
+                    <Slider Grid.Row="2" Grid.Column="1" Value="{Binding CamPhiDeg}" Minimum="1" Maximum="179" />
+                    <NumericUpDown Grid.Row="2" Grid.Column="2" Classes="v" Value="{Binding CamPhiDeg}" Minimum="1" Maximum="179" FormatString="0.0" />
+                    <TextBlock Grid.Row="3" Classes="lbl" Text="Light" />
+                    <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="lbl" Text="θ" />
+                        <NumericUpDown Classes="v" Value="{Binding LightThetaDeg}" Minimum="-360" Maximum="360" FormatString="0.0" />
+                        <TextBlock Classes="lbl" Text="φ" />
+                        <NumericUpDown Classes="v" Value="{Binding LightPhiDeg}" Minimum="1" Maximum="179" FormatString="0.0" />
+                    </StackPanel>
+                    <Button Grid.Row="4" Grid.ColumnSpan="3" Classes="pill" Content="Reset camera" Command="{Binding ResetCameraCommand}" HorizontalAlignment="Left" />
                 </Grid>
-        </Grid>
-    </Grid>
+            </Grid>
+
+            <!-- ── Export mesh ──────────────────────────────────────── -->
+            <StackPanel x:Name="ExportPart" Spacing="8">
+                <TextBlock Classes="hint" Text="Mesh quality reuses Iterations and Jac h; raise Iterations (11–14) and lower Jac h toward 1e-5 for crisp geometry." />
+                <Grid Classes="rows" ColumnDefinitions="70,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Classes="lbl" Text="Grid" ToolTip.Tip="Marching-cubes resolution per axis (cost ~N³). 96 = native-exporter parity." />
+                    <NumericUpDown Grid.Column="1" Minimum="16" Maximum="512" Increment="16" FormatString="F0" Value="{Binding ExportGridN, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Range" ToolTip.Tip="Half-extent of the sampled cube; must enclose the fractal" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <NumericUpDown Minimum="0.25" Maximum="64" Increment="0.25" FormatString="F2" Value="{Binding ExportRange, Mode=TwoWay}" Width="130" />
+                        <Button Classes="pill" Content="Auto" Command="{Binding AutoRangeCommand}" ToolTip.Tip="Probe the fractal's extent and set Range to just enclose it" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Iso" ToolTip.Tip="Surface level as a cell fraction (or an object-space distance with abs). Lower (0.1–0.25) hugs filaments; raise to bridge gaps." />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <NumericUpDown Minimum="0.005" Maximum="2" Increment="0.01" FormatString="F3" Value="{Binding ExportIsoScale, Mode=TwoWay}" Width="130" />
+                        <CheckBox Content="abs" IsChecked="{Binding ExportIsoAbsolute, Mode=TwoWay}" ToolTip.Tip="Iso is an object-space distance (grid-independent)" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="3" Classes="lbl" Text="SS · crease°" ToolTip.Tip="Supersampling (1 = off, cost ~s³) and the crease angle that keeps hard edges (180 = smooth all)" />
+                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <NumericUpDown Minimum="1" Maximum="4" Increment="1" FormatString="F0" Value="{Binding ExportSuperSamples, Mode=TwoWay}" Width="90" />
+                        <NumericUpDown Minimum="5" Maximum="180" Increment="5" FormatString="F0" Value="{Binding ExportCreaseDegrees, Mode=TwoWay}" Width="100" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="4" Classes="lbl" Text="Mesher" />
+                    <ComboBox Grid.Row="4" Grid.Column="1" SelectedIndex="{Binding ExportMeshingModeIndex}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="Marching Cubes is smooth; Dual contouring keeps hard creases sharp (Mandelbox facets, KIFS corners)">
+                        <ComboBoxItem Content="Marching Cubes (smooth)" />
+                        <ComboBoxItem Content="Dual contouring (sharp)" />
+                    </ComboBox>
+                    <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="Seal box faces" IsChecked="{Binding ExportCapBoundary, Mode=TwoWay}" ToolTip.Tip="Cap the mesh where it crosses the sample cube (a watertight solid)" />
+                        <CheckBox Content="Repair" IsChecked="{Binding ExportRepair, Mode=TwoWay}" ToolTip.Tip="Drop degenerate / duplicate faces and fix the winding" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="action neutral" Content="Export mesh (OBJ)…" Command="{Binding ExportMeshCommand}" />
+                    <TextBlock Text="Exporting mesh…" Foreground="#FFCC00" FontStyle="Italic" VerticalAlignment="Center" IsVisible="{Binding IsExporting}"
+                               ToolTip.Tip="Running in the background; the app stays responsive" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- ── Animation (t) ────────────────────────────────────── -->
+            <Grid x:Name="AnimPart" ColumnDefinitions="Auto,Auto,*,70,Auto,60,Auto,60" ColumnSpacing="6">
+                <Button Classes="pill" Content="{Binding PlayPauseLabel}" Command="{Binding TogglePlayCommand}" MinWidth="36" ToolTip.Tip="Play / pause t" />
+                <TextBlock Grid.Column="1" Classes="lbl" Text="t" FontStyle="Italic" />
+                <Slider Grid.Column="2" Value="{Binding AnimTime}" Minimum="0" Maximum="{Binding AnimSliderMax}" VerticalAlignment="Center"
+                        ToolTip.Tip="Scrub t (0 … the loop length; 10 s when there is no loop)" />
+                <NumericUpDown Grid.Column="3" Classes="v" Value="{Binding AnimTime}" Minimum="-1000000" Maximum="1000000" Increment="0.1" FormatString="0.00" Width="70" />
+                <TextBlock Grid.Column="4" Classes="lbl" Text="Speed" />
+                <NumericUpDown Grid.Column="5" Classes="v" Value="{Binding AnimSpeed}" Minimum="-10" Maximum="10" Increment="0.1" FormatString="0.00" Width="60" />
+                <TextBlock Grid.Column="6" Classes="lbl" Text="Loop s" ToolTip.Tip="Loop length in seconds (0 = no loop)" />
+                <NumericUpDown Grid.Column="7" Classes="v" Value="{Binding AnimLoopSeconds}" Minimum="0" Maximum="600" Increment="0.5" FormatString="0.0" Width="60" />
+            </Grid>
+        </Panel>
+    </Panel>
 </UserControl>

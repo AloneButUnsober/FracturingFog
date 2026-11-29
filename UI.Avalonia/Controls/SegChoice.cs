@@ -32,6 +32,18 @@ public sealed class SegChoice : UserControl
 
     public object? SelectedItem { get => GetValue(SelectedItemProperty); set => SetValue(SelectedItemProperty, value); }
 
+    /// <summary>#2069: fixed options as "A|B|C" (XAML has no inline string arrays).</summary>
+    public static readonly StyledProperty<string?> ItemsTextProperty =
+        AvaloniaProperty.Register<SegChoice, string?>(nameof(ItemsText));
+
+    public string? ItemsText { get => GetValue(ItemsTextProperty); set => SetValue(ItemsTextProperty, value); }
+
+    /// <summary>#2069: the selected position (for view models that store an index).</summary>
+    public static readonly StyledProperty<int> SelectedIndexProperty =
+        AvaloniaProperty.Register<SegChoice, int>(nameof(SelectedIndex), -1, defaultBindingMode: BindingMode.TwoWay);
+
+    public int SelectedIndex { get => GetValue(SelectedIndexProperty); set => SetValue(SelectedIndexProperty, value); }
+
     private readonly UniformGrid _grid = new() { Rows = 1 };
     private readonly Border _bar;
     private readonly ComboBox _combo = new() { HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
@@ -58,8 +70,19 @@ public sealed class SegChoice : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ItemsSourceProperty) Rebuild();
-        else if (change.Property == SelectedItemProperty) SyncChecks();
+        if (change.Property == ItemsTextProperty) ItemsSource = ItemsText?.Split('|');
+        else if (change.Property == ItemsSourceProperty) Rebuild();
+        else if (change.Property == SelectedItemProperty)
+        {
+            SyncChecks();
+            int i = _buttons.FindIndex(b => Equals(b.Item, SelectedItem));
+            if (i >= 0 && SelectedIndex != i) SelectedIndex = i;
+        }
+        else if (change.Property == SelectedIndexProperty)
+        {
+            int i = SelectedIndex;
+            if (i >= 0 && i < _buttons.Count && !Equals(_buttons[i].Item, SelectedItem)) SelectedItem = _buttons[i].Item;
+        }
     }
 
     private void Rebuild()
@@ -88,6 +111,7 @@ public sealed class SegChoice : UserControl
         var items = new List<object>();
         foreach (var (_, item) in _buttons) items.Add(item);
         _combo.ItemsSource = items;
+        if (SelectedItem == null && SelectedIndex >= 0 && SelectedIndex < _buttons.Count) SelectedItem = _buttons[SelectedIndex].Item;
         SyncChecks();
         Fit(Bounds.Width);
     }

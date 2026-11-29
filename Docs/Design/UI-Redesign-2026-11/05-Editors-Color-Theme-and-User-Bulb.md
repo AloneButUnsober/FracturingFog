@@ -72,6 +72,13 @@ Source: `source/BulbFloating.dc.html`
 - Not built: the ★ favourites chip in the library, **Fit** in the render bar, and **Delete** in the ⋯ menu (the editor has no delete-from-library command yet) — all in #2118.
 - Light compass handles are draggable (`CompassMath.Aim`: keeps the light's length and up / down side).
 
+## As built — User Bulb 3D (#2069)
+
+- Layouts as boards 14–15 through `DockedRenderFrame` (`IDockedRenderClient`); the render's overlay slots carry the gestures hint, the light compass (`AngleCompass`, θ / φ) and the t timeline.
+- Params: `UserBulbParamRow` wraps each stored `UserBulbParam` with change notification, so a slider scrub re-renders without a recompile (renames recompile). Min / Max moved into a per-row ⋯ flyout.
+- Auto-apply off holds the debounced compile (`HasPendingApply`) until **Apply (Ctrl+Enter)** or Auto-apply is turned back on.
+- Not built: the board's **Julia c** / **Light** / **Stats** toggles on the viewport (the light compass is always shown docked; stats are in the render frame's corner pill elsewhere), and Shape / Quality / Colour as collapsible sections under Params (they are tabs).
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.
