@@ -295,6 +295,18 @@ a **+N advanced** link under the rows; and the form's own buttons at the bottom.
 and the full layout (section list, footer) comes back. A saved workspace also remembers which
 section each of these panels was showing and how far it was scrolled, and reopens them there.
 
+### Render inside editor windows
+
+The **Color Theme Editor** and the **User Bulb (3D)** editor can show the live render inside
+their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
+pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag,
+scroll and double-click work on it as on the main window. Narrower, the render stays in its **own
+window** and a strip offers **Snap render window beside me** and **Dock render here** (docks from
+about 920 px). Below 560 px the editor is a compact panel. **Float** keeps an editor floating for
+the rest of the session; **Dock render here** brings it back. The docked view is a live copy of the
+main render window (same size and shape, letterboxed), not a second render, so it costs no extra
+GPU work.
+
 ### The Floating Menu layout (retired)
 
 The Floating Menu was a modeless control panel containing every parameter exposed by the renderer.

@@ -1828,8 +1828,11 @@ public sealed partial class MainWindow : Window
         {
             if (_editorWin == null)
             {
+                // #2067: the render docks inside the editor when it is wide enough.
                 _editorWin = new PanelHostWindow(
-                    new ColorThemeEditorView(),
+                    new FracturingFog.UI.Avalonia.Controls.DockedRenderFrame(
+                        new ColorThemeEditorView(), "ColorThemeEditor",
+                        _shell.Main.RenderHost, _shell.Main.Input, () => this),
                     new PanelHostOptions(
                         "Color Theme Editor",
                         Width: 1140, Height: 900, MinWidth: 780, MinHeight: 600,

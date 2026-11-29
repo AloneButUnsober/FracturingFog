@@ -101,7 +101,19 @@ absolute-value step makes the map non-smooth.
 
 Fractal Type → **User Bulb (3D)** → Floating Menu → **Params** button (or click the gear icon in the toolbar).
 
-Modeless dialog. Auto-compiles shortly after the last keystroke. Errors show in yellow below the editor, with the bad token selected (or, in code view, underlined). Camera, lighting, iter count, epsilon, bailout, Jacobian h, params, animation, color driver, lighting weights, and view knobs update without recompiling — only changes to source body / algebra / chain steps / param names trigger a fresh compile.
+Modeless dialog. **Render inside the editor (#2067).** When the editor window is at least 1500 px wide, the live
+render appears inside it, to the right of the controls (drag the divider to share the space). A pill
+bar on top has **⧉ Float** (send the render back to its own window, and keep it there while you
+work) and **Render window** (bring the main window forward for its toolbar, status bar and
+recording); the corner shows the render size and how many frames a second the docked view is
+showing. Drag, scroll and double-click on the docked render exactly as on the main window. In a
+narrower window a strip at the top offers **Snap render window beside me** (moves the render window
+next to the editor, the same height, without overlapping it) and **Dock render here** (widens the
+editor when the screen allows, and docks the render from about 920 px). Below 560 px the editor is a
+compact workspace panel without the strip. The docked view mirrors the main render window, at the
+main window's size and shape; it does not render a second time.
+
+Auto-compiles shortly after the last keystroke. Errors show in yellow below the editor, with the bad token selected (or, in code view, underlined). Camera, lighting, iter count, epsilon, bailout, Jacobian h, params, animation, color driver, lighting weights, and view knobs update without recompiling — only changes to source body / algebra / chain steps / param names trigger a fresh compile.
 
 **Code view.** The **`{ }`** button at the top-right of the source box turns on a
 code editor for the source, the DE body and every chain step at once (#1360):

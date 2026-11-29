@@ -64,6 +64,19 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="#9B9B9B" />
     </Style>
+    <!-- #2067: "Dock render here" (not Fluent's blue .accent). -->
+    <Style Selector=".ffr Button.pill.dock">
+        <Setter Property="BorderBrush" Value="#4A4A2A" />
+        <Setter Property="Foreground" Value="#C8C864" />
+    </Style>
+    <!-- #2067: overlay chip on the docked render (pill bar, stats corner). -->
+    <Style Selector=".ffr Border.overlayPill">
+        <Setter Property="Background" Value="#CC141414" />
+        <Setter Property="BorderBrush" Value="#3A3A3A" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="10,4" />
+    </Style>
     <Style Selector=".ffr Button.pill.accent">
         <Setter Property="BorderBrush" Value="#4A4A2A" />
         <Setter Property="Foreground" Value="#C8C864" />
