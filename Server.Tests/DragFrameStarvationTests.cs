@@ -103,6 +103,7 @@ public sealed class DragFrameStarvationTests
         else vs.FractalParameters.MathPlane3DCameraTheta = 0.9 + 0.01 * i;
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(Case.MathPlane3DCheap)]
     [InlineData(Case.MathPlane3DHeavy)]

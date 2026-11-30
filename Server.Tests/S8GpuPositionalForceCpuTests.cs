@@ -54,6 +54,7 @@ public sealed class S8GpuPositionalForceCpuTests
         return (uint[])calc.ColorBuffer.Clone();
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Mandelbulb_PointLight_Position_Changes_The_Image()
     {

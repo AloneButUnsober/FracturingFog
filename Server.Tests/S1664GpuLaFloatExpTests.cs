@@ -301,6 +301,7 @@ public sealed class S1664GpuLaFloatExpTests : IDisposable
         Assert.True(okLa >= okFx, $"float-exp LA {okLa} vs float-exp {okFx}");
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Past_The_Gpu_Deep_Limit_Only_The_Float_Exp_La_Kernel_Runs()
     {

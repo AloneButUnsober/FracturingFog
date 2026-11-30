@@ -106,6 +106,7 @@ public sealed class ResizeTearTests
         }
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(Case.Plain)]
     [InlineData(Case.Relief)]

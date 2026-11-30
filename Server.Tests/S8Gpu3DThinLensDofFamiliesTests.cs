@@ -62,6 +62,7 @@ public sealed class S8Gpu3DThinLensDofFamiliesTests
     // pinhole CPU render and no blur is producible without a device. Their GPU DOF
     // (same ShadeRay + lens-loop transform as the others) is validated by on-device
     // smoke; the determinism check below still covers them.
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(Family.Mandelbox)]
     [InlineData(Family.QuatJulia)]
@@ -86,6 +87,7 @@ public sealed class S8Gpu3DThinLensDofFamiliesTests
 
     // All seven families (KIFS included) must render an open-aperture DOF frame
     // deterministically — the HashPair-seeded taps make the render --batch-stable.
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(Family.Mandelbox)]
     [InlineData(Family.Menger)]

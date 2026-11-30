@@ -51,6 +51,7 @@ public sealed class S8Gpu3DPositionalFamiliesTests
         return (uint[])((uint[])calc.ColorBuffer).Clone();
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(Family.Mandelbox)]
     [InlineData(Family.Menger)]

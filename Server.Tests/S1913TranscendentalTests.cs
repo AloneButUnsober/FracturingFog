@@ -156,6 +156,7 @@ public sealed class S1913TranscendentalTests(ITestOutputHelper output)
         Assert.True(same == total, $"{name}: precondition, above the chaotic floor ({same}/{total})");
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData("exp(z) + c", 40)]
     [InlineData("exp(z) + c", 100)]
@@ -231,6 +232,7 @@ public sealed class S1913TranscendentalTests(ITestOutputHelper output)
         return new ExactCentre(BigFloat.Add(z, B(0.37 * scale, p), p).WithPrecision(q), B(0.21 * scale, q));
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(40)]
     [InlineData(100)]

@@ -577,6 +577,7 @@ public sealed class S1336DistanceFieldCacheTests(ITestOutputHelper output)
         lock (renderer.Frames) return renderer.Frames.ToList();
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Live_Host_Settles_On_The_True_Frame()
     {

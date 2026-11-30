@@ -50,6 +50,7 @@ public sealed class S8Gpu3DAreaShadowKTests
     // With the area force-CPU gate lifted, a Mandelbulb with an area light + shadows
     // on still renders (and moving the light still changes the image). Runs whether
     // the frame lands on the GPU (area-aware now) or the CPU fallback.
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Mandelbulb_AreaLight_Renders_And_Responds_To_Light()
     {

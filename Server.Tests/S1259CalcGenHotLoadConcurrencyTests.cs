@@ -27,6 +27,7 @@ public sealed class S1259CalcGenHotLoadConcurrencyTests
         ("z*z*z*z + c", "C1259d"),
     };
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Concurrent_Compiles_All_Succeed()
     {

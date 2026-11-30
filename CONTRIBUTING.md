@@ -115,12 +115,34 @@ dotnet build FracturingFogCLD.csproj -c Release
 # Cross-platform Avalonia shell
 dotnet build FracturingFog.App
 
-# Run the test suite
-dotnet test
+# Run the full test suite (required before every PR)
+dotnet test Server.Tests -c Release
+
+# While working: the fast set (tests under 5 s alone), then the slow set
+dotnet test Server.Tests -c Release --filter "Speed!=Slow"
+dotnet test Server.Tests -c Release --filter "Speed=Slow"
 ```
 
-Please make sure the build is green and relevant tests pass before opening a PR.
+Please make sure the build is green and the **full** suite passes before opening a PR.
+No CI workflow runs the tests, so the local full run is the only test gate.
 Add tests for new behavior where practical.
+
+**Fast and slow tests (#2125).** About 280 of the ~11,000 tests take over 5 s each
+when run alone, and they take most of the suite's time. They carry
+`[Trait(TestSpeed.Name, TestSpeed.Slow)]`, so the fast set runs in minutes while
+you work on a change. The slow set holds most render-correctness checks (GPU vs
+CPU parity, deep-zoom exactness, 3D renders), so a green fast run is not a green
+suite. Which tests are slow is measured, never guessed:
+
+1. Run the tests one at a time with a trx log:
+   `dotnet test Server.Tests -c Release --logger "trx;LogFileName=serial.trx" --results-directory out -- xUnit.MaxParallelThreads=1 xUnit.ParallelizeTestCollections=false`
+2. `python Tools/TestSpeed/slow_tests.py measure out/serial.trx` rewrites
+   `Server.Tests/SlowTests.txt`. Add `--merge` when the trx covers only part of the suite.
+3. `python Tools/TestSpeed/slow_tests.py apply` tags and untags the sources to match the list.
+4. `S2125TestSpeedTagTests` fails when the tags and the list disagree.
+
+Re-measure when you add a test class that renders GPU 3D, deep zoom past ~1e30, or
+compiles kernels.
 
 ## Pull requests
 

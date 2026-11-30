@@ -324,6 +324,7 @@ public sealed class InteractiveTriggerPacerTests
         }
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(Case.Mandelbrot2DPan)]
     [InlineData(Case.MathPlane3DOrbit)]

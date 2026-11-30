@@ -68,6 +68,7 @@ public sealed class S749Gpu3DKernelJitTests
     // the same GpuAcceleratorHost.CreateContext the app uses. A GPU-less runner
     // has no such device and the test passes vacuously; on a dev box with a GPU
     // it catches the next backend gap.
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [MemberData(nameof(FamilyCalculators))]
     public void Family_Kernel_Jits_On_Every_Gpu_Device(Type calcType)

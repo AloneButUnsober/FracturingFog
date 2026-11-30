@@ -33,6 +33,7 @@ public sealed class S1842FloatExpPerturbationTests
         Assert.True(err.ScaleB(50) <= want.Abs(), $"{got} vs {want}");
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void FloatExp_Arithmetic_Matches_BigFloat_Far_Past_Double()
     {

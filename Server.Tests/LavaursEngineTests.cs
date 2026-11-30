@@ -180,6 +180,7 @@ public sealed class LavaursEngineTests
         Assert.True(Eng.TryGAlpha(new Complex(-0.36, -0.12), 0.3, out _));
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void CoordinateTable_ApproximatesDirectEngine()
     {
