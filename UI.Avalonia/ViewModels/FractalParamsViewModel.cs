@@ -3812,6 +3812,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     private void Fire()
     {
         if (_suppress) return;
+        ScheduleFooter();   // #2072 footer
         ParamChanged?.Invoke();
     }
 

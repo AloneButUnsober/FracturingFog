@@ -1,48 +1,101 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
-        xmlns:ps="using:FracturingFog.UI.Avalonia.Views.ParamSections"
+        xmlns:pf="using:FracturingFog.UI.Avalonia.Views.ParamForms"
         xmlns:v="using:FracturingFog.UI.Avalonia.Views"
         x:Class="FracturingFog.UI.Avalonia.Views.FractalParamsView"
         x:DataType="vm:FractalParamsViewModel"
         Foreground="White">
 
     <!--
-      DIP-only layout. Each fractal type owns one IsVisible-gated section. Wave
-      5.8 extracted those sections out of this monolith into three per-family
-      UserControls under Views/ParamSections/ (2D escape-time, procedural,
-      3D/4D raymarch). All share this window's FractalParamsViewModel
-      DataContext, so bindings resolve exactly as before. Only one type's
-      section is visible at a time; the others collapse to zero height. The
-      empty-state TextBlock shows for fractals with no tunable parameters.
+      #2072 — the Params host. One form per fractal type: ParamsFormRegistry picks
+      the family template and the code-behind drops that form (Views/ParamForms)
+      into FormHost. Every form shares this frame:
+        header  — type name + family colour, Preset ▾, reset (two clicks), ⋯
+                  (copy / paste settings, open as panel);
+        tabs    — the form, Rendering (rows several templates share) and Audio
+                  (Fractured Waves), the last two only when they have rows;
+        footer  — changed count and the matching `- -param Key=Value` line (Copy),
+                  plus Relief 3D / Lighting & FX links when they apply.
     -->
-    <Grid Margin="14" RowDefinitions="*,Auto">
+    <UserControl.Styles>
+        <Style Selector="ToggleButton.ptab">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0,0,0,2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Foreground" Value="#B4B4B4" />
+        </Style>
+        <Style Selector="ToggleButton.ptab:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#FFCC00" />
+            <Setter Property="Foreground" Value="#EEEEEE" />
+        </Style>
+        <Style Selector="ToggleButton.ptab:pointerover:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262626" />
+            <Setter Property="Foreground" Value="#EEEEEE" />
+        </Style>
+        <Style Selector="Button.hdr">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Foreground" Value="#DDDDDD" />
+        </Style>
+    </UserControl.Styles>
 
-        <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="6">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-            <!-- Per-family param sections (Wave 5.8 extract). -->
-            <ps:EscapeTimeParamsView />
-            <ps:ProceduralParamsView />
-            <ps:Raymarch3DParamsView />
+        <!-- Header -->
+        <Border Grid.Row="0" Classes="topbar">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                <Border Grid.Column="0" Width="4" Height="20" CornerRadius="2" Margin="0,0,10,0"
+                        Background="{Binding FamilyBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding TypeLabel}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding FamilyLabel}" Foreground="{Binding FamilyBrush}" FontSize="11" VerticalAlignment="Center" />
+                    <TextBlock Text="· panel" IsVisible="{Binding IsPinnedPanel}" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center"
+                               ToolTip.Tip="Opened with ⋯ ▸ Open as panel: this window stays on this fractal when the toolbar type changes." />
+                </StackPanel>
+                <Button Grid.Column="2" x:Name="PresetButton" Classes="hdr" Content="Preset ▾"
+                        IsVisible="{Binding HasHeaderPresets}" Click="OnPresetClick"
+                        ToolTip.Tip="Pick one of this fractal's named presets" />
+                <Button Grid.Column="3" Classes="hdr" Content="↺" Click="OnResetClick" FontSize="14"
+                        Foreground="{Binding FormResetArmed, Converter={x:Static v:FractalParamsView.ArmedBrush}}"
+                        ToolTip.Tip="{Binding FormResetTip}" />
+                <Button Grid.Column="4" x:Name="MoreButton" Classes="hdr" Content="⋯" Click="OnMoreClick" FontSize="14"
+                        ToolTip.Tip="Copy or paste this fractal's settings, or open the form as its own panel" />
+            </Grid>
+        </Border>
 
-            <!-- Empty state -->
-            <TextBlock IsVisible="{Binding HasNoParams}"
-                       Text="{Binding EmptyStateText}"
-                       Foreground="#B4B4B4"
-                       FontStyle="Italic"
-                       Margin="0,8" />
+        <!-- Tabs -->
+        <Border Grid.Row="1" BorderBrush="#3A3A3A" BorderThickness="0,0,0,1" Padding="10,0">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+                <ToggleButton x:Name="TabSettings" Classes="ptab" Content="Settings" IsChecked="True" Click="OnTabClick" />
+                <ToggleButton x:Name="TabRendering" Classes="ptab" Content="Rendering" Click="OnTabClick"
+                              IsVisible="{Binding HasRenderingTab}"
+                              ToolTip.Tip="Settings several families share: adaptive anti-aliasing, interior alpha, march relaxation, mesh export" />
+                <ToggleButton x:Name="TabAudio" Classes="ptab" Content="Audio" Click="OnTabClick"
+                              IsVisible="{Binding HasAudioReactiveParams}"
+                              ToolTip.Tip="Fractured Waves: drive this fractal's parameters from live audio" />
+            </StackPanel>
+        </Border>
 
-            <!-- #263 P4c — inline audio-reactive drive. Same binding rows the
-                 central Audio Settings matrix uses (one AudioModulationManager),
-                 so a toggle here and there stay in sync. Collapsed by default so
-                 the panel stays compact; visible only when the type has
-                 animatable scalars and a manager was supplied. -->
-            <Expander IsVisible="{Binding HasAudioReactiveParams}"
-                      Header="Fractured Waves"
-                      Margin="0,10,0,0">
-                <StackPanel Spacing="4">
+        <!-- Body -->
+        <ScrollViewer Grid.Row="2" x:Name="BodyScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <Panel Margin="14,10,14,10">
+                <StackPanel x:Name="SettingsPage" Spacing="6">
+                    <ContentControl x:Name="FormHost" />
+                    <TextBlock IsVisible="{Binding HasNoParams}"
+                               Text="{Binding EmptyStateText}"
+                               Foreground="#B4B4B4" FontStyle="Italic" Margin="0,8" />
+                </StackPanel>
+
+                <pf:CommonParamsPanel x:Name="RenderingPage" IsVisible="False" />
+
+                <!-- #263 P4c — inline audio-reactive drive (Fractured Waves). Same
+                     binding rows the central Audio Settings matrix uses (one
+                     AudioModulationManager), so a toggle here and there stay in sync. -->
+                <StackPanel x:Name="AudioPage" IsVisible="False" Spacing="4">
                     <TextBlock Text="Drive a parameter from live audio. Tune curve / gain / range here or in Audio Settings — same binding."
                                Foreground="#9AACA0" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,2" />
                     <Panel IsVisible="{Binding HasAudioRecipes}"><v:AudioRecipePickerView DataContext="{Binding AudioRecipes}" /></Panel>
@@ -116,85 +169,37 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </Expander>
-
-            <!--
-              ── Lighting & FX launcher ────────────────────────────────────
-              Visible for 3D raymarchers and for Oblique 3D heightfield raymarch
-              on 2D fractals (#133). The full knob tree (Lights, AO,
-              Shadow, Fog, Material, Sky, Post, Reflection/Stereo/DoF,
-              Triplanar, Debug HUD) lives in LightingFxDialog so this dialog
-              stays compact. The button below opens it; both windows share
-              the same FractalParamsViewModel so edits propagate live.
-            -->
-            <!-- Relief 3D launcher (#137): the 2D heightfield relief / Oblique
-                 3D raymarch / isolation controls live in their own dialog so
-                 this panel stays compact. Reused for every IsRelief2DApplicable
-                 fractal type. -->
-            <Border IsVisible="{Binding IsRelief2DApplicable}"
-                    BorderBrush="#3C3C3C"
-                    BorderThickness="0,1,0,0"
-                    Margin="0,10,0,0"
-                    Padding="0,8,0,0">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Relief 3D (2D heightfield)"
-                               FontWeight="Bold"
-                               Foreground="#FFCC00" />
-                    <Button Content="Open Relief 3D…"
-                            Click="OnOpenRelief3DClick"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center"
-                            Padding="0,8"
-                            Background="#284C3C"
-                            Foreground="White"
-                            ToolTip.Tip="Open the Relief 3D dialog: raised relief + cast shadows, Oblique 3D raymarch (camera, quality, height curve, edge fade), and isolate-as-object." />
-                </StackPanel>
-            </Border>
-
-            <Border IsVisible="{Binding ShowLightingFxLauncher}"
-                    BorderBrush="#3C3C3C"
-                    BorderThickness="0,1,0,0"
-                    Margin="0,10,0,0"
-                    Padding="0,8,0,0">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Lighting &amp; FX"
-                               FontWeight="Bold"
-                               Foreground="#FFCC00" />
-                    <Button Content="Open Lighting &amp; FX…"
-                            Click="OnOpenLightingFxClick"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center"
-                            Padding="0,8"
-                            Background="#283C50"
-                            Foreground="White"
-                            ToolTip.Tip="Open the full Lighting / Shading / Post-process dialog." />
-                </StackPanel>
-            </Border>
-
-        </StackPanel>
+            </Panel>
         </ScrollViewer>
 
-        <!-- Close button -->
-        <StackPanel Grid.Row="1"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Spacing="8"
-                    Margin="0,14,0,0">
-            <Button Content="?"
-                    Click="OnHelpClick"
-                    ToolTip.Tip="Open the Params section of the Avalonia user guide"
-                    Padding="10,6"
-                    Background="#283C50"
-                    Foreground="#FFCC00"
-                    FontWeight="Bold" />
-            <Button Content="Close"
-                    Command="{Binding CloseCommand}"
-                    IsCancel="True"
-                    Padding="18,6"
-                    Background="#464646"
-                    Foreground="White" />
-        </StackPanel>
-
+        <!-- Footer -->
+        <Border Grid.Row="3" Classes="footer">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding ChangedText}" Foreground="#FFCC00" FontSize="11"
+                               VerticalAlignment="Center" Margin="0,0,10,0"
+                               ToolTip.Tip="How many of this fractal's settings differ from their defaults" />
+                    <TextBlock Grid.Column="1" Text="{Binding ParamLine}" FontFamily="Consolas,Menlo,monospace" FontSize="11"
+                               Foreground="#B4B4B4" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                               ToolTip.Tip="{Binding ParamLine}" />
+                    <Button Grid.Column="2" Classes="hdr" Content="Copy" Click="OnCopyLineClick" IsEnabled="{Binding HasParamLine}"
+                            ToolTip.Tip="Copy the --param line: add it to a --batch command to render these settings headless" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2">
+                        <Button Classes="hdr" Content="Relief 3D…" IsVisible="{Binding IsRelief2DApplicable}" Click="OnOpenRelief3DClick" Foreground="#FFCC00"
+                                ToolTip.Tip="Open the Relief 3D dialog: raised relief + cast shadows, Oblique 3D raymarch (camera, quality, height curve, edge fade), and isolate-as-object." />
+                        <Button Classes="hdr" Content="Lighting &amp; FX…" IsVisible="{Binding ShowLightingFxLauncher}" Click="OnOpenLightingFxClick" Foreground="#FFCC00"
+                                ToolTip.Tip="Open the full Lighting / Shading / Post-process dialog." />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" x:Name="Toast" Foreground="#FFCC00" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"
+                               TextWrapping="Wrap" MaxWidth="280" />
+                    <Button Grid.Column="2" Content="?" Click="OnHelpClick" Classes="hdr" Foreground="#FFCC00" FontWeight="Bold"
+                            ToolTip.Tip="Open the Params section of the user guide" />
+                    <Button Grid.Column="3" Content="Close" Command="{Binding CloseCommand}" IsCancel="True"
+                            Padding="18,6" Background="#464646" Foreground="White" Margin="6,0,0,0" />
+                </Grid>
+            </StackPanel>
+        </Border>
     </Grid>
-
 </UserControl>

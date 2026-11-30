@@ -202,7 +202,7 @@ public class BilliardPolygonTests
     [Fact]
     public void Panel_Shows_Ten_Decimals_For_The_Angles_And_Source()
     {
-        string axaml = File.ReadAllText(Path.Combine(RepoRoot(), "UI.Avalonia", "Views", "ParamSections", "ProceduralParamsView.axaml"));
+        string axaml = File.ReadAllText(Path.Combine(RepoRoot(), "UI.Avalonia", "Views", "ParamForms", "BilliardsForm.axaml"));
         foreach (var binding in new[] { "BilliardRaysAngle", "BilliardRaysSpread", "BilliardRaysSourceX", "BilliardRaysSourceY" })
         {
             var m = Regex.Match(axaml, "FormatString=\"([^\"]*)\"\\s*\\r?\\n\\s*Value=\"\\{Binding " + binding + ",");

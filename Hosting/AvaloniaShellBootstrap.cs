@@ -1025,6 +1025,28 @@ namespace FracturingFog.Hosting
                     if (e.PropertyName == nameof(MainViewModel.SelectedFractalType)
                      || e.PropertyName == nameof(MainViewModel.SelectedFractalEntry))
                     {
+                        // #2072 — the generic Params window swaps its form in place
+                        // when the new type also uses it (posted, like the reopen
+                        // below, so the ViewState already holds the new type).
+                        if (s_paramsWin != null)
+                        {
+                            Dispatcher.UIThread.Post(() =>
+                            {
+                                var nt = s_renderHost?.ViewState;
+                                if (s_paramsWin == null || nt == null) return;
+                                if (nt.FractalType is global::FracturingFog.FractalType.UserEquation
+                                    or global::FracturingFog.FractalType.Sandbox
+                                    or global::FracturingFog.FractalType.UserBulb)
+                                {
+                                    try { s_paramsWin.Close(); } catch { /* ignore */ }
+                                    s_paramsWin = null;
+                                    s_shell?.ShowFractalParamsCommand.Execute().Subscribe();
+                                }
+                                else if ((s_paramsWin.DataContext as FractalParamsViewModel)?.FractalType != nt.FractalType)
+                                    SwapParamsForm(s_paramsWin, nt);
+                            });
+                            return;
+                        }
                         bool wasOpen = s_paramsWin != null || s_userEqWin != null
                                     || s_sandboxWin != null || s_userBulbWin != null;
                         if (wasOpen)
@@ -2710,111 +2732,7 @@ namespace FracturingFog.Hosting
                             return;
                     }
 
-                    var vm = new FractalParamsViewModel(
-                        vs.FractalType,
-                        vs.FractalParameters,
-                        ifsPresets: new List<string>(IFSPresets.All.Keys),
-                        lsystemPresets: new List<string>(LSystemPresets.All.Keys),
-                        attractorPresets: null,
-                        attractorDefaults: global::FracturingFog.AttractorCalculator.DefaultParams,
-                        flamePresets: new List<string>(FlamePresets.All.Keys),
-                        audioModulation: s_shell?.AudioModulation,
-                        // #980 — dual-orbit layer theme pickers: themes compatible
-                        // with the dual-orbit calculator, fetched only on first use.
-                        layerThemeNames: () => s_themeService?.EnumerateThemeNames(
-                            global::FracturingFog.Models.ThemeSortMode.ByFractalCompat, null, false,
-                            global::FracturingFog.FractalType.JulibrotPair)
-                            ?? (IReadOnlyList<string>)Array.Empty<string>());
-                    vm.ParamChanged += () => s_renderHost?.Trigger();
-                    // #1447 — the billiard panel's "Ray paths" button.
-                    vm.ShowBilliardRayInsetCommand = s_shell?.ToggleBilliardRayInsetCommand;
-
-                    // #135 — drop-colour eyedropper (shared wiring).
-                    WireDropColorEyedropper(vm);
-
-                    // #101 — mesh export for the current DE raymarcher. Sampler
-                    // builds straight off the live FractalType + params via the
-                    // shared factory; marching cubes runs off-thread so the pick
-                    // dialog + UI stay responsive.
-                    vm.ExportMeshRequested += async () =>
-                    {
-                        var vsx = s_renderHost?.ViewState;
-                        if (vsx == null) return;
-                        var de = global::FracturingFog.Export.RaymarchMeshSampler.For(
-                            vsx.FractalType, vsx.FractalParameters);
-                        if (de == null)
-                        {
-                            ShowInfo("Mesh export",
-                                "This fractal has no distance-estimated surface to export.", true);
-                            return;
-                        }
-                        string? path = await PickSaveAsync("Export Mesh",
-                            "OBJ (*.obj)|*.obj|glTF binary (colour + PBR, *.glb)|*.glb|glTF (*.gltf)|*.gltf|PLY (vertex colour, *.ply)|*.ply|3MF (colour + print units, *.3mf)|*.3mf|STL (*.stl)|*.stl|All files (*.*)|*.*",
-                            vsx.FractalType.ToString());
-                        if (string.IsNullOrEmpty(path)) return;
-                        double range = global::FracturingFog.Export.RaymarchMeshSampler.SuggestedRange(
-                            vsx.FractalType, vsx.FractalParameters);
-                        var colorFn = MakeMeshColorSource(s_renderHost?.ColorMap, range, de);
-                        _ = System.Threading.Tasks.Task.Run(() =>
-                        {
-                            try
-                            {
-                                global::FracturingFog.Export.MeshReport? rep = null;
-                                int tris = global::FracturingFog.Export.UserBulbMeshExporter.ExportMarchingCubes(
-                                    path, de, 0, 0, 0, range, 96, sampleColor: colorFn, onReport: r => rep = r);
-                                Dispatcher.UIThread.Post(() =>
-                                    ShowInfo("Mesh export",
-                                        $"Exported {tris} triangles to {path}\n\n{rep?.PrintReadiness()}", false));
-                            }
-                            catch (Exception ex)
-                            {
-                                Dispatcher.UIThread.Post(() =>
-                                    ShowInfo("Mesh export error", $"Export failed: {ex.Message}", true));
-                            }
-                        });
-                    };
-
-                    // #138 — export the Oblique 3D heightfield object as a mesh.
-                    // #147 fix — shared with the standalone Relief 3D window
-                    // (Relief3DRequested) so the button works from either host;
-                    // the standalone launcher forgot to wire this event.
-                    AttachReliefMeshExport(vm);
-
-                    // Render-completion gate for the Julia animation. Without
-                    // this the timer-driven c-orbit fires Trigger every tick
-                    // and floods the render pipe — the UI thread loses ground
-                    // until the dialog appears to freeze. Forwarding
-                    // FrameCompleted lets the VM emit the next render only
-                    // after the previous one finishes.
-                    EventHandler<RenderFrameInfo> onFrame = (_, _) => vm.NotifyRenderCompleted();
-                    var host = s_renderHost!;
-                    host.FrameCompleted += onFrame;
-
-                    var win = new PanelHostWindow(
-                        new FractalParamsView(),
-                        new PanelHostOptions(
-                            string.IsNullOrEmpty(vm.Title) ? "Fractal Params" : vm.Title,
-                            // Resizable + wider default: the audio binding rows' numeric
-                            // fields need room for their entry text (#1431 smoke).
-                            Width: 520, MinWidth: 320,
-                            SizeToContentHeight: true, CanResize: true, ShowInTaskbar: true,
-                            StartupLocation: WindowStartupLocation.CenterOwner,
-                            Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))
-                    {
-                        DataContext = vm,
-                    };
-                    win.Closed += (_, _) =>
-                    {
-                        host.FrameCompleted -= onFrame;
-                        s_paramsWin = null;
-                    };
-                    s_paramsWin = win;
-                    FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
-                        global::FracturingFog.Models.WindowRole.FractalParams, win);
-
-                    var owner = AvaloniaDialogs.ActiveMainWindow;
-                    if (owner != null) win.Show(owner);
-                    else win.Show();
+                    s_paramsWin = OpenParamsWindow(vs, pinned: false);
                 });
             };
 
@@ -3278,6 +3196,20 @@ namespace FracturingFog.Hosting
             // #531 — asset bundle .zip(s) dropped on the render window. Same shape
             // as the bundle import above (one overwrite prompt, then import), but
             // the file(s) come from the drop payload instead of a picker.
+            // #2072: Params form footer / paste / reset read and write the region
+            // snapshot (Engine), the same keys the batch CLI's --param takes.
+            FractalParamsViewModel.FamilyParamsSerializer = (type, fp) =>
+                global::FracturingFog.Models.RegionFractalParams.Snapshot(type, fp)?.ToKeyValues()
+                ?? (IReadOnlyList<KeyValuePair<string, string>>)Array.Empty<KeyValuePair<string, string>>();
+            FractalParamsViewModel.FamilyParamsApplier = (type, fp, pairs) =>
+            {
+                var rp = global::FracturingFog.Models.RegionFractalParams.FromKeyValues(pairs, type, out var err);
+                if (rp == null) return err ?? "Nothing to apply.";
+                rp.ApplyTo(fp);
+                return null;
+            };
+            FractalParamsViewModel.FamilyParamsResetter =
+                global::FracturingFog.Models.RegionFractalParams.ResetFamilyToDefaults;
             // #2071: Library hooks — Engine owns "used by" and rename-with-references;
             // .zip bundles dropped on the Library import like the render-window drop.
             FracturingFog.UI.Avalonia.ViewModels.LibraryViewModel.UsedByProvider = (kind, name) =>
@@ -4001,6 +3933,15 @@ namespace FracturingFog.Hosting
 
         private static void RefreshOpenParamEditor(Window? win)
         {
+            // #2072 — pinned Params panels (⋯ ▸ Open as panel) follow region recalls too.
+            if (ReferenceEquals(win, s_paramsWin))
+                foreach (var w in s_paramsDetach.Keys)
+                    if (!ReferenceEquals(w, win)) RefreshOne(w);
+            RefreshOne(win);
+        }
+
+        private static void RefreshOne(Window? win)
+        {
             if (win is { IsVisible: true } &&
                 win.DataContext is FracturingFog.UI.Avalonia.ViewModels.FractalParamsViewModel vm)
             {
@@ -4054,6 +3995,155 @@ namespace FracturingFog.Hosting
 
         private static Task<bool> ConfirmYesNoAsync(string message, string title)
             => AvaloniaDialogs.ConfirmAsync(title, message);
+
+        /// <summary>#2072 — a Params view model over the live ViewState, wired to
+        /// re-render, mesh export, the drop-colour eyedropper and the Julia
+        /// animation gate. Returns the view model and the action that unhooks it
+        /// from the render host (call when its window closes or its form is
+        /// swapped for another type's).</summary>
+        private static (FractalParamsViewModel Vm, Action Detach) NewParamsViewModel(
+            global::FracturingFog.ViewState.FractalViewState vs)
+        {
+            var vm = new FractalParamsViewModel(
+                vs.FractalType,
+                vs.FractalParameters,
+                ifsPresets: new List<string>(IFSPresets.All.Keys),
+                lsystemPresets: new List<string>(LSystemPresets.All.Keys),
+                attractorPresets: null,
+                attractorDefaults: global::FracturingFog.AttractorCalculator.DefaultParams,
+                flamePresets: new List<string>(FlamePresets.All.Keys),
+                audioModulation: s_shell?.AudioModulation,
+                // #980 — dual-orbit layer theme pickers: themes compatible
+                // with the dual-orbit calculator, fetched only on first use.
+                layerThemeNames: () => s_themeService?.EnumerateThemeNames(
+                    global::FracturingFog.Models.ThemeSortMode.ByFractalCompat, null, false,
+                    global::FracturingFog.FractalType.JulibrotPair)
+                    ?? (IReadOnlyList<string>)Array.Empty<string>());
+            vm.ParamChanged += () => s_renderHost?.Trigger();
+            // #1447 — the billiard panel's "Ray paths" button.
+            vm.ShowBilliardRayInsetCommand = s_shell?.ToggleBilliardRayInsetCommand;
+
+            // #135 — drop-colour eyedropper (shared wiring).
+            WireDropColorEyedropper(vm);
+
+            // #101 — mesh export for the current DE raymarcher. Sampler
+            // builds straight off the live FractalType + params via the
+            // shared factory; marching cubes runs off-thread so the pick
+            // dialog + UI stay responsive.
+            vm.ExportMeshRequested += async () =>
+            {
+                var vsx = s_renderHost?.ViewState;
+                if (vsx == null) return;
+                var de = global::FracturingFog.Export.RaymarchMeshSampler.For(
+                    vsx.FractalType, vsx.FractalParameters);
+                if (de == null)
+                {
+                    ShowInfo("Mesh export",
+                        "This fractal has no distance-estimated surface to export.", true);
+                    return;
+                }
+                string? path = await PickSaveAsync("Export Mesh",
+                    "OBJ (*.obj)|*.obj|glTF binary (colour + PBR, *.glb)|*.glb|glTF (*.gltf)|*.gltf|PLY (vertex colour, *.ply)|*.ply|3MF (colour + print units, *.3mf)|*.3mf|STL (*.stl)|*.stl|All files (*.*)|*.*",
+                    vsx.FractalType.ToString());
+                if (string.IsNullOrEmpty(path)) return;
+                double range = global::FracturingFog.Export.RaymarchMeshSampler.SuggestedRange(
+                    vsx.FractalType, vsx.FractalParameters);
+                var colorFn = MakeMeshColorSource(s_renderHost?.ColorMap, range, de);
+                _ = System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        global::FracturingFog.Export.MeshReport? rep = null;
+                        int tris = global::FracturingFog.Export.UserBulbMeshExporter.ExportMarchingCubes(
+                            path, de, 0, 0, 0, range, 96, sampleColor: colorFn, onReport: r => rep = r);
+                        Dispatcher.UIThread.Post(() =>
+                            ShowInfo("Mesh export",
+                                $"Exported {tris} triangles to {path}\n\n{rep?.PrintReadiness()}", false));
+                    }
+                    catch (Exception ex)
+                    {
+                        Dispatcher.UIThread.Post(() =>
+                            ShowInfo("Mesh export error", $"Export failed: {ex.Message}", true));
+                    }
+                });
+            };
+
+            // #138 — export the Oblique 3D heightfield object as a mesh.
+            // #147 fix — shared with the standalone Relief 3D window
+            // (Relief3DRequested) so the button works from either host;
+            // the standalone launcher forgot to wire this event.
+            AttachReliefMeshExport(vm);
+
+            // Render-completion gate for the Julia animation. Without
+            // this the timer-driven c-orbit fires Trigger every tick
+            // and floods the render pipe — the UI thread loses ground
+            // until the dialog appears to freeze. Forwarding
+            // FrameCompleted lets the VM emit the next render only
+            // after the previous one finishes.
+            EventHandler<RenderFrameInfo> onFrame = (_, _) => vm.NotifyRenderCompleted();
+            var host = s_renderHost!;
+            host.FrameCompleted += onFrame;
+            vm.OpenAsPanelRequested += (_, _) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (s_renderHost != null) OpenParamsWindow(s_renderHost.ViewState, pinned: true);
+                });
+            return (vm, () => { host.FrameCompleted -= onFrame; vm.StopAnimations(); });
+        }
+
+        /// <summary>#2072 — open the Params form for the live type. The main Params
+        /// window (<paramref name="pinned"/> false) follows the toolbar type; a
+        /// pinned panel (⋯ ▸ Open as panel) stays on the type it was opened for.</summary>
+        private static PanelHostWindow OpenParamsWindow(
+            global::FracturingFog.ViewState.FractalViewState vs, bool pinned)
+        {
+            var (vm, detach) = NewParamsViewModel(vs);
+            vm.IsPinnedPanel = pinned;
+            var template = ParamsFormRegistry.TemplateFor(vs.FractalType);
+            var win = new PanelHostWindow(
+                new FractalParamsView(),
+                new PanelHostOptions(
+                    vm.FormTitle + (pinned ? " (panel)" : ""),
+                    // Each template has its own width (#2072); resizable so the
+                    // audio rows' numeric fields keep room for their text (#1431).
+                    Width: ParamsFormRegistry.WidthOf(template), MinWidth: 360,
+                    SizeToContentHeight: true, CanResize: true, ShowInTaskbar: true,
+                    StartupLocation: WindowStartupLocation.CenterOwner,
+                    Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))
+            {
+                DataContext = vm,
+            };
+            // The detach for whichever view model the window shows now (a type
+            // change swaps it in place, see SwapParamsForm).
+            s_paramsDetach[win] = detach;
+            win.Closed += (_, _) =>
+            {
+                if (s_paramsDetach.Remove(win, out var d)) d();
+                if (ReferenceEquals(s_paramsWin, win)) s_paramsWin = null;
+            };
+            if (!pinned)
+                FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
+                    global::FracturingFog.Models.WindowRole.FractalParams, win);
+
+            var owner = AvaloniaDialogs.ActiveMainWindow;
+            if (owner != null) win.Show(owner);
+            else win.Show();
+            return win;
+        }
+
+        private static readonly Dictionary<Window, Action> s_paramsDetach = new();
+
+        /// <summary>#2072 — the toolbar type changed while Params is open: give the
+        /// same window the new type's view model, so the host swaps the form and
+        /// resizes in place instead of closing and reopening.</summary>
+        private static void SwapParamsForm(PanelHostWindow win, global::FracturingFog.ViewState.FractalViewState vs)
+        {
+            if (s_paramsDetach.Remove(win, out var old)) old();
+            var (vm, detach) = NewParamsViewModel(vs);
+            s_paramsDetach[win] = detach;
+            win.DataContext = vm;
+            win.Title = vm.FormTitle;
+        }
 
         private static void ShowInfo(string title, string body, bool isError)
         {

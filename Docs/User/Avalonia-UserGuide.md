@@ -377,6 +377,34 @@ A region captures **center coordinates (with full DD/QD limb fidelity)**, zoom f
 
 Pick the region in any combo. The view jumps with full precision, iter count restores, fractal type re-selects if it differs, and the preferred theme applies if recorded.
 
+### Params
+
+**Params** (toolbar *Params*, the **P** key, or Control Center ▸ This fractal ▸ *Fractal Params…*)
+shows one form per fractal type (#2072). Types that behave alike share one of ten family
+templates, so the same kind of setting is always in the same place: **Escape-time 2D**,
+**Chaos maps**, **Orbit density**, **3D raymarched**, **Generative**, **Billiards**,
+**Physics · Basins**, **Physics · Gravity optics**, **Physics · Waves** and **Special**
+(Julibrot Pair, Precision Field, Math Plane). User equations, sandbox equations and User Bulb
+open their own editors instead.
+
+- **Header.** The type's name and its family (with the family colour). **Preset ▾** lists the
+  type's named presets where it has them (IFS, L-System, attractors, flames, Indra's Pearls,
+  Kleinian). **↺** resets this fractal's settings to their defaults: click once to arm it
+  (it turns yellow), again within four seconds to reset. **⋯** has *Copy settings* (every
+  setting of this type as `Key=Value` lines), *Paste settings* (those lines, or a pasted
+  `--param Key=Value …` command) and *⧉ Open as panel*.
+- **Tabs.** **Settings** is the type's form. **Rendering** holds settings several families
+  share (adaptive anti-aliasing, interior alpha and background, march relaxation, mesh
+  export) and appears only when one applies. **Audio** (Fractured Waves) appears on types
+  with audio-drivable parameters (see *Driving parameters from audio*).
+- **Footer.** How many of this fractal's settings differ from their defaults, and the
+  `--param Key=Value` line that reproduces them in a `--batch` command (**Copy** puts it on
+  the clipboard). The keys are the ones a saved region stores. **Relief 3D…** and
+  **Lighting & FX…** open those dialogs when they apply.
+- **Changing type** in the toolbar swaps the form in the same window and resizes it to the
+  new form. A form opened with *⧉ Open as panel* stays on the type it was opened for, so a
+  workspace can keep, say, the Julia settings beside the render while you browse other types.
+
 ### Library
 
 The **Library** (#2071; Control Center ▸ Library ▸ *Open Library…*) replaces the Asset Manager.

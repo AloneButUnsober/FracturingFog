@@ -11,7 +11,7 @@ namespace FracturingFog.UI.Avalonia.Views;
 
 /// <summary>
 /// Standalone Relief 3D (2D heightfield) panel (#137). Extracted from the inline
-/// block in EscapeTimeParamsView so the compact Params dialog stays short. Bound
+/// block in the Params escape-time form so the compact Params dialog stays short. Bound
 /// to the same <see cref="ViewModels.FractalParamsViewModel"/> as
 /// <see cref="FractalParamsView"/> (the params view passes its DataContext
 /// through when opening this dialog), so every Relief2D* knob routes through the

@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.ChaosMapsForm"
+             x:DataType="vm:FractalParamsViewModel">
+
+    <!--
+      #2072 - the ChaosMaps template form. Chosen by
+      ParamsFormRegistry for its fractal types and shown inside ParamsFormFrame
+      (header, tabs, param-line footer). Rows stay IsVisible-gated per type, so the
+      types that share this template share one file.
+    -->
+    <StackPanel Spacing="6">
+
+        <!-- Logistic -->
+        <Grid IsVisible="{Binding IsLogistic}"
+              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Burn-in iters:" VerticalAlignment="Center"
+                       ToolTip.Tip="Iterations discarded before density accumulation. Plot = MaxIter − BurnIn." />
+            <NumericUpDown Grid.Row="0" Grid.Column="1"
+                           Minimum="0" Maximum="100000" Increment="100" FormatString="F0"
+                           Value="{Binding LogisticBurnIn, Mode=TwoWay}" Margin="0,2" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Seed x₀:" VerticalAlignment="Center"
+                       ToolTip.Tip="Initial value for the logistic map iteration. Any non-fixed-point seed in (0,1) converges to the same attractor." />
+            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                           Minimum="0.001" Maximum="0.999" Increment="0.01" FormatString="F4"
+                           Value="{Binding LogisticSeed, Mode=TwoWay}" Margin="0,2" />
+        </Grid>
+
+        <!-- Lyapunov -->
+        <Grid IsVisible="{Binding IsLyapunov}"
+              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="A/B sequence:" VerticalAlignment="Center"
+                       ToolTip.Tip="Periodic string over A/B scheduling the logistic growth rate between the two pixel axes (A → a, anything else → b). E.g. AB, AABAB, BBBBBBAAAAAA." />
+            <TextBox Grid.Row="0" Grid.Column="1"
+                     Text="{Binding LyapunovSequence, Mode=TwoWay}" Margin="0,2" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Warm-up iters:" VerticalAlignment="Center"
+                       ToolTip.Tip="Iterations discarded before the Lyapunov-exponent sum starts, so the forced orbit settles onto its attractor. Plot count = MaxIterations − warm-up." />
+            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                           Minimum="0" Maximum="100000" Increment="50" FormatString="F0"
+                           Value="{Binding LyapunovWarmup, Mode=TwoWay}" Margin="0,2" />
+        </Grid>
+
+    </StackPanel>
+</UserControl>
