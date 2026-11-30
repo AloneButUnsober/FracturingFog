@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Bradley Brown
+
+// #2072: one Params form per fractal type. Types that behave alike share one of
+// ten family templates (UI redesign board 18); this registry picks the template,
+// its label and colour, and the window width the form wants. The form controls
+// themselves live in Views/ParamForms (ParamsForms.Create).
+
+using FracturingFog.Models;
+
+namespace FracturingFog.UI.Avalonia.ViewModels;
+
+/// <summary>The ten Params family templates (#2072).</summary>
+public enum ParamsTemplate
+{
+    EscapeTime2D,
+    ChaosMaps,
+    OrbitDensity,
+    Raymarch3D,
+    Generative,
+    Billiards,
+    PhysicsBasins,
+    GravityOptics,
+    PhysicsWaves,
+    Special,
+}
+
+/// <summary>Maps a <see cref="FractalType"/> to its Params form template (#2072).</summary>
+public static class ParamsFormRegistry
+{
+    /// <summary>The template whose form shows <paramref name="type"/>'s settings.
+    /// Types not listed (the 2D escape-time families, generated CalcGen types)
+    /// use <see cref="ParamsTemplate.EscapeTime2D"/>.</summary>
+    public static ParamsTemplate TemplateFor(FractalType type) => type switch
+    {
+        FractalType.Logistic or FractalType.Lyapunov => ParamsTemplate.ChaosMaps,
+
+        FractalType.BuddhaBrot or FractalType.Nebulabrot or FractalType.AntiBuddhabrot
+            or FractalType.AntiNebulabrot or FractalType.DualBuddhabrot => ParamsTemplate.OrbitDensity,
+
+        FractalType.Mandelbulb or FractalType.Mandelbox or FractalType.Kifs
+            or FractalType.QuaternionJulia or FractalType.QuaternionMandelbrot
+            or FractalType.BicomplexMandelbrot or FractalType.Coquaternion
+            or FractalType.Julibrot or FractalType.MirrorSpheres or FractalType.Kleinian
+            or FractalType.UserBulb => ParamsTemplate.Raymarch3D,
+
+        FractalType.IFS or FractalType.LSystem or FractalType.StrangeAttractor
+            or FractalType.Plasma or FractalType.AcidWarp or FractalType.Flame
+            or FractalType.Dla or FractalType.Apollonian or FractalType.RandomTile
+            or FractalType.IndrasPearls => ParamsTemplate.Generative,
+
+        FractalType.ChaoticBilliard or FractalType.BilliardRays => ParamsTemplate.Billiards,
+
+        FractalType.HenonHeilesBasins or FractalType.ThreeBodyBasins
+            or FractalType.MagnetisedBlackHole or FractalType.SpinningBinaryBasins
+            or FractalType.MixmasterBasins or FractalType.BlackHoleRingOrbits
+            or FractalType.UserPotentialBasins or FractalType.UserHamiltonianBasins => ParamsTemplate.PhysicsBasins,
+
+        FractalType.BlackHoleShadow or FractalType.MicrolensingMap
+            or FractalType.CosmicWeb => ParamsTemplate.GravityOptics,
+
+        FractalType.SlitCascade or FractalType.TalbotCarpet => ParamsTemplate.PhysicsWaves,
+
+        FractalType.JulibrotPair or FractalType.PrecisionField or FractalType.MathPlane
+            or FractalType.MathPlane3D or FractalType.UserEquation or FractalType.Sandbox => ParamsTemplate.Special,
+
+        _ => ParamsTemplate.EscapeTime2D,
+    };
+
+    /// <summary>The family name shown beside the type name in the form header.</summary>
+    public static string LabelOf(ParamsTemplate t) => t switch
+    {
+        ParamsTemplate.EscapeTime2D => "Escape-time 2D",
+        ParamsTemplate.ChaosMaps => "Chaos maps",
+        ParamsTemplate.OrbitDensity => "Orbit density",
+        ParamsTemplate.Raymarch3D => "3D raymarched",
+        ParamsTemplate.Generative => "Generative",
+        ParamsTemplate.Billiards => "Billiards",
+        ParamsTemplate.PhysicsBasins => "Physics · Basins",
+        ParamsTemplate.GravityOptics => "Physics · Gravity optics",
+        ParamsTemplate.PhysicsWaves => "Physics · Waves",
+        _ => "Special",
+    };
+
+    /// <summary>The family colour (header bar and label), as on board 18. Physics
+    /// families are yellow; none of the colours carries meaning on its own.</summary>
+    public static string ColourOf(ParamsTemplate t) => t switch
+    {
+        ParamsTemplate.EscapeTime2D => "#6AA8FF",
+        ParamsTemplate.ChaosMaps => "#E89AB0",
+        ParamsTemplate.OrbitDensity => "#C59BFF",
+        ParamsTemplate.Raymarch3D => "#D9D46A",
+        ParamsTemplate.Generative => "#F29AC8",
+        ParamsTemplate.Billiards => "#F2B26A",
+        ParamsTemplate.PhysicsBasins => "#FFCC00",
+        ParamsTemplate.GravityOptics => "#FFCC00",
+        ParamsTemplate.PhysicsWaves => "#9AD69A",
+        _ => "#A8A8A8",
+    };
+
+    /// <summary>The window width (DIP) the template's form is laid out for.</summary>
+    public static double WidthOf(ParamsTemplate t) => t switch
+    {
+        ParamsTemplate.ChaosMaps => 480,
+        ParamsTemplate.PhysicsBasins or ParamsTemplate.GravityOptics
+            or ParamsTemplate.PhysicsWaves or ParamsTemplate.Special => 600,
+        _ => 540,
+    };
+}

@@ -75,6 +75,13 @@ Source: `source/JulibrotPair.dc.html`
 - The grid is a virtualised list of card rows (no ItemsRepeater package is referenced), so only visible cards load pictures.
 - Differences from board 17: themes are shown one card per theme, not folded into palette families; primary actions for presets, watermarks, animations, slideshows and code open the item in its editor or settings rather than applying / playing directly; drop accepts `.zip` bundles (not single `.json` files); *Back up library* writes the all-assets bundle rather than a `UserDataBackup` file snapshot.
 
+## As built — Params host (#2072)
+
+- `ParamsFormRegistry` maps every `FractalType` to one of the ten `ParamsTemplate`s (label, colour, width); `ParamsForms.Create` builds the form. The three section views (`Views/ParamSections/*`) were split mechanically into `Views/ParamForms/<Template>Form.axaml`; rows stay IsVisible-gated per type inside a template. Rows several templates share (adaptive AA, interior alpha, march relaxation, mesh export) moved to `CommonParamsPanel`, shown as a **Rendering** tab.
+- `FractalParamsView` is the shared frame: header (type, family colour, Preset ▾ for types with named presets, two-click ↺ reset, ⋯ copy / paste settings / open as panel), tabs (Settings · Rendering · Audio), footer (changed count, `--param` line from `RegionFractalParams` keys that differ from a default `FractalParameters`, Copy, Relief 3D / Lighting & FX links).
+- A toolbar type change gives the open window the new type's view model (`SwapParamsForm`) instead of closing and reopening it; *Open as panel* opens a pinned window that keeps its type.
+- Not yet per board 19: the per-template tab sets (Shape / Interior & domain / …), PropertyRow rows and the special controls; those are #2073–#2076. A guard test checks that every row a type shows lives in that type's template form.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

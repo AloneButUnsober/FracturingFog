@@ -1,0 +1,448 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.PhysicsBasinsForm"
+             x:DataType="vm:FractalParamsViewModel">
+
+    <!--
+      #2072 - the PhysicsBasins template form. Chosen by
+      ParamsFormRegistry for its fractal types and shown inside ParamsFormFrame
+      (header, tabs, param-line footer). Rows stay IsVisible-gated per type, so the
+      types that share this template share one file.
+    -->
+    <StackPanel Spacing="6">
+
+        <!-- #1942 — Hénon-Heiles exit basins. -->
+        <Grid IsVisible="{Binding IsHenonHeilesBasins}"
+              ColumnDefinitions="160,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Energy:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="0" Grid.Column="1"
+                           Minimum="0" Maximum="10" Increment="0.01" FormatString="0.##########"
+                           Value="{Binding HenonHeilesEnergy, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Energy of every launch. Below 1/6 (0.1667) nothing launched inside the well escapes; just above it the transients are long; higher energies thin the basin boundaries." />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="View:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1"
+                      ItemsSource="{Binding HenonHeilesViews}"
+                      SelectedItem="{Binding HenonHeilesView, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Plane: the pixel is the start position (x, y). Section: the pixel is (y, py) on the line x = 0, moving right (the Poincaré-section launch)." />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Launch direction:" VerticalAlignment="Center" IsVisible="{Binding HhIsPlane}" />
+            <ComboBox Grid.Row="2" Grid.Column="1" IsVisible="{Binding HhIsPlane}"
+                      ItemsSource="{Binding HenonHeilesLaunches}"
+                      SelectedItem="{Binding HenonHeilesLaunch, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Tangential: perpendicular to the position, anticlockwise. Radial: straight out. FixedAngle: the same direction everywhere. Tangential and Radial keep the threefold symmetry." />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Launch angle (deg):" VerticalAlignment="Center" IsVisible="{Binding HhIsFixedAngle}" />
+            <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding HhIsFixedAngle}"
+                           Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                           Value="{Binding HenonHeilesLaunchAngle, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Launch direction, degrees anticlockwise from +x." />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="4" Grid.Column="1"
+                      ItemsSource="{Binding HenonHeilesChannels}"
+                      SelectedItem="{Binding HenonHeilesChannel, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Exit: which channel the particle leaves through. EscapeTime: how long it stays. TurningPoints: how often it turns back. SaddleDistance: how close it passes a saddle." />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Channel scale:" VerticalAlignment="Center" IsVisible="{Binding HhUsesChannel}" />
+            <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding HhUsesChannel}"
+                           Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
+                           Value="{Binding HenonHeilesChannelScale, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Palette density of the channel colouring." />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Time limit:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="6" Grid.Column="1"
+                           Minimum="1" Maximum="100000" Increment="50" FormatString="0.##########"
+                           Value="{Binding HenonHeilesMaxTime, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="A particle still inside the well after this time is undecided (the theme's interior colour). Raise it near the escape energy." />
+            <TextBlock Grid.Row="7" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="7" Grid.Column="1"
+                           Minimum="0.0000000000001" Maximum="0.001" Increment="0.000000001" FormatString="0.#############"
+                           Value="{Binding HenonHeilesTolerance, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Integrator relative tolerance per step. Smaller is slower and places the boundaries more exactly." />
+            <CheckBox Grid.Row="8" Grid.Column="1" Content="Adaptive anti-aliasing"
+                      IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-trace only the pixels that differ from a neighbour (the basin boundaries). Also used by export and --batch." />
+            <CheckBox Grid.Row="9" Grid.Column="1" Content="Shade exits by escape time"
+                      IsChecked="{Binding HenonHeilesShadeExits, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Darken each exit colour the longer the particle stays inside. Off: one flat colour per exit (needed for solid blocks)." />
+            <CheckBox Grid.Row="10" Grid.Column="1" Content="Solid blocks (flat colours)"
+                      IsChecked="{Binding HenonHeilesSolidBlocks, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="With flat exit colours, trace only the ring of each 16 x 16 tile and fill tiles whose ring has one outcome. Faster; can miss an island of another exit smaller than a tile. CPU path." />
+            <TextBlock Grid.Row="11" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="11" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}"
+                      SelectedItem="{Binding HenonHeilesGpuPrecision, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="With GPU render on (Lighting &amp; FX): Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels." />
+            <TextBlock Grid.Row="12" Grid.Column="1"
+                       Text="Each exit channel is its own colour (up, lower left, lower right); dark grey is the potential wall where no launch has this energy. A Billiard theme colours the exits directly."
+                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+        </Grid>
+
+        <!-- #1943 — restricted three-body basins. -->
+        <Grid IsVisible="{Binding IsThreeBodyBasins}"
+              ColumnDefinitions="160,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="View:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="0" Grid.Column="1"
+                      ItemsSource="{Binding ThreeBodyViews}"
+                      SelectedItem="{Binding ThreeBodyView, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Fates: each pixel is a launch, coloured by crash into either primary, escape, or still bounded at the time limit. LagrangeBasins: each pixel starts Newton-Raphson on the effective potential, coloured by which of L1-L5 it reaches." />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Mass ratio:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                           Minimum="0.000001" Maximum="0.5" Increment="0.01" FormatString="0.##########"
+                           Value="{Binding ThreeBodyMassRatio, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Mass of the smaller primary as a fraction of the total (0.5 = two equal masses, the Copenhagen problem; Earth-Moon is about 0.012)." />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Jacobi constant:" VerticalAlignment="Center" IsVisible="{Binding TbIsFates}" />
+            <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding TbIsFates}"
+                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding ThreeBodyJacobi, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="C = 2 Omega - v^2 of every launch. Lower C means more energy: the forbidden regions (grey) shrink and the necks round L1, L2 and L3 open." />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Launch direction:" VerticalAlignment="Center" IsVisible="{Binding TbIsFates}" />
+            <ComboBox Grid.Row="3" Grid.Column="1" IsVisible="{Binding TbIsFates}"
+                      ItemsSource="{Binding ThreeBodyLaunches}"
+                      SelectedItem="{Binding ThreeBodyLaunch, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Prograde: perpendicular to the position, the way the primaries turn. Retrograde: the other way. Radial: straight out. FixedAngle: one direction everywhere." />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Launch angle (deg):" VerticalAlignment="Center" IsVisible="{Binding TbIsFixedAngle}" />
+            <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding TbIsFixedAngle}"
+                           Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                           Value="{Binding ThreeBodyLaunchAngle, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Launch direction, degrees anticlockwise from +x." />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Crash radius:" VerticalAlignment="Center" IsVisible="{Binding TbIsFates}" />
+            <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding TbIsFates}"
+                           Minimum="0.000001" Maximum="0.4" Increment="0.005" FormatString="0.##########"
+                           Value="{Binding ThreeBodyCrashRadius, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="A particle this close to a primary has crashed into it (the size of the primaries)." />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Escape radius:" VerticalAlignment="Center" IsVisible="{Binding TbIsFates}" />
+            <NumericUpDown Grid.Row="6" Grid.Column="1" IsVisible="{Binding TbIsFates}"
+                           Minimum="2" Maximum="1000" Increment="1" FormatString="0.##########"
+                           Value="{Binding ThreeBodyEscapeRadius, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="A particle this far from the centre of mass has escaped." />
+            <TextBlock Grid.Row="7" Grid.Column="0" Text="Time limit:" VerticalAlignment="Center" IsVisible="{Binding TbIsFates}" />
+            <NumericUpDown Grid.Row="7" Grid.Column="1" IsVisible="{Binding TbIsFates}"
+                           Minimum="1" Maximum="100000" Increment="50" FormatString="0.##########"
+                           Value="{Binding ThreeBodyMaxTime, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="A particle with no fate by then counts as bounded (the theme's interior colour). One primary orbit is 2 pi." />
+            <TextBlock Grid.Row="8" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" IsVisible="{Binding TbIsFates}" />
+            <NumericUpDown Grid.Row="8" Grid.Column="1" IsVisible="{Binding TbIsFates}"
+                           Minimum="0.0000000000001" Maximum="0.001" Increment="0.000000001" FormatString="0.#############"
+                           Value="{Binding ThreeBodyTolerance, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Integrator relative tolerance per step. Close passes by a primary need it small." />
+            <TextBlock Grid.Row="9" Grid.Column="0" Text="Newton iterations:" VerticalAlignment="Center" IsVisible="{Binding TbIsLagrange}" />
+            <NumericUpDown Grid.Row="9" Grid.Column="1" IsVisible="{Binding TbIsLagrange}"
+                           Minimum="1" Maximum="10000" Increment="10" FormatString="0"
+                           Value="{Binding ThreeBodyNewtonIterations, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Newton-Raphson iteration cap; starts that have not reached an equilibrium by then take the interior colour." />
+            <CheckBox Grid.Row="10" Grid.Column="1" Content="Adaptive anti-aliasing"
+                      IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-trace only the pixels that differ from a neighbour (the basin boundaries). Also used by export and --batch." />
+            <TextBlock Grid.Row="11" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" IsVisible="{Binding TbIsFates}" />
+            <ComboBox Grid.Row="11" Grid.Column="1" IsVisible="{Binding TbIsFates}" ItemsSource="{Binding BlackHoleGpuPrecisions}"
+                      SelectedItem="{Binding ThreeBodyGpuPrecision, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="With GPU render on (Lighting &amp; FX): Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels." />
+            <TextBlock Grid.Row="12" Grid.Column="1"
+                       Text="Fates: crash into the left (heavier) primary, crash into the right one, and escape each have their own colour; bounded orbits take the interior colour; grey is forbidden (not reachable at this Jacobi constant). Lagrange: one colour per equilibrium L1-L5."
+                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+        </Grid>
+
+        <!-- #1944 — magnetised black hole (Wald field). -->
+        <Grid IsVisible="{Binding IsMagnetisedBlackHole}"
+              ColumnDefinitions="160,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="View:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="0" Grid.Column="1"
+                      ItemsSource="{Binding MagBhViews}"
+                      SelectedItem="{Binding MagBhView, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Kick: across = circular-orbit radius, up = energy after a vertical kick (Bautista and Vega's launch). Meridional: every point of a plane through the field axis is a launch at fixed energy and angular momentum." />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Field strength b:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding MagBhField, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Interaction strength b = qB r_g / 2m (charge times field; lengths in horizon radii r_g = 2M). 0 = an uncharged particle, plain Schwarzschild." />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Orbit branch:" VerticalAlignment="Center" IsVisible="{Binding MbIsKick}" />
+            <ComboBox Grid.Row="2" Grid.Column="1" IsVisible="{Binding MbIsKick}"
+                      ItemsSource="{Binding MagBhBranches}"
+                      SelectedItem="{Binding MagBhBranch, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Which family of circular orbits the kick starts from: the plus or minus root of the circular-orbit condition." />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Energy:" VerticalAlignment="Center" IsVisible="{Binding MbIsMeridional}" />
+            <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding MbIsMeridional}"
+                           Minimum="0" Maximum="100" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding MagBhEnergy, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Specific energy of every launch (1 = rest at infinity)." />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Angular momentum:" VerticalAlignment="Center" IsVisible="{Binding MbIsMeridional}" />
+            <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding MbIsMeridional}"
+                           Minimum="-100" Maximum="100" Increment="0.1" FormatString="0.##########"
+                           Value="{Binding MagBhAngularMomentum, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Specific canonical angular momentum about the field axis." />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Launch angle (deg):" VerticalAlignment="Center" IsVisible="{Binding MbIsMeridional}" />
+            <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding MbIsMeridional}"
+                           Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                           Value="{Binding MagBhLaunchAngle, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Launch direction in the plane: 0 = outward across the field, 90 = up the field." />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Escape height:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="6" Grid.Column="1"
+                           Minimum="5" Maximum="100000" Increment="50" FormatString="0.##########"
+                           Value="{Binding MagBhEscapeHeight, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="A particle this far up or down the field (horizon radii) has escaped. Bautista and Vega used 1000; raise the time limit with it." />
+            <TextBlock Grid.Row="7" Grid.Column="0" Text="Time limit:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="7" Grid.Column="1"
+                           Minimum="1" Maximum="1000000" Increment="100" FormatString="0.##########"
+                           Value="{Binding MagBhMaxTime, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Proper-time limit; a particle with no fate by then is undecided (the theme's interior colour)." />
+            <TextBlock Grid.Row="8" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="8" Grid.Column="1"
+                           Minimum="0.0000000000001" Maximum="0.001" Increment="0.000000001" FormatString="0.#############"
+                           Value="{Binding MagBhTolerance, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Integrator relative tolerance per step." />
+            <CheckBox Grid.Row="9" Grid.Column="1" Content="Adaptive anti-aliasing"
+                      IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-trace only the pixels that differ from a neighbour (the basin boundaries). Also used by export and --batch." />
+            <TextBlock Grid.Row="10" Grid.Column="1"
+                       Text="Captured, escaped up the field and escaped down it each have their own colour; undecided particles take the interior colour; grey means no launch exists there; near-black is the hole itself."
+                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+        </Grid>
+
+        <!-- #1945 — spinning compact binaries (post-Newtonian; fractality disputed). -->
+        <Grid IsVisible="{Binding IsSpinningBinaryBasins}"
+              ColumnDefinitions="160,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Mass ratio m2/m1:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0.01" Maximum="1" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding SpinBinMassRatio, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Lighter body's mass over the heavier one's." />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Spin 1 (chi1):" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding SpinBinChi1, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="S1 / m1^2: 0 = not spinning, 1 = maximal." />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Spin 2 (chi2):" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding SpinBinChi2, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="S2 / m2^2." />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Spin azimuth 1 (deg):" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="3" Grid.Column="1" Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                           Value="{Binding SpinBinPhi1, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Azimuth of spin 1 about the orbital axis (the pixel sets the polar angles)." />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Spin azimuth 2 (deg):" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="4" Grid.Column="1" Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                           Value="{Binding SpinBinPhi2, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Azimuth of spin 2 about the orbital axis." />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Separation r0:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="5" Grid.Column="1" Minimum="2" Maximum="10000" Increment="1" FormatString="0.##########"
+                           Value="{Binding SpinBinSeparation, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Initial separation in units of the total mass." />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Speed v0:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="6" Grid.Column="1" Minimum="0" Maximum="0.99" Increment="0.01" FormatString="0.##########"
+                           Value="{Binding SpinBinVelocity, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Initial relative speed, at right angles to the separation (c = 1)." />
+            <CheckBox Grid.Row="7" Grid.Column="1" Content="Radiation reaction (2.5PN)"
+                      IsChecked="{Binding SpinBinRadiationReaction, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Gravitational-wave losses. Off: Levin's conservative system. Whether the chaos survives with it on is the published dispute (see Help)." />
+            <TextBlock Grid.Row="8" Grid.Column="0" Text="Outcome:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding SpinBinOutcomes}"
+                      SelectedItem="{Binding SpinBinOutcome, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Fates: merged / separated / still orbiting. MergerSide: merged above or below the initial orbital plane." />
+            <TextBlock Grid.Row="9" Grid.Column="0" Text="Merge radius:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="9" Grid.Column="1" Minimum="0.1" Maximum="1000" Increment="0.5" FormatString="0.##########"
+                           Value="{Binding SpinBinMergeRadius, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Merged once the separation falls below this (total masses). Fracturing Fog's choice; Levin gives no number." />
+            <TextBlock Grid.Row="10" Grid.Column="0" Text="Separation radius:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="10" Grid.Column="1" Minimum="3" Maximum="1000000" Increment="100" FormatString="0.##########"
+                           Value="{Binding SpinBinSeparateRadius, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Separated once the separation passes this (Levin: 1000)." />
+            <TextBlock Grid.Row="11" Grid.Column="0" Text="Orbit cap:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="11" Grid.Column="1" Minimum="1" Maximum="100000" Increment="10" FormatString="0.##########"
+                           Value="{Binding SpinBinMaxOrbits, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Still orbiting after this many orbits (Levin: 50)." />
+            <TextBlock Grid.Row="12" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="12" Grid.Column="1" Minimum="0.0000000000001" Maximum="0.001" Increment="0.000000001" FormatString="0.#############"
+                           Value="{Binding SpinBinTolerance, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Integrator relative tolerance per step." />
+            <CheckBox Grid.Row="13" Grid.Column="1" Content="Adaptive anti-aliasing"
+                      IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-integrate only the pixels that differ from a neighbour. Also used by export and --batch." />
+            <TextBlock Grid.Row="14" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="14" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}"
+                      SelectedItem="{Binding SpinBinGpuPrecision, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="With GPU render on (Lighting &amp; FX): Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels." />
+            <TextBlock Grid.Row="15" Grid.Column="1"
+                       Text="Across: spin 1's angle; up: spin 2's (radians). Slow: each pixel integrates a whole binary. Levin's fractal boundaries are disputed in print; the edges here are fractal-looking at finite resolution (see Help)."
+                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+        </Grid>
+
+        <!-- #1946 — Mixmaster (Bianchi IX) universe. -->
+        <Grid IsVisible="{Binding IsMixmasterBasins}"
+              ColumnDefinitions="160,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="View:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding MixViews}"
+                      SelectedItem="{Binding MixView, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="KasnerUV: the pixel is the starting Kasner epoch (u across, v up). Anisotropy: the pixel is the starting shape (beta+, beta-) at fixed volume and rates." />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="u exit:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="2" Maximum="1000" Increment="1" FormatString="0.##########"
+                           Value="{Binding MixUExit, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Stop once an epoch has u above this (Cornish and Levin: 8)." />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Omega':" VerticalAlignment="Center" IsVisible="{Binding MixIsKasner}" />
+            <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding MixIsKasner}" Minimum="-100" Maximum="100" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding MixOmegaDot, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Rate of the volume variable at the start (theirs: 1/3)." />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Omega:" VerticalAlignment="Center" IsVisible="{Binding MixIsAnisotropy}" />
+            <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding MixIsAnisotropy}" Minimum="-100" Maximum="100" Increment="0.1" FormatString="0.##########"
+                           Value="{Binding MixOmega, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Volume variable Omega = ln(abc)/3 at the start (theirs: -1)." />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="(ln a)' :" VerticalAlignment="Center" IsVisible="{Binding MixIsAnisotropy}" />
+            <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding MixIsAnisotropy}" Minimum="-1000" Maximum="1000" Increment="1" FormatString="0.##########"
+                           Value="{Binding MixAlphaDot, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Expansion rate of a at the start (theirs: 10)." />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="(ln b)' :" VerticalAlignment="Center" IsVisible="{Binding MixIsAnisotropy}" />
+            <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding MixIsAnisotropy}" Minimum="-1000" Maximum="1000" Increment="1" FormatString="0.##########"
+                           Value="{Binding MixBetaDot, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Expansion rate of b at the start (theirs: 10); c's comes from the constraint." />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Arc-length limit (10^):" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="6" Grid.Column="1" Minimum="0" Maximum="300" Increment="1" FormatString="0.###"
+                           Value="{Binding MixMaxTimeExponent, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="The arc-length limit as a power of ten (30 means 1e30). A universe still running after this arc length is undecided (interior colour). The epochs lengthen geometrically, so it is large." />
+            <TextBlock Grid.Row="7" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="7" Grid.Column="1" Minimum="0.0000000000001" Maximum="0.001" Increment="0.000000001" FormatString="0.#############"
+                           Value="{Binding MixTolerance, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Integrator relative tolerance per step." />
+            <CheckBox Grid.Row="8" Grid.Column="1" Content="Adaptive anti-aliasing"
+                      IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-run only the pixels that differ from a neighbour. Also used by export and --batch." />
+            <TextBlock Grid.Row="9" Grid.Column="1"
+                       Text="Colour: the direction (a, b or c) collapsing fastest when the universe settles into an epoch with u above u exit, on its way back to the big bang (Cornish and Levin's outcome)."
+                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+        </Grid>
+
+        <!-- #1997 — User Hamiltonian. -->
+        <Grid IsVisible="{Binding IsUserHamiltonianBasins}" ColumnDefinitions="160,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Degrees of freedom:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="4" Increment="1" FormatString="0"
+                           Value="{Binding UserHamDimension, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="N: coordinates x, y, z, w and momenta px, py, pz, pw (the first N)." />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UserHamVariables}" FontSize="11" Opacity="0.7" Margin="0,2" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="H(q, p):" VerticalAlignment="Center" />
+            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding UserHamSource, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap"
+                     FontFamily="Consolas,Menlo,monospace" Margin="0,2" ToolTip.Tip="The Hamiltonian in the equation language. Hamilton's equations come from its exact derivatives. Press Tab or click away to apply." />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding UserHamError}" Foreground="#FFCC00" TextWrapping="Wrap"
+                       IsVisible="{Binding UserHamError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,2" />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Axis A (across):" VerticalAlignment="Center" />
+            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding UserHamAxisA, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2" ToolTip.Tip="The variable the pixel's horizontal position sets." />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Axis B (up):" VerticalAlignment="Center" />
+            <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding UserHamAxisB, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2" ToolTip.Tip="The variable the pixel's vertical position sets." />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Fixed:" VerticalAlignment="Center" />
+            <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding UserHamFixed, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas,Menlo,monospace" Margin="0,2"
+                     Watermark="name=expression; ... e.g. x=0; px=-y" ToolTip.Tip="Other launch values, set in order; each may read the axes and earlier values. Unset variables are 0." />
+            <TextBlock Grid.Row="7" Grid.Column="0" Text="Solve for:" VerticalAlignment="Center" />
+            <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding UserHamSolveFor, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
+                     ToolTip.Tip="One variable found from H = Energy (empty: none)." />
+            <TextBlock Grid.Row="8" Grid.Column="0" Text="Root direction:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="8" Grid.Column="1" Minimum="-1" Maximum="1" Increment="2" FormatString="0"
+                           Value="{Binding UserHamSolveSign, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="+1: the first root above 0; -1: the first below." />
+            <TextBlock Grid.Row="9" Grid.Column="0" Text="Energy h0:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="9" Grid.Column="1" Minimum="-1000000" Maximum="1000000" Increment="0.01" FormatString="0.##########"
+                           Value="{Binding UserHamEnergy, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="The value of H every launch has." />
+            <TextBlock Grid.Row="10" Grid.Column="0" Text="Exit radius:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="10" Grid.Column="1" Minimum="0.001" Maximum="1000000" Increment="0.5" FormatString="0.##########"
+                           Value="{Binding UserHamExitRadius, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Past this distance (over the coordinates) the particle has left through a sector of (x, y)." />
+            <TextBlock Grid.Row="11" Grid.Column="0" Text="Exit sectors:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="11" Grid.Column="1" Minimum="1" Maximum="16" Increment="1" FormatString="0"
+                           Value="{Binding UserHamSectors, Mode=TwoWay}" Margin="0,2" />
+            <TextBlock Grid.Row="12" Grid.Column="0" Text="Sector offset:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="12" Grid.Column="1" Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                           Value="{Binding UserHamSectorOffset, Mode=TwoWay}" Margin="0,2" />
+            <TextBlock Grid.Row="13" Grid.Column="0" Text="Exit if:" VerticalAlignment="Center" />
+            <TextBox Grid.Row="13" Grid.Column="1" Text="{Binding UserHamExitIf, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas,Menlo,monospace" Margin="0,2"
+                     ToolTip.Tip="Optional formula in the variables and t: 0 or more stops with that gate; negative keeps going." />
+            <TextBlock Grid.Row="14" Grid.Column="0" Text="Project every:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="14" Grid.Column="1" Minimum="0" Maximum="100000" Increment="8" FormatString="0"
+                           Value="{Binding UserHamProjectEvery, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Every K steps nudge the solved variable back to H = h0 (0 = off)." />
+            <TextBlock Grid.Row="15" Grid.Column="0" Text="Time limit:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="15" Grid.Column="1" Minimum="1" Maximum="100000" Increment="50" FormatString="0.##########"
+                           Value="{Binding UserHamMaxTime, Mode=TwoWay}" Margin="0,2" />
+            <TextBlock Grid.Row="16" Grid.Column="0" Text="Max step:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="16" Grid.Column="1" Minimum="0.0001" Maximum="10" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding UserHamMaxStep, Mode=TwoWay}" Margin="0,2" />
+            <TextBlock Grid.Row="17" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="17" Grid.Column="1" Minimum="0.0000000000001" Maximum="0.001" Increment="0.000000001" FormatString="0.#############"
+                           Value="{Binding UserHamTolerance, Mode=TwoWay}" Margin="0,2" />
+            <TextBlock Grid.Row="18" Grid.Column="1"
+                       Text="The default H is Henon-Heiles launched on x = 0: the same picture as that family's Section view. Dark: no launch (no root of H = h0). Yellow frame: a text did not parse."
+                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+        </Grid>
+
+        <!-- #1994 — User Potential. -->
+        <Grid IsVisible="{Binding IsUserPotentialBasins}"
+              ColumnDefinitions="160,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="V(x, y):" VerticalAlignment="Center" />
+            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding UserPotentialSource, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                     FontFamily="Consolas,Menlo,monospace" Margin="0,2"
+                     ToolTip.Tip="The potential in the equation language (reads x and y). Forces are its exact derivatives. Press Tab or click away to apply." />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UserPotentialError}" Foreground="#FFCC00" TextWrapping="Wrap"
+                       IsVisible="{Binding UserPotentialError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,2" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Energy E:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="-1000000" Maximum="1000000" Increment="0.01" FormatString="0.##########"
+                           Value="{Binding UserPotentialEnergy, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Energy of every launch: the speed is sqrt(2 (E - V))." />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Launch space:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding UserPotentialViews}"
+                      SelectedItem="{Binding UserPotentialView, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Plane: the pixel is the start position. Section: the pixel is (y, vy) on x = 0." />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Launch direction:" VerticalAlignment="Center" IsVisible="{Binding UserPotentialIsPlane}" />
+            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding HenonHeilesLaunches}" IsVisible="{Binding UserPotentialIsPlane}"
+                      SelectedItem="{Binding UserPotentialLaunch, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Tangential (anticlockwise), Radial (outward) or a fixed angle." />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Launch angle:" VerticalAlignment="Center" IsVisible="{Binding UserPotentialIsPlane}" />
+            <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding UserPotentialIsPlane}" Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                           Value="{Binding UserPotentialLaunchAngle, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="FixedAngle direction, degrees from +x." />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Exit radius:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="6" Grid.Column="1" Minimum="0.001" Maximum="1000000" Increment="0.5" FormatString="0.##########"
+                           Value="{Binding UserPotentialExitRadius, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Past this distance from the origin the particle has left through a sector." />
+            <TextBlock Grid.Row="7" Grid.Column="0" Text="Exit sectors:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="7" Grid.Column="1" Minimum="1" Maximum="16" Increment="1" FormatString="0"
+                           Value="{Binding UserPotentialSectors, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Equal angular sectors, numbered anticlockwise from the offset." />
+            <TextBlock Grid.Row="8" Grid.Column="0" Text="Sector offset:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="8" Grid.Column="1" Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                           Value="{Binding UserPotentialSectorOffset, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Centre of sector 0, degrees from +x (90 with 3 sectors is the Henon-Heiles numbering)." />
+            <TextBlock Grid.Row="9" Grid.Column="0" Text="Exit if:" VerticalAlignment="Center" />
+            <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding UserPotentialExitIf, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                     FontFamily="Consolas,Menlo,monospace" Margin="0,2" Watermark="(optional) gate >= 0 to stop, e.g. x^2 + y^2 &lt; 0.01 ? 3 : -1"
+                     ToolTip.Tip="Optional formula in x, y, vx, vy, t: a value of 0 or more stops the trace with that gate; negative keeps going." />
+            <TextBlock Grid.Row="10" Grid.Column="0" Text="Rotating frame:" VerticalAlignment="Center" />
+            <CheckBox Grid.Row="10" Grid.Column="1" IsChecked="{Binding UserPotentialRotating, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Adds the Coriolis force 2 (vy, -vx): the restricted three-body problem is V = -Omega, E = -C/2." />
+            <TextBlock Grid.Row="11" Grid.Column="0" Text="Time limit:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="11" Grid.Column="1" Minimum="1" Maximum="100000" Increment="50" FormatString="0.##########"
+                           Value="{Binding UserPotentialMaxTime, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="A particle still inside at this time is undecided (interior colour)." />
+            <TextBlock Grid.Row="12" Grid.Column="0" Text="Max step:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="12" Grid.Column="1" Minimum="0.0001" Maximum="10" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding UserPotentialMaxStep, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Largest integrator step; lower it for sharp features (close approaches)." />
+            <TextBlock Grid.Row="13" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="13" Grid.Column="1" Minimum="0.0000000000001" Maximum="0.001" Increment="0.000000001" FormatString="0.#############"
+                           Value="{Binding UserPotentialTolerance, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Integrator relative tolerance per step." />
+            <TextBlock Grid.Row="14" Grid.Column="1"
+                       Text="The default V is Henon-Heiles: the same picture as that family. Dark: V > E (not reachable). Yellow frame: the formula did not parse."
+                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+        </Grid>
+
+        <!-- #1947 — black hole + Bach-Weyl ring. -->
+        <Grid IsVisible="{Binding IsBlackHoleRingOrbits}"
+              ColumnDefinitions="160,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="View:" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding BhRingViews}"
+                      SelectedItem="{Binding BhRingView, Mode=TwoWay}" Margin="0,2"
+                      ToolTip.Tip="Section: Poincare section of a row of orbits (r across, radial velocity up). Fates: each section point launched and coloured by its fate." />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Ring mass:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="10" Increment="0.1" FormatString="0.##########"
+                           Value="{Binding BhRingMass, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Ring mass in units of the black hole mass. 0: the bare black hole (integrable)." />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Ring radius:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="3" Maximum="1000" Increment="1" FormatString="0.##########"
+                           Value="{Binding BhRingRadius, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Ring radius in units of M." />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Energy:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="10" Increment="0.005" FormatString="0.##########"
+                           Value="{Binding BhRingEnergy, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Specific energy of every particle (1 = at rest at infinity)." />
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Angular momentum:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="4" Grid.Column="1" Minimum="-100" Maximum="100" Increment="0.05" FormatString="0.##########"
+                           Value="{Binding BhRingAngularMomentum, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Specific angular momentum about the axis (units of M)." />
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Velocity scale:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="5" Grid.Column="1" Minimum="1" Maximum="10000" Increment="5" FormatString="0.##########"
+                           Value="{Binding BhRingVelocityScale, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="The vertical axis is the radial velocity times this." />
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Orbits:" VerticalAlignment="Center" IsVisible="{Binding BhRingIsSection}" />
+            <NumericUpDown Grid.Row="6" Grid.Column="1" IsVisible="{Binding BhRingIsSection}" Minimum="1" Maximum="10000" Increment="4" FormatString="0"
+                           Value="{Binding BhRingOrbits, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="How many orbits start across the visible radii." />
+            <TextBlock Grid.Row="7" Grid.Column="0" Text="Orbit time:" VerticalAlignment="Center" IsVisible="{Binding BhRingIsSection}" />
+            <NumericUpDown Grid.Row="7" Grid.Column="1" IsVisible="{Binding BhRingIsSection}" Minimum="100" Maximum="100000000" Increment="10000" FormatString="0.##########"
+                           Value="{Binding BhRingOrbitTime, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Proper time each orbit is followed (units of M); longer gives more crossings." />
+            <TextBlock Grid.Row="8" Grid.Column="0" Text="Colour:" VerticalAlignment="Center" IsVisible="{Binding BhRingIsSection}" />
+            <ComboBox Grid.Row="8" Grid.Column="1" IsVisible="{Binding BhRingIsSection}" ItemsSource="{Binding BhRingColours}"
+                      SelectedItem="{Binding BhRingColour, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="ByOrbit: one colour per orbit. Density: crossings per pixel through the palette." />
+            <TextBlock Grid.Row="9" Grid.Column="0" Text="Fate time limit:" VerticalAlignment="Center" IsVisible="{Binding BhRingIsFates}" />
+            <NumericUpDown Grid.Row="9" Grid.Column="1" IsVisible="{Binding BhRingIsFates}" Minimum="10" Maximum="10000000" Increment="500" FormatString="0.##########"
+                           Value="{Binding BhRingFateTime, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="A launch still bound after this proper time takes the interior colour." />
+            <TextBlock Grid.Row="10" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="10" Grid.Column="1" Minimum="0.0000000000001" Maximum="0.0001" Increment="0.000000000001" FormatString="0.#############"
+                           Value="{Binding BhRingTolerance, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Integrator relative tolerance per step." />
+            <TextBlock Grid.Row="11" Grid.Column="1"
+                       Text="Closed curves: regular orbits. Scattered dots: chaos the ring creates. Without the ring every orbit is a closed curve."
+                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+        </Grid>
+
+    </StackPanel>
+</UserControl>
