@@ -811,6 +811,58 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   extinction and emission tied to the mapped log density with separate gains, the early stop, the
   depth at half transmittance) are its own, and no detail of the paper is claimed.
 
+<a id="ambjorn-jurkiewicz-loll-2005"></a>
+
+- **J. Ambjørn, J. Jurkiewicz, R. Loll.** *The Spectral Dimension of the Universe is Scale Dependent.*
+  Physical Review Letters 95 (17), 171301, 2005. DOI 10.1103/physrevlett.95.171301 (Crossref, checked
+  2026-11-29); arXiv:hep-th/0505113 (titled there "Spectral Dimension of the Universe"). Only the abstract
+  was read. Motivating reference for the spectral-dimension R&D entry (Theoretical-Fractal-RnD.md §2.8):
+  the 4 to 2 running of the spectral dimension in causal dynamical triangulations. Design only; no FF code.
+
+<a id="lauscher-reuter-2005"></a>
+
+- **O. Lauscher, M. Reuter.** *Fractal Spacetime Structure in Asymptotically Safe Gravity.* arXiv:hep-th/0508202
+  (26 August 2005), journal reference JHEP 0510:050 (2005), DOI 10.1088/1126-6708/2005/10/050 (from the arXiv
+  record, checked 2026-11-29; Crossref not retrieved). Only the abstract was read ("the spectral dimension
+  equals 2 microscopically, while it is equal to 4 on macroscopic scales"). Motivation in §2.8; design only.
+
+<a id="horava-2009"></a>
+
+- **Petr Hořava.** *Spectral Dimension of the Universe in Quantum Gravity at a Lifshitz Point.* Physical
+  Review Letters 102 (16), 161301, 2009. DOI 10.1103/physrevlett.102.161301 (Crossref, checked 2026-11-29);
+  arXiv:0902.3657. Only the abstract was read (d_s flows from 4 at large scales to 2 at short distances).
+  Motivation in §2.8; design only.
+
+<a id="carlip-2017"></a>
+
+- **S. Carlip.** *Dimension and Dimensional Reduction in Quantum Gravity.* arXiv:1705.05417 (15 May 2017),
+  related DOI 10.1088/1361-6382/aa8535 (from the arXiv record, checked 2026-11-29). The arXiv page gives no
+  journal reference; the DOI prefix suggests Classical and Quantum Gravity, but the journal, volume and pages
+  are NOT confirmed. Only the abstract was read. A review cited as background for §2.8; design only.
+
+<a id="ambjorn-loll-1998"></a>
+
+- **J. Ambjørn, R. Loll.** *Non-perturbative Lorentzian Quantum Gravity, Causality and Topology Change.*
+  Nuclear Physics B 536, 407-434, 1998 (journal reference from arXiv:hep-th/9805108), DOI
+  10.1016/S0550-3213(98)00692-0 (from the arXiv record, checked 2026-11-29; Crossref not retrieved). Only the
+  abstract was read ("The model can be solved exactly at the discretized level"). The 1+1-dimensional model
+  of the R&D entry Theoretical-Fractal-RnD.md §2.9; design only, its weights and moves to be read before any
+  implementation.
+
+<a id="alexander-orbach-1982"></a>
+
+- **S. Alexander, R. Orbach.** *Density of states on fractals: « fractons ».* Journal de Physique Lettres
+  43 (17), 625-631, 1982. DOI 10.1051/jphyslet:019820043017062500 (Crossref, checked 2026-11-29). Not read:
+  the percolation spectral-dimension value FF associates with it (4/3) is unconfirmed (see *Citations
+  awaiting verification*). Planned check for §2.8; design only.
+
+<a id="rammal-toulouse-1983"></a>
+
+- **R. Rammal, G. Toulouse.** *Random walks on fractal structures and percolation clusters.* Journal de
+  Physique Lettres 44 (1), 13-22, 1983. DOI 10.1051/jphyslet:0198300440101300 (Crossref, checked 2026-11-29).
+  Not read: the Sierpinski-gasket spectral dimension FF associates with it is unconfirmed (see *Citations
+  awaiting verification*). Planned check for §2.8; design only.
+
 <a id="cunha-2015"></a>
 
 - **P. V. P. Cunha, C. A. R. Herdeiro, E. Radu, H. F. Rúnarsson.** *Shadows of Kerr black
@@ -1839,6 +1891,11 @@ These sources are cited in the code or docs, but their publication details aren'
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
 
+- **Spectral-dimension values for §2.8's planned checks** — the percolation value 4/3 (the
+  Alexander-Orbach conjecture, [Alexander & Orbach 1982](#alexander-orbach-1982)) and the Sierpinski-gasket
+  value 2 ln 3 / ln 5 ([Rammal & Toulouse 1983](#rammal-toulouse-1983)) are recalled, not read: neither
+  paper's text was opened (2026-11-29), and Crossref holds no abstracts. To be confirmed from the papers
+  before §2.8's tests use them.
 - **Icke & van de Weygaert 1987; van de Weygaert & Icke 1989 ("Fragmenting the universe" I and II)** —
   the original Voronoi models of the large-scale structure, which van de Weygaert 2007 (above) cites
   and which the Cosmic Web help names through it (#2025). The details known (Astron. Astrophys. 184,
