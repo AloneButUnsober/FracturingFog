@@ -701,6 +701,86 @@ volume / D(r) pipeline), which is not planned.
 Voronoi skeleton, so halo interiors and filaments set the two regimes); D(r) of a loaded galaxy catalogue
 (needs a survey file format and licence check); the Landy-Szalay estimator for non-periodic boxes.
 
+### 2.8 Spectral dimension d_s(σ) — a scale-dependent dimension by random walks — **R&D design only, not filed**
+
+**Motivation.** Several approaches to quantum gravity report that the effective dimension of spacetime
+"runs" from 4 at large scales to about 2 at short distances, measured by the *spectral dimension*: causal
+dynamical triangulations ([Ambjørn, Jurkiewicz & Loll 2005](../Resources-Bibliography.md#ambjorn-jurkiewicz-loll-2005), whose
+abstract reads "While four-dimensional on large scales, the quantum universe appears two-dimensional at
+short distances"), asymptotic safety ([Lauscher & Reuter 2005](../Resources-Bibliography.md#lauscher-reuter-2005)) and Hořava-Lifshitz
+gravity ([Hořava 2009](../Resources-Bibliography.md#horava-2009)); [Carlip's review](../Resources-Bibliography.md#carlip-2017) surveys them. FF cannot (and
+should not claim to) simulate quantum gravity. What it can do is the measurement itself, on the sets it
+already generates, next to the D(r) readout of the Cosmic Web epic (§2.7, #2023).
+
+**The quantity.** For a random walk (or diffusion) on a set, P(σ) is the probability of being back at the
+start after diffusion time σ; the spectral dimension is d_s(σ) = −2 d ln P(σ) / d ln σ. On a d-dimensional
+lattice d_s = d. Unlike the D(r) of §2.7 (a mass-scaling dimension of a point set), d_s probes connectivity:
+a set can have one D and a different d_s, which is the point of showing both.
+
+**Design sketch (FF's own choices, to be decided at filing).**
+- Graphs: lattices (percolation clusters, P4 #2052, are the first target), and point sets turned into
+  graphs (k nearest neighbours, or occupied grid cells for the Cosmic Web / IFS sets).
+- Estimator: many seeded walkers (or the heat kernel by repeated sparse matrix-vector products on small
+  graphs), return counts in logarithmic bins of σ, the slope fitted over a small window (the D(r) code's
+  approach). Deterministic seeds; CPU first.
+- Output: a d_s(σ) curve in the same inset as D(r) (Okabe-Ito, a second colour), status-bar values, batch
+  parity through the region snapshot.
+- Help: the quantum-gravity running dimension as background only, with a clearly labelled literature curve
+  (4 to 2), never presented as FF output.
+
+**Independent checks (planned).** Square / cubic lattices give 2 / 3 within the stated noise; a Sierpinski
+gasket graph against its known value ([Rammal & Toulouse 1983](../Resources-Bibliography.md#rammal-toulouse-1983); the value is to be
+read from the paper before it is used, see *Citations awaiting verification*); percolation clusters at
+threshold against the Alexander-Orbach value ([Alexander & Orbach 1982](../Resources-Bibliography.md#alexander-orbach-1982), likewise
+to be read first).
+
+**Toolchain reach (Rule A).** None: a random walk on a generated set is not an iteration f(z, c); it rides
+the point-set / lattice pipeline (Cosmic Web, P4), not CalcGen or the DSL.
+
+**Prior art.** Random-walk spectral dimension is standard in the fractal and percolation literature (the
+references above); FF's contribution would be putting it beside D(r) on its own generated sets.
+
+**Status:** design only (2026-11-29). Natural place: after P4 (#2052), whose clusters are the test bed.
+
+### 2.9 1+1-dimensional causal dynamical triangulations — a toy "quantum spacetime" — **R&D design only, not filed**
+
+**What it is.** Two-dimensional Lorentzian quantum gravity as a sum over triangulations that keep a causal
+time-slicing ([Ambjørn & Loll 1998](../Resources-Bibliography.md#ambjorn-loll-1998), whose abstract says "The model can be solved
+exactly at the discretized level"). Each time slice is a ring of vertices; the strip between consecutive
+slices is filled with "up" and "down" triangles; the geometry is a random sample from the model's ensemble.
+In 1+1 dimensions it is small and exactly solvable, which makes it a toy FF could run honestly, unlike the
+4D simulations of §2.8's motivation.
+
+**Why it might belong in FF.** The sampled spacetime is a striking picture: a stack of slices whose lengths
+fluctuate, every triangle visible, drawn flattened or wrapped as a tube. It is a genuine Monte Carlo of a
+published model, with exact results to check against, and a natural test set for §2.8's spectral dimension.
+
+**Design sketch (FF's own choices, to be decided at filing).**
+- Sampler: Metropolis over triangulations at fixed volume (moves that add / remove a vertex in a slice, or
+  flip a strip's triangle order), deterministic seeds; the slice lengths and each strip's up/down sequence
+  are the whole state.
+- Views: flattened strip (2D), tube (3D through the orbit camera, reusing the Cosmic Web / Math Plane 3D
+  camera), and the slice-length profile l(t).
+- Readouts: volume profile, d_s(σ) from §2.8 on the triangulation's vertex graph.
+
+**Feasibility check (2026-11-29).** A throwaway Python sketch (not committed; scratchpad only) with a toy
+Metropolis over slice lengths (strip weight taken as the binomial count of up/down orderings, rotations
+ignored — not the model's exact measure) produced the expected look: 64 slices, 1,400 vertices, slice
+lengths fluctuating between 3 and 55. An FF implementation would use the model's actual weights and moves,
+read from the source first.
+
+**Independent checks (planned).** The exact results of the 1+1 model (to be taken from Ambjørn & Loll 1998
+when read); detailed balance of the moves (histogram of a small ensemble against exact enumeration);
+d_s of the triangulation against the value the literature gives for this model (to be verified).
+
+**Toolchain reach (Rule A).** None: a Monte Carlo over triangulations is not an iteration f(z, c).
+
+**Prior art.** The model and its simulations are the CDT literature's; FF would add an interactive, batchable
+viewer and the shared dimension readouts. No novelty is claimed.
+
+**Status:** design only (2026-11-29); after §2.8.
+
+
 ---
 
 ## 3. Bucket II — Theoretical (thin reference imagery, validation is the risk)
@@ -1320,3 +1400,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-11-21** — §2.6.1: black hole shadows S6 #1928 (presets, bound animations, help page, prior art; Papapetrou 1947 title verified). Epic #1922 complete.
 - **2026-11-21** — §2.6.1: black hole sky anti-aliasing #1969 (adaptive AA via IAdaptiveAaCalculator; 7.5x / 2.5x cheaper than full 4x4 on stars / checker).
 - **2026-11-24** — §2.7: Cosmic Web epic #2020 complete (S1-S5: Soneira-Peebles, Zel'dovich, D(r), GPU volume, Voronoi + compared presets).
+- **2026-11-29** — §2.8 spectral dimension d_s(σ) and §2.9 1+1D causal dynamical triangulations added as design-only entries (sources verified on arXiv / Crossref where stated).
