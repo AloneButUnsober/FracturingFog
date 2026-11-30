@@ -186,6 +186,7 @@ public sealed class S2025VoronoiTests
             Assert.Equal(prop.GetValue(p), prop.GetValue(q));
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Every_Cosmic_Web_Preset_Renders_The_Same_Live_From_The_Command_Line_And_As_A_Poster()
     {

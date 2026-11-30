@@ -162,6 +162,7 @@ public sealed class S1984UserEquationRotationTests(ITestOutputHelper output)
         return 0.5 * (lo + hi);
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Herman_Ring_Pixels_Classify_As_Rotation()
     {

@@ -342,6 +342,7 @@ public sealed class S1377VulkanRaymarchGroupShapeTests : IDisposable
         Assert.True(r.LastGpuStageTimes is { DispatchMs: > 0, Packets: 1 }, $"relief GPU times {r.LastGpuStageTimes}");
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Tuning_Picks_The_Fastest_Of_Its_Own_Timings_Stores_It_And_Is_Reused()
     {

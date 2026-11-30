@@ -200,12 +200,14 @@ public sealed class S1921DeepFxTests(ITestOutputHelper output)
         if (convEps > 0) Assert.True(got.Iter.Count(n => n < 0) > 0, $"{name}: precondition, pixels converged");
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(0.0)]
     [InlineData(1e-4)]
     public void Magnet1_Matches_Direct_Iteration(double eps)
         => Param($"Magnet 1 1e320 eps {eps}", R2Plan.Magnet1(), S1911RationalTests.Magnet1, -0.095089, -1.496534, 320, 2000, 100.0, eps);
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Glynn_Matches_Direct_Iteration()
     {

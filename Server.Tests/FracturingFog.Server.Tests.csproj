@@ -62,4 +62,9 @@
     <Compile Include="..\ServerHost\HostFractalRenderEngine.cs" Link="Linked\HostFractalRenderEngine.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- #2125: the measured Speed=Slow list, read by S2125TestSpeedTagTests. -->
+    <EmbeddedResource Include="SlowTests.txt" LogicalName="FracturingFog.Server.Tests.SlowTests.txt" />
+  </ItemGroup>
+
 </Project>

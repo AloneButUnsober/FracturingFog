@@ -198,6 +198,7 @@ public sealed class S1911RationalTests(ITestOutputHelper output)
         CheckStops(name + ", no BLA", Engine2(plan, centre, scale, maxIter, eps, useBla: false), f, centre, scale, maxIter, bailout2, eps);
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(40, 1e-4)]
     [InlineData(100, 1e-4)]
@@ -205,12 +206,14 @@ public sealed class S1911RationalTests(ITestOutputHelper output)
     public void Magnet1_Matches_Direct_Iteration(int zl, double eps)
         => Run($"Magnet 1 1e{zl} eps {eps}", R2Plan.Magnet1(), Magnet1, -0.095089, -1.496534, 3, 1, zl, 100.0, eps);
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(40)]
     [InlineData(100)]
     public void Magnet2_Matches_Direct_Iteration(int zl)
         => Run($"Magnet 2 1e{zl}", R2Plan.Magnet2(), Magnet2, -0.19515756577670856, -0.5295859425867369, 2, 2, zl, 100.0, 1e-4);
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void A_User_Quotient_Matches_Direct_Iteration()
     {

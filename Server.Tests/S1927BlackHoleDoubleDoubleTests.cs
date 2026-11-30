@@ -103,6 +103,7 @@ public class S1927BlackHoleDoubleDoubleTests
         return f;
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(1e11)]
     [InlineData(1e12)]

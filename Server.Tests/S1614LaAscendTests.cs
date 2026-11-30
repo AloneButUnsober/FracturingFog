@@ -241,6 +241,7 @@ public sealed class S1614LaAscendTests(ITestOutputHelper output)
             Assert.True(ff.IterationBuffer.AsSpan().SequenceEqual(im.IterationBuffer));
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [MemberData(nameof(AllScenes))]
     public void In_Out_Agrees_With_Imagina_Stages_And_Each_Change_Alone(string name)

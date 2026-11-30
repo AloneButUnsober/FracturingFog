@@ -51,6 +51,7 @@ public sealed class S8Gpu3DPositionalUserBulbTests
         return (uint[])calc.ColorBuffer.Clone();
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void PointLight_Position_Changes_The_Image()
     {
@@ -65,6 +66,7 @@ public sealed class S8Gpu3DPositionalUserBulbTests
             "moving a point light must change the UserBulb image — the positional resolve did not reach the pixels");
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void PointLight_Render_Is_Deterministic()
     {

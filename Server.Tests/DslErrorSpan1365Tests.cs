@@ -129,6 +129,7 @@ public sealed class DslErrorSpan1365Tests
         finally { vm.CompileRequested -= h; }
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Editing_a_chain_step_schedules_a_compile()
     {

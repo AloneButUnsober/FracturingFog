@@ -35,6 +35,7 @@ public sealed class S1873DeepLocationAnglesTests
         return sb.ToString();
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void A_Deep_Minibrot_Gets_Its_Angle_Pair_And_Root()
     {

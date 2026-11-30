@@ -173,6 +173,7 @@ public sealed class S1111EmitterLetLocalsTests(ITestOutputHelper output)
         }
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Chain_Kernels_Compile_And_Load_On_The_Gpu_Path()
     {

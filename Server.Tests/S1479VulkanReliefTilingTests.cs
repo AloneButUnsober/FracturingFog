@@ -162,6 +162,7 @@ public sealed class S1479VulkanReliefTilingTests : IDisposable
         }
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void A_Fog_Heavy_Frame_Starts_Tiled_And_The_Learned_Speed_Moves_The_Tiles()
     {

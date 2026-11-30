@@ -96,14 +96,17 @@ public sealed class BulbEmitterParityTests
         }
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void EmittedCSharp_MatchesTheInterpreter_OnTheCorpus()
         => RunParity(BulbLanguageGoldenTests.Corpus().Distinct().Select(s => (s, IsQuat(s))), gpu: false, minCompiled: 50);
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void GpuTargetCSharp_MatchesTheInterpreter_OnTheCorpus()
         => RunParity(BulbLanguageGoldenTests.Corpus().Distinct().Select(s => (s, IsQuat(s))), gpu: true, minCompiled: 50);
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -113,6 +116,7 @@ public sealed class BulbEmitterParityTests
     // The real GPU path: emitted body → kernel source → Roslyn → ILGPU kernel
     // load (JIT) on the preferred device (the CPU accelerator where no GPU).
     // Before #1105 every one of these failed the Roslyn step and fell back.
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void FormerGaps_CompileAndLoadAsGpuKernels()
     {

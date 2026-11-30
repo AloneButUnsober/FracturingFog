@@ -49,6 +49,7 @@ public sealed class S8Gpu3DPositionalQuatKleinTests
         return (uint[])((uint[])calc.ColorBuffer).Clone();
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(Family.QuatJulia)]
     [InlineData(Family.QuatMandelbrot)]

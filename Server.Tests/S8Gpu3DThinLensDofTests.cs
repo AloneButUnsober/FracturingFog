@@ -41,6 +41,7 @@ public sealed class S8Gpu3DThinLensDofTests
         return (uint[])calc.ColorBuffer.Clone();
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Gpu_ThinLens_ZeroAperture_Is_Pinhole_Identical()
     {

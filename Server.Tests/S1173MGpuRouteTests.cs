@@ -134,6 +134,7 @@ public sealed class S1173MGpuRouteTests
         Assert.Equal(GpuRouteState.NotRequested, route.State);
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Theory]
     [InlineData(KifsFoldKind.Octahedron)]
     [InlineData(KifsFoldKind.Dodecahedron)]

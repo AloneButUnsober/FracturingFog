@@ -317,6 +317,7 @@ public sealed class S1335OverRelaxedMarchTests(ITestOutputHelper output)
         Assert.True(relaxedGap.P99 <= Math.Max(2 * plainGap.P99, 1e-3), $"{type}: CPU/GPU |Δt| p99 {relaxedGap.P99} relaxed vs {plainGap.P99} plain");
     }
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Frame_Time_Plain_Vs_Relaxed()
     {
@@ -332,6 +333,7 @@ public sealed class S1335OverRelaxedMarchTests(ITestOutputHelper output)
 
     // ── Region snapshot / --param / Command builder ─────────────────────────
 
+    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void Region_Snapshot_Carries_It_For_The_Relaxed_Families_Only()
     {
