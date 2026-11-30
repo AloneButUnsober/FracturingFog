@@ -1410,6 +1410,54 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         private set => this.RaiseAndSetIfChanged(ref _sceneEditor, value);
     }
 
+    /// <summary>#2071: the Library over the Asset Manager core (built with it).</summary>
+    private LibraryViewModel? _library;
+    public LibraryViewModel? Library
+    {
+        get => _library;
+        private set => this.RaiseAndSetIfChanged(ref _library, value);
+    }
+
+    /// <summary>#2071: a kind's browser opened on its own as a panel (MainWindow hosts it).</summary>
+    public event EventHandler<FracturingFog.Abstractions.Assets.AssetKind>? LibraryPanelRequested;
+
+    /// <summary>#2071: a Library limited to one kind (for a standalone panel), wired like the main one.</summary>
+    public LibraryViewModel CreateLibraryPanel(FracturingFog.Abstractions.Assets.AssetKind kind)
+    {
+        if (AssetManager == null) ShowAssetManagerCore();
+        var lib = new LibraryViewModel(AssetManager!, _assetSources, kind);
+        WireLibrary(lib);
+        return lib;
+    }
+
+    private void WireLibrary(LibraryViewModel lib)
+    {
+        lib.PrimaryRequested += (_, e) => PrimaryAsset(e.Kind, e.Name);
+        lib.OpenRequested += (_, e) => EditAsset(e.Kind, e.Name);
+        lib.PopOutRequested += (_, k) => LibraryPanelRequested?.Invoke(this, k);
+        lib.Notice += (_, text) => MessageRequested?.Invoke(this, new ThemeMessageEventArgs("Library", text, MessageSeverity.Info));
+    }
+
+    /// <summary>#2071: the Library's primary action per kind (Go to region, Apply to view, …).</summary>
+    private void PrimaryAsset(FracturingFog.Abstractions.Assets.AssetKind kind, string name)
+    {
+        switch (kind)
+        {
+            case FracturingFog.Abstractions.Assets.AssetKind.Region:
+                JumpToRegion(name);
+                FloatingMenu.SetRegionSilent(name);
+                break;
+            case FracturingFog.Abstractions.Assets.AssetKind.ColorTheme:
+                Main.SetThemeName(name);
+                break;
+            default:
+                // Workspaces recall, presets / slideshows open on the item, scenes and
+                // code open their editors: the same routes as "Open in editor".
+                EditAsset(kind, name);
+                break;
+        }
+    }
+
     /// <summary>Asset Manager dialog (Sub-goal A); built once on first Show.</summary>
     private AssetManagerViewModel? _assetManager;
     public AssetManagerViewModel? AssetManager
@@ -3370,6 +3418,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// made since it was first opened.</summary>
     public void ShowAssetManager()
     {
+        ShowAssetManagerCore();
+        IsAssetManagerVisible = true;
+    }
+
+    private void ShowAssetManagerCore()
+    {
         if (AssetManager == null)
         {
             var vm = new AssetManagerViewModel(_assetSources);
@@ -3378,12 +3432,14 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             vm.ExportRequested += (_, e) => AssetBundleExportRequested?.Invoke(this, e);
             vm.ImportRequested += (_, _) => AssetBundleImportRequested?.Invoke(this, EventArgs.Empty);
             AssetManager = vm;
+            var lib = new LibraryViewModel(vm, _assetSources);
+            WireLibrary(lib);
+            Library = lib;
         }
         else
         {
             AssetManager.RefreshAssets();
         }
-        IsAssetManagerVisible = true;
     }
 
     /// <summary>Asset Manager A2 — route a row to the type's own editor. Four

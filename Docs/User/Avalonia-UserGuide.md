@@ -377,18 +377,48 @@ A region captures **center coordinates (with full DD/QD limb fidelity)**, zoom f
 
 Pick the region in any combo. The view jumps with full precision, iter count restores, fractal type re-selects if it differs, and the preferred theme applies if recorded.
 
+### Library
+
+The **Library** (#2071; Control Center ▸ Library ▸ *Open Library…*) replaces the Asset Manager.
+Everything you've saved is grouped by kind on the left: **Places** (Regions, Workspaces) ·
+**Looks** (Colour themes, Lighting & FX presets, Watermarks) · **Motion** (Animations, Scenes,
+Slideshows) · **Code** (User equations, Sandbox equations, User bulbs), each with its count.
+
+- **Browsers.** Regions, themes and watermarks open as a grid of pictures, workspaces, presets,
+  animations, scenes and slideshows as a list, and equations / bulbs as code cards showing the
+  first lines of the source. **▦ / ☰** switch between pictures and list. **Mine** hides built-in
+  items, **★** shows only favourites, and **Sort** orders by name, last update or (approximate)
+  size.
+- **Search** at the top looks through every kind at once; clear it to go back to the kind you
+  were on.
+- **Detail pane.** Click an item to see a large picture, its kind, where it is stored, Created /
+  Updated and **Used by** (the scenes, slideshows and workspaces that name it). **✎** renames it
+  (Enter to keep, Esc to cancel) and **☆ / ★** makes it a favourite. The green button is the
+  kind's main action: *Go to region*, *Apply to view* (themes), *Recall workspace*, or opening
+  the item where it is used (Lighting & FX, the Watermark, Animation and Scene editors,
+  slideshow settings, the equation editors). **Open in editor**, **Duplicate** (adds "Name (copy)"), **Export…** and **Delete…**
+  sit under it. Double-click an item for the main action.
+- **Several at once.** Shift-click selects a range and Ctrl-click adds or removes one; the bar
+  at the bottom exports, favourites or deletes the selection.
+- **Delete** asks once (click again to confirm), then removes the items at once and shows
+  **Undo** at the bottom. Built-in items can't be renamed or deleted.
+- **Import…**, **Back up library…** (every saved asset in one `.zip`), and **⋯** (*Export this
+  kind…*, *Export everything…*). Drop `.zip` bundles anywhere on the Library to import them.
+- **⧉ Panel** opens the kind you are on as its own window, so a workspace can keep, say, the
+  Regions browser next to the render.
+
 ### Export / Import
 
 - **Exp…** writes your user library to a JSON file.
 - **Imp…** merges a region JSON into your library. Name collisions prompt per-region: Skip / Overwrite / Rename.
-- **Drag-and-drop an asset bundle** (#531): drop a `.zip` asset bundle (exported from the Asset Manager's **Export ▾**) anywhere on the render window to import it. One overwrite prompt appears, then every asset in the bundle is merged and the affected lists refresh — no need to open the Asset Manager first. Multiple `.zip`s dropped at once are all imported; non-zip files are ignored.
-- **Asset dates and region pictures** (#2070): the Asset Manager shows when each saved asset was
+- **Drag-and-drop an asset bundle** (#531): drop a `.zip` asset bundle (exported from the Library's **Export…** or **Back up library…**) anywhere on the render window to import it. One overwrite prompt appears, then every asset in the bundle is merged and the affected lists refresh — no need to open the Asset Manager first. Multiple `.zip`s dropped at once are all imported; non-zip files are ignored.
+- **Asset dates and region pictures** (#2070): the Library shows when each saved asset was
   **Created** and last **Updated**. Fracturing Fog records these whenever a library saves, so an
   asset saved before this version shows "—" until you save it again. Size sorting is marked
   *approx.*: the libraries keep many assets per file, so the size is that asset's share of the
   file. Saved regions get a small picture, rendered once with the default theme and kept with the
   region library (`thumbnails/regions` in the data folder); it is redrawn when the region changes.
-  Renaming a region, theme, Lighting & FX preset, watermark or animation (in the coming Library)
+  Renaming a region, theme, Lighting & FX preset, watermark or animation in the Library
   also updates the scenes, slideshows and workspaces that name it; batch scripts that name the old
   name are not changed.
 

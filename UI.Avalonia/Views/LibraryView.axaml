@@ -1,0 +1,237 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             x:Class="FracturingFog.UI.Avalonia.Views.LibraryView"
+             x:DataType="vm:LibraryViewModel"
+             Foreground="#DCDCDC"
+             DragDrop.AllowDrop="True">
+
+    <!-- #2071 — Library (board 17): grouped kinds · a browser shaped for each
+         kind (picture grid / list / code cards) · detail pane with the kind's
+         primary action. Replaces the Asset Manager window. -->
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.lbl"><Setter Property="Foreground" Value="#8C8C8C" /><Setter Property="FontSize" Value="12" /></Style>
+        <Style Selector="TextBlock.val"><Setter Property="FontSize" Value="12" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="#1C1C1C" />
+            <Setter Property="BorderBrush" Value="#2E2E2E" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.card:pointerover"><Setter Property="BorderBrush" Value="#4A4A4A" /></Style>
+        <Style Selector="Border.card.sel"><Setter Property="BorderBrush" Value="#C8C864" /><Setter Property="BorderThickness" Value="2" /></Style>
+        <Style Selector="ListBox.plain"><Setter Property="Background" Value="Transparent" /></Style>
+        <Style Selector="ListBox.plain ListBoxItem"><Setter Property="Padding" Value="0" /><Setter Property="Background" Value="Transparent" /></Style>
+        <Style Selector="ListBox.plain ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
+        <Style Selector="ListBox.plain ListBoxItem:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
+    </UserControl.Styles>
+
+    <DockPanel LastChildFill="True">
+        <!-- Top bar -->
+        <Border DockPanel.Dock="Top" Padding="14,10" Background="#181818" BorderBrush="#2E2E2E" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding Search}" PlaceholderText="⌕ Search everything you've saved" MaxWidth="440" HorizontalAlignment="Left" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Border BorderBrush="#4A4A4A" BorderThickness="1" CornerRadius="4" Padding="10,5" VerticalAlignment="Center">
+                        <TextBlock Text="Drop .zip bundles here to import" FontSize="11" Foreground="#8C8C8C" />
+                    </Border>
+                    <Button Classes="action neutral" Content="Import…" Click="OnImport" ToolTip.Tip="Import an asset bundle (.zip)" />
+                    <Button Classes="action neutral" Content="Back up library…" Click="OnBackUp" ToolTip.Tip="Save every asset you've saved into one bundle" />
+                    <Button Classes="action neutral" Content="⋯" ToolTip.Tip="Export this kind, export everything">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Export this kind…" Click="OnExportKind" />
+                                <MenuItem Header="Export everything…" Click="OnExportAll" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid ColumnDefinitions="230,*,340">
+            <!-- Kind rail -->
+            <Border BorderBrush="#2E2E2E" BorderThickness="0,0,1,0" Background="#161616">
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Bottom" Margin="14,10" FontSize="11" Foreground="#7A7A7A" TextWrapping="Wrap"
+                               Text="Each kind's browser also opens on its own as a panel (⧉), so a workspace can keep, say, Regions next to the render." />
+                    <ScrollViewer>
+                        <StackPanel x:Name="Rail" Margin="8,10" Spacing="1" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- Browser -->
+            <DockPanel Grid.Column="1" LastChildFill="True">
+                <Border DockPanel.Dock="Top" Padding="16,10" BorderBrush="#2E2E2E" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding KindTitle}" FontSize="17" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding KindSubtitle}" Classes="lbl" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                            <TextBlock Text="{Binding CountText}" Classes="lbl" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                            <ToggleButton Classes="chip" Content="Mine" IsChecked="{Binding OnlyMine}" ToolTip.Tip="Hide built-in items" />
+                            <ToggleButton Classes="chip" Content="★" IsChecked="{Binding OnlyFavourites}" ToolTip.Tip="Favourites only" />
+                            <ComboBox ItemsSource="{x:Static vm:LibraryViewModel.SortNames}" SelectedItem="{Binding Sort}" MinWidth="130" ToolTip.Tip="Sort (size is approximate: assets share files)" />
+                            <Border Classes="segbar">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="GridBtn" Classes="pill" Content="▦" Click="OnGrid" ToolTip.Tip="Pictures" />
+                                    <Button x:Name="ListBtn" Classes="pill" Content="☰" Click="OnList" ToolTip.Tip="List" />
+                                </StackPanel>
+                            </Border>
+                            <Button Classes="pill" Content="⧉ Panel" Click="OnPopOut" ToolTip.Tip="Open this kind's browser as its own panel" IsVisible="{Binding OnlyKind, Converter={x:Static ObjectConverters.IsNull}}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Undo bar -->
+                <Border DockPanel.Dock="Bottom" Padding="14,8" Background="#26261A" BorderBrush="#4A4A2A" BorderThickness="0,1,0,0" IsVisible="{Binding CanUndo}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="{Binding UndoText}" VerticalAlignment="Center" />
+                        <Button Classes="pill dock" Content="Undo" Click="OnUndo" />
+                    </StackPanel>
+                </Border>
+                <!-- Multi-select bar -->
+                <Border DockPanel.Dock="Bottom" Padding="14,8" BorderBrush="#2E2E2E" BorderThickness="0,1,0,0">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="lbl" Text="Shift / Ctrl-click to select several:" VerticalAlignment="Center" />
+                            <Button Classes="action neutral" Content="Export selected…" Click="OnExportSelected" />
+                            <Button Classes="action neutral" Content="★ Favourite" Click="OnFavourite" />
+                            <Button Classes="action neutral" Content="Delete…" Click="OnDelete" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Classes="lbl" VerticalAlignment="Center" Text="Double-click = the primary action" />
+                    </Grid>
+                </Border>
+
+                <Panel>
+                    <ListBox x:Name="GridList" Classes="plain" ItemsSource="{Binding Rows}" IsVisible="{Binding IsGrid}" Padding="12,10">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vm:LibraryRow">
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,10" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:LibraryItem">
+                                            <Border Classes="card" Classes.sel="{Binding IsSelected}" Width="200" Tag="{Binding}"
+                                                    PointerPressed="OnCardPressed" DoubleTapped="OnCardDoubleTapped">
+                                                <StackPanel>
+                                                    <Panel Height="118" Background="#101010">
+                                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                                        <TextBlock Text="{Binding KindItem.Glyph}" FontSize="28" Foreground="#3A3A3A" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   IsVisible="{Binding !HasThumbnail}" />
+                                                    </Panel>
+                                                    <Grid ColumnDefinitions="*,Auto" Margin="8,6">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding Subtitle}" FontSize="10" Foreground="#8C8C8C" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1" Classes="pill" Content="{Binding StarText}" Padding="4,0" Tag="{Binding}" Click="OnStar"
+                                                                Foreground="{Binding StarBrush}" BorderThickness="0" VerticalAlignment="Top" ToolTip.Tip="Favourite" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <ListBox x:Name="ListList" Classes="plain" ItemsSource="{Binding Items}" IsVisible="{Binding IsList}" Padding="12,10">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vm:LibraryItem">
+                                <Border Classes="card" Classes.sel="{Binding IsSelected}" Margin="0,0,0,4" Padding="10,6" Tag="{Binding}"
+                                        PointerPressed="OnCardPressed" DoubleTapped="OnCardDoubleTapped">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                                        <Panel Width="64" Height="36" Background="#101010">
+                                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                            <TextBlock Text="{Binding KindItem.Glyph}" Foreground="#4A4A4A" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasThumbnail}" />
+                                        </Panel>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding KindItem.Title}" FontSize="10" Foreground="#8C8C8C" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding Subtitle}" Classes="lbl" VerticalAlignment="Center" />
+                                        <Button Grid.Column="3" Classes="pill" Content="{Binding StarText}" Tag="{Binding}" Click="OnStar" Foreground="{Binding StarBrush}" BorderThickness="0" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <ListBox x:Name="CodeList" Classes="plain" ItemsSource="{Binding Items}" IsVisible="{Binding IsCode}" Padding="12,10">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vm:LibraryItem">
+                                <Border Classes="card" Classes.sel="{Binding IsSelected}" Margin="0,0,0,8" Padding="12,8" Tag="{Binding}"
+                                        PointerPressed="OnCardPressed" DoubleTapped="OnCardDoubleTapped">
+                                    <StackPanel Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <Border Grid.Column="1" BorderBrush="#4A4A4A" BorderThickness="1" CornerRadius="8" Padding="6,0">
+                                                <TextBlock Text="{Binding KindItem.Title}" FontSize="10" Foreground="#C8C8C8" />
+                                            </Border>
+                                            <Button Grid.Column="2" Classes="pill" Content="{Binding StarText}" Tag="{Binding}" Click="OnStar" Foreground="{Binding StarBrush}" BorderThickness="0" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding CodePreview}" FontFamily="Consolas, monospace" FontSize="11" Foreground="#B4D4B4" TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis" MaxHeight="96" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Text="Nothing here yet." Foreground="#7A7A7A" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}" />
+                </Panel>
+            </DockPanel>
+
+            <!-- Detail -->
+            <Border Grid.Column="2" BorderBrush="#2E2E2E" BorderThickness="1,0,0,0" Background="#161616">
+                <ScrollViewer>
+                    <StackPanel Margin="16,14" Spacing="10">
+                        <TextBlock Text="Select something to see it here." Classes="lbl" IsVisible="{Binding !HasSelected}" />
+                        <StackPanel Spacing="10" IsVisible="{Binding HasSelected}">
+                            <Border CornerRadius="6" ClipToBounds="True" Background="#101010" Height="180">
+                                <Panel>
+                                    <Image Source="{Binding Selected.Thumbnail}" Stretch="UniformToFill" />
+                                    <TextBlock Text="{Binding Selected.KindItem.Glyph}" FontSize="48" Foreground="#2E2E2E" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               IsVisible="{Binding !Selected.HasThumbnail}" />
+                                </Panel>
+                            </Border>
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <TextBlock x:Name="DetailName" Text="{Binding Selected.Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBox x:Name="RenameBox" IsVisible="False" />
+                                <Button Grid.Column="1" Classes="pill" Content="✎" Click="OnRenameStart" IsEnabled="{Binding CanEdit}" ToolTip.Tip="Rename" BorderThickness="0" />
+                                <Button Grid.Column="2" Classes="pill" Content="{Binding Selected.StarText}" Click="OnFavourite" Foreground="{Binding Selected.StarBrush}" BorderThickness="0" ToolTip.Tip="Favourite" />
+                            </Grid>
+                            <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                                <TextBlock Classes="lbl" Text="Kind" />
+                                <TextBlock Grid.Column="1" Classes="val" Text="{Binding DetailKind}" />
+                                <TextBlock Grid.Row="1" Classes="lbl" Text="Stored in" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="val" Text="{Binding DetailStoredIn}" />
+                                <TextBlock Grid.Row="2" Classes="lbl" Text="Created" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Classes="val" Text="{Binding DetailCreated}" />
+                                <TextBlock Grid.Row="3" Classes="lbl" Text="Updated" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Classes="val" Text="{Binding DetailUpdated}" />
+                                <TextBlock Grid.Row="4" Classes="lbl" Text="Used by" />
+                                <TextBlock Grid.Row="4" Grid.Column="1" Classes="val" Text="{Binding DetailUsedBy}" />
+                            </Grid>
+                            <Button Classes="action go" Content="{Binding PrimaryLabel}" Click="OnPrimary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                            <UniformGrid Columns="2" ColumnSpacing="6" RowSpacing="6">
+                                <Button Classes="action neutral" Content="Open in editor" Click="OnOpen" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                                <Button Classes="action neutral" Content="Duplicate" Click="OnDuplicate" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                                <Button Classes="action neutral" Content="Export…" Click="OnExportSelected" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                                <Button Classes="action neutral" Content="Delete…" Click="OnDelete" IsEnabled="{Binding CanEdit}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                            </UniformGrid>
+                            <TextBlock Classes="lbl" TextWrapping="Wrap" Text="Delete removes it at once and offers Undo; built-in items can't be deleted or renamed." />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

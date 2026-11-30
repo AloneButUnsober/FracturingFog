@@ -75,8 +75,9 @@ There are two doors into the editor:
 1. **Floating menu → Edit Scene…** Press **`M`** to raise the floating menu,
    then click **Edit Scene…**. This opens the editor on a blank Scene (or the
    last one you were editing).
-2. **Asset Manager → Scenes.** Open the Asset Manager, expand the **Scenes**
-   node, and click any Scene row. Built-in demo Scenes live here too.
+2. **Library → Scenes.** Open the Library (Control Center ▸ Library), pick **Scenes**, and
+   double-click any Scene (or select it and click **Open in Scene Editor**). Built-in demo
+   Scenes live here too.
 
 Either way you land in the same editor.
 
@@ -396,9 +397,10 @@ demonstrating one feature. They live in
 
 To use one:
 
-1. Open the **Asset Manager → Scenes** node.
-2. Use **Import…** and pick the example `.json` file, **or** hand-merge its
-   contents into your `scenes.json` (see below).
+1. Open the **Scene Editor** (Library → Scenes, or Control Center ▸ Library ▸ *Scene Editor…*).
+2. Use its **Import…** and pick the example `.json` file, **or** hand-merge its
+   contents into your `scenes.json` (see below). (The Library's own Import… takes `.zip`
+   asset bundles.)
 3. The Scene now appears in the editor's **Load** list. Load it, **Play** it,
    and read its shots and keys to learn the pattern.
 
