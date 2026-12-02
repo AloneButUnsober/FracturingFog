@@ -31,6 +31,15 @@ on record — see [Corrected attributions](#corrected-attributions).
   mathématiques d'Orsay, 1984/1985. Proved the Mandelbrot set is connected; introduced the
   parameter-ray theory used to label hyperbolic components, and the external rays, landing theorems
   and tuning the location finder relies on.
+
+<a id="berteloot-dinh-2019"></a>
+
+- **François Berteloot, Tien-Cuong Dinh.** *The Mandelbrot set is the shadow of a Julia set.* arXiv
+  [1909.11066](https://arxiv.org/abs/1909.11066), 2019 (title, authors and year checked on the arXiv
+  abstract page 2026-12-02; no journal reference shown there). States that the Green function of M
+  (the dynamical Green function at 0) is continuous, non-negative, subharmonic, zero exactly on M and
+  harmonic outside ∂M. FF uses that statement as the lens potential of the Mandelbrot gravitational-lens
+  spike (#2131, `Docs/Technical/Theoretical-Fractal-RnD.md` §3.7).
 - **Heinz-Otto Peitgen, Peter H. Richter.** *The Beauty of Fractals: Images of Complex Dynamical
   Systems.* Springer-Verlag, 1986. The earliest accessible visual catalogue.
 - **Heinz-Otto Peitgen, Hartmut Jürgens, Dietmar Saupe.** *Chaos and Fractals: New Frontiers of
@@ -234,6 +243,17 @@ finite-size-Lyapunov literature, which these entries anchor.
 - **Alessandro Daza, Alexandre Wagemakers, Bertrand Georgeot, David Guéry-Odelin, Miguel A. F.
   Sanjuán.** *Basin entropy: a new tool to analyze uncertainty in dynamical systems.* Scientific
   Reports 6, 2016. `BasinEntropy` (#1127).
+
+<a id="wagemakers-basins-zoo-2025"></a>
+
+- **Alexandre Wagemakers.** *Basins of Attraction: A Dynamical Zoo.* arXiv
+  [2504.01580](https://arxiv.org/abs/2504.01580), 2025 (title, author and v1 date 2 Apr 2025 checked on
+  the arXiv abstract page 2026-12-02). The abstract page lists the related DOI
+  [10.1142/S0218127425300241](https://doi.org/10.1142/S0218127425300241) but no journal reference; the
+  journal details were not checked. A catalogue of ODE and map systems with fractal and Wada basins.
+  FF cites it for the ODE deep-zoom spike (#2133, `Theoretical-Fractal-RnD.md` §3.9). A web search
+  summary suggested some basins there look fractal but are smooth below ~10⁻¹⁶; that claim was **not**
+  checked against the paper and must be read before #2133 relies on it.
 - **Helena E. Nusse, James A. Yorke.** *Wada basin boundaries and basin cells.* Physica D 90, 1996.
   Wada (three-or-more-way) exit basins.
 
@@ -684,6 +704,17 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   dimensionless lens equation of point masses with smooth convergence and external shear, and the mean
   magnification 1 / ((1 − κ)² − γ²), that #1948 implements and tests; the chapter and equation numbers
   were not checked.
+
+<a id="bartelmann-2010"></a>
+
+- **Matthias Bartelmann.** *Gravitational Lensing.* arXiv [1010.3829](https://arxiv.org/abs/1010.3829),
+  2010 (title, author and v1 date 19 Oct 2010 checked on the arXiv abstract page 2026-12-02). The page
+  describes it as an invited review to appear in Classical and Quantum Gravity and lists the related DOI
+  [10.1088/0264-9381/27/23/233001](https://doi.org/10.1088/0264-9381/27/23/233001); volume and article
+  number were not checked separately. The thin-lens potential built from the 2D Laplacian's Green
+  function, and critical curves / caustics as the singular set of the lens map and its image. Backs the
+  Mandelbrot gravitational-lens spike (#2131, `Theoretical-Fractal-RnD.md` §3.7) with Schneider, Ehlers
+  & Falco 1992 (above).
 
 <a id="soneira-peebles-1978"></a>
 
@@ -1890,6 +1921,15 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- **Potential theory for the Mandelbrot lens (#2131)** — that the Laplacian of the Green function of a
+  compact set is (2π times) its equilibrium measure, which for a connected set like M equals harmonic
+  measure on the boundary, is standard potential theory. Intended textbook reference: Thomas Ransford,
+  *Potential Theory in the Complex Plane* (London Mathematical Society Student Texts, Cambridge
+  University Press, 1995). Recalled, not checked: series number, year and the exact theorem were not
+  verified (2026-12-02). Also unchecked: which Douady–Hubbard publication first gives the conformal map
+  Φ_M of the parameter plane used in `Theoretical-Fractal-RnD.md` §3.7 (the Douady & Hubbard entry above
+  is cited for the potential pending that check).
 
 - **Spectral-dimension values for §2.8's planned checks** — the percolation value 4/3 (the
   Alexander-Orbach conjecture, [Alexander & Orbach 1982](#alexander-orbach-1982)) and the Sierpinski-gasket
