@@ -780,7 +780,7 @@ viewer and the shared dimension readouts. No novelty is claimed.
 
 **Status:** design only (2026-11-29); after §2.8.
 
-### 2.10 Cosmic Web II — universe zoom — **epic #2134 (A1–A13 #2135–#2147), filed 2026-12-02**
+### 2.10 Cosmic Web II — universe zoom — **epic #2134 (A0 #2156, A1–A13 #2135–#2147), filed 2026-12-02**
 
 **Problem.** The Cosmic Web family (§2.7) renders a 100 Mpc periodic box from outside. Bigger boxes
 project to mush because galaxies pile up along the line of sight, and zooming in finds nothing below a
@@ -790,15 +790,16 @@ splat point.
 
 | Slice | Issue | What | Builds on |
 |---|---|---|---|
+| A0 | #2156 | Shared infrastructure: GPU 3D FFT (D3D11 / Vulkan compute, float32 real-to-complex; CPU `Fft3D` stays as reference), float32 in-place Zel'dovich path, `NativeMemory`/chunked large-grid type with 64-bit indexing. Blocks A2, A6, A8, A9 | `Fft3D`, `DensityGrid`, GPU routes |
 | A1 | #2135 | Camera inside the box; periodic tiling with a random rotation/reflection per copy (light-cone stacking, Blaizot et al. 2005); distance dimming, redshift colour, survey wedge | §2.7 generators, `MathPlane3DCamera` |
-| A2 | #2136 | Large fields: hash-seeded streamed chunks; nested zoom grids for Zel'dovich (Hahn & Abel 2011) | A1, `Fft3D` |
+| A2 | #2136 | Large fields: hash-seeded streamed chunks; nested zoom grids for Zel'dovich (Hahn & Abel 2011) | A0, A1 |
 | A3 | #2137 | Refine the Soneira–Peebles hierarchy on zoom, down to Einasto's ~3 Mpc/h break | A1, `FractalDimension` |
 | A4 | #2138 | Galaxy level of detail: friends-of-friends groups (Davis et al. 1985), morphology by density (Dressler 1980), exponential disc (Freeman 1970), Sérsic bulge (awaiting verification), log spirals (Lin & Shu 1964); dust via #2053 | A1 |
 | A5 | #2139 | Star field: IMF sampling (Salpeter 1955, Kroupa 2001), blackbody colour, Plummer clusters (Plummer 1911); procedural granulation and limb darkening | A4, `VoronoiElement` |
-| A6 | #2140 | Lensing by the web: project `DensityGrid` to κ, FFT Poisson solve, ray-shoot background (Schneider, Ehlers & Falco 1992; Bartelmann 2010) | #1948 ray shooting |
+| A6 | #2140 | Lensing by the web: project `DensityGrid` to κ, FFT Poisson solve, ray-shoot background (Schneider, Ehlers & Falco 1992; Bartelmann 2010) | A0, #1948 ray shooting |
 | A7 | #2141 | Galaxy collisions, restricted N-body (Toomre & Toomre 1972), stars fate-coloured on their starting disc | A4, #2049 GPU ODE |
-| A8 | #2142 | Particle-mesh N-body (Hockney & Eastwood): CIC + FFT Poisson + force interpolation; D(r) over time | A2, `DensityGrid`, `Fft3D` |
-| A9 | #2143 | Reionization bubbles by excursion set (Furlanetto, Zaldarriaga & Hernquist 2004; Mesinger, Furlanetto & Cen 2011) with percolation readout | Gaussian field, #2052 |
+| A8 | #2142 | Particle-mesh N-body (Hockney & Eastwood): CIC + FFT Poisson + force interpolation; D(r) over time | A0, A2, `DensityGrid` |
+| A9 | #2143 | Reionization bubbles by excursion set (Furlanetto, Zaldarriaga & Hernquist 2004; Mesinger, Furlanetto & Cen 2011) with percolation readout | A0, Gaussian field, #2052 |
 | A10 | #2144 | Tidal disruption by a supermassive black hole (Rees 1988) | #1922, #2050 optional |
 | A11 | #2145 | Stellar streams (Johnston, Hernquist & Bolte 1996) | A4 |
 | A12 | #2146 | Eternal-inflation bubble nucleation, fractal "Swiss cheese" with measured D (Guth & Weinberg 1983) | box counting |
@@ -1575,3 +1576,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-11-29** — §2.8 spectral dimension d_s(σ) and §2.9 1+1D causal dynamical triangulations added as design-only entries (sources verified on arXiv / Crossref where stated).
 - **2026-12-02** — §3.7-§3.9 novel-combination concepts added as R&D spikes: Mandelbrot gravitational lens #2131, spectral Buddhabrot #2132, perturbation deep zoom for ODE basins #2133 (no prior art found in a web check; novelty not claimed). Bibliography: Berteloot & Dinh 2019, Bartelmann 2010, Wagemakers 2025 (checked on arXiv); Ransford awaiting verification.
 - **2026-12-02** — §2.10 Cosmic Web II / universe zoom (epic #2134, slices #2135-#2147), §2.11 orbital dynamics and chaos maps (epic #2148, slices #2149-#2154), §2.12 fluid dynamics parked as a design note. 23 sources checked against Crossref; Sérsic 1963 and Contopoulos & Papayannopoulos 1980 awaiting verification.
+- **2026-12-02** — §2.10: added A0 #2156 (GPU FFT + large-buffer infrastructure), which A2, A6, A8 and A9 now depend on; .NET is adequate as host, the risk is FFT speed, grid memory and consumer-GPU fp64.
