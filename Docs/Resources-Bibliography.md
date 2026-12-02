@@ -915,6 +915,105 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   Future R&D (§2.6.9). **Full author list not verified** (records differ; some add Mark A. Scheel and
   Nicholas W. Taylor).
 
+<a id="universe-zoom-orbital-dynamics"></a>
+
+### Universe zoom & orbital dynamics
+
+Sources for the Cosmic Web II / universe-zoom epic (#2134) and the orbital-dynamics and chaos-maps epic
+(#2148), designed in [Theoretical-Fractal-RnD.md](Technical/Theoretical-Fractal-RnD.md) §2.10–§2.11.
+Every entry below was checked against its Crossref record on 2026-12-02 (title, authors, venue, volume,
+pages, year, DOI). None of the papers' texts had been opened yet: each slice reads its sources before
+implementing, and the "FF use" notes are the planned use, not a claim about the paper's content.
+
+**Cosmic Web II (#2134)**
+
+- <a id="blaizot-2005"></a>**Jérémy Blaizot, Yogesh Wadadekar, Bruno Guiderdoni, Stéphane T. Colombi,
+  Emmanuel Bertin, François R. Bouchet.** *MoMaF: the Mock Map Facility.* MNRAS 360(1), 159–175, 2005.
+  DOI [10.1111/j.1365-2966.2005.09019.x](https://doi.org/10.1111/j.1365-2966.2005.09019.x). Planned use:
+  light-cone stacking of periodic boxes with random transforms (A1 #2135).
+- <a id="hahn-abel-2011"></a>**Oliver Hahn, Tom Abel.** *Multi-scale initial conditions for cosmological
+  simulations.* MNRAS 415(3), 2101–2121, 2011. DOI
+  [10.1111/j.1365-2966.2011.18820.x](https://doi.org/10.1111/j.1365-2966.2011.18820.x). Planned use:
+  nested zoom grids for large Zel'dovich fields (A2 #2136).
+- <a id="davis-efstathiou-frenk-white-1985"></a>**M. Davis, G. Efstathiou, C. S. Frenk, S. D. M. White.**
+  *The evolution of large-scale structure in a universe dominated by cold dark matter.* ApJ 292, 371,
+  1985. DOI [10.1086/163168](https://doi.org/10.1086/163168). Planned use: friends-of-friends grouping
+  (A4 #2138); that the paper describes the method is to be confirmed when it is read.
+- <a id="dressler-1980"></a>**A. Dressler.** *Galaxy morphology in rich clusters - Implications for the
+  formation and evolution of galaxies.* ApJ 236, 351, 1980. DOI
+  [10.1086/157753](https://doi.org/10.1086/157753). Planned use: morphology–density relation (A4 #2138).
+- <a id="freeman-1970"></a>**K. C. Freeman.** *On the Disks of Spiral and S0 Galaxies.* ApJ 160, 811,
+  1970. DOI [10.1086/150474](https://doi.org/10.1086/150474) (an erratum is at ApJ 161, 802, DOI
+  [10.1086/150583](https://doi.org/10.1086/150583)). Planned use: exponential disc profile (A4 #2138).
+- <a id="lin-shu-1964"></a>**C. C. Lin, Frank H. Shu.** *On the Spiral Structure of Disk Galaxies.* ApJ
+  140, 646, 1964. DOI [10.1086/147955](https://doi.org/10.1086/147955). Planned use: density-wave context
+  for the procedural spiral arms (A4 #2138).
+- <a id="salpeter-1955"></a>**Edwin E. Salpeter.** *The Luminosity Function and Stellar Evolution.* ApJ
+  121, 161, 1955. DOI [10.1086/145971](https://doi.org/10.1086/145971). Planned use: power-law IMF
+  sampling (A5 #2139).
+- <a id="kroupa-2001"></a>**P. Kroupa.** *On the variation of the initial mass function.* MNRAS 322(2),
+  231–246, 2001. DOI [10.1046/j.1365-8711.2001.04022.x](https://doi.org/10.1046/j.1365-8711.2001.04022.x).
+  Planned use: broken power-law IMF (A5 #2139).
+- <a id="plummer-1911"></a>**H. C. Plummer.** *On the Problem of Distribution in Globular Star
+  Clusters.* MNRAS 71(5), 460–470, 1911. DOI
+  [10.1093/mnras/71.5.460](https://doi.org/10.1093/mnras/71.5.460). Planned use: Plummer-model star
+  clusters (A5 #2139).
+- <a id="toomre-toomre-1972"></a>**Alar Toomre, Juri Toomre.** *Galactic Bridges and Tails.* ApJ 178,
+  623, 1972. DOI [10.1086/151823](https://doi.org/10.1086/151823). Planned use: restricted N-body galaxy
+  encounters (A7 #2141).
+- <a id="hockney-eastwood"></a>**R. W. Hockney, J. W. Eastwood.** *Computer Simulation Using Particles.*
+  CRC Press; Crossref lists a 1988 record, DOI [10.1201/9781439822050](https://doi.org/10.1201/9781439822050),
+  and a 2021 record, DOI [10.1201/9780367806934](https://doi.org/10.1201/9780367806934). Earlier
+  editions were not checked. Planned use: particle-mesh method (A8 #2142); also the usual reference for
+  cell lists (see *Citations awaiting verification*).
+- <a id="furlanetto-zaldarriaga-hernquist-2004"></a>**Steven R. Furlanetto, Matias Zaldarriaga, Lars
+  Hernquist.** *The Growth of HII Regions During Reionization.* ApJ 613(1), 1–15, 2004. DOI
+  [10.1086/423025](https://doi.org/10.1086/423025). Planned use: excursion-set bubbles (A9 #2143).
+- <a id="mesinger-furlanetto-cen-2011"></a>**Andrei Mesinger, Steven Furlanetto, Renyue Cen.**
+  *21cmFAST: a fast, seminumerical simulation of the high-redshift 21-cm signal.* MNRAS 411(2), 955–972
+  (Crossref issue date 2010; volume 411 is usually cited as 2011, not checked). DOI
+  [10.1111/j.1365-2966.2010.17731.x](https://doi.org/10.1111/j.1365-2966.2010.17731.x). Planned use:
+  semi-numerical ionisation field (A9 #2143).
+- <a id="rees-1988"></a>**Martin J. Rees.** *Tidal disruption of stars by black holes of 10⁶–10⁸ solar
+  masses in nearby galaxies.* Nature 333(6173), 523–528, 1988. DOI
+  [10.1038/333523a0](https://doi.org/10.1038/333523a0). Planned use: tidal radius and debris stream
+  (A10 #2144).
+- <a id="johnston-hernquist-bolte-1996"></a>**Kathryn V. Johnston, Lars Hernquist, Michael Bolte.**
+  *Fossil Signatures of Ancient Accretion Events in the Halo.* ApJ 465, 278, 1996. DOI
+  [10.1086/177418](https://doi.org/10.1086/177418). Planned use: stellar streams (A11 #2145).
+- <a id="guth-weinberg-1983"></a>**Alan H. Guth, Erick J. Weinberg.** *Could the universe have recovered
+  from a slow first-order phase transition?* Nuclear Physics B 212(2), 321–364, 1983. DOI
+  [10.1016/0550-3213(83)90307-3](https://doi.org/10.1016/0550-3213(83)90307-3). Planned use: bubble
+  nucleation and the fractal unconverted region (A12 #2146); the dimension formula is to be read from
+  the paper before the slice's check uses it.
+- <a id="barnes-hut-1986"></a>**Josh Barnes, Piet Hut.** *A hierarchical O(N log N) force-calculation
+  algorithm.* Nature 324(6096), 446–449, 1986. DOI [10.1038/324446a0](https://doi.org/10.1038/324446a0).
+  Planned use: tree N-body for star clusters (later phase of #2134, not filed).
+
+**Orbital dynamics and chaos maps (#2148)**
+
+- <a id="cincotta-simo-2000"></a>**P. M. Cincotta, C. Simó.** *Simple tools to study global dynamics in
+  non-axisymmetric galactic potentials – I.* Astronomy and Astrophysics Supplement Series 147(2),
+  205–228, 2000. DOI [10.1051/aas:2000108](https://doi.org/10.1051/aas:2000108). Planned use: MEGNO
+  (B1 #2149).
+- <a id="froeschle-lega-gonczi-1997"></a>**Claude Froeschlé, Elena Lega, Robert Gonczi.** *Fast Lyapunov
+  indicators. Application to asteroidal motion.* Celestial Mechanics and Dynamical Astronomy 67(1),
+  41–62, 1997. DOI [10.1023/A:1008276418601](https://doi.org/10.1023/A:1008276418601). Planned use: fast
+  Lyapunov indicator (B1 #2149).
+- <a id="wisdom-1983"></a>**Jack Wisdom.** *Chaotic behavior and the origin of the 3/1 Kirkwood gap.*
+  Icarus 56(1), 51–74, 1983. DOI [10.1016/0019-1035(83)90127-6](https://doi.org/10.1016/0019-1035(83)90127-6).
+  Planned use: Kirkwood-gap stability maps (B2 #2150).
+- <a id="goldreich-tremaine-1979"></a>**P. Goldreich, S. Tremaine.** *The excitation of density waves at
+  the Lindblad and corotation resonances by an external potential.* ApJ 233, 857, 1979. DOI
+  [10.1086/157448](https://doi.org/10.1086/157448). Planned use: ring resonance locations (B3 #2151).
+- <a id="eggleton-1983"></a>**P. P. Eggleton.** *Approximations to the radii of Roche lobes.* ApJ 268,
+  368, 1983. DOI [10.1086/160960](https://doi.org/10.1086/160960). Planned use: independent check of
+  the Roche-lobe surfaces (B4 #2152).
+- <a id="peters-mathews-1963"></a>**P. C. Peters, J. Mathews.** *Gravitational Radiation from Point
+  Masses in a Keplerian Orbit.* Physical Review 131(1), 435–440, 1963. DOI
+  [10.1103/PhysRev.131.435](https://doi.org/10.1103/PhysRev.131.435). Planned use: quadrupole strain and
+  chirp (B6 #2154), with [Peters 1964](#peters-1964) for the coalescence time.
+
 <a id="double-slit-fractals"></a>
 
 ### Double-slit fractals: interference, fractal optics, multifractal measures
@@ -1951,7 +2050,19 @@ entry above completed or corrected.
 - **Linked-cell (cell list) neighbour search** — binning points into cells at least the cut-off apart
   so only neighbouring cells are searched, standard in particle simulation; `FractalDimension.CountPairs`
   uses it for the D(r) pair counts (#2023). No primary source has been traced (Hockney & Eastwood,
-  *Computer Simulation Using Particles*, is the reference usually given, not opened). Not FF's method.
+  *Computer Simulation Using Particles*, is the reference usually given, not opened; its Crossref records
+  are now listed under [Hockney & Eastwood](#hockney-eastwood), 2026-12-02). Not FF's method.
+- **Sérsic 1963 (#2138)** — J. L. Sérsic's bulge profile, usually cited as *Influence of the atmospheric
+  and instrumental dispersion on the brightness distribution in a galaxy*, Boletín de la Asociación
+  Argentina de Astronomía, 1963. Recalled, not checked: no Crossref record was found (2026-12-02), and
+  the title, venue, volume and pages are unconfirmed. To be traced before A4 implements the profile.
+- **Contopoulos & Papayannopoulos 1980 (#2153)** — G. Contopoulos, Th. Papayannopoulos, usually cited as
+  *Orbits in weak and strong bars*, Astronomy and Astrophysics 92, 1980. Recalled, not checked: no
+  Crossref record was found (2026-12-02); title, authors' initials, volume and pages are unconfirmed.
+  Intended source for bar orbit families in B5.
+- **Eames, *Powers of Ten* (#2147)** — the Charles and Ray Eames short film, named in
+  `Theoretical-Fractal-RnD.md` §2.10 as the inspiration for the continuous zoom. Year, credits and a
+  stable URL are not yet checked.
 
 - **Scott Draves (and Erik Reckase?), *The Fractal Flame Algorithm*** — the log-density display with
   gamma (alpha = log hits / log max hits, colour x alpha^(1/gamma)) that `FlameRenderer` and the Cosmic

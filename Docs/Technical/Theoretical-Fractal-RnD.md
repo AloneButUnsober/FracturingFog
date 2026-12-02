@@ -780,6 +780,69 @@ viewer and the shared dimension readouts. No novelty is claimed.
 
 **Status:** design only (2026-11-29); after §2.8.
 
+### 2.10 Cosmic Web II — universe zoom — **epic #2134 (A1–A13 #2135–#2147), filed 2026-12-02**
+
+**Problem.** The Cosmic Web family (§2.7) renders a 100 Mpc periodic box from outside. Bigger boxes
+project to mush because galaxies pile up along the line of sight, and zooming in finds nothing below a
+splat point.
+
+**Plan.** Each slice names its sources and an independent check in its issue.
+
+| Slice | Issue | What | Builds on |
+|---|---|---|---|
+| A1 | #2135 | Camera inside the box; periodic tiling with a random rotation/reflection per copy (light-cone stacking, Blaizot et al. 2005); distance dimming, redshift colour, survey wedge | §2.7 generators, `MathPlane3DCamera` |
+| A2 | #2136 | Large fields: hash-seeded streamed chunks; nested zoom grids for Zel'dovich (Hahn & Abel 2011) | A1, `Fft3D` |
+| A3 | #2137 | Refine the Soneira–Peebles hierarchy on zoom, down to Einasto's ~3 Mpc/h break | A1, `FractalDimension` |
+| A4 | #2138 | Galaxy level of detail: friends-of-friends groups (Davis et al. 1985), morphology by density (Dressler 1980), exponential disc (Freeman 1970), Sérsic bulge (awaiting verification), log spirals (Lin & Shu 1964); dust via #2053 | A1 |
+| A5 | #2139 | Star field: IMF sampling (Salpeter 1955, Kroupa 2001), blackbody colour, Plummer clusters (Plummer 1911); procedural granulation and limb darkening | A4, `VoronoiElement` |
+| A6 | #2140 | Lensing by the web: project `DensityGrid` to κ, FFT Poisson solve, ray-shoot background (Schneider, Ehlers & Falco 1992; Bartelmann 2010) | #1948 ray shooting |
+| A7 | #2141 | Galaxy collisions, restricted N-body (Toomre & Toomre 1972), stars fate-coloured on their starting disc | A4, #2049 GPU ODE |
+| A8 | #2142 | Particle-mesh N-body (Hockney & Eastwood): CIC + FFT Poisson + force interpolation; D(r) over time | A2, `DensityGrid`, `Fft3D` |
+| A9 | #2143 | Reionization bubbles by excursion set (Furlanetto, Zaldarriaga & Hernquist 2004; Mesinger, Furlanetto & Cen 2011) with percolation readout | Gaussian field, #2052 |
+| A10 | #2144 | Tidal disruption by a supermassive black hole (Rees 1988) | #1922, #2050 optional |
+| A11 | #2145 | Stellar streams (Johnston, Hernquist & Bolte 1996) | A4 |
+| A12 | #2146 | Eternal-inflation bubble nucleation, fractal "Swiss cheese" with measured D (Guth & Weinberg 1983) | box counting |
+| A13 | #2147 | Continuous zoom: web → group → galaxy → stars → black-hole shadow with the rendered galaxy as sky (inspired by the Eames *Powers of Ten* film; citation to add with the slice) | A1, A4, A5, #1922 |
+
+**Later phases (not filed):** cosmic microwave background sky and its lensing by the web; star-cluster
+N-body (direct or Barnes & Hut 1986 tree); lens chain web → quasar → microlensing (Kayser, Refsdal &
+Stabell 1986); wave-optics fringes at caustics. The adhesion model stays a #2048 follow-up.
+
+**Toolchain reach (Rule A).**
+- *CalcGen/DSL:* out of reach for the generators (point sets and fields, not maps). Test-particle slices
+  (A7, A10, A11) ride the #2049 ODE template, so a user potential (#1994–#1997) can supply the host.
+- *ColorGen/Theme:* per-point inputs grow: redshift, morphology class, stellar temperature, fate (A7),
+  ionisation (A9). The volume and splat paths already feed the Depth colouring; new inputs register as
+  ColorGen inputs per slice.
+
+**Honesty notes.** Star surfaces (A5) and galaxy shapes (A4) are procedural models, not simulations,
+and help must say so. Fate colouring (A7) needs a prior-art check before it is called new.
+
+### 2.11 Orbital dynamics and chaos maps — **epic #2148 (B1–B6 #2149–#2154), filed 2026-12-02**
+
+| Slice | Issue | What | Builds on |
+|---|---|---|---|
+| B1 | #2149 | Variational equations in the ODE template; MEGNO (Cincotta & Simó 2000) and fast Lyapunov indicator (Froeschlé, Lega & Gonczi 1997) colourings for every ODE family | #2049, FTLE #1128 |
+| B2 | #2150 | (a, e) stability maps in the Sun–Jupiter restricted problem; Kirkwood gaps (Wisdom 1983) | B1, #1943 |
+| B3 | #2151 | Rings, resonance gaps, shepherd moons (resonances: Goldreich & Tremaine 1979); kinematic only, no self-gravity | test particles |
+| B4 | #2152 | Roche surfaces as implicit surfaces in Math Plane 3D; L1 stream; check against Eggleton 1983 | #1943 potential, Math Plane 3D |
+| B5 | #2153 | Barred-galaxy orbit families as a user-potential preset (Contopoulos & Papayannopoulos 1980, awaiting verification) | B1, #1994–#1997 |
+| B6 | #2154 | Gravitational-wave chirp: quadrupole strain volume + audio (Peters & Mathews 1963; Peters 1964) | #1945, #2024 raymarcher |
+
+**Toolchain reach (Rule A).**
+- *CalcGen/DSL:* B1 makes chaos indicators available to user Hamiltonians / potentials once their AST
+  → HLSL codegen (a #2049 follow-up) exists; until then CPU only for user systems.
+- *ColorGen/Theme:* MEGNO and FLI are new scalar inputs with a natural diverging (regular vs chaotic)
+  theme.
+
+### 2.12 Fluid dynamics — **parked design note (not filed)**
+
+FF has no grid fluid solver. A 2D/3D compressible Euler solver would unlock supernova remnants
+(Rayleigh–Taylor fingers), nebulae, real accretion discs and galaxy gas: the largest single capability
+gap behind §2.10 and §2.11. It is a new engine, not a slice. Before it is filed it needs its own design
+doc: scheme choice, GPU path, how it couples to the particle engines, and sources (none chosen yet, so
+none are cited here).
+
 
 ---
 
@@ -1318,6 +1381,16 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
   entries: Douady & Hubbard, Schneider, Ehlers & Falco 1992, Paczyński 1986, Green (Buddhabrot), Munafo,
   mathr 2021, Zhuoran, Grebogi, McDonald, Ott & Yorke 1983.
 
+- **Universe zoom and orbital dynamics (§2.10–§2.11)** — full entries under *Universe zoom & orbital
+  dynamics* in the bibliography (checked against Crossref 2026-12-02): Blaizot et al. 2005; Hahn & Abel
+  2011; Davis, Efstathiou, Frenk & White 1985; Dressler 1980; Freeman 1970; Lin & Shu 1964; Salpeter
+  1955; Kroupa 2001; Plummer 1911; Toomre & Toomre 1972; Hockney & Eastwood; Furlanetto, Zaldarriaga &
+  Hernquist 2004; Mesinger, Furlanetto & Cen 2011; Rees 1988; Johnston, Hernquist & Bolte 1996; Guth &
+  Weinberg 1983; Barnes & Hut 1986; Cincotta & Simó 2000; Froeschlé, Lega & Gonczi 1997; Wisdom 1983;
+  Goldreich & Tremaine 1979; Eggleton 1983; Peters & Mathews 1963. Sérsic 1963 and Contopoulos &
+  Papayannopoulos 1980 are under *Citations awaiting verification*. Reused: Einasto 2026, Schneider,
+  Ehlers & Falco 1992, Bartelmann 2010, Kayser, Refsdal & Stabell 1986, Peters 1964.
+
 ---
 
 ## 8. Change log
@@ -1501,3 +1574,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-11-24** — §2.7: Cosmic Web epic #2020 complete (S1-S5: Soneira-Peebles, Zel'dovich, D(r), GPU volume, Voronoi + compared presets).
 - **2026-11-29** — §2.8 spectral dimension d_s(σ) and §2.9 1+1D causal dynamical triangulations added as design-only entries (sources verified on arXiv / Crossref where stated).
 - **2026-12-02** — §3.7-§3.9 novel-combination concepts added as R&D spikes: Mandelbrot gravitational lens #2131, spectral Buddhabrot #2132, perturbation deep zoom for ODE basins #2133 (no prior art found in a web check; novelty not claimed). Bibliography: Berteloot & Dinh 2019, Bartelmann 2010, Wagemakers 2025 (checked on arXiv); Ransford awaiting verification.
+- **2026-12-02** — §2.10 Cosmic Web II / universe zoom (epic #2134, slices #2135-#2147), §2.11 orbital dynamics and chaos maps (epic #2148, slices #2149-#2154), §2.12 fluid dynamics parked as a design note. 23 sources checked against Crossref; Sérsic 1963 and Contopoulos & Papayannopoulos 1980 awaiting verification.
