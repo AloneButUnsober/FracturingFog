@@ -780,6 +780,70 @@ viewer and the shared dimension readouts. No novelty is claimed.
 
 **Status:** design only (2026-11-29); after §2.8.
 
+### 2.10 Cosmic Web II — universe zoom — **epic #2134 (A0 #2156, A1–A13 #2135–#2147), filed 2026-12-02**
+
+**Problem.** The Cosmic Web family (§2.7) renders a 100 Mpc periodic box from outside. Bigger boxes
+project to mush because galaxies pile up along the line of sight, and zooming in finds nothing below a
+splat point.
+
+**Plan.** Each slice names its sources and an independent check in its issue.
+
+| Slice | Issue | What | Builds on |
+|---|---|---|---|
+| A0 | #2156 | Shared infrastructure: GPU 3D FFT (D3D11 / Vulkan compute, float32 real-to-complex; CPU `Fft3D` stays as reference), float32 in-place Zel'dovich path, `NativeMemory`/chunked large-grid type with 64-bit indexing. Blocks A2, A6, A8, A9 | `Fft3D`, `DensityGrid`, GPU routes |
+| A1 | #2135 | Camera inside the box; periodic tiling with a random rotation/reflection per copy (light-cone stacking, Blaizot et al. 2005); distance dimming, redshift colour, survey wedge | §2.7 generators, `MathPlane3DCamera` |
+| A2 | #2136 | Large fields: hash-seeded streamed chunks; nested zoom grids for Zel'dovich (Hahn & Abel 2011) | A0, A1 |
+| A3 | #2137 | Refine the Soneira–Peebles hierarchy on zoom, down to Einasto's ~3 Mpc/h break | A1, `FractalDimension` |
+| A4 | #2138 | Galaxy level of detail: friends-of-friends groups (Davis et al. 1985), morphology by density (Dressler 1980), exponential disc (Freeman 1970), Sérsic bulge (awaiting verification), log spirals (Lin & Shu 1964); dust via #2053 | A1 |
+| A5 | #2139 | Star field: IMF sampling (Salpeter 1955, Kroupa 2001), blackbody colour, Plummer clusters (Plummer 1911); procedural granulation and limb darkening | A4, `VoronoiElement` |
+| A6 | #2140 | Lensing by the web: project `DensityGrid` to κ, FFT Poisson solve, ray-shoot background (Schneider, Ehlers & Falco 1992; Bartelmann 2010) | A0, #1948 ray shooting |
+| A7 | #2141 | Galaxy collisions, restricted N-body (Toomre & Toomre 1972), stars fate-coloured on their starting disc | A4, #2049 GPU ODE |
+| A8 | #2142 | Particle-mesh N-body (Hockney & Eastwood): CIC + FFT Poisson + force interpolation; D(r) over time | A0, A2, `DensityGrid` |
+| A9 | #2143 | Reionization bubbles by excursion set (Furlanetto, Zaldarriaga & Hernquist 2004; Mesinger, Furlanetto & Cen 2011) with percolation readout | A0, Gaussian field, #2052 |
+| A10 | #2144 | Tidal disruption by a supermassive black hole (Rees 1988) | #1922, #2050 optional |
+| A11 | #2145 | Stellar streams (Johnston, Hernquist & Bolte 1996) | A4 |
+| A12 | #2146 | Eternal-inflation bubble nucleation, fractal "Swiss cheese" with measured D (Guth & Weinberg 1983) | box counting |
+| A13 | #2147 | Continuous zoom: web → group → galaxy → stars → black-hole shadow with the rendered galaxy as sky (inspired by the Eames *Powers of Ten* film; citation to add with the slice) | A1, A4, A5, #1922 |
+
+**Later phases (not filed):** cosmic microwave background sky and its lensing by the web; star-cluster
+N-body (direct or Barnes & Hut 1986 tree); lens chain web → quasar → microlensing (Kayser, Refsdal &
+Stabell 1986); wave-optics fringes at caustics. The adhesion model stays a #2048 follow-up.
+
+**Toolchain reach (Rule A).**
+- *CalcGen/DSL:* out of reach for the generators (point sets and fields, not maps). Test-particle slices
+  (A7, A10, A11) ride the #2049 ODE template, so a user potential (#1994–#1997) can supply the host.
+- *ColorGen/Theme:* per-point inputs grow: redshift, morphology class, stellar temperature, fate (A7),
+  ionisation (A9). The volume and splat paths already feed the Depth colouring; new inputs register as
+  ColorGen inputs per slice.
+
+**Honesty notes.** Star surfaces (A5) and galaxy shapes (A4) are procedural models, not simulations,
+and help must say so. Fate colouring (A7) needs a prior-art check before it is called new.
+
+### 2.11 Orbital dynamics and chaos maps — **epic #2148 (B1–B6 #2149–#2154), filed 2026-12-02**
+
+| Slice | Issue | What | Builds on |
+|---|---|---|---|
+| B1 | #2149 | Variational equations in the ODE template; MEGNO (Cincotta & Simó 2000) and fast Lyapunov indicator (Froeschlé, Lega & Gonczi 1997) colourings for every ODE family | #2049, FTLE #1128 |
+| B2 | #2150 | (a, e) stability maps in the Sun–Jupiter restricted problem; Kirkwood gaps (Wisdom 1983) | B1, #1943 |
+| B3 | #2151 | Rings, resonance gaps, shepherd moons (resonances: Goldreich & Tremaine 1979); kinematic only, no self-gravity | test particles |
+| B4 | #2152 | Roche surfaces as implicit surfaces in Math Plane 3D; L1 stream; check against Eggleton 1983 | #1943 potential, Math Plane 3D |
+| B5 | #2153 | Barred-galaxy orbit families as a user-potential preset (Contopoulos & Papayannopoulos 1980, awaiting verification) | B1, #1994–#1997 |
+| B6 | #2154 | Gravitational-wave chirp: quadrupole strain volume + audio (Peters & Mathews 1963; Peters 1964) | #1945, #2024 raymarcher |
+
+**Toolchain reach (Rule A).**
+- *CalcGen/DSL:* B1 makes chaos indicators available to user Hamiltonians / potentials once their AST
+  → HLSL codegen (a #2049 follow-up) exists; until then CPU only for user systems.
+- *ColorGen/Theme:* MEGNO and FLI are new scalar inputs with a natural diverging (regular vs chaotic)
+  theme.
+
+### 2.12 Fluid dynamics — **parked design note (not filed)**
+
+FF has no grid fluid solver. A 2D/3D compressible Euler solver would unlock supernova remnants
+(Rayleigh–Taylor fingers), nebulae, real accretion discs and galaxy gas: the largest single capability
+gap behind §2.10 and §2.11. It is a new engine, not a slice. Before it is filed it needs its own design
+doc: scheme choice, GPU path, how it couples to the particle engines, and sources (none chosen yet, so
+none are cited here).
+
 
 ---
 
@@ -1031,6 +1095,99 @@ deposition). §7.
 (Buddhabrot / escape-space deposition). §7.
 **Status:** ready to schedule — tracking issue + slices **S1–S3 (MVP, ~1 wk)**, **S4–S6 optional**.
 
+### 3.7–3.9 Novel-combination concepts (2026-12-02) — **R&D spikes #2131–#2133**
+
+Three concepts that each join two areas FF already ships. A web check on 2026-12-02 found each
+ingredient separately but none of the combinations. **That is not proof of novelty.** Each spike starts
+with a proper prior-art pass (Rule B, §6), and nothing here is called "new" in help or release notes
+until that pass is done. Each section says what it builds on.
+
+### 3.7 Mandelbrot gravitational lens — Green-function lensing, fractal caustics — **spike #2131**
+
+**Idea.** Use the Mandelbrot set's own potential as a thin gravitational lens. Ray-shoot a background
+through it and render magnification, critical curves and caustics.
+
+**Math (to be checked by the spike).**
+- Lens potential `ψ = k·G(c)`. `G` is the Green function of M: continuous, zero exactly on M, harmonic
+  outside ∂M (Berteloot & Dinh 2019; Douady & Hubbard for the potential / Böttcher coordinate).
+- Outside M, `G = Re Φ` with `Φ = log Φ_M` (Böttcher map of the parameter plane). The deflection is
+  `α = k·conj(Φ′(θ))` with `Φ′ ≈ z′ₙ / (2ⁿ zₙ)`. `z′ = dz/dc` is already carried for distance estimation.
+- Shear needs `Φ″`: one extra recurrence `z″ₙ₊₁ = 2(z′ₙ² + zₙ z″ₙ)`.
+- Since `G` is harmonic off ∂M, convergence κ = 0 there: the lens "mass" sits only on the boundary,
+  distributed as harmonic measure, with total mass 1 (standard potential theory; textbook reference
+  under *Citations awaiting verification*). So `det A = 1 − k²|Φ″|²`, and the critical curves are the
+  level set `|Φ″(θ)| = 1/k`.
+- Far field: `G ≈ log|c|`, a unit point lens with Einstein radius `√k`. Raising k sweeps the Einstein
+  ring across ∂M.
+- Lens equation, critical curves, caustics: Schneider, Ehlers & Falco 1992; Bartelmann 2010.
+
+**Checks the spike must run.**
+- The point-lens limit at large |θ| against the #1948 Paczyński magnification test.
+- A finite-difference Laplacian of G is ≈ 0 off ∂M.
+- `Φ″` from the recurrence vs finite differences of `Φ′`.
+
+**Toolchain reach (Rule A).**
+- *CalcGen/DSL:* the deflection needs `z′`, `z″` per family. DSL reach = automatic differentiation of
+  the authored map (two derivative orders). First cut is hand-written for z²+c / Julia / Multibrot.
+- *ColorGen/Theme:* magnification `|1/det A|`, its sign (image parity), and the background sample are
+  per-pixel inputs. Parity suits a diverging theme. The critical-curve band `||Φ″| − 1/k|` suits an
+  orbit-trap-style theme.
+
+**Fit.** Reuses the #1948 inverse ray-shooting and magnification-map renderer, the #1922 sky backdrops,
+and the DE derivative path. Deep zoom needs `z′`/`z″` carried through perturbation/LA (open question).
+
+### 3.8 Spectral (coherent) Buddhabrot — Fourier over iteration time — **spike #2132**
+
+**Idea.** Each orbit visit adds `e^{iωn}` (n = iteration index) to a complex histogram `H_ω` instead of
+a count of 1. Show `|H_ω|²`, or `arg H_ω` with domain colouring (#1592).
+
+**Meaning.** `H_ω` is the Fourier transform, along the iteration axis, of the iteration-resolved
+Buddhabrot (Green). At `ω = 2π/p`, visits from orbits lingering near period-p cycles add up in phase and
+others cancel, so the image is a period map in the z-plane. Nebulabrot's iteration bands are a crude
+low-pass version of the same idea. Sweeping ω animates across resonances. A path-integral variant (phase
+= an action-like sum such as Σ log|z_k|) ties to the double-slit work. Treat it as aesthetic unless the
+spike finds a meaning for it.
+
+**Checks.** At ω = 0 the result must match the plain Buddhabrot bit-for-bit (same seed). At ω = 2π/p,
+bright regions should match period-p detection (Munafo's box method).
+
+**Toolchain reach (Rule A).**
+- *CalcGen/DSL:* none needed. Any authored map already feeds the sampler; the change is the accumulator.
+- *ColorGen/Theme:* complex-valued accumulation buffer. Magnitude feeds every density theme; phase feeds
+  the domain-colouring scale mode.
+
+**Fit.** Shared GPU/CPU sampler (#1218) with a complex (2× float) accumulator; a small DFT bank of
+several ω per pass is a spike question.
+
+### 3.9 Perturbation deep zoom for ODE basin boundaries — **spike #2133**
+
+**Idea.** Bring the escape-time deep-zoom method (one high-precision reference, low-precision per-pixel
+offsets, rebasing; mathr 2021, Zhuoran) to ODE basin renders: Hénon–Heiles, three-body, Mixmaster and
+the other §2.6 basins.
+- Reference trajectory integrated in multiple precision (the #1993 MP integrator).
+- Per pixel: integrate the exact offset `δ′ = f(X + δ) − f(X)` in double or float-exp, and rebase when
+  δ is no longer small next to X.
+
+**Why.** Besides images, this gives a measurement: the uncertainty exponent / boundary dimension
+(Grebogi, McDonald, Ott & Yorke 1983; #1127 tools) over many decades of scale.
+
+**Risks.**
+- Per-pixel adaptive steps don't line up with the reference. Options: fixed step, or dense-output
+  interpolation of the reference.
+- Saving is only vs per-pixel MP; each pixel still integrates the full flow.
+- A web search summary of Wagemakers 2025 suggested some basins look fractal but are smooth below
+  ~10⁻¹⁶. **Not checked against the paper.** The spike must read it. A smooth floor would itself be a
+  result.
+
+**Toolchain reach (Rule A).**
+- *CalcGen/DSL:* user Hamiltonians / potentials (#1994–#1997) need an offset form `f(X+δ) − f(X)`
+  without cancellation. That is the same problem as the deep-zoom-all-families AST plans (#1253), so
+  reuse that machinery.
+- *ColorGen/Theme:* unchanged; same exit-basin inputs as §2.6.
+
+**Fit.** MP trajectory (#1993), §2.6 basin calculators, #1127 measurement tools, rebasing from the
+deep-zoom engine.
+
 ---
 
 ## 4. Bucket III — Envelopes to push (axes, not single types)
@@ -1219,6 +1376,22 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
   2011, Dormand & Prince 1980 and Hairer, Nørsett & Wanner 1993. Full entries under *Gravitational & relativistic scattering* in the
   bibliography; unverified details listed under *Citations awaiting verification*.
 
+- **Novel-combination spikes (§3.7–§3.9)** — Berteloot & Dinh 2019 (Green function of M; §3.7);
+  Bartelmann 2010 (lensing review; §3.7); Wagemakers 2025 (*Basins of Attraction: A Dynamical Zoo*;
+  §3.9); Ransford (potential theory, under *Citations awaiting verification*; §3.7). Reused existing
+  entries: Douady & Hubbard, Schneider, Ehlers & Falco 1992, Paczyński 1986, Green (Buddhabrot), Munafo,
+  mathr 2021, Zhuoran, Grebogi, McDonald, Ott & Yorke 1983.
+
+- **Universe zoom and orbital dynamics (§2.10–§2.11)** — full entries under *Universe zoom & orbital
+  dynamics* in the bibliography (checked against Crossref 2026-12-02): Blaizot et al. 2005; Hahn & Abel
+  2011; Davis, Efstathiou, Frenk & White 1985; Dressler 1980; Freeman 1970; Lin & Shu 1964; Salpeter
+  1955; Kroupa 2001; Plummer 1911; Toomre & Toomre 1972; Hockney & Eastwood; Furlanetto, Zaldarriaga &
+  Hernquist 2004; Mesinger, Furlanetto & Cen 2011; Rees 1988; Johnston, Hernquist & Bolte 1996; Guth &
+  Weinberg 1983; Barnes & Hut 1986; Cincotta & Simó 2000; Froeschlé, Lega & Gonczi 1997; Wisdom 1983;
+  Goldreich & Tremaine 1979; Eggleton 1983; Peters & Mathews 1963. Sérsic 1963 and Contopoulos &
+  Papayannopoulos 1980 are under *Citations awaiting verification*. Reused: Einasto 2026, Schneider,
+  Ehlers & Falco 1992, Bartelmann 2010, Kayser, Refsdal & Stabell 1986, Peters 1964.
+
 ---
 
 ## 8. Change log
@@ -1401,3 +1574,6 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-11-21** — §2.6.1: black hole sky anti-aliasing #1969 (adaptive AA via IAdaptiveAaCalculator; 7.5x / 2.5x cheaper than full 4x4 on stars / checker).
 - **2026-11-24** — §2.7: Cosmic Web epic #2020 complete (S1-S5: Soneira-Peebles, Zel'dovich, D(r), GPU volume, Voronoi + compared presets).
 - **2026-11-29** — §2.8 spectral dimension d_s(σ) and §2.9 1+1D causal dynamical triangulations added as design-only entries (sources verified on arXiv / Crossref where stated).
+- **2026-12-02** — §3.7-§3.9 novel-combination concepts added as R&D spikes: Mandelbrot gravitational lens #2131, spectral Buddhabrot #2132, perturbation deep zoom for ODE basins #2133 (no prior art found in a web check; novelty not claimed). Bibliography: Berteloot & Dinh 2019, Bartelmann 2010, Wagemakers 2025 (checked on arXiv); Ransford awaiting verification.
+- **2026-12-02** — §2.10 Cosmic Web II / universe zoom (epic #2134, slices #2135-#2147), §2.11 orbital dynamics and chaos maps (epic #2148, slices #2149-#2154), §2.12 fluid dynamics parked as a design note. 23 sources checked against Crossref; Sérsic 1963 and Contopoulos & Papayannopoulos 1980 awaiting verification.
+- **2026-12-02** — §2.10: added A0 #2156 (GPU FFT + large-buffer infrastructure), which A2, A6, A8 and A9 now depend on; .NET is adequate as host, the risk is FFT speed, grid memory and consumer-GPU fp64.
