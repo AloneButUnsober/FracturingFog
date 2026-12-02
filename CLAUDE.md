@@ -70,6 +70,19 @@ rather than tracked only in scratch notes or ad-hoc TODOs.
   issues are the canonical task list — link doc ↔ issues both ways.
 - Repo: `AloneButUnsober/FracturingFog`. `gh` is authenticated with admin.
 
+### Recommended effort per issue — notify, let the user switch
+
+Slice and spike issues may carry a `**Recommended effort:** <level> (<why>)`
+line (low / medium / high / xhigh / max). Before starting work on such an
+issue, read that line. If the current session's effort differs, **stop and
+tell the user** the recommended level and why, and wait for them to switch it
+in the app's model / effort picker (or tell you to go ahead as is). Do not
+start a separate session or change effort yourself to get around this: the user
+prefers to make the switch. New slice issues get the line when they are filed.
+Rough guide: xhigh for GPU kernels, numerical methods, parity tolerances and
+race / hang debugging; high for normal multi-file feature slices; medium for
+presets, docs and small wiring; low for read-only lookups.
+
 ## Keep batch processing in step with every feature
 
 **Whenever a feature is introduced or changed, update the batch-processing
