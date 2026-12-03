@@ -1,6 +1,7 @@
 # Physics in the equation language — Feasibility and Design Plan
 
-Status: **R&D / design only** (2026-12-03). No issues filed yet; §8 proposes the slices.
+Status: **filed** (2026-12-03) as epic **#2159**; §8 maps each slice to its issue. UI design
+hand-off: [Design-Prompt.md](../Design/Physics-Lab/Design-Prompt.md).
 
 **Question.** Can FF's equation language (2D and 3D) be extended so users write
 physics — the systems FF already renders and those planned in
@@ -271,26 +272,27 @@ live-only.
 
 ## 8. Proposed slices
 
-Each gets a `Recommended effort` line when filed (CLAUDE.md).
+Filed under epic #2159; each issue carries a `Recommended effort` line (CLAUDE.md).
 
 | # | Slice | Depends on | Effort |
 |---|---|---|---|
-| P0 | `RealExpression`: shared subexpressions, fused system delegate, node budget | — | high |
-| P1 | System text parser (`state`, `param`, `let`, `'` equations, `potential`, `hamiltonian`, `exit if`, `classify`, `launch`) + `UserSystemBasins` family on the CPU + golden twins + batch round trip + minimal params form | P0 | xhigh |
-| P2 | Jacobian / variational equations + FTLE / FLI / MEGNO colourings for user systems (**fold into B1 #2149**) | P1 | xhigh |
-| P3 | `RealExpression` → HLSL emitter + fp32 GPU route | P1, #2049 template | xhigh |
-| P4 | Software double transcendentals in HLSL (**shared with #2049**: Magnetised BH, Mixmaster, BH ring) + fp64 GPU route | P3 | xhigh |
-| P5 | Physics Lab UI: editor window, symbols panel, generated sliders, launch / outcome / colouring / integrator panels, diagnostics and badges, store + Library | P1 | high |
-| P6 | Dissipative extras: `attractor` settle detection, `section every`, `map` systems | P1 | high |
-| P7 | Math Plane: `trajectory … user`, `orbit3 … user`, `flow`; send-pixel for user systems | P1 | high |
-| P8 | 3D launch volumes through the #2024 raymarcher | P1 | high |
-| P9 | Scalar-function hooks for engines: user thin lens ψ (#2131 / A6), host potential Φ (A7 / A10 / A11), P(k) (A2 / A8) — each lands inside its own slice, not as a separate one | P0 | per host slice |
-| P10 | Help: language reference, tagged-sample test, form pages, `Help.Topic` keys | P1, P5 | medium |
+| P0 #2160 | `RealExpression`: shared subexpressions, fused system delegate, node budget | — | high |
+| P1 #2161 | System text parser (`state`, `param`, `let`, `'` equations, `potential`, `hamiltonian`, `exit if`, `classify`, `launch`) + `UserSystemBasins` family on the CPU + golden twins + batch round trip + minimal params form | P0 | xhigh |
+| P2 → #2149 | Jacobian / variational equations + FTLE / FLI / MEGNO colourings for user systems (**fold into B1 #2149**) | P1 | xhigh |
+| P3 #2162 | `RealExpression` → HLSL emitter + fp32 GPU route | P1, #2049 template | xhigh |
+| P4 #2163 | Software double transcendentals in HLSL (**shared with #2049**: Magnetised BH, Mixmaster, BH ring) + fp64 GPU route | P3 | xhigh |
+| P5 #2164 | Physics Lab UI: editor window, symbols panel, generated sliders, launch / outcome / colouring / integrator panels, diagnostics and badges, store + Library | P1 | high |
+| P6 #2165 | Dissipative extras: `attractor` settle detection, `section every`, `map` systems | P1 | high |
+| P7 #2166 | Math Plane: `trajectory … user`, `orbit3 … user`, `flow`; send-pixel for user systems | P1 | high |
+| P8 #2167 | 3D launch volumes through the #2024 raymarcher | P1 | high |
+| P9 (in hosts) | Scalar-function hooks for engines: user thin lens ψ (#2131 / A6), host potential Φ (A7 / A10 / A11), P(k) (A2 / A8) — each lands inside its own slice, not as a separate one | P0 | per host slice |
+| P10 #2168 | Help: language reference, tagged-sample test, form pages, `Help.Topic` keys | P1, P5 | medium |
 | Later | vec3 values in system text; offset-form AST for deep zoom (#2133); symplectic integrators (#2048 follow-up) | — | — |
 
 The first visible result is P0 + P1 + a minimal form: a user can write the driven
 pendulum above and see its basins. P2–P4 make it fast and scientific; P5 makes it
-pleasant.
+pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 and
+#2145; P2's scope note is on #2149 and P4's sharing note on #2049.
 
 ## 9. Prior art and credit
 
