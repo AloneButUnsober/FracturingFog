@@ -39,7 +39,8 @@ dotnet build FracturingFogCLD.csproj -c Release   # Windows build (D3D/Win backe
 dotnet build FracturingFog.App                    # cross-platform Avalonia shell
 ```
 
-* .NET 10 SDK
+* .NET 10 SDK (pinned by `global.json`: any 10.0.x feature band, never a newer major,
+  so local builds match CI even when a .NET 11 SDK is also installed)
 * Avalonia 12 (Win + Linux + macOS)
 * Vortice.Direct3D11 / 12 (Windows-only renderers)
 * Silk.NET OpenGL (Linux + macOS, opt-in on Windows via `--renderer silk`)
