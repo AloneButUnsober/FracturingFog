@@ -1442,6 +1442,9 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   15(6), 2009. CVD simulation and the confusability linter (`CvdAnalysis.cs`). #1591: the oracle that
   checks the *Phase Wheel (Blue-Amber)* theme stays distinguishable under deutan / protan / tritan
   simulation.
+  Physics Lab design boards (#2164, `Docs/Design/Physics-Lab/README.md`): the severity-1.0 matrices
+  were used at design time to check the proposed default fate palette (minimum ΔE76 under protan,
+  deutan and tritan simulation); FF ships the palette, not a new simulator.
 - **Xiaodi Hou, Liqing Zhang.** *Saliency detection: a spectral residual approach.* CVPR 2007.
   PaletteBuilder's saliency map.
 - **D. Sculley.** *Web-scale k-means clustering.* WWW 2010. Mini-batch k-means palette extraction.
