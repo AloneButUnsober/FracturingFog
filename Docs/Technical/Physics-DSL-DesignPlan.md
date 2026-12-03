@@ -1,0 +1,307 @@
+# Physics in the equation language — Feasibility and Design Plan
+
+Status: **filed** (2026-12-03) as epic **#2159**; §8 maps each slice to its issue. UI design
+hand-off: [Design-Prompt.md](../Design/Physics-Lab/Design-Prompt.md).
+
+**Question.** Can FF's equation language (2D and 3D) be extended so users write
+physics — the systems FF already renders and those planned in
+[Theoretical-Fractal-RnD.md](Theoretical-Fractal-RnD.md) §2.10–§2.11 and §3.7–§3.9 — and
+what UI would ad hoc physics rendering need?
+
+**Verdict: feasible.** About half of the foundation already exists. `RealExpression`
+(#1994) parses real expressions of named variables with the shared front end, takes
+symbolic derivatives and compiles to delegates. Three physics families already run user
+formulas through it: User Potential, User Lens and User Hamiltonian. What is missing
+is mostly generalisation and plumbing. Four pieces carry the risk:
+
+1. **A general ODE system form.** Today only conservative forms are writable: V(x, y),
+   U(x, y, z), or H(q, p). Damping and driving (pendulums #2051) and arbitrary state
+   are not.
+2. **A GPU route for user formulas.** That needs a `RealExpression` → HLSL emitter and,
+   for fp64, software transcendentals. The second is a known blocker already open for
+   three built-in families under #2049.
+3. **Shared subexpressions in the compiler.** Gradients, Jacobians and Hessians multiply
+   the tree, and today every derivative compiles as a separate, unshared tree.
+4. **The UI.** One text box per formula today; a usable physics lab needs an editor,
+   generated controls, launch and outcome panels, diagnostics and trajectory inspection.
+
+Fluids and other PDEs stay out of scope; see Theoretical-Fractal-RnD §2.12.
+
+---
+
+## 1. What exists
+
+| Piece | What it does | Where |
+|---|---|---|
+| Shared front end (#1101) | One grammar for the 2D and 3D languages: `let`, statements as shadowing, `if … then … else`, `?:`, member access, did-you-mean errors. Pure, loop-free, always terminates. | `Equations/EquationFrontEnd.cs` |
+| 2D language | Complex values; slots `z c n prev iter`; interpreter + CalcGen lowering (SIMD, DD/QD, perturbation). Exact `dz/dc` for holomorphic trees. | `Equations/SandboxExpression.cs`, `CalculatorGen/Language/CalcGenLowering.cs`; spec [Equation-Language.md](Equation-Language.md) |
+| 3D (User Bulb) language | Real / vec3 / quat values, `.x .y .z .w`, bulb function table; numerical-DE raymarch. | `Engine/Models/SandboxBulbExpression.cs` |
+| **`RealExpression`** | Real, multi-variable. `Derivative(k)` symbolic (chain, product, quotient, pow, piecewise), simplified as built. `Laplacian()`. `Compile()` → `Func<double[], double>` via `System.Linq.Expressions`. `Eval()` for independent checks. Refuses complex-only functions. **No common-subexpression sharing.** | `Equations/RealExpression.cs` |
+| User Potential (#1994) | V(x, y) → forces from symbolic −∇V; optional rotating frame; `exit if` in x, y, vx, vy, t. | `Engine/Scattering/UserPotential.cs` |
+| User Lens (#1995) | U(x, y, z) for the black-hole shadow trace; ∇U symbolic; Laplacian used to tell the user whether U is a vacuum spacetime. | `Engine/Scattering/UserLens.cs` |
+| User Hamiltonian (#1997) | H(q, p) up to 4 degrees of freedom; Hamilton's equations from the symbolic gradient; fixed coordinates, energy solve-for, exit rule. | `Engine/Scattering/UserHamiltonian.cs` |
+| ODE core (#1923) | `IScatteringSystem` (Derivative, Classify, MaxStep, Observe); Dormand–Prince 5(4), state dimension ≤ 16. | `Engine/Scattering/ScatteringIntegrator.cs` |
+| GPU ODE template (#2049) | A family supplies `FamDeriv`, `FamMaxStep`, `FamInit`, `FamObserve`, `FamClassify` as HLSL, constants via `FP(i)`; FXC (D3D11) and DXC → SPIR-V (Vulkan); resumable for TDR safety. cs_5_0 doubles have no divide / sqrt / pow (refined by Newton); **no double transcendentals.** | `Rendering.D3D/OdeKernelSource.cs` |
+| DSL → HLSL precedent | ColorGen emits its palette language to HLSL (float). | `ColorGen/Emitters/ColorGenHlslEmitter.cs` |
+| Math Plane 2D / 3D | Statement languages. `trajectory` / `orbit3` / `geodesic` draw one launch of a **fixed** family; 3D `surface explicit / parametric / implicit` from formulas; scripted steps. | `Abstractions/Models/MathPlaneScene.cs`, `MathPlane3DScene.cs`, `MathPlaneTrajectory.cs`, `MathPlaneScript.cs` |
+| Batch parity | User sources are `FractalParameters` strings (`UserHamSource`, `UserPotentialSource`, …), so they ride the region snapshot → `--param` and the Command builder with no extra work. | `Engine/Models/FractalRegion.cs` |
+| UI | The Physics Basins params form has text boxes per formula (`PhysicsBasinsForm.axaml`), bound in `FractalParamsViewModel`. Separate editor windows exist for ColorGen, colour themes and equation morphs. | `UI.Avalonia/Views/ParamForms/`, `UI.Avalonia/Views/` |
+
+## 2. What current and planned work needs from the language
+
+"Fit" says whether the DSL is the right tool: **good** (the user writes the physics),
+**partial** (the user writes a function the engine consumes), **no** (engine work; a
+language adds nothing).
+
+| Work | Needs | Fit |
+|---|---|---|
+| Hénon–Heiles, restricted three-body, Mixmaster, magnetised BH, spinning binaries (shipped) | Already expressible through User Potential / Hamiltonian for the conservative ones. Twins prove the language (golden tests, §7). | good |
+| Pendulums #2051 (magnetic pendulum, double pendulum) | **Damping, driving, time-dependent forces, attractor classification** ("which magnet"). | good — needs §3.1 |
+| Percolation #2052 | Lattice algorithm. | no |
+| Kerr #2050 | Fixed geodesic equations; a user metric is research, not a slice. | no (for now) |
+| Spike #2131 Mandelbrot lens | Complex-plane potential; a **user thin lens ψ(x, y)** generalises it: deflection = ∇ψ, magnification from the Hessian. | partial — Hessian (§3.3) |
+| Spike #2132 spectral Buddhabrot | A user **phase weight** expression (ω·n default, action sums). | partial — 2D language |
+| Spike #2133 ODE deep zoom | Offset form f(X + δ) − f(X) without cancellation: an AST transform like the deep-zoom AST plans (#1253). | partial — later R&D |
+| A6 #2140 web lensing | Fixed pipeline; a user ψ for test lenses is a bonus. | partial |
+| A7 #2141, A10 #2144, A11 #2145 test particles | A **user host potential Φ(x, y, z)**, gradient symbolic (the User Lens pattern). The engine owns particles and rendering. | partial |
+| A8 #2142 N-body, A2 #2136 fields | A user **power spectrum P(k)** expression at most. | partial |
+| A9 #2143 reionization | A user threshold / efficiency expression at most. | partial |
+| A12 #2146 inflation bubbles | Nucleation-rate expression at most. | partial |
+| A4 #2138, A5 #2139 procedural galaxies and stars | Profile functions (disc, bulge, IMF) as user expressions. Procedural models, labelled as such. | partial |
+| B1 #2149 MEGNO / FLI | **Jacobian of the system** for the variational equations. Symbolic derivatives make it automatic for every user system. | good — §3.3 |
+| B2 #2150, B3 #2151 stability maps, rings | User perturbing potentials; same system form. | good |
+| B4 #2152 Roche surfaces | Already writable as a Math Plane 3D `surface implicit` of the Roche potential. | good (exists) |
+| B5 #2153 barred galaxies | Planned as a user-potential preset; needs a rotating pattern speed (the rotating frame exists in User Potential at unit Ω; generalise). | good |
+| B6 #2154 GW chirp | Fixed formulas. | no |
+| #2048 follow-ups: Duffing, driven pendulum, standard map, Störmer, double gyre, symplectic integrators | Driven / dissipative ODEs, maps (discrete steps), time-periodic sampling (stroboscopic sections). | good — §3.1, §3.2 |
+
+The pattern: the language should describe **systems and the scalar functions engines
+consume**, not engines. Particle engines, FFT fields, lattices and ray tracers stay code.
+
+## 3. Language design
+
+### 3.1 One system form, parsed in two layers
+
+A **system text** is a short list of statements, one per line, in the Math Plane style
+(keyword first, errors with line and column). Every right-hand side is a `RealExpression`,
+so the syntax, functions, `let` and conditionals are exactly the equation language's.
+
+```text
+// Driven, damped pendulum (illustrative syntax, not final)
+state theta omega                 // state variables, dimension <= 16
+param gamma = 0.1  [0, 1]         // named constant: slider range, animatable
+param F     = 1.2  [0, 3]
+param w     = 0.67 [0, 3]
+let   s = sin(theta)              // shared definition, visible below
+theta' = omega
+omega' = -gamma*omega - s + F*cos(w*t)
+energy = omega^2/2 - cos(theta)   // monitored, not enforced
+launch theta omega                // pixel axes: two state variables
+exit if abs(theta) > 40*pi        // optional fate rule (as today)
+section every 2*pi/w              // optional stroboscopic sampling for driven systems
+```
+
+Shorthand forms that generate equations:
+- `potential V = …` generates x′ = vx, vx′ = −∂V/∂x, … for the declared positions
+  (today's User Potential, now in any dimension and with extra force terms added
+  per equation).
+- `hamiltonian H = …` generates Hamilton's equations (today's User Hamiltonian).
+- `map` instead of `'` declares a **discrete map** (`x -> x + y`, standard map,
+  Hénon map): the same launch, fate and indicator machinery with no integrator.
+
+Variables always available: `t` (time), declared state, declared params. A `grad(f, x)`
+/ `d(f, x)` builtin is resolved at build time by `RealExpression.Derivative`, so forces
+can be written from potentials inline.
+
+### 3.2 Outcomes and classification
+
+Basins need a fate per launch. Three forms, in order of cost:
+- `exit if EXPR` — today's rule: ≥ 0 is a gate index, negative keeps going.
+- `attractor NAME at X Y … radius R` — settle detection for dissipative systems: a fate
+  when the state stays within R of the point for a set time.
+- `classify EXPR` — evaluated at the end time: rounds to a basin index (for example
+  `sign(x)` for a double-well potential).
+
+Colourings take the fate, time to fate, steps, the energy-drift channel, and the §3.3
+indicators.
+
+### 3.3 What the system derives for free
+
+Symbolic derivatives make several costly features automatic:
+- **Jacobian** J_ij = ∂f_i / ∂y_j → variational equations → **FTLE, fast Lyapunov
+  indicator and MEGNO** (Froeschlé, Lega & Gonczi 1997; Cincotta & Simó 2000) for every
+  user system. This is B1 #2149's core, so B1 should be built on this form instead of
+  per family.
+- **Hessian** of a lens potential → convergence, shear and magnification for a user thin
+  lens (#2131, A6).
+- **Laplacian** → already used for honesty checks (User Lens). Generalises to "is this
+  potential harmonic here?" and "is this flow divergence-free?" readouts.
+- **Energy drift** → for a declared `energy`, the panel shows the relative drift;
+  conservative systems that drift reveal integrator trouble, and the help can say which
+  systems are not meant to conserve it.
+
+### 3.4 Compilation
+
+**CPU.**
+- *Fused system delegate:* compile all right-hand sides, plus the Jacobian when an
+  indicator is on, into one `Expression.Block` that writes a `Span<double>`. Today each
+  gradient component is a separate delegate over a `double[]`.
+- *Shared subexpressions:* hash-cons `RNode`s while building (structural equality) and
+  emit each repeated node once as a block variable. Without it, the Jacobian of a
+  10-variable system repeats the same `sin`, `sqrt` and `r^-3` terms many times.
+- *Size cap:* reuse CalcGen's idea (`CalcGenLowering.MaxNodes`): refuse with a reason
+  past a node budget, instead of compiling something pathological.
+
+**GPU.**
+- *Emitter:* a `RealExpression` → HLSL emitter writes `FamDeriv`, `FamClassify` and
+  `FamObserve` for the #2049 template, with params as `FP(i)`. ColorGen's HLSL emitter
+  is the precedent. Shared subexpressions become HLSL locals.
+- *fp32 route:* HLSL intrinsics cover every function. Use it opt-in, judged by the #2049
+  pass rule (max(1e-4, 2× CPU floor)).
+- *fp64 route:* `+ − × compare` are native; divide and sqrt reuse the template's Newton
+  refinement. **Transcendentals (sin, cos, exp, log, pow) need a software double
+  library in HLSL.** The same blocker is open for Magnetised BH, Mixmaster and BH ring
+  under #2049, so it should be one shared slice. Until then a system that uses a
+  transcendental runs fp64 on the CPU, and the UI says why.
+- *Vulkan:* the same HLSL via DXC, as the template already does.
+
+**Deep zoom.** Offset-form perturbation for flows (#2133) is an AST rewrite
+(f(X + δ) − f(X) expanded so the large terms cancel symbolically), the same family of
+problem as the deep-zoom AST plans (#1253). Keep it as later R&D; nothing in §3.1
+blocks it.
+
+### 3.5 3D
+
+- **3D launch spaces.** A system may map three state variables to a launch volume. The
+  fates fill a 3D grid rendered by the Cosmic Web volume raymarcher (#2024), which is
+  already a #2048 follow-up ("3D launch-space basins").
+- **Trajectories in Math Plane.** `trajectory NAME user "SYSTEM" A B` (2D) and
+  `orbit3 NAME user "SYSTEM" A B C` (3D) draw one launch of a user system, reusing the
+  #1993 / #1996 path code. "Send this pixel's path" (#2000) works for user systems.
+- **Flow fields.** A 2D `flow NAME "SYSTEM"` statement draws streamlines of the vector
+  field (the phase-portrait idea of #1553, for real systems).
+- **vec3 values.** Later, reuse the bulb builder's value kinds so `r = vec3(x, y, z)`,
+  `length(r)`, `dot`, `cross` work in system text. Not needed for the first slices;
+  scalar components are enough.
+- **The User Bulb language itself does not gain physics.** It describes
+  distance-estimated surfaces, a different job. It shares the front end and the
+  function table, so functions added for physics (for example `erf`) appear in both
+  where they make sense.
+
+### 3.6 Safety, persistence and batch
+
+- **Safety:** the language stays pure, loop-free and terminating, with no BCL exposure.
+  Compiled trees are closed expression trees, not user C#, in line with the user-code
+  surface reduction plan.
+- **Persistence:** one system text in one `FractalParameters` string, plus eight generic
+  numeric slots (`UserSysP0` … `UserSysP7`) bound to declared `param`s in order. Those
+  slots go in `FractalAnimatableParamsMap`, so params animate and take the audio bus.
+- **Batch:** the text and slots ride the region snapshot, so `--param` and the Command
+  builder need nothing new beyond a parse round-trip test. A system the GPU cannot run
+  renders on the CPU headless as live.
+- **Store:** saved systems in a store using `TolerantJsonList` (the #964 lesson), import
+  through `ImportedJson` (#1212), listed in the Library section (#2071). Built-in
+  examples are read-only.
+
+### 3.7 New family or generalise the old ones?
+
+**Recommendation: a new family, `UserSystemBasins`.** Keep User Potential and User
+Hamiltonian working unchanged, and add a "Open as user system" action that converts
+their sources to the system form (`potential V = …` / `hamiltonian H = …`). Golden
+tests hold the converted forms to the old renders. Retire the old forms only if the
+user decides to later. This avoids migrating saved regions now.
+
+## 4. UI for ad hoc physics
+
+A **Physics Lab** made of a params form for `UserSystemBasins` plus an editor window,
+following the ColorGen / colour-theme editor pattern.
+
+| Area | Contents |
+|---|---|
+| **System editor (window)** | One text box for the system; syntax colouring; error spans and did-you-mean in the existing format; validation debounced (1200 ms, as the equation editor); examples dropdown (read-only built-ins: pendulums, Duffing, double gyre, Hénon map, standard map, plus the converted shipped families). |
+| **Symbols panel** | Declared state, params, `let`s, the generated equations (expanded view of `potential` / `hamiltonian` shorthand), and the Jacobian on demand, so users can see what FF will integrate. |
+| **Params (generated)** | A slider per `param`, using its range; animatable; values in the `UserSysP*` slots. |
+| **Launch** | Which state variables map to X / Y (and Z for volumes); values of the rest; optional energy solve-for (today's User Hamiltonian pattern); time span and section period. |
+| **Outcomes** | Exit / attractor / classify rules with a colour per fate. Colours follow the colourblind-safe defaults (no red/green pairs; yellow `#FFCC00` for errors). |
+| **Colouring** | Fate, time to fate, steps, energy drift, FTLE / FLI / MEGNO. |
+| **Integrator** | Tolerance, max step, max time, method (Dormand–Prince now; symplectic later, a #2048 follow-up). |
+| **Diagnostics** | Energy-drift readout; steps per launch; the **route badge**: GPU fp32 / GPU fp64 / CPU, with the reason ("CPU: sin in fp64"); a **model badge**: conservative, dissipative or driven, and "physics simulation" vs "illustrative" where a system is procedural. |
+| **Inspect** | Click a pixel → its trajectory in Math Plane 2D or 3D (the #2000 send-pixel path), scriptable with Math Plane steps for explainer videos. |
+| **Library** | Saved systems listed with the other assets (#2071); import/export through the JSON safeguard. |
+
+**Help:** a language reference page in `Docs/Help/` with tagged samples parsed by a test
+(the `DocsEquationSamplesTests` precedent), a page per form section, `Help.Topic` keys on
+the new controls, and honesty notes per badge. **Batch:** the Command builder already emits
+`--param`; add the parse round-trip test, and a `DetectGaps` entry if any control is
+live-only.
+
+## 5. What it does not do
+
+- No PDEs or fluids (Theoretical-Fractal-RnD §2.12).
+- No user-written engines: N-body, FFT fields, lattices and ray tracers stay code; the
+  language supplies their scalar functions (§2).
+- No user metrics for general relativity; Kerr (#2050) is fixed code.
+- No loops or mutable state in the language; maps get iteration from the engine.
+
+## 6. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Derivative blow-up (Jacobian / Hessian of a large system) | Shared subexpressions (§3.4); node budget with a clear refusal. |
+| fp64 GPU needs transcendentals | One shared software-double slice with #2049; CPU fallback with a stated reason meanwhile. |
+| Chaotic systems make CPU/GPU parity statistical | The #2049 pass rule and probe, not bit equality. |
+| Users read illustrative systems as real physics | Model and honesty badges in UI and help. |
+| Scope creep toward a general simulation language | §5 boundaries; engines stay code. |
+| Two ways to write the same physics during transition | The conversion action and golden tests (§3.7). |
+
+## 7. Verification (independent checks)
+
+- **Golden twins.** Hénon–Heiles and the restricted three-body problem written as system
+  text must match the built-in families: same fates on ≥ 99 % of pixels at the same
+  tolerance, and the remaining pixels confined to basin boundaries (as the #2049 probe
+  measures).
+- **Derivative check.** Symbolic Jacobians against central finite differences on random
+  states (`Eval()` is already the independent interpreter).
+- **Indicator check.** MEGNO tends to its regular-orbit value on a known regular orbit
+  and grows linearly on a known chaotic one (Cincotta & Simó 2000).
+- **Conservation check.** A conservative system's declared energy drifts by no more
+  than the tolerance implies; a damped one's decreases monotonically.
+- **GPU parity.** Emitted HLSL against the CPU delegate on random states (pointwise,
+  before any integration), then fates under the #2049 pass rule.
+- **Round trip.** System text → params → `--param` → system text is exact.
+
+## 8. Proposed slices
+
+Filed under epic #2159; each issue carries a `Recommended effort` line (CLAUDE.md).
+
+| # | Slice | Depends on | Effort |
+|---|---|---|---|
+| P0 #2160 | `RealExpression`: shared subexpressions, fused system delegate, node budget | — | high |
+| P1 #2161 | System text parser (`state`, `param`, `let`, `'` equations, `potential`, `hamiltonian`, `exit if`, `classify`, `launch`) + `UserSystemBasins` family on the CPU + golden twins + batch round trip + minimal params form | P0 | xhigh |
+| P2 → #2149 | Jacobian / variational equations + FTLE / FLI / MEGNO colourings for user systems (**fold into B1 #2149**) | P1 | xhigh |
+| P3 #2162 | `RealExpression` → HLSL emitter + fp32 GPU route | P1, #2049 template | xhigh |
+| P4 #2163 | Software double transcendentals in HLSL (**shared with #2049**: Magnetised BH, Mixmaster, BH ring) + fp64 GPU route | P3 | xhigh |
+| P5 #2164 | Physics Lab UI: editor window, symbols panel, generated sliders, launch / outcome / colouring / integrator panels, diagnostics and badges, store + Library | P1 | high |
+| P6 #2165 | Dissipative extras: `attractor` settle detection, `section every`, `map` systems | P1 | high |
+| P7 #2166 | Math Plane: `trajectory … user`, `orbit3 … user`, `flow`; send-pixel for user systems | P1 | high |
+| P8 #2167 | 3D launch volumes through the #2024 raymarcher | P1 | high |
+| P9 (in hosts) | Scalar-function hooks for engines: user thin lens ψ (#2131 / A6), host potential Φ (A7 / A10 / A11), P(k) (A2 / A8) — each lands inside its own slice, not as a separate one | P0 | per host slice |
+| P10 #2168 | Help: language reference, tagged-sample test, form pages, `Help.Topic` keys | P1, P5 | medium |
+| Later | vec3 values in system text; offset-form AST for deep zoom (#2133); symplectic integrators (#2048 follow-up) | — | — |
+
+The first visible result is P0 + P1 + a minimal form: a user can write the driven
+pendulum above and see its basins. P2–P4 make it fast and scientific; P5 makes it
+pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 and
+#2145; P2's scope note is on #2149 and P4's sharing note on #2049.
+
+## 9. Prior art and credit
+
+A language for user-defined ODE systems with derived Jacobians is standard practice in
+scientific software, and basin computation for user-supplied systems exists in Basins.jl
+(JuliaDynamics; see the bibliography). FF claims nothing new here. Its contribution is
+fitting the systems into its existing renderers: launch-space fractals, GPU routes,
+Math Plane explainers, batch reproducibility. Sources this plan leans on, all already
+in [Resources-Bibliography.md](../Resources-Bibliography.md): Dormand & Prince 1980 and
+Hairer, Nørsett & Wanner 1993 (integrator); Cincotta & Simó 2000 and Froeschlé, Lega &
+Gonczi 1997 (indicators); the shipped families' own entries for their twins. Any built-in
+potential or example added by a slice gets its own entry in that slice.

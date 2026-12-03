@@ -39,6 +39,7 @@ system. The codebase is a single .NET 10 solution.
 | New to the codebase                                        | [Architecture Overview](Architecture-Overview.md)           |
 | Adding a new fractal family                                | [Fractal Equation Design Guide](FractalEquation-DesignGuide.md) |
 | The 2D equation language (grammar, precedence, errors)     | [Equation Language Specification](Equation-Language.md) |
+| Letting users write physics (ODE systems, potentials, lenses) in the equation language, and the Physics Lab UI | [Physics DSL Design Plan](Physics-DSL-DesignPlan.md) (epic #2159) |
 | Touching the calculator generator                          | [CalculatorGen Architecture](CalculatorGen-Architecture.md) and [Authoring](CalculatorGen-Authoring.md) |
 | Tracking the GPU JIT / perturbation roadmap                | [Performance Development Plan](Performance-DevelopmentPlan.md) |
 | Closing GPU/CPU parity gaps — phase/slice order            | [GPU Parity Development Plan](GPU-Parity-DevelopmentPlan.md) (tracker #1173) |
