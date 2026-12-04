@@ -43,7 +43,9 @@ public sealed class UserPotentialModel
     public RealExpression? ExitIf { get; }
     public string? Error { get; }
 
-    internal readonly Func<double[], double> V, Vx, Vy;
+    internal readonly Func<double[], double> V;
+    /// <summary>#2160 — (∂V/∂x, ∂V/∂y) in one call, shared subexpressions computed once.</summary>
+    internal readonly RealSystemFunction Grad;
     internal readonly Func<double[], double>? Exit;
 
     private UserPotentialModel(RealExpression v, RealExpression? exit)
@@ -53,8 +55,7 @@ public sealed class UserPotentialModel
         ForceY = v.Derivative(1);
         ExitIf = exit;
         V = v.Compile();
-        Vx = ForceX.Compile();
-        Vy = ForceY.Compile();
+        Grad = RealSystemFunction.Compile(new[] { ForceX, ForceY });
         Exit = exit?.Compile();
     }
 
@@ -62,7 +63,8 @@ public sealed class UserPotentialModel
     {
         Error = error;
         Potential = ForceX = ForceY = null!;
-        V = Vx = Vy = null!;
+        V = null!;
+        Grad = null!;
     }
 
     private static readonly ConcurrentDictionary<(string, string), UserPotentialModel> s_cache = new();
@@ -117,11 +119,15 @@ public struct UserPotentialSystem : IScatteringSystem
         _radial = launch[0] * launch[2] + launch[1] * launch[3];
     }
 
+    [ThreadStatic] private static double[]? t_grad;
+
     public readonly void Derivative(ReadOnlySpan<double> s, Span<double> ds)
     {
         var a = Scratch;
         a[0] = s[0]; a[1] = s[1];
-        double fx = -Model.Vx(a), fy = -Model.Vy(a);
+        var g = t_grad ??= new double[2];
+        Model.Grad.Evaluate(a, g);             // #2160: one fused call
+        double fx = -g[0], fy = -g[1];
         ds[0] = s[2];
         ds[1] = s[3];
         if (Rotating) { fx += 2.0 * s[3]; fy -= 2.0 * s[2]; }

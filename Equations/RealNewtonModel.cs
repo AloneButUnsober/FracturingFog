@@ -25,16 +25,15 @@ public sealed class RealNewtonModel
     public const int MaxRoots = 64;
 
     public string? Error { get; }
-    internal readonly Func<double[], double> Gx = null!, Gy = null!, Hxx = null!, Hxy = null!, Hyy = null!;
+    /// <summary>#2160 — (Φx, Φy, Φxx, Φxy, Φyy) in one call, shared subexpressions computed once.</summary>
+    internal readonly RealSystemFunction Step = null!;
+    [ThreadStatic] private static double[]? t_out;
 
     private RealNewtonModel(RealExpression phi)
     {
         var gx = phi.Derivative(0);
         var gy = phi.Derivative(1);
-        Gx = gx.Compile(); Gy = gy.Compile();
-        Hxx = gx.Derivative(0).Compile();
-        Hxy = gx.Derivative(1).Compile();
-        Hyy = gy.Derivative(1).Compile();
+        Step = RealSystemFunction.Compile(new[] { gx, gy, gx.Derivative(0), gx.Derivative(1), gy.Derivative(1) });
     }
 
     private RealNewtonModel(string error) => Error = error;
@@ -64,8 +63,10 @@ public sealed class RealNewtonModel
         for (int k = 1; k <= maxIterations; k++)
         {
             v[0] = x; v[1] = y;
-            double gx = Gx(v), gy = Gy(v);
-            double hxx = Hxx(v), hxy = Hxy(v), hyy = Hyy(v);
+            var o = t_out ??= new double[5];
+            Step.Evaluate(v, o);                 // #2160: one fused call
+            double gx = o[0], gy = o[1];
+            double hxx = o[2], hxy = o[3], hyy = o[4];
             double det = hxx * hyy - hxy * hxy;
             if (!(Math.Abs(det) > 1e-300) || !double.IsFinite(det)) return (x, y, k, false);
             double sx = (hyy * gx - hxy * gy) / det;

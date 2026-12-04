@@ -46,7 +46,9 @@ public sealed class UserHamiltonianModel
     public IReadOnlyList<string> Variables { get; } = Array.Empty<string>();
     public RealExpression H { get; } = null!;
     internal readonly Func<double[], double> Hf = null!;
-    internal readonly Func<double[], double>[] Grad = null!;     // ∂H/∂(state k)
+    internal readonly Func<double[], double>[] Grad = null!;     // ∂H/∂(state k), one at a time (energy solve)
+    /// <summary>#2160 — every ∂H/∂(state k) in one call, shared subexpressions computed once.</summary>
+    internal readonly RealSystemFunction GradAll = null!;
     internal readonly Func<double[], double>? Exit;             // reads state then t
     internal readonly int AxisA = -1, AxisB = -1, Solve = -1;
     internal readonly (int Index, Func<double[], double> Value)[] Fixed = Array.Empty<(int, Func<double[], double>)>();
@@ -59,7 +61,9 @@ public sealed class UserHamiltonianModel
         N = n; Variables = vars; H = h;
         Hf = h.Compile();
         Grad = new Func<double[], double>[2 * n];
-        for (int k = 0; k < 2 * n; k++) Grad[k] = h.Derivative(k).Compile();
+        var grads = new RealExpression[2 * n];
+        for (int k = 0; k < 2 * n; k++) { grads[k] = h.Derivative(k); Grad[k] = grads[k].Compile(); }
+        GradAll = RealSystemFunction.Compile(grads);
         Exit = exit?.Compile();
         AxisA = a; AxisB = b; Solve = solve; Fixed = fixedVals;
     }
@@ -128,15 +132,19 @@ public struct UserHamiltonianSystem : IScatteringSystem
 
     public readonly int Dimension => 2 * Model.N;
 
+    [ThreadStatic] private static double[]? t_grad;
+
     public readonly void Derivative(ReadOnlySpan<double> s, Span<double> ds)
     {
         int n = Model.N;
         var a = Scratch;
         for (int k = 0; k < 2 * n; k++) a[k] = s[k];
+        var g = t_grad ??= new double[8];
+        Model.GradAll.Evaluate(a, g);          // #2160: one fused call
         for (int i = 0; i < n; i++)
         {
-            ds[i] = Model.Grad[n + i](a);        // dq/dt =  ∂H/∂p
-            ds[n + i] = -Model.Grad[i](a);       // dp/dt = −∂H/∂q
+            ds[i] = g[n + i];                  // dq/dt =  ∂H/∂p
+            ds[n + i] = -g[i];                 // dp/dt = −∂H/∂q
         }
     }
 
