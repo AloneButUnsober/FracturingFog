@@ -1854,8 +1854,9 @@ Very large formulas are refused with the reason in the status
 bar: more than 1000 levels of nesting (group long sums in
 parentheses, or name parts with let) or more than 20000 distinct
 operations once repeated parts are merged. Repeated parts are
-computed once per step, so naming them with let is free. A start converges when a step is shorter than
-1e-12. It is coloured by the root it ends within 1e-6 of. Starts that
+computed once per step, so naming them with let is free.
+A start converges when a step is shorter than 1e-12. It is
+coloured by the root it ends within 1e-6 of. Starts that
 never converge take the interior colour. Iterations cap the Newton
 steps. Newton and billiard themes colour the roots themselves. Any
 other theme uses the Okabe-Ito root colours, darkened by the steps
