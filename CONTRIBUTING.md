@@ -144,6 +144,14 @@ suite. Which tests are slow is measured, never guessed:
 Re-measure when you add a test class that renders GPU 3D, deep zoom past ~1e30, or
 compiles kernels.
 
+**Process-wide render switches (#2170).** A test that sets a static render switch
+(`MandelbrotCalculator.UseGpuPerturbation` and the other GPU / deep-route switches,
+`InterpretedOrbitColorMap.GpuEnabled`, `GpuDeferredReadback.Enabled`, the kernel force flags)
+changes every render running at the same time. Its class must join
+`[Collection(MandelbrotGpuStaticsCollection.Name)]`, which runs after the parallel phase,
+one test at a time. `S2170SerialStaticsGuardTests` fails when a writer is outside a serial
+collection. Tests that only read the switches can stay parallel: there they always see the defaults.
+
 ## Pull requests
 
 - Branch off `main`; keep PRs focused on one logical change.

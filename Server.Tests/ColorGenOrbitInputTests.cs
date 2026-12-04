@@ -16,6 +16,10 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+// #2170 — writes the process-wide InterpretedOrbitColorMap.GpuEnabled (save / set / restore).
+// In the parallel phase two such classes interleave their restores and can leave it
+// flipped for every later test, so the writers run in the serial phase with the others.
+[Collection(MandelbrotGpuStaticsCollection.Name)]
 public sealed class ColorGenOrbitInputTests
 {
     private const int W = 48, H = 36;

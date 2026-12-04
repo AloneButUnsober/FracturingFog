@@ -34,6 +34,9 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+// #2170 — writes the process-wide GpuDeferredReadback.Enabled, which every GPU Mandelbrot
+// render reads: it runs in the serial phase, where no other render can see the flip.
+[Collection(MandelbrotGpuStaticsCollection.Name)]
 public sealed class S1332DeferredReadbackTests(ITestOutputHelper output) : IDisposable
 {
     private const int AllPending = 15;   // iterations | smooth | final z | distance (8)

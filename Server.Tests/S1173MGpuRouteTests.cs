@@ -28,7 +28,11 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
-[Collection(MandelbrotGpuStaticsCollection.Name)]   // Mandelbrot_Routes needs UseGpuPerturbation off
+// #2170 — runs in the parallel phase. Mandelbrot_Routes needs UseGpuPerturbation at its
+// default (off), and every class that writes it, or any other MandelbrotCalculator GPU
+// switch, runs in the serial MandelbrotGpuStatics phase (S2170SerialStaticsGuardTests
+// keeps it that way), so the parallel phase only ever sees the defaults. This class uses
+// stub kernels and a local ILGPU CPU accelerator: nothing process-wide.
 public sealed class S1173MGpuRouteTests
 {
     // ── Gate helper ──────────────────────────────────────────────────────
