@@ -151,6 +151,15 @@ Symbolic derivatives make several costly features automatic:
   10-variable system repeats the same `sin`, `sqrt` and `r^-3` terms many times.
 - *Size cap:* reuse CalcGen's idea (`CalcGenLowering.MaxNodes`): refuse with a reason
   past a node budget, instead of compiling something pathological.
+- *As built (P0 #2160):* `RealSystemFunction` compiles values (+ optional Jacobian) into one
+  `Action<double[], double[]>` — arrays, not `Span<double>`, because
+  `System.Linq.Expressions` cannot take byref-like parameters. Structural merging happens
+  at compile time (`RCanon`), not in a global intern table. Derivatives and let-inlining
+  are memoised by node reference (a let chain that reads each name twice was exponential).
+  Budgets: `MaxDistinctNodes = 20000` at compile, `MaxDepth = 1000` at parse (deep trees
+  overflowed the stack in the recursive passes). The four existing users (User Potential,
+  User Lens, User Hamiltonian, real Newton) now step through fused delegates; outputs are
+  bit-identical to the old separate delegates.
 
 **GPU.**
 - *Emitter:* a `RealExpression` → HLSL emitter writes `FamDeriv`, `FamClassify` and

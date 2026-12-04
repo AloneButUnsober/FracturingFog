@@ -30,9 +30,11 @@ public sealed class UserLensModel
     public string? Error { get; }
     public RealExpression U { get; } = null!;
     public RealExpression Laplacian { get; } = null!;
-    private readonly Func<double[], double> _u = null!, _gx = null!, _gy = null!, _gz = null!, _lap = null!;
+    private readonly Func<double[], double> _lap = null!;
+    /// <summary>#2160 — U, ∂U/∂x, ∂U/∂y, ∂U/∂z in one call, shared subexpressions computed once.</summary>
+    private readonly RealSystemFunction _ug = null!;
 
-    [ThreadStatic] private static double[]? t_args;
+    [ThreadStatic] private static double[]? t_args, t_out;
 
     private UserLensModel(string error) { Error = error; }
 
@@ -41,7 +43,8 @@ public sealed class UserLensModel
         U = u;
         var gx = u.Derivative(0); var gy = u.Derivative(1); var gz = u.Derivative(2);
         Laplacian = u.Laplacian();
-        _u = u.Compile(); _gx = gx.Compile(); _gy = gy.Compile(); _gz = gz.Compile(); _lap = Laplacian.Compile();
+        _ug = RealSystemFunction.Compile(new[] { u, gx, gy, gz });
+        _lap = Laplacian.Compile();
     }
 
     private static readonly ConcurrentDictionary<string, UserLensModel> s_cache = new();
@@ -67,8 +70,10 @@ public sealed class UserLensModel
     {
         var a = t_args ??= new double[3];
         a[0] = x; a[1] = y; a[2] = z;
-        gx = _gx(a); gy = _gy(a); gz = _gz(a);
-        return _u(a);
+        var o = t_out ??= new double[4];
+        _ug.Evaluate(a, o);
+        gx = o[1]; gy = o[2]; gz = o[3];
+        return o[0];
     }
 
     /// <summary>∇²U at (x, y, z) (symbolic).</summary>

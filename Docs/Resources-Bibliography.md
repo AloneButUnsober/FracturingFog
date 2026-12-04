@@ -2024,6 +2024,15 @@ These sources are cited in the code or docs, but their publication details aren'
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
 
+- **Common-subexpression elimination / DAGs for expressions (#2160)** — `Equations/RealExpression.cs`
+  merges structurally equal subtrees (hash-consing at compile time) and computes each shared one once,
+  for the user physics formulas' gradients, Jacobians and Hessians. Standard compiler technique; the
+  intended textbook reference is Alfred V. Aho, Monica S. Lam, Ravi Sethi, Jeffrey D. Ullman,
+  *Compilers: Principles, Techniques, and Tools*, 2nd edition (Addison-Wesley / Pearson; ISBN
+  978-0-321-48681-3), §6.1.1 "Directed Acyclic Graphs for Expressions". Checked 2026-12-04: the §6.1.1 title in the publisher's table of contents of the updated
+  2nd edition. Not checked: the first printing's year (2006 or 2007), page numbers and the text of the
+  section. FF claims nothing new here.
+
 - **Potential theory for the Mandelbrot lens (#2131)** — that the Laplacian of the Green function of a
   compact set is (2π times) its equilibrium measure, which for a connected set like M equals harmonic
   measure on the boundary, is standard potential theory. Intended textbook reference: Thomas Ransford,

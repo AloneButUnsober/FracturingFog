@@ -1849,8 +1849,14 @@ Each pixel (x across, y up) runs multivariate Newton-Raphson on
   (x, y) ← (x, y) − H⁻¹ ∇Φ        H = the Hessian of Φ
 
 FF works out ∇Φ and H symbolically from what you type. You never
-write a derivative. A start converges when a step is shorter than
-1e-12. It is coloured by the root it ends within 1e-6 of. Starts that
+write a derivative.
+Very large formulas are refused with the reason in the status
+bar: more than 1000 levels of nesting (group long sums in
+parentheses, or name parts with let) or more than 20000 distinct
+operations once repeated parts are merged. Repeated parts are
+computed once per step, so naming them with let is free.
+A start converges when a step is shorter than 1e-12. It is
+coloured by the root it ends within 1e-6 of. Starts that
 never converge take the interior colour. Iterations cap the Newton
 steps. Newton and billiard themes colour the roots themselves. Any
 other theme uses the Okabe-Ito root colours, darkened by the steps
@@ -5945,6 +5951,11 @@ pixel's launch with the same integrator as the scattering families.
 Variables: N = 1 to 4 degrees of freedom; coordinates x, y, z, w
 and momenta px, py, pz, pw (the first N of each). H is written in
 the equation language (as User Equations).
+Very large formulas are refused with the reason in the status
+bar: more than 1000 levels of nesting (group long sums in
+parentheses, or name parts with let) or more than 20000 distinct
+operations once repeated parts are merged. Repeated parts are
+computed once per step, so naming them with let is free.
 
 Launch (each pixel is one launch):
   Axis A / Axis B   the variables across and up the view
@@ -5997,6 +6008,11 @@ V is written in the equation language (as User Equations): + - * /
 ^, sin cos tan exp log sqrt abs atan2 min max ..., let names, and
 if / ?: conditions. It reads x and y. A formula that does not parse
 turns the frame yellow and the status bar says why.
+Very large formulas are refused with the reason in the status
+bar: more than 1000 levels of nesting (group long sums in
+parentheses, or name parts with let) or more than 20000 distinct
+operations once repeated parts are merged. Repeated parts are
+computed once per step, so naming them with let is free.
 
 Launch (as Henon-Heiles):
   Plane    the pixel is the start (x, y); speed from E - V; direction
@@ -6772,6 +6788,11 @@ the shadow edges are fractal.
 Write U(x, y, z) in the equation language (as User Equations). The
 rays follow U and its exact gradient (derived from the formula),
 so everything above works: fates, colourings, skies, cameras, AA.
+Very large formulas are refused with the reason in the status
+bar: more than 1000 levels of nesting (group long sums in
+parentheses, or name parts with let) or more than 20000 distinct
+operations once repeated parts are merged. Repeated parts are
+computed once per step, so naming them with let is free.
 The Holes box lists capture spheres (x,y,z,m: a ray is caught
 inside capture fraction x m); they also set the step size and the
 winding / closest-approach channels. 'Capture when U >' also
