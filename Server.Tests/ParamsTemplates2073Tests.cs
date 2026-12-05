@@ -46,6 +46,11 @@ public sealed class ParamsTemplates2073Tests
         [ParamsTemplate.PhysicsBasins] = "PhysicsBasinsForm",
         [ParamsTemplate.GravityOptics] = "GravityOpticsForm",
         [ParamsTemplate.PhysicsWaves] = "PhysicsWavesForm",
+        // #2075: and for the 3D raymarched, orbit density, generative and billiard templates.
+        [ParamsTemplate.Raymarch3D] = "Raymarch3DForm",
+        [ParamsTemplate.OrbitDensity] = "OrbitDensityForm",
+        [ParamsTemplate.Generative] = "GenerativeForm",
+        [ParamsTemplate.Billiards] = "BilliardsForm",
     };
 
     private static IEnumerable<FractalType> TypesOf(ParamsTemplate t)
@@ -122,7 +127,11 @@ public sealed class ParamsTemplates2073Tests
         var pair = Vm(FractalType.JulibrotPair);   // Special: not yet tabbed
         Assert.Equal(pair.IsInteriorAlphaApplicable, pair.RenderingInteriorAlpha);
 
-        Assert.True(Vm(FractalType.Mandelbulb).ShowRenderingTab);
+        // #2075: the 3D form places march relaxation, AA and mesh export on its own tabs.
+        var bulb = Vm(FractalType.Mandelbulb);
+        Assert.True(bulb.UsesMarchRelaxation && bulb.CanExportMesh);
+        Assert.False(bulb.RenderingMarchRelaxation || bulb.RenderingRaymarch3DAa || bulb.RenderingMeshExport);
+        Assert.False(bulb.ShowRenderingTab);
     }
 
     [Theory]

@@ -110,6 +110,9 @@ on record — see [Corrected attributions](#corrected-attributions).
   (`Docs/Technical/NonEscaping-DE-DevPlan.md`, #279).
 - **Melinda Green.** *Buddhabrot rendering technique.* <http://superliminal.com/fractals/bbrot/>, 1993.
   And *The 4D Mandel/Juli/Buddhabrot Hologram*, <http://superliminal.com/fractals/bgram/bgram.html>.
+  FF's Buddhabrot family (`BuddhaFamilyCalculator`) builds on this technique, including its three-band
+  Nebulabrot colouring (orbits binned into R / G / B by escape count), which the Params Channels tab
+  draws as a band bar (#2075).
 - **Clifford A. Pickover.** *Computers, Pattern, Chaos, and Beauty.* St. Martin's Press, 1990. Source
   of the Clifford / De Jong attractor formulae used by the Strange Attractor family, the Magnet 1 / 2
   rational maps (renormalization of the Ising partition function), and the biomorph escape variant.

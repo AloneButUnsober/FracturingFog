@@ -448,6 +448,39 @@ open their own editors instead.
     (User Lens) use the equation editor: **{ }** switches to the code view with colouring,
     and a parse error is underlined where it occurs as well as shown in yellow below. The
     formula applies when you click away or press **Ctrl+Enter**.
+- **3D, orbit density, generative and billiard tabs** (#2075).
+  - **3D raymarched** (Mandelbulb, Mandelbox, KIFS, Quaternion Julia / Mandelbrot, Bicomplex,
+    Coquaternion, Julibrot 3D, Mirror Spheres, Kleinian): **Shape** (the formula's own
+    settings, then the camera), **4D slice** (where the 3D cut sits in the fourth
+    dimension), **Quality** (DE iterations, Kleinian's step factor, Mirror Spheres' bounces,
+    march relaxation and adaptive anti-aliasing) and **Mesh export**. These rows left the
+    Rendering tab, which these types no longer show.
+  - **4D slice dial.** Quaternion Julia / Mandelbrot, Coquaternion and Bicomplex set their
+    slice on a dial: −2 at the lower left, 0 at the top, 2 at the lower right. Drag round it,
+    use the wheel or arrow keys to nudge (0.01, Shift 0.1), double-click for 0; the number
+    box under it stays typeable.
+  - **Kleinian** Custom spheres: the sphere table has column heads (centre x, y, z, radius).
+  - **Orbit density** (Buddhabrot, Nebulabrot, Anti-Buddhabrot, Anti-Nebulabrot, Dual
+    Buddhabrot): **Sampling** (samples, the orbit cap *Iter high*, quality, Metropolis,
+    seed, zoom compensation), **Channels** and **Colour** (Dual Buddhabrot). The Nebulabrots'
+    *Iter low* / *Iter mid* sit on Channels with a bar of the three bands: orbits escaping in
+    fewer steps than *Iter low* go to the red channel, fewer than *Iter mid* to green, the rest
+    to blue. Each band carries its letter (R, G, B); the bar is on a log scale over the three
+    decades below *Iter high*, and dragging a yellow divider moves *Iter low* or *Iter mid*.
+    The plain Buddhabrot types add the bands back together, so they no longer show these two
+    rows. Dual Buddhabrot shows the bar (numbered 1–3, in its channel colours) when *Outcome
+    Nebulabrot* is not Off, and picks its three channel colours with colour pickers.
+  - **Generative** (IFS, L-System, Strange Attractor, Flame, Plasma, Acid Fog, DLA, Random
+    Tiling, Apollonian, Indra's Pearls): **Preset**, **Shape** and **Growth / seed**. Types
+    with named presets show them first as a gallery: each preset rendered small with the
+    current view and theme (the pictures fill in a moment after the tab opens and are kept for
+    the session); click one to use it. Indra's Pearls picks its group family (Maskit, Grandma,
+    Riley) as a segmented choice on Shape.
+  - **Billiards** (Chaotic Billiard, Billiard Rays): **Table** (the geometry and an editable
+    diagram of the table), **Launch / sweep** and **Colour**. The diagram is the Ray paths
+    inset's editor: drag a disk to move it, wheel over it to resize, double-click empty space
+    to add one, right-click to remove one. The first edit makes the layout Custom, starting
+    from the disks shown.
 - **Footer.** How many of this fractal's settings differ from their defaults, and the
   `--param Key=Value` line that reproduces them in a `--batch` command (**Copy** puts it on
   the clipboard). The keys are the ones a saved region stores. **Relief 3D…** and

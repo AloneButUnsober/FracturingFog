@@ -110,8 +110,8 @@ public static class ParamsFormRegistry
     };
 
     /// <summary>#2073 — the template's own tabs, in order, or null for a
-    /// template still shown as one Settings page (its tabs come with #2074 /
-    /// #2075 / #2076). Each tab names the form's page control and the view-model
+    /// template still shown as one Settings page (Special: its tabs come with
+    /// #2076). Each tab names the form's page control and the view-model
     /// flag that says whether the tab has rows for the current type.</summary>
     public static IReadOnlyList<ParamsTabSpec>? TabsOf(ParamsTemplate t) => t switch
     {
@@ -120,6 +120,10 @@ public static class ParamsFormRegistry
         ParamsTemplate.PhysicsBasins => s_basinsTabs,
         ParamsTemplate.GravityOptics => s_opticsTabs,
         ParamsTemplate.PhysicsWaves => s_wavesTabs,
+        ParamsTemplate.Raymarch3D => s_raymarchTabs,
+        ParamsTemplate.OrbitDensity => s_orbitTabs,
+        ParamsTemplate.Generative => s_generativeTabs,
+        ParamsTemplate.Billiards => s_billiardTabs,
         _ => null,
     };
 
@@ -160,6 +164,36 @@ public static class ParamsFormRegistry
         new("Source", "SourcePage", nameof(FractalParamsViewModel.WvSourceTab)),
         new("View", "ViewPage", nameof(FractalParamsViewModel.WvViewTab)),
         new("Detections", "DetectionsPage", nameof(FractalParamsViewModel.WvDetectionsTab)),
+    };
+
+    // #2075: the 3D raymarched, orbit density, generative and billiard templates.
+    private static readonly ParamsTabSpec[] s_raymarchTabs =
+    {
+        new("Shape", "ShapePage", nameof(FractalParamsViewModel.RmShapeTab)),
+        new("4D slice", "SlicePage", nameof(FractalParamsViewModel.RmSliceTab)),
+        new("Quality", "QualityPage", nameof(FractalParamsViewModel.RmQualityTab)),
+        new("Mesh export", "MeshPage", nameof(FractalParamsViewModel.RmMeshTab)),
+    };
+
+    private static readonly ParamsTabSpec[] s_orbitTabs =
+    {
+        new("Sampling", "SamplingPage", nameof(FractalParamsViewModel.ObSamplingTab)),
+        new("Channels", "ChannelsPage", nameof(FractalParamsViewModel.ObChannelsTab)),
+        new("Colour", "ColourPage", nameof(FractalParamsViewModel.ObColourTab)),
+    };
+
+    private static readonly ParamsTabSpec[] s_generativeTabs =
+    {
+        new("Preset", "PresetPage", nameof(FractalParamsViewModel.GnPresetTab)),
+        new("Shape", "ShapePage", nameof(FractalParamsViewModel.GnShapeTab)),
+        new("Growth / seed", "GrowthPage", nameof(FractalParamsViewModel.GnGrowthTab)),
+    };
+
+    private static readonly ParamsTabSpec[] s_billiardTabs =
+    {
+        new("Table", "TablePage", nameof(FractalParamsViewModel.BiTableTab)),
+        new("Launch / sweep", "LaunchPage", nameof(FractalParamsViewModel.BiLaunchTab)),
+        new("Colour", "ColourPage", nameof(FractalParamsViewModel.BiColourTab)),
     };
 }
 
