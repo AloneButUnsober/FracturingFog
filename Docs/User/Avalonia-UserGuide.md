@@ -411,7 +411,8 @@ open their own editors instead.
   nudge the value by 0.01 (**Shift** for 0.001). The marker is drawn hollow when the value is
   off the map. On the Julia picker, hovering shows a small preview of the Julia set for the
   point under the pointer. The map spans −2.25 … 0.75 on the real axis and −1.5 … 1.5 on the
-  imaginary axis.
+  imaginary axis, and is drawn the same way up as the render window (positive imaginary values
+  lie *below* the real axis), so the preview matches the render and **↑** lowers Im.
 - **Chaos maps tabs** (#2073). Logistic Bifurcation and Lyapunov use **Map** (the logistic
   seed), **Sequence** (the Lyapunov A/B sequence) and **Speed** (burn-in / warm-up and
   adaptive anti-aliasing). The Lyapunov sequence is shown as letter chips (B chips are

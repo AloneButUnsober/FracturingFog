@@ -88,19 +88,24 @@ public sealed class ComplexPlanePicker : Control
 
     // ── Pure mapping (tested) ──────────────────────────────────────────────
 
-    /// <summary>The c-plane point under (x, y) in a map of the given size.</summary>
+    // Orientation follows FF's 2D render, where +Im points DOWN the screen (a row below
+    // the centre adds +Im; see Abstractions/ViewState/KfrLocation.cs). A maths-style
+    // Im-up map drew the Julia preview mirrored against the render window (#2073).
+
+    /// <summary>The c-plane point under (x, y) in a map of the given size (+Im down).</summary>
     public static (double Re, double Im) PlaneAt(double x, double y, double width, double height)
     {
         double u = width <= 0 ? 0 : x / width, v = height <= 0 ? 0 : y / height;
-        return (MinRe + u * (MaxRe - MinRe), MaxIm - v * (MaxIm - MinIm));
+        return (MinRe + u * (MaxRe - MinRe), MinIm + v * (MaxIm - MinIm));
     }
 
     /// <summary>Where c sits in a map of the given size (may lie outside it).</summary>
     public static Point PointOf(double re, double im, double width, double height)
-        => new((re - MinRe) / (MaxRe - MinRe) * width, (MaxIm - im) / (MaxIm - MinIm) * height);
+        => new((re - MinRe) / (MaxRe - MinRe) * width, (im - MinIm) / (MaxIm - MinIm) * height);
 
     /// <summary>The value after an arrow key: Left/Right move the real part,
-    /// Up/Down the imaginary part, by <see cref="NudgeStep"/> (Shift: a tenth).
+    /// Up/Down the imaginary part, by <see cref="NudgeStep"/> (Shift: a tenth). The
+    /// marker moves the way the arrow points, so Up lowers Im (+Im is down).
     /// Null for any other key.</summary>
     public static (double Re, double Im)? Nudge(double re, double im, Key key, bool fine)
     {
@@ -109,8 +114,8 @@ public sealed class ComplexPlanePicker : Control
         {
             Key.Left => (re - s, im),
             Key.Right => (re + s, im),
-            Key.Up => (re, im + s),
-            Key.Down => (re, im - s),
+            Key.Up => (re, im - s),
+            Key.Down => (re, im + s),
             _ => null,
         };
     }
@@ -138,7 +143,7 @@ public sealed class ComplexPlanePicker : Control
 
     private static WriteableBitmap JuliaOf(double cr, double ci) => Render(JuliaPx, (x, y) =>
     {
-        double zr = -1.6 + (x + 0.5) * 3.2 / JuliaPx, zi = 1.6 - (y + 0.5) * 3.2 / JuliaPx;
+        double zr = -1.6 + (x + 0.5) * 3.2 / JuliaPx, zi = -1.6 + (y + 0.5) * 3.2 / JuliaPx;   // +Im down, as the render
         return EscapeCount(zr, zi, cr, ci, 64);
     }, 64);
 

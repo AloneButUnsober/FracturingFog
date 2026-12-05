@@ -153,29 +153,29 @@ public sealed class ParamsTemplates2073Tests
     {
         var (re, im) = ComplexPlanePicker.PlaneAt(0, 0, 200, 200);
         Assert.Equal(ComplexPlanePicker.MinRe, re, 12);
-        Assert.Equal(ComplexPlanePicker.MaxIm, im, 12);
+        Assert.Equal(ComplexPlanePicker.MinIm, im, 12);   // +Im down, as FF's 2D render
         (re, im) = ComplexPlanePicker.PlaneAt(200, 200, 200, 200);
         Assert.Equal(ComplexPlanePicker.MaxRe, re, 12);
-        Assert.Equal(ComplexPlanePicker.MinIm, im, 12);
+        Assert.Equal(ComplexPlanePicker.MaxIm, im, 12);
 
         var p = ComplexPlanePicker.PointOf(-0.7454, 0.113, 200, 200);
         (re, im) = ComplexPlanePicker.PlaneAt(p.X, p.Y, 200, 200);
         Assert.Equal(-0.7454, re, 12);
         Assert.Equal(0.113, im, 12);
 
-        // The origin sits where the axes are drawn, imaginary axis up.
+        // The origin sits where the axes are drawn; +Im is below it, as in the render.
         var o = ComplexPlanePicker.PointOf(0, 0, 300, 300);
         Assert.Equal(150, o.Y, 9);
-        Assert.True(ComplexPlanePicker.PointOf(0, 1, 300, 300).Y < o.Y);
+        Assert.True(ComplexPlanePicker.PointOf(0, 1, 300, 300).Y > o.Y);
     }
 
     [Fact]
     public void Picker_arrow_keys_nudge_and_shift_is_finer()
     {
         Assert.Equal((0.01, 0.0), ComplexPlanePicker.Nudge(0, 0, Key.Right, false)!.Value);
-        Assert.Equal((0.0, -0.001), ComplexPlanePicker.Nudge(0, 0, Key.Down, true)!.Value);
+        Assert.Equal((0.0, 0.001), ComplexPlanePicker.Nudge(0, 0, Key.Down, true)!.Value);   // marker moves down
         Assert.Equal((-0.01, 0.0), ComplexPlanePicker.Nudge(0, 0, Key.Left, false)!.Value);
-        Assert.Equal((0.0, 0.01), ComplexPlanePicker.Nudge(0, 0, Key.Up, false)!.Value);
+        Assert.Equal((0.0, -0.01), ComplexPlanePicker.Nudge(0, 0, Key.Up, false)!.Value);
         Assert.Null(ComplexPlanePicker.Nudge(0, 0, Key.A, false));
     }
 
