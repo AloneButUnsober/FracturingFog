@@ -481,6 +481,29 @@ open their own editors instead.
     inset's editor: drag a disk to move it, wheel over it to resize, double-click empty space
     to add one, right-click to remove one. The first edit makes the layout Custom, starting
     from the disks shown.
+- **Special tabs** (#2076). Julibrot Pair has four tabs: **Field**, **Seeds & map**,
+  **Overlays** and **Quality**. The other Special types (Math Plane, Precision Field, Math
+  Plane 3D) keep one **Settings** tab.
+  - **Field gallery.** *What to measure* shows the 41 fields in six groups (Escape & timing,
+    Angles & winding, Stability, Traps & stripes, Themes & outlines, Path interference). Pick a
+    group, then click a tile to measure that field. Each tile is the field rendered small with
+    the current view, seeds and theme. The tiles of the group on screen fill in one at a time,
+    and they render again a moment after the seeds, map, slice or bailout change.
+  - **How to colour it** lists the seven colour modes. The settings of the chosen mode (layer
+    themes, Böttcher domain contours, the 2D palette, phase κ) follow it.
+  - **Settings for *field*** shows only the settings the chosen field reads: for example
+    *Ratio span* for GreenRatio, the trap shape, scale, frame and angle for the trap fields,
+    or κ, γ, η, ℓ and the paths for path interference. A line under it says when the field has
+    no settings of its own, when its lines or dots are set on Overlays, or when the colour
+    mode does not read the field at all.
+  - **Seeds & map**: the map (ComplexPlane or Quaternion), the c-seed on the complex-c
+    picker (the Mandelbrot map is a backdrop for orientation; the picker is off while c.x or
+    c.y is an image axis or *Mandelbrot control* is on), the number boxes, and for Quaternion
+    two dials for k and s_z. The slice axes and the fixed s.x / s.y follow.
+  - **Overlays**: the DualOutline outlines, the phase contours over the interference Domain
+    colours, the LIC flow texture, and the particle detections.
+  - **Quality**: the bailout radius, the Relief height field, and interior alpha (which left
+    the Rendering tab for this type).
 - **Footer.** How many of this fractal's settings differ from their defaults, and the
   `--param Key=Value` line that reproduces them in a `--batch` command (**Copy** puts it on
   the clipboard). The keys are the ones a saved region stores. **Relief 3D…** and

@@ -51,6 +51,8 @@ public sealed class ParamsTemplates2073Tests
         [ParamsTemplate.OrbitDensity] = "OrbitDensityForm",
         [ParamsTemplate.Generative] = "GenerativeForm",
         [ParamsTemplate.Billiards] = "BilliardsForm",
+        // #2076: and for the Special template (Julibrot Pair's four tabs + Settings).
+        [ParamsTemplate.Special] = "SpecialForm",
     };
 
     private static IEnumerable<FractalType> TypesOf(ParamsTemplate t)
@@ -72,7 +74,9 @@ public sealed class ParamsTemplates2073Tests
             foreach (var spec in specs!)
                 Assert.NotNull(typeof(FractalParamsViewModel).GetProperty(spec.VisibleWhen));
         }
-        Assert.Null(ParamsFormRegistry.TabsOf(ParamsTemplate.Special));   // tabbed in #2076
+        // #2076: every template is tabbed now.
+        foreach (ParamsTemplate t in Enum.GetValues<ParamsTemplate>())
+            Assert.NotNull(ParamsFormRegistry.TabsOf(t));
     }
 
     [Fact]
@@ -124,8 +128,11 @@ public sealed class ParamsTemplates2073Tests
         Assert.False(julia.RenderingInteriorAlpha);
         Assert.False(julia.ShowRenderingTab);
 
-        var pair = Vm(FractalType.JulibrotPair);   // Special: not yet tabbed
-        Assert.Equal(pair.IsInteriorAlphaApplicable, pair.RenderingInteriorAlpha);
+        // #2076: Julibrot Pair places interior alpha on its Quality tab.
+        var pair = Vm(FractalType.JulibrotPair);
+        Assert.True(pair.IsInteriorAlphaApplicable);
+        Assert.False(pair.RenderingInteriorAlpha);
+        Assert.False(pair.ShowRenderingTab);
 
         // #2075: the 3D form places march relaxation, AA and mesh export on its own tabs.
         var bulb = Vm(FractalType.Mandelbulb);

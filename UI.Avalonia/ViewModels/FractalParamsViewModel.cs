@@ -3843,6 +3843,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         ScheduleFooter();   // #2072 footer
         RaisePhysicsDerived();   // #2074 physics tab flags + pictures
         RaiseFamilyDerived();   // #2075 bands, preset tile, billiard table
+        RaisePairDerived();     // #2076 Julibrot Pair field settings, gallery, thumbnails
         ParamChanged?.Invoke();
     }
 
