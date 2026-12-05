@@ -6,6 +6,8 @@
 // its label and colour, and the window width the form wants. The form controls
 // themselves live in Views/ParamForms (ParamsForms.Create).
 
+using System.Collections.Generic;
+
 using FracturingFog.Models;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
@@ -106,4 +108,34 @@ public static class ParamsFormRegistry
             or ParamsTemplate.PhysicsWaves or ParamsTemplate.Special => 600,
         _ => 540,
     };
+
+    /// <summary>#2073 — the template's own tabs, in order, or null for a
+    /// template still shown as one Settings page (its tabs come with #2074 /
+    /// #2075 / #2076). Each tab names the form's page control and the view-model
+    /// flag that says whether the tab has rows for the current type.</summary>
+    public static IReadOnlyList<ParamsTabSpec>? TabsOf(ParamsTemplate t) => t switch
+    {
+        ParamsTemplate.EscapeTime2D => s_escapeTabs,
+        ParamsTemplate.ChaosMaps => s_chaosTabs,
+        _ => null,
+    };
+
+    private static readonly ParamsTabSpec[] s_escapeTabs =
+    {
+        new("Shape", "ShapePage", nameof(FractalParamsViewModel.EscShapeTab)),
+        new("Interior & domain", "InteriorPage", nameof(FractalParamsViewModel.EscInteriorTab)),
+        new("Speed & accuracy", "SpeedPage", nameof(FractalParamsViewModel.EscSpeedTab)),
+    };
+
+    private static readonly ParamsTabSpec[] s_chaosTabs =
+    {
+        new("Map", "MapPage", nameof(FractalParamsViewModel.ChaosMapTab)),
+        new("Sequence", "SequencePage", nameof(FractalParamsViewModel.ChaosSequenceTab)),
+        new("Speed", "SpeedPage", nameof(FractalParamsViewModel.ChaosSpeedTab)),
+    };
 }
+
+/// <summary>One tab of a Params template form (#2073): its title, the name of
+/// the form's page control, and the bool view-model property that shows the
+/// tab (false = no rows for this type, so the tab is hidden).</summary>
+public sealed record ParamsTabSpec(string Title, string PageName, string VisibleWhen);

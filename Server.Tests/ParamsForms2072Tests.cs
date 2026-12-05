@@ -84,14 +84,10 @@ public sealed class ParamsForms2072Tests
         ["CommonParamsPanel"] = null,
     };
 
-    // The flag gating each top-level row group of a form (8-space indent under
-    // the root StackPanel).
+    // The flag gating each top-level row group of a form: 8-space indent under the
+    // root StackPanel, or (#2073 tabbed forms) 12-space indent inside a page.
     private static IEnumerable<string> TopLevelGates(string file)
-    {
-        string text = File.ReadAllText(Path.Combine(RepoRoot(), "UI.Avalonia", "Views", "ParamForms", file + ".axaml"));
-        foreach (Match m in Regex.Matches(text, @"^ {8}<(?!/|!--)\w+[^>]*?IsVisible=""\{Binding (\w+)\}""", RegexOptions.Multiline | RegexOptions.Singleline))
-            yield return m.Groups[1].Value;
-    }
+        => ParamFormXaml.Rows(file).Where(r => !r.Shared).Select(r => r.Gate);
 
     [Fact]
     public void Every_template_has_a_form_file_and_every_form_is_gated()
@@ -122,8 +118,18 @@ public sealed class ParamsForms2072Tests
                 if (pi!.GetValue(vm) is true && s_files[file] is { } ft && ft != template)
                     bad.Add($"{type} ({template}) shows {gate} from {file}");
             }
-            if (vm.HasRenderingTab)
-                Assert.Contains(gates, g => g.File == "CommonParamsPanel" && props.GetProperty(g.Gate)!.GetValue(vm) is true);
+            // Rows several templates share: on the Rendering tab, or (#2073) in a
+            // tabbed template's own pages.
+            if (vm.ShowRenderingTab)
+                Assert.Contains(ParamFormXaml.Rows("CommonParamsPanel"), r => props.GetProperty(r.Gate)!.GetValue(vm) is true);
+            if (ParamsFormRegistry.TabsOf(template) != null)
+            {
+                string form = s_files.First(kv => kv.Value == template).Key;
+                foreach (var shared in new[] { "IsAdaptiveAa2D", "IsInteriorAlphaApplicable" })
+                    if (props.GetProperty(shared)!.GetValue(vm) is true)
+                        Assert.True(ParamFormXaml.Rows(form).Any(r => r.Shared && r.Gate == shared),
+                            $"{type}: {form} lacks the shared {shared} panel");
+            }
         }
         Assert.True(bad.Count == 0, string.Join("\n", bad));
     }
@@ -255,3 +261,4 @@ public sealed class ParamsForms2072Tests
 
     private static KeyValuePair<string, string> KV(string k, string v) => new(k, v);
 }
+

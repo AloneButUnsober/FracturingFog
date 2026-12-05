@@ -397,6 +397,27 @@ open their own editors instead.
   share (adaptive anti-aliasing, interior alpha and background, march relaxation, mesh
   export) and appears only when one applies. **Audio** (Fractured Waves) appears on types
   with audio-drivable parameters (see *Driving parameters from audio*).
+- **Escape-time 2D tabs** (#2073). Mandelbrot, Julia, Burning Ship, Phoenix, Newton, Nova and
+  the rest of the family split their form into **Shape** (the type's own numbers: Julia c,
+  the Multibrot power, Phoenix p, the Glynn exponent and c, Newton / Nova roots, …),
+  **Interior & domain** (interior alpha and background, domain warp, rotation domains) and
+  **Speed & accuracy** (deep-zoom accuracy, solid-region skip, chaos early-out, adaptive
+  anti-aliasing), plus **Audio**. A tab shows only when the type has settings on it, so
+  Mandelbrot has no Shape tab. These types have no Rendering tab: its rows are on their own
+  tabs instead. Julia's parabolic implosion and *Animate c* rows sit under Shape.
+- **Complex-c picker.** Julia c, Glynn c and Phoenix p are set on a small map of the
+  Mandelbrot set. Click or drag on it to move the yellow marker; the Re / Im boxes beside it
+  follow, and typing in them moves the marker. Click the map, then use the arrow keys to
+  nudge the value by 0.01 (**Shift** for 0.001). The marker is drawn hollow when the value is
+  off the map. On the Julia picker, hovering shows a small preview of the Julia set for the
+  point under the pointer. The map spans −2.25 … 0.75 on the real axis and −1.5 … 1.5 on the
+  imaginary axis.
+- **Chaos maps tabs** (#2073). Logistic Bifurcation and Lyapunov use **Map** (the logistic
+  seed), **Sequence** (the Lyapunov A/B sequence) and **Speed** (burn-in / warm-up and
+  adaptive anti-aliasing). The Lyapunov sequence is shown as letter chips (B chips are
+  yellow): click a chip to flip it between A and B, **+ A** / **+ B** add a letter at the end
+  (up to 64) and **⌫** removes the last one. The *As text* box holds the same sequence as a
+  string; any letter other than A reads as B.
 - **Footer.** How many of this fractal's settings differ from their defaults, and the
   `--param Key=Value` line that reproduces them in a `--batch` command (**Copy** puts it on
   the clipboard). The keys are the ones a saved region stores. **Relief 3D…** and

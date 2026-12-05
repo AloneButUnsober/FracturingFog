@@ -1,45 +1,100 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:pf="using:FracturingFog.UI.Avalonia.Views.ParamForms"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.ChaosMapsForm"
              x:DataType="vm:FractalParamsViewModel">
 
     <!--
-      #2072 - the ChaosMaps template form. Chosen by
-      ParamsFormRegistry for its fractal types and shown inside ParamsFormFrame
-      (header, tabs, param-line footer). Rows stay IsVisible-gated per type, so the
-      types that share this template share one file.
+      #2073 - the Chaos maps template (board 18): Logistic Bifurcation and
+      Lyapunov. Pages Map / Sequence / Speed (ParamsFormRegistry.TabsOf); the
+      Lyapunov A/B sequence is edited as clickable letter chips.
     -->
-    <StackPanel Spacing="6">
+    <UserControl.Styles>
+        <Style Selector="Button.chip">
+            <Setter Property="MinWidth" Value="30" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Background" Value="#2A2A2A" />
+            <Setter Property="BorderBrush" Value="#555555" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.chip.b">
+            <Setter Property="Background" Value="#3A3520" />
+            <Setter Property="BorderBrush" Value="#C8A800" />
+            <Setter Property="Foreground" Value="#FFCC00" />
+        </Style>
+    </UserControl.Styles>
 
-        <!-- Logistic -->
-        <Grid IsVisible="{Binding IsLogistic}"
-              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Burn-in iters:" VerticalAlignment="Center"
-                       ToolTip.Tip="Iterations discarded before density accumulation. Plot = MaxIter − BurnIn." />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="0" Maximum="100000" Increment="100" FormatString="F0"
-                           Value="{Binding LogisticBurnIn, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Seed x₀:" VerticalAlignment="Center"
-                       ToolTip.Tip="Initial value for the logistic map iteration. Any non-fixed-point seed in (0,1) converges to the same attractor." />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="0.001" Maximum="0.999" Increment="0.01" FormatString="F4"
-                           Value="{Binding LogisticSeed, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+    <Panel>
+        <StackPanel x:Name="MapPage" Spacing="6">
 
-        <!-- Lyapunov -->
-        <Grid IsVisible="{Binding IsLyapunov}"
-              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="A/B sequence:" VerticalAlignment="Center"
-                       ToolTip.Tip="Periodic string over A/B scheduling the logistic growth rate between the two pixel axes (A → a, anything else → b). E.g. AB, AABAB, BBBBBBAAAAAA." />
-            <TextBox Grid.Row="0" Grid.Column="1"
-                     Text="{Binding LyapunovSequence, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Warm-up iters:" VerticalAlignment="Center"
-                       ToolTip.Tip="Iterations discarded before the Lyapunov-exponent sum starts, so the forced orbit settles onto its attractor. Plot count = MaxIterations − warm-up." />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="0" Maximum="100000" Increment="50" FormatString="F0"
-                           Value="{Binding LyapunovWarmup, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- Logistic -->
+            <Grid IsVisible="{Binding IsLogistic}" ColumnDefinitions="160,*">
+                <TextBlock Grid.Column="0" Text="Seed x₀:" VerticalAlignment="Center"
+                           ToolTip.Tip="Initial value for the logistic map iteration. Any non-fixed-point seed in (0,1) converges to the same attractor." />
+                <NumericUpDown Grid.Column="1"
+                               Minimum="0.001" Maximum="0.999" Increment="0.01" FormatString="F4"
+                               Value="{Binding LogisticSeed, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+        </StackPanel>
 
-    </StackPanel>
+        <StackPanel x:Name="SequencePage" Spacing="6">
+
+            <!-- Lyapunov A/B sequence -->
+            <StackPanel IsVisible="{Binding IsLyapunov}" Spacing="6">
+                <TextBlock Text="A/B sequence" FontWeight="SemiBold" />
+                <TextBlock Text="The growth rate takes the horizontal-axis value at each A and the vertical-axis value at each B, repeating. Click a letter to flip it."
+                           Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding LyapunovChips}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LyapunovChip">
+                            <Button Classes="chip" Classes.b="{Binding Letter, Converter={x:Static pf:ChaosMapsForm.IsB}}"
+                                    Content="{Binding Letter}" Command="{Binding Toggle}"
+                                    ToolTip.Tip="Flip this letter between A and B" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Content="+ A" Click="OnAddA" ToolTip.Tip="Add an A at the end" />
+                    <Button Content="+ B" Click="OnAddB" ToolTip.Tip="Add a B at the end" />
+                    <Button Content="⌫" Click="OnRemoveLast" ToolTip.Tip="Remove the last letter" />
+                </StackPanel>
+                <Grid ColumnDefinitions="160,*">
+                    <TextBlock Grid.Column="0" Text="As text:" VerticalAlignment="Center"
+                               ToolTip.Tip="The same sequence as a string over A/B (A → a, anything else → b). E.g. AB, AABAB, BBBBBBAAAAAA." />
+                    <TextBox Grid.Column="1" Text="{Binding LyapunovSequence, Mode=TwoWay}" Margin="0,2" />
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel x:Name="SpeedPage" Spacing="6">
+
+            <!-- Logistic burn-in -->
+            <Grid IsVisible="{Binding IsLogistic}" ColumnDefinitions="160,*">
+                <TextBlock Grid.Column="0" Text="Burn-in iters:" VerticalAlignment="Center"
+                           ToolTip.Tip="Iterations discarded before density accumulation. Plot = MaxIter − BurnIn." />
+                <NumericUpDown Grid.Column="1"
+                               Minimum="0" Maximum="100000" Increment="100" FormatString="F0"
+                               Value="{Binding LogisticBurnIn, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Lyapunov warm-up -->
+            <Grid IsVisible="{Binding IsLyapunov}" ColumnDefinitions="160,*">
+                <TextBlock Grid.Column="0" Text="Warm-up iters:" VerticalAlignment="Center"
+                           ToolTip.Tip="Iterations discarded before the Lyapunov-exponent sum starts, so the forced orbit settles onto its attractor. Plot count = MaxIterations − warm-up." />
+                <NumericUpDown Grid.Column="1"
+                               Minimum="0" Maximum="100000" Increment="50" FormatString="F0"
+                               Value="{Binding LyapunovWarmup, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- #1382 adaptive anti-aliasing (shared panel). -->
+            <pf:AdaptiveAa2DPanel IsVisible="{Binding IsAdaptiveAa2D}" />
+        </StackPanel>
+    </Panel>
 </UserControl>

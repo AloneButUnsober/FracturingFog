@@ -82,6 +82,16 @@ Source: `source/JulibrotPair.dc.html`
 - A toolbar type change gives the open window the new type's view model (`SwapParamsForm`) instead of closing and reopening it; *Open as panel* opens a pinned window that keeps its type.
 - Not yet per board 19: the per-template tab sets (Shape / Interior & domain / …), PropertyRow rows and the special controls; those are #2073–#2076. A guard test checks that every row a type shows lives in that type's template form.
 
+## As built — Escape-time 2D and Chaos maps templates (#2073)
+
+- `ParamsFormRegistry.TabsOf(template)` returns the tab specs (title, page name, view-model flag) for a tabbed template; null keeps the single Settings page. Escape-time 2D: Shape · Interior & domain · Speed & accuracy; Chaos maps: Map · Sequence · Speed. The frame builds a tab button per spec, bound to its flag (`EscShapeTab`, `ChaosSequenceTab`, …) so a tab with no rows for the type is hidden, and shows the named page (`ShapePage`, …) of the form.
+- The adaptive-AA and interior-alpha blocks of `CommonParamsPanel` became `AdaptiveAa2DPanel` and `InteriorAlphaPanel`. Tabbed templates place them on their own pages (`FormPlacesSharedRows`); the Rendering tab then shows only the rows left (`ShowRenderingTab`), so it is hidden for both new templates.
+- `Controls/ComplexPlanePicker`: a cached 256 px Mandelbrot map (−2.25 … 0.75, −1.5 … 1.5, plain escape-time iteration of z² + c), a yellow marker two-way bound to Re / Im, click / drag picking rounded to four decimals, arrow-key nudge 0.01 (Shift 0.001), optional 96 px Julia preview on hover. Used for Julia c, Glynn c and Phoenix p; the Julibrot c-seeds come with the Special template (#2076).
+- Lyapunov A/B chips: `LyapunovChips` is rebuilt from `LyapunovSequence`, so the chips and the text box edit the same string; letters other than A read as B, as in the calculator.
+- The adaptive-AA distance box (NumericUpDown, decimal) wrote 0.707106781186548 back over the 1/√2 default on load, so the footer showed a change nobody made; the setter now ignores differences below 1e-12.
+- Batch parity: no new parameters — the pages rearrange existing rows, whose keys were already in `RegionFractalParams` / `--param`.
+- Guard tests (`ParamsTemplates2073Tests`): every page has a spec and vice versa, every row a type shows sits on a tab shown for that type, no shown tab is empty, shared rows are off the Rendering tab, picker mapping / nudge / escape counts, the picker bindings, and the chips.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

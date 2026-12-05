@@ -13,8 +13,9 @@
       into FormHost. Every form shares this frame:
         header  — type name + family colour, Preset ▾, reset (two clicks), ⋯
                   (copy / paste settings, open as panel);
-        tabs    — the form, Rendering (rows several templates share) and Audio
-                  (Fractured Waves), the last two only when they have rows;
+        tabs    — the template's own tabs (#2073; ParamsFormRegistry.TabsOf) or
+                  one Settings tab, then Rendering (rows several templates
+                  share) and Audio (Fractured Waves) when they have rows;
         footer  — changed count and the matching `- -param Key=Value` line (Copy),
                   plus Relief 3D / Lighting & FX links when they apply.
     -->
@@ -70,9 +71,12 @@
         <!-- Tabs -->
         <Border Grid.Row="1" BorderBrush="#3A3A3A" BorderThickness="0,0,0,1" Padding="10,0">
             <StackPanel Orientation="Horizontal" Spacing="2">
+                <!-- #2073: a template with its own tabs (ParamsFormRegistry.TabsOf) puts
+                     them here and hides Settings. -->
+                <StackPanel x:Name="FormTabs" Orientation="Horizontal" Spacing="2" />
                 <ToggleButton x:Name="TabSettings" Classes="ptab" Content="Settings" IsChecked="True" Click="OnTabClick" />
                 <ToggleButton x:Name="TabRendering" Classes="ptab" Content="Rendering" Click="OnTabClick"
-                              IsVisible="{Binding HasRenderingTab}"
+                              IsVisible="{Binding ShowRenderingTab}"
                               ToolTip.Tip="Settings several families share: adaptive anti-aliasing, interior alpha, march relaxation, mesh export" />
                 <ToggleButton x:Name="TabAudio" Classes="ptab" Content="Audio" Click="OnTabClick"
                               IsVisible="{Binding HasAudioReactiveParams}"
