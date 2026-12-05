@@ -47,6 +47,8 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
     private DescriptorSetLayout _dsl;
     private PipelineLayout _layout;
     private readonly Dictionary<(string, bool), (ShaderModule Mod, Pipeline Pipe)> _pipes = new();
+    /// <summary>#2162 — live pipelines kept before the set is dropped and rebuilt from the blob cache.</summary>
+    public const int MaxPipelines = 48;
     private Allocated _ints;
     private int _stepBudget = 256;
     public const int MaxStepBudget = 1 << 20;
@@ -104,6 +106,18 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
     private Pipeline PipelineFor(OdeFamily fam, bool dbl)
     {
         if (_pipes.TryGetValue((fam.Key, dbl), out var have)) return have.Pipe;
+        if (_pipes.Count >= MaxPipelines)
+        {
+            // #2162 — every User System text is its own shader: bound the live set (the SPIR-V stays
+            // in the blob cache, so a dropped built-in comes back without DXC).
+            try { _vk.DeviceWaitIdle(_device); } catch { }
+            foreach (var (m, pp) in _pipes.Values)
+            {
+                if (pp.Handle != 0) _vk.DestroyPipeline(_device, pp, null);
+                if (m.Handle != 0) _vk.DestroyShaderModule(_device, m, null);
+            }
+            _pipes.Clear();
+        }
         byte[] spirv = DxcCompiler.CompileToSpirv(OdeKernelSource.Build(fam.Hlsl, fam.Dimension, fam.Channels, dbl), OdeKernelSource.Entry, "cs_6_0",
             "-fvk-b-shift", "0", "0", "-fvk-t-shift", TShift.ToString(), "0", "-fvk-u-shift", UShift.ToString(), "0");
         ShaderModule mod;

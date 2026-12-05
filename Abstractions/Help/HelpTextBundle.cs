@@ -6051,7 +6051,8 @@ levels of nesting or 20000 distinct operations after merging.
 
 Settings: time limit, tolerance, largest step, first step and step
 budget (UserSysMaxTime, UserSysTolerance, UserSysMaxStep,
-UserSysInitialStep, UserSysStepBudget). Params changed by slider,
+UserSysInitialStep, UserSysStepBudget), and GPU precision
+(UserSysGpuPrecision, see GPU below). Params changed by slider,
 animation or audio do not recompile the system.
 
 Open as user system: User Potential and User Hamiltonian can be
@@ -6071,9 +6072,26 @@ Presets:
                                        written as system text
 Animation: User System: pendulum forcing.
 
+GPU (opt-in): with GPU render on (Lighting & FX) and GPU precision
+Single, the launches are traced on the GPU (D3D11, else Vulkan;
+FF_GPU_ODE_BACKEND picks one) in single precision. FF writes the
+system's equations, exits and classify out as GPU code once per
+text, so slider and animation changes to params do not rebuild it.
+Pixels inside a basin get the CPU's fate; edge pixels can move,
+because single precision runs with the tolerance raised to at
+least 2e-5. The status bar shows [GPU fp32] when the GPU ran, or
+[CPU: reason] when it did not: precision Double (no double GPU
+route yet, #2163), no GPU backend, a system text error, or a GPU
+shader that did not compile. Auto measures the first GPU frame
+against the CPU and keeps the faster; FF_GPU_USER_SYSTEM (else
+FF_GPU_ODE) set to gpu or cpu forces one.
+
 Batch: the text and every slot and setting are --param keys, e.g.
   --param ""UserSysText=@pendulum.txt"" --param UserSysP1=1.4
 A text given without its slots takes the declared param values.
+GPU precision is --param UserSysGpuPrecision=Single; GPU render
+itself comes with a --lighting-preset that has it on, and the
+reason for a CPU render is printed to stderr.
 Sources: Baker & Gollub, Chaotic Dynamics (the pendulum);
 Henon & Heiles 1964 and the three-body family's sources (the
 twins); see Docs/Resources-Bibliography.md.

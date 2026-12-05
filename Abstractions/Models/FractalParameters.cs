@@ -1829,6 +1829,10 @@ namespace FracturingFog.Models
         public double UserSysInitialStep { get; set; } = 0.05;
         /// <summary>#2161 — accepted-step budget per launch (undecided past it). Default 200000.</summary>
         public int UserSysStepBudget { get; set; } = 200000;
+        /// <summary>#2162 — GPU precision with GPU render on: Single traces on the GPU in fp32 (opt-in;
+        /// the tolerance is floored at 2e-5, so basin edges can move); Double stays on the CPU until the
+        /// software double library (#2163). Default Double.</summary>
+        public BlackHoleGpuPrecision UserSysGpuPrecision { get; set; } = BlackHoleGpuPrecision.Double;
 
         /// <summary>#2161 — slot <paramref name="k"/> (0-7) of <see cref="UserSysP0"/>..<see cref="UserSysP7"/>.</summary>
         public double GetUserSysSlot(int k) => k switch
@@ -3111,6 +3115,7 @@ namespace FracturingFog.Models
                 UserSysMaxStep = UserSysMaxStep,
                 UserSysInitialStep = UserSysInitialStep,
                 UserSysStepBudget = UserSysStepBudget,
+                UserSysGpuPrecision = UserSysGpuPrecision,
                 MicroLayout = MicroLayout,
                 MicroKappaStars = MicroKappaStars,
                 MicroKappaSmooth = MicroKappaSmooth,

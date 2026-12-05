@@ -934,6 +934,7 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? UserSysMaxStep { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserSysInitialStep { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? UserSysStepBudget { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserSysGpuPrecision { get; set; }   // #2162
         // #1948 — microlensing.
         [JsonIgnore(Condition = OmitNull)] public int? MicroLayout { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MicroKappaStars { get; set; }
@@ -1692,6 +1693,7 @@ namespace FracturingFog.Models
                     UserSysMaxStep = p.UserSysMaxStep,
                     UserSysInitialStep = p.UserSysInitialStep,
                     UserSysStepBudget = p.UserSysStepBudget,
+                    UserSysGpuPrecision = (int)p.UserSysGpuPrecision,
                 },
                 // #2021 — Cosmic Web: every setting; the orbit camera in the generic Cam3D block.
                 FractalType.CosmicWeb => new RegionFractalParams
@@ -2999,6 +3001,7 @@ namespace FracturingFog.Models
             if (UserSysMaxStep.HasValue) p.UserSysMaxStep = UserSysMaxStep.Value;
             if (UserSysInitialStep.HasValue) p.UserSysInitialStep = UserSysInitialStep.Value;
             if (UserSysStepBudget.HasValue) p.UserSysStepBudget = UserSysStepBudget.Value;
+            if (UserSysGpuPrecision is { } usgp && Enum.IsDefined(typeof(FracturingFog.BlackHoleGpuPrecision), usgp)) p.UserSysGpuPrecision = (FracturingFog.BlackHoleGpuPrecision)usgp;   // #2162
             if (MicroLayout is { } vMicroLayout && Enum.IsDefined(typeof(FracturingFog.MicrolensLayout), vMicroLayout)) p.MicroLayout = (FracturingFog.MicrolensLayout)vMicroLayout;
             if (MicroKappaStars.HasValue) p.MicroKappaStars = MicroKappaStars.Value;
             if (MicroKappaSmooth.HasValue) p.MicroKappaSmooth = MicroKappaSmooth.Value;

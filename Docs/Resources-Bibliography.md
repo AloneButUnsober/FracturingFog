@@ -1555,6 +1555,15 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   Ordinary Differential Equations I: Nonstiff Problems.* 2nd revised ed., Springer Series in
   Computational Mathematics 8, 1993. DOI 10.1007/978-3-540-78862-1. Error-per-step step-size control
   (factor 0.9·err^(−1/5), clamped) used by the same integrator (#1923) and its GPU twin (#2049).
+- <a id="dlmf-inverse-hyperbolic"></a>**NIST Digital Library of Mathematical Functions**, §4.37 (Inverse
+  Hyperbolic Functions), §4.37(iv) "Logarithmic Forms": <https://dlmf.nist.gov/4.37>. Eq. 4.37.16
+  (arcsinh z = ln((z²+1)^½ + z)) and eq. 4.37.19 (arccosh z = ln(±(z²−1)^½ + z)), checked on the page
+  2026-12-05. HLSL has no float intrinsics for these, so the GPU prelude of the user physics formulas,
+  `Equations/RealExpressionHlsl.cs` (#2162), writes US_asinh (odd symmetry, log form on |x|), US_acosh
+  and US_atanh (½ ln((1+x)/(1−x))) from these forms. Not checked: the equation number of the arctanh
+  form (4.37.24 per a summary of the page, not read verbatim) and the page's DLMF release number and
+  date. Writing HLSL from an expression tree follows FF's own ColorGen emitter (`ColorGen/Emitters`),
+  not an outside source.
 - <a id="png-spec"></a>**PNG** — W3C. *Portable Network Graphics (PNG) Specification (Second Edition).* W3C
   Recommendation, 10 November 2003. <https://www.w3.org/TR/2003/REC-PNG-20031110/>. Chunk layout, IHDR colour
   types 2 / 6, filter type 2 (Up), several IDAT chunks read as one stream, and the CRC-32 (its sample code) used by
@@ -2046,7 +2055,8 @@ entry above completed or corrected.
 
 - **Common-subexpression elimination / DAGs for expressions (#2160)** — `Equations/RealExpression.cs`
   merges structurally equal subtrees (hash-consing at compile time) and computes each shared one once,
-  for the user physics formulas' gradients, Jacobians and Hessians. Standard compiler technique; the
+  for the user physics formulas' gradients, Jacobians and Hessians; the GPU emitter
+  (`Equations/RealExpressionHlsl.cs`, #2162) writes each shared one as an HLSL local. Standard compiler technique; the
   intended textbook reference is Alfred V. Aho, Monica S. Lam, Ravi Sethi, Jeffrey D. Ullman,
   *Compilers: Principles, Techniques, and Tools*, 2nd edition (Addison-Wesley / Pearson; ISBN
   978-0-321-48681-3), §6.1.1 "Directed Acyclic Graphs for Expressions". Checked 2026-12-04: the §6.1.1 title in the publisher's table of contents of the updated

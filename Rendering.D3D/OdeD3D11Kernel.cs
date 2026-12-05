@@ -39,6 +39,8 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
     private readonly bool _ownsDevice;
     private readonly object _gate = new();
     private readonly Dictionary<(string, bool), ID3D11ComputeShader> _shaders = new();
+    /// <summary>#2162 — live shaders kept before the set is dropped and rebuilt from the blob cache.</summary>
+    public const int MaxShaders = 48;
     private readonly ID3D11Buffer _intsBuf;
     private readonly ID3D11Query _done;
     private readonly bool _doubles;
@@ -89,6 +91,14 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
     private ID3D11ComputeShader Shader(OdeFamily fam, bool dbl)
     {
         if (_shaders.TryGetValue((fam.Key, dbl), out var cs)) return cs;
+        if (_shaders.Count >= MaxShaders)
+        {
+            // #2162 — every User System text is its own shader: bound the live set (the bytecode stays
+            // in the blob cache, so a dropped built-in comes back without FXC).
+            _ctx.CSSetShader(null);
+            foreach (var old in _shaders.Values) old.Dispose();
+            _shaders.Clear();
+        }
         cs = D3DShaderCache.CompileOrLoad(_device, OdeKernelSource.Build(fam.Hlsl, fam.Dimension, fam.Channels, dbl),
             OdeKernelSource.Entry, "cs_5_0", $"Ode.{fam.Key}.{(dbl ? "f64" : "f32")}.hlsl", "OdeD3D11Kernel");
         _shaders[(fam.Key, dbl)] = cs;

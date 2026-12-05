@@ -31,6 +31,7 @@ public sealed partial class FractalParamsViewModel
     private string _usText = "";
     private double _usMaxTime, _usTol, _usMaxStep, _usInitialStep;
     private int _usBudget;
+    private BlackHoleGpuPrecision _usGpuPrecision;
     private string _usError = "", _usNotes = "";
 
     /// <summary>One slider per declared param (at most <see cref="RealSystem.ParamSlots"/>).</summary>
@@ -41,6 +42,7 @@ public sealed partial class FractalParamsViewModel
         _usText = _p.UserSysText ?? "";
         _usMaxTime = _p.UserSysMaxTime; _usTol = _p.UserSysTolerance; _usMaxStep = _p.UserSysMaxStep;
         _usInitialStep = _p.UserSysInitialStep; _usBudget = _p.UserSysStepBudget;
+        _usGpuPrecision = _p.UserSysGpuPrecision;
         UpdateUserSysDiagnostics();
         RebuildUserSysSliders();
     }
@@ -110,6 +112,8 @@ public sealed partial class FractalParamsViewModel
     public double UserSysMaxStep { get => _usMaxStep; set { Set(ref _usMaxStep, Clamp(value, 1e-6, 10.0)); _p.UserSysMaxStep = _usMaxStep; Fire(); } }
     public double UserSysInitialStep { get => _usInitialStep; set { Set(ref _usInitialStep, Clamp(value, 1e-9, 10.0)); _p.UserSysInitialStep = _usInitialStep; Fire(); } }
     public int UserSysStepBudget { get => _usBudget; set { Set(ref _usBudget, Math.Clamp(value, 1000, 100_000_000)); _p.UserSysStepBudget = _usBudget; Fire(); } }
+    /// <summary>#2162 — GPU precision: Single = the fp32 GPU route (opt-in); Double = CPU until #2163.</summary>
+    public BlackHoleGpuPrecision UserSysGpuPrecision { get => _usGpuPrecision; set { Set(ref _usGpuPrecision, value); _p.UserSysGpuPrecision = value; Fire(); } }
 
     // ── "Open as user system" (User Potential / User Hamiltonian panels) ─────────────────────────
     private ReactiveCommand<Unit, Unit>? _openAsUserSystemCmd;

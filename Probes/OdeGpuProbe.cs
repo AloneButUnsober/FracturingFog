@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2049: --odegpuprobe [W H] [family] [preset...]. The GPU ODE template on each ported family
-// (henonheiles, threebody, spinningbinary; default: all) against the CPU trace, on each named preset (default:
+// (henonheiles, threebody, spinningbinary, usersystem; default: all) against the CPU trace, on each named preset (default:
 // every built-in preset of the family that integrates an ODE): D3D11 on the hardware device and
 // on WARP, and Vulkan, in double and single precision. Prints the time per frame and the pixels
 // whose outcome differs from the CPU, split into interior pixels (all 8 CPU neighbours share the
@@ -12,6 +12,11 @@
 // Exits 1 when a double kernel differs on more interior pixels than max(1 in 10,000 (the #1972
 // standard), twice that floor) — the rule accepted in #2054. The tables in the #2049 PRs come
 // from this probe.
+// #2162: usersystem (the system text emitted as HLSL) runs in single precision only (fp64 waits
+// on #2163). Its fp32 trace fails the probe when it differs on more interior pixels than
+// max(1 in 10,000, twice the fp32 floor): what the CPU itself moves at the tolerance the fp32
+// kernel runs (the requested one floored at OdeTraceBackends.SingleMinRelTol / SingleMinAbsTol),
+// or the floor above when that is larger.
 
 using System;
 using System.Collections.Generic;
@@ -35,6 +40,9 @@ namespace FracturingFog
             public required Func<double, double, double[], bool> Launch;   // (a, b, state) -> integrate on the GPU?
             public required Func<double, double, int> CpuGate;             // CPU outcome at (a, b)
             public required Func<double, double, int> CpuGatePerturbed;    // same, tolerance x (1 + 1e-12)
+            public Func<double, double, int>? CpuGateFp32Tolerance;        // #2162: same, at the fp32 kernel's floored tolerance
+            public bool Fp32Only;                                          // #2162: no fp64 GPU route (yet)
+            public Func<IOdeTraceKernel, string>? Pointwise;               // #2162: emitted HLSL vs the CPU delegate on random states
             public required Func<bool, OdeJobTemplate> Job;
             public required Func<OdeResult, int, int> GpuGate;
             public required Func<int, int, double, double, double, (double, double)> PlaneAt;
@@ -98,6 +106,31 @@ namespace FracturingFog
                         PlaneAt = (x, y, cx, cy, z) => SpinningBinaryCalculator.PlaneAt(x + 0.5, y + 0.5, s_w, s_h, cx, cy, z),
                     };
                 }
+                case FractalType.UserSystemBasins:
+                {
+                    // #2162 — the system text on the GPU (fp32 only).
+                    var scene = UserSystemScene.Build(p);
+                    if (scene.Model.Error != null) return null;
+                    p2.UserSysTolerance *= 1.0 + 1e-12;
+                    var scene2 = UserSystemScene.Build(p2);
+                    var p3 = new FractalParameters();
+                    region.Params!.ApplyTo(p3);
+                    p3.UserSysTolerance = Math.Max(p3.UserSysTolerance, OdeTraceBackends.SingleMinRelTol) * (1.0 + 1e-12);
+                    var scene3 = UserSystemScene.Build(p3);
+                    static int Code(in UserSystemOutcome o) => o.Valid ? o.Gate : -2;
+                    return new Adapter
+                    {
+                        Launch = (a, b, s) => scene.NeedsIntegration(a, b, s),
+                        CpuGate = (a, b) => { Span<double> s = stackalloc double[16]; return Code(scene.Trace(a, b, s)); },
+                        CpuGatePerturbed = (a, b) => { Span<double> s = stackalloc double[16]; return Code(scene2.Trace(a, b, s)); },
+                        CpuGateFp32Tolerance = (a, b) => { Span<double> s = stackalloc double[16]; return Code(scene3.Trace(a, b, s)); },
+                        Fp32Only = true,
+                        Pointwise = k => PointwiseUserSystem(k, scene),
+                        Job = single => UserSystemGpu.Job(scene, out _)!,
+                        GpuGate = (r, i) => Code(UserSystemGpu.OutcomeOf(scene, r, i)),
+                        PlaneAt = (x, y, cx, cy, z) => UserSystemCalculator.PlaneAt(x + 0.5, y + 0.5, s_w, s_h, cx, cy, z),
+                    };
+                }
                 default:
                     return null;
             }
@@ -112,7 +145,7 @@ namespace FracturingFog
             var families = new Dictionary<string, FractalType>
             {
                 ["henonheiles"] = FractalType.HenonHeilesBasins, ["threebody"] = FractalType.ThreeBodyBasins,
-                ["spinningbinary"] = FractalType.SpinningBinaryBasins,
+                ["spinningbinary"] = FractalType.SpinningBinaryBasins, ["usersystem"] = FractalType.UserSystemBasins,
             };
             var wantTypes = words.Where(families.ContainsKey).Select(x => families[x]).ToHashSet();
             var names = words.Where(x => !families.ContainsKey(x)).ToArray();
@@ -162,6 +195,21 @@ namespace FracturingFog
                 });
                 Console.WriteLine($"    CPU, tolerance x(1+1e-12)              differs: {selfIn} interior ({(double)selfIn / Math.Max(1, interiorCount):P3}), {selfEdge} edge   [sensitivity floor]");
                 int allowed = Math.Max((int)Math.Floor(MaxInteriorShare * interiorCount), 2 * selfIn);
+                int allowed32 = -1;
+                if (ad.CpuGateFp32Tolerance is { } fp32Gate)
+                {
+                    int tolIn = 0, tolEdge = 0;
+                    var tolSw = Stopwatch.StartNew();
+                    Parallel.For(0, items.Count, k =>
+                    {
+                        var (a, b) = View(items[k]);
+                        if (fp32Gate(a, b) == cpu[items[k]]) return;
+                        lock (gate) { if (Interior(items[k])) tolIn++; else tolEdge++; }
+                    });
+                    allowed32 = Math.Max((int)Math.Floor(MaxInteriorShare * interiorCount), 2 * Math.Max(selfIn, tolIn));
+                    Console.WriteLine($"    CPU, at the fp32 kernel's tolerance        differs: {tolIn} interior ({(double)tolIn / Math.Max(1, interiorCount):P3}), {tolEdge} edge   [fp32 floor; allowed {allowed32}]");
+                    Console.WriteLine($"    CPU fp64 at the fp32 tolerance {tolSw.Elapsed.TotalMilliseconds,9:0} ms   [how much of the GPU's lead is the looser tolerance]");
+                }
 
                 void Try(string name, Func<IOdeTraceKernel?> make)
                 {
@@ -170,10 +218,12 @@ namespace FracturingFog
                     if (k == null) { Console.WriteLine($"    {name,-26} SKIP: unavailable"); return; }
                     using (k)
                     {
+                        if (ad.Pointwise != null) Console.WriteLine($"    {name + " pointwise",-26} {ad.Pointwise(k)}");
                         foreach (bool single in new[] { false, true })
                         {
                             string label = $"{name} {(single ? "fp32" : "fp64")}";
                             if (!single && !k.SupportsDouble) { Console.WriteLine($"    {label,-26} SKIP: no fp64"); continue; }
+                            if (!single && ad.Fp32Only) { Console.WriteLine($"    {label,-26} SKIP: fp64 needs the software double library (#2163)"); continue; }
                             var t = ad.Job(single);
                             OdeJob JobFor(IReadOnlyList<int> list) => new()
                             {
@@ -195,7 +245,7 @@ namespace FracturingFog
                             var tw = Stopwatch.StartNew();
                             var r = k.Trace(JobFor(items));
                             double ms = tw.Elapsed.TotalMilliseconds;
-                            if (r == null) { Console.WriteLine($"    {label,-26} FAIL: {k.LastError}"); if (!single) failures++; continue; }
+                            if (r == null) { Console.WriteLine($"    {label,-26} FAIL: {k.LastError}"); if (!single || ad.Fp32Only) failures++; continue; }
                             int inDiff = 0, edgeDiff = 0;
                             for (int q = 0; q < items.Count; q++)
                             {
@@ -203,7 +253,7 @@ namespace FracturingFog
                                 if (Interior(items[q])) inDiff++; else edgeDiff++;
                             }
                             double share = interiorCount > 0 ? (double)inDiff / interiorCount : 0;
-                            bool fail = !single && inDiff > allowed;
+                            bool fail = single ? allowed32 >= 0 && inDiff > allowed32 : inDiff > allowed;
                             if (fail) failures++;
                             Console.WriteLine($"    {label,-26} {ms,9:0} ms ({cpuMs / Math.Max(1e-9, ms):0.0}x); differs: {inDiff} interior ({share:P3}), {edgeDiff} edge {(fail ? "FAIL" : "")}  [{k.DeviceName}]");
                         }
@@ -225,8 +275,59 @@ namespace FracturingFog
                     Console.WriteLine($"    solid blocks (flat)        {blockMs,9:0} ms vs full {fullMs:0} ms ({fullMs / Math.Max(1e-9, blockMs):0.0}x); filled {filled:N0} px ({(double)filled / (w * h):P1}); differ from full: {diff} px");
                 }
             }
-            return failures == 0 ? 0 : 1;
+            return failures == 0 && s_pointwiseFail == 0 ? 0 : 1;
         }
+
+        /// <summary>#2162 — the emitted HLSL against the CPU delegate on 4096 random states in [-3, 3]
+        /// (rounded to single precision, params too), before any integration: the worst rate error
+        /// relative to max(1, |cpu|) and the states whose exit fate differs. Fails (counted by the
+        /// caller through the printed verdict) past the stated tolerance 1e-4 or 1 state in 1,000.</summary>
+        private static string PointwiseUserSystem(IOdeTraceKernel k, UserSystemScene scene)
+        {
+            var m = scene.Model;
+            int dim = m.Dimension, n = m.N, count = 4096;
+            var rng = new Random(2162);
+            var states = new double[count * dim];
+            for (int i = 0; i < states.Length; i++) states[i] = (float)(rng.NextDouble() * 6.0 - 3.0);
+            var pv = scene.ParamValues.Select(v => (double)(float)v).ToArray();
+            const double t = 3.25, timeCap = 200.0, stepCap = 0.25;
+            var g = UserSystemGpu.Probe(k, m, states, count, pv, t, timeCap, stepCap);
+            if (g == null) { s_pointwiseFail++; return "FAIL: " + k.LastError; }
+            var cpu = new UserSystemSystem
+            {
+                Model = m, Vars = new double[Math.Max(32, m.VarCount)], Out = new double[256],
+                TimeCap = timeCap, StepCap = stepCap, ClipToCap = m.System!.Classify != null, Time = t, Gate = -1,
+            };
+            for (int q = 0; q < pv.Length; q++) cpu.Vars[n + 1 + q] = pv[q];
+            var ds = new double[dim];
+            double worst = 0;
+            int off = 0, fates = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var st = new ReadOnlySpan<double>(states, i * dim, dim);
+                cpu.Derivative(st, ds);
+                bool bad = false;
+                for (int q = 0; q < dim; q++)
+                {
+                    double c = ds[q], gq = g[i].Rates[q];
+                    if (!double.IsFinite(c) || !double.IsFinite(gq)) { bad |= double.IsFinite(c) != double.IsFinite(gq); continue; }
+                    double e = Math.Abs(gq - c) / Math.Max(1.0, Math.Abs(c));
+                    if (e > 1e-4) bad = true; else worst = Math.Max(worst, e);
+                }
+                if (bad) off++;
+                cpu.Gate = -1;
+                var f = cpu.Classify(st, out _);
+                int wantFate = f == ScatterFate.Escaped ? 2 : f == ScatterFate.Running ? 0 : 3;
+                int wantBody = f == ScatterFate.Escaped ? cpu.Gate : f == ScatterFate.Running ? -1 : UserSystemGpu.TimeLimitBody;
+                if (f == ScatterFate.Undecided && cpu.Time < timeCap) wantBody = -1;
+                if (g[i].Fate != wantFate || g[i].Body != wantBody) fates++;
+            }
+            bool fail = off > count / 1000 || fates > count / 1000;
+            if (fail) s_pointwiseFail++;
+            return $"worst rate error {worst:E2} (tolerance 1e-4); {off} states off in the rates, {fates} in the exit fate, of {count}{(fail ? " FAIL" : "")}";
+        }
+
+        private static int s_pointwiseFail;
 
         private static uint[] RenderHh(FractalParameters p, FractalRegion region, int w, int h, bool blocks, out double ms, out long filled)
         {
