@@ -1,352 +1,389 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:pf="using:FracturingFog.UI.Avalonia.Views.ParamForms"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.EscapeTime2DForm"
              x:DataType="vm:FractalParamsViewModel">
 
     <!--
-      #2072 - the EscapeTime2D template form. Chosen by
-      ParamsFormRegistry for its fractal types and shown inside ParamsFormFrame
-      (header, tabs, param-line footer). Rows stay IsVisible-gated per type, so the
-      types that share this template share one file.
+      #2073 - the Escape-time 2D template (board 18 / 19): Mandelbrot, Julia,
+      Burning Ship, Tricorn, Multibrot, Phoenix, Tear Drop, Magnet, Glynn, Spider,
+      Transcendental Julia, Newton, Nova, Halley, Secant and the generated families.
+      One page per tab (ParamsFormRegistry.TabsOf); the Params frame shows the
+      selected page and hides tabs with no rows for the type. Rows stay
+      IsVisible-gated per type.
     -->
-    <StackPanel Spacing="6">
+    <Panel>
+        <StackPanel x:Name="ShapePage" Spacing="6">
+            <!-- Julia -->
+            <StackPanel IsVisible="{Binding IsJulia}" Spacing="6">
+                <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,4">
+                    <c:ComplexPlanePicker Grid.Column="0" Width="200" Height="200"
+                                          Re="{Binding JuliaR, Mode=TwoWay}" Im="{Binding JuliaI, Mode=TwoWay}" ShowJuliaPreview="True" Caption="Mandelbrot map · drag to pick c" ToolTip.Tip="Click or drag on the map to pick the value; arrow keys nudge it (Shift = finer). Hover to preview the Julia set of the c under the pointer." />
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="4">
+                        <TextBlock Text="Julia c" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="44,*" RowDefinitions="Auto,Auto">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Real" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                           Minimum="-2" Maximum="2" Increment="0.0001" FormatString="F5"
+                                           Value="{Binding JuliaR, Mode=TwoWay}" Margin="0,2" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Imag" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                           Minimum="-2" Maximum="2" Increment="0.0001" FormatString="F5"
+                                           Value="{Binding JuliaI, Mode=TwoWay}" Margin="0,2" />
+                        </Grid>
+                        <TextBlock Text="Arrow keys nudge the marker; Shift = finer." Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
 
-        <!-- Julia -->
-        <StackPanel IsVisible="{Binding IsJulia}" Spacing="6">
-            <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Julia c (real):" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="0" Grid.Column="1"
-                               Minimum="-2" Maximum="2" Increment="0.0001" FormatString="F5"
-                               Value="{Binding JuliaR, Mode=TwoWay}" Margin="0,2" />
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="Julia c (imag):" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="1" Grid.Column="1"
-                               Minimum="-2" Maximum="2" Increment="0.0001" FormatString="F5"
-                               Value="{Binding JuliaI, Mode=TwoWay}" Margin="0,2" />
+                <!-- #920 Parabolic implosion: drive c from a p/q parabolic root. -->
+                <Border BorderBrush="#404040" BorderThickness="0,1,0,0" Padding="0,6,0,0" Margin="0,4,0,0">
+                    <StackPanel Spacing="4">
+                        <CheckBox Content="Parabolic implosion (drive c from p/q root)"
+                                  IsChecked="{Binding FaithfulImplosion, Mode=TwoWay}"
+                                  ToolTip.Tip="Places c on the cardioid boundary near the p/q parabolic root (period q). Animate 'Parabolic implosion (cardioid, pick p/q)' to implode toward it." />
+                        <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto"
+                              IsVisible="{Binding FaithfulImplosion}">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Root p (numerator):" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                           Minimum="0" Maximum="1000" Increment="1" FormatString="F0"
+                                           Value="{Binding FaithfulImplosionP, Mode=TwoWay}" Margin="0,2" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Root q (period):" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                           Minimum="1" Maximum="1000" Increment="1" FormatString="F0"
+                                           Value="{Binding FaithfulImplosionQ, Mode=TwoWay}" Margin="0,2" />
+                        </Grid>
+                        <CheckBox Content="Satellite (period-2 bulb — period-doubling)"
+                                  IsVisible="{Binding FaithfulImplosion}"
+                                  IsChecked="{Binding FaithfulImplosionSatellite, Mode=TwoWay}"
+                                  ToolTip.Tip="Places the p/q root on the period-2 bulb boundary instead of the main cardioid: p/q = 1/2 → c = −5/4 (period 4), the period-doubling cascade." />
+                        <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto"
+                              IsVisible="{Binding FaithfulImplosion}">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Parent bulb p (0=cardioid):" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                           Minimum="0" Maximum="1000" Increment="1" FormatString="F0"
+                                           Value="{Binding FaithfulImplosionParentP, Mode=TwoWay}" Margin="0,2" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Parent bulb q (period):" VerticalAlignment="Center"
+                                       ToolTip.Tip="The p/q root lives on this parent bulb's boundary. Parent 0/1 = main cardioid; q≥3 uses the general numerical solver (e.g. parent 1/3 = satellites of the period-3 bulb). Overridden by the Satellite checkbox (= parent 1/2)." />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                           Minimum="1" Maximum="1000" Increment="1" FormatString="F0"
+                                           Value="{Binding FaithfulImplosionParentQ, Mode=TwoWay}" Margin="0,2" />
+                        </Grid>
+                        <Grid ColumnDefinitions="160,*" RowDefinitions="Auto"
+                              IsVisible="{Binding FaithfulImplosion}">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Parent path (deeper):" VerticalAlignment="Center"
+                                       ToolTip.Tip="Tree address for satellites-of-satellites: space-separated p/q steps, outermost first (e.g. '1/2 1/2' = the period-4 cascade bulb; '1/3 1/2' = a period-2 satellite on the 1/3-bulb). Blank = use the single-level parent fields above. When set, this overrides the parent bulb p/q and the Satellite checkbox." />
+                            <TextBox Grid.Row="0" Grid.Column="1"
+                                     Text="{Binding FaithfulImplosionParentPath, Mode=TwoWay}"
+                                     Watermark="e.g. 1/2 1/2" Margin="0,2" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Animation: orbit c around the origin at user-chosen speed/direction. -->
+                <Border BorderBrush="#404040" BorderThickness="0,1,0,0" Padding="0,6,0,0" Margin="0,4,0,0">
+                    <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Animate direction:" VerticalAlignment="Center" />
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                            <RadioButton GroupName="JuliaAnimDir"
+                                         Content="Forward"
+                                         IsChecked="{Binding JuliaAnimateForward, Mode=TwoWay}" />
+                            <RadioButton GroupName="JuliaAnimDir"
+                                         Content="Reverse"
+                                         IsChecked="{Binding JuliaAnimateReverse, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Speed (rad/s):" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                       Minimum="0.001" Maximum="6.283" Increment="0.05" FormatString="F3"
+                                       Value="{Binding JuliaAnimateSpeed, Mode=TwoWay}" Margin="0,2" />
+
+                        <Button Grid.Row="2" Grid.Column="1"
+                                Content="{Binding JuliaAnimateButtonText}"
+                                Command="{Binding ToggleJuliaAnimateCommand}"
+                                HorizontalAlignment="Stretch"
+                                Margin="0,4,0,0" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Multibrot -->
+            <Grid IsVisible="{Binding IsMultibrot}" ColumnDefinitions="160,*">
+                <TextBlock Grid.Column="0" Text="Exponent d:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Column="1"
+                               Minimum="2" Maximum="8" Increment="1" FormatString="F0"
+                               Value="{Binding MultibrotExponent, Mode=TwoWay}" Margin="0,2" />
             </Grid>
 
-            <!-- #920 Parabolic implosion: drive c from a p/q parabolic root. -->
-            <Border BorderBrush="#404040" BorderThickness="0,1,0,0" Padding="0,6,0,0" Margin="0,4,0,0">
-                <StackPanel Spacing="4">
-                    <CheckBox Content="Parabolic implosion (drive c from p/q root)"
-                              IsChecked="{Binding FaithfulImplosion, Mode=TwoWay}"
-                              ToolTip.Tip="Places c on the cardioid boundary near the p/q parabolic root (period q). Animate 'Parabolic implosion (cardioid, pick p/q)' to implode toward it." />
-                    <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto"
-                          IsVisible="{Binding FaithfulImplosion}">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Root p (numerator):" VerticalAlignment="Center" />
-                        <NumericUpDown Grid.Row="0" Grid.Column="1"
-                                       Minimum="0" Maximum="1000" Increment="1" FormatString="F0"
-                                       Value="{Binding FaithfulImplosionP, Mode=TwoWay}" Margin="0,2" />
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Root q (period):" VerticalAlignment="Center" />
+            <!-- Phoenix -->
+            <StackPanel IsVisible="{Binding IsPhoenix}" Spacing="4">
+                <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,4">
+                    <c:ComplexPlanePicker Grid.Column="0" Width="200" Height="200"
+                                          Re="{Binding PhoenixR, Mode=TwoWay}" Im="{Binding PhoenixI, Mode=TwoWay}" Caption="Mandelbrot map · drag to pick p" ToolTip.Tip="Click or drag on the map to pick the value; arrow keys nudge it (Shift = finer)." />
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="4">
+                        <TextBlock Text="Phoenix p" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="44,*" RowDefinitions="Auto,Auto">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Real" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                           Minimum="-2" Maximum="2" Increment="0.0001" FormatString="F5"
+                                           Value="{Binding PhoenixR, Mode=TwoWay}" Margin="0,2" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Imag" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                           Minimum="-2" Maximum="2" Increment="0.0001" FormatString="F5"
+                                           Value="{Binding PhoenixI, Mode=TwoWay}" Margin="0,2" />
+                        </Grid>
+                        <TextBlock Text="Arrow keys nudge the marker; Shift = finer." Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- Glynn -->
+            <StackPanel IsVisible="{Binding IsGlynn}" Spacing="4">
+                <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,4">
+                    <c:ComplexPlanePicker Grid.Column="0" Width="200" Height="200"
+                                          Re="{Binding GlynnR, Mode=TwoWay}" Im="{Binding GlynnI, Mode=TwoWay}" Caption="Mandelbrot map · drag to pick c" ToolTip.Tip="Click or drag on the map to pick the value; arrow keys nudge it (Shift = finer)." />
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="4">
+                        <TextBlock Text="Glynn c" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="44,*" RowDefinitions="Auto,Auto">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Real" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                           Minimum="-2" Maximum="2" Increment="0.001" FormatString="F4"
+                                           Value="{Binding GlynnR, Mode=TwoWay}" Margin="0,2" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Imag" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                           Minimum="-2" Maximum="2" Increment="0.001" FormatString="F4"
+                                           Value="{Binding GlynnI, Mode=TwoWay}" Margin="0,2" />
+                        </Grid>
+                        <TextBlock Text="Arrow keys nudge the marker; Shift = finer." Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- Spider -->
+            <Grid IsVisible="{Binding IsSpider}"
+                  ColumnDefinitions="160,*">
+                <TextBlock Grid.Column="0" Text="c decay:" VerticalAlignment="Center"
+                           ToolTip.Tip="c := decay·c + z each step. 0.5 canonical, 1.0 = Mandelbrot, 0 = c collapses onto z." />
+                <NumericUpDown Grid.Column="1"
+                               Minimum="0" Maximum="1" Increment="0.01" FormatString="F4"
+                               Value="{Binding SpiderCDecay, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Transcendental Julia -->
+            <Grid IsVisible="{Binding IsTranscendentalJulia}"
+                  ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Map f(z):" VerticalAlignment="Center"
+                           ToolTip.Tip="Entire transcendental map z → λ·f(z). sin/cos bail on |Im z|; exp bails on Re z (no escape radius)." />
+                <ComboBox  Grid.Row="0" Grid.Column="1"
+                           ItemsSource="{Binding TranscendentalMaps}"
+                           SelectedItem="{Binding TranscendentalMap, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="λ real:" VerticalAlignment="Center"
+                           ToolTip.Tip="Real part of the multiplier λ. For λ·exp z, |λ| &lt; 0.37 gives a Cantor bouquet; larger explodes the set." />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-4" Maximum="4" Increment="0.01" FormatString="F3"
+                               Value="{Binding TranscendentalLambdaRe, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="λ imag:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="-4" Maximum="4" Increment="0.01" FormatString="F3"
+                               Value="{Binding TranscendentalLambdaIm, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Bailout R (axis):" VerticalAlignment="Center"
+                           ToolTip.Tip="Non-modulus bailout threshold on the escape axis (|Im z| for sin/cos, Re z for exp)." />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="4" Maximum="1000" Increment="5" FormatString="F0"
+                               Value="{Binding TranscendentalBailout, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Newton / Nova / Halley / Secant — shared d + R -->
+            <Grid IsVisible="{Binding IsNewtonOrNova}"
+                  ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Exponent d:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="8" Increment="1" FormatString="F0"
+                               Value="{Binding NewtonExponent, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Relaxation R:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0.1" Maximum="2" Increment="0.05" FormatString="F3"
+                               Value="{Binding NewtonRelaxation, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Nova (#1294): z := z - R·f/f' + c. Parameter plane (c = pixel, start
+                 at z0) or Julia plane (z0 = pixel, fixed c). -->
+            <StackPanel IsVisible="{Binding IsNova}" Spacing="2">
+                <CheckBox Content="Julia plane (fixed c)" IsChecked="{Binding NovaJuliaMode, Mode=TwoWay}"
+                          ToolTip.Tip="Off: each pixel is c and every orbit starts at z0 (Mandelbrot-like parameter plane). On: each pixel is the start z and c is fixed." />
+                <Grid IsVisible="{Binding IsNovaParameterPlane}"
+                      ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Start z0 (real):" VerticalAlignment="Center"
+                               ToolTip.Tip="Where every orbit starts. 1 (a root of z^d - 1) is the classic Nova start." />
+                    <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                   Minimum="-4" Maximum="4" Increment="0.01" FormatString="F4"
+                                   Value="{Binding NovaZ0R, Mode=TwoWay}" Margin="0,2" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Start z0 (imag):" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                   Minimum="-4" Maximum="4" Increment="0.01" FormatString="F4"
+                                   Value="{Binding NovaZ0I, Mode=TwoWay}" Margin="0,2" />
+                </Grid>
+                <Grid IsVisible="{Binding NovaJuliaMode}"
+                      ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="c (real):" VerticalAlignment="Center"
+                               ToolTip.Tip="The constant added every step in the Julia plane." />
+                    <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                   Minimum="-4" Maximum="4" Increment="0.01" FormatString="F4"
+                                   Value="{Binding NovaJuliaCR, Mode=TwoWay}" Margin="0,2" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="c (imag):" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                   Minimum="-4" Maximum="4" Increment="0.01" FormatString="F4"
+                                   Value="{Binding NovaJuliaCI, Mode=TwoWay}" Margin="0,2" />
+                </Grid>
+            </StackPanel>
+
+            <!-- Secant initial-offset add-on -->
+            <Grid IsVisible="{Binding IsSecant}"
+                  ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Prev offset (real):" VerticalAlignment="Center"
+                           ToolTip.Tip="Initial prev-z displacement. Recurrence is undefined if prev = z." />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F4"
+                               Value="{Binding SecantOffsetR, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Prev offset (imag):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F4"
+                               Value="{Binding SecantOffsetI, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="InteriorPage" Spacing="6">
+            <!-- #96 interior alpha (shared panel). -->
+            <pf:InteriorAlphaPanel IsVisible="{Binding IsInteriorAlphaApplicable}" />
+
+            <!-- Cross-fractal domain warp (#253 / IDEA-3) -->
+            <Border IsVisible="{Binding SupportsDomainWarp}"
+                    BorderBrush="#404040" BorderThickness="0,1,0,0"
+                    Padding="0,8,0,0" Margin="0,4,0,0">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Domain warp" FontWeight="Bold" Foreground="#FFCC00" />
+                    <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Enable warp:" VerticalAlignment="Center" />
+                        <CheckBox Grid.Row="0" Grid.Column="1"
+                                  IsChecked="{Binding DomainWarpEnabled, Mode=TwoWay}" Margin="0,2"
+                                  Content="Fold coordinates into swirls"
+                                  ToolTip.Tip="Displaces each pixel's sampling coordinate by a sine-interference field before the fractal iterates. Shallow zoom only; off = byte-identical." />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Strength:" VerticalAlignment="Center" />
                         <NumericUpDown Grid.Row="1" Grid.Column="1"
-                                       Minimum="1" Maximum="1000" Increment="1" FormatString="F0"
-                                       Value="{Binding FaithfulImplosionQ, Mode=TwoWay}" Margin="0,2" />
-                    </Grid>
-                    <CheckBox Content="Satellite (period-2 bulb — period-doubling)"
-                              IsVisible="{Binding FaithfulImplosion}"
-                              IsChecked="{Binding FaithfulImplosionSatellite, Mode=TwoWay}"
-                              ToolTip.Tip="Places the p/q root on the period-2 bulb boundary instead of the main cardioid: p/q = 1/2 → c = −5/4 (period 4), the period-doubling cascade." />
-                    <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto"
-                          IsVisible="{Binding FaithfulImplosion}">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Parent bulb p (0=cardioid):" VerticalAlignment="Center" />
-                        <NumericUpDown Grid.Row="0" Grid.Column="1"
-                                       Minimum="0" Maximum="1000" Increment="1" FormatString="F0"
-                                       Value="{Binding FaithfulImplosionParentP, Mode=TwoWay}" Margin="0,2" />
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Parent bulb q (period):" VerticalAlignment="Center"
-                                   ToolTip.Tip="The p/q root lives on this parent bulb's boundary. Parent 0/1 = main cardioid; q≥3 uses the general numerical solver (e.g. parent 1/3 = satellites of the period-3 bulb). Overridden by the Satellite checkbox (= parent 1/2)." />
-                        <NumericUpDown Grid.Row="1" Grid.Column="1"
-                                       Minimum="1" Maximum="1000" Increment="1" FormatString="F0"
-                                       Value="{Binding FaithfulImplosionParentQ, Mode=TwoWay}" Margin="0,2" />
-                    </Grid>
-                    <Grid ColumnDefinitions="160,*" RowDefinitions="Auto"
-                          IsVisible="{Binding FaithfulImplosion}">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Parent path (deeper):" VerticalAlignment="Center"
-                                   ToolTip.Tip="Tree address for satellites-of-satellites: space-separated p/q steps, outermost first (e.g. '1/2 1/2' = the period-4 cascade bulb; '1/3 1/2' = a period-2 satellite on the 1/3-bulb). Blank = use the single-level parent fields above. When set, this overrides the parent bulb p/q and the Satellite checkbox." />
-                        <TextBox Grid.Row="0" Grid.Column="1"
-                                 Text="{Binding FaithfulImplosionParentPath, Mode=TwoWay}"
-                                 Watermark="e.g. 1/2 1/2" Margin="0,2" />
+                                       IsEnabled="{Binding DomainWarpEnabled}"
+                                       Minimum="0" Maximum="1" Increment="0.02" FormatString="F2"
+                                       Value="{Binding DomainWarpStrength, Mode=TwoWay}" Margin="0,2"
+                                       ToolTip.Tip="Fraction of the half-view span the warp may displace a coordinate. 0 = no warp; ~0.05–0.4 is a pleasant range." />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Frequency:" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Row="2" Grid.Column="1"
+                                       IsEnabled="{Binding DomainWarpEnabled}"
+                                       Minimum="0.1" Maximum="8.0" Increment="0.1" FormatString="F2"
+                                       Value="{Binding DomainWarpFrequency, Mode=TwoWay}" Margin="0,2"
+                                       ToolTip.Tip="Spatial density of the warp field — higher folds the fractal at a finer scale." />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <!-- Animation: orbit c around the origin at user-chosen speed/direction. -->
-            <Border BorderBrush="#404040" BorderThickness="0,1,0,0" Padding="0,6,0,0" Margin="0,4,0,0">
-                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Animate direction:" VerticalAlignment="Center" />
-                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="12">
-                        <RadioButton GroupName="JuliaAnimDir"
-                                     Content="Forward"
-                                     IsChecked="{Binding JuliaAnimateForward, Mode=TwoWay}" />
-                        <RadioButton GroupName="JuliaAnimDir"
-                                     Content="Reverse"
-                                     IsChecked="{Binding JuliaAnimateReverse, Mode=TwoWay}" />
-                    </StackPanel>
+            <!-- #1981: opt-in rotation-domain colouring (Julia, Phoenix, Magnet, Newton, Nova): non-converged
+                 pixels classified by their orbit's Lyapunov exponent; idea: pauldelbrot, fractalforums.org topic 5693. -->
+            <Grid IsVisible="{Binding IsRotationDomainFamily}"
+                  ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Content="Rotation-domain colouring"
+                          IsChecked="{Binding RotationDomainColoring, Mode=TwoWay}"
+                          ToolTip.Tip="Colours pixels that neither escape nor converge by their orbit's Lyapunov exponent: rotation domains (Siegel disks, Herman rings; exponent near 0) shade from the edge colour at their boundary to the centre colour, chaotic orbits get the chaos colour, attracting cycles keep their colour. Re-iterates those pixels, so in-set-heavy views take longer. Off = unchanged frames." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Epsilon:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
+                               Minimum="0" Maximum="1" Increment="0.00001" FormatString="G4"
+                               Value="{Binding RotationDomainEpsilon, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Lyapunov threshold (per step): an orbit with |exponent| below the larger of this and Bound / iterations is a rotation domain (default 1e-5)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Bound (nats):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
+                               Minimum="0" Maximum="1000" Increment="1" FormatString="F1"
+                               Value="{Binding RotationDomainBound, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="In a rotation domain the log of the derivative product stays bounded, so a finite orbit's exponent is about Bound / iterations rather than 0 (default 16). Larger = more pixels count as rotation." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Shade width (px):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
+                               Minimum="0.5" Maximum="1000" Increment="1" FormatString="F1"
+                               Value="{Binding RotationDomainShadeWidth, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Distance to the domain's boundary, in pixels, over which the shade goes from the edge colour to the centre colour (default 24)." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Centre colour:" VerticalAlignment="Center" />
+                <TextBox Grid.Row="4" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
+                         Text="{Binding RotationDomainColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
+                         ToolTip.Tip="Rotation-domain colour away from the boundary, AARRGGBB hex." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Edge colour:" VerticalAlignment="Center" />
+                <TextBox Grid.Row="5" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
+                         Text="{Binding RotationDomainEdgeColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
+                         ToolTip.Tip="Rotation-domain colour at the boundary, AARRGGBB hex." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Chaos colour:" VerticalAlignment="Center" />
+                <TextBox Grid.Row="6" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
+                         Text="{Binding RotationDomainChaosColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
+                         ToolTip.Tip="Colour of chaotic non-converged orbits, AARRGGBB hex (default yellow)." />
+            </Grid>
+        </StackPanel>
 
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Speed (rad/s):" VerticalAlignment="Center" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="1"
-                                   Minimum="0.001" Maximum="6.283" Increment="0.05" FormatString="F3"
-                                   Value="{Binding JuliaAnimateSpeed, Mode=TwoWay}" Margin="0,2" />
-
-                    <Button Grid.Row="2" Grid.Column="1"
-                            Content="{Binding JuliaAnimateButtonText}"
-                            Command="{Binding ToggleJuliaAnimateCommand}"
-                            HorizontalAlignment="Stretch"
-                            Margin="0,4,0,0" />
-                </Grid>
+        <StackPanel x:Name="SpeedPage" Spacing="6">
+            <!-- #1275 — Mandelbrot deep zoom: BLA tolerance (accuracy vs speed). -->
+            <Border IsVisible="{Binding IsMandelbrot}"
+                    BorderBrush="#404040" BorderThickness="0,1,0,0"
+                    Padding="0,8,0,0" Margin="0,4,0,0">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Deep zoom" FontWeight="Bold" Foreground="#FFCC00" />
+                    <Grid ColumnDefinitions="160,*" RowDefinitions="Auto">
+                        <TextBlock Grid.Column="0" Text="BLA accuracy:" VerticalAlignment="Center"
+                                   ToolTip.Tip="Bilinear approximation skips blocks of iterations at deep zoom. Fast (default) can leave some pixels near deep minibrots a few iterations off; Accurate / Exact match an un-skipped render more closely, at a speed cost. Most views look identical at every setting." />
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding BlaTolerancePresets}"
+                                  SelectedItem="{Binding BlaTolerancePreset, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" Margin="0,2" />
+                    </Grid>
+                    <!-- #1629 — the CPU deep-zoom evaluator: LA stages (epic #1623) or BLA. -->
+                    <Grid ColumnDefinitions="160,*" RowDefinitions="Auto">
+                        <TextBlock Grid.Column="0" Text="Evaluator:" VerticalAlignment="Center"
+                                   ToolTip.Tip="How the CPU renders deep zoom. Auto (default) uses the LA stages (period-synchronised linear approximation, the method of the Imagina renderer) at zoom 1e30 and deeper: 1.2–5x faster there, most of all near deep minibrots. Shallower views keep BLA, whose 4-wide rows are faster at those depths. LA stages (on) = LA at every deep zoom, also instead of GPU perturbation; BLA (off) = the renderer before LA. The image is the same up to the last few iterations of chaotic pixels." />
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding DeepLaModes}"
+                                  SelectedItem="{Binding DeepLaChoice, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" Margin="0,2" />
+                    </Grid>
+                </StackPanel>
             </Border>
-        </StackPanel>
 
-        <!-- Multibrot -->
-        <Grid IsVisible="{Binding IsMultibrot}" ColumnDefinitions="160,*">
-            <TextBlock Grid.Column="0" Text="Exponent d:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Column="1"
-                           Minimum="2" Maximum="8" Increment="1" FormatString="F0"
-                           Value="{Binding MultibrotExponent, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- #1343 — Mandelbrot (and #1394 Julia / Multibrot): solid-region skipping (Mariani–Silver). -->
+            <Border IsVisible="{Binding HasSolidRegionSkip}"
+                    BorderBrush="#404040" BorderThickness="0,1,0,0"
+                    Padding="0,8,0,0" Margin="0,4,0,0">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Speed" FontWeight="Bold" Foreground="#FFCC00" />
+                    <CheckBox Content="Skip solid in-set regions"
+                              IsChecked="{Binding SolidRegionSkip, Mode=TwoWay}"
+                              ToolTip.Tip="Mariani–Silver: compute the borders of a grid of tiles first and fill a tile whose whole border is inside the set without iterating its interior (CPU). Much faster where the inside of the set is expensive — minibrots, satellite bulbs, deep zoom, slow-converging points (2–8x measured); Julia sets with an inside (rabbit, basilica, San Marco) and Multibrot sets 1.3–4x. A Mandelbrot view whose inside is the main cardioid is already fast and would get slightly slower (Auto, below, computes those normally). Not exact: an escaping filament thinner than a pixel that crosses a tile between its border pixels is filled as inside (rare: up to ~0.01% of pixels on the test views)." />
+                    <!-- #1394 — per-frame Auto decision. -->
+                    <CheckBox Content="Only where it pays (Auto)"
+                              Margin="20,0,0,0"
+                              IsEnabled="{Binding SolidRegionSkip}"
+                              IsChecked="{Binding SolidRegionAuto, Mode=TwoWay}"
+                              ToolTip.Tip="Decide per frame: compute the grid rows first, and when they show too little of the inside of the set that is expensive to iterate (the main cardioid and the period-2 bulb cost nothing), compute the frame normally instead — those views stay within a few percent of the normal speed instead of getting slower. Off = always subdivide." />
+                </StackPanel>
+            </Border>
 
-        <!-- Phoenix -->
-        <Grid IsVisible="{Binding IsPhoenix}"
-              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="p (real):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.0001" FormatString="F5"
-                           Value="{Binding PhoenixR, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="p (imag):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.0001" FormatString="F5"
-                           Value="{Binding PhoenixI, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
-
-        <!-- Glynn -->
-        <Grid IsVisible="{Binding IsGlynn}"
-              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Glynn c (real):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.001" FormatString="F4"
-                           Value="{Binding GlynnR, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Glynn c (imag):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.001" FormatString="F4"
-                           Value="{Binding GlynnI, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
-
-        <!-- Spider -->
-        <Grid IsVisible="{Binding IsSpider}"
-              ColumnDefinitions="160,*">
-            <TextBlock Grid.Column="0" Text="c decay:" VerticalAlignment="Center"
-                       ToolTip.Tip="c := decay·c + z each step. 0.5 canonical, 1.0 = Mandelbrot, 0 = c collapses onto z." />
-            <NumericUpDown Grid.Column="1"
-                           Minimum="0" Maximum="1" Increment="0.01" FormatString="F4"
-                           Value="{Binding SpiderCDecay, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
-
-        <!-- Transcendental Julia -->
-        <Grid IsVisible="{Binding IsTranscendentalJulia}"
-              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Map f(z):" VerticalAlignment="Center"
-                       ToolTip.Tip="Entire transcendental map z → λ·f(z). sin/cos bail on |Im z|; exp bails on Re z (no escape radius)." />
-            <ComboBox  Grid.Row="0" Grid.Column="1"
-                       ItemsSource="{Binding TranscendentalMaps}"
-                       SelectedItem="{Binding TranscendentalMap, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="λ real:" VerticalAlignment="Center"
-                       ToolTip.Tip="Real part of the multiplier λ. For λ·exp z, |λ| &lt; 0.37 gives a Cantor bouquet; larger explodes the set." />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="-4" Maximum="4" Increment="0.01" FormatString="F3"
-                           Value="{Binding TranscendentalLambdaRe, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="λ imag:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="-4" Maximum="4" Increment="0.01" FormatString="F3"
-                           Value="{Binding TranscendentalLambdaIm, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Bailout R (axis):" VerticalAlignment="Center"
-                       ToolTip.Tip="Non-modulus bailout threshold on the escape axis (|Im z| for sin/cos, Re z for exp)." />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="4" Maximum="1000" Increment="5" FormatString="F0"
-                           Value="{Binding TranscendentalBailout, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
-
-        <!-- Newton / Nova / Halley / Secant — shared d + R -->
-        <Grid IsVisible="{Binding IsNewtonOrNova}"
-              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Exponent d:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="2" Maximum="8" Increment="1" FormatString="F0"
-                           Value="{Binding NewtonExponent, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Relaxation R:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="0.1" Maximum="2" Increment="0.05" FormatString="F3"
-                           Value="{Binding NewtonRelaxation, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
-
-        <!-- #1275 — Mandelbrot deep zoom: BLA tolerance (accuracy vs speed). -->
-        <Border IsVisible="{Binding IsMandelbrot}"
-                BorderBrush="#404040" BorderThickness="0,1,0,0"
-                Padding="0,8,0,0" Margin="0,4,0,0">
-            <StackPanel Spacing="6">
-                <TextBlock Text="Deep zoom" FontWeight="Bold" Foreground="#FFCC00" />
-                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto">
-                    <TextBlock Grid.Column="0" Text="BLA accuracy:" VerticalAlignment="Center"
-                               ToolTip.Tip="Bilinear approximation skips blocks of iterations at deep zoom. Fast (default) can leave some pixels near deep minibrots a few iterations off; Accurate / Exact match an un-skipped render more closely, at a speed cost. Most views look identical at every setting." />
-                    <ComboBox Grid.Column="1"
-                              ItemsSource="{Binding BlaTolerancePresets}"
-                              SelectedItem="{Binding BlaTolerancePreset, Mode=TwoWay}"
-                              HorizontalAlignment="Stretch" Margin="0,2" />
-                </Grid>
-                <!-- #1629 — the CPU deep-zoom evaluator: LA stages (epic #1623) or BLA. -->
-                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto">
-                    <TextBlock Grid.Column="0" Text="Evaluator:" VerticalAlignment="Center"
-                               ToolTip.Tip="How the CPU renders deep zoom. Auto (default) uses the LA stages (period-synchronised linear approximation, the method of the Imagina renderer) at zoom 1e30 and deeper: 1.2–5x faster there, most of all near deep minibrots. Shallower views keep BLA, whose 4-wide rows are faster at those depths. LA stages (on) = LA at every deep zoom, also instead of GPU perturbation; BLA (off) = the renderer before LA. The image is the same up to the last few iterations of chaotic pixels." />
-                    <ComboBox Grid.Column="1"
-                              ItemsSource="{Binding DeepLaModes}"
-                              SelectedItem="{Binding DeepLaChoice, Mode=TwoWay}"
-                              HorizontalAlignment="Stretch" Margin="0,2" />
-                </Grid>
-            </StackPanel>
-        </Border>
-
-        <!-- #1343 — Mandelbrot (and #1394 Julia / Multibrot): solid-region skipping (Mariani–Silver). -->
-        <Border IsVisible="{Binding HasSolidRegionSkip}"
-                BorderBrush="#404040" BorderThickness="0,1,0,0"
-                Padding="0,8,0,0" Margin="0,4,0,0">
-            <StackPanel Spacing="6">
-                <TextBlock Text="Speed" FontWeight="Bold" Foreground="#FFCC00" />
-                <CheckBox Content="Skip solid in-set regions"
-                          IsChecked="{Binding SolidRegionSkip, Mode=TwoWay}"
-                          ToolTip.Tip="Mariani–Silver: compute the borders of a grid of tiles first and fill a tile whose whole border is inside the set without iterating its interior (CPU). Much faster where the inside of the set is expensive — minibrots, satellite bulbs, deep zoom, slow-converging points (2–8x measured); Julia sets with an inside (rabbit, basilica, San Marco) and Multibrot sets 1.3–4x. A Mandelbrot view whose inside is the main cardioid is already fast and would get slightly slower (Auto, below, computes those normally). Not exact: an escaping filament thinner than a pixel that crosses a tile between its border pixels is filled as inside (rare: up to ~0.01% of pixels on the test views)." />
-                <!-- #1394 — per-frame Auto decision. -->
-                <CheckBox Content="Only where it pays (Auto)"
-                          Margin="20,0,0,0"
-                          IsEnabled="{Binding SolidRegionSkip}"
-                          IsChecked="{Binding SolidRegionAuto, Mode=TwoWay}"
-                          ToolTip.Tip="Decide per frame: compute the grid rows first, and when they show too little of the inside of the set that is expensive to iterate (the main cardioid and the period-2 bulb cost nothing), compute the frame normally instead — those views stay within a few percent of the normal speed instead of getting slower. Off = always subdivide." />
-            </StackPanel>
-        </Border>
-
-        <!-- 2D heightfield relief (#102) moved to its own Relief3DDialog (#137),
-             opened from the "Relief 3D…" launcher button in FractalParamsView so
-             this per-family params panel stays compact. -->
-        <!-- Cross-fractal domain warp (#253 / IDEA-3) -->
-        <Border IsVisible="{Binding SupportsDomainWarp}"
-                BorderBrush="#404040" BorderThickness="0,1,0,0"
-                Padding="0,8,0,0" Margin="0,4,0,0">
-            <StackPanel Spacing="6">
-                <TextBlock Text="Domain warp" FontWeight="Bold" Foreground="#FFCC00" />
-                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Enable warp:" VerticalAlignment="Center" />
-                    <CheckBox Grid.Row="0" Grid.Column="1"
-                              IsChecked="{Binding DomainWarpEnabled, Mode=TwoWay}" Margin="0,2"
-                              Content="Fold coordinates into swirls"
-                              ToolTip.Tip="Displaces each pixel's sampling coordinate by a sine-interference field before the fractal iterates. Shallow zoom only; off = byte-identical." />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Strength:" VerticalAlignment="Center" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="1"
-                                   IsEnabled="{Binding DomainWarpEnabled}"
-                                   Minimum="0" Maximum="1" Increment="0.02" FormatString="F2"
-                                   Value="{Binding DomainWarpStrength, Mode=TwoWay}" Margin="0,2"
-                                   ToolTip.Tip="Fraction of the half-view span the warp may displace a coordinate. 0 = no warp; ~0.05–0.4 is a pleasant range." />
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Frequency:" VerticalAlignment="Center" />
-                    <NumericUpDown Grid.Row="2" Grid.Column="1"
-                                   IsEnabled="{Binding DomainWarpEnabled}"
-                                   Minimum="0.1" Maximum="8.0" Increment="0.1" FormatString="F2"
-                                   Value="{Binding DomainWarpFrequency, Mode=TwoWay}" Margin="0,2"
-                                   ToolTip.Tip="Spatial density of the warp field — higher folds the fractal at a finer scale." />
-                </Grid>
-            </StackPanel>
-        </Border>
-
-        <!-- Nova (#1294): z := z - R·f/f' + c. Parameter plane (c = pixel, start
-             at z0) or Julia plane (z0 = pixel, fixed c). -->
-        <StackPanel IsVisible="{Binding IsNova}" Spacing="2">
-            <CheckBox Content="Julia plane (fixed c)" IsChecked="{Binding NovaJuliaMode, Mode=TwoWay}"
-                      ToolTip.Tip="Off: each pixel is c and every orbit starts at z0 (Mandelbrot-like parameter plane). On: each pixel is the start z and c is fixed." />
-            <Grid IsVisible="{Binding IsNovaParameterPlane}"
+            <!-- #1980: opt-in chaos early-out (Newton, Nova): stop a non-converged pixel once its orbit's
+                 multiplier |Π f'(z)| passes 10^threshold. -->
+            <Grid IsVisible="{Binding IsChaosEarlyOutFamily}"
                   ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Start z0 (real):" VerticalAlignment="Center"
-                           ToolTip.Tip="Where every orbit starts. 1 (a root of z^d - 1) is the classic Nova start." />
-                <NumericUpDown Grid.Row="0" Grid.Column="1"
-                               Minimum="-4" Maximum="4" Increment="0.01" FormatString="F4"
-                               Value="{Binding NovaZ0R, Mode=TwoWay}" Margin="0,2" />
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="Start z0 (imag):" VerticalAlignment="Center" />
+                <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Content="Chaos early-out"
+                          IsChecked="{Binding ChaosEarlyOut, Mode=TwoWay}"
+                          ToolTip.Tip="Stops a pixel that has not converged once its orbit's multiplier |product of f'(z)| passes 10^threshold, and colours it as not converged. Faster only where orbits are chaotic; can stop a pixel that would have converged later. Off = unchanged frames." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Threshold (log10):" VerticalAlignment="Center" />
                 <NumericUpDown Grid.Row="1" Grid.Column="1"
-                               Minimum="-4" Maximum="4" Increment="0.01" FormatString="F4"
-                               Value="{Binding NovaZ0I, Mode=TwoWay}" Margin="0,2" />
+                               IsEnabled="{Binding ChaosEarlyOut}"
+                               Minimum="10" Maximum="300" Increment="10" FormatString="F0"
+                               Value="{Binding ChaosEarlyOutLog10, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="The multiplier at which a pixel stops, as a power of ten (default 200)." />
             </Grid>
-            <Grid IsVisible="{Binding NovaJuliaMode}"
-                  ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="c (real):" VerticalAlignment="Center"
-                           ToolTip.Tip="The constant added every step in the Julia plane." />
-                <NumericUpDown Grid.Row="0" Grid.Column="1"
-                               Minimum="-4" Maximum="4" Increment="0.01" FormatString="F4"
-                               Value="{Binding NovaJuliaCR, Mode=TwoWay}" Margin="0,2" />
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="c (imag):" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="1" Grid.Column="1"
-                               Minimum="-4" Maximum="4" Increment="0.01" FormatString="F4"
-                               Value="{Binding NovaJuliaCI, Mode=TwoWay}" Margin="0,2" />
-            </Grid>
+
+            <!-- #1344 / #1382 adaptive anti-aliasing (shared panel). -->
+            <pf:AdaptiveAa2DPanel IsVisible="{Binding IsAdaptiveAa2D}" />
         </StackPanel>
-
-        <!-- #1980: opt-in chaos early-out (Newton, Nova): stop a non-converged pixel once its orbit's
-             multiplier |Π f'(z)| passes 10^threshold. -->
-        <Grid IsVisible="{Binding IsChaosEarlyOutFamily}"
-              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-            <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Content="Chaos early-out"
-                      IsChecked="{Binding ChaosEarlyOut, Mode=TwoWay}"
-                      ToolTip.Tip="Stops a pixel that has not converged once its orbit's multiplier |product of f'(z)| passes 10^threshold, and colours it as not converged. Faster only where orbits are chaotic; can stop a pixel that would have converged later. Off = unchanged frames." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Threshold (log10):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           IsEnabled="{Binding ChaosEarlyOut}"
-                           Minimum="10" Maximum="300" Increment="10" FormatString="F0"
-                           Value="{Binding ChaosEarlyOutLog10, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="The multiplier at which a pixel stops, as a power of ten (default 200)." />
-        </Grid>
-
-        <!-- #1981: opt-in rotation-domain colouring (Julia, Phoenix, Magnet, Newton, Nova): non-converged
-             pixels classified by their orbit's Lyapunov exponent; idea: pauldelbrot, fractalforums.org topic 5693. -->
-        <Grid IsVisible="{Binding IsRotationDomainFamily}"
-              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Content="Rotation-domain colouring"
-                      IsChecked="{Binding RotationDomainColoring, Mode=TwoWay}"
-                      ToolTip.Tip="Colours pixels that neither escape nor converge by their orbit's Lyapunov exponent: rotation domains (Siegel disks, Herman rings; exponent near 0) shade from the edge colour at their boundary to the centre colour, chaotic orbits get the chaos colour, attracting cycles keep their colour. Re-iterates those pixels, so in-set-heavy views take longer. Off = unchanged frames." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Epsilon:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
-                           Minimum="0" Maximum="1" Increment="0.00001" FormatString="G4"
-                           Value="{Binding RotationDomainEpsilon, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Lyapunov threshold (per step): an orbit with |exponent| below the larger of this and Bound / iterations is a rotation domain (default 1e-5)." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Bound (nats):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
-                           Minimum="0" Maximum="1000" Increment="1" FormatString="F1"
-                           Value="{Binding RotationDomainBound, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="In a rotation domain the log of the derivative product stays bounded, so a finite orbit's exponent is about Bound / iterations rather than 0 (default 16). Larger = more pixels count as rotation." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Shade width (px):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
-                           Minimum="0.5" Maximum="1000" Increment="1" FormatString="F1"
-                           Value="{Binding RotationDomainShadeWidth, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Distance to the domain's boundary, in pixels, over which the shade goes from the edge colour to the centre colour (default 24)." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Centre colour:" VerticalAlignment="Center" />
-            <TextBox Grid.Row="4" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
-                     Text="{Binding RotationDomainColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
-                     ToolTip.Tip="Rotation-domain colour away from the boundary, AARRGGBB hex." />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Edge colour:" VerticalAlignment="Center" />
-            <TextBox Grid.Row="5" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
-                     Text="{Binding RotationDomainEdgeColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
-                     ToolTip.Tip="Rotation-domain colour at the boundary, AARRGGBB hex." />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Chaos colour:" VerticalAlignment="Center" />
-            <TextBox Grid.Row="6" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
-                     Text="{Binding RotationDomainChaosColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
-                     ToolTip.Tip="Colour of chaotic non-converged orbits, AARRGGBB hex (default yellow)." />
-        </Grid>
-
-        <!-- Secant initial-offset add-on -->
-        <Grid IsVisible="{Binding IsSecant}"
-              ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Prev offset (real):" VerticalAlignment="Center"
-                       ToolTip.Tip="Initial prev-z displacement. Recurrence is undefined if prev = z." />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F4"
-                           Value="{Binding SecantOffsetR, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Prev offset (imag):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F4"
-                           Value="{Binding SecantOffsetI, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
-
-    </StackPanel>
+    </Panel>
 </UserControl>

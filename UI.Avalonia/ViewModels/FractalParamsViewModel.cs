@@ -856,7 +856,10 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         set
         {
             value = System.Math.Clamp(value, 0.1, 16);
-            if (_p.AdaptiveAaDistanceMinPx == value) return;
+            // NumericUpDown round-trips through decimal (15 digits), so loading the form
+            // wrote 0.707106781186548 back over the default 1/sqrt(2) and the footer showed
+            // a change nobody made (#2073). Ignore differences below that precision.
+            if (System.Math.Abs(_p.AdaptiveAaDistanceMinPx - value) < 1e-12) return;
             _p.AdaptiveAaDistanceMinPx = value; this.RaisePropertyChanged(); Fire();
         }
     }
@@ -1573,7 +1576,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
 
     // ── Lyapunov ──
     private string _lyapunovSequence = "AB";
-    public string LyapunovSequence { get => _lyapunovSequence; set { Set(ref _lyapunovSequence, string.IsNullOrEmpty(value) ? "AB" : value); _p.LyapunovSequence = _lyapunovSequence; Fire(); } }
+    public string LyapunovSequence { get => _lyapunovSequence; set { Set(ref _lyapunovSequence, string.IsNullOrEmpty(value) ? "AB" : value); _p.LyapunovSequence = _lyapunovSequence; InvalidateChips(); Fire(); } }
     private int _lyapunovWarmup;
     public int LyapunovWarmup { get => _lyapunovWarmup; set { Set(ref _lyapunovWarmup, Math.Max(0, value)); _p.LyapunovWarmup = _lyapunovWarmup; Fire(); } }
 

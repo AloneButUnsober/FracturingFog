@@ -41,7 +41,9 @@ on record — see [Corrected attributions](#corrected-attributions).
   harmonic outside ∂M. FF uses that statement as the lens potential of the Mandelbrot gravitational-lens
   spike (#2131, `Docs/Technical/Theoretical-Fractal-RnD.md` §3.7).
 - **Heinz-Otto Peitgen, Peter H. Richter.** *The Beauty of Fractals: Images of Complex Dynamical
-  Systems.* Springer-Verlag, 1986. The earliest accessible visual catalogue.
+  Systems.* Springer-Verlag, 1986. The earliest accessible visual catalogue. FF's Params complex-c
+  picker (#2073, `UI.Avalonia/Controls/ComplexPlanePicker.cs`) picks Julia c on an escape-time
+  map of the Mandelbrot set, the parameter-plane / Julia-set pairing these images made familiar.
 - **Heinz-Otto Peitgen, Hartmut Jürgens, Dietmar Saupe.** *Chaos and Fractals: New Frontiers of
   Science.* Springer, 1992 (and their 1980s Newton-basin imagery). Cited by the Newton help text for
   the first drawings of the Newton-basin boundary.

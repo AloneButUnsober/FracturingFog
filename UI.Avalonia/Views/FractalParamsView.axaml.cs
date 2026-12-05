@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 using System;
+using System.Collections.Generic;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -75,16 +76,70 @@ public sealed partial class FractalParamsView : UserControl
         // IsVisible-gated per type, so one template form serves all its types.
         if (_shownTemplate != vm.Template)
         {
-            var form = this.FindControl<ContentControl>("FormHost");
-            if (form != null) form.Content = ParamsForms.Create(vm.Template);
+            var host = this.FindControl<ContentControl>("FormHost");
+            _form = ParamsForms.Create(vm.Template);
+            if (host != null) host.Content = _form;
             _shownTemplate = vm.Template;
+            BuildFormTabs(vm.Template);
         }
-        SelectTab("TabSettings");
+        SelectFirstTab(vm);
 
         if (TopLevel.GetTopLevel(this) is Window w)
         {
             w.Title = vm.FormTitle + (vm.IsPinnedPanel ? " (panel)" : "");
             w.Width = ParamsFormRegistry.WidthOf(vm.Template);
+        }
+    }
+
+    // #2073 — the tabs of a template with its own (ParamsFormRegistry.TabsOf):
+    // one button per spec, shown while the view model's flag says the tab has
+    // rows for the current type, each selecting one page of the form.
+    private UserControl? _form;
+    private readonly List<(ParamsTabSpec Spec, ToggleButton Button, Control? Page)> _formTabs = new();
+
+    private void BuildFormTabs(ParamsTemplate template)
+    {
+        _formTabs.Clear();
+        var bar = this.FindControl<StackPanel>("FormTabs");
+        bar?.Children.Clear();
+        var specs = ParamsFormRegistry.TabsOf(template);
+        if (this.FindControl<ToggleButton>("TabSettings") is { } settings) settings.IsVisible = specs == null;
+        if (specs == null || bar == null) return;
+        foreach (var spec in specs)
+        {
+            var btn = new ToggleButton { Content = spec.Title };
+            btn.Classes.Add("ptab");
+            btn.Bind(IsVisibleProperty, new global::Avalonia.Data.Binding(spec.VisibleWhen));
+            var page = _form?.FindControl<Control>(spec.PageName);
+            btn.Click += (_, _) => SelectFormTab(spec);
+            bar.Children.Add(btn);
+            _formTabs.Add((spec, btn, page));
+        }
+    }
+
+    private static bool TabHasRows(FractalParamsViewModel vm, ParamsTabSpec spec)
+        => vm.GetType().GetProperty(spec.VisibleWhen)?.GetValue(vm) is true;
+
+    // The first tab with rows for this type (a type change can hide the one
+    // that was selected).
+    private void SelectFirstTab(FractalParamsViewModel vm)
+    {
+        foreach (var t in _formTabs)
+            if (TabHasRows(vm, t.Spec)) { SelectFormTab(t.Spec); return; }
+        if (_formTabs.Count > 0 && vm.ShowRenderingTab) { SelectTab("TabRendering"); return; }
+        if (_formTabs.Count > 0 && vm.HasAudioReactiveParams) { SelectTab("TabAudio"); return; }
+        SelectTab("TabSettings");
+    }
+
+    private void SelectFormTab(ParamsTabSpec spec)
+    {
+        SelectTab("TabSettings");   // shows the page that hosts the form
+        if (this.FindControl<ToggleButton>("TabSettings") is { } s) s.IsChecked = false;
+        foreach (var t in _formTabs)
+        {
+            bool on = ReferenceEquals(t.Spec, spec);
+            t.Button.IsChecked = on;
+            if (t.Page != null) t.Page.IsVisible = on;
         }
     }
 
@@ -104,6 +159,7 @@ public sealed partial class FractalParamsView : UserControl
         Set("TabSettings", "SettingsPage");
         Set("TabRendering", "RenderingPage");
         Set("TabAudio", "AudioPage");
+        foreach (var t in _formTabs) t.Button.IsChecked = false;
         this.FindControl<ScrollViewer>("BodyScroll")?.ScrollToHome();
     }
 

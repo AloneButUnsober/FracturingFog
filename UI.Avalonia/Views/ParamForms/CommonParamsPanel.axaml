@@ -1,102 +1,21 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:pf="using:FracturingFog.UI.Avalonia.Views.ParamForms"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.CommonParamsPanel"
              x:DataType="vm:FractalParamsViewModel">
 
     <!--
-      #2072 - shared Rendering tab of every Params form. Chosen by
-      ParamsFormRegistry for its fractal types and shown inside ParamsFormFrame
-      (header, tabs, param-line footer). Rows stay IsVisible-gated per type, so the
-      types that share this template share one file.
+      #2072 - the Rendering tab of every Params form: rows several templates
+      share. #2073: the adaptive-AA and interior panels show here only for
+      templates that do not place them in their own tabs.
     -->
     <StackPanel Spacing="6">
 
-        <!-- #1344 — Mandelbrot, #1382 — the other 2D escape-time / root-finding families:
-             adaptive anti-aliasing (with the quality preset's sub-pixel AA). -->
-        <Border IsVisible="{Binding IsAdaptiveAa2D}"
-                BorderBrush="#404040" BorderThickness="0,1,0,0"
-                Padding="0,8,0,0" Margin="0,4,0,0">
-            <StackPanel Spacing="6">
-                <TextBlock Text="Anti-aliasing" FontWeight="Bold" Foreground="#FFCC00" />
-                <CheckBox Content="Adaptive anti-aliasing"
-                          IsChecked="{Binding AdaptiveAa, Mode=TwoWay}"
-                          ToolTip.Tip="With the High / Ultra / Extreme quality presets (2×2 or 4×4 sub-pixel samples), take the extra samples only where the image changes: along the set boundary and wherever a pixel differs from a neighbour by more than the threshold. Flat bands and the set's interior keep the single sample. Much faster on views with large smooth areas; also used by image export and --batch." />
-                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto" IsEnabled="{Binding AdaptiveAa}">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Edge threshold:" VerticalAlignment="Center"
-                               ToolTip.Tip="Colour difference to a neighbour (0–255 per channel) that marks a pixel for supersampling. Lower samples more pixels (closer to full anti-aliasing, slower)." />
-                    <NumericUpDown Grid.Row="0" Grid.Column="1"
-                                   Minimum="0" Maximum="255" Increment="1" FormatString="F0"
-                                   Value="{Binding AdaptiveAaThreshold, Mode=TwoWay}" Margin="0,2" />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Stop tolerance:" VerticalAlignment="Center"
-                               ToolTip.Tip="A marked pixel stops taking samples once its average colour is settled to within this many levels (after 4 samples; matters with 4×4). 0 = every marked pixel takes every sample." />
-                    <NumericUpDown Grid.Row="1" Grid.Column="1"
-                                   Minimum="0" Maximum="64" Increment="0.5" FormatString="F1"
-                                   Value="{Binding AdaptiveAaTolerance, Mode=TwoWay}" Margin="0,2" />
-                </Grid>
-                <!-- #1981 part 2: skip pixels a distance estimate shows hold no boundary. -->
-                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto" IsEnabled="{Binding AdaptiveAa}"
-                      IsVisible="{Binding IsAdaptiveAaDistanceFamily}">
-                    <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Content="Skip by distance estimate"
-                              IsChecked="{Binding AdaptiveAaDistanceSkip, Mode=TwoWay}"
-                              ToolTip.Tip="Also skip the extra samples where the distance estimate shows no set boundary within the pixel (Mandelbrot, Julia, Multibrot outside the set; rotation domains when rotation-domain colouring is on). Fewer samples on steep colour bands; those bands are then not smoothed. Off = the neighbour test alone." />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Min distance (px):" VerticalAlignment="Center"
-                               ToolTip.Tip="A pixel is skipped when the guaranteed distance to the boundary exceeds this (default 0.707, centre to corner)." />
-                    <NumericUpDown Grid.Row="1" Grid.Column="1" IsEnabled="{Binding AdaptiveAaDistanceSkip}"
-                                   Minimum="0.1" Maximum="16" Increment="0.1" FormatString="F3"
-                                   Value="{Binding AdaptiveAaDistanceMinPx, Mode=TwoWay}" Margin="0,2" />
-                </Grid>
-            </StackPanel>
-        </Border>
+        <!-- #1344 / #1382 adaptive AA and #96 interior alpha: shared panels (#2073). -->
+        <pf:AdaptiveAa2DPanel IsVisible="{Binding RenderingAdaptiveAa2D}" />
 
-        <!-- Interior alpha (2D) — issue #96. Mandelbrot canonical path. -->
-        <Border IsVisible="{Binding IsInteriorAlphaApplicable}"
-                BorderBrush="#404040" BorderThickness="0,1,0,0"
-                Padding="0,8,0,0" Margin="0,4,0,0">
-            <StackPanel Spacing="6">
-                <TextBlock Text="Interior (2D)" FontWeight="Bold" Foreground="#FFCC00" />
-
-                <Grid ColumnDefinitions="160,*,44" RowDefinitions="Auto">
-                    <TextBlock Grid.Column="0" Text="Interior alpha:" VerticalAlignment="Center"
-                               ToolTip.Tip="Opacity of the in-set (interior) region. 255 = opaque. Below 255 the interior composites over the background below." />
-                    <Slider Grid.Column="1" Minimum="0" Maximum="255"
-                            Value="{Binding InteriorAlpha, Mode=TwoWay}" Margin="0,2" />
-                    <TextBlock Grid.Column="2" Text="{Binding InteriorAlpha}" VerticalAlignment="Center"
-                               HorizontalAlignment="Right" />
-                </Grid>
-
-                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto">
-                    <TextBlock Grid.Column="0" Text="Background:" VerticalAlignment="Center"
-                               ToolTip.Tip="What shows through translucent interior pixels. Checkerboard is the default see-through aid; Solid/Gradient paint a colour; Transparent keeps straight alpha for PNG export." />
-                    <ComboBox Grid.Column="1"
-                              ItemsSource="{Binding Interior2DBackgroundModes}"
-                              SelectedItem="{Binding Interior2DBackground, Mode=TwoWay}"
-                              HorizontalAlignment="Stretch" Margin="0,2" />
-                </Grid>
-
-                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Bg top / solid (hex):" VerticalAlignment="Center"
-                               ToolTip.Tip="AARRGGBB. Top colour for Gradient, fill colour for Solid." />
-                    <TextBox Grid.Row="0" Grid.Column="1"
-                             Text="{Binding Interior2DBgTopHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                             Margin="0,2" />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Bg bottom (hex):" VerticalAlignment="Center"
-                               ToolTip.Tip="AARRGGBB. Bottom (horizon) colour for the Gradient background." />
-                    <TextBox Grid.Row="1" Grid.Column="1"
-                             Text="{Binding Interior2DBgBottomHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                             Margin="0,2" />
-                </Grid>
-
-                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto">
-                    <TextBlock Grid.Column="0" Text="Bg image path:" VerticalAlignment="Center"
-                               ToolTip.Tip="Used when Background = Image. Stretched to fill the viewport; shows through translucent interior AND colour stops." />
-                    <TextBox Grid.Column="1"
-                             Text="{Binding Interior2DBgImagePath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                             Watermark="C:\path\to\image.png"
-                             Margin="0,2" />
-                </Grid>
-            </StackPanel>
-        </Border>
+        <pf:InteriorAlphaPanel IsVisible="{Binding RenderingInteriorAlpha}" />
 
         <!-- #1335: over-relaxed sphere tracing, shared by the DE raymarchers. -->
         <Grid IsVisible="{Binding UsesMarchRelaxation}" ColumnDefinitions="160,*">
