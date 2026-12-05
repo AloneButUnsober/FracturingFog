@@ -1481,6 +1481,7 @@ namespace FracturingFog.Imaging
                 FractalType.BlackHoleRingOrbits => new BlackHoleRingCalculator(w, h),   // #1947
                 FractalType.UserPotentialBasins => new UserPotentialCalculator(w, h),   // #1994
                 FractalType.UserHamiltonianBasins => new UserHamiltonianCalculator(w, h),   // #1997
+                FractalType.UserSystemBasins => new UserSystemCalculator(w, h),   // #2161
                 FractalType.MicrolensingMap => new MicrolensingCalculator(w, h),   // #1948
                 FractalType.CosmicWeb => new CosmicWebCalculator(w, h),   // #2021
                 FractalType.MathPlane        => new MathPlaneCalculator(w, h),
@@ -1581,6 +1582,7 @@ namespace FracturingFog.Imaging
                 case BlackHoleRingCalculator br: br.FractalParameters = req.FractalParameters; break;   // #1947
                 case UserPotentialCalculator up: up.FractalParameters = req.FractalParameters; break;   // #1994
                 case UserHamiltonianCalculator uh: uh.FractalParameters = req.FractalParameters; break;   // #1997
+                case UserSystemCalculator us: us.FractalParameters = req.FractalParameters; break;   // #2161
                 case MicrolensingCalculator ml: ml.FractalParameters = req.FractalParameters; break;   // #1948
                 case CosmicWebCalculator cw: cw.FractalParameters = req.FractalParameters; break;   // #2021
                 case MathPlaneCalculator mp: mp.FractalParameters = req.FractalParameters; break;

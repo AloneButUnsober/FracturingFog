@@ -1783,6 +1783,88 @@ namespace FracturingFog.Models
         /// <summary>#1997 — constraint projection every K steps (0 = off). Default 0.</summary>
         public int UserHamProjectEvery { get; set; } = 0;
 
+        // ── User System (#2161, Physics DSL P1) ──────────────────────────
+        /// <summary>#2161 — the default system: a driven, damped pendulum (the plan's §3.1 example; the
+        /// model is the one Baker &amp; Gollub's textbook is built on; the values are FF's picks, chosen so
+        /// the two run-away directions have clean basins), fate = which way it runs away 10 turns. The
+        /// param defaults below match its declared params.</summary>
+        public const string UserSysDefaultText =
+            "// Driven, damped pendulum: which way does it run away?\n" +
+            "state theta omega\n" +
+            "param gamma = 0.5  [0, 1]\n" +
+            "param F     = 1.35 [0, 3]\n" +
+            "param w     = 0.67 [0, 3]\n" +
+            "let   s = sin(theta)\n" +
+            "theta' = omega\n" +
+            "omega' = -gamma*omega - s + F*cos(w*t)\n" +
+            "energy = omega^2/2 - cos(theta)\n" +
+            "launch theta omega\n" +
+            "exit if theta > 20*pi     // runs away forwards, 10 turns (fate 0)\n" +
+            "exit if theta < -20*pi    // runs away backwards (fate 1)";
+        /// <summary>#2161 — the system text (Equations/RealSystem.cs). Default: the driven pendulum.</summary>
+        public string UserSysText { get; set; } = UserSysDefaultText;
+        /// <summary>#2161 — value of the system's 1st declared param (slot 0). Default 0.5 (gamma).</summary>
+        public double UserSysP0 { get; set; } = 0.5;
+        /// <summary>#2161 — value of the 2nd declared param (slot 1). Default 1.35 (F).</summary>
+        public double UserSysP1 { get; set; } = 1.35;
+        /// <summary>#2161 — value of the 3rd declared param (slot 2). Default 0.67 (w).</summary>
+        public double UserSysP2 { get; set; } = 0.67;
+        /// <summary>#2161 — value of the 4th declared param (slot 3). Default 0.</summary>
+        public double UserSysP3 { get; set; }
+        /// <summary>#2161 — value of the 5th declared param (slot 4). Default 0.</summary>
+        public double UserSysP4 { get; set; }
+        /// <summary>#2161 — value of the 6th declared param (slot 5). Default 0.</summary>
+        public double UserSysP5 { get; set; }
+        /// <summary>#2161 — value of the 7th declared param (slot 6). Default 0.</summary>
+        public double UserSysP6 { get; set; }
+        /// <summary>#2161 — value of the 8th declared param (slot 7). Default 0.</summary>
+        public double UserSysP7 { get; set; }
+        /// <summary>#2161 — time limit: past it the launch is classified (classify) or undecided. Default 200.</summary>
+        public double UserSysMaxTime { get; set; } = 200.0;
+        /// <summary>#2161 — integrator relative tolerance per step. Default 1e-8.</summary>
+        public double UserSysTolerance { get; set; } = 1e-8;
+        /// <summary>#2161 — largest integrator step (the text's maxstep can only lower it). Default 0.25.</summary>
+        public double UserSysMaxStep { get; set; } = 0.25;
+        /// <summary>#2161 — first trial step. Default 0.05.</summary>
+        public double UserSysInitialStep { get; set; } = 0.05;
+        /// <summary>#2161 — accepted-step budget per launch (undecided past it). Default 200000.</summary>
+        public int UserSysStepBudget { get; set; } = 200000;
+
+        /// <summary>#2161 — slot <paramref name="k"/> (0-7) of <see cref="UserSysP0"/>..<see cref="UserSysP7"/>.</summary>
+        public double GetUserSysSlot(int k) => k switch
+        {
+            0 => UserSysP0, 1 => UserSysP1, 2 => UserSysP2, 3 => UserSysP3,
+            4 => UserSysP4, 5 => UserSysP5, 6 => UserSysP6, 7 => UserSysP7,
+            _ => throw new ArgumentOutOfRangeException(nameof(k)),
+        };
+
+        /// <summary>#2161 — set slot <paramref name="k"/> (0-7).</summary>
+        public void SetUserSysSlot(int k, double value)
+        {
+            switch (k)
+            {
+                case 0: UserSysP0 = value; break;
+                case 1: UserSysP1 = value; break;
+                case 2: UserSysP2 = value; break;
+                case 3: UserSysP3 = value; break;
+                case 4: UserSysP4 = value; break;
+                case 5: UserSysP5 = value; break;
+                case 6: UserSysP6 = value; break;
+                case 7: UserSysP7 = value; break;
+                default: throw new ArgumentOutOfRangeException(nameof(k));
+            }
+        }
+
+        /// <summary>#2161 — set the slots to the declared values of <see cref="UserSysText"/>'s params
+        /// (slots past the declared count to 0). Only <paramref name="slots"/> true are touched (null =
+        /// all). Nothing changes when the params cannot be read.</summary>
+        public void ResetUserSysSlots(Func<int, bool>? slots = null)
+        {
+            if (!RealSystem.TryReadParams(UserSysText, out var ps, out _)) return;
+            for (int k = 0; k < RealSystem.ParamSlots; k++)
+                if (slots == null || slots(k)) SetUserSysSlot(k, k < ps.Count ? ps[k].Value : 0.0);
+        }
+
         // ── Microlensing (#1948) ─────────────────────────────────────────
         /// <summary>#1948 — Field (a star field) or Single (one unit-mass lens, the check case). Default Field.</summary>
         public MicrolensLayout MicroLayout { get; set; } = MicrolensLayout.Field;
@@ -3021,6 +3103,14 @@ namespace FracturingFog.Models
                 UserHamTolerance = UserHamTolerance,
                 UserHamMaxStep = UserHamMaxStep,
                 UserHamProjectEvery = UserHamProjectEvery,
+                UserSysText = UserSysText,
+                UserSysP0 = UserSysP0, UserSysP1 = UserSysP1, UserSysP2 = UserSysP2, UserSysP3 = UserSysP3,
+                UserSysP4 = UserSysP4, UserSysP5 = UserSysP5, UserSysP6 = UserSysP6, UserSysP7 = UserSysP7,
+                UserSysMaxTime = UserSysMaxTime,
+                UserSysTolerance = UserSysTolerance,
+                UserSysMaxStep = UserSysMaxStep,
+                UserSysInitialStep = UserSysInitialStep,
+                UserSysStepBudget = UserSysStepBudget,
                 MicroLayout = MicroLayout,
                 MicroKappaStars = MicroKappaStars,
                 MicroKappaSmooth = MicroKappaSmooth,

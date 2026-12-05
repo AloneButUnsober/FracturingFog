@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Bradley Brown
+
+// UserSystem.cs (#2161, Physics DSL P1 — epic #2159)
+//
+// A whole dynamical system written as SYSTEM TEXT (Equations/RealSystem.cs: state, params, lets,
+// equations or a potential / Hamiltonian shorthand, launch, init, forbid, exit rules, classify,
+// maxstep), traced per pixel on the shared Dormand–Prince core (#1923) as the built-in basin families
+// are. This file compiles a parsed system (one fused delegate for the equations, one for the exit
+// rules; #2160) and supplies the IScatteringSystem and the per-pixel launch.
+//
+//   • Expression variables are [state..., t, params...]. Params are VARIABLES, not constants, so a
+//     slider or an animation changes them without recompiling (the model is cached by text alone).
+//   • When an equation reads t the integrator carries t as one more state variable (t' = 1), so
+//     every Runge–Kutta stage sees its own time; otherwise t is the time travelled (Observe).
+//   • Launch: the pixel sets the two launch variables, every other state variable starts at 0, the
+//     inits run in order (non-finite = no launch; the solve form bisects as User Hamiltonian's
+//     energy solve does), then any forbid rule that is true (or not a number) refuses the launch.
+//   • Fates: after every accepted step the exit rules run in order; the first true one ends the
+//     trace (fate = its number, or floor of its fate expression; a negative or non-finite fate keeps
+//     going). At the time limit a classify rule gives the fate (round; negative = none), else the
+//     launch is undecided. With classify the last step is shortened to land on the time limit.
+//
+// "Open as user system" (Abstractions/Models/UserSystemConvert.cs) writes the sources of User
+// Potential (#1994) and User Hamiltonian (#1997) as system text; golden tests hold the converted
+// forms to the old renders.
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+
+using FracturingFog.Models;
+
+namespace FracturingFog.Scattering;
+
+/// <summary>#2161 — a compiled system text (cached by text).</summary>
+public sealed class UserSystemModel
+{
+    public string? Error { get; }
+    public RealSystem? System { get; }
+    /// <summary>Declared state variables.</summary>
+    public int N { get; }
+    /// <summary>The integrator's dimension (N, plus t when an equation reads it).</summary>
+    public int Dimension { get; }
+    public bool CarriesTime { get; }
+    /// <summary>Length of the expression variable vector: N + 1 (t) + params.</summary>
+    public int VarCount { get; }
+    /// <summary>Distinct fates the exit rules can give (for colour spacing).</summary>
+    public int FateCount { get; }
+    public IReadOnlyList<string> Warnings { get; } = Array.Empty<string>();
+
+    internal readonly RealSystemFunction Rates = null!;
+    internal readonly RealSystemFunction? Exits;
+    /// <summary>Per exit rule: output index of its condition, of its fate (-1 = the rule's number), and the number.</summary>
+    internal readonly (int Cond, int Fate, int Ordinal)[] ExitLayout = Array.Empty<(int, int, int)>();
+    internal readonly int ExitOutputs;
+    internal readonly Func<double[], double>? Classify, Energy, MaxStep;
+    internal readonly (int Index, Func<double[], double> Value, Func<double[], double>? Target, int Sign)[] Inits =
+        Array.Empty<(int, Func<double[], double>, Func<double[], double>?, int)>();
+    internal readonly Func<double[], double>[] Forbids = Array.Empty<Func<double[], double>>();
+    internal readonly int LaunchA, LaunchB;
+
+    private UserSystemModel(string error) { Error = error; }
+
+    private UserSystemModel(RealSystem sys)
+    {
+        System = sys;
+        N = sys.State.Count;
+        CarriesTime = sys.UsesTime;
+        Dimension = sys.IntegratedDimension;
+        VarCount = sys.Variables.Count;
+        Warnings = sys.Warnings;
+        Rates = RealSystemFunction.Compile(sys.Rates);
+        if (sys.Exits.Count > 0)
+        {
+            var outs = new List<RealExpression>();
+            var layout = new (int, int, int)[sys.Exits.Count];
+            for (int k = 0; k < sys.Exits.Count; k++)
+            {
+                var e = sys.Exits[k];
+                int cond = outs.Count; outs.Add(e.Condition);
+                int fate = -1;
+                if (e.Fate != null) { fate = outs.Count; outs.Add(e.Fate); }
+                layout[k] = (cond, fate, e.Ordinal);
+            }
+            Exits = RealSystemFunction.Compile(outs);
+            ExitLayout = layout;
+            ExitOutputs = outs.Count;
+        }
+        bool anyExpression = sys.Exits.Any(e => e.Fate != null) || sys.Classify != null;
+        FateCount = Math.Clamp(Math.Max(sys.Exits.Count, anyExpression ? 4 : 1), 1, RealSystem.MaxFate + 1);
+        Classify = sys.Classify?.Compile();
+        Energy = sys.Energy?.Compile();
+        MaxStep = sys.MaxStep?.Compile();
+        Inits = sys.Inits.Select(i => (i.Index, i.Value.Compile(), i.Target?.Compile(), i.Sign)).ToArray();
+        Forbids = sys.Forbids.Select(f => f.Compile()).ToArray();
+        LaunchA = sys.LaunchA; LaunchB = sys.LaunchB;
+    }
+
+    private static readonly ConcurrentDictionary<string, UserSystemModel> s_cache = new(StringComparer.Ordinal);
+
+    /// <summary>The compiled model of <paramref name="text"/> (cached; an error model when it does not parse).</summary>
+    public static UserSystemModel For(string? text)
+    {
+        text ??= "";
+        if (s_cache.TryGetValue(text, out var m)) return m;
+        if (s_cache.Count > 64) s_cache.Clear();
+        return s_cache[text] = Build(text);
+    }
+
+    private static UserSystemModel Build(string text)
+    {
+        if (!RealSystem.TryParse(text, out var sys, out var err)) return new(err ?? "The system text does not parse.");
+        try { return new(sys!); }
+        catch (RealExpressionTooLargeException ex) { return new("The system is " + ex.Message); }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { return new("Could not compile: " + ex.Message); }
+    }
+}
+
+/// <summary>#2161 — the equations and exit rules of a <see cref="UserSystemModel"/>, for <see cref="ScatteringIntegrator"/>.</summary>
+public struct UserSystemSystem : IScatteringSystem
+{
+    public UserSystemModel Model;
+    /// <summary>Expression variables [state, t, params] (params filled by the scene); per thread.</summary>
+    public double[] Vars;
+    /// <summary>Outputs scratch (≥ max(N, exit outputs)); per thread.</summary>
+    public double[] Out;
+    public double TimeCap, StepCap;
+    /// <summary>Shorten the last step to land on the time limit (with classify).</summary>
+    public bool ClipToCap;
+    public double Time;
+    public int Gate;
+
+    public readonly int Dimension => Model.Dimension;
+
+    private readonly void Load(ReadOnlySpan<double> s)
+    {
+        int n = Model.N;
+        var v = Vars;
+        for (int k = 0; k < n; k++) v[k] = s[k];
+        v[n] = Model.CarriesTime ? s[n] : Time;
+    }
+
+    public readonly void Derivative(ReadOnlySpan<double> s, Span<double> ds)
+    {
+        Load(s);
+        Model.Rates.Evaluate(Vars, Out);
+        int n = Model.N;
+        for (int i = 0; i < n; i++) ds[i] = Out[i];
+        if (Model.CarriesTime) ds[n] = 1.0;
+    }
+
+    /// <summary>True for a condition value: non-zero and a number.</summary>
+    internal static bool Truth(double v) => v != 0 && !double.IsNaN(v);
+
+    public ScatterFate Classify(ReadOnlySpan<double> s, out int body)
+    {
+        body = -1;
+        Load(s);
+        if (Model.Exits is { } exits)
+        {
+            exits.Evaluate(Vars, Out);
+            foreach (var (cond, fate, ordinal) in Model.ExitLayout)
+            {
+                if (!Truth(Out[cond])) continue;
+                double g = fate < 0 ? ordinal : Math.Floor(Out[fate]);
+                if (g >= 0 && double.IsFinite(g)) { Gate = (int)Math.Min(g, RealSystem.MaxFate); return ScatterFate.Escaped; }
+            }
+        }
+        for (int k = 0; k < Model.N; k++) if (!double.IsFinite(s[k])) { Gate = -1; return ScatterFate.Undecided; }
+        return Time >= TimeCap ? ScatterFate.Undecided : ScatterFate.Running;
+    }
+
+    public readonly double MaxStep(ReadOnlySpan<double> s)
+    {
+        double h = StepCap;
+        if (Model.MaxStep is { } ms)
+        {
+            Load(s);
+            double v = ms(Vars);
+            if (v > 0 && v < h) h = v;   // not positive / not a number: ignored
+        }
+        if (ClipToCap)
+        {
+            double rest = TimeCap - Time;
+            if (rest > 0 && rest < h) h = rest;
+        }
+        return h;
+    }
+
+    public void Observe(ReadOnlySpan<double> s, double h) => Time += h;
+}
+
+/// <summary>#2161 — one launch's outcome.</summary>
+public readonly struct UserSystemOutcome
+{
+    /// <summary>False where the point is not a launch (an init not a number, a forbid rule, no root).</summary>
+    public bool Valid { get; init; }
+    /// <summary>The fate (0..15), or -1 undecided.</summary>
+    public int Gate { get; init; }
+    /// <summary>True when the fate came from the classify rule at the time limit.</summary>
+    public bool Classified { get; init; }
+    public double Time { get; init; }
+    public int Steps { get; init; }
+}
+
+/// <summary>#2161 — one User System scene, built from <see cref="FractalParameters"/>.</summary>
+public sealed class UserSystemScene
+{
+    public UserSystemModel Model { get; }
+    /// <summary>Param values in declaration order: slot k (0-7) when finite, else the declared value.</summary>
+    public double[] ParamValues { get; }
+    public double TimeCap { get; }
+    public double StepCap { get; }
+    public ScatterSettings Settings { get; }
+
+    [ThreadStatic] private static double[]? t_vars, t_out;
+
+    public UserSystemScene(FractalParameters p)
+    {
+        Model = UserSystemModel.For(p.UserSysText);
+        var ps = Model.System?.Params ?? (IReadOnlyList<RealSystemParam>)Array.Empty<RealSystemParam>();
+        ParamValues = new double[ps.Count];
+        for (int k = 0; k < ps.Count; k++)
+        {
+            double v = k < RealSystem.ParamSlots ? p.GetUserSysSlot(k) : double.NaN;
+            ParamValues[k] = double.IsFinite(v) ? v : ps[k].Value;
+        }
+        TimeCap = double.IsFinite(p.UserSysMaxTime) ? Math.Clamp(p.UserSysMaxTime, 1e-3, 100000.0) : 200.0;
+        StepCap = double.IsFinite(p.UserSysMaxStep) ? Math.Clamp(p.UserSysMaxStep, 1e-6, 10.0) : 0.25;
+        double tol = double.IsFinite(p.UserSysTolerance) ? Math.Clamp(p.UserSysTolerance, 1e-13, 1e-3) : 1e-8;
+        double h0 = double.IsFinite(p.UserSysInitialStep) ? Math.Clamp(p.UserSysInitialStep, 1e-9, 10.0) : 0.05;
+        int budget = Math.Clamp(p.UserSysStepBudget, 1000, 100_000_000);
+        Settings = new ScatterSettings { RelTol = tol, AbsTol = tol * 1e-3, MaxSteps = budget, InitialStep = h0 };
+    }
+
+    public static UserSystemScene Build(FractalParameters p) => new(p);
+
+    private double[] Vars()
+    {
+        int need = Math.Max(Model.VarCount, 1);
+        var v = t_vars;
+        if (v == null || v.Length < need) t_vars = v = new double[Math.Max(need, 32)];
+        return v;
+    }
+
+    private double[] Outs()
+    {
+        int need = Math.Max(Model.N, Model.ExitOutputs);
+        var o = t_out;
+        if (o == null || o.Length < need) t_out = o = new double[Math.Max(need, 32)];
+        return o;
+    }
+
+    /// <summary>Variables cleared, t = <paramref name="t"/>, params filled.</summary>
+    private double[] Fresh(double t)
+    {
+        var v = Vars();
+        Array.Clear(v, 0, v.Length);
+        int n = Model.N;
+        v[n] = t;
+        for (int k = 0; k < ParamValues.Length; k++) v[n + 1 + k] = ParamValues[k];
+        return v;
+    }
+
+    /// <summary>The launch state at view point (a, b) (length ≥ <see cref="UserSystemModel.Dimension"/>),
+    /// or false where the point is not a launch.</summary>
+    public bool LaunchState(double a, double b, Span<double> s)
+    {
+        var m = Model;
+        if (m.Error != null) return false;
+        var v = Fresh(0.0);
+        v[m.LaunchA] = a; v[m.LaunchB] = b;
+        foreach (var (k, value, target, sign) in m.Inits)
+        {
+            if (target == null)
+            {
+                double x = value(v);
+                if (!double.IsFinite(x)) return false;
+                v[k] = x;
+            }
+            else if (!Solve(v, k, value, target, sign)) return false;
+        }
+        foreach (var f in m.Forbids)
+        {
+            double c = f(v);
+            if (!(c == 0)) return false;   // true, or not a number
+        }
+        int n = m.N;
+        for (int k = 0; k < n; k++) { if (!double.IsFinite(v[k])) return false; s[k] = v[k]; }
+        if (m.CarriesTime) s[n] = 0.0;
+        return true;
+    }
+
+    /// <summary>A root of L − R in variable <paramref name="k"/>: bracketed outward from 0 on the side of
+    /// <paramref name="sign"/>, then bisected (the User Hamiltonian energy solve, #1997).</summary>
+    private static bool Solve(double[] v, int k, Func<double[], double> lhs, Func<double[], double> rhs, int sign)
+    {
+        double G(double x) { v[k] = x; return lhs(v) - rhs(v); }
+        double lo = 0, glo = G(0);
+        if (!double.IsFinite(glo)) return false;
+        if (glo == 0) { v[k] = 0; return true; }
+        double hi = double.NaN, ghi = double.NaN;
+        for (int i = 0; i < 80; i++)
+        {
+            double x = sign * 1e-4 * Math.Pow(2, i);
+            double g = G(x);
+            if (!double.IsFinite(g)) break;
+            if (Math.Sign(g) != Math.Sign(glo)) { hi = x; ghi = g; break; }
+            lo = x; glo = g;
+        }
+        if (double.IsNaN(hi)) return false;
+        for (int i = 0; i < 200 && lo != hi; i++)
+        {
+            double mid = 0.5 * (lo + hi);
+            if (mid == lo || mid == hi) break;
+            double g = G(mid);
+            if (g == 0) { lo = hi = mid; break; }
+            if (Math.Sign(g) == Math.Sign(glo)) { lo = mid; glo = g; } else { hi = mid; ghi = g; }
+        }
+        v[k] = Math.Abs(glo) <= Math.Abs(ghi) ? lo : hi;
+        return true;
+    }
+
+    /// <summary>The declared energy at state <paramref name="s"/> and time <paramref name="t"/> (NaN without one).</summary>
+    public double EnergyAt(ReadOnlySpan<double> s, double t)
+    {
+        if (Model.Energy is not { } e) return double.NaN;
+        var v = Fresh(t);
+        for (int k = 0; k < Model.N; k++) v[k] = s[k];
+        return e(v);
+    }
+
+    public UserSystemOutcome Trace(double a, double b, Span<double> s)
+    {
+        var none = default(NoPathRecorder);
+        return Trace(a, b, s, ref none);
+    }
+
+    public UserSystemOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    {
+        if (!LaunchState(a, b, s)) return new UserSystemOutcome { Valid = false, Gate = -1 };
+        rec.Record(s);
+        var sys = new UserSystemSystem
+        {
+            Model = Model, Vars = Vars(), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap,
+            ClipToCap = Model.Classify != null, Gate = -1,
+        };
+        var first = sys.Classify(s, out _);
+        if (first != ScatterFate.Running)
+            return new UserSystemOutcome { Valid = true, Gate = first == ScatterFate.Escaped ? sys.Gate : -1 };
+        var wrapped = new RecordingSystem<UserSystemSystem, TRec>(sys, rec);
+        var settings = Settings;
+        var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
+        rec = wrapped.Recorder;
+        var end = wrapped.Inner;
+        int gate = o.Fate == ScatterFate.Escaped ? end.Gate : -1;
+        bool classified = false;
+        if (o.Fate == ScatterFate.Undecided && Model.Classify is { } classify && end.Time >= TimeCap)
+        {
+            bool finite = true;
+            for (int k = 0; k < Model.N; k++) finite &= double.IsFinite(s[k]);
+            if (finite)
+            {
+                var v = Fresh(Model.CarriesTime ? s[Model.N] : end.Time);
+                for (int k = 0; k < Model.N; k++) v[k] = s[k];
+                double c = Math.Round(classify(v));
+                if (c >= 0 && double.IsFinite(c)) { gate = (int)Math.Min(c, RealSystem.MaxFate); classified = true; }
+            }
+        }
+        return new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = end.Time, Steps = o.Steps };
+    }
+}

@@ -5994,6 +5994,91 @@ Sources: Henon & Heiles 1964 (the default H); see
 Docs/Resources-Bibliography.md.
 ";
 
+        /// <summary>#2161 — User System (Math → Scattering): the system text language, P1 of epic #2159.</summary>
+        public const string MathUserSystemText =
+@"=== User System ===
+
+Write a whole dynamical system as a few lines of text and see its
+basins. Each pixel sets two state variables (the launch); FF
+integrates the system from there with the same integrator as the
+scattering families and colours the pixel by its fate: which exit
+rule fired first, or what 'classify' says at the time limit.
+Darker means a later exit. Undecided launches use the in-set
+colour, points that are not a launch are dark grey, and a text
+that does not parse turns the frame yellow with the line and
+column in the status bar.
+
+The system text: one statement per line ('//' and '/* */'
+comments; ';' also separates statements). Every right-hand side is
+an equation-language formula (as User Equations) in the state
+variables, t (time), the params and the lets above it.
+  state x y vx vy           state variables (at most 16; one less
+                            when the equations read t)
+  param k = 0.5 [0, 2]      a named value with a slider range; the
+                            first eight are the slots UserSysP0..P7
+  let r = sqrt(x^2 + y^2)   a shared definition (free: inlined and
+                            computed once per step)
+  x' = vx                   the equation of a state variable
+  vx' += -0.1*vx            adds a term to an earlier equation
+  potential V = ...         x' = vx, vx' = -dV/dx, ... for the first
+                            half of the state (positions) and the
+                            second half (velocities); V is a let
+  hamiltonian H = ...       q' = dH/dp, p' = -dH/dq (q first, then
+                            p); H is a let and the default energy
+  energy = ...              a monitored quantity (default: H, or
+                            kinetic + V); not enforced
+  launch x y                the pixel axes (default: the first two)
+  init vx = ...             launch value of another variable, in
+                            order; not a number = not a launch
+  init px where H = E       px solved so that H = E (the root
+                            nearest 0 with px >= 0; 'init px <= 0
+                            where' for the other side)
+  forbid if ...             no launch where true
+  exit if COND              fate = this exit's number (0, 1, ...)
+  exit FATE if COND         fate = FATE (a formula; negative keeps
+                            going)
+  classify EXPR             at the time limit, fate = EXPR rounded
+                            (negative: no fate)
+  maxstep = ...             a step-size cap at the current state
+  section every T           read but not used yet: stroboscopic
+                            sampling arrives with #2165 (a warning
+                            says so), as do attractor and map
+d(f, v) and grad(f, v) are the exact partial derivative of f with
+respect to a variable, so vx' = -d(V, x) is a force from a
+potential. Equations that read t get t carried along (t' = 1).
+Very large systems are refused with the reason: more than 1000
+levels of nesting or 20000 distinct operations after merging.
+
+Settings: time limit, tolerance, largest step, first step and step
+budget (UserSysMaxTime, UserSysTolerance, UserSysMaxStep,
+UserSysInitialStep, UserSysStepBudget). Params changed by slider,
+animation or audio do not recompile the system.
+
+Open as user system: User Potential and User Hamiltonian can be
+converted to system text (the same launch, exits and settings), to
+extend them with damping, drives or more variables.
+
+Presets:
+  User System - Driven Pendulum        the default: which way a
+                                       driven, damped pendulum runs
+                                       away (Baker & Gollub's
+                                       textbook model; FF's values)
+  User System - Damped Pendulum Wells  the rest position it settles
+                                       in, by classify
+  User System - Henon-Heiles Twin      the Henon-Heiles Section view
+                                       written as system text
+  User System - Three-Body Twin        the three-body Fates view
+                                       written as system text
+Animation: User System: pendulum forcing.
+
+Batch: the text and every slot and setting are --param keys, e.g.
+  --param ""UserSysText=@pendulum.txt"" --param UserSysP1=1.4
+A text given without its slots takes the declared param values.
+Sources: Baker & Gollub, Chaotic Dynamics (the pendulum);
+Henon & Heiles 1964 and the three-body family's sources (the
+twins); see Docs/Resources-Bibliography.md.
+";
+
         /// <summary>#1994 — User Potential (Math → Scattering).</summary>
         public const string MathUserPotentialText =
 @"=== User Potential ===

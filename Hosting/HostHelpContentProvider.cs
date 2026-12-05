@@ -126,6 +126,7 @@ namespace FracturingFog.Hosting
             new("Black Hole + Ring", HelpTextBundle.MathBlackHoleRingText),      // #1947
             new("User Potential", HelpTextBundle.MathUserPotentialText),        // #1994
             new("User Hamiltonian", HelpTextBundle.MathUserHamiltonianText),    // #1997
+            new("User System", HelpTextBundle.MathUserSystemText),              // #2161
             new("Microlensing Map", HelpTextBundle.MathMicrolensingText),       // #1948
             new("Cosmic Web",    HelpTextBundle.MathCosmicWebText),         // #2021
             new("Math Plane",    HelpTextBundle.MathPlaneText),             // #1555
@@ -197,6 +198,7 @@ namespace FracturingFog.Hosting
                 new("Black Hole + Ring", HelpTextBundle.MathBlackHoleRingText),   // #1947
                 new("User Potential", HelpTextBundle.MathUserPotentialText),     // #1994
                 new("User Hamiltonian", HelpTextBundle.MathUserHamiltonianText), // #1997
+                new("User System", HelpTextBundle.MathUserSystemText),           // #2161
                 new("Microlensing Map", HelpTextBundle.MathMicrolensingText),    // #1948
                 new("Cosmic Web", HelpTextBundle.MathCosmicWebText),    // #2021
             }),

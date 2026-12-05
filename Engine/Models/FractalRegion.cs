@@ -919,6 +919,21 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? UserHamTolerance { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserHamMaxStep { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? UserHamProjectEvery { get; set; }
+        // #2161 — User System: the system text, the eight param slots, the integrator settings.
+        [JsonIgnore(Condition = OmitNull)] public string? UserSysText { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysP0 { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysP1 { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysP2 { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysP3 { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysP4 { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysP5 { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysP6 { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysP7 { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysMaxTime { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysTolerance { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysMaxStep { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysInitialStep { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserSysStepBudget { get; set; }
         // #1948 — microlensing.
         [JsonIgnore(Condition = OmitNull)] public int? MicroLayout { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MicroKappaStars { get; set; }
@@ -1666,6 +1681,18 @@ namespace FracturingFog.Models
                     UserHamMaxStep = p.UserHamMaxStep,
                     UserHamProjectEvery = p.UserHamProjectEvery,
                 },
+                // #2161 — User System: the text, every slot and every integrator setting.
+                FractalType.UserSystemBasins => new RegionFractalParams
+                {
+                    UserSysText = p.UserSysText ?? "",
+                    UserSysP0 = p.UserSysP0, UserSysP1 = p.UserSysP1, UserSysP2 = p.UserSysP2, UserSysP3 = p.UserSysP3,
+                    UserSysP4 = p.UserSysP4, UserSysP5 = p.UserSysP5, UserSysP6 = p.UserSysP6, UserSysP7 = p.UserSysP7,
+                    UserSysMaxTime = p.UserSysMaxTime,
+                    UserSysTolerance = p.UserSysTolerance,
+                    UserSysMaxStep = p.UserSysMaxStep,
+                    UserSysInitialStep = p.UserSysInitialStep,
+                    UserSysStepBudget = p.UserSysStepBudget,
+                },
                 // #2021 — Cosmic Web: every setting; the orbit camera in the generic Cam3D block.
                 FractalType.CosmicWeb => new RegionFractalParams
                 {
@@ -2328,6 +2355,75 @@ namespace FracturingFog.Models
             return rp;
         }
 
+        /// <summary>#2161 — slot <paramref name="k"/> of the snapshot (null = not captured).</summary>
+        public double? UserSysSlot(int k) => k switch
+        {
+            0 => UserSysP0, 1 => UserSysP1, 2 => UserSysP2, 3 => UserSysP3,
+            4 => UserSysP4, 5 => UserSysP5, 6 => UserSysP6, 7 => UserSysP7,
+            _ => null,
+        };
+
+        /// <summary>#2161 — Hénon–Heiles (Hénon &amp; Heiles 1964, as #1942) written as system text: the
+        /// golden twin of <c>HenonHeilesBasins</c>' Section view at its defaults (E = 0.25, tolerance 1e-8,
+        /// time limit 200; the User System defaults).</summary>
+        public const string UserSysHenonHeilesText =
+            "// Henon-Heiles written as a system (twin of the built-in family's Section view)\n" +
+            "state x y px py\n" +
+            "param E = 0.25 [0, 1]\n" +
+            "hamiltonian H = (px^2 + py^2)/2 + (x^2 + y^2)/2 + x^2*y - y^3/3\n" +
+            "launch y py                   // the section x = 0\n" +
+            "init px = sqrt(2*(E - H))     // px >= 0 from the energy (H here has px = 0)\n" +
+            "exit mod(round((atan2(y, x) - pi/2)/(2*pi/3)), 3) if x^2 + y^2 > 4   // which of the three exits";
+
+        /// <summary>#2161 — the restricted three-body problem (as #1943: rotating frame, equal masses, Jacobi
+        /// constant 3, prograde launch) written as system text: the golden twin of <c>ThreeBodyBasins</c>'
+        /// Fates view at its defaults. Run it with the three-body integrator settings
+        /// (<see cref="UserSysThreeBodySettings"/>).</summary>
+        public const string UserSysThreeBodyText =
+            "// Restricted three-body problem written as a system (twin of the built-in Fates view)\n" +
+            "state x y vx vy\n" +
+            "param mu = 0.5 [0, 0.5]       // mass ratio\n" +
+            "param C  = 3   [2, 4.5]       // Jacobi constant of every launch\n" +
+            "let r1 = sqrt((x + mu)^2 + y^2)\n" +
+            "let r2 = sqrt((x - 1 + mu)^2 + y^2)\n" +
+            "let Om = (x^2 + y^2)/2 + (1 - mu)/r1 + mu/r2   // effective potential\n" +
+            "x'  = vx\n" +
+            "y'  = vy\n" +
+            "vx' = d(Om, x) + 2*vy\n" +
+            "vy' = d(Om, y) - 2*vx\n" +
+            "energy = 2*Om - vx^2 - vy^2   // the Jacobi constant\n" +
+            "launch x y\n" +
+            "let r = sqrt(x^2 + y^2)\n" +
+            "let v = sqrt(2*Om - C)\n" +
+            "init vx = r > 0 ? v*(-y/r) : 0   // prograde: anticlockwise about the origin\n" +
+            "init vy = r > 0 ? v*(x/r) : v\n" +
+            "forbid if r1 < 0.01 || r2 < 0.01\n" +
+            "exit if r1 < 0.01             // crash into primary 1 (fate 0)\n" +
+            "exit if r2 < 0.01             // crash into primary 2 (fate 1)\n" +
+            "exit if x^2 + y^2 > 100       // escape (fate 2)\n" +
+            "maxstep = clamp(0.1*min(r1, r2), 1e-9, 0.1)";
+
+        /// <summary>#2161 — the three-body family's integrator settings for <see cref="UserSysThreeBodyText"/>:
+        /// tolerance 1e-9, time limit 100, first step 0.01, step budget time/1e-4.</summary>
+        public static RegionFractalParams UserSysThreeBodySettings(RegionFractalParams r)
+        {
+            r.UserSysTolerance = 1e-9; r.UserSysMaxTime = 100.0; r.UserSysInitialStep = 0.01; r.UserSysStepBudget = 1_000_000;
+            return r;
+        }
+
+        /// <summary>#2161 — a damped pendulum (no drive) settling into one of its rest positions; the
+        /// fate is which one (turns, modulo 4). The model is the undriven case of Baker &amp; Gollub's
+        /// pendulum; the damping value and the colouring rule are FF's own.</summary>
+        public const string UserSysDampedPendulumText =
+            "// Damped pendulum: which rest position does it settle in?\n" +
+            "state theta omega\n" +
+            "param gamma = 0.2 [0, 1]\n" +
+            "theta' = omega\n" +
+            "omega' = -gamma*omega - sin(theta)\n" +
+            "energy = omega^2/2 - cos(theta)\n" +
+            "launch theta omega\n" +
+            "classify mod(round(theta/(2*pi)), 4)   // the well it ends in, by turns (mod 4)";
+
         /// <summary>#1994 — the "exit if" rule of the Copenhagen preset: gate 0 / 1 for a crash into the
         /// mass at (-1/2, 0) / (1/2, 0) (radius 0.01, as ThreeBodySystem's default), gate 2 past r = 10.</summary>
         public const string UserPotentialCopenhagenExit =
@@ -2889,6 +2985,20 @@ namespace FracturingFog.Models
             if (UserHamTolerance.HasValue) p.UserHamTolerance = UserHamTolerance.Value;
             if (UserHamMaxStep.HasValue) p.UserHamMaxStep = UserHamMaxStep.Value;
             if (UserHamProjectEvery.HasValue) p.UserHamProjectEvery = UserHamProjectEvery.Value;
+            if (UserSysText != null)
+            {
+                p.UserSysText = UserSysText;
+                // #2161: a text given without some slot values (a hand-written --param line) takes the
+                // text's declared values for them, never the slots' leftovers from another system.
+                p.ResetUserSysSlots(k => UserSysSlot(k) == null);
+            }
+            for (int k = 0; k < RealSystem.ParamSlots; k++)
+                if (UserSysSlot(k) is { } slot) p.SetUserSysSlot(k, slot);
+            if (UserSysMaxTime.HasValue) p.UserSysMaxTime = UserSysMaxTime.Value;
+            if (UserSysTolerance.HasValue) p.UserSysTolerance = UserSysTolerance.Value;
+            if (UserSysMaxStep.HasValue) p.UserSysMaxStep = UserSysMaxStep.Value;
+            if (UserSysInitialStep.HasValue) p.UserSysInitialStep = UserSysInitialStep.Value;
+            if (UserSysStepBudget.HasValue) p.UserSysStepBudget = UserSysStepBudget.Value;
             if (MicroLayout is { } vMicroLayout && Enum.IsDefined(typeof(FracturingFog.MicrolensLayout), vMicroLayout)) p.MicroLayout = (FracturingFog.MicrolensLayout)vMicroLayout;
             if (MicroKappaStars.HasValue) p.MicroKappaStars = MicroKappaStars.Value;
             if (MicroKappaSmooth.HasValue) p.MicroKappaSmooth = MicroKappaSmooth.Value;
@@ -5262,6 +5372,79 @@ namespace FracturingFog.Models
                     UserHamExitIf = RegionFractalParams.UserPotentialCopenhagenExit, UserHamMaxTime = 100.0,
                     UserHamTolerance = 1e-9, UserHamMaxStep = 0.1,
                 },
+            },
+            // #2161 — User System: the driven pendulum (the default), the damped pendulum's wells, and
+            // the two golden twins (Hénon–Heiles, restricted three-body) written as system text.
+            new()
+            {
+                Name          = "User System - Driven Pendulum",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.557,
+                Iterations    =  256,
+                Description   = "A driven, damped pendulum written as system text (the default): each pixel is a launch angle and angular speed, coloured by which way the pendulum runs away, 10 turns forwards or backwards; darker runs away later. The model is the textbook driven pendulum (Baker & Gollub); the parameter values are FF's picks. The bound 'User System: pendulum forcing' animation sweeps the drive F.",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserSystemBasins,
+                QualityPreset = QualityPreset.Standard,
+                AnimationName = "User System: pendulum forcing",
+                Params        = new RegionFractalParams
+                {
+                    UserSysText = FractalParameters.UserSysDefaultText,
+                    UserSysP0 = 0.5, UserSysP1 = 1.35, UserSysP2 = 0.67, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
+                    UserSysMaxTime = 200.0,
+                },
+            },
+            new()
+            {
+                Name          = "User System - Damped Pendulum Wells",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.186,
+                Iterations    =  256,
+                Description   = "A damped pendulum with no drive: each launch angle and speed settles into one of the rest positions, and 'classify' colours the pixel by which one (turns, modulo 4) at the time limit. The spiral bands are the basins. The model is the undriven textbook pendulum (Baker & Gollub); the damping and the colouring rule are FF's own.",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserSystemBasins,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserSysText = RegionFractalParams.UserSysDampedPendulumText,
+                    UserSysP0 = 0.2, UserSysP1 = 0, UserSysP2 = 0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
+                    UserSysMaxTime = 60.0,
+                },
+            },
+            new()
+            {
+                Name          = "User System - Henon-Heiles Twin",
+                CenterX       =  0.2,
+                CenterY       =  0.0,
+                Zoom          =  1.6,
+                Iterations    =  256,
+                Description   = "The Henon-Heiles Hamiltonian written as system text: a 'hamiltonian' line, the section launch x = 0 with px from the energy, and one exit rule numbering the three exits. FF derives the equations, so this matches the built-in Henon-Heiles Section view (a golden test holds it to that family).",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserSystemBasins,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserSysText = RegionFractalParams.UserSysHenonHeilesText,
+                    UserSysP0 = 0.25, UserSysP1 = 0, UserSysP2 = 0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
+                },
+            },
+            new()
+            {
+                Name          = "User System - Three-Body Twin",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  1.0,
+                Iterations    =  256,
+                Description   = "The restricted three-body problem (two equal masses, Jacobi constant 3) written as system text: the effective potential as a let, its forces with d(Om, x), the prograde launch, three exit rules for the two crashes and escape, and the step cap near the masses. It matches the built-in Three-Body Fates view (a golden test holds it to that family).",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserSystemBasins,
+                QualityPreset = QualityPreset.Standard,
+                Params        = RegionFractalParams.UserSysThreeBodySettings(new RegionFractalParams
+                {
+                    UserSysText = RegionFractalParams.UserSysThreeBodyText,
+                    UserSysP0 = 0.5, UserSysP1 = 3.0, UserSysP2 = 0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
+                }),
             },
             // #1994 — User Potential: Hénon–Heiles written as V (parity), FF's own four-exit
             // potential, and the Copenhagen problem in the rotating frame.

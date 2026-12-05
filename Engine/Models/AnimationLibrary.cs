@@ -518,6 +518,20 @@ namespace FracturingFog.Models
                 Tags = new List<string> { "2D", "scattering" },
             };
 
+            // #2161 — User System: the default driven pendulum's forcing (slot 1 = F).
+            yield return new AnimationData
+            {
+                Name = "User System: pendulum forcing",
+                Category = "Built-in",
+                Description = "Sweeps the driven pendulum's forcing F (its second param, slot UserSysP1) between 1.2 and 1.5 and back: the run-away basins reshape and break up where the motion turns chaotic.",
+                TargetFractalTypes = new List<FracturingFog.FractalType> { FracturingFog.FractalType.UserSystemBasins },
+                Tracks = new List<AnimationTrack>
+                {
+                    new AnimationTrack { ParamName = "UserSysP1", Mode = AnimationMode.Sine, Min = 1.2, Max = 1.5, FrequencyHz = 0.04, Enabled = true },
+                },
+                Tags = new List<string> { "2D", "physics" },
+            };
+
             // #1994 — User Potential.
             yield return new AnimationData
             {

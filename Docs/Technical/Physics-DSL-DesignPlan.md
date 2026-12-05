@@ -116,11 +116,16 @@ can be written from potentials inline.
 ### 3.2 Outcomes and classification
 
 Basins need a fate per launch. Three forms, in order of cost:
-- `exit if EXPR` — today's rule: ≥ 0 is a gate index, negative keeps going.
+- `exit if COND` — a true/false rule: the first true rule ends the trace, fate = its
+  number (0, 1, … in order). `exit FATE if COND` gives the fate as a formula (rounded
+  down; negative or not a number keeps going). *As built in P1 (#2161); the plan first
+  reused today's "≥ 0 is a gate" rule, which "Open as user system" now writes as
+  `let exitrule = …` + `exit exitrule if exitrule >= 0`.*
 - `attractor NAME at X Y … radius R` — settle detection for dissipative systems: a fate
   when the state stays within R of the point for a set time.
-- `classify EXPR` — evaluated at the end time: rounds to a basin index (for example
-  `sign(x)` for a double-well potential).
+- `classify EXPR` — evaluated at the end time: rounds to a basin index; a negative value
+  is no fate (for a double-well potential write `x > 0 ? 1 : 0`, not `sign(x)`, whose −1
+  would be "no fate").
 
 Colourings take the fate, time to fate, steps, the energy-drift channel, and the §3.3
 indicators.
@@ -297,6 +302,36 @@ Filed under epic #2159; each issue carries a `Recommended effort` line (CLAUDE.m
 | P9 (in hosts) | Scalar-function hooks for engines: user thin lens ψ (#2131 / A6), host potential Φ (A7 / A10 / A11), P(k) (A2 / A8) — each lands inside its own slice, not as a separate one | P0 | per host slice |
 | P10 #2168 | Help: language reference, tagged-sample test, form pages, `Help.Topic` keys | P1, P5 | medium |
 | Later | vec3 values in system text; offset-form AST for deep zoom (#2133); symplectic integrators (#2048 follow-up) | — | — |
+
+### 8.1 P1 as built (#2161)
+
+- **Language** (`Equations/RealSystem.cs`): every §3.1 statement plus `init NAME = EXPR`
+  (launch values of the other variables, in order), `init NAME >= 0 where L = R` (a
+  bisected solve, as User Hamiltonian's energy solve), `forbid if`, `exit FATE if`,
+  `maxstep = EXPR` and `vx' += …` (adds a force to an earlier or generated equation).
+  Errors give the system text's own line and column; a `let` used above its line says so.
+  `section every` is read with a warning; `attractor` and `map` are errors that point to
+  P6 #2165. At most 16 state variables (one less when the equations read `t`, which is
+  then carried as a state variable so every Runge–Kutta stage sees its own time); fates
+  0–15.
+- **Params are variables, not constants**: sliders, animation and audio change them
+  without recompiling (the compiled model is cached by text alone). The first eight are
+  the slots `UserSysP0..P7`; more keep their declared values, with a warning.
+- **Family** `UserSystemBasins` (`Engine/Scattering/UserSystem.cs`,
+  `Engine/Calculators/UserSystemCalculator.cs`) on the shared Dormand–Prince core, with
+  adaptive AA, low-res preview and a yellow frame for a text that does not parse.
+- **Default** is the §3.1 pendulum with γ = 0.5, F = 1.35 and exits at ±20π (FF's picks):
+  the illustrative γ = 0.1, F = 1.2 left most launches undecided at the 200-unit time
+  limit.
+- **Twins** (Hénon–Heiles Section, three-body Fates) agree with the built-in families on
+  ≥ 99 % of pixels in the tests, every difference on a basin boundary; a damped pendulum's
+  energy, computed by the test from the recorded states, never rises.
+- **Batch**: the text, slots and integrator settings are region-snapshot keys, so
+  `--param UserSysText=…` round-trips exactly (a text given alone takes its declared
+  param values).
+- **Minimal form** in the Physics Basins template: text box, one slider per declared
+  param, integrator settings, and "Open as user system" on the User Potential / User
+  Hamiltonian panels. The full editor is P5 #2164.
 
 The first visible result is P0 + P1 + a minimal form: a user can write the driven
 pendulum above and see its basins. P2–P4 make it fast and scientific; P5 makes it

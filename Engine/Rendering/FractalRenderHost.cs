@@ -202,6 +202,8 @@ namespace FracturingFog.Rendering
         private UserPotentialCalculator _userPotentialCalculator => LazyCalc(ref _userPotentialCalculatorSlot, static (w, h) => new UserPotentialCalculator(w, h));
         private UserHamiltonianCalculator? _userHamiltonianCalculatorSlot;   // #1997
         private UserHamiltonianCalculator _userHamiltonianCalculator => LazyCalc(ref _userHamiltonianCalculatorSlot, static (w, h) => new UserHamiltonianCalculator(w, h));
+        private UserSystemCalculator? _userSystemCalculatorSlot;   // #2161
+        private UserSystemCalculator _userSystemCalculator => LazyCalc(ref _userSystemCalculatorSlot, static (w, h) => new UserSystemCalculator(w, h));
         private MicrolensingCalculator? _microlensingCalculatorSlot;   // #1948
         private MicrolensingCalculator _microlensingCalculator => LazyCalc(ref _microlensingCalculatorSlot, static (w, h) => new MicrolensingCalculator(w, h));
         private CosmicWebCalculator? _cosmicWebCalculatorSlot;   // #2021
@@ -2884,6 +2886,7 @@ namespace FracturingFog.Rendering
             FractalType.BlackHoleRingOrbits => new BlackHoleRingCalculator(w, h),   // #1947
             FractalType.UserPotentialBasins => new UserPotentialCalculator(w, h),   // #1994
             FractalType.UserHamiltonianBasins => new UserHamiltonianCalculator(w, h),   // #1997
+            FractalType.UserSystemBasins => new UserSystemCalculator(w, h),   // #2161
             FractalType.MicrolensingMap => new MicrolensingCalculator(w, h),   // #1948
             FractalType.CosmicWeb => new CosmicWebCalculator(w, h),   // #2021
             FractalType.SlitCascade => new SlitCascadeCalculator(w, h),   // #1569
@@ -3581,6 +3584,7 @@ namespace FracturingFog.Rendering
                         MathPlaneCalculator mp => mp.LastPrecisionLabel,      // #1548 scene parse error
                         MathPlane3DCalculator mp3 => mp3.LastPrecisionLabel,  // #1713
                         CosmicWebCalculator cw => cw.LastPrecisionLabel,      // #2021 points / clumps / cap / model D
+                        UserSystemCalculator us => us.LastPrecisionLabel,     // #2161 system text error (line, col) / warning
                         SlitCascadeCalculator sc => sc.LastPrecisionLabel,    // #1571 D0 / D1 / D2 / Dq
                         TalbotCarpetCalculator tc2 => tc2.LastPrecisionLabel, // #1601 slice graph dimension
                         _ => null
@@ -4472,6 +4476,7 @@ namespace FracturingFog.Rendering
                 case BlackHoleRingCalculator br: br.FractalParameters = ViewState.FractalParameters; break;   // #1947
                 case UserPotentialCalculator up: up.FractalParameters = ViewState.FractalParameters; break;   // #1994
                 case UserHamiltonianCalculator uh: uh.FractalParameters = ViewState.FractalParameters; break;   // #1997
+                case UserSystemCalculator us: us.FractalParameters = ViewState.FractalParameters; break;   // #2161
                 case MicrolensingCalculator ml: ml.FractalParameters = ViewState.FractalParameters; break;   // #1948
                 case CosmicWebCalculator cw: cw.FractalParameters = ViewState.FractalParameters; break;   // #2021
                 case MathPlaneCalculator mp: mp.FractalParameters = ViewState.FractalParameters; break;
@@ -4700,6 +4705,7 @@ namespace FracturingFog.Rendering
             FractalType.BlackHoleRingOrbits => _bhRingCalculator,   // #1947
             FractalType.UserPotentialBasins => _userPotentialCalculator,   // #1994
             FractalType.UserHamiltonianBasins => _userHamiltonianCalculator,   // #1997
+            FractalType.UserSystemBasins => _userSystemCalculator,   // #2161
             FractalType.MicrolensingMap => _microlensingCalculator,   // #1948
             FractalType.CosmicWeb => _cosmicWebCalculator,   // #2021
             FractalType.PrecisionField => _precisionFieldCalculator,

@@ -54,7 +54,7 @@ public static class ParamsFormRegistry
         FractalType.HenonHeilesBasins or FractalType.ThreeBodyBasins
             or FractalType.MagnetisedBlackHole or FractalType.SpinningBinaryBasins
             or FractalType.MixmasterBasins or FractalType.BlackHoleRingOrbits
-            or FractalType.UserPotentialBasins or FractalType.UserHamiltonianBasins => ParamsTemplate.PhysicsBasins,
+            or FractalType.UserPotentialBasins or FractalType.UserHamiltonianBasins or FractalType.UserSystemBasins => ParamsTemplate.PhysicsBasins,
 
         FractalType.BlackHoleShadow or FractalType.MicrolensingMap
             or FractalType.CosmicWeb => ParamsTemplate.GravityOptics,

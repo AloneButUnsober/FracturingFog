@@ -524,14 +524,29 @@ namespace FracturingFog.Models
         /// <paramref name="variables"/> (in that order for <see cref="Eval"/> and the compiled form).</summary>
         public static bool TryParse(string? source, IReadOnlyList<string> variables, out RealExpression? expr, out string? error)
         {
-            expr = null; error = null;
+            expr = null;
+            if (!TryParseRoot(source, variables, null, null, false, out var root, out error)) return false;
+            expr = new RealExpression(source!, variables, root!);
+            return true;
+        }
+
+        /// <summary>#2161 — the parse behind <see cref="TryParse"/>, with the system language's extras:
+        /// <paramref name="named"/> maps top-level <c>let</c> names to their (already inlined) trees,
+        /// <paramref name="later"/> names lets declared further down (name → line, for a clearer
+        /// error), and <paramref name="allowDerivative"/> enables the <c>d(f, v)</c> / <c>grad(f, v)</c>
+        /// builtin, resolved at parse time by symbolic differentiation.</summary>
+        internal static bool TryParseRoot(string? source, IReadOnlyList<string> variables,
+            IReadOnlyDictionary<string, RNode>? named, IReadOnlyDictionary<string, int>? later, bool allowDerivative,
+            out RNode? root, out string? error)
+        {
+            root = null; error = null;
             if (string.IsNullOrWhiteSpace(source)) { error = "The expression is empty."; return false; }
             try
             {
-                var b = new Builder(source, variables);
-                var root = new EquationFrontEnd<RNode>(source, b, Syntax, legacy: false, edits: null).ParseProgram();
-                if (R.HasSlot(root)) { error = "A name is read before it is given a value."; return false; }
-                int depth = RCompiler.Depth(root);
+                var b = new Builder(source, variables, named, later, allowDerivative);
+                var r = new EquationFrontEnd<RNode>(source, b, Syntax, legacy: false, edits: null).ParseProgram();
+                if (R.HasSlot(r)) { error = "A name is read before it is given a value."; return false; }
+                int depth = RCompiler.Depth(r);
                 if (depth > MaxDepth)
                 {
                     // #2160: derivatives, compiling and Eval recurse over the tree; past this a deep
@@ -540,11 +555,20 @@ namespace FracturingFog.Models
                             "Group long sums or products in parentheses, or name parts with let.";
                     return false;
                 }
-                expr = new RealExpression(source, variables, root);
+                root = r;
                 return true;
             }
             catch (FormatException ex) { error = ex.Message; return false; }
         }
+
+        /// <summary>#2161 — wrap a finished tree (variables in <paramref name="variables"/>' order).</summary>
+        internal static RealExpression FromRoot(string source, IReadOnlyList<string> variables, RNode root)
+            => new(source, variables, root);
+
+        /// <summary>#2161 — true when <paramref name="name"/> is a function of the real language
+        /// (so a system may not use it as a variable name).</summary>
+        public static bool IsFunctionName(string name)
+            => SandboxExpression.FunctionArity(name.ToLowerInvariant()) >= 0 && !ComplexOnly.Contains(name.ToLowerInvariant());
 
         /// <summary>True when the expression reads variable <paramref name="k"/>.</summary>
         public bool Uses(int k) => new DCtx(k).Uses(Root);
@@ -616,11 +640,16 @@ namespace FracturingFog.Models
             private readonly string _src;
             private readonly IReadOnlyList<string> _names;
             private readonly Dictionary<string, int> _scope = new(StringComparer.Ordinal);
+            private readonly IReadOnlyDictionary<string, RNode>? _named;   // #2161 top-level lets
+            private readonly IReadOnlyDictionary<string, int>? _later;     // #2161 lets declared below
+            private readonly bool _allowD;                                  // #2161 d(f, v) / grad(f, v)
             private int _next;
 
-            public Builder(string src, IReadOnlyList<string> names)
+            public Builder(string src, IReadOnlyList<string> names, IReadOnlyDictionary<string, RNode>? named = null,
+                           IReadOnlyDictionary<string, int>? later = null, bool allowDerivative = false)
             {
                 _src = src; _names = names; _next = names.Count;
+                _named = named; _later = later; _allowD = allowDerivative;
                 for (int i = 0; i < names.Count; i++) _scope[names[i]] = i;
             }
 
@@ -632,12 +661,16 @@ namespace FracturingFog.Models
             {
                 if (_scope.TryGetValue(name, out int slot))
                     return slot < _names.Count ? new RVar(slot) : new RSlot(slot);
+                if (_named != null && _named.TryGetValue(name, out var tree)) return tree;
                 switch (name.ToLowerInvariant())
                 {
                     case "pi": return R.Const(Math.PI);
                     case "e": return R.Const(Math.E);
                     case "i": throw new FormatException($"'i' at {At(position)}: this expression is real (no complex numbers).");
                 }
+                if (_later != null && _later.TryGetValue(name, out int line))
+                    throw new FormatException(
+                        $"'{name}' at {At(position)} is a let declared further down (line {line}); move that let above this line.");
                 throw new FormatException(
                     $"Unknown identifier '{name}' at {At(position)}.{EquationSyntax.DidYouMean(name, Candidates())}");
             }
@@ -647,12 +680,14 @@ namespace FracturingFog.Models
                 foreach (var v in _names) yield return v;
                 yield return "pi"; yield return "e";
                 foreach (var k in _scope.Keys) yield return k;
+                if (_named != null) foreach (var k in _named.Keys) yield return k;
                 foreach (var f in SandboxExpression.FunctionNames) if (!ComplexOnly.Contains(f)) yield return f;
             }
 
             public RNode Call(string name, int nameStart, IReadOnlyList<RNode> args)
             {
                 string lname = name.ToLowerInvariant();
+                if (_allowD && lname is "d" or "grad") return Derivative(name, nameStart, args);
                 if (ComplexOnly.Contains(lname))
                     throw new FormatException($"Function '{name}' at {At(nameStart)} is for complex numbers; this expression is real.");
                 int expected = SandboxExpression.FunctionArity(lname);
@@ -662,6 +697,21 @@ namespace FracturingFog.Models
                 if (args.Count != expected)
                     throw new FormatException($"Function '{name}' at {At(nameStart)} takes {expected} arg(s), got {args.Count}.");
                 return R.Call(lname, args.ToArray());
+            }
+
+            // #2161 — d(f, v): the symbolic partial derivative of f with respect to variable v,
+            // taken now (RealExpression.Derivative's rules), so the compiled system holds the result.
+            private RNode Derivative(string name, int nameStart, IReadOnlyList<RNode> args)
+            {
+                if (args.Count != 2)
+                    throw new FormatException($"'{name}' at {At(nameStart)} takes 2 arguments, d(expression, variable); got {args.Count}.");
+                if (args[1] is not RVar v)
+                    throw new FormatException(
+                        $"The second argument of '{name}' at {At(nameStart)} must be a variable name ({string.Join(", ", _names)}).");
+                if (R.HasSlot(args[0]))
+                    throw new FormatException(
+                        $"'{name}' at {At(nameStart)} cannot differentiate a local 'let ... in' name; declare it with a top-level let instead.");
+                return new DCtx(v.Index).D(args[0]);
             }
 
             public RNode Unary(char op, RNode operand) => op == '-' ? R.Neg(operand) : new RUnary(op, operand);

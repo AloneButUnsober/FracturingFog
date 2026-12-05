@@ -475,7 +475,9 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   family (#1994, `Engine/Scattering/UserPotential.cs`), whose "User Potential - Henon-Heiles" preset
   reproduces the built-in basin map from the formula. And the default Hamiltonian of the User Hamiltonian
   family (#1997, `Engine/Scattering/UserHamiltonian.cs`), whose "User Hamiltonian - Henon-Heiles Section"
-  preset reproduces the built-in Section view from H written out.
+  preset reproduces the built-in Section view from H written out. And the "User System - Henon-Heiles
+  Twin" preset of the User System family (#2161, `Engine/Scattering/UserSystem.cs`): the Section view
+  written as system text (`hamiltonian H = …`), held to the built-in fates on ≥ 99 % of pixels by its tests.
 
 <a id="nagler-2004"></a>
 
@@ -488,7 +490,10 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   Also used by the Math Plane `trajectory threebody` statement (#1993, the same scene code with the path
   recorded) and its "Path: Copenhagen problem" demo (zero-velocity curve 2Ω = C, the primaries and L1–L5;
   FF's Ω, without the constant some authors add). Also the "User Potential - Copenhagen Problem" preset
-  (#1994): V = −Ω in the rotating frame with E = −C/2, which reproduces most of the Fates view.
+  (#1994): V = −Ω in the rotating frame with E = −C/2, which reproduces most of the Fates view. And the
+  "User System - Three-Body Twin" preset (#2161, User System family): the Fates view for μ = 1/2 written as
+  system text (rotating-frame equations, crash and escape exits), held to the built-in fates on ≥ 99 % of
+  pixels by its tests.
 
 <a id="nagler-2005"></a>
 
@@ -510,6 +515,21 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   interactive / batch explorer. #1989 generalises the same Newton–Raphson basin map to any user-written
   potential Φ(x, y) (User Equation *Newton Φ*, symbolic gradient and Hessian); the map itself is Zotos's,
   the equation-language front end is FF's.
+
+<a id="baker-gollub-1996"></a>
+
+- **Gregory L. Baker, Jerry P. Gollub.** *Chaotic Dynamics: An Introduction.* 2nd edition, Cambridge
+  University Press, 1996. ISBN 978-0-521-47685-0 (paperback) / 0-521-47106-0 (hardcover), per catalogue
+  listings; Cambridge Core page
+  <https://www.cambridge.org/core/books/chaotic-dynamics/D84B22ACFFAB488B75BF4C0725ED0DA5>, found by
+  search during #2161, December 2026 (the first edition is not checked here). The book uses the damped, driven
+  pendulum as its main model throughout (in FF's notation θ'' = −γθ' − sin θ + F cos(ωt); the book's own
+  symbols are not checked here). FF uses that model as the default
+  system of the User System family (#2161, `FractalParameters.UserSysDefaultText`, "User System - Driven
+  Pendulum" preset, "User System: pendulum forcing" animation) and its undriven case in the "User System -
+  Damped Pendulum Wells" preset. The parameter values (γ = 0.5, F = 1.35, ω = 0.67; damping 0.2 for the
+  wells), the run-away exits and the rest-position colouring are FF's own picks, not values or figures
+  from the book.
 
 <a id="wald-1974"></a>
 

@@ -142,6 +142,7 @@ namespace FracturingFog.Models
             E(FractalType.BlackHoleRingOrbits,   "Black Hole + Ring (Weyl)", Grav, "Test-particle orbits around a black hole with a thin ring.", "black hole ring orbits"),
             E(FractalType.UserPotentialBasins,   "User Potential (V(x, y))", Basin, "Escape basins of your own 2D potential.", "custom potential basins"),
             E(FractalType.UserHamiltonianBasins, "User Hamiltonian (H(q, p))", Basin, "Escape basins of your own Hamiltonian.", "custom hamiltonian basins"),
+            E(FractalType.UserSystemBasins,      "User System (system text)", Basin, "Basins of your own dynamical system: equations, launch and fates.", "custom system ode physics pendulum basins"),
             E(FractalType.MicrolensingMap,       "Microlensing Map (caustics)", Grav, "Gravitational microlensing magnification and caustics.", "microlensing caustics magnification"),
             E(FractalType.CosmicWeb,             "Cosmic Web (Soneira-Peebles)", Grav, "Clustered 3D point set of galaxies.", "galaxies clustering 3d"),
             E(FractalType.SlitCascade,           "Slit Cascade (Double-Slit Diffraction)", Wave, "Diffraction through cascaded slits.", "double slit diffraction interference"),
