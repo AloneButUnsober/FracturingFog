@@ -3817,6 +3817,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     {
         if (_suppress) return;
         ScheduleFooter();   // #2072 footer
+        RaisePhysicsDerived();   // #2074 physics tab flags + pictures
         ParamChanged?.Invoke();
     }
 

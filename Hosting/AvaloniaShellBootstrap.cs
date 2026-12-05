@@ -3210,6 +3210,10 @@ namespace FracturingFog.Hosting
             };
             FractalParamsViewModel.FamilyParamsResetter =
                 global::FracturingFog.Models.RegionFractalParams.ResetFamilyToDefaults;
+            // #2074: the physics forms' pictures use the engine's own geometry.
+            FractalParamsViewModel.LagrangePointsProvider = global::FracturingFog.Scattering.ThreeBodySystem.LagrangePoints;
+            FractalParamsViewModel.ThreeBodyOmegaProvider = global::FracturingFog.Scattering.ThreeBodySystem.Omega;
+            FractalParamsViewModel.TalbotProfileProvider = global::FracturingFog.TalbotCarpetCalculator.ProfileSamples;
             // #2071: Library hooks — Engine owns "used by" and rename-with-references;
             // .zip bundles dropped on the Library import like the render-window drop.
             FracturingFog.UI.Avalonia.ViewModels.LibraryViewModel.UsedByProvider = (kind, name) =>

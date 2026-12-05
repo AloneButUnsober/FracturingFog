@@ -39,6 +39,10 @@ public sealed class DirectionDial : Control
         AvaloniaProperty.Register<DirectionDial, double>(nameof(ElevationMax), Math.PI / 2);
     public static readonly StyledProperty<bool> DegreesProperty =
         AvaloniaProperty.Register<DirectionDial, bool>(nameof(Degrees));
+    /// <summary>#2074: centre = <see cref="ElevationMin"/> even for a degree dial (a polar
+    /// angle such as a camera inclination, where 0 is looking straight down the axis).</summary>
+    public static readonly StyledProperty<bool> CentreIsMinimumProperty =
+        AvaloniaProperty.Register<DirectionDial, bool>(nameof(CentreIsMinimum));
 
     public double Azimuth { get => GetValue(AzimuthProperty); set => SetValue(AzimuthProperty, value); }
     public double Elevation { get => GetValue(ElevationProperty); set => SetValue(ElevationProperty, value); }
@@ -47,11 +51,15 @@ public sealed class DirectionDial : Control
     public double ElevationMin { get => GetValue(ElevationMinProperty); set => SetValue(ElevationMinProperty, value); }
     public double ElevationMax { get => GetValue(ElevationMaxProperty); set => SetValue(ElevationMaxProperty, value); }
     public bool Degrees { get => GetValue(DegreesProperty); set => SetValue(DegreesProperty, value); }
+    public bool CentreIsMinimum { get => GetValue(CentreIsMinimumProperty); set => SetValue(CentreIsMinimumProperty, value); }
+
+    /// <summary>True when the centre of the dial is the largest elevation.</summary>
+    private bool CentreIsMax => Degrees && !CentreIsMinimum;
 
     static DirectionDial()
     {
         AffectsRender<DirectionDial>(AzimuthProperty, ElevationProperty, AzimuthMinProperty, AzimuthMaxProperty,
-            ElevationMinProperty, ElevationMaxProperty, DegreesProperty, IsEnabledProperty);
+            ElevationMinProperty, ElevationMaxProperty, DegreesProperty, CentreIsMinimumProperty, IsEnabledProperty);
     }
 
     public DirectionDial()
@@ -81,7 +89,7 @@ public sealed class DirectionDial : Control
         double span = ElevationMax - ElevationMin;
         if (span <= 0) return 0;
         double t = Math.Clamp((el - ElevationMin) / span, 0, 1);
-        return Degrees ? 1 - t : t;
+        return CentreIsMax ? 1 - t : t;
     }
 
     public override void Render(DrawingContext ctx)
@@ -142,7 +150,7 @@ public sealed class DirectionDial : Control
         double turn = Degrees ? 360 : 2 * Math.PI;
         while (az < AzimuthMin) az += turn;
         while (az > AzimuthMax) az -= turn;
-        double t = Degrees ? 1 - radius : radius;
+        double t = CentreIsMax ? 1 - radius : radius;
         double el = ElevationMin + t * (ElevationMax - ElevationMin);
         SetCurrentValue(AzimuthProperty, Math.Round(az, Degrees ? 0 : 3));
         SetCurrentValue(ElevationProperty, Math.Round(el, Degrees ? 0 : 3));

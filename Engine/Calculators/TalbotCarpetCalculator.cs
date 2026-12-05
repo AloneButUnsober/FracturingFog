@@ -137,6 +137,20 @@ public sealed class TalbotCarpetCalculator : IFractalCalculator, IHeightFieldSou
         return c;
     }
 
+    /// <summary>#2074 — |ψ(ξ, 0)| at <paramref name="samples"/> points over two periods
+    /// (ξ from −1 to 1), the truncated grating the carpet propagates, for the Params
+    /// form's profile plot. At most 1024 modes are summed (the plot cannot show finer).</summary>
+    public static double[] ProfileSamples(FractalParameters p, int samples)
+    {
+        var q = p.Clone();
+        q.TalbotModes = Math.Min(q.TalbotModes, 1024);
+        var c = Coefficients(q);
+        var v = new double[Math.Max(2, samples)];
+        for (int i = 0; i < v.Length; i++)
+            v[i] = Field(c, -1.0 + 2.0 * i / (v.Length - 1), 0.0).Magnitude;
+        return v;
+    }
+
     /// <summary>ψ(ξ, ζ) by the direct sum (header) — the reference the row
     /// recurrence must match.</summary>
     public static Complex Field(Complex[] c, double xi, double zeta)

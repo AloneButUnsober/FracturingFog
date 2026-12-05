@@ -1,261 +1,291 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.PhysicsWavesForm"
              x:DataType="vm:FractalParamsViewModel">
 
     <!--
-      #2072 - the PhysicsWaves template form. Chosen by
-      ParamsFormRegistry for its fractal types and shown inside ParamsFormFrame
-      (header, tabs, param-line footer). Rows stay IsVisible-gated per type, so the
-      types that share this template share one file.
+      #2072 / #2074 - the Physics Waves template form: Talbot Carpet and Slit
+      Cascade. Pages Source / View / Detections (ParamsFormRegistry.TabsOf); the
+      Talbot grating profile is drawn as a small plot on the Source page.
     -->
-    <StackPanel Spacing="6">
+    <Panel>
+        <StackPanel x:Name="SourcePage" Spacing="6">
 
-        <!-- Talbot carpet (#1570, double-slit epic #1565): the grating's near field -->
-        <Grid IsVisible="{Binding IsTalbotCarpet}" ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Grating:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="0" Grid.Column="1"
-                      ItemsSource="{Binding TalbotProfiles}"
-                      SelectedItem="{Binding TalbotProfile, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Ronchi = a ruling of bars with the open fraction below. DeltaComb = infinitely thin slits, the sharpest carpet (Berry and Klein's ideal case). SlitCascade = one period of the Slit Cascade aperture, using that type's settings." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Open fraction:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsTalbotRonchi}" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="0.001" Maximum="1" Increment="0.05" FormatString="F3"
-                           Value="{Binding TalbotDuty, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsTalbotRonchi}"
-                           ToolTip.Tip="How much of each grating period lets light through. At 0.5 every even order vanishes and the carpet simplifies." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Fourier modes M:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="1" Maximum="4096" Increment="16" FormatString="F0"
-                           Value="{Binding TalbotModes, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="How many Fourier orders each side are kept: more modes = sharper grating edges = finer carpet detail. The carpet is a true fractal only as M grows without bound. Render time grows with M." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Show:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="1"
-                      ItemsSource="{Binding TalbotViews}"
-                      SelectedItem="{Binding TalbotView, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Intensity on a log scale, the phase of the light, or Domain: both at once (colour = phase on the colour-blind-safe Phase Wheel, brightness = intensity; ignores the colour theme)." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Dynamic range (decades):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="0.25" Maximum="30" Increment="0.25" FormatString="F2"
-                           Value="{Binding TalbotDynamicRange, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="How many powers of ten of brightness the colours span. Small values look close to linear." />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Contour lines:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsTalbotDomain}" />
-            <ComboBox Grid.Row="6" Grid.Column="1"
-                      ItemsSource="{Binding DomainContourModes}"
-                      SelectedItem="{Binding TalbotDomainContours, Mode=TwoWay}" Margin="0,2"
-                      IsVisible="{Binding IsTalbotDomain}"
-                      ToolTip.Tip="Thin darker lines over the Domain colours, so the picture reads without telling hues apart. Phase = a line every 1/n of a turn of phase: n lines meet at a vortex of charge 1, n·|ℓ| at charge ℓ. Modulus = a line wherever the amplitude halves or doubles. Both = the two together. Recolours without recomputing." />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Phase lines per turn:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsTalbotDomain}" />
-            <NumericUpDown Grid.Row="7" Grid.Column="1"
-                           Minimum="1" Maximum="64" Increment="1" FormatString="F0"
-                           Value="{Binding TalbotContourCount, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsTalbotDomain}"
-                           ToolTip.Tip="How many phase lines per turn (1 to 64). A vortex of charge ℓ has n·|ℓ| lines meeting at its core." />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="Detections:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsTalbotDetections}" />
-            <NumericUpDown Grid.Row="8" Grid.Column="1"
-                           Minimum="0" Maximum="50000000" Increment="1000" FormatString="F0"
-                           Value="{Binding DetectionCount, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsTalbotDetections}"
-                           ToolTip.Tip="How many particles have landed. Each lands on a pixel with probability proportional to the intensity there, as in the single-electron double-slit experiment: a few hundred look random, tens of thousands show the fringes. Raising it only adds dots, so animating it shows the pattern building up." />
-            <TextBlock Grid.Row="9" Grid.Column="0" Text="Random seed:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsTalbotDetections}" />
-            <NumericUpDown Grid.Row="9" Grid.Column="1"
-                           Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="F0"
-                           Value="{Binding DetectionSeed, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsTalbotDetections}"
-                           ToolTip.Tip="The same seed always gives the same dots, live and in exported images. Change it for a different random run." />
-            <TextBlock Grid.Row="10" Grid.Column="0" Text="Dot radius (px):" VerticalAlignment="Center"
-                       IsVisible="{Binding IsTalbotDetections}" />
-            <NumericUpDown Grid.Row="10" Grid.Column="1"
-                           Minimum="0" Maximum="8" Increment="1" FormatString="F0"
-                           Value="{Binding DetectionDotRadius, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsTalbotDetections}"
-                           ToolTip.Tip="0 = each detection lights one pixel; larger values draw bigger dots (easier to see at high resolution)." />
-            <TextBlock Grid.Row="11" Grid.Column="0" Text="Exposure per dot:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsTalbotDetections}" />
-            <NumericUpDown Grid.Row="11" Grid.Column="1"
-                           Minimum="0.01" Maximum="20" Increment="0.1" FormatString="F2"
-                           Value="{Binding DetectionGain, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsTalbotDetections}"
-                           ToolTip.Tip="How bright one detection is. Where dots pile up the brightness saturates, like film: brightness = 1 - exp(-exposure x dots)." />
-            <TextBlock Grid.Row="12" Grid.Column="0" Text="White light:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsTalbotIntensity}" />
-            <ComboBox Grid.Row="12" Grid.Column="1"
-                      ItemsSource="{Binding WhiteLightModes}"
-                      SelectedItem="{Binding TalbotWhiteLight, Mode=TwoWay}" Margin="0,2"
-                      IsVisible="{Binding IsTalbotIntensity}"
-                      ToolTip.Tip="Off = one wavelength, coloured by the theme. White light sums the pattern over many wavelengths across the visible band, as with a lamp: colours separate away from the centre. TrueSpectrum = real spectral colours (mostly a red-green axis). BlueAmber = the same physics with each wavelength placed from blue (short) to amber (long), readable with red/green colour blindness. Ignores the colour theme. About as many times slower as there are wavelengths." />
-            <TextBlock Grid.Row="13" Grid.Column="0" Text="Wavelengths:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsTalbotIntensity}" />
-            <NumericUpDown Grid.Row="13" Grid.Column="1"
-                           Minimum="1" Maximum="81" Increment="1" FormatString="F0"
-                           Value="{Binding WhiteLightSamples, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsTalbotIntensity}"
-                           ToolTip.Tip="How many wavelengths across 380-720 nm are summed (1 to 81). More = smoother colour, slower. 1 = the plain 550 nm pattern." />
-            <!-- #1601 — transverse-profile overlay. -->
-            <TextBlock Grid.Row="14" Grid.Column="0" Text="Profile overlay:" VerticalAlignment="Center" />
-            <CheckBox Grid.Row="14" Grid.Column="1" IsChecked="{Binding TalbotSliceOverlay, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Draws the brightness across the grating at one distance as a white curve over the carpet (rising from a dashed line at that distance), and shows the curve's fractal dimension in the status bar. At whole and half distances the curve is the grating's own steps; at simple fractions it is a few shifted copies; at irrational distances it is jagged." />
-            <TextBlock Grid.Row="15" Grid.Column="0" Text="Profile distance:" VerticalAlignment="Center"
-                       IsVisible="{Binding TalbotSliceOverlay}" />
-            <NumericUpDown Grid.Row="15" Grid.Column="1"
-                           Minimum="-1000" Maximum="1000" Increment="0.01" FormatString="F5"
-                           Value="{Binding TalbotSliceZeta, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding TalbotSliceOverlay}"
-                           ToolTip.Tip="Where the profile is taken, in Talbot distances (the carpet's vertical axis). The default 0.38197 is the golden distance (3 - square root of 5) / 2, irrational, so the profile is a fractal. Animate it to walk the profile down the carpet." />
-            <TextBlock Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" TextWrapping="Wrap" Foreground="#9B9B9B" Margin="0,4,0,2"
-                       Text="Across = position in grating periods. Down = distance travelled, in Talbot distances: the grating images itself at every whole number and shifted by half a period at every half; at irrational distances the pattern is a fractal." />
-        </Grid>
+            <!-- Talbot carpet (#1570, double-slit epic #1565): the grating's near field -->
+            <Grid IsVisible="{Binding IsTalbotCarpet}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <c:ProfilePlot Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Samples="{Binding TalbotProfileSamples}"
+                               Caption="Grating |psi| at the start, two periods" Margin="0,2,0,6"
+                               ToolTip.Tip="The grating the carpet propagates: the profile rebuilt from its first Modes Fourier terms, so a low mode count shows ringing at the slit edges." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Grating:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1"
+                          ItemsSource="{Binding TalbotProfiles}"
+                          SelectedItem="{Binding TalbotProfile, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Ronchi = a ruling of bars with the open fraction below. DeltaComb = infinitely thin slits, the sharpest carpet (Berry and Klein's ideal case). SlitCascade = one period of the Slit Cascade aperture, using that type's settings." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Open fraction:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsTalbotRonchi}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.001" Maximum="1" Increment="0.05" FormatString="F3"
+                               Value="{Binding TalbotDuty, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsTalbotRonchi}"
+                               ToolTip.Tip="How much of each grating period lets light through. At 0.5 every even order vanishes and the carpet simplifies." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Fourier modes M:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="1" Maximum="4096" Increment="16" FormatString="F0"
+                               Value="{Binding TalbotModes, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="How many Fourier orders each side are kept: more modes = sharper grating edges = finer carpet detail. The carpet is a true fractal only as M grows without bound. Render time grows with M." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="White light:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsTalbotIntensity}" />
+                <ComboBox Grid.Row="4" Grid.Column="1"
+                          ItemsSource="{Binding WhiteLightModes}"
+                          SelectedItem="{Binding TalbotWhiteLight, Mode=TwoWay}" Margin="0,2"
+                          IsVisible="{Binding IsTalbotIntensity}"
+                          ToolTip.Tip="Off = one wavelength, coloured by the theme. White light sums the pattern over many wavelengths across the visible band, as with a lamp: colours separate away from the centre. TrueSpectrum = real spectral colours (mostly a red-green axis). BlueAmber = the same physics with each wavelength placed from blue (short) to amber (long), readable with red/green colour blindness. Ignores the colour theme. About as many times slower as there are wavelengths." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Wavelengths:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsTalbotIntensity}" />
+                <NumericUpDown Grid.Row="5" Grid.Column="1"
+                               Minimum="1" Maximum="81" Increment="1" FormatString="F0"
+                               Value="{Binding WhiteLightSamples, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsTalbotIntensity}"
+                               ToolTip.Tip="How many wavelengths across 380-720 nm are summed (1 to 81). More = smoother colour, slower. 1 = the plain 550 nm pattern." />
+            </Grid>
 
-        <!-- Slit cascade (#1569, double-slit epic #1565): the recursive aperture and its diffraction -->
-        <Grid IsVisible="{Binding IsSlitCascade}" ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Children per slit:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="2" Maximum="16" Increment="1" FormatString="F0"
-                           Value="{Binding SlitCascadeChildren, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="How many smaller slits replace each slit at every level. Use 3 or more: with a symmetric pair both children get the same share of light and the cascade is a plain Cantor set." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Layout:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="1" Grid.Column="1"
-                      ItemsSource="{Binding SlitCascadeLayouts}"
-                      SelectedItem="{Binding SlitCascadeLayout, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Line = the children sit in a row (a 1D grating, so the pattern is stripes). Ring = they sit round a circle (a 2D aperture)." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Scale ratio r:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="0.01" Maximum="0.5" Increment="0.01" FormatString="F3"
-                           Value="{Binding SlitCascadeRatio, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Size of a child slit relative to its parent. Zooming the pattern out by 1/r shows the next level's structure." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Depth (levels):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="1" Maximum="12" Increment="1" FormatString="F0"
-                           Value="{Binding SlitCascadeDepth, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="How many times the slits are replaced. Render time grows with depth × children." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Slit separation d:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="0" Maximum="100" Increment="0.05" FormatString="F3"
-                           Value="{Binding SlitCascadeSeparation, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Separation of the two slits whose fringe pattern decides how much light each child gets. Larger d = more fringes across the children." />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Slit width w:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                           Minimum="0" Maximum="100" Increment="0.05" FormatString="F3"
-                           Value="{Binding SlitCascadeWidth, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Width of those two slits: it sets the envelope that dims the outer fringes. 0 = no envelope." />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Wavelength λ:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1"
-                           Minimum="0.001" Maximum="100" Increment="0.05" FormatString="F3"
-                           Value="{Binding SlitCascadeWavelength, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Wavelength of the light (the screen distance is folded in). Changing it slides the fringes, so children move on and off dark fringes; a child on a dark fringe drops out. Animatable." />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Show:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="7" Grid.Column="1"
-                      ItemsSource="{Binding SlitCascadeViews}"
-                      SelectedItem="{Binding SlitCascadeView, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Intensity = the far-field diffraction pattern on a log scale. Phase = its phase. Aperture = the slits themselves, brighter where more light gets through. HolderAlpha = the slits coloured by how concentrated the light is at each point (the Hölder exponent α). Spectrum = coloured by how many slits share that concentration, f(α). Domain = brightness and phase together: colour = phase on the colour-blind-safe Phase Wheel, brightness = intensity, so vortex cores show as dark points with every colour round them (ignores the colour theme)." />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="Dynamic range (decades):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="8" Grid.Column="1"
-                           Minimum="0.5" Maximum="30" Increment="0.5" FormatString="F1"
-                           Value="{Binding SlitCascadeDynamicRange, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="How many powers of ten of brightness the colours span. Raise it to see the faint outer orders." />
-            <TextBlock Grid.Row="9" Grid.Column="0" Text="Dimension order q:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="9" Grid.Column="1"
-                           Minimum="-20" Maximum="20" Increment="0.5" FormatString="F2"
-                           Value="{Binding SlitCascadeQ, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="The status bar shows the cascade's fractal dimensions D0 (the support), D1 (information), D2 (correlation) and Dq for this q. They come from the light shares: change the wavelength or separation and watch them move. The probabilities set the dimension." />
-            <TextBlock Grid.Row="10" Grid.Column="0" Text="Vortex charge ℓ:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="10" Grid.Column="1"
-                           Minimum="-64" Maximum="64" Increment="1" FormatString="F0"
-                           Value="{Binding SlitCascadeCharge, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Gives each slit on a ring a phase twist from its angle, like light carrying orbital angular momentum: the pattern gets dark vortex cores with spiral filaments round them, and the Phase view shows the twist. Ring layout only (a row of slits has no angle). A ring of N slits can only carry charges up to N/2: larger values wrap round. 0 = off." />
-            <TextBlock Grid.Row="11" Grid.Column="0" Text="Charge per level:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="11" Grid.Column="1"
-                      ItemsSource="{Binding SlitCascadeChargePatterns}"
-                      SelectedItem="{Binding SlitCascadeChargePattern, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Constant = every level twists the same way, so the twists add up at the centre. Alternating = levels twist opposite ways (a braid). Ramp = deeper levels twist harder." />
-            <TextBlock Grid.Row="12" Grid.Column="0" Text="Contour lines:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeDomain}" />
-            <ComboBox Grid.Row="12" Grid.Column="1"
-                      ItemsSource="{Binding DomainContourModes}"
-                      SelectedItem="{Binding SlitCascadeDomainContours, Mode=TwoWay}" Margin="0,2"
-                      IsVisible="{Binding IsSlitCascadeDomain}"
-                      ToolTip.Tip="Thin darker lines over the Domain colours, so the picture reads without telling hues apart. Phase = a line every 1/n of a turn of phase: n lines meet at a vortex of charge 1, n·|ℓ| at charge ℓ. Modulus = a line wherever the amplitude halves or doubles. Both = the two together. Recolours without recomputing." />
-            <TextBlock Grid.Row="13" Grid.Column="0" Text="Phase lines per turn:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeDomain}" />
-            <NumericUpDown Grid.Row="13" Grid.Column="1"
-                           Minimum="1" Maximum="64" Increment="1" FormatString="F0"
-                           Value="{Binding SlitCascadeContourCount, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsSlitCascadeDomain}"
-                           ToolTip.Tip="How many phase lines per turn (1 to 64). A vortex of charge ℓ has n·|ℓ| lines meeting at its core." />
-            <TextBlock Grid.Row="14" Grid.Column="0" Text="Detections:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeDetections}" />
-            <NumericUpDown Grid.Row="14" Grid.Column="1"
-                           Minimum="0" Maximum="50000000" Increment="1000" FormatString="F0"
-                           Value="{Binding DetectionCount, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsSlitCascadeDetections}"
-                           ToolTip.Tip="How many particles have landed. Each lands on a pixel with probability proportional to the intensity there, as in the single-electron double-slit experiment: a few hundred look random, tens of thousands show the fringes. Raising it only adds dots, so animating it shows the pattern building up." />
-            <TextBlock Grid.Row="15" Grid.Column="0" Text="Random seed:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeDetections}" />
-            <NumericUpDown Grid.Row="15" Grid.Column="1"
-                           Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="F0"
-                           Value="{Binding DetectionSeed, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsSlitCascadeDetections}"
-                           ToolTip.Tip="The same seed always gives the same dots, live and in exported images. Change it for a different random run." />
-            <TextBlock Grid.Row="16" Grid.Column="0" Text="Dot radius (px):" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeDetections}" />
-            <NumericUpDown Grid.Row="16" Grid.Column="1"
-                           Minimum="0" Maximum="8" Increment="1" FormatString="F0"
-                           Value="{Binding DetectionDotRadius, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsSlitCascadeDetections}"
-                           ToolTip.Tip="0 = each detection lights one pixel; larger values draw bigger dots (easier to see at high resolution)." />
-            <TextBlock Grid.Row="17" Grid.Column="0" Text="Exposure per dot:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeDetections}" />
-            <NumericUpDown Grid.Row="17" Grid.Column="1"
-                           Minimum="0.01" Maximum="20" Increment="0.1" FormatString="F2"
-                           Value="{Binding DetectionGain, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsSlitCascadeDetections}"
-                           ToolTip.Tip="How bright one detection is. Where dots pile up the brightness saturates, like film: brightness = 1 - exp(-exposure x dots)." />
-            <TextBlock Grid.Row="18" Grid.Column="0" Text="White light:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeIntensity}" />
-            <ComboBox Grid.Row="18" Grid.Column="1"
-                      ItemsSource="{Binding WhiteLightModes}"
-                      SelectedItem="{Binding SlitCascadeWhiteLight, Mode=TwoWay}" Margin="0,2"
-                      IsVisible="{Binding IsSlitCascadeIntensity}"
-                      ToolTip.Tip="Off = one wavelength, coloured by the theme. White light sums the pattern over many wavelengths across the visible band, as with a lamp: colours separate away from the centre. TrueSpectrum = real spectral colours (mostly a red-green axis). BlueAmber = the same physics with each wavelength placed from blue (short) to amber (long), readable with red/green colour blindness. Ignores the colour theme. About as many times slower as there are wavelengths." />
-            <TextBlock Grid.Row="19" Grid.Column="0" Text="Wavelengths:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeIntensity}" />
-            <NumericUpDown Grid.Row="19" Grid.Column="1"
-                           Minimum="1" Maximum="81" Increment="1" FormatString="F0"
-                           Value="{Binding WhiteLightSamples, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsSlitCascadeIntensity}"
-                           ToolTip.Tip="How many wavelengths across 380-720 nm are summed (1 to 81). More = smoother colour, slower. 1 = the plain 550 nm pattern." />
-            <!-- #1600 — per-level which-path. -->
-            <TextBlock Grid.Row="20" Grid.Column="0" Text="Which-path η:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="20" Grid.Column="1"
-                           Minimum="0" Maximum="1" Increment="0.05" FormatString="F2"
-                           Value="{Binding SlitCascadeWhichPath, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Watches which child the light went through, at the levels picked below. 0 = off: every level interferes. 1 = those levels' children add as intensities, so their fringes wash out while the other levels keep theirs. Between = partly. Phase and Domain show the phase of the part that still interferes. The aperture views are unchanged." />
-            <TextBlock Grid.Row="21" Grid.Column="0" Text="Which-path levels:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="21" Grid.Column="1"
-                      ItemsSource="{Binding SlitCascadeWhichPathPatterns}"
-                      SelectedItem="{Binding SlitCascadeWhichPathPattern, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Constant = every level. Ramp = deeper levels more (the deepest gets the full η). DeepOnly = levels from the cut level down. ShallowOnly = levels above the cut level. Chosen = the levels in the mask below. Level 0 is the outermost (widest-spaced) set of slits." />
-            <TextBlock Grid.Row="22" Grid.Column="0" Text="Cut level L:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeWhichPathCut}" />
-            <NumericUpDown Grid.Row="22" Grid.Column="1"
-                           Minimum="0" Maximum="12" Increment="1" FormatString="F0"
-                           Value="{Binding SlitCascadeWhichPathLevel, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsSlitCascadeWhichPathCut}"
-                           ToolTip.Tip="DeepOnly marks levels L and deeper; ShallowOnly marks the levels above L. Level 0 is the outermost." />
-            <TextBlock Grid.Row="23" Grid.Column="0" Text="Level mask:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsSlitCascadeWhichPathChosen}" />
-            <NumericUpDown Grid.Row="23" Grid.Column="1"
-                           Minimum="0" Maximum="4095" Increment="1" FormatString="F0"
-                           Value="{Binding SlitCascadeWhichPathMask, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsSlitCascadeWhichPathChosen}"
-                           ToolTip.Tip="Which levels are marked, one bit per level: 1 = level 0, 2 = level 1, 4 = level 2, 8 = level 3, and so on; add them up. For example 5 = levels 0 and 2." />
-        </Grid>
+            <!-- Slit cascade (#1569, double-slit epic #1565): the recursive aperture and its diffraction -->
+            <Grid IsVisible="{Binding IsSlitCascade}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Children per slit:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="16" Increment="1" FormatString="F0"
+                               Value="{Binding SlitCascadeChildren, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="How many smaller slits replace each slit at every level. Use 3 or more: with a symmetric pair both children get the same share of light and the cascade is a plain Cantor set." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Layout:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1"
+                          ItemsSource="{Binding SlitCascadeLayouts}"
+                          SelectedItem="{Binding SlitCascadeLayout, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Line = the children sit in a row (a 1D grating, so the pattern is stripes). Ring = they sit round a circle (a 2D aperture)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Scale ratio r:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="0.5" Increment="0.01" FormatString="F3"
+                               Value="{Binding SlitCascadeRatio, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Size of a child slit relative to its parent. Zooming the pattern out by 1/r shows the next level's structure." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Depth (levels):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="1" Maximum="12" Increment="1" FormatString="F0"
+                               Value="{Binding SlitCascadeDepth, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="How many times the slits are replaced. Render time grows with depth × children." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Slit separation d:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1"
+                               Minimum="0" Maximum="100" Increment="0.05" FormatString="F3"
+                               Value="{Binding SlitCascadeSeparation, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Separation of the two slits whose fringe pattern decides how much light each child gets. Larger d = more fringes across the children." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Slit width w:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="5" Grid.Column="1"
+                               Minimum="0" Maximum="100" Increment="0.05" FormatString="F3"
+                               Value="{Binding SlitCascadeWidth, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Width of those two slits: it sets the envelope that dims the outer fringes. 0 = no envelope." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Wavelength λ:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="6" Grid.Column="1"
+                               Minimum="0.001" Maximum="100" Increment="0.05" FormatString="F3"
+                               Value="{Binding SlitCascadeWavelength, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Wavelength of the light (the screen distance is folded in). Changing it slides the fringes, so children move on and off dark fringes; a child on a dark fringe drops out. Animatable." />
+                <TextBlock Grid.Row="7" Grid.Column="0" Text="Vortex charge ℓ:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="7" Grid.Column="1"
+                               Minimum="-64" Maximum="64" Increment="1" FormatString="F0"
+                               Value="{Binding SlitCascadeCharge, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Gives each slit on a ring a phase twist from its angle, like light carrying orbital angular momentum: the pattern gets dark vortex cores with spiral filaments round them, and the Phase view shows the twist. Ring layout only (a row of slits has no angle). A ring of N slits can only carry charges up to N/2: larger values wrap round. 0 = off." />
+                <TextBlock Grid.Row="8" Grid.Column="0" Text="Charge per level:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="8" Grid.Column="1"
+                          ItemsSource="{Binding SlitCascadeChargePatterns}"
+                          SelectedItem="{Binding SlitCascadeChargePattern, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Constant = every level twists the same way, so the twists add up at the centre. Alternating = levels twist opposite ways (a braid). Ramp = deeper levels twist harder." />
+                <TextBlock Grid.Row="9" Grid.Column="0" Text="White light:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeIntensity}" />
+                <ComboBox Grid.Row="9" Grid.Column="1"
+                          ItemsSource="{Binding WhiteLightModes}"
+                          SelectedItem="{Binding SlitCascadeWhiteLight, Mode=TwoWay}" Margin="0,2"
+                          IsVisible="{Binding IsSlitCascadeIntensity}"
+                          ToolTip.Tip="Off = one wavelength, coloured by the theme. White light sums the pattern over many wavelengths across the visible band, as with a lamp: colours separate away from the centre. TrueSpectrum = real spectral colours (mostly a red-green axis). BlueAmber = the same physics with each wavelength placed from blue (short) to amber (long), readable with red/green colour blindness. Ignores the colour theme. About as many times slower as there are wavelengths." />
+                <TextBlock Grid.Row="10" Grid.Column="0" Text="Wavelengths:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeIntensity}" />
+                <NumericUpDown Grid.Row="10" Grid.Column="1"
+                               Minimum="1" Maximum="81" Increment="1" FormatString="F0"
+                               Value="{Binding WhiteLightSamples, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsSlitCascadeIntensity}"
+                               ToolTip.Tip="How many wavelengths across 380-720 nm are summed (1 to 81). More = smoother colour, slower. 1 = the plain 550 nm pattern." />
+                <TextBlock Grid.Row="11" Grid.Column="0" Text="Which-path η:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="11" Grid.Column="1"
+                               Minimum="0" Maximum="1" Increment="0.05" FormatString="F2"
+                               Value="{Binding SlitCascadeWhichPath, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Watches which child the light went through, at the levels picked below. 0 = off: every level interferes. 1 = those levels' children add as intensities, so their fringes wash out while the other levels keep theirs. Between = partly. Phase and Domain show the phase of the part that still interferes. The aperture views are unchanged." />
+                <TextBlock Grid.Row="12" Grid.Column="0" Text="Which-path levels:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="12" Grid.Column="1"
+                          ItemsSource="{Binding SlitCascadeWhichPathPatterns}"
+                          SelectedItem="{Binding SlitCascadeWhichPathPattern, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Constant = every level. Ramp = deeper levels more (the deepest gets the full η). DeepOnly = levels from the cut level down. ShallowOnly = levels above the cut level. Chosen = the levels in the mask below. Level 0 is the outermost (widest-spaced) set of slits." />
+                <TextBlock Grid.Row="13" Grid.Column="0" Text="Cut level L:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeWhichPathCut}" />
+                <NumericUpDown Grid.Row="13" Grid.Column="1"
+                               Minimum="0" Maximum="12" Increment="1" FormatString="F0"
+                               Value="{Binding SlitCascadeWhichPathLevel, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsSlitCascadeWhichPathCut}"
+                               ToolTip.Tip="DeepOnly marks levels L and deeper; ShallowOnly marks the levels above L. Level 0 is the outermost." />
+                <TextBlock Grid.Row="14" Grid.Column="0" Text="Level mask:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeWhichPathChosen}" />
+                <NumericUpDown Grid.Row="14" Grid.Column="1"
+                               Minimum="0" Maximum="4095" Increment="1" FormatString="F0"
+                               Value="{Binding SlitCascadeWhichPathMask, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsSlitCascadeWhichPathChosen}"
+                               ToolTip.Tip="Which levels are marked, one bit per level: 1 = level 0, 2 = level 1, 4 = level 2, 8 = level 3, and so on; add them up. For example 5 = levels 0 and 2." />
+            </Grid>
+        </StackPanel>
 
-    </StackPanel>
+        <StackPanel x:Name="ViewPage" Spacing="6">
+
+            <!-- Talbot carpet (#1570, double-slit epic #1565): the grating's near field -->
+            <Grid IsVisible="{Binding IsTalbotCarpet}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Show:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1"
+                          ItemsSource="{Binding TalbotViews}"
+                          SelectedItem="{Binding TalbotView, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Intensity on a log scale, the phase of the light, or Domain: both at once (colour = phase on the colour-blind-safe Phase Wheel, brightness = intensity; ignores the colour theme)." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Dynamic range (decades):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0.25" Maximum="30" Increment="0.25" FormatString="F2"
+                               Value="{Binding TalbotDynamicRange, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="How many powers of ten of brightness the colours span. Small values look close to linear." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" TextWrapping="Wrap" Foreground="#9B9B9B" Margin="0,4,0,2"
+                           Text="Across = position in grating periods. Down = distance travelled, in Talbot distances: the grating images itself at every whole number and shifted by half a period at every half; at irrational distances the pattern is a fractal." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Contour lines:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsTalbotDomain}" />
+                <ComboBox Grid.Row="3" Grid.Column="1"
+                          ItemsSource="{Binding DomainContourModes}"
+                          SelectedItem="{Binding TalbotDomainContours, Mode=TwoWay}" Margin="0,2"
+                          IsVisible="{Binding IsTalbotDomain}"
+                          ToolTip.Tip="Thin darker lines over the Domain colours, so the picture reads without telling hues apart. Phase = a line every 1/n of a turn of phase: n lines meet at a vortex of charge 1, n·|ℓ| at charge ℓ. Modulus = a line wherever the amplitude halves or doubles. Both = the two together. Recolours without recomputing." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Phase lines per turn:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsTalbotDomain}" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1"
+                               Minimum="1" Maximum="64" Increment="1" FormatString="F0"
+                               Value="{Binding TalbotContourCount, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsTalbotDomain}"
+                               ToolTip.Tip="How many phase lines per turn (1 to 64). A vortex of charge ℓ has n·|ℓ| lines meeting at its core." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Profile overlay:" VerticalAlignment="Center" />
+                <CheckBox Grid.Row="5" Grid.Column="1" IsChecked="{Binding TalbotSliceOverlay, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Draws the brightness across the grating at one distance as a white curve over the carpet (rising from a dashed line at that distance), and shows the curve's fractal dimension in the status bar. At whole and half distances the curve is the grating's own steps; at simple fractions it is a few shifted copies; at irrational distances it is jagged." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Profile distance:" VerticalAlignment="Center"
+                           IsVisible="{Binding TalbotSliceOverlay}" />
+                <NumericUpDown Grid.Row="6" Grid.Column="1"
+                               Minimum="-1000" Maximum="1000" Increment="0.01" FormatString="F5"
+                               Value="{Binding TalbotSliceZeta, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding TalbotSliceOverlay}"
+                               ToolTip.Tip="Where the profile is taken, in Talbot distances (the carpet's vertical axis). The default 0.38197 is the golden distance (3 - square root of 5) / 2, irrational, so the profile is a fractal. Animate it to walk the profile down the carpet." />
+            </Grid>
+
+            <!-- Slit cascade (#1569, double-slit epic #1565): the recursive aperture and its diffraction -->
+            <Grid IsVisible="{Binding IsSlitCascade}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Show:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1"
+                          ItemsSource="{Binding SlitCascadeViews}"
+                          SelectedItem="{Binding SlitCascadeView, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Intensity = the far-field diffraction pattern on a log scale. Phase = its phase. Aperture = the slits themselves, brighter where more light gets through. HolderAlpha = the slits coloured by how concentrated the light is at each point (the Hölder exponent α). Spectrum = coloured by how many slits share that concentration, f(α). Domain = brightness and phase together: colour = phase on the colour-blind-safe Phase Wheel, brightness = intensity, so vortex cores show as dark points with every colour round them (ignores the colour theme)." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Dynamic range (decades):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0.5" Maximum="30" Increment="0.5" FormatString="F1"
+                               Value="{Binding SlitCascadeDynamicRange, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="How many powers of ten of brightness the colours span. Raise it to see the faint outer orders." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Dimension order q:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="-20" Maximum="20" Increment="0.5" FormatString="F2"
+                               Value="{Binding SlitCascadeQ, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="The status bar shows the cascade's fractal dimensions D0 (the support), D1 (information), D2 (correlation) and Dq for this q. They come from the light shares: change the wavelength or separation and watch them move. The probabilities set the dimension." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Contour lines:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeDomain}" />
+                <ComboBox Grid.Row="3" Grid.Column="1"
+                          ItemsSource="{Binding DomainContourModes}"
+                          SelectedItem="{Binding SlitCascadeDomainContours, Mode=TwoWay}" Margin="0,2"
+                          IsVisible="{Binding IsSlitCascadeDomain}"
+                          ToolTip.Tip="Thin darker lines over the Domain colours, so the picture reads without telling hues apart. Phase = a line every 1/n of a turn of phase: n lines meet at a vortex of charge 1, n·|ℓ| at charge ℓ. Modulus = a line wherever the amplitude halves or doubles. Both = the two together. Recolours without recomputing." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Phase lines per turn:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeDomain}" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1"
+                               Minimum="1" Maximum="64" Increment="1" FormatString="F0"
+                               Value="{Binding SlitCascadeContourCount, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsSlitCascadeDomain}"
+                               ToolTip.Tip="How many phase lines per turn (1 to 64). A vortex of charge ℓ has n·|ℓ| lines meeting at its core." />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="DetectionsPage" Spacing="6">
+
+            <!-- Talbot carpet (#1570, double-slit epic #1565): the grating's near field -->
+            <Grid IsVisible="{Binding TalbotDetectionsRows}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Detections:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsTalbotDetections}" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="0" Maximum="50000000" Increment="1000" FormatString="F0"
+                               Value="{Binding DetectionCount, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsTalbotDetections}"
+                               ToolTip.Tip="How many particles have landed. Each lands on a pixel with probability proportional to the intensity there, as in the single-electron double-slit experiment: a few hundred look random, tens of thousands show the fringes. Raising it only adds dots, so animating it shows the pattern building up." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Random seed:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsTalbotDetections}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="F0"
+                               Value="{Binding DetectionSeed, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsTalbotDetections}"
+                               ToolTip.Tip="The same seed always gives the same dots, live and in exported images. Change it for a different random run." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Dot radius (px):" VerticalAlignment="Center"
+                           IsVisible="{Binding IsTalbotDetections}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0" Maximum="8" Increment="1" FormatString="F0"
+                               Value="{Binding DetectionDotRadius, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsTalbotDetections}"
+                               ToolTip.Tip="0 = each detection lights one pixel; larger values draw bigger dots (easier to see at high resolution)." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Exposure per dot:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsTalbotDetections}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.01" Maximum="20" Increment="0.1" FormatString="F2"
+                               Value="{Binding DetectionGain, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsTalbotDetections}"
+                               ToolTip.Tip="How bright one detection is. Where dots pile up the brightness saturates, like film: brightness = 1 - exp(-exposure x dots)." />
+            </Grid>
+
+            <!-- Slit cascade (#1569, double-slit epic #1565): the recursive aperture and its diffraction -->
+            <Grid IsVisible="{Binding SlitCascadeDetectionsRows}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Detections:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeDetections}" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="0" Maximum="50000000" Increment="1000" FormatString="F0"
+                               Value="{Binding DetectionCount, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsSlitCascadeDetections}"
+                               ToolTip.Tip="How many particles have landed. Each lands on a pixel with probability proportional to the intensity there, as in the single-electron double-slit experiment: a few hundred look random, tens of thousands show the fringes. Raising it only adds dots, so animating it shows the pattern building up." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Random seed:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeDetections}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="F0"
+                               Value="{Binding DetectionSeed, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsSlitCascadeDetections}"
+                               ToolTip.Tip="The same seed always gives the same dots, live and in exported images. Change it for a different random run." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Dot radius (px):" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeDetections}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0" Maximum="8" Increment="1" FormatString="F0"
+                               Value="{Binding DetectionDotRadius, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsSlitCascadeDetections}"
+                               ToolTip.Tip="0 = each detection lights one pixel; larger values draw bigger dots (easier to see at high resolution)." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Exposure per dot:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsSlitCascadeDetections}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.01" Maximum="20" Increment="0.1" FormatString="F2"
+                               Value="{Binding DetectionGain, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsSlitCascadeDetections}"
+                               ToolTip.Tip="How bright one detection is. Where dots pile up the brightness saturates, like film: brightness = 1 - exp(-exposure x dots)." />
+            </Grid>
+        </StackPanel>
+    </Panel>
 </UserControl>

@@ -1,339 +1,426 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:ff="using:FracturingFog"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.GravityOpticsForm"
              x:DataType="vm:FractalParamsViewModel">
 
     <!--
-      #2072 - the GravityOptics template form. Chosen by
-      ParamsFormRegistry for its fractal types and shown inside ParamsFormFrame
-      (header, tabs, param-line footer). Rows stay IsVisible-gated per type, so the
-      types that share this template share one file.
+      #2072 / #2074 - the Gravity optics template form: Black Hole Shadows (and its
+      User Lens), Microlensing Map and Cosmic Web. Pages Scene / Camera / Sky and
+      render / Integration / Colour (ParamsFormRegistry.TabsOf); Cosmic Web's rows
+      are grouped under Generator, Box, Render, Volume and Classification weights.
     -->
-    <StackPanel Spacing="6">
+    <Panel>
+        <StackPanel x:Name="ScenePage" Spacing="6">
 
-        <!-- #1923 — black hole shadows (Majumdar-Papapetrou). -->
-        <!-- #1995 — User Lens (black hole shadows, layout UserLens). -->
-        <Grid IsVisible="{Binding BhIsUserLens}" ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="U(x, y, z):" VerticalAlignment="Center" />
-            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding BlackHoleLensSource, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                     FontFamily="Consolas,Menlo,monospace" Margin="0,2" TextWrapping="Wrap"
-                     ToolTip.Tip="The lens field U in the equation language (reads x, y, z). The rays use U and its exact gradient. Press Tab or click away to apply." />
-            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BhLensStatus}" TextWrapping="Wrap" FontSize="11" Margin="0,2"
-                       ToolTip.Tip="Only a harmonic U (lap U = 0 away from its sources) is a Majumdar-Papapetrou black hole spacetime; any other U is an optical medium (refractive index U squared)." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Capture when U >" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="1000000" Increment="1" FormatString="0.##########"
-                           Value="{Binding BlackHoleLensCapture, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="0: capture only inside the listed holes (Holes box below). Above 0: a ray is also captured where U exceeds this." />
-            <TextBlock Grid.Row="3" Grid.Column="1"
-                       Text="The Holes box lists capture spheres (x,y,z,m: capture inside the capture fraction times m); they also set the step size and the winding / closest-approach channels."
-                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,2" />
-        </Grid>
+            <!-- #1923 — black hole shadows (Majumdar-Papapetrou). -->
+            <!-- #1995 — User Lens (black hole shadows, layout UserLens). -->
+            <Grid IsVisible="{Binding BhIsUserLens}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="U(x, y, z):" VerticalAlignment="Center" />
+                <c:FormulaEditor Grid.Row="0" Grid.Column="1" Formula="{Binding BlackHoleLensSource, Mode=TwoWay}"
+                                 Error="{Binding BhLensStatus}" ErrorPrefix="U: " Margin="0,2"
+                                 ToolTip.Tip="The lens field U in the equation language (reads x, y, z). The rays use U and its exact gradient. Ctrl+Enter or click away to apply; an error is underlined." />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BhLensStatus}" TextWrapping="Wrap" FontSize="11" Margin="0,2"
+                           ToolTip.Tip="Only a harmonic U (lap U = 0 away from its sources) is a Majumdar-Papapetrou black hole spacetime; any other U is an optical medium (refractive index U squared)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Capture when U >" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="1000000" Increment="1" FormatString="0.##########"
+                               Value="{Binding BlackHoleLensCapture, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="0: capture only inside the listed holes (Holes box below). Above 0: a ray is also captured where U exceeds this." />
+                <TextBlock Grid.Row="3" Grid.Column="1"
+                           Text="The Holes box lists capture spheres (x,y,z,m: capture inside the capture fraction times m); they also set the step size and the winding / closest-approach channels."
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,2" />
+            </Grid>
 
-        <Grid IsVisible="{Binding IsBlackHoleShadow}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Layout:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="0" Grid.Column="1"
-                      ItemsSource="{Binding BlackHoleLayouts}"
-                      SelectedItem="{Binding BlackHoleLayout, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Binary: two holes on the z axis. Single: one hole (extremal Reissner-Nordström, shadow radius 4M). Triangle / Square: equal masses on a polygon. Custom: your own holes." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Mass 1:" VerticalAlignment="Center" IsVisible="{Binding BhUsesMass1}" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1" IsVisible="{Binding BhUsesMass1}"
-                           Minimum="0.001" Maximum="100" Increment="0.1" FormatString="0.##########"
-                           Value="{Binding BlackHoleMass1, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Mass of hole 1 (every hole for Single / Triangle / Square), geometric units G = c = 1." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Mass 2:" VerticalAlignment="Center" IsVisible="{Binding BhUsesMass2}" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding BhUsesMass2}"
-                           Minimum="0" Maximum="100" Increment="0.1" FormatString="0.##########"
-                           Value="{Binding BlackHoleMass2, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Mass of hole 2. Unequal masses break the mirror symmetry." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Separation:" VerticalAlignment="Center" IsVisible="{Binding BhUsesSeparation}" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding BhUsesSeparation}"
-                           Minimum="0" Maximum="1000" Increment="0.1" FormatString="0.##########"
-                           Value="{Binding BlackHoleSeparation, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Coordinate distance between the holes (polygon side for Triangle / Square). Closer holes grow bigger eyebrows." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Holes:" VerticalAlignment="Center" IsVisible="{Binding BhIsCustom}" />
-            <TextBox Grid.Row="4" Grid.Column="1" IsVisible="{Binding BhIsCustom}" Margin="0,2"
-                     Text="{Binding BlackHoleCustom, Mode=TwoWay}" Watermark="x,y,z,m; x,y,z,m"
-                     ToolTip.Tip="Up to four holes as x,y,z,mass separated by semicolons. The camera looks at the origin." />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Inclination (deg):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                           Minimum="0" Maximum="180" Increment="5" FormatString="0.##########"
-                           Value="{Binding BlackHoleInclination, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Camera angle from the -z axis: 90 views a z-axis binary side-on, 0 looks along the axis." />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Azimuth (deg):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1"
-                           Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
-                           Value="{Binding BlackHoleAzimuth, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Camera angle about the z axis." />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Camera distance:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="7" Grid.Column="1"
-                           Minimum="10" Maximum="100000" Increment="10" FormatString="0.##########"
-                           Value="{Binding BlackHoleCameraDistance, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Distance of the launch plane. Rays start parallel there, so the view is the impact-parameter plane; farther is closer to a true distant observer (and slower)." />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="Capture radius (x m):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="8" Grid.Column="1"
-                           Minimum="0.00001" Maximum="0.5" Increment="0.01" FormatString="0.##########"
-                           Value="{Binding BlackHoleCaptureFraction, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="A ray counts as fallen in once it is this close to a hole (times the hole's mass, isotropic coordinates). Well inside the photon sphere (1 x m)." />
-            <TextBlock Grid.Row="9" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="9" Grid.Column="1"
-                           Minimum="0.0000000000001" Maximum="0.0001" Increment="0.000000001" FormatString="0.###E+0"
-                           Value="{Binding BlackHoleTolerance, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Integrator relative tolerance per step at the default zoom; it tightens automatically as you zoom in. Smaller is more accurate near the fractal edges and slower." />
-            <TextBlock Grid.Row="10" Grid.Column="0" Text="Max steps:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="10" Grid.Column="1"
-                           Minimum="100" Maximum="1000000" Increment="1000" FormatString="0"
-                           Value="{Binding BlackHoleMaxSteps, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Steps before a ray is called undecided (interior colour). Rays near the eyebrows orbit many times." />
-            <!-- #1924 colouring channel -->
-            <TextBlock Grid.Row="12" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="12" Grid.Column="1"
-                      ItemsSource="{Binding BlackHoleChannels}"
-                      SelectedItem="{Binding BlackHoleChannel, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Fate: which hole caught each ray. Winding: turns round the hole (stripes at each eyebrow level). Delay: time delay. Steps: integrator effort. ClosestApproach: how near the ray came to a hole. Deflection: how far an escaped ray was bent." />
-            <CheckBox Grid.Row="13" Grid.Column="1" Content="Keep fate colours (channel as stripes)"
-                      IsVisible="{Binding BhUsesChannel}"
-                      IsChecked="{Binding BlackHoleShadeFates, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Hue stays the hole that caught the ray (or escaped); brightness follows the channel." />
-            <TextBlock Grid.Row="14" Grid.Column="0" Text="Channel scale:" VerticalAlignment="Center" IsVisible="{Binding BhUsesChannel}" />
-            <NumericUpDown Grid.Row="14" Grid.Column="1" IsVisible="{Binding BhUsesChannel}"
-                           Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
-                           Value="{Binding BlackHoleChannelScale, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Palette density: higher packs more colour bands (stripes) per unit of the channel." />
-            <!-- #1925 projection and sky -->
-            <TextBlock Grid.Row="15" Grid.Column="0" Text="Projection:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="15" Grid.Column="1"
-                      ItemsSource="{Binding BlackHoleProjections}"
-                      SelectedItem="{Binding BlackHoleProjection, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Parallel: the papers' distant camera (exact impact-parameter plane). Pinhole: rays fan out from the camera, so a sky behind the holes shows lensing." />
-            <TextBlock Grid.Row="16" Grid.Column="0" Text="Sky:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="16" Grid.Column="1"
-                      ItemsSource="{Binding BlackHoleSkies}"
-                      SelectedItem="{Binding BlackHoleSky, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="What escaped rays see (Colour by: Fate). Environment: the Lighting &amp; FX sky or HDRI. Checker / Grid / Stars: built-in skies. Use the Pinhole projection to see them lensed." />
-            <TextBlock Grid.Row="17" Grid.Column="0" Text="Sky divisions:" VerticalAlignment="Center" IsVisible="{Binding BhSkyProcedural}" />
-            <NumericUpDown Grid.Row="17" Grid.Column="1" IsVisible="{Binding BhSkyProcedural}"
-                           Minimum="1" Maximum="512" Increment="1" FormatString="0"
-                           Value="{Binding BlackHoleSkyDivisions, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Checker / grid cells per half turn (the star field is 16 times finer)." />
-            <TextBlock Grid.Row="18" Grid.Column="0" Text="Star seed:" VerticalAlignment="Center" IsVisible="{Binding BhSkyStars}" />
-            <NumericUpDown Grid.Row="18" Grid.Column="1" IsVisible="{Binding BhSkyStars}"
-                           Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="0"
-                           Value="{Binding BlackHoleSkySeed, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Another seed, another star field (the same seed always gives the same stars)." />
-            <TextBlock Grid.Row="19" Grid.Column="0" Text="Sky rotation (deg):" VerticalAlignment="Center" IsVisible="{Binding BhSkyOn}" />
-            <NumericUpDown Grid.Row="19" Grid.Column="1" IsVisible="{Binding BhSkyOn}"
-                           Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
-                           Value="{Binding BlackHoleSkyRotation, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Turns the sky about the vertical axis; animate it to watch the lensed copies slide." />
-            <!-- #1926 GPU precision -->
-            <TextBlock Grid.Row="21" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="21" Grid.Column="1"
-                      ItemsSource="{Binding BlackHoleGpuPrecisions}"
-                      SelectedItem="{Binding BlackHoleGpuPrecision, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="With GPU render on (Lighting &amp; FX). Double: the CPU's arithmetic, the same image. Single: about 100x faster than Double on most consumer GPUs (their double precision is slow), but a few pixels on the fractal edges can move (about 0.005 % at the default view, more when zoomed deep). Auto still keeps the CPU when it is faster." />
-            <!-- #1927 double-double edges -->
-            <CheckBox Grid.Row="22" Grid.Column="1" Content="Exact edges past double (slower)"
-                      IsChecked="{Binding BlackHoleDdEdges, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Colour by Fate, zoomed past about 10^10: double precision cannot place the fate edges any more, so the pixels along them are retraced in double-double (about 31 digits). The status bar shows how many." />
-            <!-- #1970 solid blocks -->
-            <CheckBox Grid.Row="20" Grid.Column="1" Content="Solid blocks (faster shadows)"
-                      IsChecked="{Binding BlackHoleSolidBlocks, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Colour by Fate only: a 16-pixel block whose edge is all one hole's shadow is filled without tracing its inside. Much faster when zoomed into shadows and eyebrows; can miss a tiny island of another fate wholly inside a block." />
-            <!-- #1969 adaptive anti-aliasing (with the quality preset's sub-pixel samples) -->
-            <CheckBox Grid.Row="23" Grid.Column="1" Content="Adaptive anti-aliasing"
-                      IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="With the High / Ultra / Extreme quality presets (2x2 or 4x4 sub-pixel samples), re-trace only the pixels that differ from a neighbour: the shadow and eyebrow edges and the lensed sky, where a checker, grid or stars alias into moire. Flat sky and the inside of shadows keep one ray. Much faster than tracing every pixel N times; also used by export and --batch. Solid blocks and exact edges past double fall back to every pixel." />
-            <TextBlock Grid.Row="11" Grid.Column="1"
-                       Text="Each hole's shadow is its own colour; eyebrows are rays caught by one hole after swinging round another. Escaped rays are coloured by their time delay. A Billiard theme colours the fates directly."
-                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
-        </Grid>
+            <Grid IsVisible="{Binding IsBlackHoleShadow}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Layout:" VerticalAlignment="Center" />
+                <ListBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding BlackHoleLayouts}"
+                         SelectedItem="{Binding BlackHoleLayout, Mode=TwoWay}" Margin="0,2" Background="Transparent"
+                         ToolTip.Tip="Binary: two holes on the z axis. Single: one hole (extremal Reissner-Nordström, shadow radius 4M). Triangle / Square: equal masses on a polygon. Custom: your own holes.">
+                    <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="ff:BlackHoleLayout">
+                            <StackPanel Spacing="2">
+                                <c:BlackHoleLayoutGlyph Layout="{Binding}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding}" FontSize="10" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Mass 1:" VerticalAlignment="Center" IsVisible="{Binding BhUsesMass1}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" IsVisible="{Binding BhUsesMass1}"
+                               Minimum="0.001" Maximum="100" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding BlackHoleMass1, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Mass of hole 1 (every hole for Single / Triangle / Square), geometric units G = c = 1." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Mass 2:" VerticalAlignment="Center" IsVisible="{Binding BhUsesMass2}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding BhUsesMass2}"
+                               Minimum="0" Maximum="100" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding BlackHoleMass2, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Mass of hole 2. Unequal masses break the mirror symmetry." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Separation:" VerticalAlignment="Center" IsVisible="{Binding BhUsesSeparation}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding BhUsesSeparation}"
+                               Minimum="0" Maximum="1000" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding BlackHoleSeparation, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Coordinate distance between the holes (polygon side for Triangle / Square). Closer holes grow bigger eyebrows." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Holes:" VerticalAlignment="Center" IsVisible="{Binding BhIsCustom}" />
+                <TextBox Grid.Row="4" Grid.Column="1" IsVisible="{Binding BhIsCustom}" Margin="0,2"
+                         Text="{Binding BlackHoleCustom, Mode=TwoWay}" Watermark="x,y,z,m; x,y,z,m"
+                         ToolTip.Tip="Up to four holes as x,y,z,mass separated by semicolons. The camera looks at the origin." />
+            </Grid>
 
-        <!-- #1948 — microlensing magnification maps. -->
-        <Grid IsVisible="{Binding IsMicrolensingMap}" ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Layout:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding MicroLayouts}" SelectedItem="{Binding MicroLayout, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Field: a disc of stars. Single: one unit-mass lens at the centre (the analytic check case)." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Kappa stars:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1" IsVisible="{Binding MicroIsField}" Minimum="0" Maximum="5" Increment="0.05" FormatString="0.##########"
-                           Value="{Binding MicroKappaStars, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Convergence in stars: how densely they cover the sky." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Kappa smooth:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="-5" Maximum="5" Increment="0.05" FormatString="0.##########"
-                           Value="{Binding MicroKappaSmooth, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Smooth convergence (dark matter, gas)." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Shear:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1" Minimum="-5" Maximum="5" Increment="0.05" FormatString="0.##########"
-                           Value="{Binding MicroShear, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="External shear along the axes." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Field radius:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding MicroIsField}" Minimum="1" Maximum="200" Increment="1" FormatString="0.##########"
-                           Value="{Binding MicroFieldRadius, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Radius of the star disc in Einstein radii; keep it beyond the view's preimage." />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Masses:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
-            <ComboBox Grid.Row="5" Grid.Column="1" IsVisible="{Binding MicroIsField}" ItemsSource="{Binding MicroMassFunctions}"
-                      SelectedItem="{Binding MicroMassFunction, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Equal masses, or spread evenly between Min mass and 1." />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Min mass:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1" IsVisible="{Binding MicroIsField}" Minimum="0.001" Maximum="1" Increment="0.05" FormatString="0.##########"
-                           Value="{Binding MicroMassMin, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Seed:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
-            <NumericUpDown Grid.Row="7" Grid.Column="1" IsVisible="{Binding MicroIsField}" Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="0"
-                           Value="{Binding MicroSeed, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Star positions (and the ray jitter)." />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="Rays per pixel:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="8" Grid.Column="1" Minimum="0.01" Maximum="10000" Increment="2" FormatString="0.##########"
-                           Value="{Binding MicroRaysPerPixel, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Rays an unlensed pixel gets: more is smoother and slower." />
-            <TextBlock Grid.Row="9" Grid.Column="0" Text="Pad:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="9" Grid.Column="1" Minimum="0" Maximum="100" Increment="0.5" FormatString="0.##########"
-                           Value="{Binding MicroPad, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Extra lens-plane margin shot round the view, Einstein radii." />
-            <TextBlock Grid.Row="10" Grid.Column="0" Text="Colour scale:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="10" Grid.Column="1" Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
-                           Value="{Binding MicroColourScale, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Palette spread per factor of 10 in magnification." />
-            <TextBlock Grid.Row="11" Grid.Column="0" Text="Light curve:" VerticalAlignment="Center" />
-            <CheckBox Grid.Row="11" Grid.Column="1" IsChecked="{Binding MicroLightCurve, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Draw a source track over the map and the magnification along it in a panel at the bottom." />
-            <TextBlock Grid.Row="12" Grid.Column="0" Text="Track point x:" VerticalAlignment="Center" IsVisible="{Binding MicroLightCurve}" />
-            <NumericUpDown Grid.Row="12" Grid.Column="1" IsVisible="{Binding MicroLightCurve}" Minimum="-1000000" Maximum="1000000" Increment="0.05" FormatString="0.##########"
-                           Value="{Binding MicroTrackX, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="A point the track passes through (source plane, Einstein radii)." />
-            <TextBlock Grid.Row="13" Grid.Column="0" Text="Track point y:" VerticalAlignment="Center" IsVisible="{Binding MicroLightCurve}" />
-            <NumericUpDown Grid.Row="13" Grid.Column="1" IsVisible="{Binding MicroLightCurve}" Minimum="-1000000" Maximum="1000000" Increment="0.05" FormatString="0.##########"
-                           Value="{Binding MicroTrackY, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="14" Grid.Column="0" Text="Track angle:" VerticalAlignment="Center" IsVisible="{Binding MicroLightCurve}" />
-            <NumericUpDown Grid.Row="14" Grid.Column="1" IsVisible="{Binding MicroLightCurve}" Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
-                           Value="{Binding MicroTrackAngle, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Direction of the track, degrees from +x." />
-            <TextBlock Grid.Row="15" Grid.Column="1"
-                       Text="Not a fractal: caustics are smooth curves with cusps. The status bar compares the mean magnification with theory."
-                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
-        </Grid>
+            <!-- #1948 — microlensing magnification maps. -->
+            <Grid IsVisible="{Binding IsMicrolensingMap}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Layout:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding MicroLayouts}" SelectedItem="{Binding MicroLayout, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Field: a disc of stars. Single: one unit-mass lens at the centre (the analytic check case)." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Kappa stars:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" IsVisible="{Binding MicroIsField}" Minimum="0" Maximum="5" Increment="0.05" FormatString="0.##########"
+                               Value="{Binding MicroKappaStars, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Convergence in stars: how densely they cover the sky." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Kappa smooth:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="-5" Maximum="5" Increment="0.05" FormatString="0.##########"
+                               Value="{Binding MicroKappaSmooth, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Smooth convergence (dark matter, gas)." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Shear:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" Minimum="-5" Maximum="5" Increment="0.05" FormatString="0.##########"
+                               Value="{Binding MicroShear, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="External shear along the axes." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Field radius:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding MicroIsField}" Minimum="1" Maximum="200" Increment="1" FormatString="0.##########"
+                               Value="{Binding MicroFieldRadius, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Radius of the star disc in Einstein radii; keep it beyond the view's preimage." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Masses:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
+                <ComboBox Grid.Row="5" Grid.Column="1" IsVisible="{Binding MicroIsField}" ItemsSource="{Binding MicroMassFunctions}"
+                          SelectedItem="{Binding MicroMassFunction, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Equal masses, or spread evenly between Min mass and 1." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Min mass:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
+                <NumericUpDown Grid.Row="6" Grid.Column="1" IsVisible="{Binding MicroIsField}" Minimum="0.001" Maximum="1" Increment="0.05" FormatString="0.##########"
+                               Value="{Binding MicroMassMin, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="7" Grid.Column="0" Text="Seed:" VerticalAlignment="Center" IsVisible="{Binding MicroIsField}" />
+                <NumericUpDown Grid.Row="7" Grid.Column="1" IsVisible="{Binding MicroIsField}" Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="0"
+                               Value="{Binding MicroSeed, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Star positions (and the ray jitter)." />
+            </Grid>
 
-        <!-- #2021 - Cosmic Web (Soneira &amp; Peebles 1978 hierarchical clustering). -->
-        <Grid IsVisible="{Binding IsCosmicWeb}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Generator:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding CosmicWebGenerators}"
-                      SelectedItem="{Binding CosmicWebGenerator, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="SoneiraPeebles: the hierarchical clustering model of Soneira and Peebles (Astron. J. 83, 845, 1978). Zeldovich: particles on a grid moved by a Gaussian random field (the Zeldovich approximation, 1970). Voronoi: galaxies on the walls, edges and vertices of a Voronoi tessellation (van de Weygaert)." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Particles per side:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsZeldovich}" />
-            <ComboBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding CosmicWebIsZeldovich}" ItemsSource="{Binding CosmicWebGrids}"
-                      SelectedItem="{Binding CosmicWebGrid, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Zeldovich grid N: N^3 particles (128: 2.1 million, 256: 16.8 million and about 2 GB while the field is built)." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Spectral index n:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsZeldovich}" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding CosmicWebIsZeldovich}" Minimum="-3" Maximum="4" Increment="0.1" FormatString="0.##"
-                           Value="{Binding CosmicWebSpectralIndex, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Power spectrum P(k) ~ k^n of the linear field. Lower n puts more power on large scales: bigger voids and longer filaments." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Smoothing (cells):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsZeldovich}" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding CosmicWebIsZeldovich}" Minimum="0" Maximum="32" Increment="0.25" FormatString="0.##"
-                           Value="{Binding CosmicWebSmoothing, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Gaussian smoothing length of the field in grid cells: removes the smallest waves." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Growth D:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsZeldovich}" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding CosmicWebIsZeldovich}" Minimum="0" Maximum="100" Increment="0.05" FormatString="0.###"
-                           Value="{Binding CosmicWebGrowth, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Growth factor: 0 is the uniform grid; 1 is when the rms linear density contrast reaches 1 and sheets start to form. Animate it to watch the web form." />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Placement:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
-            <ComboBox Grid.Row="5" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" ItemsSource="{Binding CosmicWebPlacements}"
-                      SelectedItem="{Binding CosmicWebPlacement, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Dumbbell: their final model, two sub-clumps at a fixed separation in a random direction. UniformSphere: their earlier model, eta sub-clumps uniformly at random inside the sphere." />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Sub-clumps (eta):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSphere}" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1" IsVisible="{Binding CosmicWebIsSphere}" Minimum="2" Maximum="64" Increment="1" FormatString="0"
-                           Value="{Binding CosmicWebEta, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Sub-clumps placed in each sphere (Dumbbell always uses 2)." />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Size ratio (lambda):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
-            <NumericUpDown Grid.Row="7" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="1.01" Maximum="100" Increment="0.01" FormatString="0.##########"
-                           Value="{Binding CosmicWebLambda, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Each level is this many times smaller than the one above (after the first step). Their final model: 1.76." />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="First ratio:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
-            <NumericUpDown Grid.Row="8" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="0.5" Maximum="100" Increment="0.01" FormatString="0.##########"
-                           Value="{Binding CosmicWebFirstRatio, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Size ratio of the first two levels, d1/d2. Their final model: 1.10 (it sharpens the roll-off of the correlation function near 10 Mpc/h). Set it equal to lambda for a plain hierarchy." />
-            <TextBlock Grid.Row="9" Grid.Column="0" Text="Top size (Mpc/h):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
-            <NumericUpDown Grid.Row="9" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="0.001" Maximum="100000" Increment="0.5" FormatString="0.##########"
-                           Value="{Binding CosmicWebTopSize, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Dumbbell: the separation of the top pair, d1 (theirs: 11.35). UniformSphere: the clump radius R." />
-            <TextBlock Grid.Row="10" Grid.Column="0" Text="Levels:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
-            <ComboBox Grid.Row="10" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" ItemsSource="{Binding CosmicWebLevelModes}"
-                      SelectedItem="{Binding CosmicWebLevelMode, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="TableI: each clump draws its number of levels (7 to 12) from their Table I, so a few clumps are very rich. Fixed: every clump has the same number." />
-            <TextBlock Grid.Row="11" Grid.Column="0" Text="Levels per clump:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsFixedLevels}" />
-            <NumericUpDown Grid.Row="11" Grid.Column="1" IsVisible="{Binding CosmicWebIsFixedLevels}" Minimum="1" Maximum="24" Increment="1" FormatString="0"
-                           Value="{Binding CosmicWebLevels, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Each clump has eta^levels galaxies." />
-            <TextBlock Grid.Row="12" Grid.Column="0" Text="Clumps:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
-            <NumericUpDown Grid.Row="12" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="1" Maximum="10000000" Increment="10" FormatString="0"
-                           Value="{Binding CosmicWebClumps, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Clumps placed uniformly at random in the box. Their clump density, 3.1e-4 per (Mpc/h)^3, is 310 in a 100 Mpc/h box." />
-            <TextBlock Grid.Row="13" Grid.Column="0" Text="Box size (Mpc/h):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="13" Grid.Column="1" Minimum="1" Maximum="100000" Increment="10" FormatString="0.##########"
-                           Value="{Binding CosmicWebBoxSize, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Side of the periodic box; galaxies past a face wrap round to the opposite one." />
-            <TextBlock Grid.Row="14" Grid.Column="0" Text="Seed:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="14" Grid.Column="1" Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="0"
-                           Value="{Binding CosmicWebSeed, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Random seed: the same seed and settings always give the same galaxies." />
-            <TextBlock Grid.Row="15" Grid.Column="0" Text="Point cap:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
-            <NumericUpDown Grid.Row="15" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="1" Maximum="16000000" Increment="100000" FormatString="0"
-                           Value="{Binding CosmicWebPointCap, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Most galaxies generated (up to 16,000,000). Whole clumps past the cap are dropped; the status bar says when that happens." />
-            <TextBlock Grid.Row="16" Grid.Column="0" Text="Point size (px):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSplat}" />
-            <NumericUpDown Grid.Row="16" Grid.Column="1" IsVisible="{Binding CosmicWebIsSplat}" Minimum="0" Maximum="8" Increment="0.25" FormatString="0.##"
-                           Value="{Binding CosmicWebPointSize, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Splat radius in pixels; below 0.75 each galaxy lands on one pixel." />
-            <TextBlock Grid.Row="17" Grid.Column="0" Text="Depth fade:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSplat}" />
-            <NumericUpDown Grid.Row="17" Grid.Column="1" IsVisible="{Binding CosmicWebIsSplat}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
-                           Value="{Binding CosmicWebDepthFade, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="How much a galaxy at the back of the box is dimmed (0: not at all, 1: to nothing)." />
-            <TextBlock Grid.Row="18" Grid.Column="0" Text="Colour:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="18" Grid.Column="1" ItemsSource="{Binding CosmicWebColours}"
-                      SelectedItem="{Binding CosmicWebColour, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Depth: the theme runs front to back of the box, brightness shows how many galaxies line up (log density with gamma, as fractal flames are drawn). Density: the theme shows the log density." />
-            <TextBlock Grid.Row="19" Grid.Column="0" Text="Gamma:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsDepthColour}" />
-            <NumericUpDown Grid.Row="19" Grid.Column="1" IsVisible="{Binding CosmicWebIsDepthColour}" Minimum="0.1" Maximum="10" Increment="0.1" FormatString="0.##"
-                           Value="{Binding CosmicWebGamma, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Brightness = log density ^ (1 / gamma) in Depth colouring: higher lifts faint regions." />
-            <TextBlock Grid.Row="20" Grid.Column="0" Text="Camera distance:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="20" Grid.Column="1" Minimum="0.3" Maximum="50" Increment="0.1" FormatString="0.##########"
-                           Value="{Binding CosmicWebCameraDistance, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Distance from the box centre, in box sides. Right-drag orbits; the wheel zooms." />
-            <TextBlock Grid.Row="21" Grid.Column="0" Text="Camera azimuth:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="21" Grid.Column="1" Minimum="-3.141592653589793" Maximum="3.141592653589793" Increment="0.05" FormatString="0.##########"
-                           Value="{Binding CosmicWebCameraTheta, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Azimuth about the z axis (radians)." />
-            <TextBlock Grid.Row="22" Grid.Column="0" Text="Camera polar angle:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="22" Grid.Column="1" Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="0.##########"
-                           Value="{Binding CosmicWebCameraPhi, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Angle from the +z axis (radians)." />
-            <TextBlock Grid.Row="23" Grid.Column="1" Text="{Binding CosmicWebModelDimension}"
-                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
-            <TextBlock Grid.Row="24" Grid.Column="1"
-                       Text="A model, not the sky: Soneira and Peebles built it to match the galaxy correlation functions of the 1970s Lick survey. The real cosmic web is not one fractal of a single dimension (Einasto 2026)."
-                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
-            <CheckBox Grid.Row="25" Grid.Column="1" Content="Measure D(r)" IsChecked="{Binding CosmicWebMeasure, Mode=TwoWay}" Margin="0,4,0,2"
-                      ToolTip.Tip="Measure the fractal dimension function D(r) = 3 + d log(1 + xi) / d log r of the points (Einasto 2026, Eqs. 2-4) and show it in the status bar at 0.3, 1, 3 and 10 Mpc/h (per 100 Mpc/h of box). Cached per point set: camera moves do not repeat it." />
-            <TextBlock Grid.Row="26" Grid.Column="0" Text="D(r) sample (points):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebMeasure}" />
-            <NumericUpDown Grid.Row="26" Grid.Column="1" IsVisible="{Binding CosmicWebMeasure}" Minimum="1000" Maximum="100000" Increment="5000" FormatString="0"
-                           Value="{Binding CosmicWebMeasureSample, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Points sampled at random for the pair counts. More points: less noise at small r, and the time grows as the square." />
-            <CheckBox Grid.Row="27" Grid.Column="1" Content="Draw D(r) inset" IsVisible="{Binding CosmicWebMeasure}" IsChecked="{Binding CosmicWebDimensionOverlay, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Plot D(r) against r along the bottom of the frame (also in batch and poster exports). Orange: measured. Dashed sky blue: D = 3, homogeneous. Dashed green: the Soneira-Peebles model D." />
-            <TextBlock Grid.Row="28" Grid.Column="0" Text="Render:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="28" Grid.Column="1" ItemsSource="{Binding CosmicWebRenders}" SelectedItem="{Binding CosmicWebRender, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Splat: every point drawn as a dot. Volume: the points deposited on a density grid (cloud-in-cell) and raymarched as glowing, absorbing gas, on the GPU (D3D11 or Vulkan) when there is one." />
-            <TextBlock Grid.Row="29" Grid.Column="0" Text="Volume grid:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
-            <ComboBox Grid.Row="29" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" ItemsSource="{Binding CosmicWebVolumeGrids}" SelectedItem="{Binding CosmicWebVolumeGrid, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Density cells per side. 256 is sharper and takes 64 MB on the GPU." />
-            <TextBlock Grid.Row="30" Grid.Column="0" Text="Volume smoothing:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
-            <NumericUpDown Grid.Row="30" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" Minimum="0" Maximum="8" Increment="0.25" FormatString="0.##"
-                           Value="{Binding CosmicWebVolumeSmoothing, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Gaussian smoothing of the density in cells: hides the grain of sparse points." />
-            <TextBlock Grid.Row="31" Grid.Column="0" Text="Volume opacity:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
-            <NumericUpDown Grid.Row="31" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" Minimum="0" Maximum="1000" Increment="1" FormatString="0.##"
-                           Value="{Binding CosmicWebVolumeOpacity, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="How strongly dense gas blocks what is behind it (per box side at the densest cell). Low: see through the whole box." />
-            <TextBlock Grid.Row="32" Grid.Column="0" Text="Volume brightness:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
-            <NumericUpDown Grid.Row="32" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" Minimum="0" Maximum="1000" Increment="1" FormatString="0.##"
-                           Value="{Binding CosmicWebVolumeBrightness, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="How brightly the gas glows, apart from how much it blocks. With a low gamma, raise this." />
-            <TextBlock Grid.Row="33" Grid.Column="0" Text="Volume steps:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
-            <NumericUpDown Grid.Row="33" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" Minimum="8" Maximum="4096" Increment="32" FormatString="0"
-                           Value="{Binding CosmicWebVolumeSteps, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Samples along a ray across the box diagonal. About 1.5 to 3 per grid cell is enough." />
-            <TextBlock Grid.Row="34" Grid.Column="0" Text="Nuclei (cells):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
-            <NumericUpDown Grid.Row="34" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="2" Maximum="4096" Increment="8" FormatString="0"
-                           Value="{Binding CosmicWebVoronoiNuclei, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Random nuclei in the box; each owns a Voronoi cell. Mean cell spacing = box / cube root of this (64 in 100 Mpc/h: 25 Mpc/h)." />
-            <TextBlock Grid.Row="35" Grid.Column="0" Text="Galaxies:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
-            <NumericUpDown Grid.Row="35" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="1" Maximum="8000000" Increment="50000" FormatString="0"
-                           Value="{Binding CosmicWebVoronoiPoints, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Number of galaxies placed." />
-            <TextBlock Grid.Row="36" Grid.Column="0" Text="Field weight:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
-            <NumericUpDown Grid.Row="36" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
-                           Value="{Binding CosmicWebVoronoiField, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Share of galaxies left where they start, inside the cells." />
-            <TextBlock Grid.Row="37" Grid.Column="0" Text="Wall weight:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
-            <NumericUpDown Grid.Row="37" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
-                           Value="{Binding CosmicWebVoronoiWalls, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Share moved out from their nucleus onto the nearest cell wall." />
-            <TextBlock Grid.Row="38" Grid.Column="0" Text="Filament weight:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
-            <NumericUpDown Grid.Row="38" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
-                           Value="{Binding CosmicWebVoronoiFilaments, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Share moved on within the wall to a cell edge (a filament)." />
-            <TextBlock Grid.Row="39" Grid.Column="0" Text="Cluster weight:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
-            <NumericUpDown Grid.Row="39" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
-                           Value="{Binding CosmicWebVoronoiClusters, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Share moved on along the edge to a cell vertex (a cluster)." />
-            <TextBlock Grid.Row="40" Grid.Column="0" Text="Width (Mpc/h):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
-            <NumericUpDown Grid.Row="40" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="10000" Increment="0.1" FormatString="0.##"
-                           Value="{Binding CosmicWebVoronoiThickness, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Gaussian width of walls, filaments and clusters." />
-        </Grid>
+            <!-- #2021 - Cosmic Web (Soneira &amp; Peebles 1978 hierarchical clustering). -->
+            <Grid IsVisible="{Binding IsCosmicWeb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Generator" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Generator:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CosmicWebGenerators}"
+                          SelectedItem="{Binding CosmicWebGenerator, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="SoneiraPeebles: the hierarchical clustering model of Soneira and Peebles (Astron. J. 83, 845, 1978). Zeldovich: particles on a grid moved by a Gaussian random field (the Zeldovich approximation, 1970). Voronoi: galaxies on the walls, edges and vertices of a Voronoi tessellation (van de Weygaert)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Particles per side:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsZeldovich}" />
+                <ComboBox Grid.Row="2" Grid.Column="1" IsVisible="{Binding CosmicWebIsZeldovich}" ItemsSource="{Binding CosmicWebGrids}"
+                          SelectedItem="{Binding CosmicWebGrid, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Zeldovich grid N: N^3 particles (128: 2.1 million, 256: 16.8 million and about 2 GB while the field is built)." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Spectral index n:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsZeldovich}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding CosmicWebIsZeldovich}" Minimum="-3" Maximum="4" Increment="0.1" FormatString="0.##"
+                               Value="{Binding CosmicWebSpectralIndex, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Power spectrum P(k) ~ k^n of the linear field. Lower n puts more power on large scales: bigger voids and longer filaments." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Smoothing (cells):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsZeldovich}" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding CosmicWebIsZeldovich}" Minimum="0" Maximum="32" Increment="0.25" FormatString="0.##"
+                               Value="{Binding CosmicWebSmoothing, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Gaussian smoothing length of the field in grid cells: removes the smallest waves." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Growth D:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsZeldovich}" />
+                <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding CosmicWebIsZeldovich}" Minimum="0" Maximum="100" Increment="0.05" FormatString="0.###"
+                               Value="{Binding CosmicWebGrowth, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Growth factor: 0 is the uniform grid; 1 is when the rms linear density contrast reaches 1 and sheets start to form. Animate it to watch the web form." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Placement:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
+                <ComboBox Grid.Row="6" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" ItemsSource="{Binding CosmicWebPlacements}"
+                          SelectedItem="{Binding CosmicWebPlacement, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Dumbbell: their final model, two sub-clumps at a fixed separation in a random direction. UniformSphere: their earlier model, eta sub-clumps uniformly at random inside the sphere." />
+                <TextBlock Grid.Row="7" Grid.Column="0" Text="Sub-clumps (eta):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSphere}" />
+                <NumericUpDown Grid.Row="7" Grid.Column="1" IsVisible="{Binding CosmicWebIsSphere}" Minimum="2" Maximum="64" Increment="1" FormatString="0"
+                               Value="{Binding CosmicWebEta, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Sub-clumps placed in each sphere (Dumbbell always uses 2)." />
+                <TextBlock Grid.Row="8" Grid.Column="0" Text="Size ratio (lambda):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
+                <NumericUpDown Grid.Row="8" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="1.01" Maximum="100" Increment="0.01" FormatString="0.##########"
+                               Value="{Binding CosmicWebLambda, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Each level is this many times smaller than the one above (after the first step). Their final model: 1.76." />
+                <TextBlock Grid.Row="9" Grid.Column="0" Text="First ratio:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
+                <NumericUpDown Grid.Row="9" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="0.5" Maximum="100" Increment="0.01" FormatString="0.##########"
+                               Value="{Binding CosmicWebFirstRatio, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Size ratio of the first two levels, d1/d2. Their final model: 1.10 (it sharpens the roll-off of the correlation function near 10 Mpc/h). Set it equal to lambda for a plain hierarchy." />
+                <TextBlock Grid.Row="10" Grid.Column="0" Text="Top size (Mpc/h):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
+                <NumericUpDown Grid.Row="10" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="0.001" Maximum="100000" Increment="0.5" FormatString="0.##########"
+                               Value="{Binding CosmicWebTopSize, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Dumbbell: the separation of the top pair, d1 (theirs: 11.35). UniformSphere: the clump radius R." />
+                <TextBlock Grid.Row="11" Grid.Column="0" Text="Levels:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
+                <ComboBox Grid.Row="11" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" ItemsSource="{Binding CosmicWebLevelModes}"
+                          SelectedItem="{Binding CosmicWebLevelMode, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="TableI: each clump draws its number of levels (7 to 12) from their Table I, so a few clumps are very rich. Fixed: every clump has the same number." />
+                <TextBlock Grid.Row="12" Grid.Column="0" Text="Levels per clump:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsFixedLevels}" />
+                <NumericUpDown Grid.Row="12" Grid.Column="1" IsVisible="{Binding CosmicWebIsFixedLevels}" Minimum="1" Maximum="24" Increment="1" FormatString="0"
+                               Value="{Binding CosmicWebLevels, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Each clump has eta^levels galaxies." />
+                <TextBlock Grid.Row="13" Grid.Column="0" Text="Clumps:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
+                <NumericUpDown Grid.Row="13" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="1" Maximum="10000000" Increment="10" FormatString="0"
+                               Value="{Binding CosmicWebClumps, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Clumps placed uniformly at random in the box. Their clump density, 3.1e-4 per (Mpc/h)^3, is 310 in a 100 Mpc/h box." />
+            </Grid>
 
-    </StackPanel>
+            <!-- #2021 - Cosmic Web (Soneira &amp; Peebles 1978 hierarchical clustering). -->
+            <Grid IsVisible="{Binding IsCosmicWeb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Box" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Box size (Mpc/h):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="100000" Increment="10" FormatString="0.##########"
+                               Value="{Binding CosmicWebBoxSize, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Side of the periodic box; galaxies past a face wrap round to the opposite one." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Seed:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="0"
+                               Value="{Binding CosmicWebSeed, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Random seed: the same seed and settings always give the same galaxies." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Point cap:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding CosmicWebIsSoneiraPeebles}" Minimum="1" Maximum="16000000" Increment="100000" FormatString="0"
+                               Value="{Binding CosmicWebPointCap, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Most galaxies generated (up to 16,000,000). Whole clumps past the cap are dropped; the status bar says when that happens." />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="CameraPage" Spacing="6">
+
+            <Grid IsVisible="{Binding IsBlackHoleShadow}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                <c:DirectionDial Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" Degrees="True" CentreIsMinimum="True"
+                                  ElevationMin="0" ElevationMax="180" Elevation="{Binding BlackHoleInclination, Mode=TwoWay}"
+                                  Azimuth="{Binding BlackHoleAzimuth, Mode=TwoWay}" Margin="0,2"
+                                  ToolTip.Tip="Drag to aim the camera. Distance from the centre is the inclination (centre 0 degrees, rim 180); the angle round the dial is the azimuth. The number rows below stay typeable." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Inclination (deg):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0" Maximum="180" Increment="5" FormatString="0.##########"
+                               Value="{Binding BlackHoleInclination, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Camera angle from the -z axis: 90 views a z-axis binary side-on, 0 looks along the axis." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Azimuth (deg):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                               Value="{Binding BlackHoleAzimuth, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Camera angle about the z axis." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Camera distance:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="10" Maximum="100000" Increment="10" FormatString="0.##########"
+                               Value="{Binding BlackHoleCameraDistance, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Distance of the launch plane. Rays start parallel there, so the view is the impact-parameter plane; farther is closer to a true distant observer (and slower)." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Projection:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="4" Grid.Column="1"
+                          ItemsSource="{Binding BlackHoleProjections}"
+                          SelectedItem="{Binding BlackHoleProjection, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Parallel: the papers' distant camera (exact impact-parameter plane). Pinhole: rays fan out from the camera, so a sky behind the holes shows lensing." />
+            </Grid>
+
+            <!-- #2021 - Cosmic Web (Soneira &amp; Peebles 1978 hierarchical clustering). -->
+            <Grid IsVisible="{Binding IsCosmicWeb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Camera distance:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0.3" Maximum="50" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding CosmicWebCameraDistance, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Distance from the box centre, in box sides. Right-drag orbits; the wheel zooms." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Camera azimuth:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="-3.141592653589793" Maximum="3.141592653589793" Increment="0.05" FormatString="0.##########"
+                               Value="{Binding CosmicWebCameraTheta, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Azimuth about the z axis (radians)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Camera polar angle:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="0.##########"
+                               Value="{Binding CosmicWebCameraPhi, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Angle from the +z axis (radians)." />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="SkyPage" Spacing="6">
+
+            <Grid IsVisible="{Binding IsBlackHoleShadow}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Sky:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1"
+                          ItemsSource="{Binding BlackHoleSkies}"
+                          SelectedItem="{Binding BlackHoleSky, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="What escaped rays see (Colour by: Fate). Environment: the Lighting &amp; FX sky or HDRI. Checker / Grid / Stars: built-in skies. Use the Pinhole projection to see them lensed." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Sky divisions:" VerticalAlignment="Center" IsVisible="{Binding BhSkyProcedural}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" IsVisible="{Binding BhSkyProcedural}"
+                               Minimum="1" Maximum="512" Increment="1" FormatString="0"
+                               Value="{Binding BlackHoleSkyDivisions, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Checker / grid cells per half turn (the star field is 16 times finer)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Star seed:" VerticalAlignment="Center" IsVisible="{Binding BhSkyStars}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding BhSkyStars}"
+                               Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="0"
+                               Value="{Binding BlackHoleSkySeed, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Another seed, another star field (the same seed always gives the same stars)." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Sky rotation (deg):" VerticalAlignment="Center" IsVisible="{Binding BhSkyOn}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding BhSkyOn}"
+                               Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                               Value="{Binding BlackHoleSkyRotation, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Turns the sky about the vertical axis; animate it to watch the lensed copies slide." />
+                <CheckBox Grid.Row="4" Grid.Column="1" Content="Solid blocks (faster shadows)"
+                          IsChecked="{Binding BlackHoleSolidBlocks, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Colour by Fate only: a 16-pixel block whose edge is all one hole's shadow is filled without tracing its inside. Much faster when zoomed into shadows and eyebrows; can miss a tiny island of another fate wholly inside a block." />
+                <CheckBox Grid.Row="5" Grid.Column="1" Content="Adaptive anti-aliasing"
+                          IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="With the High / Ultra / Extreme quality presets (2x2 or 4x4 sub-pixel samples), re-trace only the pixels that differ from a neighbour: the shadow and eyebrow edges and the lensed sky, where a checker, grid or stars alias into moire. Flat sky and the inside of shadows keep one ray. Much faster than tracing every pixel N times; also used by export and --batch. Solid blocks and exact edges past double fall back to every pixel." />
+            </Grid>
+
+            <!-- #1948 — microlensing magnification maps. -->
+            <Grid IsVisible="{Binding IsMicrolensingMap}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Light curve:" VerticalAlignment="Center" />
+                <CheckBox Grid.Row="0" Grid.Column="1" IsChecked="{Binding MicroLightCurve, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Draw a source track over the map and the magnification along it in a panel at the bottom." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Track point x:" VerticalAlignment="Center" IsVisible="{Binding MicroLightCurve}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" IsVisible="{Binding MicroLightCurve}" Minimum="-1000000" Maximum="1000000" Increment="0.05" FormatString="0.##########"
+                               Value="{Binding MicroTrackX, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="A point the track passes through (source plane, Einstein radii)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Track point y:" VerticalAlignment="Center" IsVisible="{Binding MicroLightCurve}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding MicroLightCurve}" Minimum="-1000000" Maximum="1000000" Increment="0.05" FormatString="0.##########"
+                               Value="{Binding MicroTrackY, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Track angle:" VerticalAlignment="Center" IsVisible="{Binding MicroLightCurve}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding MicroLightCurve}" Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
+                               Value="{Binding MicroTrackAngle, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Direction of the track, degrees from +x." />
+            </Grid>
+
+            <!-- #2021 - Cosmic Web (Soneira &amp; Peebles 1978 hierarchical clustering). -->
+            <Grid IsVisible="{Binding IsCosmicWeb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Render" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Point size (px):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSplat}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" IsVisible="{Binding CosmicWebIsSplat}" Minimum="0" Maximum="8" Increment="0.25" FormatString="0.##"
+                               Value="{Binding CosmicWebPointSize, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Splat radius in pixels; below 0.75 each galaxy lands on one pixel." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Depth fade:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsSplat}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding CosmicWebIsSplat}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
+                               Value="{Binding CosmicWebDepthFade, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="How much a galaxy at the back of the box is dimmed (0: not at all, 1: to nothing)." />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CosmicWebModelDimension}"
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+                <TextBlock Grid.Row="4" Grid.Column="1"
+                           Text="A model, not the sky: Soneira and Peebles built it to match the galaxy correlation functions of the 1970s Lick survey. The real cosmic web is not one fractal of a single dimension (Einasto 2026)."
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+                <CheckBox Grid.Row="5" Grid.Column="1" Content="Measure D(r)" IsChecked="{Binding CosmicWebMeasure, Mode=TwoWay}" Margin="0,4,0,2"
+                          ToolTip.Tip="Measure the fractal dimension function D(r) = 3 + d log(1 + xi) / d log r of the points (Einasto 2026, Eqs. 2-4) and show it in the status bar at 0.3, 1, 3 and 10 Mpc/h (per 100 Mpc/h of box). Cached per point set: camera moves do not repeat it." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="D(r) sample (points):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebMeasure}" />
+                <NumericUpDown Grid.Row="6" Grid.Column="1" IsVisible="{Binding CosmicWebMeasure}" Minimum="1000" Maximum="100000" Increment="5000" FormatString="0"
+                               Value="{Binding CosmicWebMeasureSample, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Points sampled at random for the pair counts. More points: less noise at small r, and the time grows as the square." />
+                <CheckBox Grid.Row="7" Grid.Column="1" Content="Draw D(r) inset" IsVisible="{Binding CosmicWebMeasure}" IsChecked="{Binding CosmicWebDimensionOverlay, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Plot D(r) against r along the bottom of the frame (also in batch and poster exports). Orange: measured. Dashed sky blue: D = 3, homogeneous. Dashed green: the Soneira-Peebles model D." />
+                <TextBlock Grid.Row="8" Grid.Column="0" Text="Render:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding CosmicWebRenders}" SelectedItem="{Binding CosmicWebRender, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Splat: every point drawn as a dot. Volume: the points deposited on a density grid (cloud-in-cell) and raymarched as glowing, absorbing gas, on the GPU (D3D11 or Vulkan) when there is one." />
+            </Grid>
+
+            <!-- #2021 - Cosmic Web (Soneira &amp; Peebles 1978 hierarchical clustering). -->
+            <Grid IsVisible="{Binding IsCosmicWeb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Volume" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Volume grid:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
+                <ComboBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" ItemsSource="{Binding CosmicWebVolumeGrids}" SelectedItem="{Binding CosmicWebVolumeGrid, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Density cells per side. 256 is sharper and takes 64 MB on the GPU." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Volume smoothing:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" Minimum="0" Maximum="8" Increment="0.25" FormatString="0.##"
+                               Value="{Binding CosmicWebVolumeSmoothing, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Gaussian smoothing of the density in cells: hides the grain of sparse points." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Volume opacity:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" Minimum="0" Maximum="1000" Increment="1" FormatString="0.##"
+                               Value="{Binding CosmicWebVolumeOpacity, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="How strongly dense gas blocks what is behind it (per box side at the densest cell). Low: see through the whole box." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Volume brightness:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" Minimum="0" Maximum="1000" Increment="1" FormatString="0.##"
+                               Value="{Binding CosmicWebVolumeBrightness, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="How brightly the gas glows, apart from how much it blocks. With a low gamma, raise this." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Volume steps:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVolume}" />
+                <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding CosmicWebIsVolume}" Minimum="8" Maximum="4096" Increment="32" FormatString="0"
+                               Value="{Binding CosmicWebVolumeSteps, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Samples along a ray across the box diagonal. About 1.5 to 3 per grid cell is enough." />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="IntegrationPage" Spacing="6">
+
+            <Grid IsVisible="{Binding IsBlackHoleShadow}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Capture radius (x m):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="0.00001" Maximum="0.5" Increment="0.01" FormatString="0.##########"
+                               Value="{Binding BlackHoleCaptureFraction, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="A ray counts as fallen in once it is this close to a hole (times the hole's mass, isotropic coordinates). Well inside the photon sphere (1 x m)." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0.0000000000001" Maximum="0.0001" Increment="0.000000001" FormatString="0.###E+0"
+                               Value="{Binding BlackHoleTolerance, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Integrator relative tolerance per step at the default zoom; it tightens automatically as you zoom in. Smaller is more accurate near the fractal edges and slower." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Max steps:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="100" Maximum="1000000" Increment="1000" FormatString="0"
+                               Value="{Binding BlackHoleMaxSteps, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Steps before a ray is called undecided (interior colour). Rays near the eyebrows orbit many times." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="3" Grid.Column="1"
+                          ItemsSource="{Binding BlackHoleGpuPrecisions}"
+                          SelectedItem="{Binding BlackHoleGpuPrecision, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="With GPU render on (Lighting &amp; FX). Double: the CPU's arithmetic, the same image. Single: about 100x faster than Double on most consumer GPUs (their double precision is slow), but a few pixels on the fractal edges can move (about 0.005 % at the default view, more when zoomed deep). Auto still keeps the CPU when it is faster." />
+                <CheckBox Grid.Row="4" Grid.Column="1" Content="Exact edges past double (slower)"
+                          IsChecked="{Binding BlackHoleDdEdges, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Colour by Fate, zoomed past about 10^10: double precision cannot place the fate edges any more, so the pixels along them are retraced in double-double (about 31 digits). The status bar shows how many." />
+            </Grid>
+
+            <!-- #1948 — microlensing magnification maps. -->
+            <Grid IsVisible="{Binding IsMicrolensingMap}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Rays per pixel:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0.01" Maximum="10000" Increment="2" FormatString="0.##########"
+                               Value="{Binding MicroRaysPerPixel, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Rays an unlensed pixel gets: more is smoother and slower." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Pad:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Increment="0.5" FormatString="0.##########"
+                               Value="{Binding MicroPad, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Extra lens-plane margin shot round the view, Einstein radii." />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="ColourPage" Spacing="6">
+
+            <Grid IsVisible="{Binding IsBlackHoleShadow}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="1"
+                           Text="Each hole's shadow is its own colour; eyebrows are rays caught by one hole after swinging round another. Escaped rays are coloured by their time delay. A Billiard theme colours the fates directly."
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1"
+                          ItemsSource="{Binding BlackHoleChannels}"
+                          SelectedItem="{Binding BlackHoleChannel, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Fate: which hole caught each ray. Winding: turns round the hole (stripes at each eyebrow level). Delay: time delay. Steps: integrator effort. ClosestApproach: how near the ray came to a hole. Deflection: how far an escaped ray was bent." />
+                <CheckBox Grid.Row="2" Grid.Column="1" Content="Keep fate colours (channel as stripes)"
+                          IsVisible="{Binding BhUsesChannel}"
+                          IsChecked="{Binding BlackHoleShadeFates, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Hue stays the hole that caught the ray (or escaped); brightness follows the channel." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Channel scale:" VerticalAlignment="Center" IsVisible="{Binding BhUsesChannel}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding BhUsesChannel}"
+                               Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding BlackHoleChannelScale, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Palette density: higher packs more colour bands (stripes) per unit of the channel." />
+            </Grid>
+
+            <!-- #1948 — microlensing magnification maps. -->
+            <Grid IsVisible="{Binding IsMicrolensingMap}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Colour scale:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding MicroColourScale, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Palette spread per factor of 10 in magnification." />
+                <TextBlock Grid.Row="1" Grid.Column="1"
+                           Text="Not a fractal: caustics are smooth curves with cusps. The status bar compares the mean magnification with theory."
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+            </Grid>
+
+            <!-- #2021 - Cosmic Web (Soneira &amp; Peebles 1978 hierarchical clustering). -->
+            <Grid IsVisible="{Binding IsCosmicWeb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Colour:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding CosmicWebColours}"
+                          SelectedItem="{Binding CosmicWebColour, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Depth: the theme runs front to back of the box, brightness shows how many galaxies line up (log density with gamma, as fractal flames are drawn). Density: the theme shows the log density." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Gamma:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsDepthColour}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" IsVisible="{Binding CosmicWebIsDepthColour}" Minimum="0.1" Maximum="10" Increment="0.1" FormatString="0.##"
+                               Value="{Binding CosmicWebGamma, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Brightness = log density ^ (1 / gamma) in Depth colouring: higher lifts faint regions." />
+            </Grid>
+
+            <!-- #2021 - Cosmic Web (Soneira &amp; Peebles 1978 hierarchical clustering). -->
+            <Grid IsVisible="{Binding IsCosmicWeb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Classification weights" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Nuclei (cells):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="2" Maximum="4096" Increment="8" FormatString="0"
+                               Value="{Binding CosmicWebVoronoiNuclei, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Random nuclei in the box; each owns a Voronoi cell. Mean cell spacing = box / cube root of this (64 in 100 Mpc/h: 25 Mpc/h)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Galaxies:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="1" Maximum="8000000" Increment="50000" FormatString="0"
+                               Value="{Binding CosmicWebVoronoiPoints, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Number of galaxies placed." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Field weight:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
+                               Value="{Binding CosmicWebVoronoiField, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Share of galaxies left where they start, inside the cells." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Wall weight:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
+                               Value="{Binding CosmicWebVoronoiWalls, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Share moved out from their nucleus onto the nearest cell wall." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Filament weight:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
+                <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
+                               Value="{Binding CosmicWebVoronoiFilaments, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Share moved on within the wall to a cell edge (a filament)." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Cluster weight:" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
+                <NumericUpDown Grid.Row="6" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.##"
+                               Value="{Binding CosmicWebVoronoiClusters, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Share moved on along the edge to a cell vertex (a cluster)." />
+                <TextBlock Grid.Row="7" Grid.Column="0" Text="Width (Mpc/h):" VerticalAlignment="Center" IsVisible="{Binding CosmicWebIsVoronoi}" />
+                <NumericUpDown Grid.Row="7" Grid.Column="1" IsVisible="{Binding CosmicWebIsVoronoi}" Minimum="0" Maximum="10000" Increment="0.1" FormatString="0.##"
+                               Value="{Binding CosmicWebVoronoiThickness, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Gaussian width of walls, filaments and clusters." />
+            </Grid>
+        </StackPanel>
+    </Panel>
 </UserControl>
