@@ -1,164 +1,195 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:conv="using:FracturingFog.UI.Avalonia.Converters"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.OrbitDensityForm"
              x:DataType="vm:FractalParamsViewModel">
 
     <!--
-      #2072 - the OrbitDensity template form. Chosen by
-      ParamsFormRegistry for its fractal types and shown inside ParamsFormFrame
-      (header, tabs, param-line footer). Rows stay IsVisible-gated per type, so the
-      types that share this template share one file.
+      #2072 / #2075 - the Orbit density template form: Buddhabrot, Nebulabrot,
+      Anti-Buddhabrot, Anti-Nebulabrot and Dual Buddhabrot. Pages Sampling /
+      Channels / Colour (ParamsFormRegistry.TabsOf). The iteration bands (Iter low /
+      mid) show only where they split the image (BuddhaUsesBands), drawn as three
+      coloured ranges; Dual Buddhabrot's channel colours use colour pickers.
     -->
-    <StackPanel Spacing="6">
+    <UserControl.Resources>
+        <conv:HexColorConverter x:Key="HexA" WithAlpha="True" />
+    </UserControl.Resources>
 
-        <!-- BuddhaBrot / Nebulabrot / Anti-* family -->
-        <Grid IsVisible="{Binding IsBuddhaBrot}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Samples:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="50000" Maximum="50000000" Increment="50000" FormatString="N0"
-                           Value="{Binding BuddhaSamples, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Iter low:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="50" Maximum="100000" Increment="50" FormatString="F0"
-                           Value="{Binding BuddhaIterLow, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Iter mid:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="100" Maximum="200000" Increment="100" FormatString="F0"
-                           Value="{Binding BuddhaIterMid, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Iter high:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="500" Maximum="500000" Increment="500" FormatString="F0"
-                           Value="{Binding BuddhaIterHigh, Mode=TwoWay}" Margin="0,2" />
-            <!-- #836 — Color mode is now decided by the fractal TYPE
-                 (Buddhabrot/AntiBuddhabrot = single-channel ColorMap;
-                 Nebulabrot/AntiNebulabrot = RGB NebulabrotBands), so the four
-                 types cover the whole escape×composite matrix and this override
-                 combo is redundant. Hidden to avoid an inert control; the
-                 binding stays so nothing else breaks. -->
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Color mode:" VerticalAlignment="Center"
-                       IsVisible="False" />
-            <ComboBox  Grid.Row="4" Grid.Column="1"
-                       ItemsSource="{Binding BuddhaColorModes}"
-                       SelectedItem="{Binding BuddhaColorMode, Mode=TwoWay}"
-                       Margin="0,2"
-                       IsVisible="False" />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Quality:" VerticalAlignment="Center" />
-            <ComboBox  Grid.Row="5" Grid.Column="1"
-                       ItemsSource="{Binding BuddhaQualityModes}"
-                       SelectedItem="{Binding BuddhaQualityMode, Mode=TwoWay}"
-                       Margin="0,2"
-                       ToolTip.Tip="HighDefinition = bilinear splat + real-axis mirror + joint norm + noise-floor reject. Slower but smoother." />
-            <CheckBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Metropolis-Hastings sampling"
-                      IsChecked="{Binding BuddhaMetropolis, Mode=TwoWay}"
-                      Margin="0,2"
-                      ToolTip.Tip="Importance sampling: concentrates samples on c values whose orbits hit the viewport. Big gain when zoomed in." />
-            <CheckBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Progressive accumulation"
-                      IsChecked="{Binding BuddhaProgressive, Mode=TwoWay}"
-                      Margin="0,2"
-                      ToolTip.Tip="Composites image in 8 chunks. Cancel mid-render keeps a usable partial result." />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="Seed:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="8" Grid.Column="1"
-                           Minimum="0" Maximum="2147483647" Increment="1" FormatString="F0"
-                           Value="{Binding BuddhaSeed, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Deterministic Monte Carlo seed. Fixed seed = identical image on every re-render (no morph when unrelated settings change). Change it to draw a different but reproducible sampling." />
-            <CheckBox Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Auto zoom-detail compensation"
-                      IsChecked="{Binding BuddhaZoomCompensation, Mode=TwoWay}"
-                      Margin="0,2"
-                      ToolTip.Tip="When zoomed in, scale the sample budget with zoom (up to 64×) so the viewport stays populated instead of going dark/grainy. Past zoom 100 it also turns on Metropolis sampling (Dual Buddhabrot: past zoom 1.2). No effect when zoomed out." />
-            <TextBlock Grid.Row="11" Grid.Column="0" Text="Min escape iter:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="11" Grid.Column="1"
-                           Minimum="0" Maximum="10000" Increment="1" FormatString="F0"
-                           Value="{Binding BuddhaMinIter, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Orbits that escape in fewer steps are not drawn. Removes the flat haze the fast escapers lay over the |c| &lt;= 2 disc. 0 = draw every orbit. Ignored by the Anti types (they draw bounded orbits)." />
-            <CheckBox Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Scale samples with window size"
-                      IsChecked="{Binding BuddhaScaleSamplesWithWindow, Mode=TwoWay}"
-                      Margin="0,2"
-                      ToolTip.Tip="Samples is the budget for a 640×480 frame. A larger window or export samples proportionally more, so it is as bright and smooth as the preview (and takes proportionally longer). Off = the same Samples at every size." />
-            <TextBlock Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2"
-                       Text="This is a 2D density plot — zooming shows more samples of the same statistical structure, not new boundary detail like the Mandelbrot set. Raise Samples (or zoom-compensation) if a zoomed view looks sparse."
-                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4,0,0" />
-        </Grid>
+    <Panel>
+        <StackPanel x:Name="SamplingPage" Spacing="6">
 
-        <!-- Dual Buddhabrot (#1124) — extra rows under the shared sampler rows -->
-        <Grid IsVisible="{Binding IsDualBuddhabrot}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="c-seed real:" VerticalAlignment="Center" Margin="0,8,0,2" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
-                           Value="{Binding DualBuddhaCSeedX, Mode=TwoWay}" Margin="0,8,0,2"
-                           ToolTip.Tip="Seed of the second (c) orbit. Each sample s runs the classic z-orbit from 0 AND a c-orbit from this seed. Sweeping it re-textures the c channels while the Z channel (classic Buddhabrot) stays put. 0 = degenerate (c-orbit = z-orbit)." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="c-seed imag:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
-                           Value="{Binding DualBuddhaCSeedY, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Imaginary part of the c-seed. Non-zero breaks the up/down symmetry of the c channels (HD mirror sampling is switched off for them)." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Min escape iter:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="0" Maximum="10000" Increment="1" FormatString="F0"
-                           Value="{Binding DualBuddhaMinIter, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Orbits that escape in fewer steps are not drawn. Removes the flat wash from fast escapers. 0 = classic Buddhabrot behaviour." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Composite:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="1"
-                      ItemsSource="{Binding DualBuddhaComposites}"
-                      SelectedItem="{Binding DualBuddhaComposite, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Channels = each outcome in its own colour, normalised separately (the c-escaped / z-bounded filaments stay visible). Theme = the weighted total through the active colour theme." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Z colour (classic):" VerticalAlignment="Center"
-                       IsVisible="{Binding IsDualBuddhaChannels}" />
-            <TextBox Grid.Row="4" Grid.Column="1" Margin="0,2"
-                     Text="{Binding DualBuddhaColorZHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                     IsVisible="{Binding IsDualBuddhaChannels}"
-                     ToolTip.Tip="AARRGGBB hex. Z channel = z-orbits that escape — the classic Buddhabrot." />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="CB colour (c esc, z bnd):" VerticalAlignment="Center"
-                       IsVisible="{Binding IsDualBuddhaChannels}" />
-            <TextBox Grid.Row="5" Grid.Column="1" Margin="0,2"
-                     Text="{Binding DualBuddhaColorCBHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                     IsVisible="{Binding IsDualBuddhaChannels}"
-                     ToolTip.Tip="AARRGGBB hex. CB channel = c-orbits that escape while the z-orbit stays bounded (s inside the Mandelbrot set) — the structure the classic Buddhabrot cannot show." />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="CE colour (both esc):" VerticalAlignment="Center"
-                       IsVisible="{Binding IsDualBuddhaChannels}" />
-            <TextBox Grid.Row="6" Grid.Column="1" Margin="0,2"
-                     Text="{Binding DualBuddhaColorCEHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                     IsVisible="{Binding IsDualBuddhaChannels}"
-                     ToolTip.Tip="AARRGGBB hex. CE channel = c-orbits where both orbits escape." />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Z gain:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="7" Grid.Column="1"
-                           Minimum="0" Maximum="4" Increment="0.1" FormatString="F2"
-                           Value="{Binding DualBuddhaGainZ, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Channel weight. 0 hides the channel. Re-composites without re-sampling." />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="CB gain:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="8" Grid.Column="1"
-                           Minimum="0" Maximum="4" Increment="0.1" FormatString="F2"
-                           Value="{Binding DualBuddhaGainCB, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="9" Grid.Column="0" Text="CE gain:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="9" Grid.Column="1"
-                           Minimum="0" Maximum="4" Increment="0.1" FormatString="F2"
-                           Value="{Binding DualBuddhaGainCE, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2"
-                       Text="Iter high is the orbit cap. Iter low / mid only matter for the outcome Nebulabrot below (they split one outcome into three bands)."
-                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4,0,0" />
-            <TextBlock Grid.Row="11" Grid.Column="0" Text="c deposit:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="11" Grid.Column="1"
-                      ItemsSource="{Binding DualBuddhaDeposits}"
-                      SelectedItem="{Binding DualBuddhaDeposit, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="What the c channels draw. Orbits = the c-orbit's path. Midpoint = the point half-way between the two orbits each step. PairChord = a random point on the line joining them each step (string art). EscapeLocation = only where each orbit leaves the radius-2 disc — zoom out to see it." />
-            <TextBlock Grid.Row="12" Grid.Column="0" Text="Outcome Nebulabrot:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="12" Grid.Column="1"
-                      ItemsSource="{Binding DualBuddhaNebulas}"
-                      SelectedItem="{Binding DualBuddhaNebula, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Off = the three outcome channels. Z / CB / CE = draw only that outcome, split by how many steps the orbit took to escape into three bands (below Iter low, below Iter mid, the rest), shown in the three channel colours." />
-            <CheckBox Grid.Row="13" Grid.Column="0" Grid.ColumnSpan="2"
-                      Content="Anti (bounded orbits)"
-                      IsChecked="{Binding DualBuddhaAnti, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Draw the orbits that never escape instead: channel 1 = the z-orbit where only the c-orbit escapes, channel 2 = the c-orbit where both stay bounded, channel 3 = the z-orbit there. Slow (bounded orbits run to Iter high). Overrides the deposit and Nebulabrot choices." />
-        </Grid>
+            <!-- BuddhaBrot / Nebulabrot / Anti-* family -->
+            <Grid IsVisible="{Binding IsBuddhaBrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Samples:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="50000" Maximum="50000000" Increment="50000" FormatString="N0"
+                               Value="{Binding BuddhaSamples, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Iter high:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="500" Maximum="500000" Increment="500" FormatString="F0"
+                               Value="{Binding BuddhaIterHigh, Mode=TwoWay}" Margin="0,2" />
+                <!-- #836 — Color mode is now decided by the fractal TYPE
+                     (Buddhabrot/AntiBuddhabrot = single-channel ColorMap;
+                     Nebulabrot/AntiNebulabrot = RGB NebulabrotBands), so the four
+                     types cover the whole escape×composite matrix and this override
+                     combo is redundant. Hidden to avoid an inert control; the
+                     binding stays so nothing else breaks. -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Color mode:" VerticalAlignment="Center"
+                           IsVisible="False" />
+                <ComboBox  Grid.Row="2" Grid.Column="1"
+                           ItemsSource="{Binding BuddhaColorModes}"
+                           SelectedItem="{Binding BuddhaColorMode, Mode=TwoWay}"
+                           Margin="0,2"
+                           IsVisible="False" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Quality:" VerticalAlignment="Center" />
+                <ComboBox  Grid.Row="3" Grid.Column="1"
+                           ItemsSource="{Binding BuddhaQualityModes}"
+                           SelectedItem="{Binding BuddhaQualityMode, Mode=TwoWay}"
+                           Margin="0,2"
+                           ToolTip.Tip="HighDefinition = bilinear splat + real-axis mirror + joint norm + noise-floor reject. Slower but smoother." />
+                <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2"
+                          Content="Metropolis-Hastings sampling"
+                          IsChecked="{Binding BuddhaMetropolis, Mode=TwoWay}"
+                          Margin="0,2"
+                          ToolTip.Tip="Importance sampling: concentrates samples on c values whose orbits hit the viewport. Big gain when zoomed in." />
+                <CheckBox Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2"
+                          Content="Progressive accumulation"
+                          IsChecked="{Binding BuddhaProgressive, Mode=TwoWay}"
+                          Margin="0,2"
+                          ToolTip.Tip="Composites image in 8 chunks. Cancel mid-render keeps a usable partial result." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Seed:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="6" Grid.Column="1"
+                               Minimum="0" Maximum="2147483647" Increment="1" FormatString="F0"
+                               Value="{Binding BuddhaSeed, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Deterministic Monte Carlo seed. Fixed seed = identical image on every re-render (no morph when unrelated settings change). Change it to draw a different but reproducible sampling." />
+                <CheckBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2"
+                          Content="Auto zoom-detail compensation"
+                          IsChecked="{Binding BuddhaZoomCompensation, Mode=TwoWay}"
+                          Margin="0,2"
+                          ToolTip.Tip="When zoomed in, scale the sample budget with zoom (up to 64×) so the viewport stays populated instead of going dark/grainy. Past zoom 100 it also turns on Metropolis sampling (Dual Buddhabrot: past zoom 1.2). No effect when zoomed out." />
+                <TextBlock Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2"
+                           Text="This is a 2D density plot — zooming shows more samples of the same statistical structure, not new boundary detail like the Mandelbrot set. Raise Samples (or zoom-compensation) if a zoomed view looks sparse."
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="9" Grid.Column="0" Text="Min escape iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="9" Grid.Column="1"
+                               Minimum="0" Maximum="10000" Increment="1" FormatString="F0"
+                               Value="{Binding BuddhaMinIter, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Orbits that escape in fewer steps are not drawn. Removes the flat haze the fast escapers lay over the |c| &lt;= 2 disc. 0 = draw every orbit. Ignored by the Anti types (they draw bounded orbits)." />
+                <CheckBox Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2"
+                          Content="Scale samples with window size"
+                          IsChecked="{Binding BuddhaScaleSamplesWithWindow, Mode=TwoWay}"
+                          Margin="0,2"
+                          ToolTip.Tip="Samples is the budget for a 640×480 frame. A larger window or export samples proportionally more, so it is as bright and smooth as the preview (and takes proportionally longer). Off = the same Samples at every size." />
+            </Grid>
 
-    </StackPanel>
+            <!-- Dual Buddhabrot (#1124) — extra rows under the shared sampler rows -->
+            <Grid IsVisible="{Binding IsDualBuddhabrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="c-seed real:" VerticalAlignment="Center" Margin="0,8,0,2" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
+                               Value="{Binding DualBuddhaCSeedX, Mode=TwoWay}" Margin="0,8,0,2"
+                               ToolTip.Tip="Seed of the second (c) orbit. Each sample s runs the classic z-orbit from 0 AND a c-orbit from this seed. Sweeping it re-textures the c channels while the Z channel (classic Buddhabrot) stays put. 0 = degenerate (c-orbit = z-orbit)." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="c-seed imag:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
+                               Value="{Binding DualBuddhaCSeedY, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Imaginary part of the c-seed. Non-zero breaks the up/down symmetry of the c channels (HD mirror sampling is switched off for them)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Min escape iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0" Maximum="10000" Increment="1" FormatString="F0"
+                               Value="{Binding DualBuddhaMinIter, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Orbits that escape in fewer steps are not drawn. Removes the flat wash from fast escapers. 0 = classic Buddhabrot behaviour." />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="ChannelsPage" Spacing="6">
+
+            <!-- BuddhaBrot / Nebulabrot / Anti-* family -->
+            <Grid IsVisible="{Binding BuddhaUsesBands}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto">
+                <c:IterationBands Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,2,0,6"
+                                  Low="{Binding BuddhaIterLow, Mode=TwoWay}" Mid="{Binding BuddhaIterMid, Mode=TwoWay}"
+                                  High="{Binding BuddhaIterHigh}" Colours="{Binding IterationBandColours}" Labels="{Binding IterationBandLabels}"
+                                  ToolTip.Tip="The three iteration bands on a log scale: orbits escaping in fewer steps than Iter low go to the first band, fewer than Iter mid to the second, the rest (up to Iter high) to the third. For the Nebulabrots the bands are the image's red, green and blue. Drag a yellow divider to move Iter low or Iter mid." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Iter low:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="50" Maximum="100000" Increment="50" FormatString="F0"
+                               Value="{Binding BuddhaIterLow, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Iter mid:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="100" Maximum="200000" Increment="100" FormatString="F0"
+                               Value="{Binding BuddhaIterMid, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Dual Buddhabrot (#1124) — extra rows under the shared sampler rows -->
+            <Grid IsVisible="{Binding IsDualBuddhabrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
+                           Text="Iter high is the orbit cap. Iter low / mid only matter for the outcome Nebulabrot below (they split one outcome into three bands)."
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="c deposit:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1"
+                          ItemsSource="{Binding DualBuddhaDeposits}"
+                          SelectedItem="{Binding DualBuddhaDeposit, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="What the c channels draw. Orbits = the c-orbit's path. Midpoint = the point half-way between the two orbits each step. PairChord = a random point on the line joining them each step (string art). EscapeLocation = only where each orbit leaves the radius-2 disc — zoom out to see it." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Outcome Nebulabrot:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="2" Grid.Column="1"
+                          ItemsSource="{Binding DualBuddhaNebulas}"
+                          SelectedItem="{Binding DualBuddhaNebula, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Off = the three outcome channels. Z / CB / CE = draw only that outcome, split by how many steps the orbit took to escape into three bands (below Iter low, below Iter mid, the rest), shown in the three channel colours." />
+                <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
+                          Content="Anti (bounded orbits)"
+                          IsChecked="{Binding DualBuddhaAnti, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Draw the orbits that never escape instead: channel 1 = the z-orbit where only the c-orbit escapes, channel 2 = the c-orbit where both stay bounded, channel 3 = the z-orbit there. Slow (bounded orbits run to Iter high). Overrides the deposit and Nebulabrot choices." />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="ColourPage" Spacing="6">
+
+            <!-- Dual Buddhabrot (#1124) — extra rows under the shared sampler rows -->
+            <Grid IsVisible="{Binding IsDualBuddhabrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Composite:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1"
+                          ItemsSource="{Binding DualBuddhaComposites}"
+                          SelectedItem="{Binding DualBuddhaComposite, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Channels = each outcome in its own colour, normalised separately (the c-escaped / z-bounded filaments stay visible). Theme = the weighted total through the active colour theme." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Z colour (classic):" VerticalAlignment="Center"
+                           IsVisible="{Binding IsDualBuddhaChannels}" />
+                <ColorPicker Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" Margin="0,2"
+                             Color="{Binding DualBuddhaColorZHex, Mode=TwoWay, Converter={StaticResource HexA}, ConverterParameter=FFFFFFFF}"
+                             IsVisible="{Binding IsDualBuddhaChannels}"
+                             ToolTip.Tip="Z channel = z-orbits that escape — the classic Buddhabrot." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="CB colour (c esc, z bnd):" VerticalAlignment="Center"
+                           IsVisible="{Binding IsDualBuddhaChannels}" />
+                <ColorPicker Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Margin="0,2"
+                             Color="{Binding DualBuddhaColorCBHex, Mode=TwoWay, Converter={StaticResource HexA}, ConverterParameter=FFFFFFFF}"
+                             IsVisible="{Binding IsDualBuddhaChannels}"
+                             ToolTip.Tip="CB channel = c-orbits that escape while the z-orbit stays bounded (s inside the Mandelbrot set) — the structure the classic Buddhabrot cannot show." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="CE colour (both esc):" VerticalAlignment="Center"
+                           IsVisible="{Binding IsDualBuddhaChannels}" />
+                <ColorPicker Grid.Row="3" Grid.Column="1" HorizontalAlignment="Left" Margin="0,2"
+                             Color="{Binding DualBuddhaColorCEHex, Mode=TwoWay, Converter={StaticResource HexA}, ConverterParameter=FFFFFFFF}"
+                             IsVisible="{Binding IsDualBuddhaChannels}"
+                             ToolTip.Tip="CE channel = c-orbits where both orbits escape." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Z gain:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1"
+                               Minimum="0" Maximum="4" Increment="0.1" FormatString="F2"
+                               Value="{Binding DualBuddhaGainZ, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Channel weight. 0 hides the channel. Re-composites without re-sampling." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="CB gain:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="5" Grid.Column="1"
+                               Minimum="0" Maximum="4" Increment="0.1" FormatString="F2"
+                               Value="{Binding DualBuddhaGainCB, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="CE gain:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="6" Grid.Column="1"
+                               Minimum="0" Maximum="4" Increment="0.1" FormatString="F2"
+                               Value="{Binding DualBuddhaGainCE, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+        </StackPanel>
+    </Panel>
 </UserControl>

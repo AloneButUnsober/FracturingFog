@@ -103,6 +103,17 @@ Source: `source/JulibrotPair.dc.html`
 - Batch parity: no new parameters; the pages rearrange existing rows.
 - Not checked in the running app by Claude (screen capture unavailable during the slice); the user smoke-tests.
 
+## As built — 3D raymarched, Orbit density, Generative and Billiards (#2075)
+
+- Tabs (`ParamsFormRegistry.TabsOf`): 3D raymarched **Shape · 4D slice · Quality · Mesh export**; Orbit density **Sampling · Channels · Colour**; Generative **Preset · Shape · Growth / seed**; Billiards **Table · Launch / sweep · Colour** (board 18). Split by the #2074 method (explicit row → page map, every row placed, binding multiset checked); camera rows are a *Camera* group on Shape. Only Special (#2076) is still a single Settings page.
+- Shared rows: march relaxation, 3D adaptive AA and mesh export became `MarchRelaxationPanel`, `Raymarch3DAaPanel`, `MeshExportPanel`, placed on Quality / Mesh export; the Rendering tab includes them only for untabbed templates (`RenderingMarchRelaxation`, …), so 3D types no longer show it.
+- `SliceDial`: 270° knob over [−2, 2] (0 at the top), for the w slice of Quaternion Julia / Mandelbrot, Coquaternion and Bicomplex. Kleinian Custom spheres: the existing table (#876) gained column heads.
+- `IterationBands`: the Nebulabrot bands (R: n < Iter low, G: n < Iter mid, B: up to Iter high, as `BuddhaFamilyCalculator` bins them) on a log bar over the three decades below Iter high, with draggable Low / Mid dividers and a letter on each band. `BuddhaUsesBands` hides Iter low / mid for the plain Buddhabrot types, which sum the bands. Dual Buddhabrot: bar in its channel colours when Outcome Nebulabrot is on; channel colours via `ColorPicker` + `HexColorConverter`.
+- Generative preset gallery: `PresetTiles` / `SelectedPresetTile` replace the five preset combos; thumbnails (96 × 72) are rendered off-screen by `HostColorThemeService.RenderParamsThumbnail` (poster / batch calculator factory, live view and colour map, reduced iteration budgets) via `FractalParamsViewModel.PresetThumbnailProvider`, cached per session. Indra's Pearls presets were refactored to `WriteIndrasPreset(name, FractalParameters)` so thumbnails and the live form apply the same values. Indra's family is a `SegChoice`.
+- Billiards Table diagram: `BilliardRayInsetControl` gained a bindable `Inset`; the form binds a second `BilliardRayInsetViewModel` (`FractalParamsViewModel.BilliardTable`) whose scene comes from `BilliardRayInspector.Scene` via `BilliardSceneProvider` and whose edits write the Custom layout (same rules as the #1504 inset editor).
+- Batch parity: no new parameters; preset choices and the Custom layout are existing region keys.
+- Not checked in the running app by Claude (the session was locked during the slice); the user smoke-tests.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.
