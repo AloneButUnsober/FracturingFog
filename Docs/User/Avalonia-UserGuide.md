@@ -419,6 +419,34 @@ open their own editors instead.
   yellow): click a chip to flip it between A and B, **+ A** / **+ B** add a letter at the end
   (up to 64) and **⌫** removes the last one. The *As text* box holds the same sequence as a
   string; any letter other than A reads as B.
+- **Physics tabs** (#2074). Each physics family splits its settings over tabs; a tab shows
+  only when the type (and, for some, the current view) has settings on it.
+  - **Physics · Basins** (Hénon–Heiles, Three-Body, Magnetised Black Hole, Spinning Binaries,
+    Mixmaster, User System, User Hamiltonian, User Potential, Black Hole + Ring):
+    **System** (the physics and the energy level: mass ratio, field, spins, the formula,
+    energy or Jacobi constant, exit rules), **Launch** (how a pixel becomes a start: launch
+    direction and angle, axes, speeds; Three-Body's only in the Fates view), **View** (what
+    the pixel shows and how it is coloured) and **Integration** (tolerance, time and step
+    limits, crash / escape radii, GPU precision, adaptive anti-aliasing).
+  - **Three-Body diagram.** The System tab draws the rotating frame: the heavier primary
+    (grey, left) and the lighter one (yellow) sized by mass, the Lagrange points L1–L5, and
+    in the Fates view the region a launch at this Jacobi constant cannot reach (dark grey).
+    The bar under it spans the useful range of C with marks at C(L1), C(L2), C(L3) and
+    C(L4) = C(L5), where the necks round each point open as C falls; click or drag the bar
+    to set C (the number box stays).
+  - **Physics · Gravity optics** (Black Hole Shadows, Microlensing Map, Cosmic Web):
+    **Scene · Camera · Sky / render · Integration · Colour**. Black Hole Shadows picks its
+    layout from small pictures (Binary, Single, Triangle, Square, Custom, User Lens), and
+    its camera inclination and azimuth can be aimed on the dial on the Camera tab (centre =
+    looking down the axis, rim = 180°; the angle round the dial is the azimuth). Cosmic Web's
+    settings are grouped under Generator, Box, Render, Volume and Classification weights.
+  - **Physics · Waves** (Talbot Carpet, Slit Cascade): **Source · View · Detections**. The
+    Talbot Source tab plots the grating the carpet propagates, rebuilt from its first
+    *Modes* Fourier terms, so a low mode count shows ringing at the slit edges.
+  - **Formula boxes.** V(x, y) (User Potential), H(q, p) (User Hamiltonian) and U(x, y, z)
+    (User Lens) use the equation editor: **{ }** switches to the code view with colouring,
+    and a parse error is underlined where it occurs as well as shown in yellow below. The
+    formula applies when you click away or press **Ctrl+Enter**.
 - **Footer.** How many of this fractal's settings differ from their defaults, and the
   `--param Key=Value` line that reproduces them in a `--batch` command (**Copy** puts it on
   the clipboard). The keys are the ones a saved region stores. **Relief 3D…** and

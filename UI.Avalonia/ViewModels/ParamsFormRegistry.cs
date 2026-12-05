@@ -117,6 +117,9 @@ public static class ParamsFormRegistry
     {
         ParamsTemplate.EscapeTime2D => s_escapeTabs,
         ParamsTemplate.ChaosMaps => s_chaosTabs,
+        ParamsTemplate.PhysicsBasins => s_basinsTabs,
+        ParamsTemplate.GravityOptics => s_opticsTabs,
+        ParamsTemplate.PhysicsWaves => s_wavesTabs,
         _ => null,
     };
 
@@ -132,6 +135,31 @@ public static class ParamsFormRegistry
         new("Map", "MapPage", nameof(FractalParamsViewModel.ChaosMapTab)),
         new("Sequence", "SequencePage", nameof(FractalParamsViewModel.ChaosSequenceTab)),
         new("Speed", "SpeedPage", nameof(FractalParamsViewModel.ChaosSpeedTab)),
+    };
+
+    // #2074: the physics templates.
+    private static readonly ParamsTabSpec[] s_basinsTabs =
+    {
+        new("System", "SystemPage", nameof(FractalParamsViewModel.BasSystemTab)),
+        new("Launch", "LaunchPage", nameof(FractalParamsViewModel.BasLaunchTab)),
+        new("View", "ViewPage", nameof(FractalParamsViewModel.BasViewTab)),
+        new("Integration", "IntegrationPage", nameof(FractalParamsViewModel.BasIntegrationTab)),
+    };
+
+    private static readonly ParamsTabSpec[] s_opticsTabs =
+    {
+        new("Scene", "ScenePage", nameof(FractalParamsViewModel.GoSceneTab)),
+        new("Camera", "CameraPage", nameof(FractalParamsViewModel.GoCameraTab)),
+        new("Sky / render", "SkyPage", nameof(FractalParamsViewModel.GoSkyTab)),
+        new("Integration", "IntegrationPage", nameof(FractalParamsViewModel.GoIntegrationTab)),
+        new("Colour", "ColourPage", nameof(FractalParamsViewModel.GoColourTab)),
+    };
+
+    private static readonly ParamsTabSpec[] s_wavesTabs =
+    {
+        new("Source", "SourcePage", nameof(FractalParamsViewModel.WvSourceTab)),
+        new("View", "ViewPage", nameof(FractalParamsViewModel.WvViewTab)),
+        new("Detections", "DetectionsPage", nameof(FractalParamsViewModel.WvDetectionsTab)),
     };
 }
 

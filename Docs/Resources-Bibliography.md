@@ -491,7 +491,9 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   the crash radius, escape radius and time limit are FF's own settings, not values taken from the paper.
   Also used by the Math Plane `trajectory threebody` statement (#1993, the same scene code with the path
   recorded) and its "Path: Copenhagen problem" demo (zero-velocity curve 2Ω = C, the primaries and L1–L5;
-  FF's Ω, without the constant some authors add). Also the "User Potential - Copenhagen Problem" preset
+  FF's Ω, without the constant some authors add). Also the Params form's three-body diagram (#2074,
+  `UI.Avalonia/Controls/ThreeBodyDiagram.cs`): the primaries, L1–L5, the zero-velocity region 2Ω < C
+  and the Jacobi thresholds C(Li) = 2Ω(Li), from the same engine code. Also the "User Potential - Copenhagen Problem" preset
   (#1994): V = −Ω in the rotating frame with E = −C/2, which reproduces most of the Fates view. And the
   "User System - Three-Body Twin" preset (#2161, User System family): the Fates view for μ = 1/2 written as
   system text (rotating-frame equations, crash and escape exits), held to the built-in fates on ≥ 99 % of
@@ -1068,7 +1070,8 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   Talbot planes at irrational distances; the Talbot-carpet calculator (#1570). The profile overlay (#1601)
   shows that transverse profile; its default distance is the paper's golden distance (3 − √5)/2, where the
   abstract reports a Ronchi-grating experiment confirming the transverse fractal. Its dimension values are
-  quoted via Rosu, Murguia & Ludu (below); the primary text is under *Citations awaiting verification*.
+  quoted via Rosu, Murguia & Ludu (below); the primary text is under *Citations awaiting verification*. The Params form's grating plot (#2074) draws
+  the truncated profile |ψ(ξ, 0)| the calculator propagates.
 - **M. V. Berry.** *Quantum fractals in boxes.* Journal of Physics A: Mathematical and General
   29(20), 6617–6629, 1996. <https://doi.org/10.1088/0305-4470/29/20/016>. Fractal probability density
   (dimension D + ½) of a uniform state in a box; the quantum analogue of the Talbot carpet (#1570). With

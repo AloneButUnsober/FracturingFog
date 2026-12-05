@@ -92,6 +92,17 @@ Source: `source/JulibrotPair.dc.html`
 - Batch parity: no new parameters — the pages rearrange existing rows, whose keys were already in `RegionFractalParams` / `--param`.
 - Guard tests (`ParamsTemplates2073Tests`): every page has a spec and vice versa, every row a type shows sits on a tab shown for that type, no shown tab is empty, shared rows are off the Rendering tab, picker mapping / nudge / escape counts, the picker bindings, and the chips.
 
+## As built — physics templates (#2074)
+
+- Tabs (`ParamsFormRegistry.TabsOf`): Physics · Basins **System · Launch · View · Integration**; Gravity optics **Scene · Camera · Sky / render · Integration · Colour**; Waves **Source · View · Detections**. The forms were split mechanically by an explicit row → page map per type (every row placed, binding set unchanged); each type has one IsVisible-gated Grid per page. Tab flags (`BasSystemTab`, `GoCameraTab`, …) are re-raised from `Fire()`, so a view switch can show or hide a tab (Three-Body's Launch rows are Fates-only; Hénon–Heiles' are Plane-only). "Integration collapsed by default" is met by Integration being its own tab.
+- `ThreeBodyDiagram`: primaries at (−μ, 0) / (1 − μ, 0) sized by ∛mass, L1–L5, the forbidden region 2Ω < C (Fates view) and a Jacobi bar with marks at C(Li) = 2Ω(Li). Geometry comes from the engine (`ThreeBodySystem.LagrangePoints` / `Omega`) via static providers set in `AvaloniaShellBootstrap`. Test invariant: C(L4) = 3 − μ(1 − μ) analytically (FF's Ω has no added constant).
+- Black Hole Shadows: layout `ListBox` of `BlackHoleLayoutGlyph` pictures (schematic); inclination / azimuth on the shared `DirectionDial` (new `CentreIsMinimum`, so centre = inclination 0).
+- `FormulaEditor` wraps `DslCodeEditor` for V(x, y), H(q, p) and U(x, y, z): commits on focus loss or Ctrl+Enter (as the TextBoxes did, so no re-render per keystroke) and underlines the token at the error's "line L, col C" when the error carries the box's prefix (V: / H: / U:).
+- Talbot: `ProfilePlot` of |ψ(ξ, 0)| over two periods from `TalbotCarpetCalculator.ProfileSamples` (the truncated Fourier sum the carpet uses, ≤ 1024 modes).
+- Cosmic Web rows are grouped under Generator · Box (Scene), Render · Volume (Sky / render) and Classification weights (Colour).
+- Batch parity: no new parameters; the pages rearrange existing rows.
+- Not checked in the running app by Claude (screen capture unavailable during the slice); the user smoke-tests.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

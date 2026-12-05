@@ -42,6 +42,10 @@ public sealed class ParamsTemplates2073Tests
     {
         [ParamsTemplate.EscapeTime2D] = "EscapeTime2DForm",
         [ParamsTemplate.ChaosMaps] = "ChaosMapsForm",
+        // #2074: the same page / tab invariants for the physics templates.
+        [ParamsTemplate.PhysicsBasins] = "PhysicsBasinsForm",
+        [ParamsTemplate.GravityOptics] = "GravityOpticsForm",
+        [ParamsTemplate.PhysicsWaves] = "PhysicsWavesForm",
     };
 
     private static IEnumerable<FractalType> TypesOf(ParamsTemplate t)
@@ -63,7 +67,7 @@ public sealed class ParamsTemplates2073Tests
             foreach (var spec in specs!)
                 Assert.NotNull(typeof(FractalParamsViewModel).GetProperty(spec.VisibleWhen));
         }
-        Assert.Null(ParamsFormRegistry.TabsOf(ParamsTemplate.PhysicsBasins));
+        Assert.Null(ParamsFormRegistry.TabsOf(ParamsTemplate.Special));   // tabbed in #2076
     }
 
     [Fact]
