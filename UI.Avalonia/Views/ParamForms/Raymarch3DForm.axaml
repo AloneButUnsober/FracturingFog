@@ -1,495 +1,643 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:pf="using:FracturingFog.UI.Avalonia.Views.ParamForms"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.Raymarch3DForm"
              x:DataType="vm:FractalParamsViewModel">
 
     <!--
-      #2072 - the Raymarch3D template form. Chosen by
-      ParamsFormRegistry for its fractal types and shown inside ParamsFormFrame
-      (header, tabs, param-line footer). Rows stay IsVisible-gated per type, so the
-      types that share this template share one file.
+      #2072 / #2075 - the 3D raymarched template form: Mandelbulb, Mandelbox, KIFS,
+      Quaternion Julia / Mandelbrot, Bicomplex, Coquaternion, Julibrot 3D, Mirror
+      Spheres and Kleinian. Pages Shape / 4D slice / Quality / Mesh export
+      (ParamsFormRegistry.TabsOf); one Grid per type per page, IsVisible-gated by the
+      type. The shared march-relaxation, anti-aliasing and mesh panels sit on the
+      Quality and Mesh export pages.
     -->
-    <StackPanel Spacing="6">
+    <Panel>
+        <StackPanel x:Name="ShapePage" Spacing="6">
 
-        <!-- Mandelbulb -->
-        <Grid IsVisible="{Binding IsMandelbulb}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Power N:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="2" Maximum="16" Increment="0.1" FormatString="F1"
-                           Value="{Binding BulbPower, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="2" Maximum="16" Increment="1" FormatString="F0"
-                           Value="{Binding BulbIterations, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding BulbCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding BulbCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding BulbCameraDistance, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- Mandelbulb -->
+            <Grid IsVisible="{Binding IsMandelbulb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Power N:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="16" Increment="0.1" FormatString="F1"
+                               Value="{Binding BulbPower, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
 
-        <!-- Mandelbox -->
-        <Grid IsVisible="{Binding IsMandelbox}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Scale:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="-4" Maximum="4" Increment="0.1" FormatString="F2"
-                           Value="{Binding MandelboxScale, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Per-iter scale (z = scale·sphereFold(boxFold(z)) + c). Classics: −1.5, 2.0, 3.0." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Fixed radius:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="0.1" Maximum="4" Increment="0.05" FormatString="F3"
-                           Value="{Binding MandelboxFixedRadius, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Min radius:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="0.05" Maximum="2" Increment="0.05" FormatString="F3"
-                           Value="{Binding MandelboxMinRadius, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="2" Maximum="32" Increment="1" FormatString="F0"
-                           Value="{Binding MandelboxIterations, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding MandelboxCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding MandelboxCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding MandelboxCameraDistance, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- Mandelbulb -->
+            <Grid IsVisible="{Binding IsMandelbulb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding BulbCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding BulbCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding BulbCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
 
-        <!-- KIFS -->
-        <Grid IsVisible="{Binding IsKifs}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Fold:" VerticalAlignment="Center" />
-            <ComboBox  Grid.Row="0" Grid.Column="1"
-                       ItemsSource="{Binding KifsFoldKinds}"
-                       SelectedItem="{Binding KifsFold, Mode=TwoWay}" Margin="0,2"
-                       ToolTip.Tip="Menger (sort-3, scale 3), Sierpinski (3 vertex reflections, scale 2), Octahedron (Menger w/o z-mirror), Dodecahedron (φ-plane mirrors), MandelboxRot (box-fold + Y rotation, scale 2). GPU path runs Menger / Sierpinski only — others fall back to CPU." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="2" Maximum="32" Increment="1" FormatString="F0"
-                           Value="{Binding KifsIterations, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Scale (0=auto):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="0" Maximum="6" Increment="0.1" FormatString="F2"
-                           Value="{Binding KifsScale, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Per-iter linear scale after fold. 0 = use the fold's canonical default (3 Menger, 2 Sierpinski)." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Offset X:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="-3" Maximum="3" Increment="0.05" FormatString="F3"
-                           Value="{Binding KifsOffsetX, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Offset Y:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="-3" Maximum="3" Increment="0.05" FormatString="F3"
-                           Value="{Binding KifsOffsetY, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Offset Z:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                           Minimum="-3" Maximum="3" Increment="0.05" FormatString="F3"
-                           Value="{Binding KifsOffsetZ, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding KifsCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="7" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding KifsCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="8" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding KifsCameraDistance, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- Mandelbox -->
+            <Grid IsVisible="{Binding IsMandelbox}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Scale:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="-4" Maximum="4" Increment="0.1" FormatString="F2"
+                               Value="{Binding MandelboxScale, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Per-iter scale (z = scale·sphereFold(boxFold(z)) + c). Classics: −1.5, 2.0, 3.0." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Fixed radius:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0.1" Maximum="4" Increment="0.05" FormatString="F3"
+                               Value="{Binding MandelboxFixedRadius, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Min radius:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.05" Maximum="2" Increment="0.05" FormatString="F3"
+                               Value="{Binding MandelboxMinRadius, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
 
-        <!-- Quaternion Julia -->
-        <Grid IsVisible="{Binding IsQuatJulia}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="c.X:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
-                           Value="{Binding QJuliaCX, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Constant quaternion c — X (first) component." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="c.Y:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
-                           Value="{Binding QJuliaCY, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="c.Z:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
-                           Value="{Binding QJuliaCZ, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="c.W:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
-                           Value="{Binding QJuliaCW, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Slice w:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
-                           Value="{Binding QJuliaSliceW, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="W component of the 3D slice plane through 4D ℍ. Move to see different cross-sections of the same set." />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                           Minimum="2" Maximum="32" Increment="1" FormatString="F0"
-                           Value="{Binding QJuliaIterations, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding QJuliaCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="7" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding QJuliaCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="8" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding QJuliaCameraDistance, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- Mandelbox -->
+            <Grid IsVisible="{Binding IsMandelbox}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding MandelboxCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding MandelboxCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding MandelboxCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
 
-        <!-- Quaternion Mandelbrot -->
-        <Grid IsVisible="{Binding IsQuatMandelbrot}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Slice w:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
-                           Value="{Binding QMandelSliceW, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="W component of the 3D slice plane through 4D c-space. Pixel (x,y,z) → c = (x,y,z, sliceW)." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="2" Maximum="32" Increment="1" FormatString="F0"
-                           Value="{Binding QMandelIterations, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding QMandelCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding QMandelCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding QMandelCameraDistance, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- KIFS -->
+            <Grid IsVisible="{Binding IsKifs}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Fold:" VerticalAlignment="Center" />
+                <ComboBox  Grid.Row="0" Grid.Column="1"
+                           ItemsSource="{Binding KifsFoldKinds}"
+                           SelectedItem="{Binding KifsFold, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Menger (sort-3, scale 3), Sierpinski (3 vertex reflections, scale 2), Octahedron (Menger w/o z-mirror), Dodecahedron (φ-plane mirrors), MandelboxRot (box-fold + Y rotation, scale 2). GPU path runs Menger / Sierpinski only — others fall back to CPU." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Scale (0=auto):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0" Maximum="6" Increment="0.1" FormatString="F2"
+                               Value="{Binding KifsScale, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Per-iter linear scale after fold. 0 = use the fold's canonical default (3 Menger, 2 Sierpinski)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Offset X:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="-3" Maximum="3" Increment="0.05" FormatString="F3"
+                               Value="{Binding KifsOffsetX, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Offset Y:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="-3" Maximum="3" Increment="0.05" FormatString="F3"
+                               Value="{Binding KifsOffsetY, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Offset Z:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1"
+                               Minimum="-3" Maximum="3" Increment="0.05" FormatString="F3"
+                               Value="{Binding KifsOffsetZ, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
 
-        <!-- Quaternion Mandelbrot — dual-orbit surface colouring (#909) -->
-        <Grid IsVisible="{Binding IsQuatMandelbrot}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Dual-orbit colour:" VerticalAlignment="Center" />
-            <CheckBox Grid.Row="0" Grid.Column="1"
-                      IsChecked="{Binding QMandelDualOrbitColor, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Colour the 3D solid's surface by a decoupled second orbit's escape count at each point (the dual-orbit escape geometry, #909). Off = standard step-count shading. Forces CPU render." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Dual seed x:" VerticalAlignment="Center"
-                       IsVisible="{Binding QMandelDualOrbitColor}" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
-                           Value="{Binding QMandelDualSeedX, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding QMandelDualOrbitColor}"
-                           ToolTip.Tip="Decoupled second-orbit seed (vector part). A Julia-style probe at each surface parameter — sweeping it re-textures the solid." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Dual seed y:" VerticalAlignment="Center"
-                       IsVisible="{Binding QMandelDualOrbitColor}" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
-                           Value="{Binding QMandelDualSeedY, Mode=TwoWay}" Margin="0,2"
+            <!-- KIFS -->
+            <Grid IsVisible="{Binding IsKifs}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding KifsCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding KifsCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding KifsCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Quaternion Julia -->
+            <Grid IsVisible="{Binding IsQuatJulia}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="c.X:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
+                               Value="{Binding QJuliaCX, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Constant quaternion c — X (first) component." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="c.Y:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
+                               Value="{Binding QJuliaCY, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="c.Z:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
+                               Value="{Binding QJuliaCZ, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="c.W:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
+                               Value="{Binding QJuliaCW, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Quaternion Julia -->
+            <Grid IsVisible="{Binding IsQuatJulia}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding QJuliaCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding QJuliaCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding QJuliaCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Quaternion Mandelbrot -->
+            <Grid IsVisible="{Binding IsQuatMandelbrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding QMandelCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding QMandelCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding QMandelCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Quaternion Mandelbrot — dual-orbit surface colouring (#909) -->
+            <Grid IsVisible="{Binding IsQuatMandelbrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Dual-orbit colour:" VerticalAlignment="Center" />
+                <CheckBox Grid.Row="0" Grid.Column="1"
+                          IsChecked="{Binding QMandelDualOrbitColor, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Colour the 3D solid's surface by a decoupled second orbit's escape count at each point (the dual-orbit escape geometry, #909). Off = standard step-count shading. Forces CPU render." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Dual seed x:" VerticalAlignment="Center"
                            IsVisible="{Binding QMandelDualOrbitColor}" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Dual seed z:" VerticalAlignment="Center"
-                       IsVisible="{Binding QMandelDualOrbitColor}" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
-                           Value="{Binding QMandelDualSeedZ, Mode=TwoWay}" Margin="0,2"
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
+                               Value="{Binding QMandelDualSeedX, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding QMandelDualOrbitColor}"
+                               ToolTip.Tip="Decoupled second-orbit seed (vector part). A Julia-style probe at each surface parameter — sweeping it re-textures the solid." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Dual seed y:" VerticalAlignment="Center"
                            IsVisible="{Binding QMandelDualOrbitColor}" />
-        </Grid>
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
+                               Value="{Binding QMandelDualSeedY, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding QMandelDualOrbitColor}" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Dual seed z:" VerticalAlignment="Center"
+                           IsVisible="{Binding QMandelDualOrbitColor}" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.02" FormatString="F3"
+                               Value="{Binding QMandelDualSeedZ, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding QMandelDualOrbitColor}" />
+            </Grid>
 
-        <!-- Bicomplex Mandelbrot -->
-        <Grid IsVisible="{Binding IsBicomplexMandelbrot}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Slice axis:" VerticalAlignment="Center" />
-            <ComboBox  Grid.Row="0" Grid.Column="1"
-                       ItemsSource="{Binding BicomplexSliceAxes}"
-                       SelectedItem="{Binding BicomplexSliceAxis, Mode=TwoWay}" Margin="0,2"
-                       ToolTip.Tip="Which 4D algebra axis takes the slice constant. K (default) keeps legacy behaviour; J / I / R rotate the slice through different bicomplex projections. GPU path runs K-axis only — other axes fall back to CPU." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Slice W:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
-                           Value="{Binding BicomplexSliceW, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Constant value taken by the selected slice axis. 0 = extrudes the standard 2D Mandelbrot along the chosen axis." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="2" Maximum="32" Increment="1" FormatString="F0"
-                           Value="{Binding BicomplexIterations, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding BicomplexCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding BicomplexCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding BicomplexCameraDistance, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- Bicomplex Mandelbrot -->
+            <Grid IsVisible="{Binding IsBicomplexMandelbrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding BicomplexCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding BicomplexCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding BicomplexCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
 
-        <!-- Coquaternion (split-quaternion) Mandelbrot -->
-        <Grid IsVisible="{Binding IsCoquaternion}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Slice w (k):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
-                           Value="{Binding CoquaternionSliceW, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="k-axis slice constant of the 4D split-quaternion set (i²=−1, j²=k²=+1). 0 extrudes the (1, i, j) slice." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="DE iterations:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="2" Maximum="32" Increment="1" FormatString="F0"
-                           Value="{Binding CoquaternionIterations, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding CoquaternionCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding CoquaternionCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding CoquaternionCameraDistance, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- Coquaternion (split-quaternion) Mandelbrot -->
+            <Grid IsVisible="{Binding IsCoquaternion}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding CoquaternionCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding CoquaternionCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding CoquaternionCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
 
-        <!-- Julibrot volume, was Dual-Orbit Volume (#972; renamed #1154) -->
-        <Grid IsVisible="{Binding IsDualOrbitVolume}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Im s (layer twist):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
-                           Value="{Binding DualOrbitVolumeSY, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Fixed Im s of every horizontal layer. Each layer is the filled Julia set of s = s.x + i times this value. 0 gives a mirror-symmetric stack of real Julia sets; small values twist it." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="s.x centre (sweep):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="-3" Maximum="2" Increment="0.02" FormatString="F3"
-                           Value="{Binding DualOrbitVolumeSXCenter, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="s.x at the vertical centre. The vertical axis is the original s.x sweep; the horizontal plane is the c-seed (c.x, c.y)." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Sweep half-height:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="0.05" Maximum="4" Increment="0.05" FormatString="F2"
-                           Value="{Binding DualOrbitVolumeHalfHeight, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Clips the stack to s.x within centre plus/minus this. Beyond the Mandelbrot line's extent the layers are Cantor dust reaching to infinity; the flat caps show a Julia cross-section." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Colour:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="1"
-                      ItemsSource="{Binding DualOrbitVolumeColors}"
-                      SelectedItem="{Binding DualOrbitVolumeColor, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="ExternalAngle: ray bands of each layer's Julia set. CriticalLayer: the seed-0 (critical) orbit's escape at that layer; bands mark where the sweep crosses the Mandelbrot line. Steps: generic depth shading. SecantLyapunov / PhaseLag / PairWinding: the same values as those 2D Dual-Orbit fields at each surface point (PhaseLag is read just inside the surface, where both orbits are bounded)." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="DE iterations:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="4" Maximum="256" Increment="4" FormatString="F0"
-                           Value="{Binding DualOrbitVolumeIterations, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding DualOrbitVolumeCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding DualOrbitVolumeCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="7" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding DualOrbitVolumeCameraDistance, Mode=TwoWay}" Margin="0,2" />
-        </Grid>
+            <!-- Julibrot volume, was Dual-Orbit Volume (#972; renamed #1154) -->
+            <Grid IsVisible="{Binding IsDualOrbitVolume}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Colour:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1"
+                          ItemsSource="{Binding DualOrbitVolumeColors}"
+                          SelectedItem="{Binding DualOrbitVolumeColor, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="ExternalAngle: ray bands of each layer's Julia set. CriticalLayer: the seed-0 (critical) orbit's escape at that layer; bands mark where the sweep crosses the Mandelbrot line. Steps: generic depth shading. SecantLyapunov / PhaseLag / PairWinding: the same values as those 2D Dual-Orbit fields at each surface point (PhaseLag is read just inside the surface, where both orbits are bounded)." />
+            </Grid>
 
-        <!-- Kleinian -->
-        <!-- Wada mirror spheres (#1440) -->
-        <Grid IsVisible="{Binding IsMirrorSpheres}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Ball radius:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1"
-                           Minimum="0.05" Maximum="1.0" Increment="0.01" FormatString="F2"
-                           Value="{Binding MirrorSpheresRadiusScale, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Ball radius as a fraction of the touching radius. 1 = every pair of balls touches (the 1999 experiment); smaller opens the gaps and simplifies the basins." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Max bounces:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="1" Maximum="4096" Increment="16" FormatString="F0"
-                           Value="{Binding MirrorSpheresMaxBounces, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Reflections before a ray counts as trapped. Deep boundary detail needs many." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Reflectance:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="0" Maximum="1" Increment="0.05" FormatString="F2"
-                           Value="{Binding MirrorSpheresReflectance, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Light kept per reflection. Below 1, rays that bounce many times (near the basin boundaries) darken." />
-            <CheckBox Grid.Row="3" Grid.Column="1" Content="Mute direct misses"
-                      IsChecked="{Binding MirrorSpheresMuteMisses, Mode=TwoWay}" Margin="0,2"
-                      ToolTip.Tip="Draw rays that never hit a ball as a dark background." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding MirrorSpheresCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding MirrorSpheresCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding MirrorSpheresCameraDistance, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2"
-                       Text="Colours are the four exit openings. In Basins mode a Billiard theme recolours them."
-                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4,0,0" />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="Mode:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="8" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
-                      ItemsSource="{Binding MirrorSpheresModes}"
-                      SelectedItem="{Binding MirrorSpheresMode, Mode=TwoWay}"
-                      ToolTip.Tip="Basins: each pixel in its exit opening's colour. Photo: the 1999 photograph's setup, with a coloured board or the open sky beyond each opening, the camera's opening dark and Fresnel mirrors." />
-            <TextBlock Grid.Row="9" Grid.Column="0" Text="Opening colours:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsMirrorSpheresPhoto}" />
-            <TextBox Grid.Row="9" Grid.Column="1" Margin="0,2"
-                     Text="{Binding MirrorSpheresOpeningColors, Mode=TwoWay}"
-                     IsVisible="{Binding IsMirrorSpheresPhoto}"
-                     ToolTip.Tip="Four comma-separated entries in opening order: #RRGGBB for a coloured board, or env to leave the opening open to the Lighting &amp; FX sky / HDRI." />
-            <CheckBox Grid.Row="10" Grid.Column="1" Content="Camera's opening is dark"
-                      IsChecked="{Binding MirrorSpheresViewerBlack, Mode=TwoWay}" Margin="0,2"
-                      IsVisible="{Binding IsMirrorSpheresPhoto}"
-                      ToolTip.Tip="The opening you look in through shows black, as in the photo (dark room, uncovered opening)." />
-            <CheckBox Grid.Row="11" Grid.Column="1" Content="Fresnel mirrors"
-                      IsChecked="{Binding MirrorSpheresFresnel, Mode=TwoWay}" Margin="0,2"
-                      IsVisible="{Binding IsMirrorSpheresPhoto}"
-                      ToolTip.Tip="Grazing reflections keep more light than head-on ones (Schlick's approximation). Off: every bounce keeps the reflectance." />
-            <TextBlock Grid.Row="12" Grid.Column="0" Text="Room:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsMirrorSpheresPhoto}" />
-            <TextBox Grid.Row="12" Grid.Column="1" Margin="0,2"
-                     Text="{Binding MirrorSpheresRoomColor, Mode=TwoWay}"
-                     IsVisible="{Binding IsMirrorSpheresPhoto}"
-                     ToolTip.Tip="What the balls' outer sides reflect: env for the Lighting &amp; FX sky / HDRI, or #RRGGBB for a plain room (#000000 = the photograph's dark room)." />
-            <TextBlock Grid.Row="13" Grid.Column="0" Text="Orientation:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="13" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
-                      ItemsSource="{Binding MirrorSpheresOrientations}"
-                      SelectedItem="{Binding MirrorSpheresOrientation, Mode=TwoWay}"
-                      ToolTip.Tip="CubeCorners: the balls at the cube corners, world up. VertexUp: one ball on top of the other three, as stacked in the 1999 experiment; the camera orbits around the vertical through the top ball." />
-        </Grid>
+            <!-- Julibrot volume, was Dual-Orbit Volume (#972; renamed #1154) -->
+            <Grid IsVisible="{Binding IsDualOrbitVolume}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding DualOrbitVolumeCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding DualOrbitVolumeCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding DualOrbitVolumeCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
 
-        <Grid IsVisible="{Binding IsKleinian}"
-              ColumnDefinitions="160,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Group preset:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
-                      ItemsSource="{Binding KleinianPresets}"
-                      SelectedItem="{Binding KleinianPreset, Mode=TwoWay}"
-                      ToolTip.Tip="Schottky sphere configuration the limit-set renderer inverts through. Tetrahedral is the default." />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Necklace N:" VerticalAlignment="Center"
-                       IsVisible="{Binding IsKleinianNecklace}" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1"
-                           Minimum="3" Maximum="24" Increment="1" FormatString="F0"
-                           Value="{Binding KleinianNecklaceCount, Mode=TwoWay}" Margin="0,2"
-                           IsVisible="{Binding IsKleinianNecklace}"
-                           ToolTip.Tip="Number of spheres in the Indra's-Pearls necklace ring (NecklaceN preset only)." />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Inversion iter:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1"
-                           Minimum="2" Maximum="64" Increment="1" FormatString="F0"
-                           Value="{Binding KleinianIterations, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Sphere-inversion descent cap. On the default Smooth shading its effect is INVISIBLE — the descent escapes in a handful of inversions for every on-screen ray, so raising the cap changes nothing (issue #53). To SEE it, set 'Colour by' = Word length: each pixel then bands by its descent depth and this knob re-colours the whole image. It also sharpens the finest cusps at deep zoom with a small epsilon." />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Sphere scale:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1"
-                           Minimum="0.25" Maximum="4.0" Increment="0.05" FormatString="F3"
-                           Value="{Binding KleinianSphereScale, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Sphere arrangement scale. Scales all generator sphere centres + radii together." />
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="4" Grid.Column="1"
-                           Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
-                           Value="{Binding KleinianCameraTheta, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="5" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="5" Grid.Column="1"
-                           Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
-                           Value="{Binding KleinianCameraPhi, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1"
-                           Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
-                           Value="{Binding KleinianCameraDistance, Mode=TwoWay}" Margin="0,2" />
-            <TextBlock Grid.Row="7" Grid.Column="0" Text="Rotate fold (°):" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="7" Grid.Column="1"
-                           Minimum="-180" Maximum="180" Increment="1" FormatString="F1"
-                           Value="{Binding KleinianRotationAngle, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Rotation applied after each inversion step — twists the limit set (rotated pseudo-Kleinian). 0 = un-rotated." />
-            <TextBlock Grid.Row="8" Grid.Column="0" Text="Rot axis (x,y,z):" VerticalAlignment="Center" />
-            <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="0,2">
-                <NumericUpDown Width="72" Minimum="-1" Maximum="1" Increment="0.1" FormatString="F2"
-                               Value="{Binding KleinianRotationAxisX, Mode=TwoWay}" />
-                <NumericUpDown Width="72" Minimum="-1" Maximum="1" Increment="0.1" FormatString="F2"
-                               Value="{Binding KleinianRotationAxisY, Mode=TwoWay}" />
-                <NumericUpDown Width="72" Minimum="-1" Maximum="1" Increment="0.1" FormatString="F2"
-                               Value="{Binding KleinianRotationAxisZ, Mode=TwoWay}" />
+            <!-- Kleinian -->
+            <!-- Wada mirror spheres (#1440) -->
+            <Grid IsVisible="{Binding IsMirrorSpheres}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Ball radius:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="0.05" Maximum="1.0" Increment="0.01" FormatString="F2"
+                               Value="{Binding MirrorSpheresRadiusScale, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Ball radius as a fraction of the touching radius. 1 = every pair of balls touches (the 1999 experiment); smaller opens the gaps and simplifies the basins." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Reflectance:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0" Maximum="1" Increment="0.05" FormatString="F2"
+                               Value="{Binding MirrorSpheresReflectance, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Light kept per reflection. Below 1, rays that bounce many times (near the basin boundaries) darken." />
+                <CheckBox Grid.Row="2" Grid.Column="1" Content="Mute direct misses"
+                          IsChecked="{Binding MirrorSpheresMuteMisses, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Draw rays that never hit a ball as a dark background." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
+                           Text="Colours are the four exit openings. In Basins mode a Billiard theme recolours them."
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Mode:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
+                          ItemsSource="{Binding MirrorSpheresModes}"
+                          SelectedItem="{Binding MirrorSpheresMode, Mode=TwoWay}"
+                          ToolTip.Tip="Basins: each pixel in its exit opening's colour. Photo: the 1999 photograph's setup, with a coloured board or the open sky beyond each opening, the camera's opening dark and Fresnel mirrors." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Opening colours:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsMirrorSpheresPhoto}" />
+                <TextBox Grid.Row="5" Grid.Column="1" Margin="0,2"
+                         Text="{Binding MirrorSpheresOpeningColors, Mode=TwoWay}"
+                         IsVisible="{Binding IsMirrorSpheresPhoto}"
+                         ToolTip.Tip="Four comma-separated entries in opening order: #RRGGBB for a coloured board, or env to leave the opening open to the Lighting &amp; FX sky / HDRI." />
+                <CheckBox Grid.Row="6" Grid.Column="1" Content="Camera's opening is dark"
+                          IsChecked="{Binding MirrorSpheresViewerBlack, Mode=TwoWay}" Margin="0,2"
+                          IsVisible="{Binding IsMirrorSpheresPhoto}"
+                          ToolTip.Tip="The opening you look in through shows black, as in the photo (dark room, uncovered opening)." />
+                <CheckBox Grid.Row="7" Grid.Column="1" Content="Fresnel mirrors"
+                          IsChecked="{Binding MirrorSpheresFresnel, Mode=TwoWay}" Margin="0,2"
+                          IsVisible="{Binding IsMirrorSpheresPhoto}"
+                          ToolTip.Tip="Grazing reflections keep more light than head-on ones (Schlick's approximation). Off: every bounce keeps the reflectance." />
+                <TextBlock Grid.Row="8" Grid.Column="0" Text="Room:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsMirrorSpheresPhoto}" />
+                <TextBox Grid.Row="8" Grid.Column="1" Margin="0,2"
+                         Text="{Binding MirrorSpheresRoomColor, Mode=TwoWay}"
+                         IsVisible="{Binding IsMirrorSpheresPhoto}"
+                         ToolTip.Tip="What the balls' outer sides reflect: env for the Lighting &amp; FX sky / HDRI, or #RRGGBB for a plain room (#000000 = the photograph's dark room)." />
+                <TextBlock Grid.Row="9" Grid.Column="0" Text="Orientation:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="9" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
+                          ItemsSource="{Binding MirrorSpheresOrientations}"
+                          SelectedItem="{Binding MirrorSpheresOrientation, Mode=TwoWay}"
+                          ToolTip.Tip="CubeCorners: the balls at the cube corners, world up. VertexUp: one ball on top of the other three, as stacked in the 1999 experiment; the camera orbits around the vertical through the top ball." />
+            </Grid>
+
+            <!-- Kleinian -->
+            <!-- Wada mirror spheres (#1440) -->
+            <Grid IsVisible="{Binding IsMirrorSpheres}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding MirrorSpheresCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding MirrorSpheresCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding MirrorSpheresCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <Grid IsVisible="{Binding IsKleinian}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Group preset:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
+                          ItemsSource="{Binding KleinianPresets}"
+                          SelectedItem="{Binding KleinianPreset, Mode=TwoWay}"
+                          ToolTip.Tip="Schottky sphere configuration the limit-set renderer inverts through. Tetrahedral is the default." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Necklace N:" VerticalAlignment="Center"
+                           IsVisible="{Binding IsKleinianNecklace}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="3" Maximum="24" Increment="1" FormatString="F0"
+                               Value="{Binding KleinianNecklaceCount, Mode=TwoWay}" Margin="0,2"
+                               IsVisible="{Binding IsKleinianNecklace}"
+                               ToolTip.Tip="Number of spheres in the Indra's-Pearls necklace ring (NecklaceN preset only)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Sphere scale:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.25" Maximum="4.0" Increment="0.05" FormatString="F3"
+                               Value="{Binding KleinianSphereScale, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Sphere arrangement scale. Scales all generator sphere centres + radii together." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Rotate fold (°):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="-180" Maximum="180" Increment="1" FormatString="F1"
+                               Value="{Binding KleinianRotationAngle, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Rotation applied after each inversion step — twists the limit set (rotated pseudo-Kleinian). 0 = un-rotated." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Rot axis (x,y,z):" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="0,2">
+                    <NumericUpDown Width="72" Minimum="-1" Maximum="1" Increment="0.1" FormatString="F2"
+                                   Value="{Binding KleinianRotationAxisX, Mode=TwoWay}" />
+                    <NumericUpDown Width="72" Minimum="-1" Maximum="1" Increment="0.1" FormatString="F2"
+                                   Value="{Binding KleinianRotationAxisY, Mode=TwoWay}" />
+                    <NumericUpDown Width="72" Minimum="-1" Maximum="1" Increment="0.1" FormatString="F2"
+                                   Value="{Binding KleinianRotationAxisZ, Mode=TwoWay}" />
+                </StackPanel>
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
+                          ItemsSource="{Binding KleinianColorSources}"
+                          SelectedItem="{Binding KleinianColorSource, Mode=TwoWay}"
+                          ToolTip.Tip="What drives the surface colour. WordLength bands by inversion-descent depth (responds to Inversion iter); LastGenerator gives one band per sphere." />
+            </Grid>
+
+            <Grid IsVisible="{Binding IsKleinian}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding KleinianCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding KleinianCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding KleinianCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Kleinian custom sphere-list editor (#876). Shown for the Custom preset. -->
+            <StackPanel IsVisible="{Binding IsKleinianCustom}" Margin="0,4,0,0" Spacing="4">
+                <TextBlock Text="Custom inversion spheres (centre x,y,z + radius):"
+                           FontWeight="Bold" />
+                <!-- #2075: the table's column heads (the rows below are x, y, z, r). -->
+                <Grid ColumnDefinitions="Auto,64,Auto,64,Auto,64,Auto,64,Auto" Margin="0,0,0,1" Opacity="0.7">
+                    <TextBlock Grid.Column="1" Text="centre x" FontSize="11" />
+                    <TextBlock Grid.Column="3" Text="centre y" FontSize="11" />
+                    <TextBlock Grid.Column="5" Text="centre z" FontSize="11" />
+                    <TextBlock Grid.Column="7" Text="radius" FontSize="11" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding KleinianSpheres}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:KleinianSphereRow">
+                            <Grid ColumnDefinitions="Auto,64,Auto,64,Auto,64,Auto,64,Auto" Margin="0,1">
+                                <TextBlock Grid.Column="0" Text="x" VerticalAlignment="Center" Margin="0,0,3,0" />
+                                <NumericUpDown Grid.Column="1" Increment="0.05" FormatString="F3"
+                                               Value="{Binding Cx, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="2" Text="y" VerticalAlignment="Center" Margin="4,0,3,0" />
+                                <NumericUpDown Grid.Column="3" Increment="0.05" FormatString="F3"
+                                               Value="{Binding Cy, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="4" Text="z" VerticalAlignment="Center" Margin="4,0,3,0" />
+                                <NumericUpDown Grid.Column="5" Increment="0.05" FormatString="F3"
+                                               Value="{Binding Cz, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="6" Text="r" VerticalAlignment="Center" Margin="4,0,3,0" />
+                                <NumericUpDown Grid.Column="7" Increment="0.05" FormatString="F3" Minimum="0"
+                                               Value="{Binding R, Mode=TwoWay}" />
+                                <Button Grid.Column="8" Content="✕" Margin="4,0,0,0" Padding="6,0"
+                                        ToolTip.Tip="Remove this sphere"
+                                        Command="{Binding RemoveCommand}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Content="Add sphere" Command="{Binding AddKleinianSphereCommand}" />
+                    <Button Content="Load from preset" Command="{Binding LoadKleinianPresetSpheresCommand}"
+                            ToolTip.Tip="Replace the list with the current built-in preset's spheres (tetrahedral when already Custom)." />
+                </StackPanel>
+                <TextBlock Text="Import (one sphere per line: x y z r):" Margin="0,4,0,0" />
+                <TextBox Text="{Binding KleinianImportText, Mode=TwoWay}" AcceptsReturn="True"
+                         MinHeight="52" FontFamily="Consolas,monospace"
+                         Watermark="1 1 1 1.414&#x0a;1 -1 -1 1.414" />
+                <Button Content="Import spheres" HorizontalAlignment="Left"
+                        Command="{Binding ImportKleinianSpheresCommand}" />
             </StackPanel>
-            <TextBlock Grid.Row="9" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="9" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
-                      ItemsSource="{Binding KleinianColorSources}"
-                      SelectedItem="{Binding KleinianColorSource, Mode=TwoWay}"
-                      ToolTip.Tip="What drives the surface colour. WordLength bands by inversion-descent depth (responds to Inversion iter); LastGenerator gives one band per sphere." />
-            <TextBlock Grid.Row="10" Grid.Column="0" Text="DE step factor:" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="10" Grid.Column="1"
-                           Minimum="0.1" Maximum="1.0" Increment="0.05" FormatString="F2"
-                           Value="{Binding KleinianDeFactor, Mode=TwoWay}" Margin="0,2"
-                           ToolTip.Tip="Sphere-trace under-relaxation. 1 = full step; smaller takes shorter steps so the ray doesn't overshoot near cusps — crisper cusps, more steps (slower)." />
-        </Grid>
-
-        <!-- Kleinian custom sphere-list editor (#876). Shown for the Custom preset. -->
-        <StackPanel IsVisible="{Binding IsKleinianCustom}" Margin="0,4,0,0" Spacing="4">
-            <TextBlock Text="Custom inversion spheres (centre x,y,z + radius):"
-                       FontWeight="Bold" />
-            <ItemsControl ItemsSource="{Binding KleinianSpheres}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:KleinianSphereRow">
-                        <Grid ColumnDefinitions="Auto,64,Auto,64,Auto,64,Auto,64,Auto" Margin="0,1">
-                            <TextBlock Grid.Column="0" Text="x" VerticalAlignment="Center" Margin="0,0,3,0" />
-                            <NumericUpDown Grid.Column="1" Increment="0.05" FormatString="F3"
-                                           Value="{Binding Cx, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="2" Text="y" VerticalAlignment="Center" Margin="4,0,3,0" />
-                            <NumericUpDown Grid.Column="3" Increment="0.05" FormatString="F3"
-                                           Value="{Binding Cy, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="4" Text="z" VerticalAlignment="Center" Margin="4,0,3,0" />
-                            <NumericUpDown Grid.Column="5" Increment="0.05" FormatString="F3"
-                                           Value="{Binding Cz, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="6" Text="r" VerticalAlignment="Center" Margin="4,0,3,0" />
-                            <NumericUpDown Grid.Column="7" Increment="0.05" FormatString="F3" Minimum="0"
-                                           Value="{Binding R, Mode=TwoWay}" />
-                            <Button Grid.Column="8" Content="✕" Margin="4,0,0,0" Padding="6,0"
-                                    ToolTip.Tip="Remove this sphere"
-                                    Command="{Binding RemoveCommand}" />
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <Button Content="Add sphere" Command="{Binding AddKleinianSphereCommand}" />
-                <Button Content="Load from preset" Command="{Binding LoadKleinianPresetSpheresCommand}"
-                        ToolTip.Tip="Replace the list with the current built-in preset's spheres (tetrahedral when already Custom)." />
-            </StackPanel>
-            <TextBlock Text="Import (one sphere per line: x y z r):" Margin="0,4,0,0" />
-            <TextBox Text="{Binding KleinianImportText, Mode=TwoWay}" AcceptsReturn="True"
-                     MinHeight="52" FontFamily="Consolas,monospace"
-                     Watermark="1 1 1 1.414&#x0a;1 -1 -1 1.414" />
-            <Button Content="Import spheres" HorizontalAlignment="Left"
-                    Command="{Binding ImportKleinianSpheresCommand}" />
         </StackPanel>
 
-    </StackPanel>
+        <StackPanel x:Name="SlicePage" Spacing="6">
+
+            <!-- Quaternion Julia -->
+            <Grid IsVisible="{Binding IsQuatJulia}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto">
+                <c:SliceDial Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" Margin="0,2,0,4"
+                              Value="{Binding QJuliaSliceW, Mode=TwoWay}" Caption="w"
+                              ToolTip.Tip="Where the 3D cut sits in the fourth dimension, from -2 (lower left) through 0 (top) to 2 (lower right). Drag round the dial, wheel or arrow keys to nudge (0.01, Shift 0.1), double-click for 0. The number below stays typeable." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Slice w:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
+                               Value="{Binding QJuliaSliceW, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="W component of the 3D slice plane through 4D ℍ. Move to see different cross-sections of the same set." />
+            </Grid>
+
+            <!-- Quaternion Mandelbrot -->
+            <Grid IsVisible="{Binding IsQuatMandelbrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto">
+                <c:SliceDial Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" Margin="0,2,0,4"
+                              Value="{Binding QMandelSliceW, Mode=TwoWay}" Caption="w"
+                              ToolTip.Tip="Where the 3D cut sits in the fourth dimension, from -2 (lower left) through 0 (top) to 2 (lower right). Drag round the dial, wheel or arrow keys to nudge (0.01, Shift 0.1), double-click for 0. The number below stays typeable." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Slice w:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
+                               Value="{Binding QMandelSliceW, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="W component of the 3D slice plane through 4D c-space. Pixel (x,y,z) → c = (x,y,z, sliceW)." />
+            </Grid>
+
+            <!-- Bicomplex Mandelbrot -->
+            <Grid IsVisible="{Binding IsBicomplexMandelbrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto">
+                <c:SliceDial Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" Margin="0,2,0,4"
+                              Value="{Binding BicomplexSliceW, Mode=TwoWay}" Caption="slice"
+                              ToolTip.Tip="Where the 3D cut sits in the fourth dimension, from -2 (lower left) through 0 (top) to 2 (lower right). Drag round the dial, wheel or arrow keys to nudge (0.01, Shift 0.1), double-click for 0. The number below stays typeable." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Slice axis:" VerticalAlignment="Center" />
+                <ComboBox  Grid.Row="1" Grid.Column="1"
+                           ItemsSource="{Binding BicomplexSliceAxes}"
+                           SelectedItem="{Binding BicomplexSliceAxis, Mode=TwoWay}" Margin="0,2"
+                           ToolTip.Tip="Which 4D algebra axis takes the slice constant. K (default) keeps legacy behaviour; J / I / R rotate the slice through different bicomplex projections. GPU path runs K-axis only — other axes fall back to CPU." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Slice W:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
+                               Value="{Binding BicomplexSliceW, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Constant value taken by the selected slice axis. 0 = extrudes the standard 2D Mandelbrot along the chosen axis." />
+            </Grid>
+
+            <!-- Coquaternion (split-quaternion) Mandelbrot -->
+            <Grid IsVisible="{Binding IsCoquaternion}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto">
+                <c:SliceDial Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" Margin="0,2,0,4"
+                              Value="{Binding CoquaternionSliceW, Mode=TwoWay}" Caption="w (k)"
+                              ToolTip.Tip="Where the 3D cut sits in the fourth dimension, from -2 (lower left) through 0 (top) to 2 (lower right). Drag round the dial, wheel or arrow keys to nudge (0.01, Shift 0.1), double-click for 0. The number below stays typeable." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Slice w (k):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
+                               Value="{Binding CoquaternionSliceW, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="k-axis slice constant of the 4D split-quaternion set (i²=−1, j²=k²=+1). 0 extrudes the (1, i, j) slice." />
+            </Grid>
+
+            <!-- Julibrot volume, was Dual-Orbit Volume (#972; renamed #1154) -->
+            <Grid IsVisible="{Binding IsDualOrbitVolume}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Im s (layer twist):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="-2" Maximum="2" Increment="0.01" FormatString="F3"
+                               Value="{Binding DualOrbitVolumeSY, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Fixed Im s of every horizontal layer. Each layer is the filled Julia set of s = s.x + i times this value. 0 gives a mirror-symmetric stack of real Julia sets; small values twist it." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="s.x centre (sweep):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-3" Maximum="2" Increment="0.02" FormatString="F3"
+                               Value="{Binding DualOrbitVolumeSXCenter, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="s.x at the vertical centre. The vertical axis is the original s.x sweep; the horizontal plane is the c-seed (c.x, c.y)." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Sweep half-height:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.05" Maximum="4" Increment="0.05" FormatString="F2"
+                               Value="{Binding DualOrbitVolumeHalfHeight, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Clips the stack to s.x within centre plus/minus this. Beyond the Mandelbrot line's extent the layers are Cantor dust reaching to infinity; the flat caps show a Julia cross-section." />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="QualityPage" Spacing="6">
+
+            <!-- Mandelbulb -->
+            <Grid IsVisible="{Binding IsMandelbulb}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="16" Increment="1" FormatString="F0"
+                               Value="{Binding BulbIterations, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Mandelbox -->
+            <Grid IsVisible="{Binding IsMandelbox}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="32" Increment="1" FormatString="F0"
+                               Value="{Binding MandelboxIterations, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- KIFS -->
+            <Grid IsVisible="{Binding IsKifs}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="32" Increment="1" FormatString="F0"
+                               Value="{Binding KifsIterations, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Quaternion Julia -->
+            <Grid IsVisible="{Binding IsQuatJulia}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="32" Increment="1" FormatString="F0"
+                               Value="{Binding QJuliaIterations, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Quaternion Mandelbrot -->
+            <Grid IsVisible="{Binding IsQuatMandelbrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="32" Increment="1" FormatString="F0"
+                               Value="{Binding QMandelIterations, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Bicomplex Mandelbrot -->
+            <Grid IsVisible="{Binding IsBicomplexMandelbrot}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="32" Increment="1" FormatString="F0"
+                               Value="{Binding BicomplexIterations, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Coquaternion (split-quaternion) Mandelbrot -->
+            <Grid IsVisible="{Binding IsCoquaternion}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DE iterations:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="32" Increment="1" FormatString="F0"
+                               Value="{Binding CoquaternionIterations, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Julibrot volume, was Dual-Orbit Volume (#972; renamed #1154) -->
+            <Grid IsVisible="{Binding IsDualOrbitVolume}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DE iterations:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="4" Maximum="256" Increment="4" FormatString="F0"
+                               Value="{Binding DualOrbitVolumeIterations, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Kleinian -->
+            <!-- Wada mirror spheres (#1440) -->
+            <Grid IsVisible="{Binding IsMirrorSpheres}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Max bounces:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="1" Maximum="4096" Increment="16" FormatString="F0"
+                               Value="{Binding MirrorSpheresMaxBounces, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Reflections before a ray counts as trapped. Deep boundary detail needs many." />
+            </Grid>
+
+            <Grid IsVisible="{Binding IsKleinian}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Inversion iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="2" Maximum="64" Increment="1" FormatString="F0"
+                               Value="{Binding KleinianIterations, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Sphere-inversion descent cap. On the default Smooth shading its effect is INVISIBLE — the descent escapes in a handful of inversions for every on-screen ray, so raising the cap changes nothing (issue #53). To SEE it, set 'Colour by' = Word length: each pixel then bands by its descent depth and this knob re-colours the whole image. It also sharpens the finest cusps at deep zoom with a small epsilon." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="DE step factor:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0.1" Maximum="1.0" Increment="0.05" FormatString="F2"
+                               Value="{Binding KleinianDeFactor, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Sphere-trace under-relaxation. 1 = full step; smaller takes shorter steps so the ray doesn't overshoot near cusps — crisper cusps, more steps (slower)." />
+            </Grid>
+
+            <pf:MarchRelaxationPanel IsVisible="{Binding UsesMarchRelaxation}" />
+
+            <pf:Raymarch3DAaPanel IsVisible="{Binding IsRaymarch3DAdaptiveAa}" />
+        </StackPanel>
+
+        <StackPanel x:Name="MeshPage" Spacing="6">
+
+            <pf:MeshExportPanel IsVisible="{Binding CanExportMesh}" />
+        </StackPanel>
+    </Panel>
 </UserControl>

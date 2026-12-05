@@ -95,7 +95,8 @@ public sealed class ParamsForms2072Tests
         foreach (ParamsTemplate t in Enum.GetValues<ParamsTemplate>())
             Assert.Contains(t, s_files.Values);
         foreach (var file in s_files.Keys)
-            Assert.NotEmpty(TopLevelGates(file));
+            // #2075: the Rendering tab is now only shared panels (pf:…Panel), each gated.
+            Assert.NotEmpty(file == "CommonParamsPanel" ? ParamFormXaml.Rows(file).Select(r => r.Gate) : TopLevelGates(file));
     }
 
     [Fact]
@@ -125,7 +126,8 @@ public sealed class ParamsForms2072Tests
             if (ParamsFormRegistry.TabsOf(template) != null)
             {
                 string form = s_files.First(kv => kv.Value == template).Key;
-                foreach (var shared in new[] { "IsAdaptiveAa2D", "IsInteriorAlphaApplicable" })
+                foreach (var shared in new[] { "IsAdaptiveAa2D", "IsInteriorAlphaApplicable",
+                                                "UsesMarchRelaxation", "IsRaymarch3DAdaptiveAa", "CanExportMesh" })   // #2075
                     if (props.GetProperty(shared)!.GetValue(vm) is true)
                         Assert.True(ParamFormXaml.Rows(form).Any(r => r.Shared && r.Gate == shared),
                             $"{type}: {form} lacks the shared {shared} panel");

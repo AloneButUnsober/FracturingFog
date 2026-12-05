@@ -52,7 +52,7 @@ public sealed partial class FractalParamsViewModel
 
     /// <summary>The Rendering tab has rows the form does not show itself.</summary>
     public bool ShowRenderingTab => RenderingAdaptiveAa2D || RenderingInteriorAlpha
-        || UsesMarchRelaxation || IsRaymarch3DAdaptiveAa || CanExportMesh;
+        || RenderingMarchRelaxation || RenderingRaymarch3DAa || RenderingMeshExport;
 
     // ── Lyapunov A/B chips ─────────────────────────────────────────────────
 

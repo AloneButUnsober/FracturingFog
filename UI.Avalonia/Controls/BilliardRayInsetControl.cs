@@ -35,11 +35,24 @@ public sealed class BilliardRayInsetControl : Control
 
     private BilliardRayInsetViewModel? _vm;
 
-    public void Attach(BilliardRayInsetViewModel vm)
+    /// <summary>#2075: the editor to draw, as a bindable property (the Billiards Params
+    /// form's Table diagram binds it; the inset window calls <see cref="Attach"/>).</summary>
+    public static readonly StyledProperty<BilliardRayInsetViewModel?> InsetProperty =
+        AvaloniaProperty.Register<BilliardRayInsetControl, BilliardRayInsetViewModel?>(nameof(Inset));
+
+    public BilliardRayInsetViewModel? Inset { get => GetValue(InsetProperty); set => SetValue(InsetProperty, value); }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == InsetProperty) Attach(Inset);
+    }
+
+    public void Attach(BilliardRayInsetViewModel? vm)
     {
         if (_vm != null) _vm.InsetChanged -= OnChanged;
         _vm = vm;
-        _vm.InsetChanged += OnChanged;
+        if (_vm != null) _vm.InsetChanged += OnChanged;
         InvalidateVisual();
     }
 

@@ -3214,6 +3214,11 @@ namespace FracturingFog.Hosting
             FractalParamsViewModel.LagrangePointsProvider = global::FracturingFog.Scattering.ThreeBodySystem.LagrangePoints;
             FractalParamsViewModel.ThreeBodyOmegaProvider = global::FracturingFog.Scattering.ThreeBodySystem.Omega;
             FractalParamsViewModel.TalbotProfileProvider = global::FracturingFog.TalbotCarpetCalculator.ProfileSamples;
+            // #2075: the Generative preset gallery renders its thumbnails off-screen;
+            // the Billiards Table diagram draws the engine's scene (disks, gates).
+            FractalParamsViewModel.PresetThumbnailProvider = (type, fp, w, h) => s_themeService?.RenderParamsThumbnail(type, fp, w, h);
+            FractalParamsViewModel.BilliardSceneProvider = fp => global::FracturingFog.BilliardRayInspector.Scene(fp,
+                s_renderHost?.ActiveAltCalculator?.ColorMap ?? s_renderHost?.ColorMap);
             // #2071: Library hooks — Engine owns "used by" and rename-with-references;
             // .zip bundles dropped on the Library import like the render-window drop.
             FracturingFog.UI.Avalonia.ViewModels.LibraryViewModel.UsedByProvider = (kind, name) =>

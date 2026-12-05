@@ -1425,6 +1425,53 @@ namespace FracturingFog.Hosting
             }
         }
 
+        /// <summary>
+        /// #2075: renders <paramref name="p"/> for <paramref name="type"/> off-screen (the
+        /// Generative form's preset gallery). It uses the live view's centre and zoom when
+        /// the live type is the same (else the origin at zoom 1) and the live colour map,
+        /// so a thumbnail looks like the render would with that preset; standard quality,
+        /// on a private calculator (the poster / batch factory), like the region thumbnails.
+        /// </summary>
+        public uint[]? RenderParamsThumbnail(FractalType type, FractalParameters p, int width, int height)
+        {
+            if (width <= 0 || height <= 0 || _renderHost == null) return null;
+            if (type is FractalType.UserEquation or FractalType.Sandbox or FractalType.UserBulb) return null;
+            try
+            {
+                var vs = _renderHost.ViewState;
+                bool same = vs.FractalType == type;
+                var map = _renderHost.ActiveAltCalculator?.ColorMap ?? _renderHost.ColorMap;
+                if (map == null) return null;
+                var quality = QualityPreset.Standard;
+                double zoom = same && vs.Zoom > 0 ? vs.Zoom : 1.0;
+                var req = new FracturingFog.Imaging.PosterRequest
+                {
+                    Width = width, Height = height,
+                    CenterX = same ? vs.CenterX : 0.0,
+                    CenterY = same ? vs.CenterY : 0.0,
+                    Zoom = zoom,
+                    MaxIterations = quality.ComputeIterations(zoom),
+                    FractalType = type,
+                    ColorMap = map,
+                    Quality = quality,
+                    FractalParameters = p,
+                };
+                var calc = FracturingFog.Imaging.PosterRenderer.BuildCaptureCalculator(req, width, height);
+                if (calc == null) return null;
+                calc.Calculate(System.Threading.CancellationToken.None);
+                var src = calc.ColorBuffer;
+                int n = width * height;
+                if (src == null || src.Length < n) return null;
+                var copy = new uint[n];
+                Array.Copy(src, copy, n);
+                return copy;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         // #434 — resolve a region by exact name across the main + slideshow libs.
         /// <inheritdoc/>
         public int RescueRegionIterations(string regionName)
