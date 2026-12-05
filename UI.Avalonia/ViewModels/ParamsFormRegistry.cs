@@ -109,10 +109,10 @@ public static class ParamsFormRegistry
         _ => 540,
     };
 
-    /// <summary>#2073 — the template's own tabs, in order, or null for a
-    /// template still shown as one Settings page (Special: its tabs come with
-    /// #2076). Each tab names the form's page control and the view-model
-    /// flag that says whether the tab has rows for the current type.</summary>
+    /// <summary>#2073 — the template's own tabs, in order. Each tab names the
+    /// form's page control and the view-model flag that says whether the tab has
+    /// rows for the current type. Every template is tabbed since #2076 (null
+    /// would keep one Settings page).</summary>
     public static IReadOnlyList<ParamsTabSpec>? TabsOf(ParamsTemplate t) => t switch
     {
         ParamsTemplate.EscapeTime2D => s_escapeTabs,
@@ -124,6 +124,7 @@ public static class ParamsFormRegistry
         ParamsTemplate.OrbitDensity => s_orbitTabs,
         ParamsTemplate.Generative => s_generativeTabs,
         ParamsTemplate.Billiards => s_billiardTabs,
+        ParamsTemplate.Special => s_specialTabs,
         _ => null,
     };
 
@@ -194,6 +195,16 @@ public static class ParamsFormRegistry
         new("Table", "TablePage", nameof(FractalParamsViewModel.BiTableTab)),
         new("Launch / sweep", "LaunchPage", nameof(FractalParamsViewModel.BiLaunchTab)),
         new("Colour", "ColourPage", nameof(FractalParamsViewModel.BiColourTab)),
+    };
+
+    // #2076: Julibrot Pair's four tabs; the other Special types keep one Settings tab.
+    private static readonly ParamsTabSpec[] s_specialTabs =
+    {
+        new("Field", "FieldPage", nameof(FractalParamsViewModel.SpFieldTab)),
+        new("Seeds & map", "SeedsPage", nameof(FractalParamsViewModel.SpSeedsTab)),
+        new("Overlays", "OverlaysPage", nameof(FractalParamsViewModel.SpOverlaysTab)),
+        new("Quality", "QualityPage", nameof(FractalParamsViewModel.SpQualityTab)),
+        new("Settings", "OtherPage", nameof(FractalParamsViewModel.SpSettingsTab)),
     };
 }
 

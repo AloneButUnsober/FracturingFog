@@ -114,6 +114,19 @@ Source: `source/JulibrotPair.dc.html`
 - Batch parity: no new parameters; preset choices and the Custom layout are existing region keys.
 - Not checked in the running app by Claude (the session was locked during the slice); the user smoke-tests.
 
+## As built — Julibrot Pair field gallery (#2076)
+
+- Special is tabbed: Julibrot Pair **Field · Seeds & map · Overlays · Quality**; the other Special types (Math Plane, Precision Field, Math Plane 3D) keep one **Settings** tab (`OtherPage`, `SpSettingsTab`), which says so when a type has no rows. Every template now has tabs. The 66-row grid was split by the #2073 method (explicit row → page map, every row placed or listed as replaced, binding multiset checked: only the Field combo went).
+- Board 20 is two columns (gallery left, tabs right); the form keeps the shared frame's single column, so the gallery, colour mode and field settings stack on the Field tab.
+- Field groups (`FractalParamsViewModel.DualOrbitFieldGroups`, a guard test checks every `DualOrbitField` is in exactly one): the board's first pass, reviewed against the field definitions in `Enums.cs`. GreenRatio and MidpointResidual moved to *Escape & timing* (they read escape potentials / escape points); ItineraryAgreement and BinaryXor moved to *Angles & winding* (they read which side of the real axis each orbit is on). Counts 9 · 9 · 6 · 8 · 5 · 4.
+- Tiles (`FieldTiles`, 120 × 80) are rendered by the #2075 provider (`PresetThumbnailProvider` → `HostColorThemeService.RenderParamsThumbnail`) with `FieldThumbnailParameters`: Field mode, LIC and split height off, ensemble seeds ≤ 16, uncertainty levels ≤ 3, paths ≤ 4, detections ≤ 4000. One render at a time on a background thread, only for the group on screen; kept per form, keyed by the seeds / map / slice / bailout, and re-queued 1.5 s after those stop changing.
+- Group chips and colour modes are wrap-panel lists, not `SegChoice`: at 600 px both would fall back to a combo.
+- Settings for the chosen field: the existing per-field flags; Ratio span is now gated to GreenRatio (`IsDualOrbitGreenRatioField`, the only field `DualOrbitEscapeCalculator` passes it to). Outline, interference contours, LIC and detections are on Overlays (board scope); a note on the Field tab points there, or says the field has no settings, or that the colour mode does not read the field.
+- Seeds & map: Map is a `SegChoice`; the c-seed is on the #2073 `ComplexPlanePicker` (no Julia preview: the c-seed is not a Julia parameter), off while c.x / c.y is an image axis or c = s; k and s_z use the #2075 `SliceDial`.
+- Quality: bailout, the Relief height field and the shared `InteriorAlphaPanel`, so Julibrot Pair no longer shows a Rendering tab.
+- Batch parity: no new parameters; the field, colour mode and seeds are existing region keys.
+- Not checked in the running app by Claude; the user smoke-tests.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.
