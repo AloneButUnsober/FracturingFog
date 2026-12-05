@@ -317,7 +317,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
+            <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Time limit:" VerticalAlignment="Center" />
                 <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0.001" Maximum="100000" Increment="50" FormatString="0.##########"
                                Value="{Binding UserSysMaxTime, Mode=TwoWay}" Margin="0,2"
@@ -337,7 +337,12 @@
                 <CheckBox Grid.Row="5" Grid.Column="1" Content="Adaptive anti-aliasing"
                           IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-run only the pixels that differ from a neighbour. Also used by export and --batch." />
-                <TextBlock Grid.Row="6" Grid.Column="1"
+                <!-- #2162 — GPU route (opt-in, single precision only until #2163). -->
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}"
+                          SelectedItem="{Binding UserSysGpuPrecision, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="With GPU render on (Lighting &amp; FX): Single traces on the GPU in fp32 (opt-in; the tolerance is floored at 2e-5, so basin edges can move). Double stays on the CPU until the GPU has a double-precision route (#2163). The status bar shows [GPU fp32] or why the CPU ran." />
+                <TextBlock Grid.Row="7" Grid.Column="1"
                            Text="Colour: one colour per fate (exit rule or classify), darker for later exits. Dark grey: not a launch. Yellow frame: the text did not parse (line and column above and in the status bar)."
                            TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
             </Grid>

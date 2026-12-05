@@ -19,7 +19,10 @@
 //                                                                    2 escaped, 3 undecided;
 //                                                                    body = the captor, or any
 //                                                                    family label (-1 = none)
-// and reads its constants through FP(i). The host computes the launch states (exactly as the
+// and reads its constants through FP(i). #2162: a family whose step cap reads the time travelled
+// (User System's last step landing on the time limit) defines FAM_MAXSTEP_T and
+// REAL FamMaxStepT(REAL y[DIM], REAL t) instead of FamMaxStep; the other families compile to
+// the same kernel as before (the preprocessor picks FamMaxStep). The host computes the launch states (exactly as the
 // CPU does) and the outcome from the final state, so the kernel holds no family-specific
 // launch or exit-labelling code. One dependency-free source, two compilers: FXC (cs_5_0,
 // D3D11, OdeD3D11Kernel) and DXC (cs_6_0 -> SPIR-V, Vulkan, OdeVulkanKernel; this file is
@@ -141,6 +144,12 @@ bool Finite(REAL v) { return v - v == {{c(0)}}; }
 
 {{familyHlsl}}
 
+#ifdef FAM_MAXSTEP_T
+#define FAM_HMAX(yy, tt) FamMaxStepT(yy, tt)
+#else
+#define FAM_HMAX(yy, tt) FamMaxStep(yy)
+#endif
+
 void Put(RWStructuredBuffer<uint> buf, uint o, REAL v)
 {
 #if DBL
@@ -191,8 +200,8 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         [unroll] for (int i = 0; i < DIM; i++) y[i] = Launch[item * DIM + i];
         [unroll] for (int j = 0; j < NCH; j++) ch[j] = {{c(0)}};
         FamInit(y, ch);
-        h = min(P[2] > {{c(0)}} ? P[2] : {{c(0.1)}}, FamMaxStep(y));
         t = {{c(0)}};
+        h = min(P[2] > {{c(0)}} ? P[2] : {{c(0.1)}}, FAM_HMAX(y, t));
         steps = 0; attempts = 0;
     }
     else
@@ -214,7 +223,7 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         if (budget == 0) { done = false; break; }   // resume in the next pass
         budget--;
         attempts++;
-        REAL hMax = FamMaxStep(y);
+        REAL hMax = FAM_HMAX(y, t);
         if (h > hMax) h = hMax;
         if (!(h > {{c(0)}}) || !Finite(h)) break;
 

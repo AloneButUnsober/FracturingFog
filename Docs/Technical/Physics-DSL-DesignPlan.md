@@ -178,6 +178,9 @@ Symbolic derivatives make several costly features automatic:
   under #2049, so it should be one shared slice. Until then a system that uses a
   transcendental runs fp64 on the CPU, and the UI says why.
 - *Vulkan:* the same HLSL via DXC, as the template already does.
+- *As built (P3 #2162):* see §8.2. `FamObserve` stays empty (user systems record
+  nothing along the way yet); the time-limit `classify` runs on the host from the final
+  state.
 
 **Deep zoom.** Offset-form perturbation for flows (#2133) is an AST rewrite
 (f(X + δ) − f(X) expanded so the large terms cancel symbolically), the same family of
@@ -337,6 +340,66 @@ The first visible result is P0 + P1 + a minimal form: a user can write the drive
 pendulum above and see its basins. P2–P4 make it fast and scientific; P5 makes it
 pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 and
 #2145; P2's scope note is on #2149 and P4's sharing note on #2049.
+
+### 8.2 P3 as built (#2162)
+
+- **Emitter** (`Equations/RealExpressionHlsl.cs`): writes the canonicalised tree of P0
+  (`RCanon`) as HLSL. A node used more than once, or a chain nested deeper than 24, becomes
+  a local, so the text grows linearly. The arithmetic follows the *compiled CPU delegate*,
+  not textbook maths: `x^n` for a constant integer 1 ≤ |n| ≤ 4 is a product, other powers
+  keep `Math.Pow`'s sign rule, `round` rounds halves to even, `mod` is a − b·floor(a/b),
+  `clamp` orders its bounds, and `&&` / `||` / `!` / `?:` treat any non-zero value as true.
+  HLSL has no float `asinh` / `acosh` / `atanh`; the prelude writes them from the
+  logarithmic forms of NIST DLMF §4.37(iv) (bibliography `dlmf-inverse-hyperbolic`), and
+  `sinh` / `cosh` / `tanh` from `exp` so FXC and DXC agree. Integer literals below 2^24 are
+  written exactly; others go through the template's `RL()`. The node budget is the CPU's
+  (20000 distinct nodes): a system the CPU refuses is not emitted either.
+- **Template hook** (`Rendering.D3D/OdeKernelSource.cs`): a family that defines
+  `FAM_MAXSTEP_T` supplies `FamMaxStepT(y, t)`, because a user `maxstep` rule and the
+  time-limit landing read `t`. Families without it are unchanged.
+- **Family** (`Engine/Scattering/UserSystemGpu.cs`): `FP(0)` time limit, `FP(1)` step cap,
+  `FP(2 + k)` param k, so sliders, animation and audio never rebuild the shader. Exits end
+  a trace as fate 2 with the exit's fate as the body; the time limit returns body 16 and
+  the host applies `classify` to the final state. Launch inits, the bisected solve, forbid
+  rules and the first check stay on the host, as on the CPU. The family key is the SHA-256
+  of the HLSL, so each system is its own shader, cached by the backends' blob cache (#456).
+  Both backends now cap their in-memory shader / pipeline table at 48 (cleared when full),
+  since every edited system text adds one.
+- **Route** (`UserSystemCalculator`): opt-in through the new `UserSysGpuPrecision`
+  (default Double, which stays on the CPU until P4 #2163). With GPU render on and precision
+  Single the frame goes through `OdeGpuFrame` (Auto measurement per system;
+  `FF_GPU_USER_SYSTEM`, else `FF_GPU_ODE`). Every refusal has a reason on the status bar
+  and batch stderr: precision Double, no GPU backend, a system text error, a system with
+  no GPU form, a preview frame, or a shader that did not compile (remembered per system and
+  backend, so a bad shader is not recompiled each frame).
+- **Pointwise check** (independent of the fates): a probe family evaluates the emitted
+  rates, exits and step cap once per state. On 4 096 random states per preset, plus a
+  system that uses every function, rates agree with the CPU delegate (inputs rounded to
+  float) within 1e-4·max(1, |cpu|), allowing at most 1 state in 1 000 to land across the
+  jump of a step function (`round`, a comparison); worst seen 3e-7 to 9e-6 on D3D11, WARP
+  and Vulkan, no fate mismatches.
+- **fp32 pass rule as implemented.** #2049's max(1e-4, 2× CPU floor), read as: interior
+  pixels that differ ≤ max(interior / 10 000, 2 · max(floorTol, floorSelf)).
+  floorTol = interior pixels that differ between the CPU at the fp32 kernel's floored
+  tolerance (max(tol, 2e-5)) and the CPU at the requested one; floorSelf = the same for a
+  1e-12 relative change of the tolerance (the CPU's own sensitivity). `--odegpuprobe
+  usersystem` (480 × 300, this machine):
+
+  | Preset | Interior differing (D3D11 hw / WARP / Vulkan) | Allowed | CPU fp64 at the fp32 tolerance → GPU (D3D11) |
+  |---|---|---|---|
+  | Driven Pendulum | 1 / 1 / 1 | 12 | 6217 ms → 103 ms |
+  | Damped Pendulum Wells | 0 / 0 / 0 | 13 | 2884 ms → 60 ms |
+  | Henon-Heiles Twin | 4 / 4 / 3 | 6 | 736 ms → 61 ms |
+  | Three-Body Twin | 80 / 79 / 70 | 136 (floor 68) | 4491 ms → 267 ms |
+
+  Against the CPU at the *requested* tolerance the GPU is 34–134× faster. The three-body
+  twin is the borderline case: at 240 × 160 its floor sample is small (6) and D3D11 misses
+  narrowly (13 hw, 14 WARP against 12 allowed; Vulkan 11 passes). 180 × 120, 320 × 200 and
+  480 × 300 pass on every backend. The differences are on fate boundaries, where the
+  three-body motion is chaotic.
+- **Batch**: `UserSysGpuPrecision` is a region-snapshot key (`--param
+  UserSysGpuPrecision=Single`); GPU render comes with `--lighting-preset`, as for the other
+  ODE families.
 
 ## 9. Prior art and credit
 

@@ -357,18 +357,41 @@ public sealed class UserSystemScene
         var end = wrapped.Inner;
         int gate = o.Fate == ScatterFate.Escaped ? end.Gate : -1;
         bool classified = false;
-        if (o.Fate == ScatterFate.Undecided && Model.Classify is { } classify && end.Time >= TimeCap)
+        if (o.Fate == ScatterFate.Undecided && end.Time >= TimeCap && TryClassify(s, end.Time, out int c))
         {
-            bool finite = true;
-            for (int k = 0; k < Model.N; k++) finite &= double.IsFinite(s[k]);
-            if (finite)
-            {
-                var v = Fresh(Model.CarriesTime ? s[Model.N] : end.Time);
-                for (int k = 0; k < Model.N; k++) v[k] = s[k];
-                double c = Math.Round(classify(v));
-                if (c >= 0 && double.IsFinite(c)) { gate = (int)Math.Min(c, RealSystem.MaxFate); classified = true; }
-            }
+            gate = c;
+            classified = true;
         }
         return new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = end.Time, Steps = o.Steps };
+    }
+
+    /// <summary>The classify rule's fate for final state <paramref name="s"/> reached after
+    /// <paramref name="time"/> (the time limit): false without a classify rule, for a state that is
+    /// not finite, or for a negative / non-finite fate. Shared by the CPU and GPU (#2162) routes.</summary>
+    public bool TryClassify(ReadOnlySpan<double> s, double time, out int gate)
+    {
+        gate = -1;
+        if (Model.Classify is not { } classify) return false;
+        for (int k = 0; k < Model.N; k++) if (!double.IsFinite(s[k])) return false;
+        var v = Fresh(Model.CarriesTime ? s[Model.N] : time);
+        for (int k = 0; k < Model.N; k++) v[k] = s[k];
+        double c = Math.Round(classify(v));
+        if (!(c >= 0 && double.IsFinite(c))) return false;
+        gate = (int)Math.Min(c, RealSystem.MaxFate);
+        return true;
+    }
+
+    /// <summary>#2162 — true when the launch at (a, b) needs integrating: a valid launch that no exit
+    /// rule, non-finite state or time limit ends at the start (the trace's own first check). The
+    /// GPU route integrates these; the rest cost nothing and are traced on the CPU.</summary>
+    public bool NeedsIntegration(double a, double b, Span<double> s)
+    {
+        if (!LaunchState(a, b, s)) return false;
+        var sys = new UserSystemSystem
+        {
+            Model = Model, Vars = Vars(), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap,
+            ClipToCap = Model.Classify != null, Gate = -1,
+        };
+        return sys.Classify(s, out _) == ScatterFate.Running;
     }
 }
