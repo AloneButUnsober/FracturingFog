@@ -55,6 +55,28 @@ public sealed class ParamsPhysics2074Tests
     }
 
     [Fact]
+    public void Waves_detections_tab_follows_the_show_view()
+    {
+        // Every Detections-page row is gated on the Detections view, so the tab must be too
+        // (it showed empty for every other view before).
+        var talbot = Vm(FractalType.TalbotCarpet);
+        talbot.TalbotView = TalbotView.Intensity;
+        Assert.False(talbot.WvDetectionsTab);
+        var raised = new System.Collections.Generic.List<string?>();
+        talbot.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        talbot.TalbotView = TalbotView.Detections;
+        Assert.True(talbot.WvDetectionsTab);
+        Assert.Contains(nameof(FractalParamsViewModel.WvDetectionsTab), raised);
+
+        var slit = Vm(FractalType.SlitCascade);
+        slit.SlitCascadeView = SlitCascadeView.Intensity;
+        Assert.False(slit.WvDetectionsTab);
+        slit.SlitCascadeView = SlitCascadeView.Detections;
+        Assert.True(slit.WvDetectionsTab);
+        Assert.True(slit.WvSourceTab && slit.WvViewTab);
+    }
+
+    [Fact]
     public void Mixmaster_has_no_system_tab_and_gravity_tabs_follow_the_type()
     {
         var mix = Vm(FractalType.MixmasterBasins);

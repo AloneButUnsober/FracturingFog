@@ -49,10 +49,17 @@ public sealed partial class FractalParamsViewModel
 
     public bool WvSourceTab => IsTalbotCarpet || IsSlitCascade;
     public bool WvViewTab => IsTalbotCarpet || IsSlitCascade;
-    public bool WvDetectionsTab => IsTalbotCarpet || IsSlitCascade;
+    /// <summary>Detections: every row is the detection build-up of the Detections view,
+    /// so the tab shows only while that view is picked on the View tab.</summary>
+    public bool WvDetectionsTab => TalbotDetectionsRows || SlitCascadeDetectionsRows;
+
+    /// <summary>Gates of the Detections page's per-type groups (type and view together).</summary>
+    public bool TalbotDetectionsRows => IsTalbotCarpet && IsTalbotDetections;
+    public bool SlitCascadeDetectionsRows => IsSlitCascade && IsSlitCascadeDetections;
 
     private static readonly string[] s_physicsTabFlags =
     {
+        nameof(TalbotDetectionsRows), nameof(SlitCascadeDetectionsRows),
         nameof(BasSystemTab), nameof(BasLaunchTab), nameof(BasViewTab), nameof(BasIntegrationTab),
         nameof(GoSceneTab), nameof(GoCameraTab), nameof(GoSkyTab), nameof(GoIntegrationTab), nameof(GoColourTab),
         nameof(WvSourceTab), nameof(WvViewTab), nameof(WvDetectionsTab),

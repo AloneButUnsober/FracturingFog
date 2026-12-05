@@ -222,7 +222,7 @@
         <StackPanel x:Name="DetectionsPage" Spacing="6">
 
             <!-- Talbot carpet (#1570, double-slit epic #1565): the grating's near field -->
-            <Grid IsVisible="{Binding IsTalbotCarpet}" ColumnDefinitions="160,*"
+            <Grid IsVisible="{Binding TalbotDetectionsRows}" ColumnDefinitions="160,*"
                   RowDefinitions="Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Detections:" VerticalAlignment="Center"
                            IsVisible="{Binding IsTalbotDetections}" />
@@ -255,7 +255,7 @@
             </Grid>
 
             <!-- Slit cascade (#1569, double-slit epic #1565): the recursive aperture and its diffraction -->
-            <Grid IsVisible="{Binding IsSlitCascade}" ColumnDefinitions="160,*"
+            <Grid IsVisible="{Binding SlitCascadeDetectionsRows}" ColumnDefinitions="160,*"
                   RowDefinitions="Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Detections:" VerticalAlignment="Center"
                            IsVisible="{Binding IsSlitCascadeDetections}" />

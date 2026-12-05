@@ -440,7 +440,8 @@ open their own editors instead.
     its camera inclination and azimuth can be aimed on the dial on the Camera tab (centre =
     looking down the axis, rim = 180°; the angle round the dial is the azimuth). Cosmic Web's
     settings are grouped under Generator, Box, Render, Volume and Classification weights.
-  - **Physics · Waves** (Talbot Carpet, Slit Cascade): **Source · View · Detections**. The
+  - **Physics · Waves** (Talbot Carpet, Slit Cascade): **Source · View · Detections**
+    (Detections appears when *Show* on the View tab is set to *Detections*). The
     Talbot Source tab plots the grating the carpet propagates, rebuilt from its first
     *Modes* Fourier terms, so a low mode count shows ringing at the slit edges.
   - **Formula boxes.** V(x, y) (User Potential), H(q, p) (User Hamiltonian) and U(x, y, z)
