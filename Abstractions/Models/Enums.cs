@@ -1328,6 +1328,12 @@ namespace FracturingFog
         /// the real universe (Einasto 2026): the model is self-similar only between its smallest and largest
         /// clump sizes. <c>CosmicWebCalculator</c>. Tunables: the <c>CosmicWeb*</c> keys.</summary>
         CosmicWeb,
+        /// <summary>#2161 (Physics DSL P1, epic #2159) — User System: basins of a whole dynamical system
+        /// written as system text (state, params, lets, equations or a potential / Hamiltonian shorthand,
+        /// launch, init, exit rules, classify; Equations/RealSystem.cs), traced on the shared scattering
+        /// integrator. <c>UserSystemCalculator</c>. Tunables: <c>UserSysText</c>, the param slots
+        /// <c>UserSysP0</c>..<c>UserSysP7</c> and the <c>UserSys*</c> integrator keys.</summary>
+        UserSystemBasins,
     }
 
     /// <summary>Hole layout of <see cref="FractalType.BlackHoleShadow"/> (#1923).
@@ -1636,6 +1642,7 @@ namespace FracturingFog
             FractalType.BlackHoleRingOrbits => FractalCapabilities.None,
             FractalType.UserPotentialBasins => FractalCapabilities.None,
             FractalType.UserHamiltonianBasins => FractalCapabilities.None,
+            FractalType.UserSystemBasins => FractalCapabilities.None,   // #2161 categorical fates
             FractalType.MicrolensingMap => FractalCapabilities.None,
             // #2021 — Cosmic Web: a log-density point splat; no normals / DE / orbit data.
             FractalType.CosmicWeb => FractalCapabilities.None,

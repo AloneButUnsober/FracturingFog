@@ -4022,6 +4022,17 @@ namespace FracturingFog.Hosting
             vm.ParamChanged += () => s_renderHost?.Trigger();
             // #1447 — the billiard panel's "Ray paths" button.
             vm.ShowBilliardRayInsetCommand = s_shell?.ToggleBilliardRayInsetCommand;
+            // #2161 — "Open as user system": the VM wrote the source as system text; switch the
+            // family and keep the view (User Potential / Hamiltonian / System share one pixel map).
+            vm.OpenAsUserSystemRequested += () => Dispatcher.UIThread.Post(() =>
+            {
+                if (s_shell == null || s_renderHost == null) return;
+                var vsx = s_renderHost.ViewState;
+                double cx = vsx.CenterX, cy = vsx.CenterY, zoom = vsx.Zoom;
+                s_shell.Main.SelectedFractalType = global::FracturingFog.FractalType.UserSystemBasins;
+                vsx.CenterX = cx; vsx.CenterY = cy; vsx.Zoom = zoom;
+                s_renderHost.Trigger();
+            });
 
             // #135 — drop-colour eyedropper (shared wiring).
             WireDropColorEyedropper(vm);

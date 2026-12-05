@@ -180,6 +180,9 @@ public static class FractalAnimatableParamsMap
         FractalType.UserHamiltonianBasins
             => _userHamiltonianList,
 
+        FractalType.UserSystemBasins
+            => _userSystemList,
+
         FractalType.MicrolensingMap
             => _microlensingList,
 
@@ -780,6 +783,21 @@ public static class FractalAnimatableParamsMap
     {
         new("UserHamEnergy", AnimatableParamKind.ScalarDouble, Min: -10.0, Max: 10.0, Notes: "The constraint value h0 of H."),
         new("UserHamSectorOffset", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0, Notes: "Angle of exit sector 0's centre, degrees."),
+    };
+
+    // #2161 — User System: the eight param slots (bound to the system text's params in order) and
+    // the time limit. Slot ranges are wide; the form's sliders use each param's declared range.
+    private static readonly AnimatableParamDescriptor[] _userSystemList =
+    {
+        new("UserSysP0", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 1st declared param."),
+        new("UserSysP1", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 2nd declared param."),
+        new("UserSysP2", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 3rd declared param."),
+        new("UserSysP3", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 4th declared param."),
+        new("UserSysP4", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 5th declared param."),
+        new("UserSysP5", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 6th declared param."),
+        new("UserSysP6", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 7th declared param."),
+        new("UserSysP7", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 8th declared param."),
+        new("UserSysMaxTime", AnimatableParamKind.ScalarDouble, Min: 1.0, Max: 100000.0, Notes: "Time limit of every launch."),
     };
 
     // #1994 — User Potential: the energy, the launch angle and the sector offset.

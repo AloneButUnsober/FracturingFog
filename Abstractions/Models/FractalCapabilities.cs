@@ -88,6 +88,7 @@ namespace FracturingFog.Models
             FractalType.BlackHoleRingOrbits => FractalMotionClass.Zoomable2D, // #1947 equatorial section (r, u^r)
             FractalType.UserPotentialBasins => FractalMotionClass.Zoomable2D, // #1994 launch plane / section
             FractalType.UserHamiltonianBasins => FractalMotionClass.Zoomable2D, // #1997 two launch variables
+            FractalType.UserSystemBasins => FractalMotionClass.Zoomable2D, // #2161 two launch state variables
             FractalType.MicrolensingMap => FractalMotionClass.Zoomable2D, // #1948 the source plane
             FractalType.SlitCascade => FractalMotionClass.Zoomable2D,   // #1569
             FractalType.TalbotCarpet => FractalMotionClass.Zoomable2D,  // #1570
@@ -289,7 +290,7 @@ namespace FracturingFog.Models
 
         /// <summary>#1969 — the 2D ray tracers that implement <c>IAdaptiveAaCalculator</c>: the black
         /// hole shadows (each pixel one traced ray; the lensed sky aliases without AA).</summary>
-        public static bool IsRayTraced2D(FractalType type) => type is FractalType.BlackHoleShadow or FractalType.HenonHeilesBasins or FractalType.UserPotentialBasins or FractalType.UserHamiltonianBasins or FractalType.ThreeBodyBasins
+        public static bool IsRayTraced2D(FractalType type) => type is FractalType.BlackHoleShadow or FractalType.HenonHeilesBasins or FractalType.UserPotentialBasins or FractalType.UserHamiltonianBasins or FractalType.UserSystemBasins or FractalType.ThreeBodyBasins
             or FractalType.MagnetisedBlackHole or FractalType.SpinningBinaryBasins
             or FractalType.MixmasterBasins;   // #1942 #1943 #1944 #1945 #1946
 
