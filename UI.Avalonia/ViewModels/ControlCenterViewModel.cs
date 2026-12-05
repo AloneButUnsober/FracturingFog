@@ -149,7 +149,6 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         ExportWorkspaceCommand = ReactiveCommand.CreateFromTask(ExportWorkspaceAsync);
         RefreshWorkspaces();
 
-        InitQuickRecord();
         InitFinder();
         InitKfr();   // #1615
 
@@ -553,7 +552,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         };
 
         var report = FracturingFog.Cli.BatchCommandBuilder.BuildWithReport(snap);
-        return new LiveCommandSeed(report.Args, report.Gaps);
+        return new LiveCommandSeed(report.Args, report.Gaps, OutputProfileStore.Current);   // #2081 — encode from the Output profile
     }
 
     private static string? MatchLightingPreset(FractalParameters fp)

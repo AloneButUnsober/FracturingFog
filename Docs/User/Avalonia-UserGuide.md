@@ -686,10 +686,16 @@ Configure via **Slideshow Settings…**. Set `Beats per Region = 0` (or Shift+cl
 
 #### Record the slideshow to video
 
-Tick **Record Slideshow** in Slideshow Settings to capture every cross-fade
-step + dwell hold as a PNG sequence in a temp folder while the slideshow
-runs. The chosen **Encode preset** (default `HighQualityH264Mp4`) is fed to
-ffmpeg when you click Convert in the post-stop prompt.
+Tick **Record this run** on the **Output profile** line in Slideshow Settings
+to capture every cross-fade step + dwell hold as a PNG sequence in a temp folder
+while the slideshow runs. The profile's format (default MP4 H.264, high quality)
+picks the encoder when you click Convert in the post-stop prompt; with the
+profile's *Ask where to save* off, Stop saves straight to its folder. The Output
+profile (#2081) is shared by Slideshow, Video Zoom, Scene export and Quick
+Record — see [Capture-Guide.md § 3a](Capture-Guide.md#3a-output-profile). It
+replaced the *Record Slideshow* box, its encode preset and the Video Settings…
+dialog (whose speed / constant rate / reverse / theme fade are now the **Video
+motion** block of a Video-type preset).
 
 On Stop you get **Convert** (ffmpeg → MP4/MKV at a path you pick),
 **Save Frames** (move the PNG sequence to a folder of your choice), or

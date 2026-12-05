@@ -43,10 +43,8 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     private int _fadeSteps;
     private int _randomSeed;
     private bool _useRegionWatermark;
-    private bool _recordSlideshow;
     private bool _randomizeThemes;
     private bool _randomizeThemesExperimental;
-    private string _recordEncodePreset = "HighQualityH264Mp4";
     private SlideshowType _type;
     private string _activeName = "Default";
     private bool _isDirty;
@@ -111,8 +109,6 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         ExportCommand = ReactiveCommand.Create(() =>
             ExportRequested?.Invoke(this, EventArgs.Empty));
         StartCommand = ReactiveCommand.Create(RequestStart);
-        EditVideoSettingsCommand = ReactiveCommand.Create(() =>
-            EditVideoSettingsRequested?.Invoke(this, EventArgs.Empty));
 
         _initializing = false;
     }
@@ -610,26 +606,88 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         set { this.RaiseAndSetIfChanged(ref _useRegionWatermark, value); MarkDirty(); }
     }
 
-    /// <summary>Master "capture the slideshow to video" toggle. When on the
-    /// engine streams every cross-fade + dwell frame into a PNG sequence and
-    /// the shell prompts Convert / Save / Cancel after Stop.</summary>
-    public bool RecordSlideshow
+    // ── Video motion (#2081: moved here from the retired Video Settings dialog) ──
+    // Record / format / encode / TAA / dither / iteration cap now live in the
+    // shared Output profile (the profile line on this form). Speed, constant
+    // rate, reverse and the in-leg theme fade stay per preset in
+    // SlideshowConfig.Video, which the --batch slideshow path reads.
+
+    private static readonly VideoSettingsConfig s_defaultVideo = new();
+    private static readonly string[] s_videoMotionProps =
     {
-        get => _recordSlideshow;
-        set { this.RaiseAndSetIfChanged(ref _recordSlideshow, value); MarkDirty(); }
+        nameof(VideoSpeedPreset), nameof(IsCustomVideoSpeed), nameof(VideoCustomSeconds),
+        nameof(VideoConstantRate), nameof(VideoReverse), nameof(VideoThemeFadeEnabled), nameof(VideoThemesPerLeg),
+    };
+
+    private VideoSettingsConfig VideoRead => _working.Video ?? s_defaultVideo;
+    private VideoSettingsConfig VideoWrite => _working.Video ??= new VideoSettingsConfig();
+
+    public IReadOnlyList<string> VideoSpeedPresets { get; } = new[] { "Slow", "Medium", "Fast", "Custom" };
+
+    /// <summary>Seconds per zoom leg for a speed preset (Slow 60 / Medium 30 /
+    /// Fast 12 / Custom), as the Video Settings dialog resolved it.</summary>
+    public static double ResolveVideoSeconds(string? preset, double customSeconds) => preset?.ToLowerInvariant() switch
+    {
+        "slow" => 60.0,
+        "fast" => 12.0,
+        "custom" => Math.Clamp(customSeconds, 0.5, 600.0),
+        _ => 30.0,
+    };
+
+    public string VideoSpeedPreset
+    {
+        get => string.IsNullOrWhiteSpace(VideoRead.SpeedPreset) ? "Medium" : VideoRead.SpeedPreset;
+        set
+        {
+            if (value == null || value == VideoSpeedPreset) return;
+            var v = VideoWrite;
+            v.SpeedPreset = value;
+            v.SecondsPerLeg = ResolveVideoSeconds(value, v.CustomSeconds);
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(IsCustomVideoSpeed));
+            MarkDirty();
+        }
     }
 
-    /// <summary>ffmpeg preset applied when the user picks Convert: matches the
-    /// names in <see cref="FracturingFog.FfmpegEncoder.Preset"/> (string-keyed
-    /// so this DTO doesn't depend on the WinExe).</summary>
-    public string RecordEncodePreset
+    public bool IsCustomVideoSpeed => string.Equals(VideoSpeedPreset, "Custom", StringComparison.OrdinalIgnoreCase);
+
+    public double VideoCustomSeconds
     {
-        get => _recordEncodePreset;
-        set { this.RaiseAndSetIfChanged(ref _recordEncodePreset, value ?? "HighQualityH264Mp4"); MarkDirty(); }
+        get => VideoRead.CustomSeconds <= 0 ? 30.0 : VideoRead.CustomSeconds;
+        set
+        {
+            if (Math.Abs(Math.Clamp(value, 0.5, 600.0) - VideoCustomSeconds) < 1e-9) return;
+            var v = VideoWrite;
+            v.CustomSeconds = Math.Clamp(value, 0.5, 600.0);
+            v.SecondsPerLeg = ResolveVideoSeconds(v.SpeedPreset, v.CustomSeconds);
+            this.RaisePropertyChanged();
+            MarkDirty();
+        }
     }
 
-    public IReadOnlyList<string> AllRecordEncodePresets { get; } =
-        new[] { "HighQualityH264Mp4", "LosslessH264Mp4", "Ffv1Mkv" };
+    public bool VideoConstantRate
+    {
+        get => VideoRead.ConstantRate;
+        set { if (value == VideoConstantRate) return; VideoWrite.ConstantRate = value; this.RaisePropertyChanged(); MarkDirty(); }
+    }
+
+    public bool VideoReverse
+    {
+        get => VideoRead.Reverse;
+        set { if (value == VideoReverse) return; VideoWrite.Reverse = value; this.RaisePropertyChanged(); MarkDirty(); }
+    }
+
+    public bool VideoThemeFadeEnabled
+    {
+        get => VideoRead.ThemeFadeEnabled;
+        set { if (value == VideoThemeFadeEnabled) return; VideoWrite.ThemeFadeEnabled = value; this.RaisePropertyChanged(); MarkDirty(); }
+    }
+
+    public int VideoThemesPerLeg
+    {
+        get => Math.Clamp(VideoRead.ThemesPerLeg, 1, 12);
+        set { if (Math.Clamp(value, 1, 12) == VideoThemesPerLeg) return; VideoWrite.ThemesPerLeg = Math.Clamp(value, 1, 12); this.RaisePropertyChanged(); MarkDirty(); }
+    }
 
     /// <summary>#434 — generate a fresh random colour theme for every theme slot
     /// instead of rotating named library themes.</summary>
@@ -664,7 +722,6 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> ImportCommand { get; }
     public ReactiveCommand<Unit, Unit> ExportCommand { get; }
     public ReactiveCommand<Unit, Unit> StartCommand { get; }
-    public ReactiveCommand<Unit, Unit> EditVideoSettingsCommand { get; }
 
     /// <summary>Raised when the user clicks the Audio… button. The host
     /// decides which audio dialog to open.</summary>
@@ -677,11 +734,6 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     /// <summary>Raised when the user clicks Export… The host shows a file
     /// picker and calls <see cref="SlideshowConfigLibrary.Export"/>.</summary>
     public event EventHandler? ExportRequested;
-
-    /// <summary>Raised when the user clicks "Video Settings…". The host pops
-    /// the embedded VideoDialog and calls back via
-    /// <see cref="ApplyEditedVideoSettings"/>.</summary>
-    public event EventHandler? EditVideoSettingsRequested;
 
     /// <summary>Raised when the unified Start path needs the unsaved-prompt
     /// (Start-or-Save). Host shows the prompt and either calls
@@ -757,14 +809,6 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         IsDirty = false;
     }
 
-    /// <summary>Host calls this after the embedded VideoDialog returns OK.</summary>
-    public void ApplyEditedVideoSettings(VideoSettingsConfig? video)
-    {
-        if (video == null) return;
-        _working.Video = video;
-        MarkDirty();
-    }
-
     private void Commit()
     {
         AudioReactiveResult = _audioReactive;
@@ -777,8 +821,6 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         _working.Timing.FadeSteps = _fadeSteps;
         _working.Timing.RandomSeed = _randomSeed;
         _working.Timing.UseRegionWatermark = _useRegionWatermark;
-        _working.Timing.RecordSlideshow = _recordSlideshow;
-        _working.Timing.RecordEncodePreset = _recordEncodePreset;
         _working.Timing.RandomizeThemes = _randomizeThemes;
         _working.Timing.RandomizeThemesExperimental = _randomizeThemesExperimental;
         _working.AudioReactive = _audioReactive;
@@ -827,11 +869,8 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         _fadeSteps = _working.Timing.FadeSteps;
         _randomSeed = _working.Timing.RandomSeed;
         _useRegionWatermark = _working.Timing.UseRegionWatermark;
-        _recordSlideshow = _working.Timing.RecordSlideshow;
         _randomizeThemes = _working.Timing.RandomizeThemes;
         _randomizeThemesExperimental = _working.Timing.RandomizeThemesExperimental;
-        _recordEncodePreset = string.IsNullOrWhiteSpace(_working.Timing.RecordEncodePreset)
-            ? "HighQualityH264Mp4" : _working.Timing.RecordEncodePreset;
         _sweepEnabled = _working.AdaptiveSweep.Enabled;
         _sweepStart = Math.Clamp(_working.AdaptiveSweep.Start, 0, 100);
         _sweepEnd = Math.Clamp(_working.AdaptiveSweep.End, 0, 100);
@@ -896,8 +935,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(FadeSteps));
         this.RaisePropertyChanged(nameof(RandomSeed));
         this.RaisePropertyChanged(nameof(UseRegionWatermark));
-        this.RaisePropertyChanged(nameof(RecordSlideshow));
-        this.RaisePropertyChanged(nameof(RecordEncodePreset));
+        foreach (var n in s_videoMotionProps) this.RaisePropertyChanged(n);   // #2081
         this.RaisePropertyChanged(nameof(RandomizeThemes));
         this.RaisePropertyChanged(nameof(RandomizeThemesExperimental));
         this.RaisePropertyChanged(nameof(AdaptiveSweepEnabled));

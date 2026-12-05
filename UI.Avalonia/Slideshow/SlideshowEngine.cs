@@ -130,7 +130,7 @@ namespace FracturingFog.UI.Avalonia.Slideshow
         /// <summary>Optional sink invoked with every BGRA frame the engine
         /// presents (one per cross-fade interpolation step + one per dwell
         /// commit). Shell sets this to feed a <c>PngSequenceWriter</c> when
-        /// <c>SlideshowSettings.RecordSlideshow</c> is on. Buffer must be
+        /// the Output profile's Record is on (#2081). Buffer must be
         /// snapshotted by the sink — the engine reuses its blend array.</summary>
         public Action<uint[], int, int>? FrameSink { get; set; }
 

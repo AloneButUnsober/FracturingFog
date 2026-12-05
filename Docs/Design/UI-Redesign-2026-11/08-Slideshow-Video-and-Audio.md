@@ -58,6 +58,15 @@ Source: `source/AudioSettings.dc.html`
 - One AudioBindingEditor control for AudioModulationBinding, used here, in Params ▸ Audio (#2072) and in Scene audio lanes (#2078). The curve thumbnail is drawn from AudioResponseCurve.
 - Batch: no setting is added; Output profile and filters must keep round-tripping through SlideshowConfig and the --batch slideshow path (see #1311 for the open parity gap).
 
+## As built — Output profile (#2081)
+
+- `OutputProfile` + `OutputProfileStore` (Abstractions/Models, `output-profiles.json`): named profiles and the active one; first run seeds "Default" from the #946 `live-recording.json` Quick Record prefs. Fields: Record, Format + Quality (the `LiveRecordingFormat` / `LiveRecordingQuality` of the Save Recording prompt), capture / saved fps, size %, ask-where-to-save + folder, TAA, band dither, iteration cap.
+- One active profile for every path: `OutputProfileLine` (UI.Avalonia/Controls) is the compact line (name ▾ · summary · Edit…, optional Record this run, yellow fallback note for offline encoders); `OutputProfileEditorView` edits copies of all profiles and writes them back in one step.
+- Used by: Slideshow Settings (replaces Record Slideshow + encode preset + Video Settings…), Video Zoom (replaces Record + TAA / dither / iteration cap; `s_videoDialogRecord` removed — Motion / orbit statics go with #2083), Scene editor export (replaces the Encode list), Control Center ▸ Capture ▸ Record (replaces the Quick Record option grid), F9 live recording.
+- The offline encoders (image slideshow recording, Scene export, batch) have four presets; H.265 / WebM / PNG sequence fall back to high-quality H.264 (PNG sequence keeps the frames for an image slideshow).
+- Video Settings dialog deleted; its motion half (speed, constant rate, reverse, theme fade) is the Video motion block of a Video-type slideshow preset (`SlideshowConfig.Video`, still read by `--batch` slideshows). The old output fields on `VideoSettingsConfig` / `SlideshowSettings` stay as legacy so older files load.
+- Batch: no new rendered state. "Seed from live view" sets `--encode` / `--lossless` from the profile (`LiveCommandSeed.Output` → `CommandComposer.SeedOutput`).
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

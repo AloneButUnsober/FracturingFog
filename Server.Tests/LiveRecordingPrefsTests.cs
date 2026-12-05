@@ -15,6 +15,7 @@ namespace FracturingFog.Server.Tests;
 /// #946 — Quick Record preferences persist through LiveRecordingPrefsStore
 /// (data root is redirected per test process by TestDataRootIsolation).
 /// </summary>
+[Collection("OutputProfileStore")]   // #2081 — the profile store seeds from live-recording.json
 public sealed class LiveRecordingPrefsTests
 {
     private static string File_ => Path.Combine(AppDataPaths.Root, "live-recording.json");

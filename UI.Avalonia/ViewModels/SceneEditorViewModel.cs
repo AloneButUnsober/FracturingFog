@@ -949,16 +949,8 @@ public sealed class SceneEditorViewModel : ViewModelBase
     // ── Export (offline render, S8 polish) ─────────────────────────────────────
     // Tunable export knobs surfaced as fields (matches the "expose tunables"
     // preference); the host maps them onto the Engine's SceneVideoRenderer.
-    public IReadOnlyList<string> EncodeOptions { get; } = new[]
-    {
-        "H.264 — high quality (MP4)",
-        "H.264 — lossless (MP4)",
-        "FFV1 — lossless (MKV)",
-        GifEncodeLabel,
-    };
-
-    /// <summary>#1053 — the GIF encode option's label (built-in encoder).</summary>
-    public const string GifEncodeLabel = "GIF — animated, looping (no audio)";
+    // #2081 — the encoder comes from the shared Output profile (the profile
+    // line in the Export block), not a per-editor Encode combo.
 
     private int _exportWidth = 1920;
     public int ExportWidth { get => _exportWidth; set => this.RaiseAndSetIfChanged(ref _exportWidth, value); }
@@ -976,8 +968,6 @@ public sealed class SceneEditorViewModel : ViewModelBase
     private bool _exportDebugOverlay;
     public bool ExportDebugOverlay { get => _exportDebugOverlay; set => this.RaiseAndSetIfChanged(ref _exportDebugOverlay, value); }
 
-    private string _selectedEncode = "H.264 — high quality (MP4)";
-    public string SelectedEncode { get => _selectedEncode; set => this.RaiseAndSetIfChanged(ref _selectedEncode, value); }
 
     // ── Load selection ─────────────────────────────────────────────────────────
 
@@ -1403,18 +1393,21 @@ public sealed class SceneEditorViewModel : ViewModelBase
             Fps = fps,
             MotionBlurSubframes = mb,
             ShutterFraction = 0.5,
-            Encode = MapEncode(SelectedEncode),
+            Encode = MapEncode(OutputProfileStore.Current),   // #2081
             BurnDebugOverlay = ExportDebugOverlay,
         };
         return settings;
     }
 
-    private static SceneExportEncode MapEncode(string label) => label switch
+    /// <summary>#2081 — the Output profile's offline encoder. H.265 / WebM / PNG
+    /// sequence have no offline preset and write high-quality H.264 (the profile
+    /// line shows a yellow note).</summary>
+    public static SceneExportEncode MapEncode(OutputProfile profile) => profile.ToOfflineEncode() switch
     {
-        "H.264 — lossless (MP4)" => SceneExportEncode.LosslessH264,
-        "FFV1 — lossless (MKV)"  => SceneExportEncode.Ffv1,
-        GifEncodeLabel           => SceneExportEncode.Gif,
-        _                        => SceneExportEncode.HighQualityH264,
+        FracturingFog.Batch.BatchLossless.LosslessH264Mp4 => SceneExportEncode.LosslessH264,
+        FracturingFog.Batch.BatchLossless.Ffv1Mkv => SceneExportEncode.Ffv1,
+        FracturingFog.Batch.BatchLossless.Gif => SceneExportEncode.Gif,
+        _ => SceneExportEncode.HighQualityH264,
     };
 
     private void StopPreview()

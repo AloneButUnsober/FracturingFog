@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             x:Class="FracturingFog.UI.Avalonia.Views.OutputProfileEditorView"
+             x:DataType="vm:OutputProfileEditorViewModel">
+    <!-- #2081 — one saved Output profile for Slideshow, Video Zoom, Scene export
+         and Quick Record. Window chrome comes from PanelHostWindow. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="760">
+        <StackPanel Margin="14" Spacing="8">
+
+            <TextBlock Text="Shared by Slideshow, Video Zoom, Scene export and Quick Record (F9). Picking a profile anywhere picks it everywhere."
+                       Foreground="#969696" FontStyle="Italic" TextWrapping="Wrap" />
+
+            <!-- Profile list -->
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6">
+                <TextBlock Grid.Column="0" Text="Profile" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding Names}"
+                          SelectedItem="{Binding SelectedName, Mode=TwoWay}" />
+                <Button Grid.Column="2" Content="New" Command="{Binding NewCommand}" Padding="10,4"
+                        ToolTip.Tip="Add a profile with the default settings" />
+                <Button Grid.Column="3" Content="Duplicate" Command="{Binding DuplicateCommand}" Padding="10,4"
+                        ToolTip.Tip="Copy the selected profile" />
+                <Button Grid.Column="4" Content="Delete" Command="{Binding DeleteCommand}" IsEnabled="{Binding CanDelete}" Padding="10,4"
+                        ToolTip.Tip="Delete the selected profile (the last one can't be deleted)" />
+            </Grid>
+            <Grid ColumnDefinitions="160,*">
+                <TextBlock Grid.Column="0" Text="Name:" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Text="{Binding ProfileName, Mode=TwoWay}" />
+            </Grid>
+            <TextBlock Text="{Binding Summary}" Foreground="#9A9A9A" FontSize="11" />
+
+            <!-- Recording -->
+            <TextBlock Text="Recording" Foreground="#B4DCB4" FontWeight="Bold" Margin="0,8,0,0" />
+            <CheckBox Content="Record this run (Video Zoom and slideshows)"
+                      IsChecked="{Binding Record, Mode=TwoWay}"
+                      ToolTip.Tip="Capture a Video Zoom or a slideshow while it plays. Quick Record (F9) and Scene export always write a file, so they ignore this." />
+            <Grid ColumnDefinitions="160,*,Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="6">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Format:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding FormatChoices}"
+                          SelectedIndex="{Binding FormatIndex, Mode=TwoWay}"
+                          ToolTip.Tip="Output format. (ffmpeg) formats need ffmpeg installed (FFmpeg Setup)." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Encode preset:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding QualityChoices}"
+                          SelectedIndex="{Binding QualityIndex, Mode=TwoWay}"
+                          IsEnabled="{Binding IsQualityApplicable}"
+                          ToolTip.Tip="Encode quality (ignored by lossless MKV and PNG sequence). Lossless H.264 is MP4 + Lossless." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Live capture fps:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding FpsChoices}"
+                          SelectedItem="{Binding CaptureFps, Mode=TwoWay}"
+                          ToolTip.Tip="How often the render window is sampled while recording live (Quick Record, Video Zoom, video slideshows)." />
+                <TextBlock Grid.Row="2" Grid.Column="2" Text="Saved fps" VerticalAlignment="Center" Margin="6,0,0,0" />
+                <ComboBox Grid.Row="2" Grid.Column="3" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding FpsChoices}"
+                          SelectedItem="{Binding OutputFps, Mode=TwoWay}"
+                          ToolTip.Tip="Frame rate of a saved live recording (resampled from the capture timeline)." />
+            </Grid>
+            <Grid ColumnDefinitions="160,*">
+                <TextBlock Grid.Column="0" Text="Live size %:" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" Width="110" HorizontalAlignment="Left"
+                          ItemsSource="{Binding ScaleChoices}"
+                          SelectedItem="{Binding ScalePercent, Mode=TwoWay}"
+                          ToolTip.Tip="Saved live-recording size as a percentage of the render window." />
+            </Grid>
+            <TextBlock Text="{Binding OfflineNote}" IsVisible="{Binding HasOfflineNote}"
+                       Foreground="#FFCC00" TextWrapping="Wrap" FontSize="11" />
+
+            <CheckBox Content="Ask where to save when it ends"
+                      IsChecked="{Binding AskOnStop, Mode=TwoWay}"
+                      ToolTip.Tip="On: a recording opens the Save Recording prompt and an export asks for a file name. Off: save straight to the folder below with these settings, no prompts." />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <TextBlock Grid.Column="0" Text="{Binding OutputFolderDisplay}"
+                           Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding OutputFolderDisplay}" />
+                <Button Grid.Column="1" Content="Folder…" Click="OnBrowseFolder" Padding="10,4"
+                        ToolTip.Tip="Folder used when 'Ask where to save' is off" />
+                <Button Grid.Column="2" Content="Default" Click="OnDefaultFolder" Padding="10,4"
+                        ToolTip.Tip="Reset to the default folder (Videos\FracturingFog)" />
+            </Grid>
+
+            <!-- Live video quality -->
+            <TextBlock Text="Video quality (Video Zoom and video slideshows)" Foreground="#B4DCB4" FontWeight="Bold" Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="160,*,Auto">
+                <TextBlock Grid.Column="0" Text="Temporal smoothing:" VerticalAlignment="Center" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="True"
+                        Value="{Binding TaaSmoothing, Mode=TwoWay}"
+                        ToolTip.Tip="TAA blend weight: higher = smoother motion, more ghosting." />
+                <TextBlock Grid.Column="2" Text="{Binding TaaSmoothing, StringFormat={}{0}%}" Width="40"
+                           VerticalAlignment="Center" Margin="8,0,0,0" />
+            </Grid>
+            <Grid ColumnDefinitions="160,*,Auto">
+                <CheckBox Grid.Column="0" Content="Band dither:" IsChecked="{Binding BandDither, Mode=TwoWay}"
+                          ToolTip.Tip="Break up colour-band edges with a little noise." />
+                <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="True"
+                        Value="{Binding BandDitherStrength, Mode=TwoWay}" IsEnabled="{Binding BandDither}" />
+                <TextBlock Grid.Column="2" Text="{Binding BandDitherStrength, StringFormat={}{0}%}" Width="40"
+                           VerticalAlignment="Center" Margin="8,0,0,0" />
+            </Grid>
+            <Grid ColumnDefinitions="160,*">
+                <TextBlock Grid.Column="0" Text="Adaptive iteration cap:" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding IterCapChoices}"
+                          SelectedIndex="{Binding IterCapIndex, Mode=TwoWay}"
+                          ToolTip.Tip="Off = full quality (strong hardware). Global = per-frame adaptive multiplier (default; smooths choppy regions). PerTile = per-band cap from the previous frame." />
+            </Grid>
+
+            <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
+                       Foreground="#FFCC00" TextWrapping="Wrap" />
+
+            <!-- OK / Cancel -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+                <Button Content="?" Click="OnHelpClick" ToolTip.Tip="Open the Capture / Video guide"
+                        Padding="10,6" Background="#283C50" Foreground="#FFCC00" FontWeight="Bold" />
+                <Button Content="OK" IsDefault="True" Padding="18,6" Background="#284632" Foreground="White"
+                        Click="OnOkClicked" />
+                <Button Content="Cancel" IsCancel="True" Padding="14,6" Background="#3A3A3A" Foreground="White"
+                        Click="OnCancelClicked" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

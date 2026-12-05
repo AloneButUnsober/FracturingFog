@@ -36,15 +36,13 @@ namespace FracturingFog.Models
         /// "Use Custom Watermark" toggle still applies).</summary>
         public bool UseRegionWatermark { get; set; }
 
-        /// <summary>When true, the slideshow engine captures every cross-fade
-        /// step + dwell frame to a PNG sequence in a temp folder and offers
-        /// Convert / Save / Cancel on Stop. ffmpeg post-encode reuses the same
-        /// pipeline as Video Zoom's lossless flow.</summary>
+        /// <summary>Legacy (#2081): "Record this run" now lives in the shared
+        /// Output profile (<see cref="OutputProfile.Record"/>). Kept so older
+        /// presets load; nothing reads it.</summary>
         public bool RecordSlideshow { get; set; }
 
-        /// <summary>Encode preset applied when the user picks Convert after a
-        /// recorded slideshow: "HighQualityH264Mp4" | "LosslessH264Mp4" |
-        /// "Ffv1Mkv". Default = HighQualityH264Mp4 (CRF 18, yuv420p).</summary>
+        /// <summary>Legacy (#2081): the encode preset now comes from the Output
+        /// profile's format. Kept so older presets load; nothing reads it.</summary>
         public string RecordEncodePreset { get; set; } = "HighQualityH264Mp4";
 
         /// <summary>Optional fixed RNG seed for reproducible slideshow ordering

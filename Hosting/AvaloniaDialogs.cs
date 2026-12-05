@@ -316,21 +316,6 @@ namespace FracturingFog.Hosting
                     }
                 };
 
-                vm.EditVideoSettingsRequested += async (_, _) =>
-                {
-                    try
-                    {
-                        var current = file.Configs.FirstOrDefault(c =>
-                            string.Equals(c.Name, vm.ActiveName, StringComparison.OrdinalIgnoreCase))?.Video;
-                        var edited = await ShowVideoSettingsAsync(current, owner: win);
-                        if (edited != null) vm.ApplyEditedVideoSettings(edited);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"[AvaloniaDialogs] Video Settings edit failed: {ex.Message}");
-                    }
-                };
-
                 vm.UnsavedStartPrompt += async (_, _) =>
                 {
                     try
@@ -360,34 +345,6 @@ namespace FracturingFog.Hosting
 
                 var owner = ActiveMainWindow;
                 _ = WindowService.ShowDialogAsync(win, owner);
-            }
-
-            if (Dispatcher.UIThread.CheckAccess()) Run();
-            else Dispatcher.UIThread.Post(Run);
-
-            return tcs.Task;
-        }
-
-        /// <summary>Opens the embedded-mode Avalonia Video Settings dialog.
-        /// Returns a populated <see cref="global::FracturingFog.Models.VideoSettingsConfig"/>
-        /// on OK, null on Cancel.</summary>
-        public static Task<global::FracturingFog.Models.VideoSettingsConfig?>
-            ShowVideoSettingsAsync(global::FracturingFog.Models.VideoSettingsConfig? current, Window? owner = null)
-        {
-            var tcs = new TaskCompletionSource<global::FracturingFog.Models.VideoSettingsConfig?>();
-
-            async void Run()
-            {
-                var vm = new VideoSettingsViewModel(current);
-                var panel = new VideoSettingsView { DataContext = vm };
-                await WindowService.ShowPanelDialogAsync(
-                    panel,
-                    new PanelHostOptions(
-                        "Video Settings",
-                        Width: 460, MinWidth: 380,
-                        Background: new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C))),
-                    owner ?? ActiveMainWindow);
-                if (!tcs.Task.IsCompleted) tcs.TrySetResult(vm.Result);
             }
 
             if (Dispatcher.UIThread.CheckAccess()) Run();
@@ -1168,8 +1125,8 @@ namespace FracturingFog.Hosting
         /// <summary>
         /// Avalonia port of the legacy WinForms <c>VideoDialog</c>. Collects the
         /// full single-shot / slideshow configuration (target QD coordinates,
-        /// zoom, duration, recording flags, post-encode choice, reverse, TAA
-        /// blend, band dither) and returns a <see cref="global::FracturingFog.Render.VideoZoomRequest"/>.
+        /// zoom, duration, reverse, motion; recording and TAA / band dither /
+        /// iteration cap come from the shared Output profile line, #2081) and returns a <see cref="global::FracturingFog.Render.VideoZoomRequest"/>.
         /// Returns null on Cancel. <see cref="global::FracturingFog.Render.VideoZoomRequest.IsSlideshow"/>
         /// distinguishes the Slideshow button from Start.
         ///
@@ -1269,16 +1226,10 @@ namespace FracturingFog.Hosting
                     Content = "Constant Rate (slideshow): scale duration by depth",
                     Foreground = Brushes.LightGray,
                 };
-                // #946 — one Record switch replaces the old per-run MP4 / PNG /
-                // GIF recorders: the shell runs the instant recorder for the
-                // whole run (zoom, slideshow or travel) and the format / quality
-                // is picked afterwards in the shared Save Recording prompt.
-                var chkRecord = new CheckBox
-                {
-                    Content = "● Record this run (choose format / quality when it ends)",
-                    Foreground = Brushes.LightGray,
-                    IsChecked = s_videoDialogRecord,
-                };
+                // #2081 — Record, format, TAA, band dither and the iteration cap
+                // come from the shared Output profile (was: Record checkbox sticky
+                // for the session + per-dialog smoothing / iter-cap controls).
+                var profileLine = new global::FracturingFog.UI.Avalonia.Controls.OutputProfileLine { ShowRecord = true, Foreground = Brushes.LightGray };
                 // #954 — motion override + 3D orbit (sticky for the session).
                 var motionCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 240 };
                 foreach (var label in new[]
@@ -1304,11 +1255,6 @@ namespace FracturingFog.Hosting
                     => (global::FracturingFog.Models.VideoMotionMode)Math.Max(0, motionCombo.SelectedIndex);
                 double PickOrbit() => (double)(orbitNud.Value ?? 0m);
 
-                ToolTip.SetTip(chkRecord,
-                    "Captures exactly what the render window shows for the whole zoom or video slideshow. " +
-                    "When it stops, the Save Recording prompt offers MP4 / H.265 / WebM / lossless MKV / GIF / PNG sequence. " +
-                    "F9 or the toolbar ● Rec button also record at any time.");
-
                 var chkReverse = new CheckBox
                 {
                     Content = "Reverse zoom (start at target, end at classic view)",
@@ -1329,48 +1275,6 @@ namespace FracturingFog.Hosting
                 // mutually exclusive — grey it out while reverse is ticked.
                 chkReverse.IsCheckedChanged += (_, _) =>
                     startCombo.IsEnabled = chkReverse.IsChecked != true;
-
-                // Adaptive iter cap mode — Off / Global / PerTile.
-                // Default Global preserves the prior auto-adaptive behaviour.
-                // Off = full quality (recommended for strong HW).
-                // PerTile = vertical row bands cap independently from prior
-                // frame band dwell so interior bands shed cost while boundary
-                // bands keep full detail.
-                var iterCapCombo = new ComboBox
-                {
-                    MinWidth = 280,
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                };
-                iterCapCombo.Items.Add("Off (full quality, strong-HW recommended)");
-                iterCapCombo.Items.Add("Global (per-frame adaptive multiplier)");
-                iterCapCombo.Items.Add("PerTile (per-band cap from prior frame stats)");
-                iterCapCombo.SelectedIndex = 1;
-                global::FracturingFog.Models.VideoIterCapMode PickIterCapMode() =>
-                    iterCapCombo.SelectedIndex switch
-                    {
-                        0 => global::FracturingFog.Models.VideoIterCapMode.Off,
-                        2 => global::FracturingFog.Models.VideoIterCapMode.PerTile,
-                        _ => global::FracturingFog.Models.VideoIterCapMode.Global,
-                    };
-
-                // ── Smoothing (TAA blend + band dither) ──────────────────
-                var taaSlider = new Slider { Minimum = 0, Maximum = 100, Value = 55, TickFrequency = 10, Width = 230 };
-                var taaValue = new TextBlock { Text = "55%", Foreground = Brushes.LightGray, Width = 40, VerticalAlignment = VerticalAlignment.Center };
-                taaSlider.PropertyChanged += (_, e) =>
-                {
-                    if (e.Property == RangeBase.ValueProperty)
-                        taaValue.Text = $"{(int)Math.Round(taaSlider.Value)}%";
-                };
-
-                var chkBandDither = new CheckBox { Content = "Band dither:", Foreground = Brushes.LightGray, VerticalAlignment = VerticalAlignment.Center };
-                var ditherSlider = new Slider { Minimum = 0, Maximum = 100, Value = 25, TickFrequency = 10, Width = 230, IsEnabled = false };
-                var ditherValue = new TextBlock { Text = "25%", Foreground = Brushes.LightGray, Width = 40, VerticalAlignment = VerticalAlignment.Center };
-                chkBandDither.IsCheckedChanged += (_, _) => ditherSlider.IsEnabled = chkBandDither.IsChecked == true;
-                ditherSlider.PropertyChanged += (_, e) =>
-                {
-                    if (e.Property == RangeBase.ValueProperty)
-                        ditherValue.Text = $"{(int)Math.Round(ditherSlider.Value)}%";
-                };
 
                 var chkUseRegionWatermark = new CheckBox
                 {
@@ -1533,21 +1437,6 @@ namespace FracturingFog.Hosting
                 speedBox.Children.Add(speedTop);
                 speedBox.Children.Add(speedCustomRow);
 
-                // Smoothing group
-                var taaRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                taaRow.Children.Add(new TextBlock { Text = "Temporal blend:", Foreground = Brushes.LightGray, Width = 100, VerticalAlignment = VerticalAlignment.Center });
-                taaRow.Children.Add(taaSlider);
-                taaRow.Children.Add(taaValue);
-                var ditherRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
-                chkBandDither.Width = 100;
-                ditherRow.Children.Add(chkBandDither);
-                ditherRow.Children.Add(ditherSlider);
-                ditherRow.Children.Add(ditherValue);
-                var smoothBox = new StackPanel { Spacing = 2 };
-                smoothBox.Children.Add(new TextBlock { Text = "Smoothing (Video Only)", Foreground = Brushes.LightGray, FontWeight = FontWeight.Bold });
-                smoothBox.Children.Add(taaRow);
-                smoothBox.Children.Add(ditherRow);
-
                 // Buttons
                 var slideshowBtn = new Button { Content = "Slideshow", MinWidth = 96, Background = new SolidColorBrush(Color.FromRgb(55, 40, 70)), Foreground = Brushes.White };
                 var startBtn = new Button { Content = "Start", MinWidth = 76, IsDefault = true, Background = new SolidColorBrush(Color.FromRgb(60, 80, 60)), Foreground = Brushes.White };
@@ -1567,6 +1456,7 @@ namespace FracturingFog.Hosting
                         errLabel.IsVisible = true;
                         return;
                     }
+                    var prof = global::FracturingFog.Models.OutputProfileStore.Current;   // #2081
                     Close(new global::FracturingFog.Render.VideoZoomRequest
                     {
                         TargetCXHi = cxHi, TargetCXLo = cxLo, TargetCX2 = cx2, TargetCX3 = cx3,
@@ -1584,15 +1474,15 @@ namespace FracturingFog.Hosting
                         StartRegionName = chkReverse.IsChecked != true && startCombo.SelectedIndex >= 2
                             ? startCombo.SelectedItem as string
                             : null,
-                        Record = chkRecord.IsChecked == true,
+                        Record = prof.Record,
                         Motion = PickMotion(),
                         OrbitDegrees = PickOrbit(),
-                        TaaSmoothing = (int)Math.Round(taaSlider.Value),
-                        BandDither = chkBandDither.IsChecked == true,
-                        BandDitherStrength = (int)Math.Round(ditherSlider.Value),
+                        TaaSmoothing = prof.TaaSmoothing,
+                        BandDither = prof.BandDither,
+                        BandDitherStrength = prof.BandDitherStrength,
                         ThemeFadeEnabled = chkThemeFade.IsChecked == true,
                         ThemesPerLeg = (int)Math.Round(nudThemesPerLeg.Value ?? 3m),
-                        IterCapMode = PickIterCapMode(),
+                        IterCapMode = prof.IterCapMode,
                     });
                 };
 
@@ -1610,22 +1500,23 @@ namespace FracturingFog.Hosting
                         }
                         secsOverride = secs;
                     }
+                    var prof = global::FracturingFog.Models.OutputProfileStore.Current;   // #2081
                     Close(new global::FracturingFog.Render.VideoZoomRequest
                     {
                         IsSlideshow = true,
-                        Record = chkRecord.IsChecked == true,
+                        Record = prof.Record,
                         Motion = PickMotion(),
                         OrbitDegrees = PickOrbit(),
                         SlideshowSecondsOverride = secsOverride,
                         IsConstantRate = chkConstantRate.IsChecked == true,
                         IsReverse = chkReverse.IsChecked == true,
-                        TaaSmoothing = (int)Math.Round(taaSlider.Value),
-                        BandDither = chkBandDither.IsChecked == true,
-                        BandDitherStrength = (int)Math.Round(ditherSlider.Value),
+                        TaaSmoothing = prof.TaaSmoothing,
+                        BandDither = prof.BandDither,
+                        BandDitherStrength = prof.BandDitherStrength,
                         UseRegionWatermark = chkUseRegionWatermark.IsChecked == true,
                         ThemeFadeEnabled = chkThemeFade.IsChecked == true,
                         ThemesPerLeg = (int)Math.Round(nudThemesPerLeg.Value ?? 3m),
-                        IterCapMode = PickIterCapMode(),
+                        IterCapMode = prof.IterCapMode,
                     });
                 };
                 cancelBtn.Click += (_, _) => Close(null);
@@ -1649,13 +1540,11 @@ namespace FracturingFog.Hosting
                 root.Children.Add(capWarn);
                 root.Children.Add(speedBox);
                 root.Children.Add(chkConstantRate);
-                root.Children.Add(chkRecord);
                 root.Children.Add(LabeledRow("Motion:", motionCombo));
                 root.Children.Add(LabeledRow("3D orbit (°):", orbitNud));
                 root.Children.Add(chkReverse);
                 root.Children.Add(LabeledRow("Start from:", startCombo));
-                root.Children.Add(LabeledRow("Adaptive iter cap:", iterCapCombo));
-                root.Children.Add(smoothBox);
+                root.Children.Add(profileLine);
                 root.Children.Add(chkUseRegionWatermark);
                 root.Children.Add(chkThemeFade);
                 root.Children.Add(themeFadeRow);
@@ -1665,7 +1554,6 @@ namespace FracturingFog.Hosting
                 win.Content = root;
                 win.Closed += (_, _) =>
                 {
-                    s_videoDialogRecord = chkRecord.IsChecked == true;
                     s_videoDialogMotion = PickMotion();
                     s_videoDialogOrbit = PickOrbit();
                     if (!tcs.Task.IsCompleted) tcs.TrySetResult(pending);
@@ -1680,8 +1568,6 @@ namespace FracturingFog.Hosting
             return tcs.Task;
         }
 
-        // Video dialog "Record this run" — sticky for the session.
-        private static bool s_videoDialogRecord;
         // #954 — Video dialog motion override + orbit, sticky for the session.
         private static global::FracturingFog.Models.VideoMotionMode s_videoDialogMotion;
         private static double s_videoDialogOrbit;

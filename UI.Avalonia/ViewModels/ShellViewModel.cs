@@ -74,12 +74,16 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// the "Travel to…" dialog, then calls <see cref="StartTravelSlideshow"/>).</summary>
     public event EventHandler? TravelToRequested;
 
-    /// <summary>Live recorder when the active slideshow config has
-    /// <c>RecordSlideshow</c> on. Null otherwise. Disposed (and the folder
+    /// <summary>Live recorder when the
+    /// Output profile's Record on (#2081). Null otherwise. Disposed (and the folder
     /// surfaced via <see cref="SlideshowRecordingReady"/>) when the engine
     /// signals Stopped.</summary>
     private FracturingFog.UI.Avalonia.Slideshow.ISlideshowFrameRecorder? _slideshowRecorder;
     private string? _slideshowRecordPreset;
+
+    /// <summary>#2081 — the <see cref="SlideshowRecordingReadyEventArgs.EncodePreset"/> value
+    /// that means "keep the PNG sequence" (the Output profile's PNG-sequence format).</summary>
+    public const string SlideshowRecordPngSequence = "PngSequence";
 
     /// <summary>Host-supplied factory: builds an <see cref="ISlideshowFrameRecorder"/>
     /// for a given temp folder + dimensions. Null = recording not available
@@ -120,7 +124,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Raised on the UI thread after a recorded slideshow stops.
     /// Host listens to prompt Convert / Save / Cancel. <c>FolderPath</c> is
     /// the PNG-sequence directory; <c>EncodePreset</c> matches a name in
-    /// <c>FfmpegEncoder.Preset</c>.</summary>
+    /// <c>FfmpegEncoder.Preset</c>, or is <c>Gif</c> / <see cref="SlideshowRecordPngSequence"/> (#2081).</summary>
     public event EventHandler<SlideshowRecordingReadyEventArgs>? SlideshowRecordingReady;
 
     /// <summary>Video Zoom engine — the same concrete object as the render
@@ -844,7 +848,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         }
 
         // Context-menu + Floating Menu "Slideshow" buttons honour the user's
-        // active saved preset — RecordSlideshow, AdaptiveSweep, AudioReactive,
+        // active saved preset — AdaptiveSweep, AudioReactive,
         // filters etc. were unreachable when this path constructed a fresh
         // default config. Falls back to defaults when the library load fails
         // (corrupt JSON / first run) so the toggle still works.
@@ -1090,7 +1094,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         DisposeSlideshowRecorder();
 
         if (_slideshow == null) return;
-        if (!cfg.Timing.RecordSlideshow) { _slideshow.FrameSink = null; return; }
+        // #2081 — "Record this run" and the encode preset come from the Output profile.
+        var prof = OutputProfileStore.Current;
+        if (!prof.Record) { _slideshow.FrameSink = null; return; }
 
         var factory = SlideshowRecorderFactory;
         if (factory == null)
@@ -1100,8 +1106,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        _slideshowRecordPreset = string.IsNullOrWhiteSpace(cfg.Timing.RecordEncodePreset)
-            ? "HighQualityH264Mp4" : cfg.Timing.RecordEncodePreset;
+        _slideshowRecordPreset = prof.Format == FracturingFog.Render.LiveRecordingFormat.PngSequence
+            ? SlideshowRecordPngSequence
+            : prof.ToOfflineEncode().ToString();   // HighQualityH264Mp4 | LosslessH264Mp4 | Ffv1Mkv | Gif
 
         // Lazily build the writer on the FIRST frame the engine actually
         // emits. Sizing off SnapshotHostFrame here was unreliable — the host
@@ -2001,7 +2008,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
     /// <summary>Display sampling rate while recording (1..60), persisted in
     /// the Quick Record prefs (#946).</summary>
-    public int LiveRecordingCaptureFps => LiveRecordingPrefsStore.Current.CaptureFps;
+    public int LiveRecordingCaptureFps => OutputProfileStore.Current.CaptureFps;   // #2081 — from the Output profile
 
     // True while the current recording was started by a Video run's Record
     // flag (so the run's Stopped ends it).
@@ -4121,6 +4128,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
         var v = config.Video ?? new VideoSettingsConfig();
         double secs = v.SecondsPerLeg > 0 ? v.SecondsPerLeg : 30.0;
+        var prof = OutputProfileStore.Current;   // #2081 — record + video quality from the Output profile
 
         var req = new VideoZoomRequest
         {
@@ -4129,10 +4137,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             SlideshowSecondsOverride = secs,
             IsConstantRate = v.ConstantRate,
             IsReverse = v.Reverse,
-            TaaSmoothing = v.TaaSmoothing,
-            BandDither = v.BandDither,
-            BandDitherStrength = v.BandDitherStrength,
-            IterCapMode = v.IterCapMode,
+            Record = prof.Record,
+            TaaSmoothing = prof.TaaSmoothing,
+            BandDither = prof.BandDither,
+            BandDitherStrength = prof.BandDitherStrength,
+            IterCapMode = prof.IterCapMode,
             UseRegionWatermark = config.Timing.UseRegionWatermark,
             ThemeFadeEnabled = v.ThemeFadeEnabled,
             ThemesPerLeg = v.ThemesPerLeg,

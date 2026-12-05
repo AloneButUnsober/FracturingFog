@@ -139,11 +139,12 @@ namespace FracturingFog.Models
         public Dictionary<string, double> Values { get; set; } = new();
     }
 
-    /// <summary>Video Zoom settings carried inside a Video-type config.
-    /// Populated when the user clicks "Video Settings…" inside the unified
-    /// dialog and accepts the embedded VideoDialog. Mirrors the relevant
-    /// fields of the legacy WinForms VideoDialog so a future single-shot
-    /// Avalonia VideoDialog can deserialize the same blob.</summary>
+    /// <summary>Video motion settings carried inside a Video-type config,
+    /// edited in the Slideshow form's Video motion block (#2081; was the Video
+    /// Settings dialog). The --batch slideshow path reads SecondsPerLeg,
+    /// ThemesPerLeg and Reverse. The recording / quality fields below are
+    /// legacy: since #2081 they come from the shared <see cref="OutputProfile"/>
+    /// and are kept only so older files load unchanged.</summary>
     public sealed class VideoSettingsConfig
     {
         /// <summary>Speed preset name: Slow | Medium | Fast | Custom.</summary>
@@ -167,23 +168,23 @@ namespace FracturingFog.Models
         /// <summary>Reverse zoom: start at the target and zoom out to classic.</summary>
         public bool Reverse { get; set; }
 
-        /// <summary>Record an MP4 alongside playback (single-shot only).</summary>
+        /// <summary>Legacy (#2081: Output profile). Record an MP4 alongside playback.</summary>
         public bool SaveVideo { get; set; }
 
-        /// <summary>Record a lossless PNG sequence (single-shot only).</summary>
+        /// <summary>Legacy (#2081: Output profile). Record a lossless PNG sequence.</summary>
         public bool SaveLossless { get; set; }
 
-        /// <summary>Post-capture re-encode choice for the PNG sequence:
+        /// <summary>Legacy (#2081: Output profile). Post-capture re-encode choice for the PNG sequence:
         /// None | LosslessH264Mp4 | Ffv1Mkv | HighQualityH264Mp4.</summary>
         public string LosslessEncode { get; set; } = "None";
 
-        /// <summary>Temporal smoothing strength 0..100. Maps to TAA blend weight.</summary>
+        /// <summary>Legacy (#2081: Output profile). Temporal smoothing strength 0..100.</summary>
         public int TaaSmoothing { get; set; } = 55;
 
-        /// <summary>Band-edge dither enable.</summary>
+        /// <summary>Legacy (#2081: Output profile). Band-edge dither enable.</summary>
         public bool BandDither { get; set; }
 
-        /// <summary>Band-dither strength 0..100.</summary>
+        /// <summary>Legacy (#2081: Output profile). Band-dither strength 0..100.</summary>
         public int BandDitherStrength { get; set; } = 25;
 
         /// <summary>Enable in-leg color-theme fade (Phase 3 feature).</summary>
@@ -192,8 +193,8 @@ namespace FracturingFog.Models
         /// <summary>Number of themes shown per leg (drives the fade schedule).</summary>
         public int ThemesPerLeg { get; set; } = 3;
 
-        /// <summary>Adaptive iteration-cap policy applied per frame during
-        /// playback / record. Default Global = prior auto-adaptive behaviour.</summary>
+        /// <summary>Legacy (#2081: Output profile). Adaptive iteration-cap policy
+        /// applied per frame during playback / record.</summary>
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public VideoIterCapMode IterCapMode { get; set; } = VideoIterCapMode.Global;
 

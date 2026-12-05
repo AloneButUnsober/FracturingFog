@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         x:Class="FracturingFog.UI.Avalonia.Views.SlideshowSettingsView"
         x:DataType="vm:SlideshowSettingsViewModel">
@@ -60,10 +61,6 @@
             <Button Content="Delete" Command="{Binding DeleteCommand}" Padding="10,4" />
             <Button Content="Import" Command="{Binding ImportCommand}" Padding="10,4" />
             <Button Content="Export" Command="{Binding ExportCommand}" Padding="10,4" />
-            <Button Content="Video Settings…"
-                    Command="{Binding EditVideoSettingsCommand}"
-                    IsVisible="{Binding IsVideo}"
-                    Padding="10,4" />
             <TextBlock Text=" •"
                        Foreground="#E0B040"
                        FontWeight="Bold"
@@ -181,25 +178,42 @@
                       ToolTip.Tip="Off = artful (clamped, coherent). On = experimental (full-range, wilder) random themes." />
         </StackPanel>
 
-        <!-- Row 11: Record-Slideshow block — capture every fade step to a PNG
-             sequence and prompt Convert / Save / Cancel on Stop. -->
+        <!-- Row 11: #2081 — Video motion (was the Video Settings dialog) and the
+             shared Output profile (record / format / encode / TAA / dither /
+             iteration cap; was the Record Slideshow block + Video Settings). -->
         <Border Grid.Row="12" Grid.ColumnSpan="2"
                 BorderBrush="#3C3C3C" BorderThickness="0,1,0,1"
                 Padding="0,8,0,8" Margin="0,8,0,4">
             <StackPanel Spacing="6">
-                <CheckBox Content="Record Slideshow (capture every fade step)"
-                          IsChecked="{Binding RecordSlideshow, Mode=TwoWay}"
-                          Foreground="#B4DCB4" FontWeight="Bold"
-                          ToolTip.Tip="When on, the slideshow writes every cross-fade frame to a PNG sequence in a temp folder. Stop prompts Convert (ffmpeg), Save (keep frames), or Cancel (delete)." />
-                <Grid ColumnDefinitions="180,*" IsEnabled="{Binding RecordSlideshow}">
-                    <TextBlock Grid.Column="0" Text="Encode preset:" VerticalAlignment="Center" />
-                    <ComboBox Grid.Column="1"
-                              ItemsSource="{Binding AllRecordEncodePresets}"
-                              SelectedItem="{Binding RecordEncodePreset, Mode=TwoWay}"
-                              MinWidth="200" HorizontalAlignment="Left" />
-                </Grid>
-                <TextBlock Text="HighQualityH264Mp4 = CRF 18 yuv420p (small, broad-compat). LosslessH264Mp4 = -qp 0 yuv444p. Ffv1Mkv = FFV1 v3 archival."
-                           Foreground="#969696" FontStyle="Italic" TextWrapping="Wrap" />
+                <StackPanel Spacing="6" IsVisible="{Binding IsVideo}">
+                    <TextBlock Text="Video motion" Foreground="#B4DCB4" FontWeight="Bold" />
+                    <Grid ColumnDefinitions="180,*,Auto" ColumnSpacing="6">
+                        <TextBlock Grid.Column="0" Text="Speed:" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" MinWidth="160" HorizontalAlignment="Left"
+                                  ItemsSource="{Binding VideoSpeedPresets}"
+                                  SelectedItem="{Binding VideoSpeedPreset, Mode=TwoWay}"
+                                  ToolTip.Tip="Seconds per zoom leg: Slow 60 s, Medium 30 s, Fast 12 s, or Custom." />
+                        <NumericUpDown Grid.Column="2" Width="110"
+                                       Minimum="0.5" Maximum="600" Increment="1"
+                                       Value="{Binding VideoCustomSeconds, Mode=TwoWay}"
+                                       IsEnabled="{Binding IsCustomVideoSpeed}"
+                                       ToolTip.Tip="Custom seconds per leg — used only when Speed is Custom." />
+                    </Grid>
+                    <CheckBox Content="Constant rate (scale each leg's duration with its depth)"
+                              IsChecked="{Binding VideoConstantRate, Mode=TwoWay}" />
+                    <CheckBox Content="Reverse zoom (start at the target, zoom out)"
+                              IsChecked="{Binding VideoReverse, Mode=TwoWay}" />
+                    <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                        <CheckBox Grid.Column="0" Content="Cross-fade colour themes during each leg"
+                                  IsChecked="{Binding VideoThemeFadeEnabled, Mode=TwoWay}" />
+                        <TextBlock Grid.Column="1" Text="Themes per leg" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="2" Width="110" Minimum="1" Maximum="12" Increment="1"
+                                       Value="{Binding VideoThemesPerLeg, Mode=TwoWay}"
+                                       IsEnabled="{Binding VideoThemeFadeEnabled}" />
+                    </Grid>
+                </StackPanel>
+                <c:OutputProfileLine ShowRecord="True" OfflineEncode="{Binding !IsVideo}"
+                                     ToolTip.Tip="Record this run, format, encode preset, where to save and the video quality (TAA, band dither, iteration cap) come from the shared Output profile. Image / Animation recordings capture every cross-fade frame and encode offline." />
             </StackPanel>
         </Border>
 
