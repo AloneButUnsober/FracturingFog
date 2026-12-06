@@ -47,6 +47,13 @@ public sealed class AudioRecipePickerViewModel : ViewModelBase
         UndoCommand = ReactiveCommand.Create(Undo, this.WhenAnyValue(x => x.CanUndo));
         SaveCommand = ReactiveCommand.Create(Save, this.WhenAnyValue(x => x.SaveName).Select(n => !string.IsNullOrWhiteSpace(n)));
         DeleteCommand = ReactiveCommand.Create(Delete, this.WhenAnyValue(x => x.SelectedRecipe).Select(r => r is { IsBuiltIn: false }));
+        // #2084 — recipe chips: one click selects and applies.
+        ApplyRecipeCommand = ReactiveCommand.Create<AudioRecipePreset>(r =>
+        {
+            if (r == null) return;
+            SelectedRecipe = r;
+            Apply();
+        });
         Reload(null);
     }
 
@@ -93,6 +100,9 @@ public sealed class AudioRecipePickerViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> UndoCommand { get; }
     public ReactiveCommand<Unit, Unit> SaveCommand { get; }
     public ReactiveCommand<Unit, Unit> DeleteCommand { get; }
+
+    /// <summary>#2084 — a recipe chip: select <c>r</c> and apply it.</summary>
+    public ReactiveCommand<AudioRecipePreset, Unit> ApplyRecipeCommand { get; }
 
     private void Reload(string? select)
     {

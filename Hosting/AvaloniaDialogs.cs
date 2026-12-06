@@ -377,7 +377,10 @@ namespace FracturingFog.Hosting
             global::FracturingFog.Audio.IBeatSource? liveSource = null,
             System.Collections.Generic.IReadOnlyList<
                 global::FracturingFog.UI.Avalonia.ViewModels.AudioBindingRowViewModel>? bindingRows = null,
-            global::FracturingFog.UI.Avalonia.ViewModels.AudioRecipePickerViewModel? audioRecipes = null)
+            global::FracturingFog.UI.Avalonia.ViewModels.AudioRecipePickerViewModel? audioRecipes = null,
+            Func<global::FracturingFog.Audio.IBeatSource?>? liveSourceProvider = null,
+            Action<AudioSettings>? previewCapture = null,
+            Func<bool>? isCapturing = null)
         {
             var tcs = new TaskCompletionSource<bool>();
 
@@ -399,13 +402,18 @@ namespace FracturingFog.Hosting
                 var vm = new AudioSettingsViewModel(current, liveSource,
                     capabilities: AudioCapabilityProbe.Detect(),
                     bindingRows: bindingRows,
-                    audioRecipes: audioRecipes);
+                    audioRecipes: audioRecipes,
+                    liveSourceProvider: liveSourceProvider,
+                    isCapturing: isCapturing);
+                // #2084 — listen to the source card the user picks while the form is open.
+                if (previewCapture != null)
+                    vm.CapturePreviewRequested += (_, s) => previewCapture(s);
                 var panel = new AudioSettingsView { DataContext = vm };
 
                 // Live meter pump — while a beat source is active, refresh the
                 // BPM / band-level readout ~20 Hz. Stopped when the dialog closes.
                 DispatcherTimer? meter = null;
-                if (liveSource != null)
+                if (liveSource != null || liveSourceProvider != null)   // #2084 — capture may start while open
                 {
                     meter = new DispatcherTimer(
                         TimeSpan.FromMilliseconds(50), DispatcherPriority.Background,
@@ -426,17 +434,22 @@ namespace FracturingFog.Hosting
                 {
                     var result = await WindowService.ShowPanelDialogAsync(
                         panel,
+                        // #2084 — the Fractured Waves form: wider for the analyzer and
+                        // binding cards; resizable, content scrolls past 860 px.
                         new PanelHostOptions(
                             "Fractured Waves Reactive Audio",
-                            Width: 520, MinWidth: 420,
+                            Width: 760, MinWidth: 600, Height: 860, MinHeight: 420,
+                            SizeToContentHeight: false, CanResize: true,
                             Background: new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C))),
                         owner);
 
-                    // OK (true) commits vm.Result; persist it. Cancel/dismiss → no save.
+                    // OK (true) commits vm.Result; persist it. Cancel/dismiss → no save,
+                    // and the analyzer's live-tuned sensitivity / weights go back.
                     if (result == true)
                     {
                         try { AudioSettingsStore.Save(vm.Result); } catch { }
                     }
+                    else vm.RevertLiveTuning();
                 }
                 finally { meter?.Stop(); }
 

@@ -129,6 +129,8 @@ namespace FracturingFog.Hosting
         // #277 — audio-reactive slideshow demand flag, one input to the capture
         // reconcile predicate (the toggle consumers are read live off the VMs).
         private static bool s_slideshowAudioDemand;
+        // #2084 — the Fractured Waves form listens while it is open (its live analyzer).
+        private static bool s_audioFormDemand;
 
         private static readonly object s_gate = new();
 
@@ -803,6 +805,8 @@ namespace FracturingFog.Hosting
             // outside a slideshow. Left warm on toggle-off; slideshow stop still
             // owns the eventual capture stop.
             s_shell.GetAudioModulationSource = () => s_audioDriver?.ModulationSource;
+            // #2084 — live frames for the binding editors' sparklines / readouts.
+            FracturingFog.UI.Avalonia.Services.AudioLiveFeed.Source = () => s_audioDriver?.ModulationSource;
             s_shell.EnsureAudioModulationStarted = EnsureAudioCaptureStarted;
             // #277 — reconcile hook: consumers call this on toggle on AND off so a
             // File source stops when the last consumer turns off (was left warm).
@@ -2275,17 +2279,34 @@ namespace FracturingFog.Hosting
                                 s_renderHost?.Trigger();
                             }))
                         : null;
-                    var before = AudioSettingsStore.Load();
-                    await AvaloniaDialogs.ShowAudioSettingsAsync(
-                        owner: null, liveSource: s_audioDriver?.BeatSource, bindingRows: rows, audioRecipes: recipes);
+                    // #2084 — the form is an audio consumer while open, so its live
+                    // analyzer hears the music (capture used to start only for a
+                    // slideshow / binding / beat sync, so the analyzer sat idle).
+                    s_audioFormDemand = true;
+                    ReconcileAudioCapture();
+                    try
+                    {
+                        await AvaloniaDialogs.ShowAudioSettingsAsync(
+                            owner: null, liveSource: s_audioDriver?.BeatSource, bindingRows: rows, audioRecipes: recipes,
+                            liveSourceProvider: () => s_audioDriver?.BeatSource,
+                            previewCapture: PreviewAudioCapture,
+                            isCapturing: () => s_audioDriver is { IsRunning: true });
+                    }
+                    finally
+                    {
+                        s_audioFormDemand = false;
+                    }
                     // #277 — only reconfigure a *running* driver, and only when the
                     // capture-relevant settings actually changed. The old code
                     // reconfigured unconditionally after every close (incl. Cancel),
                     // which restarted a File source from the top even on no-op opens.
+                    // #2084 — compare against what the driver is running now: the form
+                    // may have switched it to another source card while open.
                     var after = AudioSettingsStore.Load();
                     if (s_audioDriver is { IsRunning: true }
-                        && AudioCaptureSettingsChanged(before, after))
+                        && AudioCaptureSettingsChanged(s_audioDriver.Settings, after))
                         s_audioDriver.Reconfigure(after);
+                    ReconcileAudioCapture();   // stop again unless another consumer needs it
                 }
                 catch (Exception ex)
                 {
@@ -5346,6 +5367,24 @@ namespace FracturingFog.Hosting
             }
         }
 
+        /// <summary>#2084 — the Fractured Waves form picked another source (or file):
+        /// listen to it now. Only the capture fields matter; the saved settings are
+        /// put back when the form closes.</summary>
+        private static void PreviewAudioCapture(AudioSettings preview)
+        {
+            try
+            {
+                if (!s_audioFormDemand) return;
+                EnsureAudioCaptureStarted();
+                if (s_audioDriver != null && AudioCaptureSettingsChanged(s_audioDriver.Settings, preview))
+                    s_audioDriver.Reconfigure(preview);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[AvaloniaShellBootstrap] Audio preview failed: {ex.Message}");
+            }
+        }
+
         private static void StopAudioCapture()
         {
             try
@@ -5370,7 +5409,8 @@ namespace FracturingFog.Hosting
                 || s_shell.Main.AcidFogAmbientBeatSync
                 || (s_shell.AudioModulation?.HasEnabledBindings ?? false)
                 || s_shell.SceneAudioActive
-                || s_slideshowAudioDemand);
+                || s_slideshowAudioDemand
+                || s_audioFormDemand);
 
         /// <summary>#277 — start or stop shared audio capture to match current
         /// demand. Idempotent; consumers call it after any toggle on or off.</summary>

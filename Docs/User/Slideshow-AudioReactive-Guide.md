@@ -277,6 +277,8 @@ State persists between launches via `%APPDATA%\FracturingFog\audio-settings.json
 
 Range 0 – 100 %, default 50. Controls the onset-detection threshold. Lower = only strongest hits register (heavy drums); higher = subtler transients fire (ambient, speech).
 
+The Fractured Waves form listens while it is open and shows the detector's **flux graph** (#2084): the music's spectral change over the last few seconds, a white tick on each frame that fired a beat, and the threshold as a yellow line. Drag the line down for more beats, up for fewer; the change is heard at once, and **Cancel** puts the old value back. With no live audio a plain slider stands in. Under the hood the threshold is the mean of the recent flux plus *k* standard deviations, with *k* going from 2.5 at 0 % to 1.0 at 100 %.
+
 ### Beat counters
 
 | Setting | Default | Meaning |
@@ -294,9 +296,9 @@ A region change resets the theme counter so both events never fire on the same b
 | Route through analyzer | — | On |
 | Route to speakers | — | On |
 
-### EQ band weights
+### Band weights (formerly the EQ)
 
-5 band-weight sliders, 0 – 200 %:
+Five band weights, 0 – 200 %. Since #2084 they are the yellow handles in the analyzer's band bars (each bar shows that band's live level); drag a handle up or down. **Reset weights** sets all five to 100 %.
 
 | Band | Default % |
 |---|---:|
@@ -363,12 +365,12 @@ Use this when recording a video — the synth deterministically produces the sam
 ## 9. Troubleshooting
 
 **No beats firing.**
-- Confirm the source is producing audio (loopback: another app is playing; file: file has started; mic: input meter moving).
-- Lower Sensitivity.
-- Boost the Bass band in the EQ if you're listening to drum music.
+- Confirm the source is producing audio (loopback: another app is playing; file: file has started; mic: the Level meter is moving).
+- Raise Sensitivity (drag the flux graph's yellow threshold down until the white beat ticks appear).
+- Boost the Bass band weight if you're listening to drum music.
 
 **Beats too frequent.**
-- Raise Sensitivity.
+- Lower Sensitivity (drag the threshold up).
 - Reduce Bass / Low-Mid band weights.
 - The detector reports onsets, not just downbeats — for pure 4/4 downbeat sync, set Beats per Theme to 4 (≈ 1 bar) rather than 1.
 
@@ -384,7 +386,7 @@ Use this when recording a video — the synth deterministically produces the sam
 - Tick **Route to speakers**. Without it, the synth is analyzer-only.
 
 **Slideshow advances on every loopback noise (notification ping, system sound).**
-- Raise Sensitivity. The detector is too eager.
+- Lower Sensitivity. The detector is too eager.
 - Switch source to a dedicated audio app rather than system loopback if other apps are sharing the output.
 
 **Slideshow audio settings aren't sticking between launches.**

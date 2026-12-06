@@ -1507,6 +1507,12 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
 
 - **Sebastian Böck, Markus Schedl.** *Maximum filter vibrato suppression for onset detection.*
   Proceedings of DAFx-13, 2013. Spectral-flux beat detection underpins the audio-reactive engine.
+- **Juan Pablo Bello, Laurent Daudet, Samer Abdallah, Chris Duxbury, Mike Davies, Mark B. Sandler.**
+  *A Tutorial on Onset Detection in Music Signals.* IEEE Transactions on Speech and Audio Processing
+  13(5), 2005. Background for spectral-flux onset detection with an adaptive threshold. FF's
+  `BeatAnalyzer` uses a simple variant (mean + k·std of the last ~6 s of weighted flux, k = 2.5 − 1.5 ×
+  sensitivity; the tutorial surveys median-based adaptive thresholds). The #2084 Fractured Waves flux
+  graph draws that threshold and lets the user drag it.
 - **Brian C. J. Moore.** *An Introduction to the Psychology of Hearing.* Brill, 6th ed., 2012.
   Source for the band-weighted detector EQ (bass / lo-mid / mid / hi-mid / high) bands.
 - <a id="wave-file-format"></a>**WAVE (RIFF) audio file format** — read in-process by `Audio/WavPcm.cs` so

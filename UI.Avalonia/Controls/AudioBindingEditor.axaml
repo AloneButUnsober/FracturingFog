@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             x:Class="FracturingFog.UI.Avalonia.Controls.AudioBindingEditor"
+             x:DataType="vm:AudioBindingEditorViewModel">
+    <!-- #2084 — the one audio binding editor (Fractured Waves form, Params ▸ Audio,
+         Scene audio tracks). Card: on/off, name, live signal sparkline, response
+         curve, output range with the current value; the editor opens below it.
+         DataContext = AudioBindingEditorViewModel; live frames come from
+         AudioLiveFeed while the card is on screen. -->
+    <Border Background="#1F1F1F" CornerRadius="4" Padding="6">
+        <StackPanel Spacing="4">
+            <!-- Card -->
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,112" ColumnSpacing="6">
+                <ToggleButton Grid.Column="0" Content="{Binding ExpandGlyph}" IsChecked="{Binding IsExpanded}"
+                              Padding="6,0" MinWidth="24" VerticalAlignment="Center"
+                              ToolTip.Tip="Show or hide this binding's settings." />
+                <CheckBox Grid.Column="1" IsVisible="{Binding HasToggle}" IsChecked="{Binding Enabled}"
+                          VerticalAlignment="Center" MinWidth="0"
+                          ToolTip.Tip="Let the music drive this parameter." />
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="0">
+                    <TextBlock Text="{Binding Title}" FontWeight="Bold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                    <TextBlock Text="{Binding Summary}" Foreground="#9A9A9A" FontSize="10" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Summary}" />
+                </StackPanel>
+                <c:SignalSparkline Grid.Column="3" Width="64" Values="{Binding SignalHistory}" VerticalAlignment="Center"
+                                   ToolTip.Tip="The source signal over the last few seconds (live audio only)." />
+                <c:ResponseCurveThumb Grid.Column="4" Curve="{Binding Curve}" Invert="{Binding Invert}"
+                                      Gain="{Binding Gain}" Bias="{Binding Bias}" Marker="{Binding CurrentSignal}"
+                                      VerticalAlignment="Center"
+                                      ToolTip.Tip="Response: signal (across) to drive (up), after curve, invert and gain. The dot is the signal now." />
+                <StackPanel Grid.Column="5" VerticalAlignment="Center" Spacing="2">
+                    <c:LevelBar Value="{Binding CurrentDrive}"
+                                ToolTip.Tip="Where the output sits between Min and Max now." />
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding OutMin, StringFormat='{}{0:0.###}'}" FontSize="9" Foreground="#9A9A9A" />
+                        <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontSize="10" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding OutMax, StringFormat='{}{0:0.###}'}" FontSize="9" Foreground="#9A9A9A" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <!-- Editor -->
+            <StackPanel Spacing="4" IsVisible="{Binding IsExpanded}" IsEnabled="{Binding IsEditable}" Margin="30,2,0,0">
+                <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
+                    <TextBlock Grid.Column="0" Text="Signal" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:AudioBindingEditorViewModel.Signals}"
+                              SelectedItem="{Binding Source}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="Bass … High: band levels. Rms: overall loudness. BeatPulse / DownbeatPulse: a hit on each beat / bar. BpmPhaseSaw / Sine: smooth tempo-locked ramps." />
+                    <TextBlock Grid.Column="2" Text="Curve" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:AudioBindingEditorViewModel.Curves}"
+                              SelectedItem="{Binding Curve}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="Linear: as is. Exp: quiet held down, peaks stand out. Log: quiet lifted. Smoothstep: soft ends." />
+                </Grid>
+                <WrapPanel ItemSpacing="10" LineSpacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="Gain" VerticalAlignment="Center" />
+                        <NumericUpDown Value="{Binding Gain}" Increment="0.1" FormatString="0.##" Width="110"
+                                       ToolTip.Tip="Scales the shaped signal before it is clamped to 0..1." />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="{Binding MinLabel}" VerticalAlignment="Center" />
+                        <NumericUpDown Value="{Binding OutMin}" Increment="0.05" FormatString="0.###" Width="120"
+                                       ToolTip.Tip="Output at zero drive (Rate: units per second)." />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="{Binding MaxLabel}" VerticalAlignment="Center" />
+                        <NumericUpDown Value="{Binding OutMax}" Increment="0.05" FormatString="0.###" Width="120"
+                                       ToolTip.Tip="Output at full drive (Rate: units per second)." />
+                    </StackPanel>
+                    <CheckBox Content="Invert" IsChecked="{Binding Invert}" VerticalAlignment="Center"
+                              ToolTip.Tip="Flip the signal: loud gives Min, quiet gives Max (e.g. duck on the beat)." />
+                </WrapPanel>
+                <!-- #1431 / #1436: Rate mode and smoothing (not offered where the
+                     binding is applied statelessly, e.g. scene tracks). -->
+                <WrapPanel ItemSpacing="10" LineSpacing="4" IsVisible="{Binding SupportsRate}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="Mode" VerticalAlignment="Center" />
+                        <ComboBox ItemsSource="{x:Static vm:AudioBindingEditorViewModel.Modes}" SelectedItem="{Binding Mode}" MinWidth="110"
+                                  ToolTip.Tip="Position: the music sets the value. Rate: the music sets a speed, so the value keeps flowing and never jumps back." />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsRate}">
+                        <TextBlock Text="Edge" VerticalAlignment="Center" />
+                        <ComboBox ItemsSource="{x:Static vm:AudioBindingEditorViewModel.Edges}" SelectedItem="{Binding Edge}" MinWidth="110"
+                                  ToolTip.Tip="Rate mode at the ends of the range. Clamp: stop. Wrap: jump to the other end (seamless on looping knobs). PingPong: turn around and come back." />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="Attack" VerticalAlignment="Center" />
+                        <NumericUpDown Value="{Binding AttackSeconds}" Minimum="0" Increment="0.05" FormatString="0.00" Width="110"
+                                       ToolTip.Tip="Seconds to rise toward a louder drive (0 = instant)." />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="Release" VerticalAlignment="Center" />
+                        <NumericUpDown Value="{Binding ReleaseSeconds}" Minimum="0" Increment="0.05" FormatString="0.00" Width="110"
+                                       ToolTip.Tip="Seconds to fall back toward a quieter drive (0 = instant)." />
+                    </StackPanel>
+                </WrapPanel>
+                <TextBlock Text="{Binding Notes}" IsVisible="{Binding HasNotes}"
+                           Foreground="#9AACA0" FontSize="10" TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>
