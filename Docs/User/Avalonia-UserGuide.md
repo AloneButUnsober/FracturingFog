@@ -763,30 +763,34 @@ See [Slideshow-AudioReactive-Guide.md](Slideshow-AudioReactive-Guide.md).
 
 ## 11. Fractured Waves Reactive Audio
 
-Enable from Slideshow Settings → Audio tab or from the menu's **Audio Settings…**. The dialog is modeless; settings commit on OK.
+Open the **Fractured Waves** form from Control Center → Capture → Slideshow → **Audio Settings…** (or Slideshow Settings → **Audio…**). Settings commit on **OK**; **Cancel** discards them (#2084 redesign).
 
-Sources:
+**Source cards** — click one:
 
-| Source | Description |
+| Card | Description |
 |---|---|
-| System Loopback | Captures default audio output. Play Spotify / browser / game; the engine listens. |
-| Audio File | MP3 / WAV / FLAC / OGG / AIFF / WMA. Plays through speakers AND drives the detector. |
-| Microphone | Default capture device. Raise Sensitivity if signal is low. |
-| Fractal Synth | Closed-loop showcase — fractal-derived audio drives the slideshow. |
+| System audio | Captures the default audio output. Play Spotify / browser / game; the engine listens. |
+| File | MP3 / WAV / FLAC / OGG / AIFF / WMA. Plays through speakers AND drives the detector. A file box and **Browse…** appear under the cards. |
+| Microphone | Default capture device. Raise Sensitivity if the signal is low. |
+| Fractal synth | Closed-loop showcase: fractal-derived audio drives the slideshow. Synth BPM and the two routing boxes appear under the cards. |
 
-Tunables:
+A source this OS can't capture is dimmed ("Not available here"); it can still be picked and saved.
 
-- **Sensitivity 0–100 %** — spectral-flux onset threshold.
-- **Beats per Theme / Region** — default 8 / 32.
-- **Synth BPM / Routing** — Fractal-Synth only.
-- **Beat-Detector EQ** — 5 band-weight sliders.
-- **Fade × beat** — cross-fade duration as a fraction of beat. Default 0.75.
+**Live analyzer** — shows what the beat detector hears, so it is tuned by eye instead of blind. The form turns audio capture on while it is open (the line beside the heading says "Listening to system audio", or whichever source is picked) and off again when it closes, unless something else still needs it (an audio-reactive slideshow, an audio binding, beat sync). Clicking another source card switches what it listens to straight away; the saved source is used again after Cancel.
+
+- **Band bars**: Bass, LowMid, Mid, HighMid and High levels right now. The yellow handle in each bar is that band's **beat weight** (0–200 %, 100 % at mid-height). Drag it up to make that band count more toward beat detection: Bass for kick drums, HighMid for hats. **Reset weights** puts all five back to 100 %. (This replaces the old EQ sliders.)
+- **BPM**: the estimated tempo, large ("…" while detecting, "—" with no audio). **Level** is the overall loudness.
+- **Flux graph**: the music's spectral change over the last few seconds; white ticks mark the frames that fired a beat. The yellow line is the beat threshold: drag it **down for more beats**, **up for fewer**. That sets **Sensitivity** (0–100 %, shown beside the graph). With no live audio the graph is replaced by a plain Sensitivity slider.
+- While audio is running, dragging a band handle or the threshold changes the live detector at once. **Cancel** puts the detector's previous values back; **OK** saves the new ones.
+- **Beats per theme / region** (default 8 / 32) and **Fade × beat** (cross-fade as a fraction of a beat, default 0.75) sit under the analyzer.
 
 Settings persist to `%APPDATA%\FracturingFog\audio-settings.json`.
 
 ### Driving parameters from audio
 
-The **Fractured Waves** expander in the Fractal Parameters dialog (and the matrix in Audio Settings: both edit the same binding) lists every animatable knob of the current fractal. Tick a row to let the music drive it:
+**Drive parameters** in the Fractured Waves form and the **Audio** tab of the Fractal Params panel list every animatable knob of the current fractal, one **card** per knob. Both places edit the same binding. The Scene Editor's audio tracks use the same card (#2084).
+
+Each card shows, left to right: **▸** (open or close its settings), the on/off box, the knob's name with a one-line summary, a **sparkline** of the source signal over the last few seconds, the **response curve** (signal across, drive up, after curve / invert / gain, with a dot at the signal now), and the **output range** bar with Min, Max and the value the binding asks for now ("/s" in Rate mode). The live parts move only while audio is running. Tick the box to let the music drive the knob; this also opens its settings:
 
 - **Signal**: Bass / LowMid / Mid / HighMid / High, RMS (overall loudness), BeatPulse / DownbeatPulse (a quick hit on each beat / bar), BpmPhaseSaw / BpmPhaseSine (smooth tempo-locked ramps).
 - **Curve / Gain / Invert**: shape the signal before it lands.
@@ -803,10 +807,10 @@ Example (Acid Fog, music pushes the patterns from one to the next): `AcidWarpFlo
 
 Which signal, curve, mode and range to use for a given look: see the [Fractured Audio Cookbook](Fractured-Audio-Cookbook.md) (#1433).
 
-**Recipes** (#1434): the picker above the binding rows (Fractured Waves expander and Audio Settings) sets a whole recipe in one click. It lists the recipes that fit the current fractal: built-ins first, then your own. A fractal with no recipe yet shows a hint instead of the list, and **Save** still makes its first one.
-- **Apply** sets the recipe's bindings, plus any setting it needs to show (Acid Fog Morph, the Domain-warp toggle). Bindings this fractal can't animate are skipped. With **Replace this fractal's other bindings** on, the fractal's other bindings are turned off; with it off, the recipe is laid over them.
-- **Undo** puts back the bindings and settings from before the last Apply.
-- **Save** stores the bindings that are on now as your own recipe (in `audio-recipes.json`). Built-in names can't be reused, and built-ins can't be deleted.
+**Recipes** (#1434): the recipe **chips** above the binding cards (Params ▸ Audio and the Fractured Waves form) set a whole recipe in one click. They show the recipes that fit the current fractal: built-ins first, then your own; hover a chip for its description. A fractal with no recipe yet shows a hint instead of the chips, and **Save** still makes its first one.
+- **Clicking a chip** sets the recipe's bindings, plus any setting it needs to show (Acid Fog Morph, the Domain-warp toggle). Bindings this fractal can't animate are skipped. With **Replace this fractal's other bindings** on, the fractal's other bindings are turned off; with it off, the recipe is laid over them. (Before #2084 this was a list plus an **Apply** button.)
+- **Undo** puts back the bindings and settings from before the last recipe.
+- **Save** stores the bindings that are on now as your own recipe (in `audio-recipes.json`). Built-in names can't be reused, and built-ins can't be deleted. **Delete** removes the last chip you clicked if it is one of yours.
 - Built-ins: *Acid Fog - Endless flow*, *Acid Fog - Beat nudge*, *Acid Fog - Breathe between patterns*, *Bass-swelled domain warp*, *Spin with the music*, *Fringes collapse on the beat*, *Calm passages hold still*, *Bulb breathes with the bass*, *Downbeat slice*.
 
 An applied recipe is ordinary bindings, so it saves with the region and the Command builder writes it as `--audio-bind`. A batch video can also name a recipe: `--audio-preset "Spin with the music"` (needs `--audio`). Its bindings lie over the region's, and `--audio-bind` lies over both.

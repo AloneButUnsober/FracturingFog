@@ -10,11 +10,13 @@ slideshow (a different feature), see the
 > Companion pages: [User Index](_Index.md) · [Avalonia User Guide](Avalonia-UserGuide.md) · [Double-Slit Guide](DoubleSlit-Guide.md) · design notes: [Audio-Reactive Expansion](../Technical/AudioReactive-Expansion.md)
 
 **Where the controls are.** Pick the audio source (system loopback, a file,
-the microphone or the Fractal Synth) in **Audio Settings**. The binding rows
-are in two places that edit the same bindings: the **Fractured Waves**
-expander of the Fractal Params panel, and *Drive Fractal Parameters with
-Audio* in Audio Settings. The **Recipes** picker above the rows applies a whole
-recipe in one click; recipes marked ★ below ship as built-ins (#1434).
+the microphone or the Fractal Synth) on the **Fractured Waves** form (Audio
+Settings). The binding cards are in two places that edit the same bindings: the
+**Audio** tab of the Fractal Params panel, and *Drive parameters* on the
+Fractured Waves form. Each card shows the live signal, the response curve and
+where the output sits, so the effect of a recipe below can be watched as it
+plays (#2084). The **Recipes** chips above the cards apply a whole recipe in one
+click; recipes marked ★ below ship as built-ins (#1434).
 
 **Contents**
 

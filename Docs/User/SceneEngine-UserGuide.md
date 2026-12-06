@@ -274,6 +274,17 @@ back toward black — driven entirely by one Exposure global track.
 > Manager (global tracks round-trip as readable text — see
 > [Hand-editing scenes.json](#hand-editing-scenesjson)).
 
+### Audio tracks (Fractured Waves)
+
+The Scene Editor's **Fractured Waves** group drives the same targets from the
+music instead of keyframes. **+ Add track** adds one (a bass-driven exposure
+pump to start from); pick its **target** and remove it with **✕**. Each track
+is edited with the same binding card as Params ▸ Audio (#2084): signal, curve,
+gain, Min / Max and invert, with a live sparkline, response curve and output
+bar while audio runs. Scene tracks are applied directly each frame, so the
+card does not offer Rate mode or attack / release. Export samples the
+**Export audio** file at each frame's scene time.
+
 ---
 
 ## Playing, previewing, saving
