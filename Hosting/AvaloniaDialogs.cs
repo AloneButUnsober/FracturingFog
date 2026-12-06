@@ -378,7 +378,9 @@ namespace FracturingFog.Hosting
             System.Collections.Generic.IReadOnlyList<
                 global::FracturingFog.UI.Avalonia.ViewModels.AudioBindingRowViewModel>? bindingRows = null,
             global::FracturingFog.UI.Avalonia.ViewModels.AudioRecipePickerViewModel? audioRecipes = null,
-            Func<global::FracturingFog.Audio.IBeatSource?>? liveSourceProvider = null)
+            Func<global::FracturingFog.Audio.IBeatSource?>? liveSourceProvider = null,
+            Action<AudioSettings>? previewCapture = null,
+            Func<bool>? isCapturing = null)
         {
             var tcs = new TaskCompletionSource<bool>();
 
@@ -401,7 +403,11 @@ namespace FracturingFog.Hosting
                     capabilities: AudioCapabilityProbe.Detect(),
                     bindingRows: bindingRows,
                     audioRecipes: audioRecipes,
-                    liveSourceProvider: liveSourceProvider);
+                    liveSourceProvider: liveSourceProvider,
+                    isCapturing: isCapturing);
+                // #2084 — listen to the source card the user picks while the form is open.
+                if (previewCapture != null)
+                    vm.CapturePreviewRequested += (_, s) => previewCapture(s);
                 var panel = new AudioSettingsView { DataContext = vm };
 
                 // Live meter pump — while a beat source is active, refresh the

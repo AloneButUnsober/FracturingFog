@@ -277,7 +277,7 @@ State persists between launches via `%APPDATA%\FracturingFog\audio-settings.json
 
 Range 0 – 100 %, default 50. Controls the onset-detection threshold. Lower = only strongest hits register (heavy drums); higher = subtler transients fire (ambient, speech).
 
-While audio is running, the Fractured Waves form shows the detector's **flux graph** (#2084): the music's spectral change over the last few seconds, a white tick on each frame that fired a beat, and the threshold as a yellow line. Drag the line down for more beats, up for fewer; the change is heard at once, and **Cancel** puts the old value back. With no live audio a plain slider stands in. Under the hood the threshold is the mean of the recent flux plus *k* standard deviations, with *k* going from 2.5 at 0 % to 1.0 at 100 %.
+The Fractured Waves form listens while it is open and shows the detector's **flux graph** (#2084): the music's spectral change over the last few seconds, a white tick on each frame that fired a beat, and the threshold as a yellow line. Drag the line down for more beats, up for fewer; the change is heard at once, and **Cancel** puts the old value back. With no live audio a plain slider stands in. Under the hood the threshold is the mean of the recent flux plus *k* standard deviations, with *k* going from 2.5 at 0 % to 1.0 at 100 %.
 
 ### Beat counters
 

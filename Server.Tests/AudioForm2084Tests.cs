@@ -23,6 +23,23 @@ public sealed class AudioForm2084Tests
 {
     private const double Eps = 1e-9;
 
+    // ReactiveUI must be built before any WhenAny / ReactiveCommand use: if this
+    // class runs first, an uninitialised touch throws inside ReactiveUI's static
+    // type initializer and poisons every later ReactiveUI test in the process.
+    private static readonly object s_rxLock = new();
+    private static bool s_rxReady;
+
+    public AudioForm2084Tests()
+    {
+        lock (s_rxLock)
+        {
+            if (s_rxReady) return;
+            try { ReactiveUI.Builder.RxAppBuilder.CreateReactiveUIBuilder().BuildApp(); }
+            catch (InvalidOperationException) { /* already initialised elsewhere */ }
+            s_rxReady = true;
+        }
+    }
+
     private static AudioModulationManager Manager() =>
         new(() => null, () => { }, () => null, () => FractalType.AcidWarp, () => null);
 
@@ -420,6 +437,52 @@ public sealed class AudioForm2084Tests
         Assert.False(vm.SynthControlsEnabled);
     }
 
+    [Fact]
+    public void Form_Asks_To_Listen_To_A_Picked_Source_But_Not_While_Opening()
+    {
+        var asked = new List<AudioSettings>();
+        var vm = new AudioSettingsViewModel(Settings(), null);
+        vm.CapturePreviewRequested += (_, s) => asked.Add(s);
+        Assert.Empty(asked);                                       // opening alone asks nothing
+
+        vm.SourceCards[2].SelectCommand.Execute().Subscribe();     // Microphone
+        Assert.Single(asked);
+        Assert.Equal(AudioSourceKind.Microphone, asked[0].Source);
+        Assert.Equal(0.5f, asked[0].Sensitivity, 5);
+
+        vm.SourceCards[1].SelectCommand.Execute().Subscribe();     // File, no path yet
+        Assert.Equal(2, asked.Count);
+        vm.FilePath = "C:/no/such/file.wav";                       // typed, not a file: no restart
+        Assert.Equal(2, asked.Count);
+        string wav = Path.Combine(Path.GetTempPath(), "ff2084-" + Guid.NewGuid().ToString("N") + ".wav");
+        File.WriteAllBytes(wav, new byte[] { 0 });
+        try
+        {
+            vm.FilePath = wav;                                     // a real file: listen to it
+            Assert.Equal(3, asked.Count);
+            Assert.Equal(wav, asked[2].FilePath);
+        }
+        finally { File.Delete(wav); }
+    }
+
+    [Fact]
+    public void Form_Says_Whether_It_Is_Listening()
+    {
+        bool capturing = false;
+        var vm = new AudioSettingsViewModel(Settings(), new FakeTuned(), isCapturing: () => capturing);
+        vm.Tick();
+        Assert.False(vm.IsLive);                                   // analyzer exists, capture stopped
+        Assert.False(vm.ShowFluxGraph);
+        Assert.Contains("stopped", vm.ListenText);
+
+        capturing = true;
+        vm.Tick();
+        Assert.True(vm.IsLive);
+        Assert.StartsWith("Listening to system audio", vm.ListenText);
+
+        Assert.Contains("off", new AudioSettingsViewModel(Settings(), null).ListenText);
+    }
+
     // ── Recipe chips ───────────────────────────────────────────────────────────
 
     [Fact]
@@ -464,6 +527,9 @@ public sealed class AudioForm2084Tests
         Assert.Contains("<c:FluxGraph", form);
         Assert.DoesNotContain("Beat-Detector EQ", form);
         Assert.Contains("vm.RevertLiveTuning()", Repo("Hosting", "AvaloniaDialogs.cs"));
-        Assert.Contains("AudioLiveFeed.Source", Repo("Hosting", "AvaloniaShellBootstrap.cs"));
+        string boot = Repo("Hosting", "AvaloniaShellBootstrap.cs");
+        Assert.Contains("AudioLiveFeed.Source", boot);
+        Assert.Contains("|| s_audioFormDemand", boot);                 // the open form is an audio consumer
+        Assert.Contains("previewCapture: PreviewAudioCapture", boot);
     }
 }

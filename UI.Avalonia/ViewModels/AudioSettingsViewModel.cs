@@ -28,6 +28,7 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     private readonly AudioSettings _working;
     private readonly IBeatSource? _fixedSource;
     private readonly Func<IBeatSource?>? _sourceProvider;
+    private readonly Func<bool>? _isCapturing;
     private readonly Action? _slideshowToggle;
     private readonly Func<bool>? _slideshowIsRunning;
     private readonly AudioBackendCapabilities _capabilities;
@@ -55,7 +56,8 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
             AudioBackendCapabilities.SynthPlayback,
         IReadOnlyList<AudioBindingRowViewModel>? bindingRows = null,
         AudioRecipePickerViewModel? audioRecipes = null,
-        Func<IBeatSource?>? liveSourceProvider = null)
+        Func<IBeatSource?>? liveSourceProvider = null,
+        Func<bool>? isCapturing = null)
     {
         ArgumentNullException.ThrowIfNull(current);
         BindingRows = bindingRows ?? Array.Empty<AudioBindingRowViewModel>();
@@ -63,6 +65,7 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
         _working = Clone(current);
         _fixedSource = liveSource;
         _sourceProvider = liveSourceProvider;
+        _isCapturing = isCapturing;
         _slideshowToggle = slideshowToggle;
         _slideshowIsRunning = slideshowIsRunning;
         _capabilities = capabilities;
@@ -238,6 +241,7 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
             UpdateSourceFlags();
             this.RaisePropertyChanged(nameof(SourceIndex));
             if (SourceCards != null) foreach (var c in SourceCards) c.RaiseSelected();
+            RequestPreview();
         }
     }
     public int SourceIndex
@@ -247,7 +251,40 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     }
 
     private string _filePath;
-    public string FilePath { get => _filePath; set => this.RaiseAndSetIfChanged(ref _filePath, value); }
+    public string FilePath
+    {
+        get => _filePath;
+        set
+        {
+            if (!this.RaiseAndSetIfChangedReturnsChanged(ref _filePath, value)) return;
+            // Listen to a new file only once the path names a real file (not per keystroke).
+            if (_source == AudioSourceKind.File && !string.IsNullOrWhiteSpace(value) && System.IO.File.Exists(value))
+                RequestPreview();
+        }
+    }
+
+    /// <summary>#2084 — the form listens while it is open: raised when the picked
+    /// source (or file) changes, with the capture settings to listen to now. The
+    /// host restarts capture on them; on close it goes back to the saved settings.</summary>
+    public event EventHandler<AudioSettings>? CapturePreviewRequested;
+
+    private void RequestPreview()
+    {
+        if (!_applyLive) return;    // not while the constructor seeds the fields
+        var preview = Clone(_working);
+        preview.Source = _source;
+        preview.FilePath = string.IsNullOrWhiteSpace(_filePath) ? null : _filePath;
+        preview.Sensitivity = _sensitivityPercent / 100f;
+        preview.BandWeights = new[]
+        {
+            _band0Percent / 100f, _band1Percent / 100f, _band2Percent / 100f, _band3Percent / 100f, _band4Percent / 100f,
+        };
+        try { CapturePreviewRequested?.Invoke(this, preview); } catch { }
+    }
+
+    private string _listenText = "Audio capture is off";
+    /// <summary>Whether the analyzer is hearing anything, in words.</summary>
+    public string ListenText { get => _listenText; private set => this.RaiseAndSetIfChanged(ref _listenText, value); }
 
     private bool _fileModeEnabled;
     public bool FileModeEnabled { get => _fileModeEnabled; private set => this.RaiseAndSetIfChanged(ref _fileModeEnabled, value); }
@@ -430,7 +467,13 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     {
         var live = LiveSource;
         ResolveTuning(live);
-        if (live is null || !live.IsActive)
+        bool capturing;
+        try { capturing = _isCapturing?.Invoke() ?? live is { IsActive: true }; }
+        catch { capturing = false; }
+        ListenText = capturing
+            ? "Listening to " + SourceTitle(_source) + ". Play some music to see the analyzer move."
+            : live == null ? "Audio capture is off." : "Audio capture is stopped.";
+        if (live is null || !live.IsActive || !capturing)
         {
             BpmText = "BPM: —";
             LevelText = "Level: —";
@@ -471,6 +514,15 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
             }
         }
     }
+
+    private static string SourceTitle(AudioSourceKind k) => k switch
+    {
+        AudioSourceKind.SystemLoopback => "system audio",
+        AudioSourceKind.File => "the file",
+        AudioSourceKind.Microphone => "the microphone",
+        AudioSourceKind.FractalSynth => "the fractal synth",
+        _ => k.ToString(),
+    };
 
     private void RefreshSlideshowState()
     {

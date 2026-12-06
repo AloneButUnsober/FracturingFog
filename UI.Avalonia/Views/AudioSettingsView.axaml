@@ -72,7 +72,12 @@
 
             <!-- Live analyzer -->
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0" Text="Live analyzer" Foreground="#B4DCB4" FontWeight="Bold" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="Live analyzer" Foreground="#B4DCB4" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ListenText}" Foreground="#9AACA0" FontSize="11" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="The form listens while it is open; capture stops again when it closes unless something else (slideshow, an audio binding, beat sync) still needs it." />
+                </StackPanel>
                 <Button Grid.Column="1" Content="Reset weights" Command="{Binding ResetEqCommand}" Padding="10,2"
                         ToolTip.Tip="Put every band's beat weight back to 100 %." />
             </Grid>

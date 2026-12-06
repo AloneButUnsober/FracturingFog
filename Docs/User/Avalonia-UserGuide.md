@@ -776,7 +776,7 @@ Open the **Fractured Waves** form from Control Center → Capture → Slideshow 
 
 A source this OS can't capture is dimmed ("Not available here"); it can still be picked and saved.
 
-**Live analyzer** — shows what the beat detector hears while audio runs, so it is tuned by eye instead of blind:
+**Live analyzer** — shows what the beat detector hears, so it is tuned by eye instead of blind. The form turns audio capture on while it is open (the line beside the heading says "Listening to system audio", or whichever source is picked) and off again when it closes, unless something else still needs it (an audio-reactive slideshow, an audio binding, beat sync). Clicking another source card switches what it listens to straight away; the saved source is used again after Cancel.
 
 - **Band bars**: Bass, LowMid, Mid, HighMid and High levels right now. The yellow handle in each bar is that band's **beat weight** (0–200 %, 100 % at mid-height). Drag it up to make that band count more toward beat detection: Bass for kick drums, HighMid for hats. **Reset weights** puts all five back to 100 %. (This replaces the old EQ sliders.)
 - **BPM**: the estimated tempo, large ("…" while detecting, "—" with no audio). **Level** is the overall loudness.
