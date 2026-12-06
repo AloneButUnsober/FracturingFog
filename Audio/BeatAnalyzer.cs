@@ -13,7 +13,7 @@ namespace FracturingFog.Audio
     /// adaptive threshold, BPM estimation via onset autocorrelation, and
     /// per-band energy smoothing. Thread-safe input (ProcessSamples / ProcessRawBytes).
     /// </summary>
-    public sealed class BeatAnalyzer : IBeatSource
+    public sealed class BeatAnalyzer : IBeatSource, IBeatDetectorTuning
     {
         // FFT config
         private const int FftSizeLog2 = 11;           // 2048-point FFT
@@ -32,6 +32,8 @@ namespace FracturingFog.Audio
         private int _ringFill;
         private readonly float[] _prevMag = new float[FftSize / 2];
         private readonly float[] _fluxHist = new float[FluxHistory];
+        private readonly bool[] _fluxBeat = new bool[FluxHistory];   // #2084 — frame fired a beat
+        private float _fluxMean, _fluxStd;                           // #2084 — last window statistics
         private int _fluxHead;
         private int _fluxCount;
         private readonly float[] _onsetTimes = new float[OnsetHistory]; // seconds since start
@@ -84,6 +86,32 @@ namespace FracturingFog.Audio
             }
         }
 
+        /// <summary>#2084 — a copy of the current per-band flux weights.</summary>
+        public float[] GetBandWeights()
+        {
+            lock (_stateLock) return (float[])_bandWeights.Clone();
+        }
+
+        /// <summary>#2084 — recent weighted flux, oldest first, plus beat flags and
+        /// the adaptive window's mean / std (see <see cref="IBeatDetectorTuning"/>).</summary>
+        public int CopyFluxHistory(Span<float> flux, Span<bool> beats, out float mean, out float std)
+        {
+            lock (_stateLock)
+            {
+                mean = _fluxMean;
+                std = _fluxStd;
+                int n = System.Math.Min(_fluxCount, System.Math.Min(flux.Length, beats.Length));
+                int start = (_fluxHead - n + FluxHistory) % FluxHistory;
+                for (int i = 0; i < n; i++)
+                {
+                    int j = (start + i) % FluxHistory;
+                    flux[i] = _fluxHist[j];
+                    beats[i] = _fluxBeat[j];
+                }
+                return n;
+            }
+        }
+
         public double EstimatedBpm => _bpm;
 
         public BandEnergy CurrentEnergy => _currentEnergy;
@@ -101,6 +129,9 @@ namespace FracturingFog.Audio
                 Array.Clear(_ring, 0, _ring.Length);
                 Array.Clear(_prevMag, 0, _prevMag.Length);
                 Array.Clear(_fluxHist, 0, _fluxHist.Length);
+                Array.Clear(_fluxBeat, 0, _fluxBeat.Length);
+                _fluxMean = 0f;
+                _fluxStd = 0f;
                 _ringFill = 0;
                 _fluxHead = 0;
                 _fluxCount = 0;
@@ -243,7 +274,9 @@ namespace FracturingFog.Audio
             _currentEnergy = energy;
 
             // Push flux into history.
-            _fluxHist[_fluxHead] = flux;
+            int frameSlot = _fluxHead;
+            _fluxHist[frameSlot] = flux;
+            _fluxBeat[frameSlot] = false;
             _fluxHead = (_fluxHead + 1) % FluxHistory;
             if (_fluxCount < FluxHistory) _fluxCount++;
 
@@ -259,8 +292,11 @@ namespace FracturingFog.Audio
             }
             float std = (float)System.Math.Sqrt(varSum / System.Math.Max(1, _fluxCount));
 
+            _fluxMean = mean;
+            _fluxStd = std;
+
             // Map Sensitivity (0..1) -> multiplier (2.5 .. 1.0). Higher sensitivity = lower threshold.
-            float k = 2.5f - 1.5f * System.Math.Clamp(Sensitivity, 0f, 1f);
+            float k = BeatThreshold.Multiplier(Sensitivity);
             float thresh = mean + k * std;
 
             // Refractory period: min 100ms between beats (avoid double-trigger).
@@ -275,6 +311,7 @@ namespace FracturingFog.Audio
             if (refractoryOk && flux > thresh && _fluxCount > 16)
             {
                 _lastBeatSampleClock = sampleClockNow;
+                _fluxBeat[frameSlot] = true;
                 float t = (float)(sampleClockNow / (double)_sampleRate);
                 _onsetTimes[_onsetCount % OnsetHistory] = t;
                 _onsetCount++;

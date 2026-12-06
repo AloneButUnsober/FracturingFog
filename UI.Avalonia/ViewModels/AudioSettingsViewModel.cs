@@ -13,19 +13,28 @@ using ReactiveUI;
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
 /// <summary>
-/// Avalonia port of <c>AudioSettingsDialog</c>. Edits a working copy of the
-/// caller's <see cref="AudioSettings"/>; <see cref="Result"/> is the committed
-/// copy populated on OK. Live BPM/level meters tick from a host-driven
-/// callback (host owns the meter timer to avoid sucking an Avalonia
-/// dispatcher into the slideshow loop on shutdown).
+/// The Fractured Waves form (was the Audio Settings dialog). Edits a working copy
+/// of the caller's <see cref="AudioSettings"/>; <see cref="Result"/> is the
+/// committed copy populated on OK. The live analyzer (band levels, flux graph,
+/// BPM, level) ticks from a host-driven callback (host owns the meter timer to
+/// avoid sucking an Avalonia dispatcher into the slideshow loop on shutdown).
+/// <para>#2084 — when the live source is an <see cref="IBeatDetectorTuning"/>,
+/// sensitivity and band weights apply to it as they are dragged so they can be
+/// tuned by ear and eye; <see cref="RevertLiveTuning"/> puts the opening values
+/// back when the form is cancelled.</para>
 /// </summary>
 public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
 {
     private readonly AudioSettings _working;
-    private readonly IBeatSource? _liveSource;
+    private readonly IBeatSource? _fixedSource;
+    private readonly Func<IBeatSource?>? _sourceProvider;
     private readonly Action? _slideshowToggle;
     private readonly Func<bool>? _slideshowIsRunning;
     private readonly AudioBackendCapabilities _capabilities;
+    private IBeatDetectorTuning? _tuning;
+    private float _origSensitivity;
+    private float[]? _origWeights;
+    private bool _applyLive;
 
     public static readonly string[] EqBandNames = { "Bass", "LowMid", "Mid", "HighMid", "High" };
     public string Band0Name => EqBandNames[0];
@@ -45,13 +54,15 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
             AudioBackendCapabilities.FilePlayback |
             AudioBackendCapabilities.SynthPlayback,
         IReadOnlyList<AudioBindingRowViewModel>? bindingRows = null,
-        AudioRecipePickerViewModel? audioRecipes = null)
+        AudioRecipePickerViewModel? audioRecipes = null,
+        Func<IBeatSource?>? liveSourceProvider = null)
     {
         ArgumentNullException.ThrowIfNull(current);
         BindingRows = bindingRows ?? Array.Empty<AudioBindingRowViewModel>();
         AudioRecipes = audioRecipes;
         _working = Clone(current);
-        _liveSource = liveSource;
+        _fixedSource = liveSource;
+        _sourceProvider = liveSourceProvider;
         _slideshowToggle = slideshowToggle;
         _slideshowIsRunning = slideshowIsRunning;
         _capabilities = capabilities;
@@ -73,6 +84,9 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
         _band0Percent = bw[0]; _band1Percent = bw[1]; _band2Percent = bw[2];
         _band3Percent = bw[3]; _band4Percent = bw[4];
 
+        // #2084 — live tuning: remember the analyzer's own values for Cancel.
+        ResolveTuning(LiveSource);
+
         Sources = new ObservableCollection<AudioSourceOption>
         {
             new(AudioSourceKind.SystemLoopback, "System Loopback (what's currently playing)",
@@ -85,6 +99,17 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
                 (_capabilities & AudioBackendCapabilities.SynthPlayback) != 0),
         };
         CapabilityBannerText = BuildCapabilityBanner(_capabilities);
+        SourceCards = new[]
+        {
+            new AudioSourceCard(this, AudioSourceKind.SystemLoopback, "System audio", "What is playing now",
+                (_capabilities & AudioBackendCapabilities.SystemLoopback) != 0),
+            new AudioSourceCard(this, AudioSourceKind.File, "File", "MP3 / WAV / FLAC / OGG",
+                (_capabilities & AudioBackendCapabilities.FilePlayback) != 0),
+            new AudioSourceCard(this, AudioSourceKind.Microphone, "Microphone", "Default input",
+                (_capabilities & AudioBackendCapabilities.Microphone) != 0),
+            new AudioSourceCard(this, AudioSourceKind.FractalSynth, "Fractal synth", "Closed loop",
+                (_capabilities & AudioBackendCapabilities.SynthPlayback) != 0),
+        };
 
         OkCommand = ReactiveCommand.Create(() => { Commit(); CloseRequested?.Invoke(this, true); });
         CancelCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, false));
@@ -103,6 +128,7 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
         UpdateSourceFlags();
         RefreshSlideshowState();
         UpdateMeters();
+        _applyLive = true;
     }
 
     public AudioSettings Result { get; private set; } = new();
@@ -146,30 +172,73 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     }
 
     private int _band0Percent;
-    public int Band0Percent { get => _band0Percent; set { this.RaiseAndSetIfChanged(ref _band0Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band0Label)); } }
+    public int Band0Percent { get => _band0Percent; set { this.RaiseAndSetIfChanged(ref _band0Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band0Label)); BandsChanged(); } }
     public string Band0Label => $"{_band0Percent}%";
 
     private int _band1Percent;
-    public int Band1Percent { get => _band1Percent; set { this.RaiseAndSetIfChanged(ref _band1Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band1Label)); } }
+    public int Band1Percent { get => _band1Percent; set { this.RaiseAndSetIfChanged(ref _band1Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band1Label)); BandsChanged(); } }
     public string Band1Label => $"{_band1Percent}%";
 
     private int _band2Percent;
-    public int Band2Percent { get => _band2Percent; set { this.RaiseAndSetIfChanged(ref _band2Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band2Label)); } }
+    public int Band2Percent { get => _band2Percent; set { this.RaiseAndSetIfChanged(ref _band2Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band2Label)); BandsChanged(); } }
     public string Band2Label => $"{_band2Percent}%";
 
     private int _band3Percent;
-    public int Band3Percent { get => _band3Percent; set { this.RaiseAndSetIfChanged(ref _band3Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band3Label)); } }
+    public int Band3Percent { get => _band3Percent; set { this.RaiseAndSetIfChanged(ref _band3Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band3Label)); BandsChanged(); } }
     public string Band3Label => $"{_band3Percent}%";
 
     private int _band4Percent;
-    public int Band4Percent { get => _band4Percent; set { this.RaiseAndSetIfChanged(ref _band4Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band4Label)); } }
+    public int Band4Percent { get => _band4Percent; set { this.RaiseAndSetIfChanged(ref _band4Percent, Math.Clamp(value, 0, 200)); this.RaisePropertyChanged(nameof(Band4Label)); BandsChanged(); } }
     public string Band4Label => $"{_band4Percent}%";
+
+    /// <summary>#2084 — the band weights as 0..2 factors for the analyzer's drag
+    /// handles (Bass, LowMid, Mid, HighMid, High). Setting it sets the percents.</summary>
+    public IReadOnlyList<double> BandWeights
+    {
+        get => new[] { _band0Percent / 100.0, _band1Percent / 100.0, _band2Percent / 100.0, _band3Percent / 100.0, _band4Percent / 100.0 };
+        set
+        {
+            if (value == null) return;
+            int P(int i, int cur) => i < value.Count ? (int)Math.Round(value[i] * 100) : cur;
+            _applyLive = false;
+            try
+            {
+                Band0Percent = P(0, _band0Percent); Band1Percent = P(1, _band1Percent); Band2Percent = P(2, _band2Percent);
+                Band3Percent = P(3, _band3Percent); Band4Percent = P(4, _band4Percent);
+            }
+            finally { _applyLive = true; }
+            BandsChanged();
+        }
+    }
+
+    private void BandsChanged()
+    {
+        this.RaisePropertyChanged(nameof(BandWeights));
+        if (!_applyLive || _tuning == null) return;
+        try
+        {
+            _tuning.SetBandWeights(new[]
+            {
+                _band0Percent / 100f, _band1Percent / 100f, _band2Percent / 100f, _band3Percent / 100f, _band4Percent / 100f,
+            });
+        }
+        catch { }
+    }
+
+    /// <summary>#2084 — the source cards (System audio / File / Microphone / Fractal synth).</summary>
+    public IReadOnlyList<AudioSourceCard> SourceCards { get; }
 
     private AudioSourceKind _source;
     public AudioSourceKind Source
     {
         get => _source;
-        set { this.RaiseAndSetIfChanged(ref _source, value); UpdateSourceFlags(); }
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _source, value);
+            UpdateSourceFlags();
+            this.RaisePropertyChanged(nameof(SourceIndex));
+            if (SourceCards != null) foreach (var c in SourceCards) c.RaiseSelected();
+        }
     }
     public int SourceIndex
     {
@@ -190,9 +259,23 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     public int SensitivityPercent
     {
         get => _sensitivityPercent;
-        set { this.RaiseAndSetIfChanged(ref _sensitivityPercent, Math.Clamp(value, 0, 100)); this.RaisePropertyChanged(nameof(SensitivityLabel)); }
+        set
+        {
+            if (!this.RaiseAndSetIfChangedReturnsChanged(ref _sensitivityPercent, Math.Clamp(value, 0, 100))) return;
+            this.RaisePropertyChanged(nameof(SensitivityLabel));
+            this.RaisePropertyChanged(nameof(Sensitivity));
+            if (_applyLive && _tuning != null)
+                try { _tuning.Sensitivity = _sensitivityPercent / 100f; } catch { }
+        }
     }
     public string SensitivityLabel => $"{_sensitivityPercent}%";
+
+    /// <summary>#2084 — sensitivity 0..1 for the flux graph's draggable threshold.</summary>
+    public double Sensitivity
+    {
+        get => _sensitivityPercent / 100.0;
+        set => SensitivityPercent = (int)Math.Round(value * 100);
+    }
 
     private int _beatsPerTheme;
     public int BeatsPerTheme { get => _beatsPerTheme; set => this.RaiseAndSetIfChanged(ref _beatsPerTheme, Math.Clamp(value, 1, 128)); }
@@ -227,6 +310,91 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     private string _levelText = "Level: —";
     public string LevelText { get => _levelText; private set => this.RaiseAndSetIfChanged(ref _levelText, value); }
 
+    // ── #2084 live analyzer ──
+    private const int FluxFrames = 256;
+
+    private string _bpmValue = "—";
+    /// <summary>The large BPM readout ("—" with no live audio, "…" while detecting).</summary>
+    public string BpmValue { get => _bpmValue; private set => this.RaiseAndSetIfChanged(ref _bpmValue, value); }
+
+    private double? _level;
+    /// <summary>Overall level (RMS) 0..1, null with no live audio.</summary>
+    public double? Level { get => _level; private set => this.RaiseAndSetIfChanged(ref _level, value); }
+
+    private IReadOnlyList<double> _bandLevels = new double[5];
+    /// <summary>Live band levels 0..1 (Bass, LowMid, Mid, HighMid, High).</summary>
+    public IReadOnlyList<double> BandLevels { get => _bandLevels; private set => this.RaiseAndSetIfChanged(ref _bandLevels, value); }
+
+    private IReadOnlyList<double>? _flux;
+    /// <summary>Recent weighted spectral flux, oldest first (null = no flux probe / no audio).</summary>
+    public IReadOnlyList<double>? Flux { get => _flux; private set => this.RaiseAndSetIfChanged(ref _flux, value); }
+
+    private IReadOnlyList<bool>? _fluxBeats;
+    public IReadOnlyList<bool>? FluxBeats { get => _fluxBeats; private set => this.RaiseAndSetIfChanged(ref _fluxBeats, value); }
+
+    private double _fluxMean;
+    public double FluxMean { get => _fluxMean; private set => this.RaiseAndSetIfChanged(ref _fluxMean, value); }
+
+    private double _fluxStd;
+    public double FluxStd { get => _fluxStd; private set => this.RaiseAndSetIfChanged(ref _fluxStd, value); }
+
+    /// <summary>The live source can show its flux (and take live tuning).</summary>
+    public bool HasFluxProbe => _tuning != null;
+
+    /// <summary>The live source now: the provider's (resolved every tick, so capture
+    /// that starts while the form is open — e.g. a recipe turning a binding on —
+    /// reaches the analyzer), else the one passed in.</summary>
+    private IBeatSource? LiveSource
+    {
+        get
+        {
+            try { return _sourceProvider?.Invoke() ?? _fixedSource; }
+            catch { return _fixedSource; }
+        }
+    }
+
+    /// <summary>Adopt the first tunable source seen: remember its own sensitivity
+    /// and weights for <see cref="RevertLiveTuning"/>. Edits made before it existed
+    /// are not pushed (capture starts from the saved settings).</summary>
+    private void ResolveTuning(IBeatSource? src)
+    {
+        if (_tuning != null || src is not IBeatDetectorTuning t) return;
+        try
+        {
+            _origSensitivity = t.Sensitivity;
+            _origWeights = t.GetBandWeights();
+        }
+        catch { return; }
+        _tuning = t;
+        this.RaisePropertyChanged(nameof(HasFluxProbe));
+        this.RaisePropertyChanged(nameof(ShowFluxGraph));
+    }
+
+    private bool _isLive;
+    /// <summary>Audio is coming in now.</summary>
+    public bool IsLive
+    {
+        get => _isLive;
+        private set { if (this.RaiseAndSetIfChangedReturnsChanged(ref _isLive, value)) this.RaisePropertyChanged(nameof(ShowFluxGraph)); }
+    }
+
+    /// <summary>The flux graph (with its draggable threshold) needs live flux
+    /// statistics; otherwise the form shows a plain sensitivity slider.</summary>
+    public bool ShowFluxGraph => HasFluxProbe && _isLive;
+
+    /// <summary>#2084 — put the analyzer's opening sensitivity and band weights back
+    /// (the host calls this when the form closes without OK).</summary>
+    public void RevertLiveTuning()
+    {
+        if (_tuning == null) return;
+        try
+        {
+            _tuning.Sensitivity = _origSensitivity;
+            if (_origWeights != null) _tuning.SetBandWeights(_origWeights);
+        }
+        catch { }
+    }
+
     // ── Slideshow toggle button state ──
     private string _slideshowButtonText = "▶ Start Slideshow";
     public string SlideshowButtonText { get => _slideshowButtonText; private set => this.RaiseAndSetIfChanged(ref _slideshowButtonText, value); }
@@ -260,16 +428,48 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
 
     private void UpdateMeters()
     {
-        if (_liveSource is null || !_liveSource.IsActive)
+        var live = LiveSource;
+        ResolveTuning(live);
+        if (live is null || !live.IsActive)
         {
             BpmText = "BPM: —";
             LevelText = "Level: —";
+            BpmValue = "—";
+            Level = null;
+            BandLevels = new double[5];
+            Flux = null;
+            FluxBeats = null;
+            IsLive = false;
             return;
         }
-        double bpm = _liveSource.EstimatedBpm;
+        IsLive = true;
+        double bpm = live.EstimatedBpm;
         BpmText = bpm > 0 ? $"BPM: {bpm:F1}" : "BPM: (detecting…)";
-        var e = _liveSource.CurrentEnergy;
+        BpmValue = bpm > 0 ? bpm.ToString("F1", CultureInfo.InvariantCulture) : "…";
+        var e = live.CurrentEnergy;
         LevelText = $"Bass {Bar(e.Bass)}  Mid {Bar(e.Mid)}  High {Bar(e.High)}";
+        Level = e.Rms;
+        BandLevels = new double[] { e.Bass, e.LowMid, e.Mid, e.HighMid, e.High };
+
+        if (_tuning != null)
+        {
+            var flux = new float[FluxFrames];
+            var beats = new bool[FluxFrames];
+            int n;
+            float mean, std;
+            try { n = _tuning.CopyFluxHistory(flux, beats, out mean, out std); }
+            catch { n = 0; mean = std = 0f; }
+            if (n > 1)
+            {
+                var f = new double[n];
+                var b = new bool[n];
+                for (int i = 0; i < n; i++) { f[i] = flux[i]; b[i] = beats[i]; }
+                Flux = f;
+                FluxBeats = b;
+                FluxMean = mean;
+                FluxStd = std;
+            }
+        }
     }
 
     private void RefreshSlideshowState()
@@ -303,6 +503,33 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
         };
         _working.FadeBeatFraction = Math.Clamp(_fadeFracPercent / 100.0, 0.1, 2.0);
         Result = _working;
+    }
+
+    /// <summary>#2084 — one source card. Clicking selects the source; an
+    /// unavailable one is dimmed but still selectable (settings persist).</summary>
+    public sealed class AudioSourceCard : ReactiveObject
+    {
+        private readonly AudioSettingsViewModel _owner;
+
+        public AudioSourceCard(AudioSettingsViewModel owner, AudioSourceKind kind, string title, string subtitle, bool isAvailable)
+        {
+            _owner = owner;
+            Kind = kind;
+            Title = title;
+            Subtitle = isAvailable ? subtitle : "Not available here";
+            IsAvailable = isAvailable;
+            SelectCommand = ReactiveCommand.Create(() => { _owner.Source = Kind; });
+        }
+
+        public AudioSourceKind Kind { get; }
+        public string Title { get; }
+        public string Subtitle { get; }
+        public bool IsAvailable { get; }
+        public double Opacity => IsAvailable ? 1.0 : 0.45;
+        public bool IsSelected => _owner.Source == Kind;
+        public ReactiveCommand<Unit, Unit> SelectCommand { get; }
+
+        internal void RaiseSelected() => this.RaisePropertyChanged(nameof(IsSelected));
     }
 
     /// <summary>

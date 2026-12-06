@@ -783,10 +783,8 @@ public sealed class SceneAudioTrackRowViewModel : ReactiveObject
 
     public static IReadOnlyList<SceneGlobalTarget> Targets { get; } =
         Enum.GetValues<SceneGlobalTarget>();
-    public static IReadOnlyList<AudioSignalKind> Signals { get; } =
-        Enum.GetValues<AudioSignalKind>();
-    public static IReadOnlyList<AudioResponseCurve> Curves { get; } =
-        Enum.GetValues<AudioResponseCurve>();
+    public static IReadOnlyList<AudioSignalKind> Signals => AudioBindingEditorViewModel.Signals;
+    public static IReadOnlyList<AudioResponseCurve> Curves => AudioBindingEditorViewModel.Curves;
 
     public SceneAudioTrackRowViewModel(SceneAudioTrack track, Action onChanged,
         Action<SceneAudioTrackRowViewModel> onRemove)
@@ -796,50 +794,39 @@ public sealed class SceneAudioTrackRowViewModel : ReactiveObject
         _target = track.Target;
         _binding = track.Binding ?? new AudioModulationBinding();
         RemoveCommand = ReactiveCommand.Create(() => onRemove(this));
+        // #2084 — the shared binding editor. Scene tracks are applied statelessly
+        // (SceneAudioTracks.Apply → Evaluate), so Rate / Edge / Attack / Release
+        // are not offered here.
+        Editor = new AudioBindingEditorViewModel(_binding, _target.ToString(), onChanged, supportsRate: false);
+        Editor.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Source) or nameof(Curve) or nameof(Invert) or nameof(Gain)
+                or nameof(OutMin) or nameof(OutMax))
+                this.RaisePropertyChanged(e.PropertyName);
+        };
     }
+
+    /// <summary>#2084 — the shared binding editor (card + fields + live preview).</summary>
+    public AudioBindingEditorViewModel Editor { get; }
 
     private SceneGlobalTarget _target;
     public SceneGlobalTarget Target
     {
         get => _target;
-        set { this.RaiseAndSetIfChanged(ref _target, value); _onChanged(); }
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _target, value);
+            Editor.Title = value.ToString();
+            _onChanged();
+        }
     }
 
-    public AudioSignalKind Source
-    {
-        get => _binding.Source;
-        set { _binding.Source = value; this.RaisePropertyChanged(); _onChanged(); }
-    }
-
-    public AudioResponseCurve Curve
-    {
-        get => _binding.Curve;
-        set { _binding.Curve = value; this.RaisePropertyChanged(); _onChanged(); }
-    }
-
-    public bool Invert
-    {
-        get => _binding.Invert;
-        set { _binding.Invert = value; this.RaisePropertyChanged(); _onChanged(); }
-    }
-
-    public double Gain
-    {
-        get => _binding.Gain;
-        set { _binding.Gain = value; this.RaisePropertyChanged(); _onChanged(); }
-    }
-
-    public double OutMin
-    {
-        get => _binding.OutMin;
-        set { _binding.OutMin = value; this.RaisePropertyChanged(); _onChanged(); }
-    }
-
-    public double OutMax
-    {
-        get => _binding.OutMax;
-        set { _binding.OutMax = value; this.RaisePropertyChanged(); _onChanged(); }
-    }
+    public AudioSignalKind Source { get => Editor.Source; set => Editor.Source = value; }
+    public AudioResponseCurve Curve { get => Editor.Curve; set => Editor.Curve = value; }
+    public bool Invert { get => Editor.Invert; set => Editor.Invert = value; }
+    public double Gain { get => Editor.Gain; set => Editor.Gain = value; }
+    public double OutMin { get => Editor.OutMin; set => Editor.OutMin = value; }
+    public double OutMax { get => Editor.OutMax; set => Editor.OutMax = value; }
 
     public ReactiveCommand<Unit, Unit> RemoveCommand { get; }
 
@@ -1268,6 +1255,7 @@ public sealed class SceneEditorViewModel : ViewModelBase
             },
         };
         AddAudioTrackRow(track);
+        AudioTracks[^1].Editor.IsExpanded = true;   // #2084 — a new track opens its editor
         FieldChanged();
     }
 

@@ -123,9 +123,14 @@ namespace FracturingFog.Audio
 
         /// <summary>The frame's shaped drive in [0, 1]: shape -&gt; invert -&gt;
         /// bias+gain -&gt; clamp01 (before smoothing and before the range lerp).</summary>
-        public double Drive(in AudioModulationFrame frame)
+        public double Drive(in AudioModulationFrame frame) => DriveOf(frame.Signal(Source));
+
+        /// <summary>#2084 — the shaped drive for a raw signal value
+        /// <paramref name="signal"/> (clamped to [0, 1]): the same pipeline as
+        /// <see cref="Drive"/>, so the binding editor can draw the response curve.</summary>
+        public double DriveOf(double signal)
         {
-            double s = ApplyCurve(Math.Clamp(frame.Signal(Source), 0f, 1f), Curve);
+            double s = ApplyCurve(Math.Clamp(signal, 0.0, 1.0), Curve);
             if (Invert) s = 1.0 - s;
             return Math.Clamp(Bias + Gain * s, 0.0, 1.0);
         }

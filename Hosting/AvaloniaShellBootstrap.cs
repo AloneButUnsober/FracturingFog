@@ -803,6 +803,8 @@ namespace FracturingFog.Hosting
             // outside a slideshow. Left warm on toggle-off; slideshow stop still
             // owns the eventual capture stop.
             s_shell.GetAudioModulationSource = () => s_audioDriver?.ModulationSource;
+            // #2084 — live frames for the binding editors' sparklines / readouts.
+            FracturingFog.UI.Avalonia.Services.AudioLiveFeed.Source = () => s_audioDriver?.ModulationSource;
             s_shell.EnsureAudioModulationStarted = EnsureAudioCaptureStarted;
             // #277 — reconcile hook: consumers call this on toggle on AND off so a
             // File source stops when the last consumer turns off (was left warm).
@@ -2277,7 +2279,8 @@ namespace FracturingFog.Hosting
                         : null;
                     var before = AudioSettingsStore.Load();
                     await AvaloniaDialogs.ShowAudioSettingsAsync(
-                        owner: null, liveSource: s_audioDriver?.BeatSource, bindingRows: rows, audioRecipes: recipes);
+                        owner: null, liveSource: s_audioDriver?.BeatSource, bindingRows: rows, audioRecipes: recipes,
+                        liveSourceProvider: () => s_audioDriver?.BeatSource);
                     // #277 — only reconfigure a *running* driver, and only when the
                     // capture-relevant settings actually changed. The old code
                     // reconfigured unconditionally after every close (incl. Cancel),

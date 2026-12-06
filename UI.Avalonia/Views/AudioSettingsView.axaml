@@ -2,14 +2,20 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              xmlns:v="using:FracturingFog.UI.Avalonia.Views"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              x:Class="FracturingFog.UI.Avalonia.Views.AudioSettingsView"
              x:DataType="vm:AudioSettingsViewModel"
              Foreground="WhiteSmoke">
 
-    <!-- Window chrome (title/size/background) supplied by PanelHostWindow. -->
+    <!-- Window chrome (title/size/background) supplied by PanelHostWindow.
+         #2084 — Fractured Waves form (UI redesign board 28): source cards, a live
+         analyzer (band bars with beat-weight handles, flux graph with a draggable
+         sensitivity threshold, BPM, level) and one shared AudioBindingEditor card
+         per drivable parameter. -->
     <Grid Margin="12" RowDefinitions="*,Auto">
 
-        <StackPanel Grid.Row="0" Spacing="6">
+        <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="8" Margin="0,0,6,0">
 
             <!-- Capability banner — visible only when backend lacks a source kind.
                  Yellow (#FFCC00) chosen for red/green colourblindness — see user memory. -->
@@ -18,235 +24,126 @@
                     BorderBrush="#FFCC00"
                     BorderThickness="1"
                     CornerRadius="3"
-                    Padding="8,4"
-                    Margin="0,0,0,4">
+                    Padding="8,4">
                 <TextBlock Text="{Binding CapabilityBannerText}"
                            Foreground="#FFCC00"
                            TextWrapping="Wrap" />
             </Border>
 
-            <!-- Source -->
-            <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Source:" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="0" Grid.Column="1"
-                          ItemsSource="{Binding Sources}"
-                          SelectedIndex="{Binding SourceIndex, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch" Margin="0,2">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding DisplayLabel}"
-                                       Opacity="{Binding IsAvailable, Converter={x:Static vm:AudioSettingsViewModel.AvailabilityOpacity}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="File path:" VerticalAlignment="Center" />
-                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto">
-                    <TextBox Grid.Column="0"
-                             Text="{Binding FilePath, Mode=TwoWay}"
-                             IsEnabled="{Binding FileModeEnabled}"
-                             Margin="0,2,6,2" />
-                    <Button Grid.Column="1"
-                            Content="Browse…"
-                            Command="{Binding BrowseFileCommand}"
-                            IsEnabled="{Binding FileModeEnabled}"
-                            Padding="10,4" />
-                </Grid>
+            <!-- Source cards -->
+            <TextBlock Text="Source" Foreground="#B4DCB4" FontWeight="Bold" />
+            <ItemsControl ItemsSource="{Binding SourceCards}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AudioSettingsViewModel+AudioSourceCard">
+                        <ToggleButton Margin="0,0,6,0" Padding="8,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                      IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}"
+                                      Opacity="{Binding Opacity}" ToolTip.Tip="{Binding Subtitle}">
+                            <StackPanel Spacing="1">
+                                <TextBlock Text="{Binding Title}" FontWeight="Bold" />
+                                <TextBlock Text="{Binding Subtitle}" FontSize="10" Foreground="#9A9A9A" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- File (File source only) -->
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsVisible="{Binding FileModeEnabled}">
+                <TextBlock Grid.Column="0" Text="File" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Text="{Binding FilePath, Mode=TwoWay}" />
+                <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseFileCommand}" Padding="10,4" />
             </Grid>
 
-            <!-- Sensitivity slider -->
-            <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-                <TextBlock Grid.Column="0" Text="Sensitivity:" VerticalAlignment="Center" />
-                <Slider Grid.Column="1"
-                        Minimum="0" Maximum="100" TickFrequency="10"
-                        Value="{Binding SensitivityPercent, Mode=TwoWay}"
-                        VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2"
-                           Text="{Binding SensitivityLabel}"
-                           Width="50"
-                           VerticalAlignment="Center"
-                           TextAlignment="Right"
-                           Margin="6,0,0,0" />
-            </Grid>
-
-            <!-- Beat counts -->
-            <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4,0,0">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Beats per theme:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="0" Grid.Column="1"
-                               Minimum="1" Maximum="128" Increment="1" FormatString="F0"
-                               Value="{Binding BeatsPerTheme, Mode=TwoWay}"
-                               Width="120" HorizontalAlignment="Left" Margin="0,2" />
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="Beats per region:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="1" Grid.Column="1"
-                               Minimum="1" Maximum="512" Increment="1" FormatString="F0"
-                               Value="{Binding BeatsPerRegion, Mode=TwoWay}"
-                               Width="120" HorizontalAlignment="Left" Margin="0,2" />
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="Synth BPM:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="2" Grid.Column="1"
-                               Minimum="30" Maximum="240" Increment="1" FormatString="F0"
-                               Value="{Binding SynthBpm, Mode=TwoWay}"
-                               Width="120" HorizontalAlignment="Left" Margin="0,2" />
-            </Grid>
-
-            <CheckBox Content="Route fractal synth output through analyzer (closed-loop sync)"
-                      IsChecked="{Binding RouteSynth, Mode=TwoWay}"
-                      IsEnabled="{Binding SynthControlsEnabled}"
-                      Margin="0,4,0,0" />
-            <CheckBox Content="Play fractal synth audio to speakers"
-                      IsChecked="{Binding PlaySynth, Mode=TwoWay}"
-                      IsEnabled="{Binding SynthControlsEnabled}" />
-
-            <!-- EQ section -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
-                <TextBlock Grid.Column="0"
-                           Text="Beat-Detector EQ (per-band flux weight)"
-                           Foreground="#B4DCB4"
-                           FontWeight="Bold"
-                           VerticalAlignment="Center" />
-                <Button Grid.Column="1"
-                        Content="Reset"
-                        Command="{Binding ResetEqCommand}"
-                        Padding="10,2"
-                        Background="#2D3732"
-                        Foreground="White" />
-            </Grid>
-
-            <!-- 5 EQ band rows. Hand-rolled (not an ItemsControl) so each row
-                 binds to its own typed property and the slider has live
-                 percent-label feedback without a converter. -->
-            <Grid ColumnDefinitions="80,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,2,0,0">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Band0Name, StringFormat='{}{0}:'}" VerticalAlignment="Center" />
-                <Slider     Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="200" TickFrequency="50" Value="{Binding Band0Percent, Mode=TwoWay}" />
-                <TextBlock  Grid.Row="0" Grid.Column="2" Text="{Binding Band0Label}" Width="50" TextAlignment="Right" VerticalAlignment="Center" />
-
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Band1Name, StringFormat='{}{0}:'}" VerticalAlignment="Center" />
-                <Slider     Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="200" TickFrequency="50" Value="{Binding Band1Percent, Mode=TwoWay}" />
-                <TextBlock  Grid.Row="1" Grid.Column="2" Text="{Binding Band1Label}" Width="50" TextAlignment="Right" VerticalAlignment="Center" />
-
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding Band2Name, StringFormat='{}{0}:'}" VerticalAlignment="Center" />
-                <Slider     Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="200" TickFrequency="50" Value="{Binding Band2Percent, Mode=TwoWay}" />
-                <TextBlock  Grid.Row="2" Grid.Column="2" Text="{Binding Band2Label}" Width="50" TextAlignment="Right" VerticalAlignment="Center" />
-
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding Band3Name, StringFormat='{}{0}:'}" VerticalAlignment="Center" />
-                <Slider     Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="200" TickFrequency="50" Value="{Binding Band3Percent, Mode=TwoWay}" />
-                <TextBlock  Grid.Row="3" Grid.Column="2" Text="{Binding Band3Label}" Width="50" TextAlignment="Right" VerticalAlignment="Center" />
-
-                <TextBlock Grid.Row="4" Grid.Column="0" Text="{Binding Band4Name, StringFormat='{}{0}:'}" VerticalAlignment="Center" />
-                <Slider     Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="200" TickFrequency="50" Value="{Binding Band4Percent, Mode=TwoWay}" />
-                <TextBlock  Grid.Row="4" Grid.Column="2" Text="{Binding Band4Label}" Width="50" TextAlignment="Right" VerticalAlignment="Center" />
-            </Grid>
-
-            <!-- Fade × beat -->
-            <Grid ColumnDefinitions="120,*,Auto" Margin="0,10,0,0">
-                <TextBlock Grid.Column="0" Text="Fade × beat:" VerticalAlignment="Center" />
-                <Slider Grid.Column="1"
-                        Minimum="10" Maximum="200" TickFrequency="25"
-                        Value="{Binding FadeFracPercent, Mode=TwoWay}"
-                        VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2"
-                           Text="{Binding FadeFracLabel}"
-                           Width="90"
-                           VerticalAlignment="Center"
-                           TextAlignment="Right"
-                           Margin="6,0,0,0" />
-            </Grid>
-
-            <!-- #263 — audio→fractal-param modulation matrix. Visible only when a
-                 manager supplied rows for the current fractal type (standalone
-                 open); hidden when nested from Slideshow Settings. -->
-            <StackPanel IsVisible="{Binding HasBindings}" Margin="0,12,0,0" Spacing="2">
-                <TextBlock Text="Drive Fractal Parameters with Audio"
-                           Foreground="#B4DCB4" FontWeight="Bold" />
-                <TextBlock Text="Map an audio signal onto each animatable parameter of the current fractal type. Live for this session."
-                           Foreground="#9AACA0" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
-                <Panel IsVisible="{Binding HasAudioRecipes}"><v:AudioRecipePickerView DataContext="{Binding AudioRecipes}" /></Panel>
-                <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding BindingRows}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:AudioBindingRowViewModel">
-                                <Border Background="#1F1F1F" CornerRadius="3" Padding="6" Margin="0,0,0,4">
-                                    <StackPanel Spacing="3">
-                                        <Grid ColumnDefinitions="Auto,*">
-                                            <CheckBox Grid.Column="0"
-                                                      IsChecked="{Binding Enabled, Mode=TwoWay}"
-                                                      VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding ParamName}"
-                                                       FontWeight="Bold" VerticalAlignment="Center" Margin="4,0,0,0" />
-                                        </Grid>
-                                        <Grid ColumnDefinitions="Auto,*,Auto,*" IsEnabled="{Binding Enabled}">
-                                            <TextBlock Grid.Column="0" Text="Signal:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Signals}"
-                                                      SelectedItem="{Binding Source, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                                            <TextBlock Grid.Column="2" Text="Curve:" VerticalAlignment="Center" Margin="8,0,4,0" />
-                                            <ComboBox Grid.Column="3" ItemsSource="{Binding Curves}"
-                                                      SelectedItem="{Binding Curve, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                                        </Grid>
-                                        <!-- #1431: label + field pairs wrap onto new lines in a narrow
-                                             window; fixed-width numeric fields so the entry text stays
-                                             visible next to the spinner buttons. -->
-                                        <WrapPanel IsEnabled="{Binding Enabled}" ItemSpacing="8" LineSpacing="4">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="Gain:" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding Gain, Mode=TwoWay}" Increment="0.1" FormatString="F2" Width="110" />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="{Binding MinLabel}" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding OutMin, Mode=TwoWay}" Increment="0.1" FormatString="F2" Width="110" />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="{Binding MaxLabel}" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding OutMax, Mode=TwoWay}" Increment="0.1" FormatString="F2" Width="110" />
-                                            </StackPanel>
-                                            <CheckBox Content="Invert" IsChecked="{Binding Invert, Mode=TwoWay}" VerticalAlignment="Center" />
-                                        </WrapPanel>
-                                        <!-- #1431: Position picks the value, Rate picks a speed
-                                             integrated onto it; attack / release slew the drive. -->
-                                        <WrapPanel IsEnabled="{Binding Enabled}" ItemSpacing="8" LineSpacing="4">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="Mode:" VerticalAlignment="Center" />
-                                                <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode, Mode=TwoWay}" MinWidth="110"
-                                                          ToolTip.Tip="Position: the music sets the value. Rate: the music sets a speed, so the value keeps flowing and never jumps back." />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="Attack:" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding AttackSeconds, Mode=TwoWay}" Minimum="0" Increment="0.05" FormatString="F2" Width="110"
-                                                               ToolTip.Tip="Seconds to rise toward a louder drive (0 = instant)." />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="Release:" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding ReleaseSeconds, Mode=TwoWay}" Minimum="0" Increment="0.05" FormatString="F2" Width="110"
-                                                               ToolTip.Tip="Seconds to fall back toward a quieter drive (0 = instant)." />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsRate}">
-                                                <TextBlock Text="Edge:" VerticalAlignment="Center" />
-                                                <ComboBox ItemsSource="{Binding Edges}" SelectedItem="{Binding Edge, Mode=TwoWay}" MinWidth="110"
-                                                          ToolTip.Tip="Rate mode at the ends of the range. Clamp: stop. Wrap: jump to the other end (seamless on looping knobs). PingPong: turn around and come back." />
-                                            </StackPanel>
-                                        </WrapPanel>
-                                        <TextBlock Text="{Binding Notes}" IsVisible="{Binding HasNotes}"
-                                                   Foreground="#9AACA0" FontSize="10" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+            <!-- Fractal synth settings (synth source only) -->
+            <StackPanel Spacing="4" IsVisible="{Binding SynthControlsEnabled}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="Synth BPM" VerticalAlignment="Center" />
+                    <NumericUpDown Minimum="30" Maximum="240" Increment="1" FormatString="F0"
+                                   Value="{Binding SynthBpm, Mode=TwoWay}" Width="120" />
+                </StackPanel>
+                <CheckBox Content="Route fractal synth output through analyzer (closed-loop sync)"
+                          IsChecked="{Binding RouteSynth, Mode=TwoWay}" />
+                <CheckBox Content="Play fractal synth audio to speakers"
+                          IsChecked="{Binding PlaySynth, Mode=TwoWay}" />
             </StackPanel>
 
-            <!-- Meters -->
-            <Grid ColumnDefinitions="*,*" Margin="0,10,0,0">
-                <TextBlock Grid.Column="0"
-                           Text="{Binding BpmText}"
-                           Foreground="#96DCB4"
-                           FontWeight="Bold"
-                           FontSize="14" />
-                <TextBlock Grid.Column="1"
-                           Text="{Binding LevelText}"
-                           Foreground="#DCC896"
-                           FontFamily="Consolas, monospace"
-                           HorizontalAlignment="Right" />
+            <!-- Live analyzer -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Live analyzer" Foreground="#B4DCB4" FontWeight="Bold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Reset weights" Command="{Binding ResetEqCommand}" Padding="10,2"
+                        ToolTip.Tip="Put every band's beat weight back to 100 %." />
+            </Grid>
+            <Grid ColumnDefinitions="*,150" ColumnSpacing="10">
+                <StackPanel Grid.Column="0" Spacing="2">
+                    <c:BandWeightBars Levels="{Binding BandLevels}" Weights="{Binding BandWeights, Mode=TwoWay}"
+                                      ToolTip.Tip="Bars: each band's level now. Yellow handle: how much the band counts toward beat detection (0 to 200 %, drag it). Boost Bass to lock onto kick drums, High-Mid for hats." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="BPM" Foreground="#9A9A9A" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding BpmValue}" FontSize="34" FontWeight="Bold" Foreground="#96DCB4"
+                               HorizontalAlignment="Center" ToolTip.Tip="Estimated tempo (… while detecting, — with no live audio)." />
+                    <TextBlock Text="Level" Foreground="#9A9A9A" Margin="0,6,0,0" />
+                    <c:LevelBar Value="{Binding Level}" Height="10" ToolTip.Tip="Overall loudness (RMS)." />
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="2">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" FontSize="11" Foreground="#9AACA0" TextWrapping="Wrap"
+                               Text="Beat detector: the line is the music's spectral change; white ticks are beats. Drag the yellow threshold down for more beats, up for fewer." />
+                    <TextBlock Grid.Column="1" Text="{Binding SensitivityLabel, StringFormat='Sensitivity {0}'}" Margin="8,0,0,0"
+                               VerticalAlignment="Bottom" />
+                </Grid>
+                <c:FluxGraph Flux="{Binding Flux}" Beats="{Binding FluxBeats}" Mean="{Binding FluxMean}" Std="{Binding FluxStd}"
+                             Sensitivity="{Binding Sensitivity, Mode=TwoWay}" IsVisible="{Binding ShowFluxGraph}" />
+                <!-- No live flux (audio not running, or nested from Slideshow Settings): plain slider. -->
+                <Slider Minimum="0" Maximum="100" TickFrequency="10" Value="{Binding SensitivityPercent, Mode=TwoWay}"
+                        IsVisible="{Binding !ShowFluxGraph}"
+                        ToolTip.Tip="Onset threshold: higher = more beats (subtle transients), lower = only strong hits." />
+            </StackPanel>
+
+            <!-- Beat counters + fade -->
+            <WrapPanel ItemSpacing="14" LineSpacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="Beats per theme" VerticalAlignment="Center" />
+                    <NumericUpDown Minimum="1" Maximum="128" Increment="1" FormatString="F0"
+                                   Value="{Binding BeatsPerTheme, Mode=TwoWay}" Width="110" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="Beats per region" VerticalAlignment="Center" />
+                    <NumericUpDown Minimum="1" Maximum="512" Increment="1" FormatString="F0"
+                                   Value="{Binding BeatsPerRegion, Mode=TwoWay}" Width="110" />
+                </StackPanel>
+            </WrapPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                <TextBlock Grid.Column="0" Text="Fade × beat" VerticalAlignment="Center" />
+                <Slider Grid.Column="1" Minimum="10" Maximum="200" TickFrequency="25"
+                        Value="{Binding FadeFracPercent, Mode=TwoWay}" VerticalAlignment="Center"
+                        ToolTip.Tip="Slideshow cross-fade length as a fraction of one beat." />
+                <TextBlock Grid.Column="2" Text="{Binding FadeFracLabel}" Width="80" VerticalAlignment="Center" TextAlignment="Right" />
             </Grid>
 
+            <!-- #263 — drive parameters. Visible only when a manager supplied rows
+                 for the current fractal type (standalone open); hidden when nested
+                 from Slideshow Settings. #2084: shared AudioBindingEditor cards. -->
+            <StackPanel IsVisible="{Binding HasBindings}" Spacing="4">
+                <TextBlock Text="Drive parameters" Foreground="#B4DCB4" FontWeight="Bold" />
+                <TextBlock Text="Let the music move this fractal's parameters. Tick a card to turn it on; ▸ opens its settings. Live for this session and saved with the region."
+                           Foreground="#9AACA0" FontSize="11" TextWrapping="Wrap" />
+                <Panel IsVisible="{Binding HasAudioRecipes}"><v:AudioRecipePickerView DataContext="{Binding AudioRecipes}" /></Panel>
+                <ItemsControl ItemsSource="{Binding BindingRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AudioBindingRowViewModel">
+                            <c:AudioBindingEditor DataContext="{Binding Editor}" Margin="0,0,0,4" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
         </StackPanel>
+        </ScrollViewer>
 
         <!-- Bottom button row -->
         <Grid Grid.Row="1" Margin="0,14,0,0" ColumnDefinitions="Auto,Auto,*,Auto,Auto">

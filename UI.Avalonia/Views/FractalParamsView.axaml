@@ -3,6 +3,7 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:pf="using:FracturingFog.UI.Avalonia.Views.ParamForms"
         xmlns:v="using:FracturingFog.UI.Avalonia.Views"
+        xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.FractalParamsView"
         x:DataType="vm:FractalParamsViewModel"
         Foreground="White">
@@ -97,78 +98,17 @@
                 <pf:CommonParamsPanel x:Name="RenderingPage" IsVisible="False" />
 
                 <!-- #263 P4c — inline audio-reactive drive (Fractured Waves). Same
-                     binding rows the central Audio Settings matrix uses (one
-                     AudioModulationManager), so a toggle here and there stay in sync. -->
+                     binding rows the Fractured Waves form uses (one
+                     AudioModulationManager), so a toggle here and there stay in sync.
+                     #2084 — each row is the shared AudioBindingEditor card. -->
                 <StackPanel x:Name="AudioPage" IsVisible="False" Spacing="4">
-                    <TextBlock Text="Drive a parameter from live audio. Tune curve / gain / range here or in Audio Settings — same binding."
+                    <TextBlock Text="Drive a parameter from live audio. Tick a card to turn it on; ▸ opens its settings. Same bindings as the Fractured Waves form."
                                Foreground="#9AACA0" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,2" />
                     <Panel IsVisible="{Binding HasAudioRecipes}"><v:AudioRecipePickerView DataContext="{Binding AudioRecipes}" /></Panel>
                     <ItemsControl ItemsSource="{Binding AudioDrivableParams}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:AudioBindingRowViewModel">
-                                <Border Background="#1F1F1F" CornerRadius="3" Padding="6" Margin="0,0,0,4">
-                                    <StackPanel Spacing="3">
-                                        <Grid ColumnDefinitions="Auto,*">
-                                            <CheckBox Grid.Column="0"
-                                                      IsChecked="{Binding Enabled, Mode=TwoWay}"
-                                                      VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding ParamName}"
-                                                       FontWeight="Bold" VerticalAlignment="Center" Margin="4,0,0,0" />
-                                        </Grid>
-                                        <Grid ColumnDefinitions="Auto,*,Auto,*" IsEnabled="{Binding Enabled}">
-                                            <TextBlock Grid.Column="0" Text="Signal:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Signals}"
-                                                      SelectedItem="{Binding Source, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                                            <TextBlock Grid.Column="2" Text="Curve:" VerticalAlignment="Center" Margin="8,0,4,0" />
-                                            <ComboBox Grid.Column="3" ItemsSource="{Binding Curves}"
-                                                      SelectedItem="{Binding Curve, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                                        </Grid>
-                                        <!-- #1431: label + field pairs wrap onto new lines in a narrow
-                                             window; fixed-width numeric fields so the entry text stays
-                                             visible next to the spinner buttons. -->
-                                        <WrapPanel IsEnabled="{Binding Enabled}" ItemSpacing="8" LineSpacing="4">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="Gain:" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding Gain, Mode=TwoWay}" Increment="0.1" FormatString="F2" Width="110" />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="{Binding MinLabel}" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding OutMin, Mode=TwoWay}" Increment="0.1" FormatString="F2" Width="110" />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="{Binding MaxLabel}" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding OutMax, Mode=TwoWay}" Increment="0.1" FormatString="F2" Width="110" />
-                                            </StackPanel>
-                                            <CheckBox Content="Invert" IsChecked="{Binding Invert, Mode=TwoWay}" VerticalAlignment="Center" />
-                                        </WrapPanel>
-                                        <!-- #1431: Position picks the value, Rate picks a speed
-                                             integrated onto it; attack / release slew the drive. -->
-                                        <WrapPanel IsEnabled="{Binding Enabled}" ItemSpacing="8" LineSpacing="4">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="Mode:" VerticalAlignment="Center" />
-                                                <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode, Mode=TwoWay}" MinWidth="110"
-                                                          ToolTip.Tip="Position: the music sets the value. Rate: the music sets a speed, so the value keeps flowing and never jumps back." />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="Attack:" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding AttackSeconds, Mode=TwoWay}" Minimum="0" Increment="0.05" FormatString="F2" Width="110"
-                                                               ToolTip.Tip="Seconds to rise toward a louder drive (0 = instant)." />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="Release:" VerticalAlignment="Center" />
-                                                <NumericUpDown Value="{Binding ReleaseSeconds, Mode=TwoWay}" Minimum="0" Increment="0.05" FormatString="F2" Width="110"
-                                                               ToolTip.Tip="Seconds to fall back toward a quieter drive (0 = instant)." />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsRate}">
-                                                <TextBlock Text="Edge:" VerticalAlignment="Center" />
-                                                <ComboBox ItemsSource="{Binding Edges}" SelectedItem="{Binding Edge, Mode=TwoWay}" MinWidth="110"
-                                                          ToolTip.Tip="Rate mode at the ends of the range. Clamp: stop. Wrap: jump to the other end (seamless on looping knobs). PingPong: turn around and come back." />
-                                            </StackPanel>
-                                        </WrapPanel>
-                                        <TextBlock Text="{Binding Notes}" IsVisible="{Binding HasNotes}"
-                                                   Foreground="#9AACA0" FontSize="10" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Border>
+                                <c:AudioBindingEditor DataContext="{Binding Editor}" Margin="0,0,0,4" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
