@@ -1401,6 +1401,37 @@ namespace FracturingFog.Models
         /// as written; past the script's end holds its final state). Ignored without steps.</summary>
         public double MathPlaneScriptTime { get; set; }
 
+        // ── #2077 — scene camera pose (shared by every 3D camera type) ─────────
+        // The per-type orbit triple (<Type>CameraDistance / Theta / Phi) places the
+        // camera around a look-at target; these extend it to a full pose. All default
+        // to "off" (target at the origin, no roll, the type's own field of view, no
+        // distance-aware detail), so a view that never sets them renders exactly as
+        // before. Math Plane 3D keeps its own target (MathPlane3DTarget*); Relief 3D
+        // does not read these yet (#2077 slice 2).
+
+        /// <summary>#2077 — the point the 3D camera orbits and looks at, in world
+        /// units (0, 0, 0 = the origin, the pre-#2077 camera).</summary>
+        public double CameraTargetX { get; set; }
+        public double CameraTargetY { get; set; }
+        public double CameraTargetZ { get; set; }
+        /// <summary>#2077 — camera roll about the view direction, radians (0 = none).</summary>
+        public double CameraRoll { get; set; }
+        /// <summary>#2077 — vertical field of view in degrees; 0 = the type's own
+        /// (60° for the raymarchers, 45° for Math Plane 3D / Cosmic Web,
+        /// <see cref="UserBulbFovDegrees"/> for User Bulb).</summary>
+        public double CameraFovDegrees { get; set; }
+        /// <summary>#2077 — distance-aware detail: when on, the hit epsilon (and the
+        /// normal / AO / shadow steps built from it) shrinks with the camera's
+        /// distance from the surface (the distance estimate at the camera) below
+        /// <see cref="CameraDetailDistance"/>, the near plane of Math Plane 3D / Cosmic
+        /// Web shrinks with the camera distance, and the camera may come closer than
+        /// the type's safety floor, so close-ups stay sharp. Off by default
+        /// (byte-identical); dive and fly-through shots turn it on.</summary>
+        public bool CameraAdaptiveDetail { get; set; }
+        /// <summary>#2077 — the camera-to-surface distance at and above which the
+        /// detail is the type's normal epsilon (adaptive detail only).</summary>
+        public double CameraDetailDistance { get; set; } = 1.0;
+
         /// <summary>#1713 — the <see cref="FractalType.MathPlane3D"/> scene (MathPlane3DScene text format).</summary>
         public string MathPlane3DScene { get; set; } = FracturingFog.Models.MathPlane3DScene.DefaultText;
         /// <summary>#1713 — the orbit camera: distance from the target (divided by the view's Zoom),
@@ -2971,6 +3002,13 @@ namespace FracturingFog.Models
                 MathPlaneCIm = MathPlaneCIm,
                 MathPlaneBackdrop = MathPlaneBackdrop,
                 MathPlaneScriptTime = MathPlaneScriptTime,
+                CameraTargetX = CameraTargetX,   // #2077
+                CameraTargetY = CameraTargetY,
+                CameraTargetZ = CameraTargetZ,
+                CameraRoll = CameraRoll,
+                CameraFovDegrees = CameraFovDegrees,
+                CameraAdaptiveDetail = CameraAdaptiveDetail,
+                CameraDetailDistance = CameraDetailDistance,
                 MathPlane3DScene = MathPlane3DScene,
                 MathPlane3DCameraDistance = MathPlane3DCameraDistance,
                 MathPlane3DCameraTheta = MathPlane3DCameraTheta,

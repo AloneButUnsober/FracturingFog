@@ -24,10 +24,12 @@ using FracturingFog.Rendering.Lighting;
 
 namespace FracturingFog;
 
-public sealed class KifsCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource
+public sealed class KifsCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource, FracturingFog.Render.IDistanceProbeSource
 {
     /// <summary>#1733 — the camera of the last frame (B3: overlays draw with it).</summary>
     public FracturingFog.Rendering.Raymarch3DCamera? LastCamera { get; private set; }
+    /// <summary>#2077 — the distance estimator of the last frame (CameraPathProbe).</summary>
+    public Func<double, double, double, double>? LastDistanceEstimator { get; private set; }
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -127,7 +129,7 @@ public sealed class KifsCalculator : IFractalCalculator, IStereoEyeCamera, IDept
         };
         double camDistFloor = setRadius + 0.5;
         double rawCamDist = FractalParameters.KifsCameraDistance / Math.Max(0.05, Zoom);
-        if (fold == KifsFoldKind.MandelboxRot)
+        if (fold == KifsFoldKind.MandelboxRot && !CameraPoseRig.IsFree(FractalParameters))   // #2077 — a free pose is in world units
         {
             // #1197 — the camera distance is tuned for unit-sized KIFS shapes (4 for a
             // ~2.5 radius). A true Mandelbox is ~2·|scale|+2 across, so frame it the
@@ -136,6 +138,7 @@ public sealed class KifsCalculator : IFractalCalculator, IStereoEyeCamera, IDept
             rawCamDist *= setRadius / 2.0;
             camDistFloor = setRadius + 1.0;
         }
+        camDistFloor = CameraPoseRig.Floor(FractalParameters, camDistFloor);   // #2077 — a free camera may come close
         double camDist = Math.Max(camDistFloor, rawCamDist);
         double camTheta = FractalParameters.KifsCameraTheta;
         double camPhi = FractalParameters.KifsCameraPhi;
@@ -155,6 +158,7 @@ public sealed class KifsCalculator : IFractalCalculator, IStereoEyeCamera, IDept
             right[2] * fwd[0] - right[0] * fwd[2],
             right[0] * fwd[1] - right[1] * fwd[0],
         };
+        CameraPoseRig.Place(FractalParameters, ref camX, ref camY, ref camZ, right, up);   // #2077 — pose target + roll
 
         // Phase 20b — true per-eye camera offset along the right basis.
         double eyeOffset = StereoEyeOffset;
@@ -165,8 +169,11 @@ public sealed class KifsCalculator : IFractalCalculator, IStereoEyeCamera, IDept
             camZ += right[2] * eyeOffset;
         }
 
+        eps = CameraPoseRig.DetailEps(FractalParameters, eps,   // #2077 — distance-aware detail
+            () => DispatchDE(fold, camX, camY, camZ, scale, ox, oy, oz, deIter));
+        LastDistanceEstimator = (x, y, z) => DispatchDE(fold, x, y, z, scale, ox, oy, oz, deIter);   // #2077 — path probe
         double aspect = (double)width / height;
-        double fovBase = Math.Tan(0.5 * Math.PI / 3.0); // 60° FOV
+        double fovBase = CameraPoseRig.FovScale(FractalParameters, Math.Tan(0.5 * Math.PI / 3.0)); // 60° FOV
         double zoomLensFactor = rawCamDist >= camDistFloor
             ? 1.0
             : Math.Max(0.05, rawCamDist / camDistFloor);
@@ -185,7 +192,7 @@ public sealed class KifsCalculator : IFractalCalculator, IStereoEyeCamera, IDept
             Math.Cos(FractalParameters.KifsLightPhi),
             Math.Sin(FractalParameters.KifsLightPhi) * Math.Sin(FractalParameters.KifsLightTheta));
 
-        double sceneRadius = camDist + setRadius * 2.0 + 4.0;
+        double sceneRadius = CameraPoseRig.Far(FractalParameters, camDist + setRadius * 2.0 + 4.0, camDist, setRadius * 2.0 + 4.0);   // #2077
         bool sierp = fold == KifsFoldKind.Sierpinski;
 
         // Phase 1c — Lighting struct is authoritative for Light1/2/3.

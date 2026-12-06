@@ -844,6 +844,10 @@ namespace FracturingFog.Rendering
             return _mathOverlay3DHover ?? (MathOverlay3DPin is { } p ? p with { Steps = MathOverlaySteps } : null);
         }
 
+        /// <inheritdoc/>
+        public Func<double, double, double, double>? CurrentDistanceEstimator(FractalType type)
+            => SelectAltCalculator(type) is FracturingFog.Render.IDistanceProbeSource src ? src.LastDistanceEstimator : null;   // #2077
+
         /// <summary>#1734 — the pinned 3D overlay an export or command would reproduce (null: none).</summary>
         public FracturingFog.ViewState.MathOverlay3DSpec? CurrentMathOverlay3DPin()
             => MathOverlayEnabled && ViewState.Is3D && MathOverlay3DPin is { } p ? p with { Steps = MathOverlaySteps } : null;

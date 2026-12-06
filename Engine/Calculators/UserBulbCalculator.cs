@@ -53,10 +53,12 @@ using GpuRoute = FracturingFog.Render.GpuRoute;
 
 namespace FracturingFog;
 
-public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource
+public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource, FracturingFog.Render.IDistanceProbeSource
 {
     /// <summary>#1733 — the camera of the last frame (B3: overlays draw with it).</summary>
     public FracturingFog.Rendering.Raymarch3DCamera? LastCamera { get; private set; }
+    /// <summary>#2077 — the distance estimator of the last frame (CameraPathProbe).</summary>
+    public Func<double, double, double, double>? LastDistanceEstimator { get; private set; }
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -760,11 +762,21 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         double targetY = -CenterY;
         double targetZ = 0.0;
 
-        double camX = targetX + camDist * Math.Sin(camPhi) * Math.Cos(camTheta);
-        double camY = targetY + camDist * Math.Cos(camPhi);
-        double camZ = targetZ + camDist * Math.Sin(camPhi) * Math.Sin(camTheta);
+        // #2077 — the scene pose's target moves the look-at point on top of the
+        // pan; the cull sphere stays on the pan target (the object does not move).
+        double lookX = targetX, lookY = targetY, lookZ = targetZ;
+        if (CameraPoseRig.HasTarget(FractalParameters))
+        {
+            lookX += FractalParameters.CameraTargetX;
+            lookY += FractalParameters.CameraTargetY;
+            lookZ += FractalParameters.CameraTargetZ;
+        }
 
-        var fwd = Normalize3(targetX - camX, targetY - camY, targetZ - camZ);
+        double camX = lookX + camDist * Math.Sin(camPhi) * Math.Cos(camTheta);
+        double camY = lookY + camDist * Math.Cos(camPhi);
+        double camZ = lookZ + camDist * Math.Sin(camPhi) * Math.Sin(camTheta);
+
+        var fwd = Normalize3(lookX - camX, lookY - camY, lookZ - camZ);
         const double worldUpX = 0, worldUpY = 1, worldUpZ = 0;
         var right = Normalize3(
             fwd.Y * worldUpZ - fwd.Z * worldUpY,
@@ -774,6 +786,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             X: right.Y * fwd.Z - right.Z * fwd.Y,
             Y: right.Z * fwd.X - right.X * fwd.Z,
             Z: right.X * fwd.Y - right.Y * fwd.X);
+        CameraPoseRig.Roll(FractalParameters.CameraRoll, ref right, ref up);   // #2077
 
         // Phase 20b — true per-eye camera offset along the right basis.
         double eyeOffset = StereoEyeOffset;
@@ -786,7 +799,10 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
 
         double aspect = (double)width / height;
         double fovRad = FractalParameters.UserBulbFovDegrees * Math.PI / 180.0;
-        double fovScale = Math.Tan(0.5 * Math.Clamp(fovRad, 0.05, Math.PI - 0.05));
+        double fovScale = CameraPoseRig.FovScale(FractalParameters, Math.Tan(0.5 * Math.Clamp(fovRad, 0.05, Math.PI - 0.05)));   // #2077 — the pose's field of view wins when set
+        eps = CameraPoseRig.DetailEps(FractalParameters, eps,   // #2077 — distance-aware detail
+            () => quatMode ? quatSample(camX, camY, camZ) : vecSample(camX, camY, camZ));
+        LastDistanceEstimator = quatMode ? quatSample : vecSample;   // #2077 — path probe
         // #1079 — the froxel volume frames this exact camera (pan is already in the
         // orbit target, so no NDC pan).
         var froxelView = ScreenSpacePost.Froxel3DViewOf(camX, camY, camZ, fwd.X, fwd.Y, fwd.Z,

@@ -22,10 +22,12 @@ using FracturingFog.Rendering.Lighting;
 
 namespace FracturingFog;
 
-public sealed class MandelboxCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource
+public sealed class MandelboxCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource, FracturingFog.Render.IDistanceProbeSource
 {
     /// <summary>#1733 — the camera of the last frame (B3: overlays draw with it).</summary>
     public FracturingFog.Rendering.Raymarch3DCamera? LastCamera { get; private set; }
+    /// <summary>#2077 — the distance estimator of the last frame (CameraPathProbe).</summary>
+    public Func<double, double, double, double>? LastDistanceEstimator { get; private set; }
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -111,6 +113,7 @@ public sealed class MandelboxCalculator : IFractalCalculator, IStereoEyeCamera, 
         double setRadius = 2.0 * Math.Abs(scale) + 2.0;
         double camDistFloor = setRadius + 1.0;
         double rawCamDist = FractalParameters.MandelboxCameraDistance / Math.Max(0.05, Zoom);
+        camDistFloor = CameraPoseRig.Floor(FractalParameters, camDistFloor);   // #2077 — a free camera may come close
         double camDist = Math.Max(camDistFloor, rawCamDist);
         double camTheta = FractalParameters.MandelboxCameraTheta;
         double camPhi = FractalParameters.MandelboxCameraPhi;
@@ -130,6 +133,7 @@ public sealed class MandelboxCalculator : IFractalCalculator, IStereoEyeCamera, 
             right[2] * fwd[0] - right[0] * fwd[2],
             right[0] * fwd[1] - right[1] * fwd[0],
         };
+        CameraPoseRig.Place(FractalParameters, ref camX, ref camY, ref camZ, right, up);   // #2077 — pose target + roll
 
         // Phase 20b — true per-eye camera offset along the right basis.
         double eyeOffset = StereoEyeOffset;
@@ -143,7 +147,7 @@ public sealed class MandelboxCalculator : IFractalCalculator, IStereoEyeCamera, 
         double aspect = (double)width / height;
         // FOV narrows once camera is at its floor — so additional Zoom past
         // the floor acts as a lens zoom rather than a no-op.
-        double fovBase = Math.Tan(0.5 * Math.PI / 3.0); // 60° FOV
+        double fovBase = CameraPoseRig.FovScale(FractalParameters, Math.Tan(0.5 * Math.PI / 3.0)); // 60° FOV
         double zoomLensFactor = rawCamDist >= camDistFloor
             ? 1.0
             : Math.Max(0.05, rawCamDist / camDistFloor);
@@ -174,10 +178,12 @@ public sealed class MandelboxCalculator : IFractalCalculator, IStereoEyeCamera, 
         VolumePaletteBaker.Bake(ref fx, ColorMap);
         // P3 — concrete DE struct for inlined Evaluate in Shade<TDe>.
         var deStruct = new De(scale, fixedR2, minR2, bailout2, deIter);
+        eps = CameraPoseRig.DetailEps(FractalParameters, eps, in deStruct, camX, camY, camZ);   // #2077 — distance-aware detail
+        LastDistanceEstimator = ((IDistanceEstimator)deStruct).Evaluate;   // #2077 — boxed copy for the path probe
 
         // Scene escape budget — see the CPU comment further below. Hoisted
         // here so both GPU (P7a) and CPU paths share one definition.
-        double sceneRadius = camDist + setRadius * 2.0 + 4.0;
+        double sceneRadius = CameraPoseRig.Far(FractalParameters, camDist + setRadius * 2.0 + 4.0, camDist, setRadius * 2.0 + 4.0);   // #2077
 
         // P7a — opt-in GPU raymarch path (colour-map LUT albedo, #1172). See
         // MandelbulbCalculator for what the GPU path shades and the #1172 post stack.

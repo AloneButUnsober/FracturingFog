@@ -51,10 +51,12 @@ using FracturingFog.Rendering.Lighting;
 
 namespace FracturingFog;
 
-public sealed class DualOrbitVolumeCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Rendering.IRaymarch3DCameraSource
+public sealed class DualOrbitVolumeCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Rendering.IRaymarch3DCameraSource, FracturingFog.Render.IDistanceProbeSource
 {
     /// <summary>#1733 — the camera of the last frame (B3: overlays draw with it).</summary>
     public FracturingFog.Rendering.Raymarch3DCamera? LastCamera { get; private set; }
+    /// <summary>#2077 — the distance estimator of the last frame (CameraPathProbe).</summary>
+    public Func<double, double, double, double>? LastDistanceEstimator { get; private set; }
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -134,6 +136,7 @@ public sealed class DualOrbitVolumeCalculator : IFractalCalculator, IStereoEyeCa
         double setRadius = 2.2;
         double camDistFloor = setRadius + 0.5;
         double rawCamDist = fp.DualOrbitVolumeCameraDistance / Math.Max(0.05, Zoom);
+        camDistFloor = CameraPoseRig.Floor(fp, camDistFloor);   // #2077 — a free camera may come close
         double camDist = Math.Max(camDistFloor, rawCamDist);
         double camTheta = fp.DualOrbitVolumeCameraTheta;
         double camPhi = fp.DualOrbitVolumeCameraPhi;
@@ -153,6 +156,7 @@ public sealed class DualOrbitVolumeCalculator : IFractalCalculator, IStereoEyeCa
             right[2] * fwd[0] - right[0] * fwd[2],
             right[0] * fwd[1] - right[1] * fwd[0],
         };
+        CameraPoseRig.Place(fp, ref camPX, ref camPY, ref camPZ, right, up);   // #2077 — pose target + roll
 
         double eyeOffset = StereoEyeOffset;
         if (eyeOffset != 0)
@@ -163,7 +167,7 @@ public sealed class DualOrbitVolumeCalculator : IFractalCalculator, IStereoEyeCa
         }
 
         double aspect = (double)width / height;
-        double fovBase = Math.Tan(0.5 * Math.PI / 3.0);
+        double fovBase = CameraPoseRig.FovScale(fp, Math.Tan(0.5 * Math.PI / 3.0));
         double zoomLensFactor = rawCamDist >= camDistFloor
             ? 1.0
             : Math.Max(0.05, rawCamDist / camDistFloor);
@@ -185,8 +189,10 @@ public sealed class DualOrbitVolumeCalculator : IFractalCalculator, IStereoEyeCa
         fx = ScreenSpacePost.FogFreeForFroxel3D(in fx);
         VolumePaletteBaker.Bake(ref fx, ColorMap);
         var deStruct = new De(sxCenter, sy, bailout2, deIter, halfH);
+        eps = CameraPoseRig.DetailEps(fp, eps, in deStruct, camPX, camPY, camPZ);   // #2077 — distance-aware detail
+        LastDistanceEstimator = ((IDistanceEstimator)deStruct).Evaluate;   // #2077 — boxed copy for the path probe
 
-        double sceneRadius = camDist + setRadius * 2.0 + 4.0;
+        double sceneRadius = CameraPoseRig.Far(fp, camDist + setRadius * 2.0 + 4.0, camDist, setRadius * 2.0 + 4.0);   // #2077
 
         float[]? depthBuf = null;
         float[]? normalBuf = null;

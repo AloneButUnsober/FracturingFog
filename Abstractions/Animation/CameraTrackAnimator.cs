@@ -54,6 +54,12 @@ namespace FracturingFog.Abstractions.Animation
         /// final pose.</summary>
         public bool Loop { get; set; } = true;
 
+        /// <summary>#2077 — the view zoom the shot renders at. A dive or fly-through
+        /// divides it back out of the camera distance (the renderers dolly by
+        /// distance / zoom), so the camera sits where its keys put it — the same
+        /// value the offline scene renderer passes. 1 = no zoom.</summary>
+        public double ViewZoom { get; init; } = 1.0;
+
         /// <summary>Current scene-clock position in seconds.</summary>
         public double Time => _time;
 
@@ -76,7 +82,7 @@ namespace FracturingFog.Abstractions.Animation
                 else if (_time > dur) _time = dur;                // clamp + hold
             }
 
-            CameraParamBinding.ApplyFor(_parameters, _type, _track.Evaluate(_time));
+            CameraParamBinding.ApplyTrack(_parameters, _type, _track, _time, ViewZoom);   // #2077 — full pose + move modes
         }
 
         /// <summary>Rewind the scene clock to 0.</summary>

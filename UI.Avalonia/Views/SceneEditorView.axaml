@@ -294,10 +294,20 @@
                                                 <StackPanel Spacing="4">
                                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                                                         <TextBlock Classes="label" Grid.Column="0" Text="{Binding CameraHeader}" Foreground="#8FA8C8" />
-                                                        <ComboBox Grid.Column="1"
-                                                                  ItemsSource="{Binding InterpolationKinds}"
-                                                                  SelectedItem="{Binding Interpolation}"
-                                                                  MinWidth="120" HorizontalAlignment="Left" Margin="8,0,0,0" />
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0">
+                                                            <ComboBox ItemsSource="{Binding InterpolationKinds}"
+                                                                      SelectedItem="{Binding Interpolation}"
+                                                                      MinWidth="120" HorizontalAlignment="Left"
+                                                                      ToolTip.Tip="How the path bends between keys" />
+                                                            <ComboBox ItemsSource="{Binding MoveModeKinds}"
+                                                                      SelectedItem="{Binding MoveMode}"
+                                                                      MinWidth="110" IsVisible="{Binding ShowsPoseFields}"
+                                                                      ToolTip.Tip="Orbit: blend the orbit around each key's target. Dive: distance in log space, a constant zoom rate. FlyThrough: blend camera positions in space. Dive and FlyThrough sharpen close-ups (distance-aware detail)." />
+                                                            <ComboBox ItemsSource="{Binding LookModeKinds}"
+                                                                      SelectedItem="{Binding LookMode}"
+                                                                      MinWidth="100" IsVisible="{Binding IsFlyThrough}"
+                                                                      ToolTip.Tip="Fly-through look: AtTarget = at each key's target; AlongPath = the way the camera travels; Free = each key's own direction, blended" />
+                                                        </StackPanel>
                                                         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
                                                             <Button Classes="action" Content="Draw…"
                                                                     Command="{Binding DrawCameraPathCommand}"
@@ -305,6 +315,9 @@
                                                             <Button Classes="action" Content="Capture"
                                                                     Command="{Binding CaptureCameraKeyCommand}"
                                                                     ToolTip.Tip="Add a key from the live view's current camera (Preview the shot and frame it first)" />
+                                                            <Button Classes="action" Content="Check path"
+                                                                    Command="{Binding CheckCameraPathCommand}" IsVisible="{Binding ShowsPoseFields}"
+                                                                    ToolTip.Tip="Play the keys against the live view's distance estimate and flag where the camera enters the object (preview the shot first)" />
                                                             <Button Classes="action new" Content="+ Key"
                                                                     Command="{Binding AddCameraKeyCommand}" />
                                                         </StackPanel>
@@ -314,6 +327,7 @@
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:CameraKeyRowViewModel">
                                                                 <Border Classes="keyrow">
+                                                                    <StackPanel Spacing="2">
                                                                     <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto">
                                                                         <TextBlock Classes="label" Grid.Column="0" Text="t" FontSize="10" Margin="0,0,4,0" />
                                                                         <NumericUpDown Grid.Column="1" Value="{Binding Time}"
@@ -334,13 +348,40 @@
                                                                         <Button Grid.Column="11" Classes="mini" Content="✕"
                                                                                 Command="{Binding RemoveCommand}" ToolTip.Tip="Remove key" />
                                                                     </Grid>
+                                                                    <!-- #2077 — the rest of the pose: look-at target, roll, field of view -->
+                                                                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
+                                                                          IsVisible="{Binding $parent[ItemsControl].((vm:SceneShotRowViewModel)DataContext).ShowsPoseFields}">
+                                                                        <TextBlock Classes="label" Grid.Column="0" Text="target x" FontSize="10" Margin="0,0,4,0" />
+                                                                        <NumericUpDown Grid.Column="1" Value="{Binding TargetX}"
+                                                                                       Increment="0.05" FormatString="0.####" MinWidth="100" Margin="0,0,8,0"
+                                                                                       ToolTip.Tip="The point the camera orbits and looks at (0, 0, 0 = the object's centre)" />
+                                                                        <TextBlock Classes="label" Grid.Column="2" Text="y" FontSize="10" Margin="0,0,4,0" />
+                                                                        <NumericUpDown Grid.Column="3" Value="{Binding TargetY}"
+                                                                                       Increment="0.05" FormatString="0.####" MinWidth="100" Margin="0,0,8,0" />
+                                                                        <TextBlock Classes="label" Grid.Column="4" Text="z" FontSize="10" Margin="0,0,4,0" />
+                                                                        <NumericUpDown Grid.Column="5" Value="{Binding TargetZ}"
+                                                                                       Increment="0.05" FormatString="0.####" MinWidth="100" Margin="0,0,8,0" />
+                                                                        <TextBlock Classes="label" Grid.Column="6" Text="roll" FontSize="10" Margin="0,0,4,0" />
+                                                                        <NumericUpDown Grid.Column="7" Value="{Binding Roll}"
+                                                                                       Increment="0.05" FormatString="0.###" MinWidth="100" Margin="0,0,8,0"
+                                                                                       ToolTip.Tip="Turn about the view direction, radians (positive turns the picture clockwise)" />
+                                                                        <TextBlock Classes="label" Grid.Column="8" Text="fov°" FontSize="10" Margin="0,0,4,0" />
+                                                                        <NumericUpDown Grid.Column="9" Value="{Binding Fov}"
+                                                                                       Minimum="0" Maximum="170" Increment="1" FormatString="0.#" MinWidth="100" Margin="0,0,8,0"
+                                                                                       ToolTip.Tip="Vertical field of view in degrees; 0 = the type's own (60°, or 45° for Math Plane 3D / Cosmic Web)" />
+                                                                    </Grid>
+                                                                    </StackPanel>
                                                                 </Border>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
 
-                                                    <TextBlock FontSize="10" Foreground="#6E6E6E"
-                                                               Text="Distance / azimuth θ / elevation φ. Keys play across the shot duration; motion preview + sequencing land in playback (S6)." />
+                                                    <TextBlock FontSize="11" Foreground="#FFCC00" TextWrapping="Wrap"
+                                                               Text="{Binding PathCheckText}" IsVisible="{Binding PathCheckWarn}" />
+                                                    <TextBlock FontSize="10" Foreground="#B4B4B4" TextWrapping="Wrap"
+                                                               Text="{Binding PathCheckText}" IsVisible="{Binding !PathCheckWarn}" />
+                                                    <TextBlock FontSize="10" Foreground="#6E6E6E" TextWrapping="Wrap"
+                                                               Text="Distance / azimuth θ / elevation φ around the target, then target x / y / z, roll and field of view. Keys play across the shot duration." />
                                                 </StackPanel>
                                             </Border>
 

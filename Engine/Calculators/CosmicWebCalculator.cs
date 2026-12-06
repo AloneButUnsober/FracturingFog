@@ -174,7 +174,8 @@ public sealed partial class CosmicWebCalculator : IFractalCalculator, IStereoEye
     /// <summary>The camera for <paramref name="p"/> (box scaled to the unit cube about the origin).</summary>
     public static MathPlane3DCamera CameraFor(FractalParameters p, double zoom, int w, int h)
         => MathPlane3DCamera.For(p.CosmicWebCameraDistance, p.CosmicWebCameraTheta, p.CosmicWebCameraPhi,
-                                 (0.0, 0.0, 0.0), zoom, w, h);
+                                 (p.CameraTargetX, p.CameraTargetY, p.CameraTargetZ), zoom, w, h,   // #2077 — the scene pose
+                                 p.CameraRoll, p.CameraFovDegrees, MathPlane3DCamera.AdaptiveDetailDistance(p));
 
     public void Calculate(CancellationToken ct = default)
     {
