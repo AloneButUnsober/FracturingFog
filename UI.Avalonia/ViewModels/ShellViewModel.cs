@@ -78,7 +78,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// Output profile's Record on (#2081). Null otherwise. Disposed (and the folder
     /// surfaced via <see cref="SlideshowRecordingReady"/>) when the engine
     /// signals Stopped.</summary>
-    private FracturingFog.UI.Avalonia.Slideshow.ISlideshowFrameRecorder? _slideshowRecorder;
+    private FracturingFog.UI.Avalonia.Slideshow.SlideshowFrameCapture? _slideshowCapture;
     private string? _slideshowRecordPreset;
 
     /// <summary>#2081 — the <see cref="SlideshowRecordingReadyEventArgs.EncodePreset"/> value
@@ -1116,44 +1116,16 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         // recorder's fixed dimensions would mismatch every subsequent fade
         // frame, silently dropping all of them and yielding an empty capture
         // (which the Stopped handler then cleans up without prompting).
-        _slideshow.FrameSink = (buf, fw, fh) =>
-        {
-            var rec = _slideshowRecorder;
-            if (rec == null)
-            {
-                if (fw < 2 || fh < 2) return;
-                string root = System.IO.Path.Combine(
-                    System.IO.Path.GetTempPath(),
-                    "FracturingFog",
-                    "slideshow-rec",
-                    DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
-                try { System.IO.Directory.CreateDirectory(root); }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"[ShellViewModel] Slideshow record dir create failed: {ex.Message}");
-                    return;
-                }
-                try { rec = factory(root, fw, fh); _slideshowRecorder = rec; }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"[ShellViewModel] Slideshow recorder init failed: {ex.Message}");
-                    return;
-                }
-            }
-            // Engine reuses its blend array between steps — sink copies
-            // before returning so this is safe.
-            if (fw != rec.Width || fh != rec.Height) return;
-            try { rec.WriteFrame(buf); }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"[ShellViewModel] Slideshow frame write failed: {ex.Message}");
-            }
-        };
+        // SlideshowFrameCapture also compares against the SOURCE size, not the
+        // even-cropped recorder size (odd render heights recorded nothing).
+        var capture = new FracturingFog.UI.Avalonia.Slideshow.SlideshowFrameCapture(factory);
+        _slideshowCapture = capture;
+        _slideshow.FrameSink = capture.Accept;
     }
 
     private void FinalizeSlideshowRecording()
     {
-        var rec = _slideshowRecorder;
+        var rec = _slideshowCapture?.Recorder;
         var preset = _slideshowRecordPreset ?? "HighQualityH264Mp4";
         if (_slideshow != null) _slideshow.FrameSink = null;
         if (rec == null)
@@ -1166,7 +1138,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         int frames = rec.FrameCount;
         int w = rec.Width, h = rec.Height;
         try { rec.Dispose(); } catch { }
-        _slideshowRecorder = null;
+        _slideshowCapture = null;
         _slideshowRecordPreset = null;
 
         // Empty capture (user stopped before any frame landed) — clean up the
@@ -1183,8 +1155,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
     private void DisposeSlideshowRecorder()
     {
-        var rec = _slideshowRecorder;
-        _slideshowRecorder = null;
+        var rec = _slideshowCapture?.Detach();
+        _slideshowCapture = null;
         _slideshowRecordPreset = null;
         if (rec != null) { try { rec.Dispose(); } catch { } }
     }

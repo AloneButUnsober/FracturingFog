@@ -536,6 +536,9 @@ The image slideshow (Slideshow Settings → Type = Image) can be captured. Tick
 Slideshow Settings (it replaced the *Record Slideshow* box and its encode preset
 in #2081). The engine streams every cross-fade interpolation frame into a PNG
 sequence under your temp folder while the slideshow runs.
+Only the cross-fades are captured, not the time an image is held on screen.
+An odd-sized render area is cropped by one pixel to an even size (H.264 needs
+even dimensions), so the prompt may say 1280×686 for a 1280×687 window.
 
 If the profile's **Ask where to save** is off, Stop saves straight to the
 profile's folder in the profile's format (a PNG-sequence profile moves the
@@ -543,7 +546,7 @@ frames there). Otherwise you get a three-button prompt:
 
 | Button | Action |
 |---|---|
-| **Convert** | Runs ffmpeg with the chosen preset and saves a video file. Temp PNG folder is deleted on success. |
+| **Convert** | Encodes the frames in the profile's format (the prompt names it) and saves the file. Temp PNG folder is deleted on success. |
 | **Save Frames** | Pick a destination folder; the PNG sequence is moved there for offline post-processing. |
 | **Cancel** | Discards the temp PNG folder. |
 

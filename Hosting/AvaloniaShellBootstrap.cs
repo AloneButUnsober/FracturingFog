@@ -4588,7 +4588,14 @@ namespace FracturingFog.Hosting
             else
             {
                 var choice = await AvaloniaDialogs.ShowSlideshowRecordingPromptAsync(
-                    args.FrameCount, args.Width, args.Height, keepFrames ? "PNG sequence" : args.EncodePreset);
+                    args.FrameCount, args.Width, args.Height,
+                    gif ? "an animated GIF"
+                    : args.EncodePreset switch
+                    {
+                        "LosslessH264Mp4" => "lossless H.264 MP4",
+                        "Ffv1Mkv" => "lossless FFV1 MKV",
+                        _ => "high-quality H.264 MP4",
+                    });
 
                 if (choice == AvaloniaDialogs.SlideshowRecordingChoice.Cancel) { Discard(); return; }
 

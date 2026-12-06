@@ -270,6 +270,25 @@ public sealed class OutputProfile2081Tests : IDisposable
     // ── Every tool shows the shared line; Video Settings is gone ──────────
 
     [Fact]
+    public void Profile_line_lists_names_before_binding_and_keeps_the_same_list()
+    {
+        // A ComboBox bound to an empty ItemsSource drops its SelectedItem: the
+        // line showed a blank profile name until one was picked again.
+        var model = new FracturingFog.UI.Avalonia.Controls.OutputProfileLineModel();
+        Assert.Equal(new[] { "Default" }, model.Names);
+        Assert.Equal("Default", model.SelectedName);
+
+        var list = model.Names;
+        OutputProfileStore.Put(new OutputProfile { Name = "Clips" }, select: true);
+        OutputProfileStore.Rename("Default", "Main");
+        model.Refresh();
+
+        Assert.Same(list, model.Names);
+        Assert.Equal(OutputProfileStore.Names, model.Names);
+        Assert.Equal("Clips", model.SelectedName);
+    }
+
+    [Fact]
     public void Every_video_path_uses_the_profile_line_and_video_settings_is_retired()
     {
         string slideshow = Repo("UI.Avalonia", "Views", "SlideshowSettingsView.axaml");

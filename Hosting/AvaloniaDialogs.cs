@@ -2081,7 +2081,7 @@ namespace FracturingFog.Hosting
                 {
                     Text =
                         $"Captured {frameCount} frame{(frameCount == 1 ? "" : "s")} at {width}×{height}.\n\n" +
-                        $"• Convert — run ffmpeg ({encodePreset}) and save a video file.\n" +
+                        $"• Convert — encode it as {encodePreset} and save the file.\n" +
                         $"• Save Frames — pick a folder and keep the PNG sequence.\n" +
                         $"• Cancel — discard the captured frames.",
                     Foreground = Brushes.White,

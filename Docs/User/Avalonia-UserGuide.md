@@ -697,7 +697,7 @@ replaced the *Record Slideshow* box, its encode preset and the Video Settings…
 dialog (whose speed / constant rate / reverse / theme fade are now the **Video
 motion** block of a Video-type preset).
 
-On Stop you get **Convert** (ffmpeg → MP4/MKV at a path you pick),
+On Stop you get **Convert** (encode in the Output profile's format — MP4 / MKV via ffmpeg, or GIF — at a path you pick),
 **Save Frames** (move the PNG sequence to a folder of your choice), or
 **Cancel** (discard the temp folder). Convert needs `ffmpeg.exe`; Save Frames
 does not.

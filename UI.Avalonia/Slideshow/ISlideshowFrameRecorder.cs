@@ -14,8 +14,10 @@ public interface ISlideshowFrameRecorder : IDisposable
     /// (or any sink-specific identifier the host shows in dialogs).</summary>
     string Sink { get; }
 
-    /// <summary>Encoded frame width — matches the BGRA buffers the engine
-    /// pushes via <see cref="WriteFrame"/>.</summary>
+    /// <summary>Encoded frame width. May be cropped to even (the PNG writer
+    /// does, for H.264), so it can be one less than the source buffers pushed
+    /// via <see cref="WriteFrame"/>: never compare frame sizes against it
+    /// (<see cref="SlideshowFrameCapture"/> keeps the source size).</summary>
     int Width { get; }
     int Height { get; }
 

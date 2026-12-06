@@ -10,6 +10,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -107,15 +109,13 @@ public sealed partial class OutputProfileLine : UserControl
 /// name, summary and Record switch, read from <see cref="OutputProfileStore"/>.</summary>
 public sealed class OutputProfileLineModel : ViewModelBase
 {
-    private IReadOnlyList<string> _names = Array.Empty<string>();
     private bool _showRecord;
     private bool _offlineEncode;
 
-    public IReadOnlyList<string> Names
-    {
-        get => _names;
-        private set => this.RaiseAndSetIfChanged(ref _names, value);
-    }
+    /// <summary>Filled before the first binding and kept in place afterwards:
+    /// a ComboBox bound to an empty (or replaced) ItemsSource drops its
+    /// SelectedItem and showed a blank profile name.</summary>
+    public ObservableCollection<string> Names { get; } = new(OutputProfileStore.Names);
 
     /// <summary>The active profile; setting it switches the shared profile.</summary>
     public string? SelectedName
@@ -168,11 +168,24 @@ public sealed class OutputProfileLineModel : ViewModelBase
     /// <summary>Re-read the store (after any save / switch).</summary>
     public void Refresh()
     {
-        Names = OutputProfileStore.Names;
+        SyncNames(OutputProfileStore.Names);
         foreach (var n in new[]
         {
             nameof(SelectedName), nameof(Summary), nameof(Record), nameof(FallbackNote), nameof(HasFallbackNote),
         })
             this.RaisePropertyChanged(n);
+    }
+
+    private void SyncNames(IReadOnlyList<string> names)
+    {
+        if (Names.SequenceEqual(names)) return;
+        for (int i = Names.Count - 1; i >= 0; i--)
+            if (!names.Contains(Names[i])) Names.RemoveAt(i);
+        for (int i = 0; i < names.Count; i++)
+        {
+            int at = Names.IndexOf(names[i]);
+            if (at < 0) Names.Insert(i, names[i]);
+            else if (at != i) Names.Move(at, i);
+        }
     }
 }
