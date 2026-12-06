@@ -1123,443 +1123,44 @@ namespace FracturingFog.Hosting
         // ── Video Zoom ─────────────────────────────────────────────────────
 
         /// <summary>
-        /// Avalonia port of the legacy WinForms <c>VideoDialog</c>. Collects the
-        /// full single-shot / slideshow configuration (target QD coordinates,
-        /// zoom, duration, reverse, motion; recording and TAA / band dither /
-        /// iteration cap come from the shared Output profile line, #2081) and returns a <see cref="global::FracturingFog.Render.VideoZoomRequest"/>.
-        /// Returns null on Cancel. <see cref="global::FracturingFog.Render.VideoZoomRequest.IsSlideshow"/>
-        /// distinguishes the Slideshow button from Start.
-        ///
-        /// Built programmatically here (rather than as an axaml view in
-        /// UI.Avalonia) because the parsing/region lookup leans on main-project
-        /// internals — FormHelpers' QD coordinate codec, FractalRegionLibrary,
-        /// FfmpegEncoder availability — that the Avalonia assembly cannot see.
+        /// #2083 — the Video Zoom "From → To" form (UI.Avalonia VideoZoomView +
+        /// VideoZoomViewModel). The host supplies the live view, the classic full
+        /// view, the region list and a thumbnail renderer; recording and video
+        /// quality come from the shared Output profile line (#2081). Returns the
+        /// <see cref="global::FracturingFog.Render.VideoZoomRequest"/> on Start /
+        /// Slideshow (<see cref="global::FracturingFog.Render.VideoZoomRequest.IsSlideshow"/>
+        /// tells them apart), null on Cancel. <paramref name="choices"/> is the
+        /// shell's session memory (it replaced the dialog's session statics).
         /// </summary>
         public static Task<global::FracturingFog.Render.VideoZoomRequest?> ShowVideoAsync(
-            double currentCX, double currentCXLo, double currentCX2, double currentCX3,
-            double currentCY, double currentCYLo, double currentCY2, double currentCY3,
-            double currentZoom)
+            VideoZoomPoint current,
+            VideoZoomChoices choices,
+            Func<VideoZoomThumbRequest, int, int, uint[]?>? thumbnails)
         {
-            var owner = ActiveMainWindow;
             var tcs = new TaskCompletionSource<global::FracturingFog.Render.VideoZoomRequest?>();
 
             void Run()
             {
-                const double CustomSecsMin = 0.5;
-                const double CustomSecsMax = 300.0;
-                var ic = System.Globalization.CultureInfo.InvariantCulture;
-                double ultraCap = global::FracturingFog.Models.QualityPreset.Ultra.ZoomMax;
-
-                // Cached QD low limbs for the target center (folded into the
-                // parsed textbox value when the textbox carries only the Hi
-                // limb). Seeded from the current view so the default target
-                // keeps the live location's full deep-zoom precision — passing
-                // the Hi limb alone lost the low limbs and made deep targets
-                // drift / overshoot (#827). Region pick overwrites these.
-                double targetCXLo = currentCXLo, targetCX2 = currentCX2, targetCX3 = currentCX3;
-                double targetCYLo = currentCYLo, targetCY2 = currentCY2, targetCY3 = currentCY3;
-                int targetIterations = 0;
-                string? targetQualityPresetName = null;
-                bool suppressRegionPick = false;
-
-                // ── Controls ─────────────────────────────────────────────
-                var regionCombo = new ComboBox { MinWidth = 280, HorizontalAlignment = HorizontalAlignment.Stretch };
-                regionCombo.Items.Add("— select region —");
-                foreach (var r in global::FracturingFog.Models.FractalRegionLibrary.Instance.All
-                             .OrderBy(r => r.IsBuiltIn ? 0 : 1).ThenBy(r => r.Name))
-                    regionCombo.Items.Add(r.Name);
-                regionCombo.SelectedIndex = 0;
-
-                var txCX = new TextBox
-                {
-                    Text = global::FracturingFog.Abstractions.Math.QdCoordCodec.FormatCoordSingle(
-                        currentCX, currentCXLo, currentCX2, currentCX3),
-                    FontFamily = new FontFamily("Consolas"),
-                };
-                var txCY = new TextBox
-                {
-                    Text = global::FracturingFog.Abstractions.Math.QdCoordCodec.FormatCoordSingle(
-                        currentCY, currentCYLo, currentCY2, currentCY3),
-                    FontFamily = new FontFamily("Consolas"),
-                };
-                var txZoom = new TextBox
-                {
-                    // Default the target to the current zoom — not one order
-                    // deeper — so the video lands on the live location instead
-                    // of overshooting it by ×10 (#827). Floor at 100 for a
-                    // sensible default from the classic view; clamp to Ultra.
-                    Text = Math.Min(Math.Max(currentZoom, 100.0), ultraCap).ToString("G6", ic),
-                    FontFamily = new FontFamily("Consolas"),
-                };
-
-                var capWarn = new TextBlock
-                {
-                    Text = $"Max target zoom: {ultraCap:G3} (Ultra). Deeper values are clamped.",
-                    Foreground = new SolidColorBrush(Color.FromRgb(180, 160, 100)),
-                    FontStyle = FontStyle.Italic,
-                    FontSize = 11,
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(0, 2, 0, 0),
-                };
-
-                // ── Speed radios ─────────────────────────────────────────
-                var rbSlow = new RadioButton { Content = "Slow (15 s)", GroupName = "vidspeed", Foreground = Brushes.LightGray };
-                var rbMed = new RadioButton { Content = "Medium (8 s)", GroupName = "vidspeed", IsChecked = true, Foreground = Brushes.LightGray };
-                var rbFast = new RadioButton { Content = "Fast (4 s)", GroupName = "vidspeed", Foreground = Brushes.LightGray };
-                var rbCustom = new RadioButton { Content = "Custom:", GroupName = "vidspeed", Foreground = Brushes.LightGray };
-                var txCustomSecs = new TextBox { Text = "30", Width = 70, FontFamily = new FontFamily("Consolas") };
-                txCustomSecs.GotFocus += (_, _) => rbCustom.IsChecked = true;
-                txCustomSecs.PropertyChanged += (_, e) =>
-                {
-                    if (e.Property == TextBox.TextProperty && txCustomSecs.IsFocused)
-                        rbCustom.IsChecked = true;
-                };
-                var customHint = new TextBlock
-                {
-                    Text = $"seconds (0.5 – {CustomSecsMax:F0})",
-                    Foreground = Brushes.LightGray,
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-
-                var chkConstantRate = new CheckBox
-                {
-                    Content = "Constant Rate (slideshow): scale duration by depth",
-                    Foreground = Brushes.LightGray,
-                };
-                // #2081 — Record, format, TAA, band dither and the iteration cap
-                // come from the shared Output profile (was: Record checkbox sticky
-                // for the session + per-dialog smoothing / iter-cap controls).
-                var profileLine = new global::FracturingFog.UI.Avalonia.Controls.OutputProfileLine { ShowRecord = true, Foreground = Brushes.LightGray };
-                // #954 — motion override + 3D orbit (sticky for the session).
-                var motionCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 240 };
-                foreach (var label in new[]
-                {
-                    "Auto (per fractal family)", "Zoom (3D: camera fly-in)", "Hold (static frame)",
-                    "Ken-Burns (pan + zoom the frame)", "Sweep (Logistic / Acid Warp)",
-                })
-                    motionCombo.Items.Add(label);
-                motionCombo.SelectedIndex = (int)s_videoDialogMotion;
-                ToolTip.SetTip(motionCombo,
-                    "How the zoom moves. Auto = per fractal family: 2D plane zoom (Julia / Phoenix / Glynn also drift their constant), " +
-                    "3D camera fly-in, non-spatial (Flame, Plasma, DLA, …) Ken-Burns and Logistic / Acid Warp sweep. " +
-                    "Explicit modes are adapted to the family. For the slideshow this overrides every leg.");
-                var orbitNud = new NumericUpDown
-                {
-                    Minimum = -720, Maximum = 720, Increment = 15, FormatString = "0",
-                    Value = (decimal)s_videoDialogOrbit, Width = 120,
-                };
-                ToolTip.SetTip(orbitNud,
-                    "Raymarched 3D only (Mandelbulb, Mandelbox, KIFS, Quaternion, …): swing the camera around the object " +
-                    "this many degrees over the zoom / each slideshow leg. 0 = no orbit.");
-                global::FracturingFog.Models.VideoMotionMode PickMotion()
-                    => (global::FracturingFog.Models.VideoMotionMode)Math.Max(0, motionCombo.SelectedIndex);
-                double PickOrbit() => (double)(orbitNud.Value ?? 0m);
-
-                var chkReverse = new CheckBox
-                {
-                    Content = "Reverse zoom (start at target, end at classic view)",
-                    Foreground = Brushes.LightGray,
-                };
-                // #788 slices A/B — forward-zoom start point: classic full view
-                // (default), the current on-screen view, or any saved region.
-                var startCombo = new ComboBox { MinWidth = 280, HorizontalAlignment = HorizontalAlignment.Stretch };
-                startCombo.Items.Add("Classic full view (default)");
-                startCombo.Items.Add("Current view");
-                foreach (var r in global::FracturingFog.Models.FractalRegionLibrary.Instance.All
-                             .OrderBy(r => r.IsBuiltIn ? 0 : 1).ThenBy(r => r.Name))
-                    startCombo.Items.Add(r.Name);
-                startCombo.SelectedIndex = 0;
-                ToolTip.SetTip(startCombo,
-                    "Where a forward zoom begins. A start region must match the target's fractal type. Ignored for a reverse zoom.");
-                // Reverse already starts at the target, so the start picker is
-                // mutually exclusive — grey it out while reverse is ticked.
-                chkReverse.IsCheckedChanged += (_, _) =>
-                    startCombo.IsEnabled = chkReverse.IsChecked != true;
-
-                var chkUseRegionWatermark = new CheckBox
-                {
-                    Content = "Use each region's embedded watermark (slideshow only)",
-                    Foreground = Brushes.LightGray,
-                    Margin = new Thickness(0, 4, 0, 0),
-                };
-
-                // Single-shot theme-fade controls: enable + count. The slideshow
-                // path always cycles 3 themes/leg today, so these affect Start
-                // only — Slideshow ignores them.
-                var chkThemeFade = new CheckBox
-                {
-                    Content = "Cycle color themes during zoom (single-shot)",
-                    Foreground = Brushes.LightGray,
-                };
-                var nudThemesPerLeg = new NumericUpDown
-                {
-                    Minimum = 2, Maximum = 12, Increment = 1, Value = 3,
-                    Width = 90,
-                    IsEnabled = false,
-                };
-                var themesLbl = new TextBlock
-                {
-                    Text = "Themes per zoom:",
-                    Foreground = Brushes.LightGray,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 8, 0),
-                };
-                chkThemeFade.IsCheckedChanged += (_, _) =>
-                    nudThemesPerLeg.IsEnabled = chkThemeFade.IsChecked == true;
-                var themeFadeRow = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal, Spacing = 8,
-                    Margin = new Thickness(20, 2, 0, 0),
-                };
-                themeFadeRow.Children.Add(themesLbl);
-                themeFadeRow.Children.Add(nudThemesPerLeg);
-
-                var errLabel = new TextBlock
-                {
-                    Foreground = Brushes.OrangeRed,
-                    TextWrapping = TextWrapping.Wrap,
-                    IsVisible = false,
-                    Margin = new Thickness(0, 4, 0, 0),
-                };
-
-                // ── Region pick: prefill targets from the chosen region ──
-                regionCombo.SelectionChanged += (_, _) =>
-                {
-                    if (suppressRegionPick) return;
-                    int idx = regionCombo.SelectedIndex;
-                    if (idx <= 0) return;
-                    string? name = regionCombo.SelectedItem as string;
-                    if (string.IsNullOrEmpty(name)) return;
-                    var region = global::FracturingFog.Models.FractalRegionLibrary.Instance.FindByName(name);
-                    if (region == null) return;
-
-                    // Note: FractalRegionLibrary.All excludes Extreme regions by
-                    // default, so the legacy Extreme-confirmation prompt is
-                    // unreachable here; deep targets are simply clamped to the
-                    // Ultra cap (the cap-warn label states this).
-                    targetCXLo = region.CenterXLo; targetCX2 = region.CenterX2; targetCX3 = region.CenterX3;
-                    targetCYLo = region.CenterYLo; targetCY2 = region.CenterY2; targetCY3 = region.CenterY3;
-
-                    txCX.Text = global::FracturingFog.Abstractions.Math.QdCoordCodec.FormatCoordSingle(
-                        region.CenterX, region.CenterXLo, region.CenterX2, region.CenterX3);
-                    txCY.Text = global::FracturingFog.Abstractions.Math.QdCoordCodec.FormatCoordSingle(
-                        region.CenterY, region.CenterYLo, region.CenterY2, region.CenterY3);
-
-                    double z = region.Zoom;
-                    if (z > ultraCap) z = ultraCap;
-                    txZoom.Text = z.ToString("G6", ic);
-                    targetIterations = region.Iterations;
-                    targetQualityPresetName = region.QualityPreset?.Name;
-                };
-
-                // ── Parsing ──────────────────────────────────────────────
-                bool TryGetSeconds(out double seconds)
-                {
-                    if (rbCustom.IsChecked == true)
-                    {
-                        if (!double.TryParse(txCustomSecs.Text?.Trim(), System.Globalization.NumberStyles.Float, ic, out seconds))
-                            return false;
-                        return seconds >= CustomSecsMin && seconds <= CustomSecsMax;
-                    }
-                    seconds = rbSlow.IsChecked == true ? 15.0 : rbFast.IsChecked == true ? 4.0 : 8.0;
-                    return true;
-                }
-
-                bool TryGetTargetQD(
-                    out double cxHi, out double cxLo, out double cx2, out double cx3,
-                    out double cyHi, out double cyLo, out double cy2, out double cy3,
-                    out double zoom, out double seconds)
-                {
-                    bool okCX = global::FracturingFog.Abstractions.Math.QdCoordCodec.TryParseCoordAny(
-                        txCX.Text ?? "", out cxHi, out cxLo, out cx2, out cx3);
-                    bool okCY = global::FracturingFog.Abstractions.Math.QdCoordCodec.TryParseCoordAny(
-                        txCY.Text ?? "", out cyHi, out cyLo, out cy2, out cy3);
-
-                    if (okCX && cxLo == 0 && cx2 == 0 && cx3 == 0)
-                    { cxLo = targetCXLo; cx2 = targetCX2; cx3 = targetCX3; }
-                    if (okCY && cyLo == 0 && cy2 == 0 && cy3 == 0)
-                    { cyLo = targetCYLo; cy2 = targetCY2; cy3 = targetCY3; }
-
-                    bool okZ = double.TryParse(txZoom.Text?.Trim(), System.Globalization.NumberStyles.Float, ic, out zoom);
-                    bool okS = TryGetSeconds(out seconds);
-                    if (!okCX || !okCY || !okZ || zoom <= 0 || !okS)
-                    {
-                        cxHi = cxLo = cx2 = cx3 = cyHi = cyLo = cy2 = cy3 = zoom = seconds = 0;
-                        return false;
-                    }
-                    return true;
-                }
-
-                // ── Window + layout ──────────────────────────────────────
-                var win = new Window
-                {
-                    Title = "Video Zoom",
-                    Width = 440,
-                    MinWidth = 420,
-                    SizeToContent = SizeToContent.Height,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                    CanResize = false,
-                    ShowInTaskbar = false,
-                    Topmost = true,
-                    Background = new SolidColorBrush(Color.FromRgb(35, 35, 35)),
-                };
-
-                static TextBlock Lbl(string t) => new()
-                {
-                    Text = t,
-                    Foreground = Brushes.LightGray,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 8, 0),
-                };
-
-                Grid LabeledRow(string label, Control field)
-                {
-                    var g = new Grid { ColumnDefinitions = new ColumnDefinitions("110,*") };
-                    var l = Lbl(label);
-                    Grid.SetColumn(l, 0);
-                    Grid.SetColumn(field, 1);
-                    g.Children.Add(l);
-                    g.Children.Add(field);
-                    return g;
-                }
-
-                // Speed group
-                var speedTop = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
-                speedTop.Children.Add(rbSlow);
-                speedTop.Children.Add(rbMed);
-                speedTop.Children.Add(rbFast);
-                var speedCustomRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
-                speedCustomRow.Children.Add(rbCustom);
-                speedCustomRow.Children.Add(txCustomSecs);
-                speedCustomRow.Children.Add(customHint);
-                var speedBox = new StackPanel { Spacing = 2 };
-                speedBox.Children.Add(new TextBlock { Text = "Zoom Speed", Foreground = Brushes.LightGray, FontWeight = FontWeight.Bold });
-                speedBox.Children.Add(speedTop);
-                speedBox.Children.Add(speedCustomRow);
-
-                // Buttons
-                var slideshowBtn = new Button { Content = "Slideshow", MinWidth = 96, Background = new SolidColorBrush(Color.FromRgb(55, 40, 70)), Foreground = Brushes.White };
-                var startBtn = new Button { Content = "Start", MinWidth = 76, IsDefault = true, Background = new SolidColorBrush(Color.FromRgb(60, 80, 60)), Foreground = Brushes.White };
-                var cancelBtn = new Button { Content = "Cancel", MinWidth = 76, IsCancel = true, Background = new SolidColorBrush(Color.FromRgb(60, 60, 60)), Foreground = Brushes.White };
-
-                global::FracturingFog.Render.VideoZoomRequest? pending = null;
-                void Close(global::FracturingFog.Render.VideoZoomRequest? r) { pending = r; win.Close(); }
-
-                startBtn.Click += (_, _) =>
-                {
-                    if (!TryGetTargetQD(out double cxHi, out double cxLo, out double cx2, out double cx3,
-                                        out double cyHi, out double cyLo, out double cy2, out double cy3,
-                                        out double zoom, out double seconds))
-                    {
-                        errLabel.Text = "Enter valid target CX / CY, a positive zoom, and " +
-                                        $"(if Custom) a duration between {CustomSecsMin} and {CustomSecsMax:F0} s.";
-                        errLabel.IsVisible = true;
-                        return;
-                    }
-                    var prof = global::FracturingFog.Models.OutputProfileStore.Current;   // #2081
-                    Close(new global::FracturingFog.Render.VideoZoomRequest
-                    {
-                        TargetCXHi = cxHi, TargetCXLo = cxLo, TargetCX2 = cx2, TargetCX3 = cx3,
-                        TargetCYHi = cyHi, TargetCYLo = cyLo, TargetCY2 = cy2, TargetCY3 = cy3,
-                        TargetZoom = zoom,
-                        TargetIterations = targetIterations,
-                        TargetQualityPresetName = targetQualityPresetName,
-                        TargetRegionName = regionCombo.SelectedIndex > 0
-                            ? regionCombo.SelectedItem as string
-                            : null,
-                        Seconds = seconds,
-                        IsSlideshow = false,
-                        IsReverse = chkReverse.IsChecked == true,
-                        StartFromCurrentView = chkReverse.IsChecked != true && startCombo.SelectedIndex == 1,
-                        StartRegionName = chkReverse.IsChecked != true && startCombo.SelectedIndex >= 2
-                            ? startCombo.SelectedItem as string
-                            : null,
-                        Record = prof.Record,
-                        Motion = PickMotion(),
-                        OrbitDegrees = PickOrbit(),
-                        TaaSmoothing = prof.TaaSmoothing,
-                        BandDither = prof.BandDither,
-                        BandDitherStrength = prof.BandDitherStrength,
-                        ThemeFadeEnabled = chkThemeFade.IsChecked == true,
-                        ThemesPerLeg = (int)Math.Round(nudThemesPerLeg.Value ?? 3m),
-                        IterCapMode = prof.IterCapMode,
-                    });
-                };
-
-                slideshowBtn.Click += (_, _) =>
-                {
-                    double? secsOverride = null;
-                    if (rbCustom.IsChecked == true)
-                    {
-                        if (!double.TryParse(txCustomSecs.Text?.Trim(), System.Globalization.NumberStyles.Float, ic, out double secs)
-                            || secs < CustomSecsMin || secs > CustomSecsMax)
-                        {
-                            errLabel.Text = $"Custom duration must be between {CustomSecsMin} and {CustomSecsMax:F0} seconds.";
-                            errLabel.IsVisible = true;
-                            return;
-                        }
-                        secsOverride = secs;
-                    }
-                    var prof = global::FracturingFog.Models.OutputProfileStore.Current;   // #2081
-                    Close(new global::FracturingFog.Render.VideoZoomRequest
-                    {
-                        IsSlideshow = true,
-                        Record = prof.Record,
-                        Motion = PickMotion(),
-                        OrbitDegrees = PickOrbit(),
-                        SlideshowSecondsOverride = secsOverride,
-                        IsConstantRate = chkConstantRate.IsChecked == true,
-                        IsReverse = chkReverse.IsChecked == true,
-                        TaaSmoothing = prof.TaaSmoothing,
-                        BandDither = prof.BandDither,
-                        BandDitherStrength = prof.BandDitherStrength,
-                        UseRegionWatermark = chkUseRegionWatermark.IsChecked == true,
-                        ThemeFadeEnabled = chkThemeFade.IsChecked == true,
-                        ThemesPerLeg = (int)Math.Round(nudThemesPerLeg.Value ?? 3m),
-                        IterCapMode = prof.IterCapMode,
-                    });
-                };
-                cancelBtn.Click += (_, _) => Close(null);
-
-                var buttonRow = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Spacing = 8,
-                    Margin = new Thickness(0, 12, 0, 0),
-                };
-                buttonRow.Children.Add(slideshowBtn);
-                buttonRow.Children.Add(startBtn);
-                buttonRow.Children.Add(cancelBtn);
-
-                var root = new StackPanel { Margin = new Thickness(14), Spacing = 8 };
-                root.Children.Add(LabeledRow("Region:", regionCombo));
-                root.Children.Add(LabeledRow("Target CX:", txCX));
-                root.Children.Add(LabeledRow("Target CY:", txCY));
-                root.Children.Add(LabeledRow("Target Zoom:", txZoom));
-                root.Children.Add(capWarn);
-                root.Children.Add(speedBox);
-                root.Children.Add(chkConstantRate);
-                root.Children.Add(LabeledRow("Motion:", motionCombo));
-                root.Children.Add(LabeledRow("3D orbit (°):", orbitNud));
-                root.Children.Add(chkReverse);
-                root.Children.Add(LabeledRow("Start from:", startCombo));
-                root.Children.Add(profileLine);
-                root.Children.Add(chkUseRegionWatermark);
-                root.Children.Add(chkThemeFade);
-                root.Children.Add(themeFadeRow);
-                root.Children.Add(errLabel);
-                root.Children.Add(buttonRow);
-
-                win.Content = root;
-                win.Closed += (_, _) =>
-                {
-                    s_videoDialogMotion = PickMotion();
-                    s_videoDialogOrbit = PickOrbit();
-                    if (!tcs.Task.IsCompleted) tcs.TrySetResult(pending);
-                };
-
-                _ = WindowService.ShowDialogAsync(win, owner);
+                var classic = new VideoZoomPoint(
+                    global::FracturingFog.ViewState.FractalViewState.DefaultCenterX, 0, 0, 0,
+                    global::FracturingFog.ViewState.FractalViewState.DefaultCenterY, 0, 0, 0,
+                    global::FracturingFog.ViewState.FractalViewState.DefaultZoom, current.FractalType);
+                var regions = global::FracturingFog.Models.FractalRegionLibrary.Instance.All
+                    .OrderBy(r => r.IsBuiltIn ? 0 : 1).ThenBy(r => r.Name)
+                    .Select(r => new VideoZoomRegion(r.Name,
+                        new VideoZoomPoint(r.CenterX, r.CenterXLo, r.CenterX2, r.CenterX3,
+                                           r.CenterY, r.CenterYLo, r.CenterY2, r.CenterY3,
+                                           r.Zoom, r.FractalType.ToString()),
+                        r.Iterations, r.QualityPreset?.Name));
+                var vm = new VideoZoomViewModel(current, classic, regions,
+                    global::FracturingFog.Models.QualityPreset.Ultra.ZoomMax, choices, thumbnails);
+                var panel = new VideoZoomView { DataContext = vm };
+                var host = new PanelHostWindow(panel, new PanelHostOptions(
+                    "Video Zoom", Width: 540, MinWidth: 500,
+                    StartupLocation: WindowStartupLocation.CenterOwner,
+                    Background: new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C))));
+                host.Closed += (_, _) => tcs.TrySetResult(vm.Result);
+                _ = WindowService.ShowDialogAsync(host, ActiveMainWindow);
             }
 
             if (Dispatcher.UIThread.CheckAccess()) Run();
@@ -1567,10 +1168,6 @@ namespace FracturingFog.Hosting
 
             return tcs.Task;
         }
-
-        // #954 — Video dialog motion override + orbit, sticky for the session.
-        private static global::FracturingFog.Models.VideoMotionMode s_videoDialogMotion;
-        private static double s_videoDialogOrbit;
 
         // ── Travel to location (#789 slice B) ─────────────────────────────────
 

@@ -47,8 +47,8 @@ want to *do* with it, and the rest follows:
 2. Switch on **Lock Iterations** in the Region Navigation panel if you have already tuned the iter
    count for the deep target. Otherwise the video may starve detail on the inner frames.
 3. Open Floating Menu → **Video**.
-4. Pick **Region = Mini Mandelbrot** (or whatever deep spot you want to dive into).
-5. Duration `30` seconds, start zoom `0.5`, and tick **● Record this run**.
+4. Set **To** = **Region** ▸ *Mini Mandelbrot* (or whatever deep spot you want to dive into).
+5. Timing **Custom** `30` seconds, and tick **Record this run** on the Output profile line.
 6. Click **Start**. When the zoom ends the **Save Recording** prompt asks for the format (MP4 for a
    quick share, *MKV — FFV1* for archival), quality, frame rate and size.
 
@@ -350,7 +350,30 @@ the code is error-free, it doesn't need the high error correction that unshaped 
 
 ## 3. Video Zoom (single shot)
 
-The Video button animates a smooth zoom from the current view to the active region's coordinates.
+The Video button animates a smooth zoom from a start view (the classic full view by default) to a target.
+
+### The From → To form (#2083)
+
+**Video** opens one form: a **From** card and a **To** card, each with a small
+preview of that view.
+
+| Card | Choices |
+|---|---|
+| From | **Classic full view** (default), **Current view**, or a saved **Region** (it must be the same fractal type as the target; a yellow note says when it isn't, and the zoom then starts from the classic view) |
+| To | **Current view** (default; zoom 100 at least, so a zoom from near the classic view still dives in), a saved **Region** (its iterations and quality come with it), or **Coordinates…** — CX, CY and Zoom, with pipe notation `hi|lo|x2|x3` for deep-zoom precision and a **Paste** button that reads three values, or `cx=… cy=… zoom=…`, from the clipboard |
+
+**⇄** between the cards swaps the direction: the video starts at the target and
+zooms out to the classic full view (it replaced the *Reverse zoom* box). The
+**depth bar** under the cards shows the zoom on a powers-of-ten scale up to the
+Ultra limit (5e27); a deeper target is clamped there and a yellow note says so.
+
+Below them: **Timing** (Slow 15 s / Medium 8 s / Fast 4 s / Custom seconds,
+plus *Constant rate* for the slideshow), **Motion** with **3D orbit**,
+**Themes** (cycle colour themes during the zoom, how many; the region-watermark
+box for the slideshow), and the shared [Output profile](#3a-output-profile)
+line. **Slideshow** starts the video slideshow with these timing, motion and
+theme choices (From / To are not used). The form remembers its choices for the
+session. A *Zoom path* hand-off to the Scene Editor is planned in #2079.
 
 ### Motion
 
@@ -376,8 +399,8 @@ fractal family, the same rules batch video and the video slideshow use:
 Choose **Zoom**, **Hold**, **Ken-Burns** or **Sweep** to force a motion; a choice
 that doesn't fit the family is adapted (e.g. Sweep on Julia becomes Ken-Burns) and
 the status line says so. **3D orbit (°)** swings a raymarched camera around the
-object over the video — on top of the fly-in, or on a Hold. Both settings stay
-for the session and also apply to the **Slideshow** button (every leg).
+object over the video — on top of the fly-in, or on a Hold. Both settings are
+remembered for the session and also apply to the **Slideshow** button (every leg).
 **Record this run**, temporal smoothing, band dither and the adaptive iteration
 cap now come from the shared [Output profile](#3a-output-profile) shown in the
 dialog (#2081).

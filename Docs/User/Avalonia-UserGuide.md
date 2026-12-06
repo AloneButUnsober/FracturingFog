@@ -723,7 +723,14 @@ region theme       theme region
 
 ### Single-shot Video Zoom
 
-**Video** button → smooth animated zoom from the current view to the active region.
+**Video** button → the **From → To** form (#2083): pick where the zoom starts
+(classic full view, current view or a region) and where it ends (current view, a
+region, or typed / pasted coordinates), each with a preview. **⇄** swaps the
+direction (zoom out to the classic view; it replaced *Reverse zoom*), and a
+depth bar shows how many powers of ten the zoom covers. Timing, Motion + 3D
+orbit, theme cycling and the shared Output profile sit below; the form
+remembers its choices for the session. See
+[Capture-Guide.md § 3](Capture-Guide.md#3-video-zoom-single-shot).
 
 Two-phase motion: 5% pan, 95% log-zoom, both smoothstep-eased.
 
