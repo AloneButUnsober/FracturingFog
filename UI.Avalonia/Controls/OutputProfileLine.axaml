@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             x:Class="FracturingFog.UI.Avalonia.Controls.OutputProfileLine">
+    <!-- #2081 — the compact Output profile line: name ▾ · summary · Edit…, plus
+         "Record this run" where the tool records while it plays. The inner
+         panel's DataContext is the line's own model, so bindings the host puts
+         on this control (ShowRecord, OfflineEncode) keep the host's context. -->
+    <StackPanel x:Name="Root" x:DataType="c:OutputProfileLineModel" Spacing="4">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6">
+            <TextBlock Grid.Column="0" Text="Output profile" VerticalAlignment="Center" FontWeight="Bold" />
+            <ComboBox Grid.Column="1" MinWidth="140"
+                      ItemsSource="{Binding Names}"
+                      SelectedItem="{Binding SelectedName, Mode=TwoWay}"
+                      ToolTip.Tip="The saved Output profile. It is shared by Slideshow, Video Zoom, Scene export and Quick Record: picking one here picks it everywhere." />
+            <TextBlock Grid.Column="2" Text="{Binding Summary}" Foreground="#9A9A9A" FontSize="11"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding Summary}" />
+            <Button Grid.Column="3" Content="Edit…" Click="OnEditClick" Padding="10,4"
+                    ToolTip.Tip="Edit, add or delete Output profiles (format, encode preset, where to save, temporal smoothing, band dither, iteration cap)" />
+        </Grid>
+        <CheckBox Content="Record this run"
+                  IsVisible="{Binding ShowRecord}"
+                  IsChecked="{Binding Record, Mode=TwoWay}"
+                  ToolTip.Tip="Capture this run while it plays, saved with the profile's format. Stored in the profile." />
+        <TextBlock Text="{Binding FallbackNote}" IsVisible="{Binding HasFallbackNote}"
+                   Foreground="#FFCC00" FontSize="11" TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

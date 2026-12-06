@@ -317,9 +317,10 @@ Click **Export…** in the editor. You are offered a group of output knobs:
 | **Width / Height** | output resolution in pixels | `1920 × 1080` |
 | **FPS** | frames per second | `30` (or `60` for silky motion) |
 | **Motion-blur sub-frames** | extra samples averaged per frame for motion blur (1 = off) | `1`, or `8`–`16` for blur |
-| **Encode** | video format preset: H.264 MP4 (high quality / lossless), FFV1 MKV, or **GIF** | `h264hq` |
+| **Output profile** | the shared [Output profile](Capture-Guide.md#3a-output-profile) (#2081; replaced the Encode list): its format picks H.264 MP4 (high quality, or lossless with the Lossless preset), FFV1 MKV or **GIF**; H.265 / WebM / PNG sequence write H.264 MP4 (yellow note) | `Default` (MP4) |
 
-Choose an output file, and the app renders every frame to completion on a
+Choose an output file (or, with the profile's *Ask where to save* off, the file
+goes straight to the profile's folder), and the app renders every frame to completion on a
 background thread — this is the *offline* path, so it is slower than realtime and
 that is expected. When it finishes you get the video, with all the cross-fades,
 wipes, morphs, and motion blur that the live preview could not show.

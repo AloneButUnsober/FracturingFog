@@ -159,6 +159,25 @@ namespace FracturingFog.Cli
             });
         }
 
+        /// <summary>#2081 — seed the encode choice from the Output profile:
+        /// <c>--encode</c> (slideshow / scene) and <c>--lossless</c> (video). A
+        /// null value clears the flag (the profile wants the default). Flags that
+        /// don't apply to the current mode are parked, not emitted.</summary>
+        public void SeedOutput(string? encode, string? lossless)
+        {
+            Batch(() =>
+            {
+                void Set(string flag, string? v)
+                {
+                    if (v == null) _sel.Remove(flag);
+                    else _sel[flag] = v;
+                }
+                Set(BatchFlags.Encode, encode);
+                Set(BatchFlags.Lossless, lossless);
+                Raise();
+            });
+        }
+
         /// <summary>Load a complete argument list (everything after <c>--batch</c>),
         /// replacing all selections and deriving the mode.</summary>
         public void Load(IReadOnlyList<string> args)

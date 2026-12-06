@@ -29,8 +29,10 @@ using FracturingFog.UI.Avalonia.Services;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
-/// <summary>Result of reading the live view as batch arguments.</summary>
-public sealed record LiveCommandSeed(IReadOnlyList<string> Args, IReadOnlyList<string> Gaps);
+/// <summary>Result of reading the live view as batch arguments. <paramref name="Output"/>
+/// (#2081) is the active Output profile, whose encode choice seeds <c>--encode</c> /
+/// <c>--lossless</c>; null leaves those flags alone.</summary>
+public sealed record LiveCommandSeed(IReadOnlyList<string> Args, IReadOnlyList<string> Gaps, OutputProfile? Output = null);
 
 public sealed record CommandModeOption(BatchMode Mode, string Label);
 
@@ -428,6 +430,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         if (seed == null) return;
         _names.Clear();   // the libraries may have changed since the last look
         Composer.SeedLook(seed.Args);
+        if (seed.Output is { } profile) Composer.SeedOutput(profile.EncodeToken, profile.VideoLosslessToken);   // #2081
         GapWarning = seed.Gaps.Count > 0
             ? "Not represented (rendered output will differ): " + string.Join("; ", seed.Gaps)
             : "";

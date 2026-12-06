@@ -74,19 +74,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// the "Travel to…" dialog, then calls <see cref="StartTravelSlideshow"/>).</summary>
     public event EventHandler? TravelToRequested;
 
-    /// <summary>Live recorder when the active slideshow config has
-    /// <c>RecordSlideshow</c> on. Null otherwise. Disposed (and the folder
-    /// surfaced via <see cref="SlideshowRecordingReady"/>) when the engine
-    /// signals Stopped.</summary>
-    private FracturingFog.UI.Avalonia.Slideshow.ISlideshowFrameRecorder? _slideshowRecorder;
-    private string? _slideshowRecordPreset;
-
-    /// <summary>Host-supplied factory: builds an <see cref="ISlideshowFrameRecorder"/>
-    /// for a given temp folder + dimensions. Null = recording not available
-    /// (e.g. legacy WinForms host); the engine will skip the sink and the
-    /// settings checkbox becomes a no-op at runtime.</summary>
-    public Func<string, int, int, FracturingFog.UI.Avalonia.Slideshow.ISlideshowFrameRecorder>?
-        SlideshowRecorderFactory { get; set; }
+    /// <summary>#2081 — the Output profile's Record was on when this Image /
+    /// Animation slideshow started: the first <see cref="SlideshowEngine.LegShown"/>
+    /// starts the instant recorder (owned by the run, so Stopped ends it).</summary>
+    private bool _slideshowRecordPending;
 
     /// <summary>Host-supplied hook invoked when an audio-reactive slideshow
     /// starts. The host (main WinExe) owns the AudioEngine lifecycle; this
@@ -116,12 +107,6 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// audio-reactive slideshow starts. Host loads from
     /// <c>AudioSettingsStore</c>; <c>(8, 32)</c> matches the legacy default.</summary>
     public Func<(int BeatsPerTheme, int BeatsPerRegion)>? GetAudioBeatCadence { get; set; }
-
-    /// <summary>Raised on the UI thread after a recorded slideshow stops.
-    /// Host listens to prompt Convert / Save / Cancel. <c>FolderPath</c> is
-    /// the PNG-sequence directory; <c>EncodePreset</c> matches a name in
-    /// <c>FfmpegEncoder.Preset</c>.</summary>
-    public event EventHandler<SlideshowRecordingReadyEventArgs>? SlideshowRecordingReady;
 
     /// <summary>Video Zoom engine — the same concrete object as the render
     /// host (FractalRenderHost implements both IFractalRenderHost and
@@ -844,7 +829,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         }
 
         // Context-menu + Floating Menu "Slideshow" buttons honour the user's
-        // active saved preset — RecordSlideshow, AdaptiveSweep, AudioReactive,
+        // active saved preset — AdaptiveSweep, AudioReactive,
         // filters etc. were unreachable when this path constructed a fresh
         // default config. Falls back to defaults when the library load fails
         // (corrupt JSON / first run) so the toggle still works.
@@ -1010,6 +995,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 Main.SetThemeName(themeName);
                 FloatingMenu.SetThemeSilent(themeName);
             });
+            // #2081 — raised on the UI thread; starts a recorded run's capture.
+            _slideshow.LegShown += (_, _) => OnSlideshowLegShown();
         }
 
         // Push fresh settings onto an existing engine instance too — _slideshow
@@ -1036,9 +1023,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             if (v.TryGetValue("adaptive", out var a)) FloatingMenu.Adaptive = (int)Math.Round(a);
         }
 
-        // Bring up the PNG-sequence recorder before Start so the very first
-        // fade frame is captured. Dimensions snapped from the current render
-        // host; a Resize mid-run will be ignored (recorder is fixed-size).
+        // #2081 — arm the recording (Output profile Record); the instant
+        // recorder starts when the first leg is on screen.
         StartSlideshowRecordingIfRequested(activeConfig);
 
         // Audio-reactive wiring: ask the host to spin up its AudioEngine and
@@ -1085,101 +1071,32 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
     private void StartSlideshowRecordingIfRequested(SlideshowConfig cfg)
     {
-        // Always clear stale state first — re-entering Start without a Stop
-        // would otherwise leak the previous writer.
-        DisposeSlideshowRecorder();
+        // #2081 — Image / Animation slideshows record with the same instant
+        // recorder as Video slideshows and F9: it samples what is on screen at
+        // the Output profile's capture rate, holds and leg animations included,
+        // and the Save Recording prompt exports it in any profile format at the
+        // profile's fps. (The old path only captured cross-fade frames, so a
+        // run played back as a stuttering montage of transitions.) Capture
+        // starts on the first LegShown, so the take opens on the first slide.
+        _slideshowRecordPending = _slideshow != null && OutputProfileStore.Current.Record;
+    }
 
-        if (_slideshow == null) return;
-        if (!cfg.Timing.RecordSlideshow) { _slideshow.FrameSink = null; return; }
-
-        var factory = SlideshowRecorderFactory;
-        if (factory == null)
-        {
-            Console.Error.WriteLine("[ShellViewModel] Slideshow record requested but no recorder factory is wired.");
-            _slideshow.FrameSink = null;
-            return;
-        }
-
-        _slideshowRecordPreset = string.IsNullOrWhiteSpace(cfg.Timing.RecordEncodePreset)
-            ? "HighQualityH264Mp4" : cfg.Timing.RecordEncodePreset;
-
-        // Lazily build the writer on the FIRST frame the engine actually
-        // emits. Sizing off SnapshotHostFrame here was unreliable — the host
-        // buffer is empty before the very first interactive render, and the
-        // recorder's fixed dimensions would mismatch every subsequent fade
-        // frame, silently dropping all of them and yielding an empty capture
-        // (which the Stopped handler then cleans up without prompting).
-        _slideshow.FrameSink = (buf, fw, fh) =>
-        {
-            var rec = _slideshowRecorder;
-            if (rec == null)
-            {
-                if (fw < 2 || fh < 2) return;
-                string root = System.IO.Path.Combine(
-                    System.IO.Path.GetTempPath(),
-                    "FracturingFog",
-                    "slideshow-rec",
-                    DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
-                try { System.IO.Directory.CreateDirectory(root); }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"[ShellViewModel] Slideshow record dir create failed: {ex.Message}");
-                    return;
-                }
-                try { rec = factory(root, fw, fh); _slideshowRecorder = rec; }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"[ShellViewModel] Slideshow recorder init failed: {ex.Message}");
-                    return;
-                }
-            }
-            // Engine reuses its blend array between steps — sink copies
-            // before returning so this is safe.
-            if (fw != rec.Width || fh != rec.Height) return;
-            try { rec.WriteFrame(buf); }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"[ShellViewModel] Slideshow frame write failed: {ex.Message}");
-            }
-        };
+    private void OnSlideshowLegShown()
+    {
+        if (!_slideshowRecordPending) return;
+        _slideshowRecordPending = false;
+        // A recording the user already started keeps going (they own its stop).
+        if (IsLiveRecording) return;
+        ToggleLiveRecording();
+        _liveRecOwnedByRun = IsLiveRecording;
     }
 
     private void FinalizeSlideshowRecording()
     {
-        var rec = _slideshowRecorder;
-        var preset = _slideshowRecordPreset ?? "HighQualityH264Mp4";
-        if (_slideshow != null) _slideshow.FrameSink = null;
-        if (rec == null)
-        {
-            DisposeSlideshowRecorder();
-            return;
-        }
-
-        string folder = rec.Sink;
-        int frames = rec.FrameCount;
-        int w = rec.Width, h = rec.Height;
-        try { rec.Dispose(); } catch { }
-        _slideshowRecorder = null;
-        _slideshowRecordPreset = null;
-
-        // Empty capture (user stopped before any frame landed) — clean up the
-        // temp folder ourselves and don't bother the user with a dialog.
-        if (frames <= 0)
-        {
-            try { System.IO.Directory.Delete(folder, recursive: true); } catch { }
-            return;
-        }
-
-        SlideshowRecordingReady?.Invoke(this,
-            new SlideshowRecordingReadyEventArgs(folder, frames, preset, w, h));
-    }
-
-    private void DisposeSlideshowRecorder()
-    {
-        var rec = _slideshowRecorder;
-        _slideshowRecorder = null;
-        _slideshowRecordPreset = null;
-        if (rec != null) { try { rec.Dispose(); } catch { } }
+        _slideshowRecordPending = false;
+        if (!_liveRecOwnedByRun) return;
+        _liveRecOwnedByRun = false;
+        if (IsLiveRecording) ToggleLiveRecording();
     }
 
     private (uint[] Buffer, int W, int H) SnapshotHostFrame()
@@ -2001,10 +1918,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
     /// <summary>Display sampling rate while recording (1..60), persisted in
     /// the Quick Record prefs (#946).</summary>
-    public int LiveRecordingCaptureFps => LiveRecordingPrefsStore.Current.CaptureFps;
+    public int LiveRecordingCaptureFps => OutputProfileStore.Current.CaptureFps;   // #2081 — from the Output profile
 
-    // True while the current recording was started by a Video run's Record
-    // flag (so the run's Stopped ends it).
+    // True while the current recording was started by a run's Record flag
+    // (Video run, or an Image / Animation slideshow) so the run's Stopped ends it.
     private bool _liveRecOwnedByRun;
 
     public bool IsLiveRecordingAvailable => _liveRec != null;
@@ -4121,6 +4038,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
         var v = config.Video ?? new VideoSettingsConfig();
         double secs = v.SecondsPerLeg > 0 ? v.SecondsPerLeg : 30.0;
+        var prof = OutputProfileStore.Current;   // #2081 — record + video quality from the Output profile
 
         var req = new VideoZoomRequest
         {
@@ -4129,10 +4047,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             SlideshowSecondsOverride = secs,
             IsConstantRate = v.ConstantRate,
             IsReverse = v.Reverse,
-            TaaSmoothing = v.TaaSmoothing,
-            BandDither = v.BandDither,
-            BandDitherStrength = v.BandDitherStrength,
-            IterCapMode = v.IterCapMode,
+            Record = prof.Record,
+            TaaSmoothing = prof.TaaSmoothing,
+            BandDither = prof.BandDither,
+            BandDitherStrength = prof.BandDitherStrength,
+            IterCapMode = prof.IterCapMode,
             UseRegionWatermark = config.Timing.UseRegionWatermark,
             ThemeFadeEnabled = v.ThemeFadeEnabled,
             ThemesPerLeg = v.ThemesPerLeg,
