@@ -109,25 +109,25 @@ public sealed class AudioBindingEditorViewModel : ViewModelBase
     public AudioSignalKind Source
     {
         get => _binding.Source;
-        set { if (_binding.Source == value) return; _binding.Source = value; ClearHistory(); Changed(); }
+        set { if (_binding.Source == value) return; _binding.Source = value; ClearHistory(); OnFieldEdited(); }
     }
 
     public AudioResponseCurve Curve
     {
         get => _binding.Curve;
-        set { if (_binding.Curve == value) return; _binding.Curve = value; Changed(); }
+        set { if (_binding.Curve == value) return; _binding.Curve = value; OnFieldEdited(); }
     }
 
     public bool Invert
     {
         get => _binding.Invert;
-        set { if (_binding.Invert == value) return; _binding.Invert = value; Changed(); }
+        set { if (_binding.Invert == value) return; _binding.Invert = value; OnFieldEdited(); }
     }
 
     public double Gain
     {
         get => _binding.Gain;
-        set { if (_binding.Gain == value) return; _binding.Gain = value; Changed(); }
+        set { if (_binding.Gain == value) return; _binding.Gain = value; OnFieldEdited(); }
     }
 
     /// <summary>Idle offset of the drive (not edited here; shown in the curve thumbnail).</summary>
@@ -136,13 +136,13 @@ public sealed class AudioBindingEditorViewModel : ViewModelBase
     public double OutMin
     {
         get => _binding.OutMin;
-        set { if (_binding.OutMin == value) return; _binding.OutMin = value; Changed(); }
+        set { if (_binding.OutMin == value) return; _binding.OutMin = value; OnFieldEdited(); }
     }
 
     public double OutMax
     {
         get => _binding.OutMax;
-        set { if (_binding.OutMax == value) return; _binding.OutMax = value; Changed(); }
+        set { if (_binding.OutMax == value) return; _binding.OutMax = value; OnFieldEdited(); }
     }
 
     /// <summary>#1431 — Position (the music picks the value) or Rate (a speed
@@ -165,7 +165,7 @@ public sealed class AudioBindingEditorViewModel : ViewModelBase
                 }
             }
             _binding.Mode = value;
-            Changed();
+            OnFieldEdited();
         }
     }
 
@@ -177,19 +177,19 @@ public sealed class AudioBindingEditorViewModel : ViewModelBase
     public AudioRateEdge Edge
     {
         get => _binding.Edge;
-        set { if (_binding.Edge == value) return; _binding.Edge = value; Changed(); }
+        set { if (_binding.Edge == value) return; _binding.Edge = value; OnFieldEdited(); }
     }
 
     public double AttackSeconds
     {
         get => _binding.AttackSeconds;
-        set { value = Math.Max(0.0, value); if (_binding.AttackSeconds == value) return; _binding.AttackSeconds = value; Changed(); }
+        set { value = Math.Max(0.0, value); if (_binding.AttackSeconds == value) return; _binding.AttackSeconds = value; OnFieldEdited(); }
     }
 
     public double ReleaseSeconds
     {
         get => _binding.ReleaseSeconds;
-        set { value = Math.Max(0.0, value); if (_binding.ReleaseSeconds == value) return; _binding.ReleaseSeconds = value; Changed(); }
+        set { value = Math.Max(0.0, value); if (_binding.ReleaseSeconds == value) return; _binding.ReleaseSeconds = value; OnFieldEdited(); }
     }
 
     /// <summary>One-line summary for the collapsed card.</summary>
@@ -293,7 +293,7 @@ public sealed class AudioBindingEditorViewModel : ViewModelBase
             this.RaisePropertyChanged(n);
     }
 
-    private void Changed()
+    private void OnFieldEdited()
     {
         Refresh();
         _onChanged?.Invoke();
