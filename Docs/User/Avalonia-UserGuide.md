@@ -563,11 +563,16 @@ The shell ships a curated tour: cardioid valley, period-bulbs, seahorse valley, 
 
 ### Slideshow filter
 
-Slideshow Settings has an `Include extreme regions` checkbox. Off by default — gives a calmer rotation.
+The Slideshow form's **What plays** step (#2082) chooses the regions: **All matching** (every
+region the fractal-type and quality filters allow), **Hand-picked** (only the ones you tick; none
+ticked plays nothing) or **Favourites** (the regions starred in the Library, copied into the
+preset on Save / Start). The old `Include extreme regions` checkbox had stopped doing anything and
+is gone; tick or untick **Extreme** under Quality instead. Details:
+[Slideshow guide § 2](Slideshow-AudioReactive-Guide.md#2-slideshow-form).
 
 ### Randomize color themes (#434)
 
-Slideshow Settings has a **Randomize color themes** checkbox. When on, the slideshow generates a fresh random colour theme for every theme slot (via the same engine as the Color Theme Editor's 🎲) instead of rotating named library themes. **Experimental** (indented, enabled only when Randomize is on) switches the generator from *artful* (clamped, coherent) to *wilder* full-range output. A fixed **Random Seed** reproduces the whole sequence — themes included. The theme *kind* is chosen to suit each region's fractal type: every type gets Gradient / Cycling; orbit-capable types (Mandelbrot, Julia, …) can also draw Orbit-Trap; normal-capable types can draw the Phong3D / PBR3D embossed kinds — so a random theme never lands an orbit-trap on a point-cloud or a 3D lighting rig on a flat histogram fractal.
+The Slideshow form's colour-theme choice **Random each region** (formerly the **Randomize color themes** checkbox). When chosen, the slideshow generates a fresh random colour theme for every theme slot (via the same engine as the Color Theme Editor's 🎲) instead of rotating named library themes. **Experimental** (shown only with Random each region) switches the generator from *artful* (clamped, coherent) to *wilder* full-range output. A fixed **Random Seed** reproduces the whole sequence — themes included. The theme *kind* is chosen to suit each region's fractal type: every type gets Gradient / Cycling; orbit-capable types (Mandelbrot, Julia, …) can also draw Orbit-Trap; normal-capable types can draw the Phong3D / PBR3D embossed kinds — so a random theme never lands an orbit-trap on a point-cloud or a 3D lighting rig on a flat histogram fractal.
 
 See [Regions-Guide.md](Regions-Guide.md) for the complete JSON schema.
 
@@ -682,11 +687,14 @@ Click **Slideshow** to start an auto-cycle. Defaults:
 - 10 s per theme
 - 3 s cross-fade
 
-Configure via **Slideshow Settings…**. Set `Beats per Region = 0` (or Shift+click Slideshow) to lock the active region.
+Configure via **Slideshow settings…** (the Slideshow form, #2082: type cards, then What plays ·
+Pacing · Motion · Look · Output, and an **Up next** strip showing the real playlist). See
+[Slideshow guide § 2](Slideshow-AudioReactive-Guide.md#2-slideshow-form). Set
+`Beats per Region = 0` (or Shift+click Slideshow) to lock the active region.
 
 #### Record the slideshow to video
 
-Tick **Record this run** on the **Output profile** line in Slideshow Settings
+Tick **Record this run** on the **Output profile** line (Output step of the Slideshow form)
 to record the run. Every slideshow type uses the instant recorder (the same as
 **● Rec** / F9): it samples what is on screen at the profile's live capture
 fps (holds, leg animations and fades, in real time) from the moment the first
@@ -696,8 +704,8 @@ WebM, MKV, GIF or a PNG sequence at the profile's saved fps; with the profile's
 (#2081) is shared by Slideshow, Video Zoom, Scene export and Quick Record — see
 [Capture-Guide.md § 3a](Capture-Guide.md#3a-output-profile). It replaced the
 *Record Slideshow* box, its encode preset and the Video Settings… dialog (whose
-speed / constant rate / reverse / theme fade are now the **Video motion** block
-of a Video-type preset). The old image-slideshow prompt (*Convert / Save Frames
+speed / constant rate / reverse / theme fade are now the **Motion** step
+of a Video-type preset; #2082 made its speeds Slow 15 s / Medium 8 s / Fast 4 s, as in Video Zoom). The old image-slideshow prompt (*Convert / Save Frames
 / Cancel*) recorded only the cross-fades and is gone.
 
 For headless capture, use the batch CLI:
@@ -736,7 +744,7 @@ Two-phase motion: 5% pan, 95% log-zoom, both smoothstep-eased.
 
 ### Recording
 
-Configure in Slideshow Settings → Video tab:
+Configure with the Output profile (the Slideshow form's Output step, #2081 / #2082). Batch encoders:
 
 | Format | Notes |
 |---|---|
@@ -763,7 +771,7 @@ See [Slideshow-AudioReactive-Guide.md](Slideshow-AudioReactive-Guide.md).
 
 ## 11. Fractured Waves Reactive Audio
 
-Open the **Fractured Waves** form from Control Center → Capture → Slideshow → **Audio Settings…** (or Slideshow Settings → **Audio…**). Settings commit on **OK**; **Cancel** discards them (#2084 redesign).
+Open the **Fractured Waves** form from Control Center → Capture → Slideshow → **Audio Settings…** (or the Slideshow form → Pacing → **Open Fractured Waves…**, which closes the slideshow form and reopens it when you are done). Settings commit on **OK**; **Cancel** discards them (#2084 redesign).
 
 **Source cards** — click one:
 

@@ -37,6 +37,40 @@ namespace FracturingFog.Models
         Animation = 2,
     }
 
+    /// <summary>#2082 — where a slideshow's regions come from. The names
+    /// themselves are stored in <see cref="SlideshowConfig.IncludedRegions"/>;
+    /// this says how to read that list, so an empty hand-pick is never
+    /// mistaken for "everything" (see <c>SlideshowPlaylist.RegionRestriction</c>).</summary>
+    public enum SlideshowRegionPick
+    {
+        /// <summary>Every region the fractal-type and quality filters allow. A
+        /// non-empty <c>IncludedRegions</c> (presets saved before #2082) still
+        /// restricts to that list.</summary>
+        AllMatching = 0,
+        /// <summary>Only the regions in <c>IncludedRegions</c>; none picked = none play.</summary>
+        HandPicked = 1,
+        /// <summary>The regions starred in the Library when the preset was saved,
+        /// stored in <c>IncludedRegions</c> (so --batch plays the same set); none = none play.</summary>
+        Favourites = 2,
+    }
+
+    /// <summary>#2082 — which colour themes a slideshow uses.</summary>
+    public enum SlideshowThemePick
+    {
+        /// <summary>Any library theme that suits the region's zoom (or, for presets
+        /// saved before #2082, the <c>IncludedColorThemes</c> list / the random
+        /// generator, as before).</summary>
+        Any = 0,
+        /// <summary>Each region's own curated themes (Region editor), falling back
+        /// to any theme for a region that has none.</summary>
+        RegionOwn = 1,
+        /// <summary>A freshly generated random theme every time
+        /// (<c>SlideshowSettings.RandomizeThemes</c>).</summary>
+        Random = 2,
+        /// <summary>Only the themes in <c>IncludedColorThemes</c>.</summary>
+        Picked = 3,
+    }
+
     /// <summary>Per-frame iteration-cap policy applied during video record /
     /// slideshow playback. Trades image quality for sustained frame rate when
     /// the CPU calc path can't hit the per-frame budget at full iteration
@@ -147,16 +181,19 @@ namespace FracturingFog.Models
     /// and are kept only so older files load unchanged.</summary>
     public sealed class VideoSettingsConfig
     {
-        /// <summary>Speed preset name: Slow | Medium | Fast | Custom.</summary>
+        /// <summary>Speed preset name: Slow | Medium | Fast | Custom
+        /// (<see cref="VideoLegSpeed"/>: 15 / 8 / 4 s since #2082, the same as Video Zoom).</summary>
         public string SpeedPreset { get; set; } = "Medium";
 
         /// <summary>Custom seconds value used only when
         /// <see cref="SpeedPreset"/>=Custom (else derived from the preset).</summary>
-        public double CustomSeconds { get; set; } = 30.0;
+        public double CustomSeconds { get; set; } = 8.0;
 
         /// <summary>Effective per-leg duration in seconds. Resolved from
-        /// preset/custom at OK time so consumers don't repeat the lookup.</summary>
-        public double SecondsPerLeg { get; set; } = 30.0;
+        /// preset/custom at OK time so consumers don't repeat the lookup.
+        /// #2082: default 8 s (Medium), which --batch already used for a preset
+        /// without a Video block; it was 30 s live.</summary>
+        public double SecondsPerLeg { get; set; } = 8.0;
 
         /// <summary>Inter-leg pause in milliseconds (slideshow only).</summary>
         public int PauseBetweenMs { get; set; } = 7_000;
@@ -220,11 +257,24 @@ namespace FracturingFog.Models
         /// AudioSettings (sensitivity, BPM, EQ, etc) live in their own file.</summary>
         public bool AudioReactive { get; set; }
 
-        /// <summary>Whitelist of region names. Null/empty = all eligible.</summary>
+        /// <summary>Whitelist of region names. How it is read depends on
+        /// <see cref="RegionPick"/>: for <see cref="SlideshowRegionPick.AllMatching"/>
+        /// empty = all eligible; for a hand-pick or favourites empty = none.</summary>
         public List<string> IncludedRegions { get; set; } = new();
+
+        /// <summary>#2082 — where the regions come from (all matching, a hand-pick,
+        /// or the Library favourites). Default AllMatching keeps older presets as they were.</summary>
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public SlideshowRegionPick RegionPick { get; set; } = SlideshowRegionPick.AllMatching;
 
         /// <summary>Whitelist of color theme names. Null/empty = all eligible.</summary>
         public List<string> IncludedColorThemes { get; set; } = new();
+
+        /// <summary>#2082 — which themes play. <see cref="SlideshowThemePick.RegionOwn"/>
+        /// is the only choice the engines read directly; the others are kept in
+        /// <see cref="IncludedColorThemes"/> and <c>Timing.RandomizeThemes</c> as before.</summary>
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public SlideshowThemePick ThemePick { get; set; } = SlideshowThemePick.Any;
 
         /// <summary>Restrict regions by fractal type. Empty = no fractal-type filter.
         /// Stored as enum names so the JSON stays readable and survives enum reordering.</summary>

@@ -4041,7 +4041,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         if (_video.IsRunning) return;
 
         var v = config.Video ?? new VideoSettingsConfig();
-        double secs = v.SecondsPerLeg > 0 ? v.SecondsPerLeg : 30.0;
+        double secs = v.SecondsPerLeg > 0 ? v.SecondsPerLeg : FracturingFog.Slideshow.VideoLegSpeed.Medium;   // #2082: as --batch
         var prof = OutputProfileStore.Current;   // #2081 — record + video quality from the Output profile
 
         var req = new VideoZoomRequest
@@ -4077,6 +4077,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             IncludedColorThemes = config.IncludedColorThemes,
             FilterFractalTypes = config.FilterFractalTypes,
             FilterQualityPresets = config.FilterQualityPresets,
+            RegionPick = config.RegionPick,                                                    // #2082
+            RegionThemes = FracturingFog.Slideshow.SlideshowPlaylist.UsesRegionThemes(config), // #2082
+            RandomSeed = config.Timing.RandomSeed,                                             // #2082
         };
 
         _video.VideoSweepConfig = config.AdaptiveSweep;

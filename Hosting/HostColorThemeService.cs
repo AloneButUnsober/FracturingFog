@@ -1304,6 +1304,13 @@ namespace FracturingFog.Hosting
             return r?.QualityPreset?.Name ?? string.Empty;
         }
 
+        /// <inheritdoc/>
+        public IReadOnlyList<string> GetRegionCuratedThemes(string regionName)
+        {
+            var r = FindSlideshowRegion(regionName);
+            return r?.CuratedThemes is { Count: > 0 } c ? c.ToArray() : Array.Empty<string>();
+        }
+
         private static FractalRegion? FindSlideshowRegion(string regionName)
         {
             if (string.IsNullOrEmpty(regionName)) return null;

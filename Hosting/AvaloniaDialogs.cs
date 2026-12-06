@@ -191,60 +191,43 @@ namespace FracturingFog.Hosting
         /// Shared by both the legacy and library-mode launchers.</summary>
         private static PanelHostOptions SlideshowHostOptions() =>
             new PanelHostOptions(
-                "Slideshow Settings",
-                Width: 520, MinWidth: 460,
+                "Slideshow",
+                Width: 1120, MinWidth: 880,
+                Height: 780, MinHeight: 560,
+                SizeToContentHeight: false,
+                CanResize: true,
                 Background: new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C)));
 
-        /// <summary>
-        /// Legacy overload — opens the dialog bound to a single
-        /// <see cref="global::FracturingFog.Models.SlideshowSettings"/>.
-        /// Returns the chosen settings + audio flag on OK, null on Cancel.
-        /// </summary>
-        public static Task<(global::FracturingFog.Models.SlideshowSettings Settings, bool AudioReactive)?>
-            ShowSlideshowSettingsAsync(
-                global::FracturingFog.Models.SlideshowSettings current,
-                bool audioReactive)
-        {
-            var tcs = new TaskCompletionSource<(global::FracturingFog.Models.SlideshowSettings, bool)?>();
-
-            void Run()
-            {
-                var vm = new SlideshowSettingsViewModel(current, audioReactive);
-                var panel = new SlideshowSettingsView { DataContext = vm };
-                var host = new PanelHostWindow(panel, SlideshowHostOptions());
-                vm.ShowAudioDialogRequested += (_, _) => _ = ShowAudioSettingsAsync(host);
-                host.Closed += (_, _) =>
-                {
-                    if (tcs.Task.IsCompleted) return;
-                    if (vm.ResultSettings != null)
-                        tcs.TrySetResult((vm.ResultSettings, vm.AudioReactiveResult));
-                    else
-                        tcs.TrySetResult(null);
-                };
-                var owner = ActiveMainWindow;
-                _ = WindowService.ShowDialogAsync(host, owner);
-            }
-
-            if (Dispatcher.UIThread.CheckAccess()) Run();
-            else Dispatcher.UIThread.Post(Run);
-
-            return tcs.Task;
-        }
-
-        /// <summary>Result envelope from the unified Slideshow Settings dialog
-        /// (library mode). <see cref="StartRequested"/> is true when the user
-        /// clicked Start (rather than OK), so the shell can immediately route
-        /// to the slideshow engine.</summary>
+        /// <summary>Result envelope from the Slideshow form. <see cref="StartRequested"/>
+        /// is true when the user clicked Start; <see cref="Resume"/> is set when the
+        /// form closed for the Fractured Waves hand-off (#2082) and should reopen
+        /// afterwards with those edits.</summary>
         public readonly record struct UnifiedSlideshowResult(
             global::FracturingFog.Models.SlideshowConfig Config,
             bool AudioReactive,
-            bool StartRequested);
+            bool StartRequested,
+            SlideshowFormResume? Resume = null);
+
+        /// <summary>Live services the Slideshow form uses (#2082); all optional.</summary>
+        public sealed class SlideshowFormServices
+        {
+            /// <summary>The regions each slideshow type can play (the engines' pools).</summary>
+            public Func<global::FracturingFog.Models.SlideshowType, IReadOnlyList<global::FracturingFog.Slideshow.SlideshowRegionInfo>>? RegionUniverse { get; init; }
+            /// <summary>A region's cached thumbnail PNG.</summary>
+            public Func<string, byte[]?>? RegionThumbnail { get; init; }
+            /// <summary>Live beat source for the music mini analyzer.</summary>
+            public Func<global::FracturingFog.Audio.IBeatSource?>? LiveSource { get; init; }
+            /// <summary>Whether audio capture is running.</summary>
+            public Func<bool>? IsCapturing { get; init; }
+            /// <summary>Called with true while the form wants live audio (Follow the music), false when not / closed.</summary>
+            public Action<bool>? Listen { get; init; }
+        }
 
         /// <summary>
-        /// Library-mode entry point. Binds the dialog to the live
-        /// <see cref="global::FracturingFog.Models.SlideshowConfigFile"/>; the
-        /// VM Save/Delete/Import buttons mutate the library directly. Returns
-        /// the resolved Result on OK or Start, null on Cancel.
+        /// The Slideshow form (#2082), bound to the live
+        /// <see cref="global::FracturingFog.Models.SlideshowConfigFile"/>; Save / Delete /
+        /// Import mutate the library directly. Returns the working copy on Start or on
+        /// the Fractured Waves hand-off, null when the form is just closed.
         /// </summary>
         public static Task<UnifiedSlideshowResult?>
             ShowSlideshowSettingsAsync(
@@ -253,17 +236,46 @@ namespace FracturingFog.Hosting
                 IReadOnlyList<string>? regionNames = null,
                 IReadOnlyList<string>? themeNames = null,
                 Action<Action<double, double, double>>? capturePostFxCallback = null,
-                IReadOnlyList<string>? animationNames = null)
+                IReadOnlyList<string>? animationNames = null,
+                SlideshowFormServices? services = null,
+                SlideshowFormResume? resume = null)
         {
             var tcs = new TaskCompletionSource<UnifiedSlideshowResult?>();
 
             void Run()
             {
-                var vm = new SlideshowSettingsViewModel(file, audioReactive);
+                var vm = new SlideshowSettingsViewModel(file, audioReactive, resume);
+                vm.RegionUniverse = services?.RegionUniverse;
+                vm.RegionThumbnail = services?.RegionThumbnail;
+                vm.LiveSource = services?.LiveSource;
+                vm.IsCapturing = services?.IsCapturing;
+                try { vm.AttachAudio(AudioSettingsStore.Load()); }
+                catch (Exception ex) { Console.Error.WriteLine($"[AvaloniaDialogs] Slideshow audio load failed: {ex.Message}"); }
                 vm.PopulateAvailableLists(regionNames, themeNames, animationNames);
                 var panel = new SlideshowSettingsView { DataContext = vm };
                 var win = new PanelHostWindow(panel, SlideshowHostOptions());
-                vm.ShowAudioDialogRequested += (_, _) => _ = ShowAudioSettingsAsync(win);
+
+                // Music pacing (beats per region / theme, fade × beat) is the shared
+                // Fractured Waves setting: persist it on Save / Start / hand-off.
+                vm.AudioPacingCommitted += (_, _) =>
+                {
+                    try
+                    {
+                        var s = AudioSettingsStore.Load();
+                        vm.ApplyAudioPacing(s);
+                        AudioSettingsStore.Save(s);
+                    }
+                    catch (Exception ex) { Console.Error.WriteLine($"[AvaloniaDialogs] Slideshow audio save failed: {ex.Message}"); }
+                };
+
+                // Mini analyzer: listen while Follow the music is picked; ~20 Hz meters.
+                vm.ListeningChanged += (_, on) => services?.Listen?.Invoke(on);
+                services?.Listen?.Invoke(vm.IsMusic);
+                var meter = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) => vm.TickMeters());
+                meter.Start();
+                void OnProfileChanged() => Dispatcher.UIThread.Post(vm.RefreshOutputSummary);
+                global::FracturingFog.Models.OutputProfileStore.Changed += OnProfileChanged;
+
                 vm.CapturePostFxRequested += (_, _) =>
                 {
                     capturePostFxCallback?.Invoke((b, c, a) => vm.ApplyCapturedPostFx(b, c, a));
@@ -336,9 +348,15 @@ namespace FracturingFog.Hosting
 
                 win.Closed += (_, _) =>
                 {
+                    meter.Stop();
+                    global::FracturingFog.Models.OutputProfileStore.Changed -= OnProfileChanged;
+                    services?.Listen?.Invoke(false);
                     if (tcs.Task.IsCompleted) return;
-                    if (vm.Result != null)
-                        tcs.TrySetResult(new UnifiedSlideshowResult(vm.Result, vm.AudioReactiveResult, vm.StartRequested));
+                    // Only Start and the Fractured Waves hand-off hand a config back;
+                    // closing the form otherwise drops unsaved edits.
+                    if (vm.Result != null && (vm.StartRequested || vm.FracturedWavesHandOff))
+                        tcs.TrySetResult(new UnifiedSlideshowResult(vm.Result, vm.AudioReactiveResult, vm.StartRequested,
+                            vm.FracturedWavesHandOff ? vm.Resume : null));
                     else
                         tcs.TrySetResult(null);
                 };

@@ -2133,14 +2133,19 @@ namespace FracturingFog.Batch
                 var legThemeNames = new System.Collections.Generic.List<string>(themesPerLeg);
                 var legThemeMaps = new System.Collections.Generic.List<IColorMap>(themesPerLeg);
                 var heldBases = new System.Collections.Generic.List<uint[]>(themesPerLeg);
-                int attempts = Math.Max(1, themePool.Count);
+                // #2082 — "Region's own" themes narrow the pool to the region's curated list.
+                var legPool = FracturingFog.Slideshow.SlideshowPlaylist.UsesRegionThemes(cfg)
+                    ? FracturingFog.Slideshow.SlideshowPlaylist.ThemesForRegion(themePool, region.CuratedThemes)
+                    : themePool;
+                if (legPool.Count != themePool.Count) lastTheme = -1;
+                int attempts = Math.Max(1, legPool.Count);
                 for (int at = 0; at < attempts && legThemeMaps.Count < themesPerLeg; at++)
                 {
                     int ti;
-                    do { ti = rng.Next(themePool.Count); }
-                    while (themePool.Count > 1 && ti == lastTheme);
+                    do { ti = rng.Next(legPool.Count); }
+                    while (legPool.Count > 1 && ti == lastTheme);
                     lastTheme = ti;
-                    var name = themePool[ti];
+                    var name = legPool[ti];
                     if (legThemeNames.Contains(name)) continue;
                     var map = ResolveTheme(name);
                     var probe = RenderRegionFrame(region, fp, outW, outH, target, iter, map, pfAdaptive, zoomLog10: PastDouble(targetLog10));
@@ -2329,30 +2334,32 @@ namespace FracturingFog.Batch
                 cfg = FracturingFog.Models.SlideshowConfigLibrary.GetActive(configFile);
             }
 
+            // #2082 — a fixed preset seed plays the same order as the interactive
+            // slideshow and the Slideshow form's Up next strip (themes and motion
+            // draw from rng; the region order has its own RNG, as in SlideshowEngine).
+            int presetSeed = cfg.Timing?.RandomSeed ?? 0;
+            if (presetSeed != 0) rng = new Random(presetSeed);
+            var regionRng = FracturingFog.Slideshow.SlideshowPlaylist.RegionRandom(presetSeed);
+
             // 2. Build region pool — every fractal type (#948), filtered by the
-            // preset's include / fractal-type / quality restrictions. A filter
-            // that matches nothing is authoritative (no fallback to the full
-            // pool), matching the interactive SlideshowEngine.
-            var regionPool = new System.Collections.Generic.List<FractalRegion>();
-            var incTypes = cfg.FilterFractalTypes != null && cfg.FilterFractalTypes.Count > 0
-                ? new System.Collections.Generic.HashSet<string>(System.Linq.Enumerable.Select(cfg.FilterFractalTypes, FractalTypeNames.Canonical), StringComparer.OrdinalIgnoreCase)   // #1154/#1155 renamed types
-                : null;
-            var incRegions = cfg.IncludedRegions != null && cfg.IncludedRegions.Count > 0
-                ? new System.Collections.Generic.HashSet<string>(cfg.IncludedRegions, StringComparer.OrdinalIgnoreCase)
-                : null;
-            var incQuality = cfg.FilterQualityPresets != null && cfg.FilterQualityPresets.Count > 0
-                ? new System.Collections.Generic.HashSet<string>(cfg.FilterQualityPresets, StringComparer.OrdinalIgnoreCase)
-                : null;
-            foreach (var r in FractalRegionLibrary.Instance.AllSlideshowRegions)
-            {
-                if (incTypes != null && !incTypes.Contains(r.FractalType.ToString())) continue;
-                if (incRegions != null && !incRegions.Contains(r.Name)) continue;
-                if (incQuality != null && !incQuality.Contains(r.QualityPreset?.Name ?? "Standard")) continue;
-                regionPool.Add(r);
-            }
+            // preset's region pick / fractal-type / quality restrictions through
+            // the shared playlist filter (#2082). A filter that matches nothing
+            // (or an empty hand-pick) is authoritative: no fallback to the full
+            // pool, matching the interactive SlideshowEngine.
+            var allRegions = new System.Collections.Generic.List<FractalRegion>(FractalRegionLibrary.Instance.AllSlideshowRegions);
+            var keepRegions = new System.Collections.Generic.HashSet<string>(
+                FracturingFog.Slideshow.SlideshowPlaylist.FilterRegions(
+                    allRegions.ConvertAll(r => new FracturingFog.Slideshow.SlideshowRegionInfo(
+                        r.Name, r.FractalType.ToString(), r.QualityPreset?.Name ?? "Standard")),
+                    cfg),
+                StringComparer.Ordinal);
+            var regionPool = allRegions.FindAll(r => keepRegions.Contains(r.Name));
             if (regionPool.Count == 0)
                 throw new InvalidOperationException(
-                    "No regions match the preset's filters (included regions / fractal types / quality).");
+                    cfg.RegionPick != FracturingFog.Models.SlideshowRegionPick.AllMatching && (cfg.IncludedRegions == null || cfg.IncludedRegions.Count == 0)
+                        ? "The preset's region pick is empty (hand-picked / favourites with no regions)."
+                        : "No regions match the preset's filters (included regions / fractal types / quality).");
+            bool regionOwnThemes = FracturingFog.Slideshow.SlideshowPlaylist.UsesRegionThemes(cfg);   // #2082
 
             // 3. Build theme pool.
             var themeAll = FracturingFog.Models.ColorPalette.GetPaletteNames();
@@ -2461,7 +2468,7 @@ namespace FracturingFog.Batch
             // animated zoom leg per region with cross-fades between regions.
             using var pngWriter = new PngSequenceWriter(tempRoot, outW, outH);
             var regionNames = regionPool.ConvertAll(r => r.Name);
-            var regionBag = new ShuffleBag<string>(n => rng.Next(n), StringComparer.Ordinal);
+            var regionBag = new ShuffleBag<string>(n => regionRng.Next(n), StringComparer.Ordinal);   // #2082 seeded
             uint[]? prevFrame = null;
             int framesWritten = 0;
 
@@ -2516,6 +2523,9 @@ namespace FracturingFog.Batch
                 // #22 — zoom-suited theme pool and the interactive iteration count.
                 var regionThemes = SlideshowThemesForZoom(region.Zoom, incThemes);
                 if (regionThemes.Count == 0) regionThemes = themePool;
+                if (regionOwnThemes)   // #2082 — "Region's own" themes
+                    regionThemes = new System.Collections.Generic.List<string>(
+                        FracturingFog.Slideshow.SlideshowPlaylist.ThemesForRegion(regionThemes, region.CuratedThemes));
                 int regionIter = SlideshowIterations(region, slideIters);
                 // #22 / #436 — with a single region the next cycle stays on it, so its
                 // first theme change is a theme fade, not a region fade into itself.

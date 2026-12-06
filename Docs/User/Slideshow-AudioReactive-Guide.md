@@ -4,7 +4,7 @@ How to use Fracturing Fog's hands-free guided-tour mode, including **Fractured W
 
 > Companion pages: [User Index](_Index.md) · [Regions Guide](Regions-Guide.md) · [Capture Guide](Capture-Guide.md)
 
-![Slideshow Settings dialog — default state, dark theme.](../Images/dialogs/slideshow-settings.png)
+![Slideshow Settings dialog — default state, dark theme. (Screenshot predates the #2082 form; see § 2.)](../Images/dialogs/slideshow-settings.png)
 
 ![Audio Settings dialog — default device, beat counters at 0.](../Images/dialogs/audio-settings.png)
 
@@ -32,14 +32,13 @@ The app cycles themes every ~10 seconds and regions every ~30 seconds by default
 ### Worked example — "Sync the slideshow to music I play in Spotify"
 
 1. Start the music in Spotify / browser / any app — whatever you would normally listen to.
-2. Floating Menu → click **Slideshow Settings…**
-3. **Source** = `System Loopback` (the default).
-4. **Sensitivity** = `50%` (default — raise it if the music has no strong drums).
-5. **Beats per Theme** = `8` (about 2 bars in 4/4).
-6. **Beats per Region** = `32` (about 8 bars).
-7. **Fractured Waves Reactive Audio** checkbox → tick it.
-8. Click **OK**.
-9. Floating Menu → **Slideshow**.
+2. Control Center → Capture ▸ Slideshow → **Slideshow settings…**
+3. **Pacing** step → **Follow the music**.
+4. **Beats per theme** = `8` (about 2 bars in 4/4), **Beats per region** = `32` (about 8 bars).
+5. The live analyzer should move with the music. If it doesn't, click **Open Fractured Waves…**
+   and check **Source** = `System Loopback` (the default) and **Sensitivity** = `50%` (raise it if
+   the music has no strong drums); closing Fractured Waves brings the slideshow form back.
+6. Click **▶ Start slideshow**.
 
 The next theme change will land on the next strong beat the detector hears. If the music is too
 quiet, raise sensitivity; if every cymbal triggers a change, lower it.
@@ -69,7 +68,7 @@ quiet, raise sensitivity; if every cymbal triggers a change, lower it.
 ## Table of Contents
 
 1. [Basic Slideshow](#1-basic-slideshow)
-2. [Slideshow Settings Dialog](#2-slideshow-settings-dialog)
+2. [Slideshow form](#2-slideshow-form)
 3. [VCR Transport](#3-vcr-transport)
 3a. [Travel to Location](#3a-travel-to-location)
 4. [Single-Shot Video Zoom](#4-single-shot-video-zoom)
@@ -89,9 +88,9 @@ Default timing (no audio):
 
 | Event | Default | Configurable in |
 |---|---:|---|
-| Theme change | 10 s | Slideshow Settings → Beats per Theme |
-| Region change | 30 s | Slideshow Settings → Beats per Region |
-| Cross-fade duration | 3 s | Slideshow Settings → Fade duration |
+| Theme change | 10 s | Slideshow form → Pacing (timer: theme fade; music: Beats per theme) |
+| Region change | 30 s | Slideshow form → Pacing (timer: Time per region; music: Beats per region) |
+| Cross-fade duration | 3 s | Slideshow form → Pacing (Region fade / Fade length) |
 | Watermark visible | Yes | Toolbar Watermark toggle |
 
 Modifiers:
@@ -114,19 +113,100 @@ A locked region is never skipped, and if every region in the pool is blank the s
 
 ---
 
-## 2. Slideshow Settings Dialog
+<a id="2-slideshow-settings-dialog"></a>
 
-Open via Floating Menu → **Slideshow Settings…**. Modeless — you can leave it open while the slideshow runs.
+## 2. Slideshow form
 
-| Tab | Contents |
+Open via Control Center → Capture ▸ Slideshow → **Slideshow settings…** (#2082). The form
+has a header, a left rail and a strip along the bottom:
+
+- **Header:** the saved preset (pick, rename, **Save**, **⋯** for Delete / Import / Export), a dot
+  when there are unsaved edits, the estimated length, and **▶ Start slideshow**. Start is greyed
+  out, with the reason in yellow, when nothing would play (for example an empty hand-pick).
+- **Type cards:** **Image** (still frames with fades), **Video** (each region is a zoom, fly-in or
+  Ken-Burns leg) or **Animation** (each region plays an animation). The type decides which steps
+  show; **Motion** is there only for Video.
+- **Set-up steps:** What plays · Pacing · Motion · Look · Output. Each step shows a one-line
+  summary in the rail.
+- **Up next:** the first 12 regions the slideshow will play, with thumbnails, worked out by the same
+  filter and shuffle the slideshow itself uses. With a fixed **Seed** this is exactly the order
+  that plays (live, video and `--batch`). With seed 0 it is a sample, because every run shuffles
+  afresh. **Shuffle again** picks a new seed (or a new sample when the seed is 0).
+
+The form never opens a second dialog on top of itself. **Open Fractured Waves…** (Pacing) closes
+it, opens Fractured Waves, and brings the form back where you left it, unsaved edits included.
+
+### What plays
+
+| Setting | Meaning |
 |---|---|
-| Timing | Beats per Theme, Beats per Region, Fade duration |
-| Filter | Include extreme regions, Theme filter, Per-fractal filter |
-| Audio | Master enable, Source, Sensitivity, Synth options, EQ |
-| Video | Output format, dimensions, fps, ffmpeg flags |
-| Watermark | Show region name, theme name, program label, opacity |
+| Regions: **All matching** | Every region the fractal-type and quality filters allow. |
+| Regions: **Hand-picked** | Only the regions you tick (searchable list). None ticked = nothing plays, never "everything". |
+| Regions: **Favourites** | The regions starred (★) in the Library. The list is copied into the preset when you Save or Start, so `--batch` plays the same set. |
+| Fractal types | Category chips (2D escape-time, 3D, physics, …) tick a whole category; a yellow border means only some of its types are on. Single types are listed under **Individual types**. None ticked = all types. |
+| Colour themes: **Any theme** | Any library theme that suits each region's zoom (the old default). |
+| Colour themes: **Region's own** | Each region's curated themes (set in the Region editor). A region with none uses any theme. |
+| Colour themes: **Random each region** | A freshly generated random theme every time; **Experimental** gives wilder output. See [Avalonia User Guide § Randomize color themes](Avalonia-UserGuide.md#randomize-color-themes-434). |
+| Colour themes: **Picked list** | Only the themes you tick. |
+| Quality | Only regions saved at the ticked quality presets. None ticked = all. |
+| Animations | Turn leg animations on (always on for the Animation type), optionally only the ticked ones, optionally chosen to suit each fractal type. |
 
-OK commits to disk (`slideshow-settings.json` + `audio-settings.json`). Cancel discards.
+Presets saved before #2082 open with the matching choice: a saved region list opens as
+Hand-picked, a theme list as Picked list, and the random-theme switch as Random each region.
+
+### Pacing
+
+Pick **On a timer** or **Follow the music**; only the chosen one's settings show.
+
+| Timer | Meaning |
+|---|---|
+| Time per region | Seconds each region stays up. |
+| Theme fade / Region fade | Cross-fade lengths in milliseconds. |
+| Fade steps | Frames per cross-fade. |
+
+| Music | Meaning |
+|---|---|
+| Beats per region / per theme | How many detected beats before the region / theme changes. |
+| Fade length | The cross-fade as a fraction of a beat. |
+
+With **Follow the music** a small live analyzer (BPM, level, five bands) shows what the beat
+detector hears, and **Open Fractured Waves…** gets you to the source, sensitivity and band
+weights. The music pacing is saved with the Fractured Waves settings when you Save or Start.
+
+**Seed** (both modes): 0 = a fresh order every run; any other number plays the same region order
+(and the same random themes) every time, live, video and `--batch` alike.
+
+### Motion (Video only)
+
+| Setting | Meaning |
+|---|---|
+| Motion | **Auto** (each fractal family's natural leg), **Zoom** (3D: camera fly-in), **Hold**, **Ken-Burns** or **Sweep**. |
+| Speed | **Slow 15 s**, **Medium 8 s**, **Fast 4 s** per leg, or **Custom**. The same speeds as the Video Zoom form. A preset saved with another length (the old Medium was 30 s) opens as Custom with that length, so it plays as before. |
+| 3D orbit | Degrees the camera orbits during a 3D leg. |
+| Constant rate / Reverse | Even zoom speed; zoom out instead of in. |
+| Drift | Animate constants on video legs, with optional varied start and speed. |
+| Hold legs | Ken-Burns and parameter sweep on Hold legs. |
+| Theme cross-fade | Cross-fade between themes inside a leg, and how many themes per leg. |
+
+### Look
+
+**Post-FX snapshot** captures the current brightness / contrast / adaptive values and applies them
+to every slide. **Adaptive sweep** sweeps the adaptive amount across each leg (Forward, Reverse or
+Ping-Pong, optionally looping or beat-locked). **Region watermark** shows each region's name.
+
+### Output
+
+The shared **Output profile** line (#2081): tick **Record this run** to record the slideshow. See
+[Capture-Guide.md § 3a](Capture-Guide.md#3a-output-profile).
+
+Nothing is written to disk until you **Save**. Start runs the form's current settings; if they are
+unsaved you are asked first.
+
+> [!NOTE]
+> This form replaced the tabbed Slideshow Settings dialog (Timing / Filter / Audio / Video /
+> Watermark tabs). The **Include extreme regions** box is gone: it had stopped doing anything, and
+> the Quality filter (tick **Extreme**) covers it. The Audio tab became the Pacing step plus the
+> link to Fractured Waves; the Video tab became the Motion step and the shared Output profile.
 
 ---
 
@@ -213,14 +293,16 @@ While running, the Video button label reads **Stop** and three extra Live TAA sl
 
 ## 5. Video Slideshow Loop
 
-Continuous variant: zoom in → pause → zoom out → next region → repeat.
+Continuous variant: a Video-type preset plays each region as one leg (zoom in, 3D fly-in, hold or
+Ken-Burns, see the **Motion** step), then moves to the next region.
 
-| Leg | Default |
+| Setting | Default |
 |---|---:|
-| Zoom in duration | 30 s |
-| Pause at target | 7 s |
-| Zoom out duration | 30 s |
-| Inter-region gap | 0 s |
+| Leg length | Medium, 8 s (Slow 15 s, Fast 4 s, or Custom) |
+| Region order | Shuffled, each region once before any repeats; a non-zero **Seed** fixes the order |
+
+Before #2082 the loop's Medium was 30 s and its region order ignored the seed; a preset saved
+with 30 s opens as Custom 30 s.
 
 Stops independently from the single-shot Video feature (Esc or the Slideshow button toggles off).
 
@@ -228,7 +310,7 @@ Stops independently from the single-shot Video feature (Esc or the Slideshow but
 
 ## 6. Recording
 
-Configure in Slideshow Settings → Video tab.
+Configure in the Slideshow form → **Output** step (the shared Output profile, #2081). The table below is the `--batch` encoder list.
 
 | Format | Container | Encoder | Needs ffmpeg? |
 |---|---|---|---|
@@ -256,7 +338,7 @@ Two-phase workflow when ffmpeg is engaged:
 
 ## 7. Fractured Waves Reactive Audio
 
-The audio-reactive engine replaces fixed-duration timers with a **beat counter** driven by spectral-flux onset detection. Open via Slideshow Settings → Audio tab, or Floating Menu → Audio Settings…
+The audio-reactive engine replaces fixed-duration timers with a **beat counter** driven by spectral-flux onset detection. Open Fractured Waves from Control Center, or from the Slideshow form → Pacing → **Open Fractured Waves…**
 
 ### Master enable
 

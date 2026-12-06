@@ -223,6 +223,17 @@ namespace FracturingFog.Render
 
         /// <summary>Quality-preset filter by name (null/empty = no filter).</summary>
         public System.Collections.Generic.IReadOnlyList<string>? FilterQualityPresets { get; set; }
+
+        /// <summary>#2082 — how <see cref="IncludedRegions"/> is read: for a
+        /// hand-pick or favourites an empty list plays nothing (never "all").</summary>
+        public FracturingFog.Models.SlideshowRegionPick RegionPick { get; set; }
+
+        /// <summary>#2082 — play each region's own curated themes.</summary>
+        public bool RegionThemes { get; set; }
+
+        /// <summary>#2082 — region-order seed (0 = fresh each run), so a fixed
+        /// seed plays the order the Slideshow form's Up next strip shows.</summary>
+        public int RandomSeed { get; set; }
     }
 
     /// <summary>

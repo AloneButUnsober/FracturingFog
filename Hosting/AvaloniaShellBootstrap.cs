@@ -131,6 +131,8 @@ namespace FracturingFog.Hosting
         private static bool s_slideshowAudioDemand;
         // #2084 — the Fractured Waves form listens while it is open (its live analyzer).
         private static bool s_audioFormDemand;
+        // #2082 — the Slideshow form wants live audio (Music pacing analyzer).
+        private static bool s_slideshowFormDemand;
 
         private static readonly object s_gate = new();
 
@@ -2251,62 +2253,7 @@ namespace FracturingFog.Hosting
             {
                 try
                 {
-                    // Build one matrix row per animatable scalar of the current
-                    // fractal type, bound to the app-scoped manager (in-session).
-                    var mgr = s_shell?.AudioModulation;
-                    var rows = mgr?.DescriptorsForCurrentType()
-                        .Select(d => new FracturingFog.UI.Avalonia.ViewModels.AudioBindingRowViewModel(d, mgr))
-                        .ToList();
-                    // #1691 — same as the Fractured Waves rows: turning on the
-                    // AcidWarpFlow drive turns Morph on (Flow only shows with it).
-                    foreach (var row in rows ?? new())
-                        FracturingFog.UI.Avalonia.ViewModels.AudioBindingRowViewModel.TurnMorphOnWithFlow(row, () =>
-                        {
-                            var fp = s_renderHost?.ViewState?.FractalParameters;
-                            if (fp == null || fp.AcidWarpMorph) return;
-                            fp.AcidWarpMorph = true;
-                            RefreshOpenParamEditor(s_paramsWin);
-                            s_renderHost?.Trigger();
-                        });
-                    // #1434 — recipe presets above the matrix; a recipe's side
-                    // settings (e.g. Morph) land on the live params and re-render.
-                    var vsr = s_renderHost?.ViewState;
-                    var recipes = mgr != null && rows is { Count: > 0 } && vsr != null
-                        ? new FracturingFog.UI.Avalonia.ViewModels.AudioRecipePickerViewModel(mgr, vsr.FractalType, rows,
-                            FracturingFog.UI.Avalonia.ViewModels.AudioRecipePickerViewModel.SettingsOn(vsr.FractalParameters, () =>
-                            {
-                                RefreshOpenParamEditor(s_paramsWin);
-                                s_renderHost?.Trigger();
-                            }))
-                        : null;
-                    // #2084 — the form is an audio consumer while open, so its live
-                    // analyzer hears the music (capture used to start only for a
-                    // slideshow / binding / beat sync, so the analyzer sat idle).
-                    s_audioFormDemand = true;
-                    ReconcileAudioCapture();
-                    try
-                    {
-                        await AvaloniaDialogs.ShowAudioSettingsAsync(
-                            owner: null, liveSource: s_audioDriver?.BeatSource, bindingRows: rows, audioRecipes: recipes,
-                            liveSourceProvider: () => s_audioDriver?.BeatSource,
-                            previewCapture: PreviewAudioCapture,
-                            isCapturing: () => s_audioDriver is { IsRunning: true });
-                    }
-                    finally
-                    {
-                        s_audioFormDemand = false;
-                    }
-                    // #277 — only reconfigure a *running* driver, and only when the
-                    // capture-relevant settings actually changed. The old code
-                    // reconfigured unconditionally after every close (incl. Cancel),
-                    // which restarted a File source from the top even on no-op opens.
-                    // #2084 — compare against what the driver is running now: the form
-                    // may have switched it to another source card while open.
-                    var after = AudioSettingsStore.Load();
-                    if (s_audioDriver is { IsRunning: true }
-                        && AudioCaptureSettingsChanged(s_audioDriver.Settings, after))
-                        s_audioDriver.Reconfigure(after);
-                    ReconcileAudioCapture();   // stop again unless another consumer needs it
+                    await OpenFracturedWavesAsync();
                 }
                 catch (Exception ex)
                 {
@@ -2383,27 +2330,74 @@ namespace FracturingFog.Hosting
                         if (fm == null) return;
                         capture(fm.Brightness, fm.Contrast, fm.Adaptive);
                     };
-                    // Seed the dialog's AudioReactive checkbox from the active
+                    // #2082 — what the form needs from the host: each engine's region
+                    // pool (so "Up next" is the real playlist), cached region
+                    // thumbnails, and the live audio feed for the Music pacing analyzer.
+                    var services = new AvaloniaDialogs.SlideshowFormServices
+                    {
+                        RegionUniverse = type =>
+                        {
+                            var all = FractalRegionLibrary.Instance.AllSlideshowRegions;
+                            var pool = type == SlideshowType.Video
+                                ? all.Where(FractalRenderHost.IsVideoSlideshowEligible)
+                                : all;
+                            return pool
+                                .Select(r => new FracturingFog.Slideshow.SlideshowRegionInfo(
+                                    r.Name, r.FractalType.ToString(), r.QualityPreset?.Name ?? string.Empty))
+                                .ToList();
+                        },
+                        RegionThumbnail = name =>
+                        {
+                            var render = FracturingFog.Assets.RegionAssetSource.ThumbnailRenderer;
+                            var region = FractalRegionLibrary.Instance.AllSlideshowRegions
+                                .FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.Ordinal));
+                            return region == null || render == null
+                                ? null
+                                : FracturingFog.Assets.RegionThumbnails.Get(region, render);
+                        },
+                        LiveSource = () => s_audioDriver?.BeatSource,
+                        IsCapturing = () => s_audioDriver is { IsRunning: true },
+                        Listen = on =>
+                        {
+                            s_slideshowFormDemand = on;
+                            ReconcileAudioCapture();
+                        },
+                    };
+                    // Seed the dialog's AudioReactive choice from the active
                     // preset (each SlideshowConfig carries its own flag) so
                     // toggling it in the dialog round-trips through the saved
                     // preset, not a separate per-session bit.
                     bool initialAudioReactive = SlideshowConfigLibrary.GetActive(file).AudioReactive;
-                    var chosen = await AvaloniaDialogs.ShowSlideshowSettingsAsync(
-                        file,
-                        audioReactive: initialAudioReactive,
-                        regionNames: regionNames,
-                        themeNames: themeNames,
-                        capturePostFxCallback: captureCallback,
-                        animationNames: animationNames);
-                    if (chosen != null)
-                    {
-                        // No persistence on dialog close — the Save button is the
-                        // only persistence path. OK / Start drive the engine with
-                        // the in-memory working copy so unsaved edits don't get
-                        // silently written back to the selected preset.
 
-                        // Start button — route to the active type's engine,
-                        // passing the working config in-memory.
+                    // #2082 — no nested modals: "Open Fractured Waves…" closes the
+                    // form with a resume token, the host opens Fractured Waves, then
+                    // reopens the slideshow form where the user left it.
+                    FracturingFog.UI.Avalonia.ViewModels.SlideshowFormResume? resume = null;
+                    while (true)
+                    {
+                        var chosen = await AvaloniaDialogs.ShowSlideshowSettingsAsync(
+                            file,
+                            audioReactive: initialAudioReactive,
+                            regionNames: regionNames,
+                            themeNames: themeNames,
+                            capturePostFxCallback: captureCallback,
+                            animationNames: animationNames,
+                            services: services,
+                            resume: resume);
+                        if (chosen == null) break;
+
+                        if (chosen.Value.Resume is { } handOff)
+                        {
+                            await OpenFracturedWavesAsync();
+                            resume = handOff;
+                            file = SlideshowConfigLibrary.Load();   // a Save before the hand-off is on disk
+                            continue;
+                        }
+
+                        // No persistence on dialog close — the Save button is the
+                        // only persistence path. Start drives the engine with the
+                        // in-memory working copy so unsaved edits don't get
+                        // silently written back to the selected preset.
                         if (chosen.Value.StartRequested)
                         {
                             // Image AND Animation both run on the CPU cross-fade
@@ -2425,6 +2419,7 @@ namespace FracturingFog.Hosting
                                 shell.StartVideoSlideshowFromConfig(chosen.Value.Config);
                             }
                         }
+                        break;
                     }
                 }
                 catch (Exception ex)
@@ -5397,6 +5392,69 @@ namespace FracturingFog.Hosting
             }
         }
 
+        /// <summary>Opens the Fractured Waves form (audio-reactive settings) and applies
+        /// capture changes afterwards. Shared by the menu entry and the Slideshow form's
+        /// "Open Fractured Waves…" hand-off (#2082 — no nested modals).</summary>
+        private static async Task OpenFracturedWavesAsync()
+        {
+            // Build one matrix row per animatable scalar of the current
+            // fractal type, bound to the app-scoped manager (in-session).
+            var mgr = s_shell?.AudioModulation;
+            var rows = mgr?.DescriptorsForCurrentType()
+                .Select(d => new FracturingFog.UI.Avalonia.ViewModels.AudioBindingRowViewModel(d, mgr))
+                .ToList();
+            // #1691 — same as the Fractured Waves rows: turning on the
+            // AcidWarpFlow drive turns Morph on (Flow only shows with it).
+            foreach (var row in rows ?? new())
+                FracturingFog.UI.Avalonia.ViewModels.AudioBindingRowViewModel.TurnMorphOnWithFlow(row, () =>
+                {
+                    var fp = s_renderHost?.ViewState?.FractalParameters;
+                    if (fp == null || fp.AcidWarpMorph) return;
+                    fp.AcidWarpMorph = true;
+                    RefreshOpenParamEditor(s_paramsWin);
+                    s_renderHost?.Trigger();
+                });
+            // #1434 — recipe presets above the matrix; a recipe's side
+            // settings (e.g. Morph) land on the live params and re-render.
+            var vsr = s_renderHost?.ViewState;
+            var recipes = mgr != null && rows is { Count: > 0 } && vsr != null
+                ? new FracturingFog.UI.Avalonia.ViewModels.AudioRecipePickerViewModel(mgr, vsr.FractalType, rows,
+                    FracturingFog.UI.Avalonia.ViewModels.AudioRecipePickerViewModel.SettingsOn(vsr.FractalParameters, () =>
+                    {
+                        RefreshOpenParamEditor(s_paramsWin);
+                        s_renderHost?.Trigger();
+                    }))
+                : null;
+            // #2084 — the form is an audio consumer while open, so its live
+            // analyzer hears the music (capture used to start only for a
+            // slideshow / binding / beat sync, so the analyzer sat idle).
+            s_audioFormDemand = true;
+            ReconcileAudioCapture();
+            try
+            {
+                await AvaloniaDialogs.ShowAudioSettingsAsync(
+                    owner: null, liveSource: s_audioDriver?.BeatSource, bindingRows: rows, audioRecipes: recipes,
+                    liveSourceProvider: () => s_audioDriver?.BeatSource,
+                    previewCapture: PreviewAudioCapture,
+                    isCapturing: () => s_audioDriver is { IsRunning: true });
+            }
+            finally
+            {
+                s_audioFormDemand = false;
+            }
+            // #277 — only reconfigure a *running* driver, and only when the
+            // capture-relevant settings actually changed. The old code
+            // reconfigured unconditionally after every close (incl. Cancel),
+            // which restarted a File source from the top even on no-op opens.
+            // #2084 — compare against what the driver is running now: the form
+            // may have switched it to another source card while open.
+            var after = AudioSettingsStore.Load();
+            if (s_audioDriver is { IsRunning: true }
+                && AudioCaptureSettingsChanged(s_audioDriver.Settings, after))
+                s_audioDriver.Reconfigure(after);
+            ReconcileAudioCapture();   // stop again unless another consumer needs it
+        }
+
         /// <summary>#277 — true when any audio-reactive consumer currently wants
         /// live capture. Keyed on the consumers' explicit on/off state (not a
         /// reference count) so <see cref="ReconcileAudioCapture"/> is idempotent:
@@ -5410,7 +5468,8 @@ namespace FracturingFog.Hosting
                 || (s_shell.AudioModulation?.HasEnabledBindings ?? false)
                 || s_shell.SceneAudioActive
                 || s_slideshowAudioDemand
-                || s_audioFormDemand);
+                || s_audioFormDemand
+                || s_slideshowFormDemand);
 
         /// <summary>#277 — start or stop shared audio capture to match current
         /// demand. Idempotent; consumers call it after any toggle on or off.</summary>

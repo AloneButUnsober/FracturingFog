@@ -179,7 +179,7 @@ namespace FracturingFog.UI.Avalonia.Slideshow
             // leftover shuffle instead of a fresh seeded one.
             int seed = _settings.RandomSeed;
             _rng = seed != 0 ? new Random(seed) : new Random();
-            _regionRng = seed != 0 ? new Random(seed) : new Random();
+            _regionRng = FracturingFog.Slideshow.SlideshowPlaylist.RegionRandom(seed);   // #2082: same order as the form's Up next
             _regionBag.Reset();
 
             _cts = new CancellationTokenSource();
@@ -264,6 +264,9 @@ namespace FracturingFog.UI.Avalonia.Slideshow
 
                     double zoom = _service.GetRegionZoom(regionName);
                     var themes = ApplyThemeFilter(_service.EnumerateThemeNamesForZoom(zoom));
+                    // #2082 — "Region's own": the region's curated themes (any theme when it has none).
+                    if (themes != null && FracturingFog.Slideshow.SlideshowPlaylist.UsesRegionThemes(Config))
+                        themes = FracturingFog.Slideshow.SlideshowPlaylist.ThemesForRegion(themes, _service.GetRegionCuratedThemes(regionName));
                     int lastTheme = -1;
 
                     // #437 / #1267 — a region whose iteration cap is below its escape
@@ -469,33 +472,13 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                 regionName, LockRegion, _travelCourse,
                 LockRegion || _travelCourse != null ? null : ApplyRegionFilter(_service.EnumerateSlideshowRegionNames()));
 
+        // #2082 — the shared filter (region pick / fractal type / quality), so the
+        // form's Up next strip, the video slideshow and --batch read a preset the
+        // same way. An unsatisfiable filter (or an empty hand-pick) returns an
+        // empty list: "no matching regions", never "show everything".
         private IReadOnlyList<string> ApplyRegionFilter(IReadOnlyList<string> input)
-        {
-            var inc = Config?.IncludedRegions;
-            var ft = Config?.FilterFractalTypes;
-            var qp = Config?.FilterQualityPresets;
-            bool hasInc = inc != null && inc.Count > 0;
-            bool hasFt = ft != null && ft.Count > 0;
-            bool hasQp = qp != null && qp.Count > 0;
-            if (!hasInc && !hasFt && !hasQp) return input;
-
-            var incSet = hasInc ? new HashSet<string>(inc!, StringComparer.OrdinalIgnoreCase) : null;
-            var ftSet = hasFt ? new HashSet<string>(ft!, StringComparer.OrdinalIgnoreCase) : null;
-            var qpSet = hasQp ? new HashSet<string>(qp!, StringComparer.OrdinalIgnoreCase) : null;
-
-            var filtered = new List<string>(input.Count);
-            foreach (var n in input)
-            {
-                if (incSet != null && !incSet.Contains(n)) continue;
-                if (ftSet != null && !ftSet.Contains(_service.GetRegionFractalTypeName(n))) continue;
-                if (qpSet != null && !qpSet.Contains(_service.GetRegionQualityPresetName(n))) continue;
-                filtered.Add(n);
-            }
-            // A filter is active (the no-filter case early-returned above).
-            // Return the filtered set as-is, even when empty: an unsatisfiable
-            // filter means "no matching regions", not "show everything".
-            return filtered;
-        }
+            => FracturingFog.Slideshow.SlideshowPlaylist.FilterRegions(
+                input, Config, _service.GetRegionFractalTypeName, _service.GetRegionQualityPresetName);
 
         private IReadOnlyList<string>? ApplyThemeFilter(IReadOnlyList<string>? input)
         {
