@@ -1370,7 +1370,13 @@ namespace FracturingFog.Hosting
                     : themeName != null ? ColorPalette.GetPaletteByName(themeName)
                     : null;
             if (map == null) return null;
+            return RenderRegionWithMap(regionName, region, map, width, height);
+        }
 
+        // Region off-screen render with a given colour map (region thumbnails,
+        // Video Zoom From / To cards #2083).
+        private uint[]? RenderRegionWithMap(string regionName, FractalRegion region, IColorMap map, int width, int height)
+        {
             // Mandelbrot already renders on a private MandelbrotCalculator.
             if (region.FractalType == FractalType.Mandelbrot)
                 return RenderRegionOffscreenWithMap(regionName, region, map, width, height);
@@ -1423,6 +1429,86 @@ namespace FracturingFog.Hosting
             {
                 return null;
             }
+        }
+
+        /// <summary>
+        /// #2083: thumbnail for a Video Zoom From / To card, with the live colour map.
+        /// A region renders with its own type, parameters and iterations; a point
+        /// (classic, current view, typed coordinates) renders the live fractal type
+        /// and parameters there. Private calculator, like the region thumbnails.
+        /// </summary>
+        public uint[]? RenderVideoZoomThumbnail(
+            FracturingFog.UI.Avalonia.ViewModels.VideoZoomThumbRequest req, int width, int height)
+        {
+            if (req == null || width <= 0 || height <= 0 || _renderHost == null) return null;
+            var map = _renderHost.ActiveAltCalculator?.ColorMap ?? _renderHost.ColorMap;
+            if (map == null) return null;
+            if (req.RegionName != null)
+            {
+                var region = ResolveRegion(req.RegionName);
+                return region == null ? null : RenderRegionWithMap(req.RegionName, region, map, width, height);
+            }
+            try
+            {
+                var vs = _renderHost.ViewState;
+                if (vs.FractalType is FractalType.UserEquation or FractalType.Sandbox or FractalType.UserBulb) return null;
+                var pt = req.Point;
+                double zoom = pt.Zoom > 0 ? pt.Zoom : 1.0;
+                var quality = QualityPreset.Standard;
+                foreach (var q in QualityPreset.All)
+                {
+                    if (q.Tier >= QualityTier.Extreme) continue;
+                    if (q.ZoomMax >= zoom) { quality = q; break; }
+                }
+                IFractalCalculator? calc;
+                if (vs.FractalType == FractalType.Mandelbrot)
+                {
+                    // The poster factory has no Mandelbrot entry (it renders on a
+                    // private MandelbrotCalculator, like the region thumbnails).
+                    var mc = new MandelbrotCalculator(width, height)
+                    {
+                        CenterX = pt.CXHi, CenterXLo = pt.CXLo, CenterX2 = pt.CX2, CenterX3 = pt.CX3,
+                        CenterY = pt.CYHi, CenterYLo = pt.CYLo, CenterY2 = pt.CY2, CenterY3 = pt.CY3,
+                        Zoom = zoom,
+                        MaxIterations = quality.ComputeIterations(zoom),
+                        ColorMap = map,
+                        Quality = quality,
+                    };
+                    mc.Calculate(System.Threading.CancellationToken.None);
+                    return CopyThumb(mc.ColorBuffer, width, height);
+                }
+                var p = vs.FractalParameters?.Clone() ?? new FractalParameters();
+                p.DomainWarpEnabled = false;
+                var pr = new FracturingFog.Imaging.PosterRequest
+                {
+                    Width = width, Height = height,
+                    CenterX = pt.CXHi, CenterXLo = pt.CXLo, CenterX2 = pt.CX2, CenterX3 = pt.CX3,
+                    CenterY = pt.CYHi, CenterYLo = pt.CYLo, CenterY2 = pt.CY2, CenterY3 = pt.CY3,
+                    Zoom = zoom,
+                    MaxIterations = quality.ComputeIterations(zoom),
+                    FractalType = vs.FractalType,
+                    ColorMap = map,
+                    Quality = quality,
+                    FractalParameters = p,
+                };
+                calc = FracturingFog.Imaging.PosterRenderer.BuildCaptureCalculator(pr, width, height);
+                if (calc == null) return null;
+                calc.Calculate(System.Threading.CancellationToken.None);
+                return CopyThumb(calc.ColorBuffer, width, height);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static uint[]? CopyThumb(uint[]? src, int width, int height)
+        {
+            int n = width * height;
+            if (src == null || src.Length < n) return null;
+            var copy = new uint[n];
+            Array.Copy(src, copy, n);
+            return copy;
         }
 
         /// <summary>

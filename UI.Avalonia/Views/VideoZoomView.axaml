@@ -1,0 +1,133 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             x:Class="FracturingFog.UI.Avalonia.Views.VideoZoomView"
+             x:DataType="vm:VideoZoomViewModel">
+
+    <!-- #2083 — Video Zoom "From → To" form (UI redesign board 27). Window
+         chrome lives on the PanelHostWindow (AvaloniaDialogs.ShowVideoAsync).
+         The left card is where the video starts, the right card where it ends;
+         ⇄ swaps them (a swapped zoom ends at the classic full view). -->
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:VideoZoomEndpointViewModel">
+            <Border Background="#262626" CornerRadius="6" Padding="8" Width="226">
+                <StackPanel Spacing="6">
+                    <Border Width="192" Height="108" Background="#111" CornerRadius="3" HorizontalAlignment="Center">
+                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                    </Border>
+                    <TextBlock Text="{Binding Summary}" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Summary}" />
+                    <TextBlock Text="{Binding Detail}" Foreground="#9A9A9A" FontSize="11" />
+                    <ComboBox ItemsSource="{Binding Kinds}" SelectedIndex="{Binding KindIndex, Mode=TwoWay}"
+                              IsVisible="{Binding IsEditable}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="What this end of the zoom is: the classic full view, the view on screen now, a saved region, or typed coordinates." />
+                    <ComboBox ItemsSource="{Binding RegionNames}" SelectedItem="{Binding RegionName, Mode=TwoWay}"
+                              IsVisible="{Binding IsRegion}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="The saved region (its centre, zoom, iterations and quality are used)." />
+                    <StackPanel Spacing="4" IsVisible="{Binding IsCoordinates}">
+                        <Grid ColumnDefinitions="40,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                            <TextBlock Grid.Row="0" Text="CX" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding CXText}" FontFamily="Consolas"
+                                     ToolTip.Tip="Centre X. Pipe notation keeps deep-zoom precision: hi|lo|x2|x3." />
+                            <TextBlock Grid.Row="1" Text="CY" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CYText}" FontFamily="Consolas"
+                                     ToolTip.Tip="Centre Y. Pipe notation keeps deep-zoom precision: hi|lo|x2|x3." />
+                            <TextBlock Grid.Row="2" Text="Zoom" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ZoomText}" FontFamily="Consolas"
+                                     ToolTip.Tip="Target zoom, e.g. 1e12." />
+                        </Grid>
+                        <Button Content="Paste" HorizontalAlignment="Right" Padding="10,3" Click="OnPasteClick"
+                                ToolTip.Tip="Paste CX, CY and zoom from the clipboard (three values, or cx=… cy=… zoom=…)." />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="820">
+        <StackPanel Margin="14" Spacing="10">
+
+            <!-- From ⇄ To -->
+            <Grid ColumnDefinitions="Auto,Auto,Auto" HorizontalAlignment="Center">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="From" Foreground="#9A9A9A" />
+                    <ContentControl Content="{Binding StartCard}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="⇄" FontSize="18" Padding="10,4" Margin="8,0"
+                        VerticalAlignment="Center" Command="{Binding SwapCommand}"
+                        ToolTip.Tip="Swap: zoom out from the target to the classic full view instead of in (was Reverse zoom)." />
+                <StackPanel Grid.Column="2" Spacing="4">
+                    <TextBlock Text="To" Foreground="#9A9A9A" />
+                    <ContentControl Content="{Binding EndCard}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Depth bar (log scale) -->
+            <StackPanel Spacing="2">
+                <TextBlock Text="{Binding DepthText}" FontSize="11" />
+                <c:ZoomDepthBar MaxDecades="{Binding MaxDecades}"
+                                StartDecade="{Binding StartDecade}"
+                                EndDecade="{Binding EndDecade}"
+                                ToolTip.Tip="How deep the zoom goes, in powers of ten (the bar ends at the Ultra quality limit)." />
+                <TextBlock Text="{Binding CapNote}" IsVisible="{Binding HasCapNote}" Foreground="#FFCC00" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding TypeNote}" IsVisible="{Binding HasTypeNote}" Foreground="#FFCC00" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Timing -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="Timing" FontWeight="Bold" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ComboBox ItemsSource="{Binding SpeedOptions}" SelectedIndex="{Binding SpeedIndex, Mode=TwoWay}" MinWidth="150"
+                              ToolTip.Tip="How long the zoom takes. Slideshow: the length of each leg (Custom), or the slideshow's own timing." />
+                    <TextBox Text="{Binding CustomSecondsText}" Width="70" FontFamily="Consolas"
+                             IsVisible="{Binding IsCustomSpeed}"
+                             ToolTip.Tip="Seconds, 0.5 to 300." />
+                    <TextBlock Text="seconds" VerticalAlignment="Center" IsVisible="{Binding IsCustomSpeed}" />
+                </StackPanel>
+                <CheckBox Content="Constant rate (slideshow): scale each leg by its depth"
+                          IsChecked="{Binding IsConstantRate}" />
+            </StackPanel>
+
+            <!-- Motion -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="Motion" FontWeight="Bold" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <ComboBox Grid.Column="0" ItemsSource="{Binding MotionOptions}" SelectedIndex="{Binding MotionIndex, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              ToolTip.Tip="How the zoom moves. Auto = per fractal family: 2D plane zoom (Julia / Phoenix / Glynn also drift their constant), 3D camera fly-in, non-spatial (Flame, Plasma, DLA, …) Ken-Burns and Logistic / Acid Warp sweep. Explicit modes are adapted to the family. For the slideshow this overrides every leg." />
+                    <TextBlock Grid.Column="1" Text="3D orbit °" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="2" Value="{Binding OrbitDegrees}" Minimum="-720" Maximum="720" Increment="15"
+                                   FormatString="0" Width="110"
+                                   ToolTip.Tip="Raymarched 3D only (Mandelbulb, Mandelbox, KIFS, Quaternion, …): swing the camera around the object this many degrees over the zoom / each slideshow leg. 0 = no orbit." />
+                </Grid>
+            </StackPanel>
+
+            <!-- Themes during the zoom -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="Themes" FontWeight="Bold" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <CheckBox Content="Cycle colour themes during the zoom" IsChecked="{Binding ThemeFade}" />
+                    <NumericUpDown Value="{Binding ThemesPerZoom}" Minimum="2" Maximum="12" Increment="1" FormatString="0" Width="100"
+                                   IsEnabled="{Binding ThemeFade}"
+                                   ToolTip.Tip="How many themes to cross-fade through over the zoom." />
+                </StackPanel>
+                <CheckBox Content="Use each region's embedded watermark (slideshow)" IsChecked="{Binding UseRegionWatermark}" />
+            </StackPanel>
+
+            <!-- Output (#2081) -->
+            <c:OutputProfileLine ShowRecord="True"
+                                 ToolTip.Tip="Record this run, format, where to save and the video quality (temporal smoothing, band dither, iteration cap) come from the shared Output profile." />
+
+            <TextBlock Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Foreground="#FFCC00" TextWrapping="Wrap" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Content="Slideshow" MinWidth="96" Command="{Binding SlideshowCommand}"
+                        ToolTip.Tip="Start the video slideshow (it walks the regions; From / To are not used)." />
+                <Button Content="Start" MinWidth="76" IsDefault="True" Command="{Binding StartCommand}" />
+                <Button Content="Cancel" MinWidth="76" IsCancel="True" Command="{Binding CancelCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -304,7 +304,7 @@ public sealed class OutputProfile2081Tests : IDisposable
         Assert.DoesNotContain("SelectedEncode", scene);
 
         string dialogs = Repo("Hosting", "AvaloniaDialogs.cs");
-        Assert.Contains("new global::FracturingFog.UI.Avalonia.Controls.OutputProfileLine { ShowRecord = true", dialogs);
+        Assert.Contains("<c:OutputProfileLine ShowRecord=\"True\"", Repo("UI.Avalonia", "Views", "VideoZoomView.axaml"));   // #2083 form
         Assert.DoesNotContain("s_videoDialogRecord", dialogs);
         Assert.DoesNotContain("ShowVideoSettingsAsync", dialogs);
         Assert.False(File.Exists(Path.Combine(ParamFormXaml.RepoRoot(), "UI.Avalonia", "Views", "VideoSettingsView.axaml")));

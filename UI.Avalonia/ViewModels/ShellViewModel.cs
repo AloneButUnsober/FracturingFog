@@ -554,8 +554,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         // ── Video Zoom (#64) ─────────────────────────────────────────────
         // The Video button toggles: while a single-shot zoom or the video
         // slideshow runs, it stops; otherwise it asks the host to pop the
-        // dialog (host owns ShowVideoAsync — main-project FormHelpers / region
-        // library / ffmpeg lookups). Engine events fire on a background thread,
+        // Video Zoom form (host owns ShowVideoAsync: region library + thumbnails,
+        // #2083). Engine events fire on a background thread,
         // so every VM mutation is marshalled to the UI thread.
         _video = renderHost as IVideoZoomController;
         // #945 — instant record: same concrete host, record-what-you-see.
@@ -3990,6 +3990,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// Control Center View section. Host pops a <c>BigButtonsView</c> bound to a
     /// <c>BigButtonsViewModel</c> over this shell. Re-focus if already open.</summary>
     public event EventHandler? BigButtonsRequested;
+
+    /// <summary>#2083 — the Video Zoom form's choices (From / To, swap, timing,
+    /// motion, themes), remembered for the session. Replaces the dialog's statics.</summary>
+    public VideoZoomChoices VideoZoomChoices { get; } = new();
 
     /// <summary>Begin a video zoom / slideshow from a request the host
     /// collected via the dialog. Sets the button label + (slideshow) shows the

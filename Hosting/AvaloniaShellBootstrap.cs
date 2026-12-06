@@ -2667,7 +2667,7 @@ namespace FracturingFog.Hosting
 
             // ── #64 — Video zoom ─────────────────────────────────────────
             //
-            // Pop the (programmatic, main-project) video dialog seeded from the
+            // Pop the Video Zoom form (#2083, VideoZoomView) seeded from the
             // current view, then hand the request back to the shell on the UI
             // thread. The shell owns the button label + VCR visibility and the
             // IVideoZoomController start call; the engine itself runs on a
@@ -2678,10 +2678,13 @@ namespace FracturingFog.Hosting
                 {
                     if (s_renderHost == null) return;
                     var vs = s_renderHost.ViewState;
-                    var req = await AvaloniaDialogs.ShowVideoAsync(
+                    var current = new FracturingFog.UI.Avalonia.ViewModels.VideoZoomPoint(
                         vs.CenterX, vs.CenterXLo, vs.CenterX2, vs.CenterX3,
                         vs.CenterY, vs.CenterYLo, vs.CenterY2, vs.CenterY3,
-                        vs.Zoom);
+                        vs.Zoom, vs.FractalType.ToString());
+                    var themes = s_themeService;
+                    var req = await AvaloniaDialogs.ShowVideoAsync(current, shell.VideoZoomChoices,
+                        themes == null ? null : (r, w, h) => themes.RenderVideoZoomThumbnail(r, w, h));
                     if (req == null) return;
                     Dispatcher.UIThread.Post(() => s_shell?.StartVideoFromRequest(req));
                 }
