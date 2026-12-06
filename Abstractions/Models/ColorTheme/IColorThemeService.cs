@@ -416,6 +416,12 @@ namespace FracturingFog.Models
         /// filter.</summary>
         string GetRegionQualityPresetName(string regionName);
 
+        /// <summary>#2082 — the named region's curated theme names (Region editor),
+        /// as saved; empty when it has none or is unknown. Read by the slideshow's
+        /// "Region's own" theme choice (<c>SlideshowPlaylist.ThemesForRegion</c>).</summary>
+        System.Collections.Generic.IReadOnlyList<string> GetRegionCuratedThemes(string regionName)
+            => System.Array.Empty<string>();
+
         /// <summary>Theme names recommended for the given zoom level — themes
         /// whose max-recommended-zoom is below <paramref name="zoom"/> are
         /// excluded so a deep-zoom region doesn't get a washed-out palette.</summary>

@@ -90,6 +90,11 @@ namespace FracturingFog.Rendering
         private IReadOnlyList<string>? _videoIncludedThemes;
         private IReadOnlyList<string>? _videoFilterFractalTypes;
         private IReadOnlyList<string>? _videoFilterQualityPresets;
+        // #2082 — how IncludedRegions is read (an empty hand-pick plays nothing),
+        // "Region's own" themes, and the region-order seed (the form's Up next).
+        private FracturingFog.Models.SlideshowRegionPick _videoRegionPick;
+        private bool _videoRegionThemes;
+        private Random _videoRegionRng = new();
         private readonly List<IParameterAnimator> _videoLegAnimators = new();
 
         // #954 — video slideshow per-leg motion override + 3D camera orbit.
@@ -538,6 +543,9 @@ namespace FracturingFog.Rendering
             _videoIncludedThemes = request.IncludedColorThemes;
             _videoFilterFractalTypes = request.FilterFractalTypes;
             _videoFilterQualityPresets = request.FilterQualityPresets;
+            _videoRegionPick = request.RegionPick;
+            _videoRegionThemes = request.RegionThemes;
+            _videoRegionRng = FracturingFog.Slideshow.SlideshowPlaylist.RegionRandom(request.RandomSeed);
 
             _videoSlideshowRunning = true;
             string mode = reverse ? "reverse " : "";
@@ -1903,48 +1911,69 @@ namespace FracturingFog.Rendering
             return filtered;
         }
 
+        // 2D legs need real plane depth to be worth a zoom.
+        private const double SlideshowMinRegionZoom = 5.0;
+
+        /// <summary>
+        /// Can the video slideshow play this region? Multi-type pool (#91, #93,
+        /// #94): every zoomable-2D (P1), raymarched-3D (P3) and non-spatial hold
+        /// (P4) family — the region snapshots its per-family params + 3D camera
+        /// baseline (RegionFractalParams), so Julia/Newton/Glynn/… and
+        /// Mandelbulb/Mandelbox/KIFS/… legs reconstruct the authored look.
+        /// Extreme-tier regions are left out; 2D legs need a zoom above
+        /// <see cref="SlideshowMinRegionZoom"/> (3D camera-fly and static-hold legs
+        /// don't zoom the plane). #2082: public so the Slideshow form's Up next
+        /// strip previews exactly this pool.
+        /// </summary>
+        public static bool IsVideoSlideshowEligible(FractalRegion r)
+        {
+            ArgumentNullException.ThrowIfNull(r);
+            bool zoom2D = FractalMotionCapabilities.SupportsVideoZoomLeg(r.FractalType);
+            bool camera3D = FractalMotionCapabilities.SupportsVideoCameraLeg(r.FractalType);
+            bool hold = FractalMotionCapabilities.SupportsVideoHoldLeg(r.FractalType);
+            if (!zoom2D && !camera3D && !hold) return false;
+            if (r.QualityPreset?.Tier >= QualityTier.Extreme) return false;
+            if (zoom2D && r.Zoom <= SlideshowMinRegionZoom) return false;
+            return true;
+        }
+
+        /// <summary>#2082 — playlist rows (name, fractal type, quality) for regions.</summary>
+        public static List<FracturingFog.Slideshow.SlideshowRegionInfo> VideoSlideshowRows(IEnumerable<FractalRegion> regions)
+        {
+            var rows = new List<FracturingFog.Slideshow.SlideshowRegionInfo>();
+            foreach (var r in regions)
+                rows.Add(new FracturingFog.Slideshow.SlideshowRegionInfo(r.Name, r.FractalType.ToString(), r.QualityPreset?.Name ?? string.Empty));
+            return rows;
+        }
+
         private void VideoSlideshowLoop(double seconds, bool constantRate, bool reverse, bool useRegionWatermark, bool themeFadeEnabled, int themesPerLegRequested, CancellationToken ct)
         {
             var svc = _videoThemeService;
             if (svc == null) return;
 
-            // Multi-type pool (#91, #93): admit every zoomable-2D (P1) and
-            // raymarched-3D (P3) non-user-code family — the region snapshots its
-            // per-family params + 3D camera baseline (RegionFractalParams), so
-            // Julia/Newton/Glynn/… and Mandelbulb/Mandelbox/KIFS/Quaternion/
-            // Kleinian/Bicomplex legs reconstruct the authored look. NonSpatial
-            // (P4/#94) families still fall out here. Excluding Extreme tier too.
-            const double SlideshowMinRegionZoom = 5.0;
-
-            // Preset restrictions (#45). A restriction that is present but
-            // matches nothing is authoritative — the leg pool goes empty and
-            // the loop stops rather than cycling regions the user excluded.
-            var incRegions = (_videoIncludedRegions is { Count: > 0 })
-                ? new HashSet<string>(_videoIncludedRegions, StringComparer.OrdinalIgnoreCase) : null;
-            var incFractal = (_videoFilterFractalTypes is { Count: > 0 })
-                ? new HashSet<string>(System.Linq.Enumerable.Select(_videoFilterFractalTypes, FractalTypeNames.Canonical), StringComparer.OrdinalIgnoreCase) : null;   // #1154/#1155
-            var incQuality = (_videoFilterQualityPresets is { Count: > 0 })
-                ? new HashSet<string>(_videoFilterQualityPresets, StringComparer.OrdinalIgnoreCase) : null;
+            // Preset restrictions (#45), read through the shared playlist filter
+            // (#2082) so the Slideshow form's Up next strip shows this pool. A
+            // restriction that is present but matches nothing is authoritative —
+            // the leg pool goes empty and the loop stops rather than cycling
+            // regions the user excluded (an empty hand-pick included).
             var incThemes = (_videoIncludedThemes is { Count: > 0 })
                 ? new HashSet<string>(_videoIncludedThemes, StringComparer.OrdinalIgnoreCase) : null;
-
-            var regions = new List<FractalRegion>();
-            foreach (var r in FractalRegionLibrary.Instance.AllSlideshowRegions)
+            var filterCfg = new FracturingFog.Models.SlideshowConfig
             {
-                bool zoom2D = FractalMotionCapabilities.SupportsVideoZoomLeg(r.FractalType);
-                bool camera3D = FractalMotionCapabilities.SupportsVideoCameraLeg(r.FractalType);
-                bool hold = FractalMotionCapabilities.SupportsVideoHoldLeg(r.FractalType);
-                if (!zoom2D && !camera3D && !hold) continue;
-                if (r.QualityPreset?.Tier >= QualityTier.Extreme) continue;
-                // 2D legs need real plane depth to be worth a zoom; 3D camera-fly
-                // (P3) and non-spatial static-hold (P4) legs don't zoom the plane,
-                // so they skip the min-zoom floor.
-                if (zoom2D && r.Zoom <= SlideshowMinRegionZoom) continue;
-                if (incRegions != null && !incRegions.Contains(r.Name)) continue;
-                if (incFractal != null && !incFractal.Contains(r.FractalType.ToString())) continue;
-                if (incQuality != null && !incQuality.Contains(r.QualityPreset?.Name ?? string.Empty)) continue;
-                regions.Add(r);
-            }
+                RegionPick = _videoRegionPick,
+                IncludedRegions = _videoIncludedRegions != null ? new List<string>(_videoIncludedRegions) : new List<string>(),
+                FilterFractalTypes = _videoFilterFractalTypes != null ? new List<string>(_videoFilterFractalTypes) : new List<string>(),
+                FilterQualityPresets = _videoFilterQualityPresets != null ? new List<string>(_videoFilterQualityPresets) : new List<string>(),
+            };
+            var eligible = new List<FractalRegion>();
+            foreach (var r in FractalRegionLibrary.Instance.AllSlideshowRegions)
+                if (IsVideoSlideshowEligible(r)) eligible.Add(r);
+            var keep = new HashSet<string>(
+                FracturingFog.Slideshow.SlideshowPlaylist.FilterRegions(VideoSlideshowRows(eligible), filterCfg),
+                StringComparer.Ordinal);
+            var regions = eligible.FindAll(r => keep.Contains(r.Name));
+            var regionNames = regions.ConvertAll(r => r.Name);
+            var regionBag = new ShuffleBag<string>(n => _videoRegionRng.Next(n), StringComparer.Ordinal);
 
             var themes = ApplyVideoThemeFilter(svc.EnumerateThemeNames(), incThemes);
             if (regions.Count == 0 || themes == null || themes.Count == 0)
@@ -1953,7 +1982,7 @@ namespace FracturingFog.Rendering
                 return;
             }
 
-            int lastRegion = -1, lastTheme = -1;
+            int lastTheme = -1;
             double ultraMax = QualityPreset.Ultra.ZoomMax;
             double draftMin = QualityPreset.Draft.ZoomMin;
             double defZoom = FractalViewState.DefaultZoom;
@@ -1985,11 +2014,11 @@ namespace FracturingFog.Rendering
                 }
                 var legCt = legCts.Token;
 
-                int ri;
-                do { ri = _videoRng.Next(regions.Count); }
-                while (regions.Count > 1 && ri == lastRegion);
-                lastRegion = ri;
-                var region = regions[ri];
+                // #2082 — the engines' shuffle bag (every region once per cycle, no
+                // back-to-back) from the seeded region RNG, so a fixed seed plays the
+                // order the Slideshow form's Up next strip shows.
+                string regionName = regionBag.Draw(regionNames);
+                var region = regions.Find(r => string.Equals(r.Name, regionName, StringComparison.Ordinal)) ?? regions[0];
 
                 // When the user asked the video slideshow to honour each
                 // region's embedded watermark, swap it in before the leg's
@@ -2050,6 +2079,8 @@ namespace FracturingFog.Rendering
                 // filtering ⇒ fall back to the run's full (already-filtered) pool.
                 var legThemes = ApplyVideoThemeFilter(svc.EnumerateThemeNamesForZoom(tz), incThemes);
                 if (legThemes == null || legThemes.Count == 0) legThemes = themes;
+                if (_videoRegionThemes)   // #2082 — "Region's own" themes
+                    legThemes = FracturingFog.Slideshow.SlideshowPlaylist.ThemesForRegion(legThemes, region.CuratedThemes);
                 if (legThemes.Count != themes.Count) lastTheme = -1;
                 int ti;
                 do { ti = _videoRng.Next(legThemes.Count); }

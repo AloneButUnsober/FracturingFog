@@ -6,543 +6,542 @@
         x:DataType="vm:SlideshowSettingsViewModel">
 
     <!--
-      Window chrome (title/size/background) lives on the PanelHostWindow that
-      hosts this UserControl (see AvaloniaDialogs.ShowSlideshowSettingsAsync).
-      DIP-only layout. Auto rows expand to fit fonts at any DPI; no Left/Top/
-      Width arithmetic anywhere in the file. The width is the only fixed
-      dimension and even that uses MinWidth so a larger system font (e.g. a
-      4K display at 200% scaling with a 12pt UI font) cannot crop labels.
+      #2082 — the Slideshow form (UI redesign board 26). Header: preset, Save, ⋯,
+      the estimate and Start. Left: the type cards (Image / Video / Animation)
+      and the set-up steps (Motion only for Video). Right: the chosen step.
+      Bottom: Up next, the real playlist (the engines' shared filter + shuffle).
+      No nested dialogs: "Open Fractured Waves" hands off and the form returns.
+      Window chrome lives on the PanelHostWindow (AvaloniaDialogs.ShowSlideshowSettingsAsync).
     -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="780">
-    <Grid Margin="14" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-          ColumnDefinitions="*,Auto">
 
-        <!-- Row 0: Saved-config name combo + Type droplist (library mode only) -->
-        <Grid Grid.Row="0" Grid.ColumnSpan="2"
-              IsVisible="{Binding IsLibraryMode}"
-              ColumnDefinitions="Auto,*,Auto,Auto"
-              Margin="0,0,0,8"
-              RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Column="0" Grid.Row="0" Text="Saved:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <TextBlock Grid.Column="0" Grid.Row="1" Text="Name:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <!-- Editable name: free-text input + dropdown of saved names.
-                 Combo is read-only (no IsEditable on Avalonia 11 ComboBox);
-                 typed names go through the adjacent TextBox so the
-                 user can either type a new name or pick an existing one. -->
-                 <Grid Grid.Column="1" Grid.Row="0" ColumnDefinitions="Auto,Auto">
-                <ComboBox Grid.Column="0"
-                          ItemsSource="{Binding SavedConfigNames}"
-                          SelectedItem="{Binding ActiveName, Mode=TwoWay}"
-                          MinWidth="140"
-                          Margin="0,0,4,6"
-                          ToolTip.Tip="Pick an existing preset" />
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="#C8C8C8" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#9B9B9B" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.warn">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#FFCC00" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.cardTitle">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#EEEEEE" />
+        </Style>
+        <Style Selector="NumericUpDown">
+            <Setter Property="Width" Value="130" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Button.start">
+            <Setter Property="Background" Value="#C8C864" />
+            <Setter Property="Foreground" Value="#161616" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="16,7" />
+        </Style>
+        <Style Selector="Button.start:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#DCDC78" />
+            <Setter Property="Foreground" Value="#161616" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- ── Header ─────────────────────────────────────────────── -->
+        <Border Grid.Row="0" Classes="topbar">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+                <ComboBox Grid.Column="0" ItemsSource="{Binding SavedConfigNames}"
+                          SelectedItem="{Binding ActiveName, Mode=TwoWay}" MinWidth="180"
+                          ToolTip.Tip="Open a saved slideshow." />
+                <TextBox Grid.Column="1" Name="NameCombo" Text="{Binding ActiveName, Mode=TwoWay}" Width="180"
+                         PlaceholderText="slideshow name"
+                         ToolTip.Tip="The name Save stores this slideshow under. Type a new name to save a copy." />
+                <Button Grid.Column="2" Classes="ffbtn go" Content="Save" Command="{Binding SaveCommand}"
+                        ToolTip.Tip="Save this slideshow under the name on the left." />
+                <Button Grid.Column="3" Classes="ffbtn" Content="⋯" ToolTip.Tip="Delete, import or export slideshows.">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="Delete this slideshow" Command="{Binding DeleteCommand}" />
+                            <MenuItem Header="Import…" Command="{Binding ImportCommand}" />
+                            <MenuItem Header="Export…" Command="{Binding ExportCommand}" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <TextBlock Grid.Column="4" Text="●" Foreground="#FFCC00" VerticalAlignment="Center"
+                           IsVisible="{Binding IsDirty}" ToolTip.Tip="Unsaved changes. Save keeps them; closing the form drops them." />
+                <StackPanel Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding EstimateText}" Classes="sub" HorizontalAlignment="Right"
+                               ToolTip.Tip="How many regions play and how long one pass through them takes (each region once before any repeats)." />
+                    <TextBlock Text="{Binding StartBlockedText}" Classes="warn" IsVisible="{Binding HasStartBlock}"
+                               HorizontalAlignment="Right" MaxWidth="420" TextAlignment="Right" />
+                </StackPanel>
+                <Button Grid.Column="6" Classes="ffbtn" Content="?" Click="OnHelpClick" FontWeight="Bold" Foreground="#FFCC00"
+                        ToolTip.Tip="Open the Slideshow + Fractured Waves guide." />
+                <Button Grid.Column="7" Classes="start" Content="▶ Start slideshow" Command="{Binding StartCommand}"
+                        ToolTip.Tip="Close this form and play the slideshow with these settings (saved or not)." />
             </Grid>
-            <Grid Grid.Column="1" Grid.Row="1" ColumnDefinitions="Auto,Auto">
-                <TextBox Grid.Column="1"
-                         Name="NameCombo"
-                         Text="{Binding ActiveName, Mode=TwoWay}"
-                         MinWidth="240"
-                         PlaceholderText="preset name" />
+        </Border>
+
+        <!-- ── Body: rail + step page ──────────────────────────────── -->
+        <Grid Grid.Row="1" ColumnDefinitions="250,*">
+            <Border Grid.Column="0" Background="#181818" BorderBrush="#3A3A3A" BorderThickness="0,0,1,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12" Spacing="6">
+                        <TextBlock Classes="caps" Text="TYPE" />
+                        <ItemsControl ItemsSource="{Binding TypeCards}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:SlideshowChoice">
+                                    <RadioButton Classes="typecard" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                 ToolTip.Tip="{Binding Tip}" Margin="0,0,0,6">
+                                        <Grid ColumnDefinitions="28,*">
+                                            <TextBlock Grid.Column="0" Text="{Binding Glyph}" FontSize="18" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Spacing="1">
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.75" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Classes="caps" Text="SET UP" Margin="0,8,0,0" />
+                        <ItemsControl ItemsSource="{Binding Steps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:SlideshowChoice">
+                                    <RadioButton Classes="railstep" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                 IsVisible="{Binding IsVisible}" ToolTip.Tip="{Binding Tip}">
+                                        <Grid ColumnDefinitions="22,*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{Binding Glyph}" Opacity="0.7" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Summary}" FontSize="11" Opacity="0.7"
+                                                       FontWeight="Normal" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,*">
+                <TextBlock Grid.Row="0" Classes="h1" Text="{Binding StepTitle}" Margin="20,14,20,10" />
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20,0,20,20" Spacing="12">
+
+                        <!-- ═════ What plays ═════ -->
+                        <Grid IsVisible="{Binding IsStepWhat}" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto"
+                              ColumnSpacing="12" RowSpacing="12">
+                            <!-- Regions -->
+                            <Border Grid.Row="0" Grid.Column="0" Classes="card" VerticalAlignment="Stretch">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Classes="cardTitle" Text="Regions" />
+                                        <TextBlock Classes="note" Text="{Binding RegionCountText}" VerticalAlignment="Bottom" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding RegionPickChips}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SlideshowChoice">
+                                                <RadioButton Classes="chip" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" ToolTip.Tip="{Binding Tip}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="note" Text="“All matching” is its own choice: an empty hand-pick plays nothing, never everything." />
+                                    <StackPanel Spacing="6" IsVisible="{Binding IsHandPicked}">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                            <TextBox Grid.Column="0" Text="{Binding RegionFilterText}" PlaceholderText="Search regions…" />
+                                            <Button Grid.Column="1" Classes="pill" Content="Tick shown" Command="{Binding SelectAllShownRegionsCommand}"
+                                                    ToolTip.Tip="Tick every region the search shows." />
+                                            <Button Grid.Column="2" Classes="pill" Content="Clear" Command="{Binding ClearRegionsCommand}"
+                                                    ToolTip.Tip="Untick every region." />
+                                        </Grid>
+                                        <ListBox ItemsSource="{Binding FilteredRegions}" MaxHeight="220" SelectionMode="Multiple">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate DataType="vm:CheckableItem">
+                                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </StackPanel>
+                                    <TextBlock Classes="note" Text="{Binding FavouritesText}" IsVisible="{Binding IsFavourites}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Fractal types by category (#2057) -->
+                            <Border Grid.Row="0" Grid.Column="1" Classes="card" VerticalAlignment="Stretch">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Classes="cardTitle" Text="Fractal types" />
+                                        <TextBlock Classes="note" Text="by category" VerticalAlignment="Bottom" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding TypeCategories}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SlideshowCategoryChip">
+                                                <ToggleButton Classes="chip" Classes.part="{Binding IsPartial}" Content="{Binding Label}"
+                                                              IsChecked="{Binding IsChecked, Mode=TwoWay}" ToolTip.Tip="{Binding Tip}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="note" Text="{Binding TypeFilterText}" />
+                                    <Expander Header="Individual types" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                        <StackPanel Spacing="6">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                <TextBox Grid.Column="0" Text="{Binding FractalTypeFilterText}" PlaceholderText="Search fractal types…" />
+                                                <Button Grid.Column="1" Classes="pill" Content="Clear" Command="{Binding ClearTypesCommand}"
+                                                        ToolTip.Tip="Untick every type (no type filter)." />
+                                            </Grid>
+                                            <ListBox ItemsSource="{Binding FilteredFractalTypes}" MaxHeight="200" SelectionMode="Multiple">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate DataType="vm:CheckableItem">
+                                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Colour themes -->
+                            <Border Grid.Row="1" Grid.Column="0" Classes="card" VerticalAlignment="Stretch">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="cardTitle" Text="Colour themes" />
+                                    <ItemsControl ItemsSource="{Binding ThemePickChips}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SlideshowChoice">
+                                                <RadioButton Classes="chip" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" ToolTip.Tip="{Binding Tip}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <CheckBox Content="Experimental (wilder random themes)" IsChecked="{Binding RandomizeThemesExperimental, Mode=TwoWay}"
+                                              IsVisible="{Binding IsThemeRandom}"
+                                              ToolTip.Tip="Off = artful (clamped, coherent). On = experimental (full-range, wilder) random themes." />
+                                    <TextBlock Classes="note" IsVisible="{Binding IsThemeRegionOwn}"
+                                               Text="Each region plays the themes saved on it (Region editor ▸ Curated themes). A region without any uses any theme." />
+                                    <StackPanel Spacing="6" IsVisible="{Binding IsThemePicked}">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                            <TextBox Grid.Column="0" Text="{Binding ThemeFilterText}" PlaceholderText="Search themes…" />
+                                            <Button Grid.Column="1" Classes="pill" Content="Tick shown" Command="{Binding SelectAllShownThemesCommand}"
+                                                    ToolTip.Tip="Tick every theme the search shows." />
+                                            <Button Grid.Column="2" Classes="pill" Content="Clear" Command="{Binding ClearThemesCommand}"
+                                                    ToolTip.Tip="Untick every theme." />
+                                        </Grid>
+                                        <ListBox ItemsSource="{Binding FilteredThemes}" MaxHeight="200" SelectionMode="Multiple">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate DataType="vm:CheckableItem">
+                                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Quality -->
+                            <Border Grid.Row="1" Grid.Column="1" Classes="card" VerticalAlignment="Stretch">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="cardTitle" Text="Quality" />
+                                    <ItemsControl ItemsSource="{Binding AvailableQualityPresets}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:CheckableItem">
+                                                <ToggleButton Classes="chip" Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                              ToolTip.Tip="Only regions saved at this quality preset." />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="note" Text="Leave all off to allow every quality. The video slideshow never plays Extreme regions." />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Animations -->
+                            <Border Grid.Row="2" Grid.ColumnSpan="2" Classes="card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="cardTitle" Text="Animations" />
+                                    <CheckBox Content="Play animations during each leg" IsChecked="{Binding EnableAnimations, Mode=TwoWay}"
+                                              IsVisible="{Binding ShowEnableAnimationsToggle}"
+                                              ToolTip.Tip="Play each region's attached animation (or a random compatible one) during its leg. Off = still frames / plain zoom legs." />
+                                    <TextBlock Classes="note" Text="The Animation type always animates each region." IsVisible="{Binding IsAnimation}" />
+                                    <StackPanel Spacing="6" IsEnabled="{Binding AnimationsActive}">
+                                        <CheckBox Content="Pick a random animation that fits each fractal type"
+                                                  IsChecked="{Binding RandomizeAnimationsByFractalType, Mode=TwoWay}"
+                                                  ToolTip.Tip="Ignore each region's attached animation and draw a random library animation made for the region's fractal type." />
+                                        <CheckBox Content="Only these animations…" IsChecked="{Binding OnlyTheseAnimations, Mode=TwoWay}"
+                                                  ToolTip.Tip="Off = every eligible animation. On = only the ones ticked below." />
+                                        <ListBox ItemsSource="{Binding AvailableAnimations}" MaxHeight="160" SelectionMode="Multiple"
+                                                 IsVisible="{Binding OnlyTheseAnimations}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate DataType="vm:CheckableItem">
+                                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ═════ Pacing ═════ -->
+                        <StackPanel IsVisible="{Binding IsStepPacing}" Spacing="12">
+                            <Border Classes="segbar" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Classes="seg" GroupName="SlideshowPace" Content="⏱ On a timer" IsChecked="{Binding IsTimer, Mode=TwoWay}"
+                                                 ToolTip.Tip="Each region and theme shows for a set time." />
+                                    <RadioButton Classes="seg" GroupName="SlideshowPace" Content="♫ Follow the music (Fractured Waves)" IsChecked="{Binding IsMusic, Mode=TwoWay}"
+                                                 ToolTip.Tip="Beats from the audio analyzer move the slideshow on." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="card" IsVisible="{Binding IsTimer}">
+                                <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+                                    <TextBlock Grid.Row="0" Classes="label" Text="Time per region (s)" />
+                                    <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="3" Maximum="600" Increment="1"
+                                                   Value="{Binding TotalDisplaySec, Mode=TwoWay}"
+                                                   ToolTip.Tip="How long each region stays, across its theme changes (Image and Animation)." />
+                                    <TextBlock Grid.Row="1" Classes="label" Text="Region fade (ms)" />
+                                    <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="100" Maximum="20000" Increment="100"
+                                                   Value="{Binding RegionFadeMs, Mode=TwoWay}" ToolTip.Tip="Cross-fade from one region to the next." />
+                                    <TextBlock Grid.Row="2" Classes="label" Text="Theme fade (ms)" />
+                                    <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="20000" Increment="100"
+                                                   Value="{Binding ThemeFadeMs, Mode=TwoWay}" ToolTip.Tip="Cross-fade from one colour theme to the next." />
+                                    <TextBlock Grid.Row="3" Classes="label" Text="Fade steps" />
+                                    <NumericUpDown Grid.Row="3" Grid.Column="1" Minimum="2" Maximum="200" Increment="1"
+                                                   Value="{Binding FadeSteps, Mode=TwoWay}" ToolTip.Tip="Frames in each cross-fade (more = smoother)." />
+                                </Grid>
+                            </Border>
+
+                            <Border Classes="card" IsVisible="{Binding IsMusic}">
+                                <StackPanel Spacing="10">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding BpmText}" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                            <TextBlock Text="BPM" Classes="note" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                            <c:BandWeightBars Levels="{Binding BandLevels}" Height="54" IsHitTestVisible="False"
+                                                              ToolTip.Tip="Live band levels: Bass, Low-mid, Mid, High-mid, High." />
+                                            <TextBlock Classes="note" Text="{Binding ListenText}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Classes="pill accent" Content="Open Fractured Waves…" VerticalAlignment="Center"
+                                                Command="{Binding OpenFracturedWavesCommand}"
+                                                ToolTip.Tip="Close this form, open Fractured Waves (source, sensitivity, band weights), then come back here with your edits." />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                                        <TextBlock Grid.Row="0" Classes="label" Text="Beats per region" />
+                                        <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="512" Increment="1"
+                                                       Value="{Binding BeatsPerRegion, Mode=TwoWay}" ToolTip.Tip="Move to the next region every this many beats." />
+                                        <TextBlock Grid.Row="1" Classes="label" Text="Beats per theme" />
+                                        <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="256" Increment="1"
+                                                       Value="{Binding BeatsPerTheme, Mode=TwoWay}" ToolTip.Tip="Change colour theme every this many beats." />
+                                        <TextBlock Grid.Row="2" Classes="label" Text="Fade × beat" />
+                                        <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0.05" Maximum="8" Increment="0.05" FormatString="0.00"
+                                                       Value="{Binding FadeBeatFraction, Mode=TwoWay}" ToolTip.Tip="How long a fade lasts, in beats." />
+                                    </Grid>
+                                    <TextBlock Classes="note" Text="Beats per region / theme and Fade × beat are shared with Fractured Waves; Save or Start keeps them." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="card">
+                                <Grid ColumnDefinitions="200,Auto,*" ColumnSpacing="0">
+                                    <TextBlock Grid.Column="0" Classes="label" Text="Random seed" />
+                                    <NumericUpDown Grid.Column="1" Minimum="0" Maximum="2147483647" Increment="1"
+                                                   Value="{Binding RandomSeed, Mode=TwoWay}"
+                                                   ToolTip.Tip="A fixed non-zero seed plays the same region and theme order every run (demos, recordings). 0 shuffles fresh each run." />
+                                    <TextBlock Grid.Column="2" Classes="note" Text="0 = new order each run" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ═════ Motion (Video) ═════ -->
+                        <StackPanel IsVisible="{Binding IsStepMotion}" Spacing="12">
+                            <Border Classes="card">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Classes="cardTitle" Text="Motion" />
+                                        <TextBlock Classes="note" Text="how each leg moves" VerticalAlignment="Bottom" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding MotionChips}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SlideshowChoice">
+                                                <RadioButton Classes="chip" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" ToolTip.Tip="{Binding Tip}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="cardTitle" Text="Speed" Margin="0,4,0,0" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ItemsControl ItemsSource="{Binding SpeedChips}" VerticalAlignment="Center">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:SlideshowChoice">
+                                                    <RadioButton Classes="chip" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" ToolTip.Tip="{Binding Tip}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <NumericUpDown Minimum="0.5" Maximum="600" Increment="1" FormatString="0.#"
+                                                       Value="{Binding VideoCustomSeconds, Mode=TwoWay}" IsVisible="{Binding IsCustomVideoSpeed}"
+                                                       ToolTip.Tip="Seconds per leg (Custom)." />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Classes="label" Text="3D orbit °" />
+                                        <NumericUpDown Minimum="-720" Maximum="720" Increment="15" FormatString="0"
+                                                       Value="{Binding VideoOrbitDegrees, Mode=TwoWay}"
+                                                       ToolTip.Tip="Raymarched 3D legs (Mandelbulb, Mandelbox, KIFS, Quaternion, …): swing the camera around the object this many degrees over the leg, on top of the fly-in. 0 = no orbit." />
+                                    </StackPanel>
+                                    <CheckBox Content="Constant rate (scale each leg by its depth)" IsChecked="{Binding VideoConstantRate, Mode=TwoWay}"
+                                              ToolTip.Tip="Keep the zoom speed the same for every region: deeper regions get longer legs." />
+                                    <CheckBox Content="Reverse (zoom out)" IsChecked="{Binding VideoReverse, Mode=TwoWay}"
+                                              ToolTip.Tip="Start at each region and zoom out to the full view." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="cardTitle" Text="Constants and hold legs" />
+                                    <CheckBox Content="Drift the constant (Julia / Phoenix / Glynn)" IsChecked="{Binding AutoConstantDrift, Mode=TwoWay}"
+                                              IsEnabled="{Binding EnableAnimations}"
+                                              ToolTip.Tip="A Julia / Phoenix / Glynn leg with no animation of its own gently sweeps its complex constant (the set keeps its shape while filaments breathe). Needs “Play animations during each leg” on What plays." />
+                                    <StackPanel Spacing="4" Margin="22,0,0,0" IsEnabled="{Binding ShowConstantDriftVarianceToggles}">
+                                        <CheckBox Content="Vary the start each leg" IsChecked="{Binding VaryConstantStart, Mode=TwoWay}"
+                                                  ToolTip.Tip="Begin each drift leg at a small random offset from the region's constant, so repeated legs differ." />
+                                        <CheckBox Content="Vary the speed each leg" IsChecked="{Binding VaryConstantSpeed, Mode=TwoWay}"
+                                                  ToolTip.Tip="Randomise how far the constant travels each leg (about 0.75× to 1.75× one traversal)." />
+                                    </StackPanel>
+                                    <TextBlock Classes="note" Text="Constant drift rides the animation hooks: turn on “Play animations during each leg” under What plays."
+                                               IsVisible="{Binding !EnableAnimations}" />
+                                    <CheckBox Content="Ken-Burns on hold legs" IsChecked="{Binding KenBurnsOnHold, Mode=TwoWay}"
+                                              ToolTip.Tip="Non-spatial families (Plasma, Flame, DLA, Logistic, …) slowly pan and zoom the held frame instead of sitting still." />
+                                    <CheckBox Content="Animate hold legs (Logistic / Acid Warp / Buddhabrot)" IsChecked="{Binding SweepParamsOnHold, Mode=TwoWay}"
+                                              ToolTip.Tip="Logistic scrolls its r-window, Acid Warp morphs its flow, the Buddhabrot family builds up from black. Wins over Ken-Burns for those families." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="cardTitle" Text="Themes during a leg" />
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <CheckBox Content="Cross-fade themes during each leg" IsChecked="{Binding VideoThemeFadeEnabled, Mode=TwoWay}" />
+                                        <TextBlock Classes="label" Text="Themes per leg" />
+                                        <NumericUpDown Minimum="1" Maximum="12" Increment="1" Value="{Binding VideoThemesPerLeg, Mode=TwoWay}"
+                                                       IsEnabled="{Binding VideoThemeFadeEnabled}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ═════ Look ═════ -->
+                        <StackPanel IsVisible="{Binding IsStepLook}" Spacing="12">
+                            <Border Classes="card">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <CheckBox Grid.Column="0" Content="Post-FX snapshot, applied when the slideshow starts"
+                                                  IsChecked="{Binding PostFxEnabled, Mode=TwoWay}" FontWeight="SemiBold" />
+                                        <Button Grid.Column="1" Classes="pill accent" Content="Capture from current view" Command="{Binding CapturePostFxCommand}"
+                                                ToolTip.Tip="Copy the live Brightness, Contrast and Adaptive values into the snapshot." />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" IsEnabled="{Binding PostFxEnabled}">
+                                        <TextBlock Grid.Row="0" Classes="label" Text="Brightness (0..200)" />
+                                        <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="200" Increment="1" Value="{Binding PostFxBrightness, Mode=TwoWay}" />
+                                        <TextBlock Grid.Row="1" Classes="label" Text="Contrast (0..200)" />
+                                        <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="200" Increment="1" Value="{Binding PostFxContrast, Mode=TwoWay}" />
+                                        <TextBlock Grid.Row="2" Classes="label" Text="Adaptive (0..100)" />
+                                        <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" Increment="1" Value="{Binding PostFxAdaptive, Mode=TwoWay}" />
+                                    </Grid>
+                                    <TextBlock Classes="note" Text="Adaptive sweep (below) overrides the Adaptive value when it is on." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="card">
+                                <StackPanel Spacing="8">
+                                    <CheckBox Content="Adaptive sweep per leg" IsChecked="{Binding AdaptiveSweepEnabled, Mode=TwoWay}" FontWeight="SemiBold"
+                                              ToolTip.Tip="Move the Adaptive slider from Start to End over each leg." />
+                                    <StackPanel Spacing="8" IsEnabled="{Binding AdaptiveSweepEnabled}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="label" Text="Start → End" Width="200" />
+                                            <NumericUpDown Minimum="0" Maximum="100" Increment="1" Width="100" Value="{Binding AdaptiveSweepStart, Mode=TwoWay}" />
+                                            <TextBlock Classes="label" Text="→" />
+                                            <NumericUpDown Minimum="0" Maximum="100" Increment="1" Width="100" Value="{Binding AdaptiveSweepEnd, Mode=TwoWay}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="label" Text="Direction" Width="200" />
+                                            <ItemsControl ItemsSource="{Binding SweepDirectionChips}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="vm:SlideshowChoice">
+                                                        <RadioButton Classes="chip" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" ToolTip.Tip="{Binding Tip}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                        <CheckBox Content="Loop at the leg boundary" IsChecked="{Binding AdaptiveSweepLoop, Mode=TwoWay}"
+                                                  ToolTip.Tip="Restart the sweep at each leg instead of stopping at the end value." />
+                                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsMusic}">
+                                            <TextBlock Classes="label" Text="Beats per cycle" Width="200" />
+                                            <NumericUpDown Minimum="0.0625" Maximum="32" Increment="0.25" FormatString="0.##"
+                                                           Value="{Binding AdaptiveSweepBeatFraction, Mode=TwoWay}"
+                                                           ToolTip.Tip="Following the music: one full sweep every this many beats." />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="card">
+                                <CheckBox Content="Use each region's embedded watermark" IsChecked="{Binding UseRegionWatermark, Mode=TwoWay}"
+                                          ToolTip.Tip="A region that carries an embedded watermark shows its own branding while it plays." />
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ═════ Output (#2081) ═════ -->
+                        <StackPanel IsVisible="{Binding IsStepOutput}" Spacing="12">
+                            <Border Classes="card">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Classes="note" FontSize="12"
+                                               Text="One Output profile is shared by Slideshow, Video Zoom, Scene “Render video…” and Quick Record. Pick a saved profile or edit it here." />
+                                    <c:OutputProfileLine ShowRecord="True"
+                                                         ToolTip.Tip="Record this run, format, encode preset, where to save and the video quality (TAA, band dither, iteration cap) come from the shared Output profile. Every slideshow type records what is on screen (holds, animations and fades) at the profile's capture rate." />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
-            <TextBlock Grid.Column="2" Text="Type:" VerticalAlignment="Center" Margin="10,0,6,0" />
-            <ComboBox Grid.Column="3"
-                      ItemsSource="{Binding AllSlideshowTypes}"
-                      SelectedItem="{Binding Type, Mode=TwoWay}"
-                      Width="100" />
         </Grid>
 
-        <!-- Row 1: library buttons -->
-        <StackPanel Grid.Row="1" Grid.ColumnSpan="2"
-                    IsVisible="{Binding IsLibraryMode}"
-                    Orientation="Horizontal"
-                    Spacing="6"
-                    Margin="0,0,0,10">
-            <Button Content="Save"   Command="{Binding SaveCommand}"   Padding="10,4" />
-            <Button Content="Delete" Command="{Binding DeleteCommand}" Padding="10,4" />
-            <Button Content="Import" Command="{Binding ImportCommand}" Padding="10,4" />
-            <Button Content="Export" Command="{Binding ExportCommand}" Padding="10,4" />
-            <TextBlock Text=" •"
-                       Foreground="#E0B040"
-                       FontWeight="Bold"
-                       IsVisible="{Binding IsDirty}"
-                       VerticalAlignment="Center" />
-        </StackPanel>
-
-        <!-- Row 2: Fractured Waves toggle + Audio… button -->
-        <DockPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,0,0,10" LastChildFill="False">
-            <ToggleButton Content="Fractured Waves Reactive Audio"
-                          IsChecked="{Binding AudioReactive, Mode=TwoWay}"
-                          FontWeight="Bold"
-                          Padding="12,6"
-                          DockPanel.Dock="Left" />
-            <Button Content="Audio…"
-                    Command="{Binding ShowAudioDialogCommand}"
-                    Padding="10,6"
-                    Margin="10,0,0,0"
-                    DockPanel.Dock="Left" />
-        </DockPanel>
-
-        <!-- Row 3: Extreme regions toggle -->
-        <CheckBox Grid.Row="3" Grid.ColumnSpan="2"
-                  Content="Use Extreme Regions"
-                  IsChecked="{Binding UseExtremeRegions, Mode=TwoWay}"
-                  Foreground="#DCA0A0"
-                  FontWeight="Bold"
-                  Margin="0,0,0,8" />
-
-        <!-- Row 4: Timing group header -->
-        <TextBlock Grid.Row="4" Grid.ColumnSpan="2"
-                   Text="Timing (used when Fractured Waves is OFF)"
-                   Foreground="#B4DCB4"
-                   FontWeight="Bold"
-                   Margin="0,4,0,6" />
-
-        <!-- Rows 5..8: timing spinners. IsEnabled bound so audio-reactive
-             greys them out exactly as the WinForms dialog did. -->
-        <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center"
-                   Text="Total display time per region (s):"
-                   IsEnabled="{Binding TimingEnabled}" />
-        <NumericUpDown Grid.Row="5" Grid.Column="1"
-                       Minimum="3" Maximum="600" Increment="1"
-                       Value="{Binding TotalDisplaySec, Mode=TwoWay}"
-                       IsEnabled="{Binding TimingEnabled}"
-                       Width="140" Margin="8,2"
-                       HorizontalContentAlignment="Right" />
-
-        <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center"
-                   Text="Color theme fade (ms):"
-                   IsEnabled="{Binding TimingEnabled}" />
-        <NumericUpDown Grid.Row="6" Grid.Column="1"
-                       Minimum="100" Maximum="20000" Increment="100"
-                       Value="{Binding ThemeFadeMs, Mode=TwoWay}"
-                       IsEnabled="{Binding TimingEnabled}"
-                       Width="140" Margin="8,2"
-                       HorizontalContentAlignment="Right" />
-
-        <TextBlock Grid.Row="7" Grid.Column="0" VerticalAlignment="Center"
-                   Text="Region fade (ms):"
-                   IsEnabled="{Binding TimingEnabled}" />
-        <NumericUpDown Grid.Row="7" Grid.Column="1"
-                       Minimum="100" Maximum="20000" Increment="100"
-                       Value="{Binding RegionFadeMs, Mode=TwoWay}"
-                       IsEnabled="{Binding TimingEnabled}"
-                       Width="140" Margin="8,2"
-                       HorizontalContentAlignment="Right" />
-
-        <TextBlock Grid.Row="8" Grid.Column="0" VerticalAlignment="Center"
-                   Text="Fade steps:"
-                   IsEnabled="{Binding TimingEnabled}" />
-        <NumericUpDown Grid.Row="8" Grid.Column="1"
-                       Minimum="2" Maximum="200" Increment="1"
-                       Value="{Binding FadeSteps, Mode=TwoWay}"
-                       IsEnabled="{Binding TimingEnabled}"
-                       Width="140" Margin="8,2"
-                       HorizontalContentAlignment="Right" />
-
-        <!-- Row 9: reproducibility seed. Not greyed by audio-reactive — it
-             governs region/theme ordering, which runs in both modes. -->
-        <TextBlock Grid.Row="9" Grid.Column="0" VerticalAlignment="Center"
-                   Text="Random seed (0 = random each run):"
-                   ToolTip.Tip="Set a fixed non-zero seed to replay the exact same region/theme order every run (demos, recordings). 0 shuffles fresh each run." />
-        <NumericUpDown Grid.Row="9" Grid.Column="1"
-                       Minimum="0" Maximum="2147483647" Increment="1"
-                       Value="{Binding RandomSeed, Mode=TwoWay}"
-                       Width="140" Margin="8,2"
-                       HorizontalContentAlignment="Right"/>
-
-        <!-- Row 10: timing note, visibility bound to AudioReactive -->
-        <TextBlock Grid.Row="10" Grid.ColumnSpan="2"
-                   Text="(Disabled while Fractured Waves is on — beats drive timing.)"
-                   FontStyle="Italic"
-                   Foreground="#969696"
-                   Margin="0,6,0,4"
-                   IsVisible="{Binding TimingNoteVisible}" />
-
-        <!-- Row 11: per-region watermark toggle + #434 theme randomization -->
-        <StackPanel Grid.Row="11" Grid.ColumnSpan="2" Spacing="4" Margin="0,4,0,0">
-            <CheckBox Content="Use each region's embedded watermark"
-                      IsChecked="{Binding UseRegionWatermark, Mode=TwoWay}"
-                      Foreground="#B4DCB4"
-                      FontWeight="Bold"
-                      ToolTip.Tip="When on, each region that carries an embedded watermark drives its own branding during the slideshow." />
-            <CheckBox Content="Randomize color themes"
-                      IsChecked="{Binding RandomizeThemes, Mode=TwoWay}"
-                      Foreground="#B4DCB4"
-                      FontWeight="Bold"
-                      ToolTip.Tip="When on, the slideshow generates a fresh random colour theme for every theme slot instead of rotating named library themes (#434)." />
-            <CheckBox Content="Experimental (wilder random themes)"
-                      IsChecked="{Binding RandomizeThemesExperimental, Mode=TwoWay}"
-                      IsEnabled="{Binding RandomizeThemes}"
-                      Foreground="#969696"
-                      Margin="20,0,0,0"
-                      ToolTip.Tip="Off = artful (clamped, coherent). On = experimental (full-range, wilder) random themes." />
-        </StackPanel>
-
-        <!-- Row 11: #2081 — Video motion (was the Video Settings dialog) and the
-             shared Output profile (record / format / encode / TAA / dither /
-             iteration cap; was the Record Slideshow block + Video Settings). -->
-        <Border Grid.Row="12" Grid.ColumnSpan="2"
-                BorderBrush="#3C3C3C" BorderThickness="0,1,0,1"
-                Padding="0,8,0,8" Margin="0,8,0,4">
+        <!-- ── Up next ─────────────────────────────────────────────── -->
+        <Border Grid.Row="2" Classes="footer">
             <StackPanel Spacing="6">
-                <StackPanel Spacing="6" IsVisible="{Binding IsVideo}">
-                    <TextBlock Text="Video motion" Foreground="#B4DCB4" FontWeight="Bold" />
-                    <Grid ColumnDefinitions="180,*,Auto" ColumnSpacing="6">
-                        <TextBlock Grid.Column="0" Text="Speed:" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" MinWidth="160" HorizontalAlignment="Left"
-                                  ItemsSource="{Binding VideoSpeedPresets}"
-                                  SelectedItem="{Binding VideoSpeedPreset, Mode=TwoWay}"
-                                  ToolTip.Tip="Seconds per zoom leg: Slow 60 s, Medium 30 s, Fast 12 s, or Custom." />
-                        <NumericUpDown Grid.Column="2" Width="110"
-                                       Minimum="0.5" Maximum="600" Increment="1"
-                                       Value="{Binding VideoCustomSeconds, Mode=TwoWay}"
-                                       IsEnabled="{Binding IsCustomVideoSpeed}"
-                                       ToolTip.Tip="Custom seconds per leg — used only when Speed is Custom." />
-                    </Grid>
-                    <CheckBox Content="Constant rate (scale each leg's duration with its depth)"
-                              IsChecked="{Binding VideoConstantRate, Mode=TwoWay}" />
-                    <CheckBox Content="Reverse zoom (start at the target, zoom out)"
-                              IsChecked="{Binding VideoReverse, Mode=TwoWay}" />
-                    <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
-                        <CheckBox Grid.Column="0" Content="Cross-fade colour themes during each leg"
-                                  IsChecked="{Binding VideoThemeFadeEnabled, Mode=TwoWay}" />
-                        <TextBlock Grid.Column="1" Text="Themes per leg" VerticalAlignment="Center" />
-                        <NumericUpDown Grid.Column="2" Width="110" Minimum="1" Maximum="12" Increment="1"
-                                       Value="{Binding VideoThemesPerLeg, Mode=TwoWay}"
-                                       IsEnabled="{Binding VideoThemeFadeEnabled}" />
-                    </Grid>
-                </StackPanel>
-                <c:OutputProfileLine ShowRecord="True"
-                                     ToolTip.Tip="Record this run, format, encode preset, where to save and the video quality (TAA, band dither, iteration cap) come from the shared Output profile. Every slideshow type records what is on screen (holds, animations and fades) at the profile's capture rate." />
-            </StackPanel>
-        </Border>
-
-        <!-- Row 12: Filter expander — regions / themes / fractal types / quality presets.
-             Each list lives in its own nested expander with a name-search box; all
-             stretch the full form width (issue #51). Searching only hides rows — it
-             never unchecks, and OK still saves from the full Available* masters. -->
-        <Expander Grid.Row="13" Grid.ColumnSpan="2"
-                  Header="Filters (regions / themes / fractal type / quality)"
-                  Margin="0,12,0,0"
-                  HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Stretch"
-                  IsExpanded="False">
-            <StackPanel Spacing="6" Margin="0,6,0,0" HorizontalAlignment="Stretch">
-
-                <Expander Header="Included Regions  (unchecked all = all eligible)"
-                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                          IsExpanded="True">
-                    <StackPanel Spacing="4" Margin="0,4,0,0" HorizontalAlignment="Stretch">
-                        <TextBox Text="{Binding RegionFilterText}"
-                                 PlaceholderText="Search regions…"
-                                 HorizontalAlignment="Stretch" />
-                        <ListBox ItemsSource="{Binding FilteredRegions}"
-                                 MaxHeight="180" HorizontalAlignment="Stretch"
-                                 SelectionMode="Multiple">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox Content="{Binding Name}"
-                                              IsChecked="{Binding IsChecked, Mode=TwoWay}" />
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </StackPanel>
-                </Expander>
-
-                <Expander Header="Included Color Themes"
-                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                          IsExpanded="True">
-                    <StackPanel Spacing="4" Margin="0,4,0,0" HorizontalAlignment="Stretch">
-                        <TextBox Text="{Binding ThemeFilterText}"
-                                 PlaceholderText="Search themes…"
-                                 HorizontalAlignment="Stretch" />
-                        <ListBox ItemsSource="{Binding FilteredThemes}"
-                                 MaxHeight="180" HorizontalAlignment="Stretch"
-                                 SelectionMode="Multiple">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox Content="{Binding Name}"
-                                              IsChecked="{Binding IsChecked, Mode=TwoWay}" />
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </StackPanel>
-                </Expander>
-
-                <Expander Header="Restrict by Fractal Type"
-                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                          IsExpanded="True">
-                    <StackPanel Spacing="4" Margin="0,4,0,0" HorizontalAlignment="Stretch">
-                        <TextBox Text="{Binding FractalTypeFilterText}"
-                                 PlaceholderText="Search fractal types…"
-                                 HorizontalAlignment="Stretch" />
-                        <ListBox ItemsSource="{Binding FilteredFractalTypes}"
-                                 MaxHeight="160" HorizontalAlignment="Stretch"
-                                 SelectionMode="Multiple">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox Content="{Binding Name}"
-                                              IsChecked="{Binding IsChecked, Mode=TwoWay}" />
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </StackPanel>
-                </Expander>
-
-                <Expander Header="Restrict by Quality"
-                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                          IsExpanded="True">
-                    <StackPanel Spacing="4" Margin="0,4,0,0" HorizontalAlignment="Stretch">
-                        <TextBox Text="{Binding QualityFilterText}"
-                                 PlaceholderText="Search quality presets…"
-                                 HorizontalAlignment="Stretch" />
-                        <ListBox ItemsSource="{Binding FilteredQualityPresets}"
-                                 MaxHeight="140" HorizontalAlignment="Stretch"
-                                 SelectionMode="Multiple">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox Content="{Binding Name}"
-                                              IsChecked="{Binding IsChecked, Mode=TwoWay}" />
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </StackPanel>
-                </Expander>
-            </StackPanel>
-        </Expander>
-
-        <!-- Row 13: Adaptive Sweep configuration -->
-        <Expander Grid.Row="14" Grid.ColumnSpan="2"
-                  Header="Adaptive Sweep"
-                  Margin="0,8,0,0"
-                  HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Stretch"
-                  IsExpanded="False">
-            <StackPanel Spacing="6" Margin="0,6,0,0">
-                <CheckBox Content="Enable per-leg Adaptive sweep"
-                          IsChecked="{Binding AdaptiveSweepEnabled, Mode=TwoWay}"
-                          FontWeight="Bold" Foreground="#B4DCB4" />
-                <Grid ColumnDefinitions="160,*">
-                    <TextBlock Grid.Column="0" Text="Start value (0..100):" VerticalAlignment="Center"
-                               IsEnabled="{Binding AdaptiveSweepEnabled}" />
-                    <NumericUpDown Grid.Column="1"
-                                   Minimum="0" Maximum="100" Increment="1"
-                                   Value="{Binding AdaptiveSweepStart, Mode=TwoWay}"
-                                   IsEnabled="{Binding AdaptiveSweepEnabled}"
-                                   Width="110" HorizontalAlignment="Left" />
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Text="Up next" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="note" Text="{Binding UpNextCaption}" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Classes="pill accent" Content="Shuffle again" Command="{Binding ShuffleAgainCommand}"
+                            ToolTip.Tip="{Binding ShuffleAgainTip}" />
                 </Grid>
-                <Grid ColumnDefinitions="160,*">
-                    <TextBlock Grid.Column="0" Text="End value (0..100):" VerticalAlignment="Center"
-                               IsEnabled="{Binding AdaptiveSweepEnabled}" />
-                    <NumericUpDown Grid.Column="1"
-                                   Minimum="0" Maximum="100" Increment="1"
-                                   Value="{Binding AdaptiveSweepEnd, Mode=TwoWay}"
-                                   IsEnabled="{Binding AdaptiveSweepEnabled}"
-                                   Width="110" HorizontalAlignment="Left" />
-                </Grid>
-                <Grid ColumnDefinitions="160,*">
-                    <TextBlock Grid.Column="0" Text="Mode:" VerticalAlignment="Center"
-                               IsEnabled="{Binding AdaptiveSweepEnabled}" />
-                    <ComboBox Grid.Column="1"
-                              ItemsSource="{Binding AllAdaptiveSweepModes}"
-                              SelectedItem="{Binding AdaptiveSweepMode_, Mode=TwoWay}"
-                              IsEnabled="{Binding AdaptiveSweepEnabled}"
-                              MinWidth="150" HorizontalAlignment="Left" />
-                </Grid>
-                <CheckBox Content="Loop (restart sweep at leg boundary instead of stopping)"
-                          IsChecked="{Binding AdaptiveSweepLoop, Mode=TwoWay}"
-                          IsEnabled="{Binding AdaptiveSweepEnabled}" />
-                <Grid ColumnDefinitions="160,*,80">
-                    <TextBlock Grid.Column="0" Text="Beats per cycle:" VerticalAlignment="Center"
-                               IsEnabled="{Binding AdaptiveSweepEnabled}" />
-                    <NumericUpDown Grid.Column="1"
-                                   Minimum="0.0625" Maximum="32" Increment="0.25"
-                                   FormatString="0.##"
-                                   Value="{Binding AdaptiveSweepBeatFraction, Mode=TwoWay}"
-                                   IsEnabled="{Binding AdaptiveSweepEnabled}"
-                                   Width="120" HorizontalAlignment="Left" />
-                    <TextBlock Grid.Column="2" Text="{Binding AdaptiveSweepBeatFractionLabel}"
-                               VerticalAlignment="Center" Margin="6,0,0,0"
-                               Foreground="#969696" FontStyle="Italic" />
-                </Grid>
-                <TextBlock Text="Beat-driven sweep active only when Fractured Waves is on. Sweep loops automatically for slideshow duration."
-                           Foreground="#969696" FontStyle="Italic" TextWrapping="Wrap"
-                           IsEnabled="{Binding AdaptiveSweepEnabled}" />
-            </StackPanel>
-        </Expander>
-
-        <!-- Row 14: Post-FX snapshot -->
-        <Expander Grid.Row="15" Grid.ColumnSpan="2"
-                  Header="Post-FX snapshot"
-                  Margin="0,8,0,0"
-                  HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Stretch"
-                  IsExpanded="False">
-            <StackPanel Spacing="6" Margin="0,6,0,0">
-                <DockPanel LastChildFill="False">
-                    <CheckBox Content="Apply snapshot on slideshow start"
-                              IsChecked="{Binding PostFxEnabled, Mode=TwoWay}"
-                              FontWeight="Bold" Foreground="#B4DCB4"
-                              DockPanel.Dock="Left" />
-                    <Button Content="Capture from current"
-                            Command="{Binding CapturePostFxCommand}"
-                            DockPanel.Dock="Right"
-                            Padding="10,4" />
-                </DockPanel>
-                <Grid ColumnDefinitions="160,*">
-                    <TextBlock Grid.Column="0" Text="Brightness (0..200):" VerticalAlignment="Center"
-                               IsEnabled="{Binding PostFxEnabled}" />
-                    <NumericUpDown Grid.Column="1"
-                                   Minimum="0" Maximum="200" Increment="1"
-                                   Value="{Binding PostFxBrightness, Mode=TwoWay}"
-                                   IsEnabled="{Binding PostFxEnabled}"
-                                   Width="110" HorizontalAlignment="Left" />
-                </Grid>
-                <Grid ColumnDefinitions="160,*">
-                    <TextBlock Grid.Column="0" Text="Contrast (0..200):" VerticalAlignment="Center"
-                               IsEnabled="{Binding PostFxEnabled}" />
-                    <NumericUpDown Grid.Column="1"
-                                   Minimum="0" Maximum="200" Increment="1"
-                                   Value="{Binding PostFxContrast, Mode=TwoWay}"
-                                   IsEnabled="{Binding PostFxEnabled}"
-                                   Width="110" HorizontalAlignment="Left" />
-                </Grid>
-                <Grid ColumnDefinitions="160,*">
-                    <TextBlock Grid.Column="0" Text="Adaptive (0..100):" VerticalAlignment="Center"
-                               IsEnabled="{Binding PostFxEnabled}" />
-                    <NumericUpDown Grid.Column="1"
-                                   Minimum="0" Maximum="100" Increment="1"
-                                   Value="{Binding PostFxAdaptive, Mode=TwoWay}"
-                                   IsEnabled="{Binding PostFxEnabled}"
-                                   Width="110" HorizontalAlignment="Left" />
-                </Grid>
-                <TextBlock Text="Adaptive Sweep overrides the Adaptive value when enabled."
-                           Foreground="#969696" FontStyle="Italic" />
-            </StackPanel>
-        </Expander>
-
-        <!-- Row 15: Animations panel. Always available; the Animation type
-             animates unconditionally, while Image / Video opt in via the
-             "Enable animations" toggle (Phase 5). -->
-        <Expander Grid.Row="16" Grid.ColumnSpan="2"
-                  Header="Animations"
-                  Margin="0,8,0,0"
-                  HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Stretch"
-                  IsExpanded="{Binding AnimationsExpanded}">
-            <StackPanel Spacing="6" Margin="0,6,0,0">
-                <CheckBox Content="Enable animations on this slideshow"
-                          IsChecked="{Binding EnableAnimations, Mode=TwoWay}"
-                          IsVisible="{Binding ShowEnableAnimationsToggle}"
-                          FontWeight="Bold" Foreground="#B4DCB4"
-                          ToolTip.Tip="Play region-attached (or random type-compatible) animations during each Image/Video leg. Off = unchanged classic behaviour." />
-                <TextBlock Text="Animation type always animates each leg."
-                           IsVisible="{Binding IsAnimation}"
-                           Foreground="#969696" FontStyle="Italic" />
-                <StackPanel Spacing="6" IsEnabled="{Binding AnimationsExpanded}">
-                    <CheckBox Content="Randomize animation by fractal type"
-                              IsChecked="{Binding RandomizeAnimationsByFractalType, Mode=TwoWay}"
-                              FontWeight="Bold" Foreground="#B4DCB4"
-                              ToolTip.Tip="When on, ignore each region's attached animation and draw a random library animation whose target fractal types include the region's type." />
-                    <CheckBox Content="Drift the constant on Julia / Phoenix / Glynn legs"
-                              IsChecked="{Binding AutoConstantDrift, Mode=TwoWay}"
-                              IsVisible="{Binding ShowAutoConstantDriftToggle}"
-                              FontWeight="Bold" Foreground="#B4DCB4"
-                              ToolTip.Tip="Video slideshow only. When a Julia / Phoenix / Glynn leg has no authored animation of its own, gently sweep its complex constant along an eased path during the leg (the set keeps its shape while filaments breathe) instead of a plain point-zoom. Off = static point-zoom." />
-                    <StackPanel Spacing="4" Margin="20,0,0,0"
-                                IsVisible="{Binding ShowConstantDriftVarianceToggles}">
-                        <CheckBox Content="Vary start position each leg"
-                                  IsChecked="{Binding VaryConstantStart, Mode=TwoWay}"
-                                  Foreground="#B4DCB4"
-                                  ToolTip.Tip="Begin each drift leg at a small random offset from the region's authored constant (bounded, so the set keeps its shape), so repeated legs of the same region don't look identical. The leg pre-render tracks the offset, so the first frame doesn't jump." />
-                        <CheckBox Content="Vary drift speed each leg"
-                                  IsChecked="{Binding VaryConstantSpeed, Mode=TwoWay}"
-                                  Foreground="#B4DCB4"
-                                  ToolTip.Tip="Randomise how far/fast the constant travels each leg, within a tasteful band (about 0.75×–1.75× one traversal), so leg-to-leg motion differs without strobing." />
-                    </StackPanel>
-                    <TextBlock Text="Included Animations  (unchecked all = all eligible)"
-                               Foreground="#B4DCB4" FontWeight="Bold" Margin="0,6,0,0" />
-                    <ListBox ItemsSource="{Binding AvailableAnimations}"
-                             MaxHeight="160"
-                             SelectionMode="Multiple">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox Content="{Binding Name}"
-                                          IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding UpNext}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:SlideshowUpNextItem">
+                                <StackPanel Width="120" Spacing="2" ToolTip.Tip="{Binding Tip}">
+                                    <Border Width="120" Height="72" CornerRadius="4" Background="{Binding ColorBrush}" ClipToBounds="True" Opacity="0.95">
+                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
                             </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock Text="Each leg plays the region's attached animation, or a random compatible one when none is attached. Video legs now play every family: 2D zoom (Julia, Newton, Glynn, Apollonian, …), 3D camera-fly (Mandelbulb, Mandelbox, KIFS, Quaternion, …) and non-spatial static-hold (Plasma, Flame, DLA, Logistic, …). A Julia / Phoenix / Glynn leg with no attached animation can still drift its constant (see above)."
-                               Foreground="#969696" FontStyle="Italic" TextWrapping="Wrap" />
-                </StackPanel>
-            </StackPanel>
-        </Expander>
-
-        <!-- Row 17: Non-spatial static-hold leg options (#806). Video slideshow
-             only; independent of the animations panel above. -->
-        <Border Grid.Row="17" Grid.ColumnSpan="2"
-                IsVisible="{Binding ShowKenBurnsOnHoldToggle}"
-                Margin="0,8,0,0">
-            <StackPanel Spacing="4">
-                <CheckBox Content="Ken-Burns on static-hold legs"
-                          IsChecked="{Binding KenBurnsOnHold, Mode=TwoWay}"
-                          FontWeight="Bold" Foreground="#B4DCB4"
-                          ToolTip.Tip="For non-spatial families (Plasma, Flame, DLA, Logistic, …) that play a static-hold leg, slowly pan and gently zoom the held frame in image space (no fractal recompute) instead of sitting still. Off = a plain static hold." />
-                <CheckBox Content="Animate hold legs (Logistic / Acid Warp / Buddhabrot)"
-                          IsChecked="{Binding SweepParamsOnHold, Mode=TwoWay}"
-                          FontWeight="Bold" Foreground="#B4DCB4"
-                          ToolTip.Tip="For the animatable non-spatial families, move over the leg instead of holding: Logistic scrolls its r-window, Acid Warp morphs its flow, and the Buddhabrot family develops progressively (the image builds up from black as samples accumulate). Re-renders per frame; wins over Ken-Burns for those families. Others are unaffected. Off = static hold." />
-                <!-- #954 — per-leg motion override + 3D orbit. -->
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6" Margin="0,4,0,0">
-                    <TextBlock Grid.Column="0" Text="Motion" VerticalAlignment="Center" Foreground="#B4DCB4" FontWeight="Bold" />
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
-                              ItemsSource="{Binding VideoMotionChoices}"
-                              SelectedIndex="{Binding VideoMotionIndex, Mode=TwoWay}"
-                              ToolTip.Tip="How each leg moves. Auto = per fractal family (2D zoom, 3D camera fly-in, non-spatial hold using the two toggles above). Zoom / Hold / Ken-Burns / Sweep force every leg, adapted to the family: e.g. Zoom on a non-spatial region becomes Ken-Burns, Sweep on a non-sweepable region becomes Ken-Burns." />
-                    <TextBlock Grid.Column="2" Text="3D orbit °" VerticalAlignment="Center" Foreground="#B4DCB4" Margin="6,0,0,0" />
-                    <NumericUpDown Grid.Column="3" Width="110" Minimum="-720" Maximum="720" Increment="15" FormatString="0"
-                                   Value="{Binding VideoOrbitDegrees, Mode=TwoWay}"
-                                   ToolTip.Tip="Raymarched 3D legs (Mandelbulb, Mandelbox, KIFS, Quaternion, …): swing the camera around the object this many degrees over the leg, on top of the fly-in. 0 = no orbit." />
-                </Grid>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </StackPanel>
         </Border>
-
-        <!-- Row 18: Start / OK / Cancel buttons -->
-        <StackPanel Grid.Row="18" Grid.ColumnSpan="2"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Spacing="8"
-                    Margin="0,16,0,0">
-            <Button Content="Start Slideshow"
-                    Command="{Binding StartCommand}"
-                    IsVisible="{Binding IsLibraryMode}"
-                    Padding="14,6"
-                    Background="#2A4E2A"
-                    Foreground="White" />
-            <Button Content="?"
-                    Click="OnHelpClick"
-                    ToolTip.Tip="Open the Slideshow + Fractured Waves guide"
-                    Padding="10,6"
-                    Background="#283C50"
-                    Foreground="#FFCC00"
-                    FontWeight="Bold" />
-            <Button Content="OK"
-                    Command="{Binding OkCommand}"
-                    IsDefault="True"
-                    Padding="18,6"
-                    Background="#284632"
-                    Foreground="White"
-                    Click="OnOkClicked" />
-            <Button Content="Cancel"
-                    Command="{Binding CancelCommand}"
-                    IsCancel="True"
-                    Padding="14,6"
-                    Background="#462828"
-                    Foreground="White"
-                    Click="OnCancelClicked" />
-        </StackPanel>
-
     </Grid>
-    </ScrollViewer>
-
 </UserControl>

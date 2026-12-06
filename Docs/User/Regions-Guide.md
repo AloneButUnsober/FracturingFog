@@ -294,12 +294,14 @@ plain values for Zoom and Iter.
 
 ## 9. Slideshow Integration
 
-Slideshow Settings exposes two region-affecting controls:
+The Slideshow form (#2082) decides which regions play and for how long:
 
 | Setting | Effect |
 |---|---|
-| Beats per Region | How many beats / seconds before the next region applies. Set to 0 to lock the active region. |
-| Include extreme regions | When off, regions with `isExtreme: true` are skipped during slideshow rotation |
+| What plays ▸ Regions | **All matching** (every region the filters allow), **Hand-picked** (only the ticked ones; none ticked plays nothing) or **Favourites** (regions starred ★ in the Library, copied into the preset on Save / Start). |
+| What plays ▸ Fractal types / Quality | Only regions of the ticked types / quality presets. Tick **Extreme** under Quality to include extreme regions (this replaced the old *Include extreme regions* box). |
+| What plays ▸ Colour themes ▸ Region's own | Each region plays its curated themes (Region editor); a region with none uses any theme. |
+| Pacing ▸ Time per region / Beats per Region | How many seconds / beats before the next region. Set Beats per Region to 0 to lock the active region. |
 
 Shift+click the Slideshow button is a shortcut for ""lock the current region"" — equivalent to setting Beats per Region = 0 for the current session.
 

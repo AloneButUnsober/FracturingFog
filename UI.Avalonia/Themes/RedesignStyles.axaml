@@ -108,6 +108,80 @@
         <Setter Property="BorderBrush" Value="#C8C864" />
         <Setter Property="Foreground" Value="#161616" />
     </Style>
+    <!-- #2082: a chip with some (not all) of its members on — yellow outline. -->
+    <Style Selector=".ffr ToggleButton.chip.part /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="#FFCC00" />
+    </Style>
+    <!-- #2082: single-choice chip (a RadioButton the view model keeps exclusive;
+         clicking the chosen one again does nothing). Same look as ToggleButton.chip. -->
+    <Style Selector=".ffr RadioButton.chip">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="ChipBorder" Background="#232323" BorderBrush="#3A3A3A" BorderThickness="1"
+                        CornerRadius="14" Padding="12,3">
+                    <ContentPresenter x:Name="ChipText" Content="{TemplateBinding Content}" Foreground="#DCDCDC"
+                                      FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector=".ffr RadioButton.chip:checked /template/ Border#ChipBorder">
+        <Setter Property="Background" Value="#C8C864" />
+        <Setter Property="BorderBrush" Value="#C8C864" />
+    </Style>
+    <Style Selector=".ffr RadioButton.chip:checked /template/ ContentPresenter#ChipText">
+        <Setter Property="Foreground" Value="#161616" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=".ffr RadioButton.chip:pointerover:not(:checked) /template/ Border#ChipBorder">
+        <Setter Property="BorderBrush" Value="#555555" />
+    </Style>
+    <!-- #2082: big single-choice card (Slideshow type): selected = accent fill. -->
+    <Style Selector=".ffr RadioButton.typecard">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="CardBorder" Background="#1F1F1F" BorderBrush="#3A3A3A" BorderThickness="1"
+                        CornerRadius="8" Padding="10,8">
+                    <ContentPresenter x:Name="CardText" Content="{TemplateBinding Content}" Foreground="#DCDCDC" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector=".ffr RadioButton.typecard:checked /template/ Border#CardBorder">
+        <Setter Property="Background" Value="#C8C864" />
+        <Setter Property="BorderBrush" Value="#C8C864" />
+    </Style>
+    <Style Selector=".ffr RadioButton.typecard:checked /template/ ContentPresenter#CardText">
+        <Setter Property="Foreground" Value="#161616" />
+    </Style>
+    <Style Selector=".ffr RadioButton.typecard:pointerover:not(:checked) /template/ Border#CardBorder">
+        <Setter Property="BorderBrush" Value="#555555" />
+    </Style>
+    <!-- #2082: set-up step in a rail: selected = #2E2E22 with bright text. -->
+    <Style Selector=".ffr RadioButton.railstep">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="StepBorder" Background="Transparent" CornerRadius="6" Padding="10,9">
+                    <ContentPresenter x:Name="StepText" Content="{TemplateBinding Content}" Foreground="#B4B4B4" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector=".ffr RadioButton.railstep:checked /template/ Border#StepBorder">
+        <Setter Property="Background" Value="#2E2E22" />
+    </Style>
+    <Style Selector=".ffr RadioButton.railstep:checked /template/ ContentPresenter#StepText">
+        <Setter Property="Foreground" Value="#EEEEEE" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=".ffr RadioButton.railstep:pointerover:not(:checked) /template/ Border#StepBorder">
+        <Setter Property="Background" Value="#232323" />
+    </Style>
     <!-- Per-light card tabs (board 6): dark pill, selected = yellow outline on #2E2E22. -->
     <Style Selector=".ffr ToggleButton.cardtab">
         <Setter Property="Background" Value="#232323" />

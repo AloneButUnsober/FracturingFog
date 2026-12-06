@@ -164,7 +164,7 @@ namespace FracturingFog.Models
             _ => f.ToString(),
         };
 
-        private static string ShortFormat(LiveRecordingFormat f) => f switch
+        public static string ShortFormat(LiveRecordingFormat f) => f switch
         {
             LiveRecordingFormat.Mp4H264 => "MP4",
             LiveRecordingFormat.Mp4H265 => "MP4 H.265",

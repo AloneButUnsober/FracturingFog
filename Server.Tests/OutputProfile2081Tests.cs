@@ -222,7 +222,7 @@ public sealed class OutputProfile2081Tests : IDisposable
         Assert.Equal(42, v.SecondsPerLeg);   // what the --batch slideshow path reads
         Assert.True(v.Reverse);
         Assert.Equal(5, v.ThemesPerLeg);
-        Assert.Equal(12.0, SlideshowSettingsViewModel.ResolveVideoSeconds("Fast", 0));
+        Assert.Equal(4.0, SlideshowSettingsViewModel.ResolveVideoSeconds("Fast", 0));   // #2082: Slow 15 / Medium 8 / Fast 4
     }
 
     // ── Editor ────────────────────────────────────────────────────────────
@@ -296,7 +296,7 @@ public sealed class OutputProfile2081Tests : IDisposable
         Assert.DoesNotContain("OfflineEncode", slideshow);   // every slideshow type records live (all formats)
         Assert.DoesNotContain("RecordSlideshow", slideshow);
         Assert.DoesNotContain("EditVideoSettingsCommand", slideshow);
-        Assert.Contains("{Binding VideoSpeedPreset, Mode=TwoWay}", slideshow);
+        Assert.Contains("ItemsSource=\"{Binding SpeedChips}\"", slideshow);   // #2082: speed chips drive VideoSpeedPreset
 
         Assert.Contains("<c:OutputProfileLine />", Repo("UI.Avalonia", "Views", "ControlCenterSections", "CaptureSectionView.axaml"));
         string scene = Repo("UI.Avalonia", "Views", "SceneEditorView.axaml");

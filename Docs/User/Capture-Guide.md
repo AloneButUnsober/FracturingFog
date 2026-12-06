@@ -518,8 +518,8 @@ where you can add (**New**), copy (**Duplicate**), rename and delete profiles;
 > they can save any format.
 
 The old **Video Settings** dialog is gone: its output half is the profile, and
-its motion half (speed, constant rate, reverse, theme fade) is the **Video
-motion** block in Slideshow Settings. The Control Center's **Command** builder
+its motion half (speed, constant rate, reverse, theme fade) is the **Motion**
+step of the Slideshow form (#2082). The Control Center's **Command** builder
 reads the profile when you click *Seed from live view*: it sets `--encode`
 (slideshow / scene) and `--lossless` (video) to match.
 
@@ -527,19 +527,21 @@ reads the profile when you click *Seed from live view*: it sets `--encode`
 
 ## 4. Video Slideshow (continuous loop)
 
-A continuous mode: zoom in → pause → zoom out → next region → repeat.
+A continuous mode: each region is one leg (zoom in, 3D fly-in, hold or
+Ken-Burns), then the next region.
 
-| Leg | Default | Configurable |
+| Setting | Default | Configurable |
 |---|---:|---|
-| Zoom in duration | 30 s | Slideshow Settings ▸ Video motion ▸ Speed |
-| Pause at target | 7 s | Slideshow Settings |
-| Zoom out duration | 30 s | Slideshow Settings ▸ Video motion ▸ Speed |
-| Inter-region gap | 0 s | Slideshow Settings |
+| Leg length | Medium, 8 s | Slideshow form ▸ Motion ▸ Speed |
+| Region order | shuffled; fixed by a non-zero seed | Slideshow form ▸ Pacing ▸ Seed |
 
-A Video-type preset shows a **Video motion** block in Slideshow Settings (it
-replaced the Video Settings… dialog in #2081): **Speed** (Slow 60 s / Medium 30 s
-/ Fast 12 s per leg, or Custom), **Constant rate**, **Reverse zoom** and the
-in-leg **theme cross-fade** with *Themes per leg*. Recording and video quality
+A Video-type preset shows the **Motion** step in the Slideshow form (#2082; it
+replaced the Video Settings… dialog's motion half in #2081): **Speed** (Slow 15 s /
+Medium 8 s / Fast 4 s per leg, the same as Video Zoom, or Custom), **Constant rate**,
+**Reverse zoom** and the in-leg **theme cross-fade** with *Themes per leg*. Before
+#2082 the speeds were 60 / 30 / 12 s; a preset saved with one of those lengths
+opens as Custom with the same length, so it plays as before. The region order
+now follows the preset's seed, as the image slideshow and `--batch` do. Recording and video quality
 come from the [Output profile](#3a-output-profile).
 
 Stops independently from the single-shot Video feature. Esc or the Slideshow button toggles off.
@@ -555,7 +557,7 @@ The Video button label flips to **Stop** while running.
 ### 4a. Record an Image / Animation Slideshow to Video
 
 Every slideshow type can be captured. Tick **Record this run** on the
-[Output profile](#3a-output-profile) line in Slideshow Settings (it replaced
+[Output profile](#3a-output-profile) line on the Slideshow form's Output step (it replaced
 the *Record Slideshow* box and its encode preset in #2081).
 
 Since #2081 an Image or Animation slideshow records the same way as ● Rec and
@@ -652,7 +654,7 @@ FracturingFog.exe --batch --mode video … --lossless ffv1 --keep-frames
 FracturingFog.exe --batch --mode video … --lossless none  --no-keep-frames
 ```
 
-In the UI, Slideshow Settings → Video tab has a `Keep frames` checkbox.
+In the UI, the Output profile (Capture ▸ Output profile) decides the format; the old Slideshow Settings → Video tab with its `Keep frames` checkbox is gone (#2081 / #2082).
 
 ---
 
@@ -947,8 +949,8 @@ FracturingFog.exe --batch --mode video --region ""MyDeepPick"" ^
 
 ### Image slideshow → MP4 (headless)
 
-Drives the same image-slideshow preset the interactive Slideshow Settings
-dialog edits, then encodes the captured PNG sequence with ffmpeg.
+Drives the same slideshow preset the interactive Slideshow form edits, then
+encodes the captured PNG sequence with ffmpeg.
 
 ```
 FracturingFog.exe --batch --slideshow ""Default"" ^
@@ -962,6 +964,8 @@ Notes:
 - `--slideshow NAME` names a saved preset in `%APPDATA%\FracturingFog\slideshow-configs.json`. Omit to use the active preset.
 - `--encode` accepts `h264hq` (default), `h264` (lossless), or `ffv1`.
 - Every fractal type is eligible (#948), narrowed by the preset's included regions / fractal-type / quality filters (a filter that matches nothing stops the render instead of falling back). Video presets move each leg the way its family moves — see *Any fractal type* above; `--video-motion`, `--orbit`, `--no-drift` and `--video-seed` apply per leg, and the preset's *Auto constant drift* is honoured.
+- The preset's region choice is honoured (#2082): *All matching*, *Hand-picked* or *Favourites* (the favourites list saved with the preset). An empty pick stops the render with an error instead of playing every region. *Region's own* colour themes play each region's curated themes.
+- A non-zero preset **Seed** fixes the region order and random themes, the same order the form's **Up next** strip shows and the live slideshow plays. Seed 0 shuffles afresh each run.
 - `--keep-frames` keeps the PNG sequence at its temp path after ffmpeg succeeds. Default behaviour deletes it.
 
 ### Watermark (on by default)
@@ -1041,7 +1045,7 @@ Watermark composition:
 
 | Element | Default | Configurable |
 |---|---|---|
-| Region name | active region | yes (Slideshow Settings → Watermark) |
+| Region name | active region | yes (Slideshow form → Look → Region watermark) |
 | Theme name | active theme | yes |
 | Program label | ""Fracturing Fog v0.6.2"" | no |
 | Position | bottom-right | yes (corner picker) |

@@ -515,7 +515,7 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
         }
     }
 
-    private static string SourceTitle(AudioSourceKind k) => k switch
+    public static string SourceTitle(AudioSourceKind k) => k switch
     {
         AudioSourceKind.SystemLoopback => "system audio",
         AudioSourceKind.File => "the file",
