@@ -20,7 +20,7 @@ want to *do* with it, and the rest follows:
 | Make a QR code that is also a fractal           | **Export QR Image…** (Capture → QR Code) | One square PNG / JPEG / WebP |
 | Record whatever is on screen right now         | **● Rec** / **F9**  | MP4 / H.265 / WebM / MKV / GIF / PNG — picked when you stop |
 | Share a smooth zoom-in video                   | **Video** (tick *Record this run*) | Same choice as ● Rec |
-| Loop endlessly between favourite views         | **Video Slideshow** (tick *Record this run*) | Same choice as ● Rec |
+| Loop endlessly between favourite views         | **Slideshow** — any type (tick *Record this run*) | Same choice as ● Rec |
 
 > [!TIP]
 > Before you capture, decide what should be in the picture. Should the **grid** be on? Should the
@@ -483,16 +483,16 @@ where you can add (**New**), copy (**Duplicate**), rename and delete profiles;
 |---|---|
 | Record this run | Video Zoom and slideshows (Quick Record and Scene export always write a file) |
 | Format · Encode preset | Every path. MP4 H.264 / H.265, WebM, lossless MKV, GIF or PNG sequence; preset Lossless / High / Medium / Low (not for MKV / PNG) |
-| Live capture fps · Saved fps · Live size % | Live recordings (Quick Record, Video Zoom, video slideshows) |
+| Live capture fps · Saved fps · Live size % | Live recordings (Quick Record, Video Zoom, every slideshow type) |
 | Ask where to save when it ends · Folder | Every path. Off = save straight to the folder (default `Videos\FracturingFog`) |
 | Temporal smoothing · Band dither · Adaptive iteration cap | Video Zoom and video slideshows |
 
 > [!NOTE]
-> Image / Animation slideshow recordings and Scene export encode offline, with
-> four encoders: H.264 MP4 (high quality, or lossless when the preset is
-> **Lossless**), FFV1 MKV and GIF. For H.265, WebM or PNG sequence they write
-> high-quality H.264 MP4 instead, and the profile line says so in yellow. (An
-> image slideshow with PNG sequence keeps the frames.)
+> Scene export encodes offline, with four encoders: H.264 MP4 (high quality,
+> or lossless when the preset is **Lossless**), FFV1 MKV and GIF. For H.265,
+> WebM or PNG sequence it writes high-quality H.264 MP4 instead, and its
+> profile line says so in yellow. Slideshows of every type record live, so
+> they can save any format.
 
 The old **Video Settings** dialog is gone: its output half is the profile, and
 its motion half (speed, constant rate, reverse, theme fade) is the **Video
@@ -529,46 +529,33 @@ the camera on 3D legs (#954). Both are saved with the preset.
 
 The Video button label flips to **Stop** while running.
 
-### 4a. Record an Image Slideshow to Video
+### 4a. Record an Image / Animation Slideshow to Video
 
-The image slideshow (Slideshow Settings → Type = Image) can be captured. Tick
-**Record this run** on the [Output profile](#3a-output-profile) line in
-Slideshow Settings (it replaced the *Record Slideshow* box and its encode preset
-in #2081). The engine streams every cross-fade interpolation frame into a PNG
-sequence under your temp folder while the slideshow runs.
-Only the cross-fades are captured, not the time an image is held on screen.
-An odd-sized render area is cropped by one pixel to an even size (H.264 needs
-even dimensions), so the prompt may say 1280×686 for a 1280×687 window.
+Every slideshow type can be captured. Tick **Record this run** on the
+[Output profile](#3a-output-profile) line in Slideshow Settings (it replaced
+the *Record Slideshow* box and its encode preset in #2081).
 
-If the profile's **Ask where to save** is off, Stop saves straight to the
-profile's folder in the profile's format (a PNG-sequence profile moves the
-frames there). Otherwise you get a three-button prompt:
+Since #2081 an Image or Animation slideshow records the same way as ● Rec and
+a Video slideshow: the instant recorder samples what is on screen at the
+profile's **Live capture fps**: each hold, the leg animation and every fade, in
+real time. Capture starts when the first slide is up, so the take does not open
+on the view you started from. Stop the slideshow and the **Save Recording**
+prompt (§3) offers every format at the profile's **Saved fps**. With the
+profile's *Ask where to save* off, Stop saves straight to the profile's folder.
 
-| Button | Action |
-|---|---|
-| **Convert** | Encodes the frames in the profile's format (the prompt names it) and saves the file. Temp PNG folder is deleted on success. |
-| **Save Frames** | Pick a destination folder; the PNG sequence is moved there for offline post-processing. |
-| **Cancel** | Discards the temp PNG folder. |
-
-The profile's format picks the encoder:
-
-| Profile format | Codec / container | Notes |
-|---|---|---|
-| MP4 H.264, preset High / Medium / Low (default) — also H.265 / WebM | libx264 -crf 18, yuv420p | Visually lossless, small, broad-compat |
-| MP4 H.264, preset Lossless | libx264 -qp 0, yuv444p | Mathematically lossless |
-| MKV FFV1 | FFV1 v3 in Matroska | Archival / editing pipeline |
-| Animated GIF | Built-in GIF encoder (#1053) | No ffmpeg, no audio |
-
-The Convert path needs `ffmpeg.exe` (except GIF) — install it via the floating
-menu's **FFmpeg Setup** dialog first. Save Frames works without ffmpeg.
+> [!NOTE]
+> Before #2081 an image slideshow captured only its cross-fade frames into a
+> PNG sequence and asked *Convert / Save Frames / Cancel*. The holds and the
+> animations were missing, so a recording played back as a jerky montage of
+> transitions (a GIF looped back to the view the slideshow started from). That
+> path is gone.
 
 ---
 
 ## 5. Recording Formats
 
 Interactive recordings pick their format in the Save Recording prompt (§3).
-The table below covers the **batch** (`--batch --mode video`) and image-slideshow
-*Convert* encode presets.
+The table below covers the **batch** (`--batch --mode video`) encode presets.
 
 | Format | Container | Encoder | Needs ffmpeg? | Best for |
 |---|---|---|---|---|

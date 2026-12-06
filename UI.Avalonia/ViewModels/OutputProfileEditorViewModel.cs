@@ -174,11 +174,11 @@ public sealed class OutputProfileEditorViewModel : ViewModelBase
 
     public bool IsQualityApplicable => _p.IsQualityApplicable;
 
-    /// <summary>Yellow note when the offline encoders (image slideshow recording,
-    /// Scene export, batch) can't write the chosen format.</summary>
+    /// <summary>Yellow note when the offline encoders (Scene export,
+    /// batch scene / slideshow) can't write the chosen format.</summary>
     public string OfflineNote => _p.IsOfflineEncodeExact
         ? ""
-        : $"Image / Animation slideshow recordings and Scene export can't write {OutputProfile.FormatLabel(_p.Format)}: they save high-quality H.264 MP4 instead.";
+        : $"Scene export can't write {OutputProfile.FormatLabel(_p.Format)}: they save high-quality H.264 MP4 instead.";
 
     public bool HasOfflineNote => !_p.IsOfflineEncodeExact;
 

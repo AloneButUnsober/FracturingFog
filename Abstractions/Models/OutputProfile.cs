@@ -112,7 +112,7 @@ namespace FracturingFog.Models
             return Path.Combine(Path.GetTempPath(), "FracturingFog");
         }
 
-        /// <summary>The offline encoders (image slideshow recording, Scene export,
+        /// <summary>The offline encoders (Scene export,
         /// <c>--batch</c> slideshow / scene) take one of four presets. H.265,
         /// WebM and PNG sequence have no offline preset and fall back to
         /// high-quality H.264; <see cref="IsOfflineEncodeExact"/> says so.</summary>

@@ -212,8 +212,8 @@
                                        IsEnabled="{Binding VideoThemeFadeEnabled}" />
                     </Grid>
                 </StackPanel>
-                <c:OutputProfileLine ShowRecord="True" OfflineEncode="{Binding !IsVideo}"
-                                     ToolTip.Tip="Record this run, format, encode preset, where to save and the video quality (TAA, band dither, iteration cap) come from the shared Output profile. Image / Animation recordings capture every cross-fade frame and encode offline." />
+                <c:OutputProfileLine ShowRecord="True"
+                                     ToolTip.Tip="Record this run, format, encode preset, where to save and the video quality (TAA, band dither, iteration cap) come from the shared Output profile. Every slideshow type records what is on screen (holds, animations and fades) at the profile's capture rate." />
             </StackPanel>
         </Border>
 

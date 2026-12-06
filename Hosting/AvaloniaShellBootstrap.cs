@@ -772,13 +772,6 @@ namespace FracturingFog.Hosting
             s_shell = new ShellViewModel(s_renderHost, s_input, themeService, helpProvider, PaletteService,
                 assetSources: FracturingFog.Assets.AssetSourceRegistry.All());
 
-            // Wire the slideshow-record sink factory. ShellViewModel asks for
-            // one when the active Output profile has Record on (#2081);
-            // factory wraps PngSequenceWriter so UI.Avalonia stays free of
-            // System.Drawing.
-            s_shell.SlideshowRecorderFactory = (folder, w, h) =>
-                new PngSlideshowFrameRecorder(folder, w, h);
-
             // Audio-reactive lifecycle. ShellViewModel calls these when a
             // slideshow with AudioReactive=true starts / stops. The host owns
             // the AudioEngine instance because UI.Avalonia only references the
@@ -2221,14 +2214,6 @@ namespace FracturingFog.Hosting
                 {
                     Console.Error.WriteLine($"[AvaloniaShellBootstrap] ImportRegions failed: {ex.Message}");
                 }
-            };
-
-            // Recorded slideshow stopped — pop Convert / Save / Cancel.
-            // ShellViewModel owns the temp PNG folder lifetime and the
-            // encode-preset string (from the Output profile); we own the encode + folder copy.
-            shell.SlideshowRecordingReady += async (_, args) =>
-            {
-                await HandleSlideshowRecordingReadyAsync(args);
             };
 
             // #945 — instant recording stopped: export prompt + encode.
@@ -4523,140 +4508,6 @@ namespace FracturingFog.Hosting
         {
             try { if (System.IO.Directory.Exists(rec.Folder)) System.IO.Directory.Delete(rec.Folder, recursive: true); }
             catch { }
-        }
-
-        // Recorded image-slideshow stopped. The engine handed us a temp PNG
-        // folder. #2081: the Output profile decides the format (args.EncodePreset)
-        // and whether to ask — Ask where to save on: Convert / Save Frames /
-        // Cancel as before; off: save straight to the profile's folder.
-        private static async Task HandleSlideshowRecordingReadyAsync(
-            FracturingFog.UI.Avalonia.ViewModels.SlideshowRecordingReadyEventArgs args)
-        {
-            string pngFolder = args.FolderPath;
-            if (string.IsNullOrEmpty(pngFolder) || !System.IO.Directory.Exists(pngFolder)) return;
-
-            const string PngSeq = FracturingFog.UI.Avalonia.ViewModels.ShellViewModel.SlideshowRecordPngSequence;
-            bool keepFrames = args.EncodePreset == PngSeq;
-            bool gif = args.EncodePreset == nameof(FracturingFog.Batch.BatchLossless.Gif);
-            var prof = FracturingFog.Models.OutputProfileStore.Current;
-            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-
-            void Discard()
-            {
-                try { System.IO.Directory.Delete(pngFolder, recursive: true); } catch { }
-                SetStatus("Slideshow recording discarded.");
-            }
-
-            async Task MoveFramesAsync(string dest)
-            {
-                string finalFolder = System.IO.Path.Combine(dest, $"FracturingFog_Slideshow_{stamp}");
-                try
-                {
-                    System.IO.Directory.CreateDirectory(finalFolder);
-                    foreach (string src in System.IO.Directory.EnumerateFiles(pngFolder))
-                    {
-                        string dst = System.IO.Path.Combine(finalFolder, System.IO.Path.GetFileName(src));
-                        System.IO.File.Move(src, dst, overwrite: true);
-                    }
-                    try { System.IO.Directory.Delete(pngFolder, recursive: true); } catch { }
-                    SetStatus($"Slideshow PNG sequence saved: {finalFolder}");
-                }
-                catch (Exception ex)
-                {
-                    try { System.IO.Directory.Delete(pngFolder, recursive: true); } catch { }
-                    await AvaloniaDialogs.ShowMessageAsync(
-                        "Save Frames", $"Failed to move PNG sequence:\n{ex.Message}", expectsConfirmation: false);
-                }
-            }
-
-            var preset = args.EncodePreset switch
-            {
-                "LosslessH264Mp4" => FfmpegEncoder.Preset.LosslessH264Mp4,
-                "Ffv1Mkv" => FfmpegEncoder.Preset.Ffv1Mkv,
-                _ => FfmpegEncoder.Preset.HighQualityH264Mp4,
-            };
-            string ext = gif ? "gif" : FfmpegEncoder.DefaultExtensionFor(preset);
-            string? outPath;
-
-            if (!prof.AskOnStop)
-            {
-                string folder = prof.ResolveOutputFolder();
-                try { System.IO.Directory.CreateDirectory(folder); } catch { }
-                if (keepFrames) { await MoveFramesAsync(folder); return; }
-                outPath = System.IO.Path.Combine(folder, $"FracturingFog_Slideshow_{stamp}.{ext}");
-            }
-            else
-            {
-                var choice = await AvaloniaDialogs.ShowSlideshowRecordingPromptAsync(
-                    args.FrameCount, args.Width, args.Height,
-                    gif ? "an animated GIF"
-                    : args.EncodePreset switch
-                    {
-                        "LosslessH264Mp4" => "lossless H.264 MP4",
-                        "Ffv1Mkv" => "lossless FFV1 MKV",
-                        _ => "high-quality H.264 MP4",
-                    });
-
-                if (choice == AvaloniaDialogs.SlideshowRecordingChoice.Cancel) { Discard(); return; }
-
-                if (choice == AvaloniaDialogs.SlideshowRecordingChoice.SaveFrames)
-                {
-                    string? dest = await AvaloniaDialogs.PickFolderAsync(
-                        "Choose a folder to keep the PNG sequence");
-                    if (string.IsNullOrEmpty(dest)) { Discard(); return; }
-                    await MoveFramesAsync(dest);
-                    return;
-                }
-
-                string suggested = $"FracturingFog_Slideshow_{stamp}.{ext}";
-                outPath = await AvaloniaDialogs.PickSaveFileAsync(
-                    "Save Slideshow Video", suggested,
-                    gif ? "GIF Animation (*.gif)|*.gif" : $"Video (*.{ext})|*.{ext}");
-                if (string.IsNullOrEmpty(outPath)) { Discard(); return; }
-            }
-
-            // Convert — GIF uses the built-in encoder (#1053); the rest need ffmpeg.
-            if (!gif && !FfmpegEncoder.IsEnabledForUser())
-            {
-                string msg = FfmpegEncoder.IsAvailable()
-                    ? "Video encoding is disabled (Continue Without Video selected). " +
-                      "Open the FFmpeg setup dialog from the floating menu to re-enable it. " +
-                      "Keeping PNG sequence in temp folder."
-                    : "ffmpeg.exe is not available — install it from the floating menu's FFmpeg Setup. " +
-                      "Keeping PNG sequence in temp folder.";
-                await AvaloniaDialogs.ShowMessageAsync(
-                    "Convert Slideshow", msg + "\n\n" + pngFolder, expectsConfirmation: false);
-                return;
-            }
-
-            SetStatus("Encoding slideshow video…");
-            try
-            {
-                var (ok, log) = gif
-                    ? await Task.Run(() => FracturingFog.Imaging.GifFolderEncoder.Encode(pngFolder, outPath!, 30))
-                    : await FfmpegEncoder.EncodeAsync(
-                        pngFolder, outPath!, preset, fps: 30,
-                        onProgressLine: line => SetStatus("ffmpeg: " + line));
-                if (!ok)
-                {
-                    await AvaloniaDialogs.ShowMessageAsync(
-                        "Convert Slideshow",
-                        $"Encode failed.\n\n{log}\n\nThe PNG sequence is still in:\n{pngFolder}",
-                        expectsConfirmation: false);
-                    return;
-                }
-                // #435 — attach the audio file (File source) to the encoded video (not GIF).
-                bool muxed = !gif && await TryMuxAudioIntoVideoAsync(outPath!);
-                try { System.IO.Directory.Delete(pngFolder, recursive: true); } catch { }
-                SetStatus($"Slideshow video saved{(muxed ? " (with audio)" : "")}: {System.IO.Path.GetFileName(outPath)}");
-            }
-            catch (Exception ex)
-            {
-                await AvaloniaDialogs.ShowMessageAsync(
-                    "Convert Slideshow",
-                    $"Encode crashed:\n{ex.Message}\n\nThe PNG sequence is still in:\n{pngFolder}",
-                    expectsConfirmation: false);
-            }
         }
 
         /// <summary>#435 Slice A — after a video / slideshow container is written,

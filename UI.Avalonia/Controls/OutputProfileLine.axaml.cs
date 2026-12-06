@@ -36,8 +36,8 @@ public sealed partial class OutputProfileLine : UserControl
     public static readonly StyledProperty<bool> ShowRecordProperty =
         AvaloniaProperty.Register<OutputProfileLine, bool>(nameof(ShowRecord));
 
-    /// <summary>The host encodes offline (image slideshow recording, Scene
-    /// export): show a yellow note when the profile's format falls back to H.264.</summary>
+    /// <summary>The host encodes offline (Scene export,
+    /// #2081): show a yellow note when the profile's format falls back to H.264.</summary>
     public static readonly StyledProperty<bool> OfflineEncodeProperty =
         AvaloniaProperty.Register<OutputProfileLine, bool>(nameof(OfflineEncode));
 

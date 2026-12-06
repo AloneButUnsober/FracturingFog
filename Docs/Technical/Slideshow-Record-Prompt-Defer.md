@@ -1,5 +1,10 @@
 # Slideshow Record-Prompt: Unresolved (deferred)
 
+> **Superseded (2026-12-06, #2081 / PR #2182):** the image-slideshow frame sink, the
+> `SlideshowRecordingReady` event and the Convert / Save Frames / Cancel prompt were
+> removed. Image / Animation slideshows now record with the instant recorder and the
+> shared Save Recording prompt, like Video slideshows. Kept as history.
+
 **Status:** Deferred 2026-06-30. Three fix attempts landed; user smoke test
 still shows: Convert/Save/Cancel prompt appears only when slideshow stopped
 via right-click context menu. VCR Stop, FloatingMenu Slideshow button,

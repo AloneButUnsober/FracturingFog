@@ -140,7 +140,6 @@
     <Compile Remove="Hosting\HostColorThemeService.cs" />
     <Compile Remove="Hosting\HostHelpContentProvider.cs" />
     <Compile Remove="Hosting\ColorThemeDefAdapter.cs" />
-    <Compile Remove="Hosting\PngSlideshowFrameRecorder.cs" />
     <!-- Wave 1.C1 — FfmpegSetupDialog moved into FracturingFog.Hosting.dll. -->
     <Compile Remove="Hosting\FfmpegSetupDialog.cs" />
     <!-- #271 — AudioRuntimeSetupDialog lives in FracturingFog.Hosting.dll like
@@ -349,7 +348,8 @@
     <ProjectReference Include="Rendering.D3D\FracturingFog.Rendering.D3D.csproj" />
     <!--
       Phase X.0 / Slice 0.3a — cross-platform host glue (HostColorThemeService,
-      HostHelpContentProvider, ColorThemeDefAdapter, PngSlideshowFrameRecorder).
+      HostHelpContentProvider, ColorThemeDefAdapter; PngSlideshowFrameRecorder was
+      removed in #2081 — slideshows record with the instant recorder).
       The remaining Hosting/*.cs files stay compiled inside this WinExe via
       the SDK default glob.
     -->

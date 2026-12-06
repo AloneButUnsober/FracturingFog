@@ -127,12 +127,12 @@ namespace FracturingFog.UI.Avalonia.Slideshow
         /// <c>AudioSettings.BeatsPerRegion</c>; the shell pushes it on Start.</summary>
         public int BeatsPerRegion { get; set; } = 32;
 
-        /// <summary>Optional sink invoked with every BGRA frame the engine
-        /// presents (one per cross-fade interpolation step + one per dwell
-        /// commit). Shell sets this to feed a <c>PngSequenceWriter</c> when
-        /// the Output profile's Record is on (#2081). Buffer must be
-        /// snapshotted by the sink — the engine reuses its blend array.</summary>
-        public Action<uint[], int, int>? FrameSink { get; set; }
+        /// <summary>Raised on the UI thread once each leg is on screen: the
+        /// region / theme transition has finished and the hold (with any leg
+        /// animation) is about to begin. Argument = region name. The shell starts
+        /// a recorded run's capture on the first one (#2081), so the recording
+        /// opens on the first slide, not on the view the slideshow started from.</summary>
+        public event EventHandler<string>? LegShown;
 
         public event EventHandler<string>? StatusChanged;
         public event EventHandler? Stopped;
@@ -361,6 +361,11 @@ namespace FracturingFog.UI.Avalonia.Slideshow
 
                         StatusChanged?.Invoke(this,
                             $"Slideshow: {regionName}{(themeName != null ? " / " + themeName : "")}");
+                        if (t == 0)
+                        {
+                            string shown = regionName;
+                            await OnUiAsync(() => { LegShown?.Invoke(this, shown); return 0; }, ct);
+                        }
 
                         int themesPerRegionNow = FocusRegion ? 3 : 8;
                         int legMs = Math.Max(800, totalRegionMs / Math.Max(1, themesPerRegionNow));
@@ -740,7 +745,6 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                     if (ct.IsCancellationRequested) return;
                     double a = s / (double)steps;
                     await OnUiAsync(() => { _host.SetLiveColorFade(a); return 0; }, ct);
-                    EmitLiveFrame();
                     try { await Task.Delay(stepMs, ct).ConfigureAwait(false); }
                     catch (OperationCanceledException) { return; }
                 }
@@ -751,18 +755,8 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                 // per-pixel double lookup never outlives the fade.
                 await OnUiAsync(() => { _host.EndLiveColorFade(); return 0; }, CancellationToken.None);
             }
-            EmitLiveFrame();
 
             ThemeApplied?.Invoke(this, label);
-        }
-
-        // Recording sink during a live fade: forward whatever is on screen now
-        // (the latest animation frame, coloured through the blend).
-        private void EmitLiveFrame()
-        {
-            if (FrameSink == null) return;
-            var b = _host.SnapshotFrame(out int w, out int h);
-            if (b.Length > 0 && w > 0 && h > 0) EmitFrame(b, w, h);
         }
 
         /// <summary>#988 — region change into an animated region. Instead of
@@ -808,7 +802,6 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                         if (!(AnimationBusHost.Bus?.IsAnimating ?? false)) _host.RepaintWithPostFx();
                         return 0;
                     }, ct);
-                    EmitLiveFrame();
                     try { await Task.Delay(stepMs, ct).ConfigureAwait(false); }
                     catch (OperationCanceledException) { break; }
                 }
@@ -824,7 +817,6 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                     return 0;
                 }, CancellationToken.None);
             }
-            EmitLiveFrame();
             return started;
         }
 
@@ -960,7 +952,6 @@ namespace FracturingFog.UI.Avalonia.Slideshow
             else
             {
                 await OnUiAsync(() => { _host.PresentBuffer(incoming, w, h); return 0; }, ct);
-                EmitFrame(incoming, w, h);
             }
 
             // PresentBuffer / FadeAsync upload the recoloured buffer without
@@ -980,7 +971,6 @@ namespace FracturingFog.UI.Avalonia.Slideshow
             if (from.Length < n || to.Length < n)
             {
                 await OnUiAsync(() => { _host.PresentBuffer(to, w, h); return 0; }, ct);
-                EmitFrame(to, w, h);
                 return;
             }
 
@@ -993,7 +983,6 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                 {
                     // Final frame = exact target (stable reference for snapshots).
                     await OnUiAsync(() => { _host.PresentBuffer(to, w, h); return 0; }, ct);
-                    EmitFrame(to, w, h);
                     return;
                 }
 
@@ -1009,23 +998,8 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                 }
 
                 await OnUiAsync(() => { _host.PresentBuffer(blend, w, h); return 0; }, ct);
-                EmitFrame(blend, w, h);
                 try { await Task.Delay(stepMs, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
-            }
-        }
-
-        // Forward presented buffer to the optional recording sink. Sink owns
-        // the snapshot — engine reuses the blend array on the next step, so
-        // PngSequenceWriter.WriteFrame must copy before the next call.
-        private void EmitFrame(uint[] bgra, int w, int h)
-        {
-            var sink = FrameSink;
-            if (sink == null) return;
-            try { sink(bgra, w, h); }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"[SlideshowEngine] FrameSink failed: {ex.Message}");
             }
         }
 

@@ -687,20 +687,18 @@ Configure via **Slideshow Settings…**. Set `Beats per Region = 0` (or Shift+cl
 #### Record the slideshow to video
 
 Tick **Record this run** on the **Output profile** line in Slideshow Settings
-to capture every cross-fade step + dwell hold as a PNG sequence in a temp folder
-while the slideshow runs. The profile's format (default MP4 H.264, high quality)
-picks the encoder when you click Convert in the post-stop prompt; with the
-profile's *Ask where to save* off, Stop saves straight to its folder. The Output
-profile (#2081) is shared by Slideshow, Video Zoom, Scene export and Quick
-Record — see [Capture-Guide.md § 3a](Capture-Guide.md#3a-output-profile). It
-replaced the *Record Slideshow* box, its encode preset and the Video Settings…
-dialog (whose speed / constant rate / reverse / theme fade are now the **Video
-motion** block of a Video-type preset).
-
-On Stop you get **Convert** (encode in the Output profile's format — MP4 / MKV via ffmpeg, or GIF — at a path you pick),
-**Save Frames** (move the PNG sequence to a folder of your choice), or
-**Cancel** (discard the temp folder). Convert needs `ffmpeg.exe`; Save Frames
-does not.
+to record the run. Every slideshow type uses the instant recorder (the same as
+**● Rec** / F9): it samples what is on screen at the profile's live capture
+fps (holds, leg animations and fades, in real time) from the moment the first
+slide is up. On Stop the **Save Recording** prompt offers MP4 H.264 / H.265,
+WebM, MKV, GIF or a PNG sequence at the profile's saved fps; with the profile's
+*Ask where to save* off, Stop saves straight to its folder. The Output profile
+(#2081) is shared by Slideshow, Video Zoom, Scene export and Quick Record — see
+[Capture-Guide.md § 3a](Capture-Guide.md#3a-output-profile). It replaced the
+*Record Slideshow* box, its encode preset and the Video Settings… dialog (whose
+speed / constant rate / reverse / theme fade are now the **Video motion** block
+of a Video-type preset). The old image-slideshow prompt (*Convert / Save Frames
+/ Cancel*) recorded only the cross-fades and is gone.
 
 For headless capture, use the batch CLI:
 

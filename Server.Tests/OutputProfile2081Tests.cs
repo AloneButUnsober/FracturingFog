@@ -292,7 +292,8 @@ public sealed class OutputProfile2081Tests : IDisposable
     public void Every_video_path_uses_the_profile_line_and_video_settings_is_retired()
     {
         string slideshow = Repo("UI.Avalonia", "Views", "SlideshowSettingsView.axaml");
-        Assert.Contains("<c:OutputProfileLine ShowRecord=\"True\" OfflineEncode=\"{Binding !IsVideo}\"", slideshow);
+        Assert.Contains("<c:OutputProfileLine ShowRecord=\"True\"", slideshow);
+        Assert.DoesNotContain("OfflineEncode", slideshow);   // every slideshow type records live (all formats)
         Assert.DoesNotContain("RecordSlideshow", slideshow);
         Assert.DoesNotContain("EditVideoSettingsCommand", slideshow);
         Assert.Contains("{Binding VideoSpeedPreset, Mode=TwoWay}", slideshow);
@@ -310,6 +311,12 @@ public sealed class OutputProfile2081Tests : IDisposable
 
         string shell = Repo("UI.Avalonia", "ViewModels", "ShellViewModel.cs");
         Assert.Contains("Record = prof.Record,", shell);                     // video slideshow records per the profile
-        Assert.Contains("if (!prof.Record) { _slideshow.FrameSink = null; return; }", shell);
+        // Image / Animation slideshows record with the instant recorder from the first
+        // slide (holds + animation, profile fps), not the old cross-fade frame sink.
+        Assert.Contains("_slideshowRecordPending = _slideshow != null && OutputProfileStore.Current.Record;", shell);
+        Assert.Contains("_slideshow.LegShown += (_, _) => OnSlideshowLegShown();", shell);
+        Assert.DoesNotContain("FrameSink", shell);
+        Assert.DoesNotContain("FrameSink", Repo("UI.Avalonia", "Slideshow", "SlideshowEngine.cs"));
+        Assert.DoesNotContain("ShowSlideshowRecordingPromptAsync", dialogs);
     }
 }
