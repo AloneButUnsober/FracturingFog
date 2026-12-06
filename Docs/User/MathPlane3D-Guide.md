@@ -220,6 +220,11 @@ FracturingFog --batch --fractal MathPlane3D --x 0 --y 0 --zoom 1 --out torus.png
 
 The camera keys `Cam3DDistance`, `Cam3DTheta` and `Cam3DPhi` each apply on their own. A key left out keeps
 the current value, so `--param Cam3DDistance=10` alone moves the camera back at the default angles.
+A Scene camera can also roll the view and change the lens (#2077): `--param Cam3DRoll=0.3` (radians) and
+`--param Cam3DFov=60` (degrees; `0` keeps the 45° lens). The orbit target stays in the Math Plane 3D target
+keys. With `Cam3DAdaptiveDetail=true` (a Dive or Fly-through shot) the near clipping plane shrinks as the
+camera closes in, so a close-up keeps its foreground. See the
+[Scene Engine guide](SceneEngine-UserGuide.md#camera-pose).
 
 - `MathPlane3DScene=@file` reads the scene from a file. This avoids quoting trouble in cmd or PowerShell.
 - `--math-plane-3d-mesh PATH` also writes the surfaces as a .glb, .gltf or .stl mesh.

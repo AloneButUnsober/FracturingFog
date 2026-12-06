@@ -38,7 +38,11 @@ public sealed partial class SceneEditorView : UserControl
     {
         try
         {
-            var vm = new CameraPathDrawViewModel(row.IsRelief3D, row.DurationSeconds);
+            var vm = new CameraPathDrawViewModel(row.IsRelief3D, row.DurationSeconds)
+            {
+                Mode = row.MoveMode,   // #2077
+                Look = row.LookMode,
+            };
             var win = new CameraPathDrawWindow { DataContext = vm };
             await Services.WindowService.ShowDialogAsync(win, TopLevel.GetTopLevel(this) as Window);
             if (vm.Result != null) row.ReplaceCameraTrack(vm.Result);

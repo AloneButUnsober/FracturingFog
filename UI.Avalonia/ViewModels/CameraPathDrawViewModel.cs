@@ -25,6 +25,13 @@ public sealed class CameraPathDrawViewModel : ReactiveObject
     /// <param name="relief">The shot drives a Relief 3D oblique camera: distance
     /// is 1/zoom (0.2–5), elevation 5–89°, and there is no object to avoid.</param>
     /// <param name="durationSeconds">The shot length — the path's default timing.</param>
+    /// <summary>#2077 — the shot's move mode: Orbit keeps the drawn line outside the
+    /// object; Dive / Fly-through may cross it (Check path flags it afterwards).</summary>
+    public CameraMoveMode Mode { get; init; } = CameraMoveMode.Orbit;
+
+    /// <summary>#2077 — the shot's fly-through look mode, carried onto the fitted track.</summary>
+    public CameraLookMode Look { get; init; } = CameraLookMode.AtTarget;
+
     public CameraPathDrawViewModel(bool relief, double durationSeconds)
     {
         IsRelief = relief;
@@ -206,6 +213,8 @@ public sealed class CameraPathDrawViewModel : ReactiveObject
             MinDistance = _objectRadius,
             MaxDistance = MaxDistance,
             MaxKeys = _maxKeys,
+            Mode = IsRelief ? CameraMoveMode.Orbit : Mode,   // #2077 — per-mode inside rule
+            Look = Look,
         });
         Fitted = res.Track;
         HasError = !res.Ok;

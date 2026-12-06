@@ -25,10 +25,12 @@ using FracturingFog.Rendering.Lighting;
 
 namespace FracturingFog;
 
-public sealed class QuatJuliaCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource
+public sealed class QuatJuliaCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource, FracturingFog.Render.IDistanceProbeSource
 {
     /// <summary>#1733 — the camera of the last frame (B3: overlays draw with it).</summary>
     public FracturingFog.Rendering.Raymarch3DCamera? LastCamera { get; private set; }
+    /// <summary>#2077 — the distance estimator of the last frame (CameraPathProbe).</summary>
+    public Func<double, double, double, double>? LastDistanceEstimator { get; private set; }
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -110,6 +112,7 @@ public sealed class QuatJuliaCalculator : IFractalCalculator, IStereoEyeCamera, 
         double setRadius = 2.0;
         double camDistFloor = setRadius + 0.5;
         double rawCamDist = FractalParameters.QJuliaCameraDistance / Math.Max(0.05, Zoom);
+        camDistFloor = CameraPoseRig.Floor(FractalParameters, camDistFloor);   // #2077 — a free camera may come close
         double camDist = Math.Max(camDistFloor, rawCamDist);
         double camTheta = FractalParameters.QJuliaCameraTheta;
         double camPhi = FractalParameters.QJuliaCameraPhi;
@@ -129,6 +132,7 @@ public sealed class QuatJuliaCalculator : IFractalCalculator, IStereoEyeCamera, 
             right[2] * fwd[0] - right[0] * fwd[2],
             right[0] * fwd[1] - right[1] * fwd[0],
         };
+        CameraPoseRig.Place(FractalParameters, ref camPX, ref camPY, ref camPZ, right, up);   // #2077 — pose target + roll
 
         // Phase 20b — true per-eye camera offset along the right basis.
         double eyeOffset = StereoEyeOffset;
@@ -140,7 +144,7 @@ public sealed class QuatJuliaCalculator : IFractalCalculator, IStereoEyeCamera, 
         }
 
         double aspect = (double)width / height;
-        double fovBase = Math.Tan(0.5 * Math.PI / 3.0); // 60° FOV
+        double fovBase = CameraPoseRig.FovScale(FractalParameters, Math.Tan(0.5 * Math.PI / 3.0)); // 60° FOV
         double zoomLensFactor = rawCamDist >= camDistFloor
             ? 1.0
             : Math.Max(0.05, rawCamDist / camDistFloor);
@@ -170,9 +174,11 @@ public sealed class QuatJuliaCalculator : IFractalCalculator, IStereoEyeCamera, 
         // volumetric palette remap (no-op unless VolumePaletteStrength > 0).
         VolumePaletteBaker.Bake(ref fx, ColorMap);
         var deStruct = new De(sliceW, cx, cy, cz, cw, bailout2, deIter);
+        eps = CameraPoseRig.DetailEps(FractalParameters, eps, in deStruct, camPX, camPY, camPZ);   // #2077 — distance-aware detail
+        LastDistanceEstimator = ((IDistanceEstimator)deStruct).Evaluate;   // #2077 — boxed copy for the path probe
 
         // Hoisted for shared use by GPU dispatch + CPU path.
-        double sceneRadius = camDist + setRadius * 2.0 + 4.0;
+        double sceneRadius = CameraPoseRig.Far(FractalParameters, camDist + setRadius * 2.0 + 4.0, camDist, setRadius * 2.0 + 4.0);   // #2077
 
         // P7b — opt-in GPU raymarch path (colour-map LUT albedo, #1172). See
         // MandelbulbCalculator for what the GPU path shades and the #1172 post stack.

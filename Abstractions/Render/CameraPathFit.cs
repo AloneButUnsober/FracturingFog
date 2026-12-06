@@ -12,8 +12,11 @@
 //
 // Steps (all pure, unit-tested):
 //   1. drop duplicate / jittery points;
-//   2. reject a path that passes inside the object (distance < MinDistance) or
-//      is too short to be a path;
+//   2. reject a path that is too short to be a path, and — for an Orbit only —
+//      one that passes inside the object (distance < MinDistance). #2077: a Dive
+//      or Fly-through may go close to or through the surface on purpose; its
+//      check is CameraPathProbe (a distance estimate along the played path), so
+//      the fit only keeps the camera off the exact centre;
 //   3. polar-convert, unwrapping θ across ±π so a full orbit keeps turning the
 //      same way instead of snapping back (CatmullRom would spin the long way);
 //   4. simplify with Ramer–Douglas–Peucker in plan space down to MaxKeys;
@@ -46,6 +49,11 @@ namespace FracturingFog.Render
         public double Tolerance { get; init; } = 0.02;
         /// <summary>Interpolation of the generated track.</summary>
         public CameraInterpolation Interpolation { get; init; } = CameraInterpolation.CatmullRom;
+        /// <summary>#2077 — how the generated track moves. Orbit (default) keeps the
+        /// "path enters the object" rejection; Dive and Fly-through lift it.</summary>
+        public CameraMoveMode Mode { get; init; } = CameraMoveMode.Orbit;
+        /// <summary>#2077 — where a Fly-through track looks (ignored otherwise).</summary>
+        public CameraLookMode Look { get; init; } = CameraLookMode.AtTarget;
     }
 
     /// <summary>Result of <see cref="CameraPathFit.Fit"/>: a track, or why not.</summary>
@@ -72,11 +80,14 @@ namespace FracturingFog.Render
             if (length < options.MinDistance * 0.25)
                 return Fail("The path is too short. Drag further around the object.");
 
+            bool orbit = options.Mode == CameraMoveMode.Orbit;
             for (int i = 0; i < pts.Count; i++)
             {
                 double r = Radius(pts[i]);
-                if (r < options.MinDistance)
-                    return Fail("The path passes inside the object. Keep the line outside the centre shape.");
+                if (orbit && r < options.MinDistance)
+                    return Fail("The path passes inside the object. Keep the line outside the centre shape, or use Dive / Fly-through.");
+                if (!orbit && r < CentreGuard(options))
+                    return Fail("The path crosses the exact centre, where the camera has no direction. Move the line off the centre point.");
                 if (r > options.MaxDistance)
                     return Fail($"The path goes beyond the farthest allowed distance ({options.MaxDistance:0.##}).");
             }
@@ -95,7 +106,12 @@ namespace FracturingFog.Render
             }
 
             var keep = Simplify(pts, options);
-            var track = new CameraTrack { Interpolation = options.Interpolation };
+            var track = new CameraTrack
+            {
+                Interpolation = options.Interpolation,
+                Mode = options.Mode,                                                    // #2077
+                Look = options.Mode == CameraMoveMode.FlyThrough ? options.Look : CameraLookMode.AtTarget,
+            };
             foreach (int i in keep)
             {
                 double f = cum[i] / length;
@@ -104,6 +120,10 @@ namespace FracturingFog.Render
             }
             return new CameraPathFitResult(track, null);
         }
+
+        // #2077 — the closest a Dive / Fly-through key may sit to the centre: the
+        // dedupe step (1 % of MinDistance), so a key always has a direction.
+        private static double CentreGuard(CameraPathFitOptions o) => Math.Max(1e-9, o.MinDistance * 0.01);
 
         // RDP in plan space, tolerance scaled by the path's mean distance; grows the
         // tolerance until the key count fits MaxKeys. Endpoints always kept.

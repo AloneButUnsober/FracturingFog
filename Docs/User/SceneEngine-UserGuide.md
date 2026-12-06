@@ -154,6 +154,59 @@ pattern.
 
 ---
 
+## Zooming into an object: target, Dive and Fly-through
+
+<a id="camera-pose"></a>
+An orbit always circles the centre of the object. To go *into* it — dive at a
+detail, fly past a spire, roll the horizon — each camera key carries the rest of
+the camera's **pose** under the distance / θ / φ row:
+
+- **target x / y / z** — the point the camera circles and looks at. `0, 0, 0` is
+  the object's centre (every older Scene). Set it to a point on the surface to
+  orbit that detail; distance, θ and φ are then measured *from the target*.
+- **roll** — turns the camera about its view direction, in radians (positive
+  turns the picture clockwise; `0.26` ≈ 15°).
+- **fov°** — the vertical field of view in degrees. `0` keeps the fractal's own
+  lens (60°; 45° for Math Plane 3D and Cosmic Web; User Bulb's own setting).
+  A smaller value is a telephoto, a larger one a wide angle.
+
+The **Move** combo next to the path shape picks how the camera travels between
+keys:
+
+| Move | What the camera does | Good for |
+|------|----------------------|----------|
+| **Orbit** *(default)* | blends distance, θ, φ (and target, roll, lens) — the camera swings round each key's target | classic turntable moves |
+| **Dive** | like Orbit, but the distance changes at a **constant zoom rate**: every second covers the same zoom *ratio*, whether you are 10 or 0.001 away | plunging into a picked detail |
+| **FlyThrough** | blends the camera's **position in space**, so two keys on opposite sides fly straight through the middle instead of round it | fly-bys, tunnels |
+
+A FlyThrough also has a **Look** combo: **AtTarget** keeps looking at each key's
+target, **AlongPath** faces the way the camera is travelling (the key's distance
+is how far ahead it looks), **Free** blends each key's own view direction.
+
+**Distance-aware detail.** Dive and FlyThrough turn on *distance-aware detail*:
+the surface's hit tolerance (and the shading steps built from it) shrinks with
+the camera's distance from the surface, and the camera may come closer than the
+usual "stay outside the object" limit, so a close-up stays sharp instead of
+going blurry or solid. From the usual viewing distances nothing changes — the
+picture is identical. Orbit keys with a target also lift the "stay outside"
+limit; plain orbits round the centre keep it.
+
+**Check path.** A dive or fly-through may brush or cross the surface on purpose.
+**Preview** the shot so the live view shows its fractal, then press **Check
+path**: the editor plays the keys against the fractal's own distance estimate and
+lists, in yellow, the times the camera is inside the object. Mirror Spheres, Math
+Plane 3D and Cosmic Web have no distance estimate and report *Not checked*.
+**Draw…** keeps an Orbit's line outside the object, but lets a Dive or
+FlyThrough line cross it (only the exact centre is refused).
+
+> [!NOTE]
+> **Relief 3D** shots keep the azimuth / elevation / zoom camera for now; their
+> target, roll, lens and dive come in [#2187](https://github.com/AloneButUnsober/FracturingFog/issues/2187).
+> A **2D camera track** (deep zoom with rotation for the 2D fractals) is
+> [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188).
+
+---
+
 ## Path shape: Linear, Catmull-Rom, Bezier
 
 Each camera track has one **interpolation** setting that decides how the camera
@@ -390,7 +443,16 @@ dotnet run --project FracturingFogCLD.csproj -c Release -- `
 | `--out PATH` | output file (or folder) |
 | `--keep-frames` | keep the intermediate PNG sequence after encoding |
 
-This is the same engine the GUI export uses, so the output is identical.
+This is the same engine the GUI export uses, so the output is identical —
+including each camera key's target, roll and lens and the Dive / FlyThrough moves.
+
+A still `--batch` image reproduces a posed camera through the region keys the
+**Command** builder writes: `--param Cam3DTargetX=…` (`Y`, `Z`), `Cam3DRoll`
+(radians), `Cam3DFov` (degrees, `0` = the fractal's own), `Cam3DAdaptiveDetail=true`
+and `Cam3DDetailDistance` (the distance from the surface where the detail is the
+normal one; default `1`). Each key applies on its own; a full `Cam3DDistance` /
+`Cam3DTheta` / `Cam3DPhi` set resets the pose keys it leaves out to their
+defaults.
 
 ---
 
@@ -463,6 +525,22 @@ one-shot orbit looks like this:
 ]
 ```
 
+A posed key adds `TargetX` / `TargetY` / `TargetZ`, `Roll` and `Fov` to its
+`State`, and the track adds `"Mode": "Dive"` or `"Mode": "FlyThrough"` (plus
+`"Look": "AlongPath"` or `"Free"` for a fly-through). Each is left out at its
+default, so older files are unchanged. A dive into a point on the surface:
+
+```json
+"Camera": {
+  "Interpolation": "Linear",
+  "Mode": "Dive",
+  "Keys": [
+    { "Time": 0.0,  "State": { "Distance": 2.0,   "Theta": 0.8, "Phi": 1.1, "TargetX": 0.62, "TargetY": 0.41, "TargetZ": 0.35 } },
+    { "Time": 12.0, "State": { "Distance": 0.002, "Theta": 0.8, "Phi": 1.1, "TargetX": 0.62, "TargetY": 0.41, "TargetZ": 0.35 } }
+  ]
+}
+```
+
 > [!WARNING]
 > Edit `scenes.json` while the app is **closed**, or your changes may be
 > overwritten when the app next saves. Keep a backup copy before large hand
@@ -498,7 +576,9 @@ settings, not the Scene Editor.
 | Symptom | Likely cause & fix |
 |---------|--------------------|
 | Cross-fades look like cuts in preview | Working as intended — export to see them. |
-| No camera section on a shot | The shot's fractal type is 2-D. Only the eight 3-D raymarch types (Mandelbulb, Mandelbox, KIFS, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, User Bulb) have an orbit camera. |
+| No camera section on a shot | The shot's fractal type is 2-D (a 2D camera track is [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188)). The 3-D types have a camera — Mandelbulb, Mandelbox, KIFS, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, Coquaternion, Julibrot, User Bulb, Mirror Spheres, Math Plane 3D, Cosmic Web — and so does a Relief 3D shot. |
+| A dive goes blurry or solid near the end | Use **Move: Dive** (or FlyThrough) — it turns on distance-aware detail. An Orbit at a tiny distance keeps the normal detail. |
+| Check path says *Not checked* | Preview the shot first (the check reads the live view's distance estimate), or the type has none (Mirror Spheres, Math Plane 3D, Cosmic Web). |
 | Orbit looks like the object spinning in place | Add **φ** (elevation) and **distance** changes to your keys, not just θ. See [Why an orbit can look like a spin](#why-an-orbit-can-look-like-a-spin-and-how-to-fix-it). |
 | "This scene has no shots with a positive duration to play." | Every shot has a duration of 0 (or less). Give at least one shot a positive **Duration**. |
 | Camera whips around unexpectedly | θ interpolates *literally*. A jump from `6.0` back to `0.1` unwinds a whole turn. Keep θ monotonic (always increasing) for a clean orbit. |

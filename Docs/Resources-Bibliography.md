@@ -1851,6 +1851,18 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
 - **Dolly zoom (the "Vertigo" / Hitchcock effect)** — coined in Alfred Hitchcock's *Vertigo* (1958),
   achieved by dollying the camera while zooming the opposite way. The orbit camera exposes *distance*
   (dolly) directly; a true field-of-view zoom track is future work (see the roadmap).
+  #2077 adds a per-key field of view (`CameraState.Fov`), so a dolly zoom is now a camera track whose
+  distance and field of view move in opposite directions.
+- **Scene camera pose, Dive and Fly-through, distance-aware detail (#2077)** — FF's own combination of
+  standard pieces; nothing here is claimed as new. The pose is the usual look-at camera (position,
+  target, roll, field of view) stored in orbit form (`Abstractions/Render/CameraPose.cs`). Dive blends
+  log(distance), the log-distance easing of FF's slideshow camera-fly legs (#93) — the constant zoom
+  rate long used for fractal zoom animations; its Catmull-Rom end keys are extrapolated in a straight
+  line instead of duplicated (a common spline end condition). Distance-aware detail scales the sphere
+  tracing hit threshold (Hart, *Sphere tracing*, above) by the distance estimate at the camera
+  (`Engine/Calculators/CameraPoseRig.cs`), in the spirit of the distance-scaled thresholds common in
+  DE renderers. Primary sources for the last three practices are listed under *Citations awaiting
+  verification*.
 - **Reinhard tone mapping** — Erik Reinhard, Michael Stark, Peter Shirley, James Ferwerda.
   *Photographic tone reproduction for digital images.* SIGGRAPH 2002. The `Reinhard` /
   `ReinhardExtended` per-shot tone-map operators.
@@ -2066,6 +2078,14 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- **Practices behind the #2077 scene camera** — three common techniques that `CameraTrack` (Dive) and
+  `CameraPoseRig` (distance-aware detail) use, whose first or standard published statement is not
+  identified here, so none is named: (1) zooming at a constant rate by interpolating the logarithm of
+  the zoom / distance (exponential zoom in fractal zoom videos); (2) Catmull-Rom end conditions that
+  extrapolate a phantom key in a straight line; (3) tying the sphere-tracing hit threshold to the view
+  distance so close-ups resolve finer detail (seen in DE renderers and raymarching write-ups; FF
+  scales by the distance estimate at the camera). Added 2026-12-06.
 
 - **Common-subexpression elimination / DAGs for expressions (#2160)** — `Equations/RealExpression.cs`
   merges structurally equal subtrees (hash-consing at compile time) and computes each shared one once,

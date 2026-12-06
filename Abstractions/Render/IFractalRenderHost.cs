@@ -374,6 +374,11 @@ namespace FracturingFog.Render
         void SetMathOverlayHover3D((double X, double Y, double Z)? p);
         FracturingFog.ViewState.MathOverlay3DSpec? CurrentMathOverlay3DPin();
 
+        /// <summary>#2077 — the distance estimator of <paramref name="type"/>'s 3D
+        /// raymarcher as of its last frame, for <see cref="FracturingFog.Render.CameraPathProbe"/>;
+        /// null when the type has none or has not rendered yet.</summary>
+        System.Func<double, double, double, double>? CurrentDistanceEstimator(FractalType type) => null;
+
         /// <summary>#1240 — interest-score heatmap to blend into the live frame
         /// (diagnostic; never exported). Drawn only while the view matches the
         /// one it was scored for. Null = off. Follow with

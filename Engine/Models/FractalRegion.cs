@@ -1034,6 +1034,19 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? Cam3DTheta { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? Cam3DPhi { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? Cam3DSliceW { get; set; }
+        // #2077 — the scene pose beyond the orbit triple (FractalParameters.Camera*),
+        // each only when off its default, so a plain region saves exactly as before.
+        // Math Plane 3D keeps its target in its own MathPlane3DTarget* keys. ApplyTo:
+        // a full Cam3D block (distance + theta + phi) resets every pose key it does not
+        // carry, so recalling a region never inherits a dive's target or detail; a
+        // partial --param set keeps the current values.
+        [JsonIgnore(Condition = OmitNull)] public double? Cam3DTargetX { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? Cam3DTargetY { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? Cam3DTargetZ { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? Cam3DRoll { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? Cam3DFov { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public bool? Cam3DAdaptiveDetail { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? Cam3DDetailDistance { get; set; }
         // #1440 — Wada mirror spheres (camera rides the Cam3D block above).
         [JsonIgnore(Condition = OmitNull)] public double? MirrorSpheresRadiusScale { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? MirrorSpheresMaxBounces { get; set; }
@@ -1397,6 +1410,13 @@ namespace FracturingFog.Models
                 Cam3DTheta = full.Cam3DTheta,
                 Cam3DPhi = full.Cam3DPhi,
                 Cam3DSliceW = full.Cam3DSliceW,
+                Cam3DTargetX = full.Cam3DTargetX,   // #2077 — the rest of the pose
+                Cam3DTargetY = full.Cam3DTargetY,
+                Cam3DTargetZ = full.Cam3DTargetZ,
+                Cam3DRoll = full.Cam3DRoll,
+                Cam3DFov = full.Cam3DFov,
+                Cam3DAdaptiveDetail = full.Cam3DAdaptiveDetail,
+                Cam3DDetailDistance = full.Cam3DDetailDistance,
             };
         }
 
@@ -2282,6 +2302,26 @@ namespace FracturingFog.Models
                 rp.DomainWarpFrequency = p.DomainWarpFrequency;
             }
 
+            // #2077 — the scene pose beyond the orbit triple, each key only off its default.
+            if (CameraOf(type, p) is not null)
+            {
+                bool target = type != FractalType.MathPlane3D
+                    && (p.CameraTargetX != 0 || p.CameraTargetY != 0 || p.CameraTargetZ != 0);
+                if (target || p.CameraRoll != 0 || p.CameraFovDegrees != 0 || p.CameraAdaptiveDetail)
+                {
+                    rp ??= new RegionFractalParams();
+                    rp.Cam3DFamily ??= (int)type;
+                    if (target) (rp.Cam3DTargetX, rp.Cam3DTargetY, rp.Cam3DTargetZ) = (p.CameraTargetX, p.CameraTargetY, p.CameraTargetZ);
+                    if (p.CameraRoll != 0) rp.Cam3DRoll = p.CameraRoll;
+                    if (p.CameraFovDegrees != 0) rp.Cam3DFov = p.CameraFovDegrees;
+                    if (p.CameraAdaptiveDetail)
+                    {
+                        rp.Cam3DAdaptiveDetail = true;
+                        if (p.CameraDetailDistance != 1.0) rp.Cam3DDetailDistance = p.CameraDetailDistance;
+                    }
+                }
+            }
+
             // #1335 — the DE raymarchers' over-relaxation rides along when it is not
             // the plain march (1.0, the default).
             if (MarchRelaxationCapabilities.UsesMarchRelaxation(type) && p.MarchRelaxation != 1.0)
@@ -2726,7 +2766,9 @@ namespace FracturingFog.Models
             }
             if (rp == null) { error = "--param: no values."; return null; }
 
-            bool anyCamera = rp.Cam3DDistance.HasValue || rp.Cam3DTheta.HasValue || rp.Cam3DPhi.HasValue || rp.Cam3DSliceW.HasValue;
+            bool anyCamera = rp.Cam3DDistance.HasValue || rp.Cam3DTheta.HasValue || rp.Cam3DPhi.HasValue || rp.Cam3DSliceW.HasValue
+                || rp.Cam3DTargetX.HasValue || rp.Cam3DTargetY.HasValue || rp.Cam3DTargetZ.HasValue   // #2077
+                || rp.Cam3DRoll.HasValue || rp.Cam3DFov.HasValue || rp.Cam3DAdaptiveDetail.HasValue || rp.Cam3DDetailDistance.HasValue;
             if (anyCamera && !rp.Cam3DFamily.HasValue && cameraFamily.HasValue)
                 rp.Cam3DFamily = (int)cameraFamily.Value;
             return rp;
@@ -3148,6 +3190,24 @@ namespace FracturingFog.Models
                         if (Cam3DSliceW.HasValue) p.DualOrbitVolumeSY = Cam3DSliceW.Value;
                         break;
                 }
+            }
+
+            // #2077 — the rest of the scene pose. Each key applies on its own; a full
+            // orbit block resets the keys it does not carry to their defaults, so a
+            // recalled region never keeps a previous dive's target, roll, lens or detail.
+            if (Cam3DFamily.HasValue && CameraOf((FractalType)Cam3DFamily.Value, p) is not null)
+            {
+                bool fullBlock = Cam3DDistance.HasValue && Cam3DTheta.HasValue && Cam3DPhi.HasValue;
+                if ((FractalType)Cam3DFamily.Value != FractalType.MathPlane3D)
+                {
+                    if (Cam3DTargetX.HasValue) p.CameraTargetX = Cam3DTargetX.Value; else if (fullBlock) p.CameraTargetX = 0;
+                    if (Cam3DTargetY.HasValue) p.CameraTargetY = Cam3DTargetY.Value; else if (fullBlock) p.CameraTargetY = 0;
+                    if (Cam3DTargetZ.HasValue) p.CameraTargetZ = Cam3DTargetZ.Value; else if (fullBlock) p.CameraTargetZ = 0;
+                }
+                if (Cam3DRoll.HasValue) p.CameraRoll = Cam3DRoll.Value; else if (fullBlock) p.CameraRoll = 0;
+                if (Cam3DFov.HasValue) p.CameraFovDegrees = Cam3DFov.Value; else if (fullBlock) p.CameraFovDegrees = 0;
+                if (Cam3DAdaptiveDetail.HasValue) p.CameraAdaptiveDetail = Cam3DAdaptiveDetail.Value; else if (fullBlock) p.CameraAdaptiveDetail = false;
+                if (Cam3DDetailDistance.HasValue) p.CameraDetailDistance = Cam3DDetailDistance.Value; else if (fullBlock) p.CameraDetailDistance = 1.0;
             }
 
             // #1173-C — 3D family settings whose keys are unique to one family apply on

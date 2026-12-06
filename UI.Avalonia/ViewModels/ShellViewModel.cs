@@ -2868,8 +2868,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 return !liveRelief
                        && Main.ViewState.FractalType == type
                        && FracturingFog.Render.CameraParamBinding.Supports(type)
-                    ? FracturingFog.Render.CameraParamBinding.Read(p, type) : null;
+                    ? FracturingFog.Render.CameraParamBinding.ReadPose(p, type) : null;   // #2077 — the whole pose
             };
+            // #2077 — "Check path": the live view's distance estimate for the shot's
+            // type (only while the live view shows that type) and the live zoom.
+            vm.ProbeLiveView = type => Main.ViewState.FractalType == type
+                ? (Main.RenderHost?.CurrentDistanceEstimator(type), Main.ViewState.Zoom)
+                : (null, 1.0);
             vm.PlaySceneRequested    += (_, scene) => PlayScene(scene);
             vm.ExportSceneRequested  += (_, args) => ExportSceneRequested?.Invoke(this, args);
             vm.ExportPreviewRequested += (_, args) => SceneExportPreviewRequested?.Invoke(this, args);   // #1257
@@ -3279,7 +3284,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         AnimationBusHost.LoadSceneShot(shot, anim, Main.ViewState.FractalParameters,
             scene.GlobalTracks, shotStart,
             scene.AudioTracks, GetAudioModulationSource?.Invoke(),
-            Main.ViewState.FractalType);
+            Main.ViewState.FractalType, Main.ViewState.Zoom);
     }
 
     /// <summary>Animation Roadmap Sub-goal B — open the Region Editor for the

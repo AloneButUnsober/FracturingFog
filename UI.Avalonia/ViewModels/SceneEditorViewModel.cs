@@ -49,6 +49,11 @@ public sealed class CameraKeyRowViewModel : ReactiveObject
         _distance = key.State.Distance;
         _theta = key.State.Theta;
         _phi = key.State.Phi;
+        _targetX = key.State.TargetX;   // #2077 — the rest of the pose survives an edit
+        _targetY = key.State.TargetY;
+        _targetZ = key.State.TargetZ;
+        _roll = key.State.Roll;
+        _fov = key.State.Fov;
         _ease = key.Ease;
         RemoveCommand = ReactiveCommand.Create(() => onRemove(this));
     }
@@ -85,6 +90,41 @@ public sealed class CameraKeyRowViewModel : ReactiveObject
         set { this.RaiseAndSetIfChanged(ref _phi, value); _onChanged(); }
     }
 
+    // #2077 — look-at target (world units), roll (radians) and field of view
+    // (degrees, 0 = the type's own). Defaults = the pre-#2077 origin orbit.
+    private double _targetX, _targetY, _targetZ, _roll, _fov;
+    public double TargetX
+    {
+        get => _targetX;
+        set { this.RaiseAndSetIfChanged(ref _targetX, value); _onChanged(); }
+    }
+    public double TargetY
+    {
+        get => _targetY;
+        set { this.RaiseAndSetIfChanged(ref _targetY, value); _onChanged(); }
+    }
+    public double TargetZ
+    {
+        get => _targetZ;
+        set { this.RaiseAndSetIfChanged(ref _targetZ, value); _onChanged(); }
+    }
+    public double Roll
+    {
+        get => _roll;
+        set { this.RaiseAndSetIfChanged(ref _roll, value); _onChanged(); }
+    }
+    public double Fov
+    {
+        get => _fov;
+        set { this.RaiseAndSetIfChanged(ref _fov, Math.Clamp(value, 0.0, 170.0)); _onChanged(); }
+    }
+
+    /// <summary>#2077 — this key's pose (orbit, target, roll, field of view).</summary>
+    public CameraState State => new(_distance, _theta, _phi)
+    {
+        TargetX = _targetX, TargetY = _targetY, TargetZ = _targetZ, Roll = _roll, Fov = _fov,
+    };
+
     private CameraEase _ease;
     /// <summary>Time easing for the segment starting at this key (D.1).</summary>
     public CameraEase Ease
@@ -95,7 +135,7 @@ public sealed class CameraKeyRowViewModel : ReactiveObject
 
     public ReactiveCommand<Unit, Unit> RemoveCommand { get; }
 
-    public CameraKey ToKey() => new(_time, new CameraState(_distance, _theta, _phi)) { Ease = _ease };
+    public CameraKey ToKey() => new(_time, State) { Ease = _ease };
 }
 
 /// <summary>One shot row in the editor's shots list. Carries the shot's
@@ -146,7 +186,8 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         Action<SceneShotRowViewModel> onPreview,
         Action<SceneEditAssetEventArgs>? onEditAsset = null,
         Action<SceneShotRowViewModel>? onCaptureCameraKey = null,
-        Action<SceneShotRowViewModel>? onDrawCameraPath = null)
+        Action<SceneShotRowViewModel>? onDrawCameraPath = null,
+        Action<SceneShotRowViewModel>? onCheckCameraPath = null)
     {
         _onChanged = onChanged;
         _source = source ?? throw new ArgumentNullException(nameof(source));
@@ -163,6 +204,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         AddCameraKeyCommand = ReactiveCommand.Create(AddCameraKey);
         CaptureCameraKeyCommand = ReactiveCommand.Create(() => onCaptureCameraKey?.Invoke(this));
         DrawCameraPathCommand = ReactiveCommand.Create(() => onDrawCameraPath?.Invoke(this));
+        CheckCameraPathCommand = ReactiveCommand.Create(() => onCheckCameraPath?.Invoke(this));
 
         CameraKeys = new ObservableCollection<CameraKeyRowViewModel>();
 
@@ -450,6 +492,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(IsFractalTypeEditable));
         this.RaisePropertyChanged(nameof(CameraHeader));
         this.RaisePropertyChanged(nameof(Supports3DCamera));
+        this.RaisePropertyChanged(nameof(ShowsPoseFields));   // #2077
     }
 
     private string _selectedTheme = ThemeNone;
@@ -579,6 +622,74 @@ public sealed class SceneShotRowViewModel : ReactiveObject
     public IReadOnlyList<CameraInterpolation> InterpolationKinds { get; } =
         Enum.GetValues<CameraInterpolation>();
 
+    private CameraMoveMode _moveMode = CameraMoveMode.Orbit;
+    /// <summary>#2077 — how the camera moves between keys: Orbit (blend the orbit),
+    /// Dive (log-space distance, a constant zoom rate) or Fly-through (blend world
+    /// positions). Dive and Fly-through turn on distance-aware detail.</summary>
+    public CameraMoveMode MoveMode
+    {
+        get => _moveMode;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _moveMode, value);
+            this.RaisePropertyChanged(nameof(IsFlyThrough));
+            _onChanged();
+        }
+    }
+
+    public IReadOnlyList<CameraMoveMode> MoveModeKinds { get; } = Enum.GetValues<CameraMoveMode>();
+
+    private CameraLookMode _lookMode = CameraLookMode.AtTarget;
+    /// <summary>#2077 — where a fly-through looks: at each key's target, along the
+    /// path, or in each key's own direction (blended).</summary>
+    public CameraLookMode LookMode
+    {
+        get => _lookMode;
+        set { this.RaiseAndSetIfChanged(ref _lookMode, value); _onChanged(); }
+    }
+
+    public IReadOnlyList<CameraLookMode> LookModeKinds { get; } = Enum.GetValues<CameraLookMode>();
+
+    /// <summary>#2077 — the Look combo applies to fly-through only.</summary>
+    public bool IsFlyThrough => _moveMode == CameraMoveMode.FlyThrough;
+
+    /// <summary>#2077 — target / roll / field-of-view fields show for the 3D orbit
+    /// types; the Relief 3D camera takes its full pose in #2077 slice 2.</summary>
+    public bool ShowsPoseFields => !_isRelief3D;
+
+    private string _pathCheckText = "";
+    /// <summary>#2077 — the last path check's result ("" = not run).</summary>
+    public string PathCheckText
+    {
+        get => _pathCheckText;
+        private set => this.RaiseAndSetIfChanged(ref _pathCheckText, value);
+    }
+
+    private bool _pathCheckWarn;
+    /// <summary>#2077 — true when the last check found the camera inside the object
+    /// (shown in yellow).</summary>
+    public bool PathCheckWarn
+    {
+        get => _pathCheckWarn;
+        private set => this.RaiseAndSetIfChanged(ref _pathCheckWarn, value);
+    }
+
+    /// <summary>#2077 — show a path check result.</summary>
+    public void SetPathCheck(string text, bool warn)
+    {
+        PathCheckWarn = warn;
+        PathCheckText = text;
+    }
+
+    /// <summary>#2077 — this shot's camera keys as a track (null with no keys).</summary>
+    public CameraTrack? BuildCameraTrack()
+    {
+        if (CameraKeys.Count == 0) return null;
+        var track = new CameraTrack { Interpolation = _interpolation, Mode = _moveMode, Look = _lookMode };
+        foreach (var k in CameraKeys) track.Add(k.ToKey());
+        return track;
+    }
+
     private static readonly IReadOnlyList<string> _toneMapOptions = BuildToneMapOptions();
     /// <summary>Tone-map combo source — the inherit sentinel then every operator.
     /// A shot pins its own HDR tone-map or inherits the region's (S8).</summary>
@@ -620,6 +731,8 @@ public sealed class SceneShotRowViewModel : ReactiveObject
     public ReactiveCommand<Unit, Unit> CaptureCameraKeyCommand { get; }
     /// <summary>#1056 — draw the camera path with the mouse (replaces the keys).</summary>
     public ReactiveCommand<Unit, Unit> DrawCameraPathCommand { get; }
+    /// <summary>#2077 — check the played path against the object (distance estimate).</summary>
+    public ReactiveCommand<Unit, Unit> CheckCameraPathCommand { get; }
 
     /// <summary>#1056 — replace this shot's camera keys with a drawn path.</summary>
     public void ReplaceCameraTrack(CameraTrack track)
@@ -627,7 +740,13 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         ArgumentNullException.ThrowIfNull(track);
         CameraKeys.Clear();
         _interpolation = track.Interpolation;
+        _moveMode = track.Mode;   // #2077
+        _lookMode = track.Look;
         this.RaisePropertyChanged(nameof(Interpolation));
+        this.RaisePropertyChanged(nameof(MoveMode));
+        this.RaisePropertyChanged(nameof(LookMode));
+        this.RaisePropertyChanged(nameof(IsFlyThrough));
+        SetPathCheck("", false);
         foreach (var k in track.Keys) AddKeyRow(k);
         _onChanged();
     }
@@ -641,7 +760,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         // so the user tweaks from a sane starting point rather than zeros.
         double time = CameraKeys.Count > 0 ? CameraKeys[^1].Time + 1.0 : 0.0;
         var seed = CameraKeys.Count > 0
-            ? new CameraState(CameraKeys[^1].Distance, CameraKeys[^1].Theta, CameraKeys[^1].Phi)
+            ? CameraKeys[^1].State   // #2077 — the whole pose, target and lens included
             : DefaultCameraSeed;
         AddKeyRow(new CameraKey(time, seed));
         _onChanged();
@@ -701,11 +820,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         };
 
         if (Supports3DCamera && CameraKeys.Count > 0)
-        {
-            var track = new CameraTrack { Interpolation = _interpolation };
-            foreach (var k in CameraKeys) track.Add(k.ToKey());
-            shot.Camera = track;
-        }
+            shot.Camera = BuildCameraTrack();   // #2077 — with its move / look modes
         return shot;
     }
 
@@ -744,9 +859,13 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         _playScript = shot.PlayScript;
 
         CameraKeys.Clear();
+        _moveMode = CameraMoveMode.Orbit;
+        _lookMode = CameraLookMode.AtTarget;
         if (shot.Camera != null)
         {
             _interpolation = shot.Camera.Interpolation;
+            _moveMode = shot.Camera.Mode;   // #2077
+            _lookMode = shot.Camera.Look;
             foreach (var k in shot.Camera.Keys) AddKeyRow(k);
         }
 
@@ -760,6 +879,9 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(SelectedAnimation));
         this.RaisePropertyChanged(nameof(FractalType));
         this.RaisePropertyChanged(nameof(Supports3DCamera));
+        this.RaisePropertyChanged(nameof(MoveMode));   // #2077
+        this.RaisePropertyChanged(nameof(LookMode));
+        this.RaisePropertyChanged(nameof(IsFlyThrough));
         this.RaisePropertyChanged(nameof(SelectedToneMap));
         this.RaisePropertyChanged(nameof(RotateThemes));
         this.RaisePropertyChanged(nameof(ThemeRotateSeconds));
@@ -1203,7 +1325,7 @@ public sealed class SceneEditorViewModel : ViewModelBase
         => new(_pickers, AvailableFractalTypes, TransitionKinds,
                FieldChanged, RemoveShot, MoveShotUp, MoveShotDown, PreviewShot,
                e => EditAssetRequested?.Invoke(this, e), CaptureCameraKey,
-               row => DrawCameraPathRequested?.Invoke(this, row));
+               row => DrawCameraPathRequested?.Invoke(this, row), CheckCameraPath);
 
     /// <summary>#1056 — a shot's "Draw…" camera button; the view opens the
     /// drawing dialog and applies the result via
@@ -1214,6 +1336,29 @@ public sealed class SceneEditorViewModel : ViewModelBase
     /// (shot fractal type, shot is Relief 3D) → the live pose, or null when the
     /// live view isn't showing that kind of camera. Set by the shell.</summary>
     public Func<FractalType, bool, CameraState?>? CaptureLiveCamera { get; set; }
+
+    /// <summary>#2077 — reads the live view for a shot's "Check path": (shot fractal
+    /// type) → the distance estimator of that type's last live frame (null when it has
+    /// none or has not rendered) and the live view zoom. Set by the shell.</summary>
+    public Func<FractalType, (Func<double, double, double, double>? Estimator, double Zoom)>? ProbeLiveView { get; set; }
+
+    /// <summary>#2077 — run <see cref="CameraPathProbe"/> on a shot's keys against the
+    /// live view's distance estimate and show the result on the shot.</summary>
+    public void CheckCameraPath(SceneShotRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var track = row.BuildCameraTrack();
+        if (track is null) { row.SetPathCheck("Add camera keys first.", false); return; }
+        if (row.IsRelief3D) { row.SetPathCheck("The path check covers the 3D orbit types, not Relief 3D.", false); return; }
+        var live = ProbeLiveView?.Invoke(row.FractalType) ?? (null, 1.0);
+        var result = CameraPathProbe.Check(track, row.FractalType, live.Estimator, viewZoom: live.Zoom);
+        if (!result.Checked)
+            row.SetPathCheck($"Not checked: preview this shot first. The check uses the live view's {row.FractalType} distance estimate (Mirror Spheres, Math Plane 3D and Cosmic Web have none).", false);
+        else if (result.Clear)
+            row.SetPathCheck($"Path clear. Closest approach {result.MinClearance:0.####}.", false);
+        else
+            row.SetPathCheck(result.Describe(), true);
+    }
 
     private void CaptureCameraKey(SceneShotRowViewModel row)
     {

@@ -740,7 +740,7 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
         Span<(double X, double Y, double Z, uint C)> inp = stackalloc (double, double, double, uint)[3];
         var va = cam.View(a.X, a.Y, a.Z); var vb = cam.View(b.X, b.Y, b.Z); var vc = cam.View(c.X, c.Y, c.Z);
         inp[0] = (va.X, va.Y, va.Z, ca); inp[1] = (vb.X, vb.Y, vb.Z, cb); inp[2] = (vc.X, vc.Y, vc.Z, cc);
-        const double near = MathPlane3DCamera.Near * 10;
+        double near = cam.NearClip * 10;   // #2077 — scales with distance-aware detail
         Span<(double X, double Y, double Z, uint C)> outp = stackalloc (double, double, double, uint)[4];
         int n = 0;
         for (int k = 0; k < 3; k++)
@@ -1087,7 +1087,7 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
         var cam = ctx.Cam;
         var va = cam.View(a.X, a.Y, a.Z);
         var vb = cam.View(b.X, b.Y, b.Z);
-        const double near = MathPlane3DCamera.Near * 10;
+        double near = cam.NearClip * 10;   // #2077 — scales with distance-aware detail
         if (va.Z <= near && vb.Z <= near) return;
         if (va.Z <= near || vb.Z <= near)
         {

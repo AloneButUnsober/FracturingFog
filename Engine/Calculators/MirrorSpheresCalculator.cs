@@ -610,7 +610,7 @@ public readonly struct MirrorSpheresCamera
     public static MirrorSpheresCamera From(FractalParameters p, double zoom, double centerX, double centerY,
                                            double eyeOffset, double boundingRadius)
     {
-        double floor = boundingRadius + 0.5;
+        double floor = CameraPoseRig.Floor(p, boundingRadius + 0.5);   // #2077 — a free camera may come close
         double raw = p.MirrorSpheresCameraDistance / Math.Max(0.05, zoom);
         double dist = Math.Max(floor, raw);
         double th = p.MirrorSpheresCameraTheta, ph = p.MirrorSpheresCameraPhi;
@@ -621,6 +621,9 @@ public readonly struct MirrorSpheresCamera
         Norm(-x, -y, -z, out double fx, out double fy, out double fz);
         Norm(fy * 0 - fz * 1, fz * 0 - fx * 0, fx * 1 - fy * 0, out double rx, out double ry, out double rz);   // fwd × up(0,1,0)
         double ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+        // #2077 — the scene pose: orbit the target, roll about the view (display frame).
+        if (CameraPoseRig.HasTarget(p)) { x += p.CameraTargetX; y += p.CameraTargetY; z += p.CameraTargetZ; }
+        CameraPoseRig.Roll(p.CameraRoll, ref rx, ref ry, ref rz, ref ux, ref uy, ref uz);
         x += rx * eyeOffset; y += ry * eyeOffset; z += rz * eyeOffset;
 
         if (p.MirrorSpheresOrientation == MirrorSpheresOrientation.VertexUp)
@@ -635,7 +638,7 @@ public readonly struct MirrorSpheresCamera
 
         // Inside the floor, zoom narrows the lens instead of moving the camera.
         double lens = raw >= floor ? 1.0 : Math.Max(0.05, raw / floor);
-        double fov = Math.Tan(0.5 * Math.PI / 3.0) * lens;
+        double fov = CameraPoseRig.FovScale(p, Math.Tan(0.5 * Math.PI / 3.0)) * lens;   // #2077 — the pose's field of view when set
         return new MirrorSpheresCamera(x, y, z, dist, fx, fy, fz, rx, ry, rz, ux, uy, uz, fov, centerX, -centerY);
     }
 

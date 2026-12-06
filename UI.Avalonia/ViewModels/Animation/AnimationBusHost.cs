@@ -151,7 +151,7 @@ public static class AnimationBusHost
     public static void LoadSceneShot(SceneShot shot, AnimationData? shotAnimation, FractalParameters target,
         IReadOnlyList<SceneGlobalTrack>? globalTracks = null, double globalTimeOffset = 0.0,
         IReadOnlyList<SceneAudioTrack>? audioTracks = null, IAudioModulationSource? audioSource = null,
-        FractalType? liveType = null)
+        FractalType? liveType = null, double viewZoom = 1.0)
     {
         if (_bus == null) return;
 
@@ -195,6 +195,7 @@ public static class AnimationBusHost
             var camera = new CameraTrackAnimator(shot.Camera, target, cameraType)
             {
                 Loop = true, // the shot loops its camera across its own window
+                ViewZoom = viewZoom, // #2077 — dive / fly-through undo the view's zoom dolly
             };
             _bus.RegisterDynamic(camera);
             includesRaymarched3D = true; // raymarched 3D — drop first under load

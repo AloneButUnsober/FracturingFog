@@ -28,17 +28,33 @@ public readonly record struct MathPlane3DCamera(
     /// <summary>Near-plane distance in view space; geometry closer is clipped.</summary>
     public const double Near = 1e-3;
 
+    /// <summary>#2077 — this camera's near plane: <see cref="Near"/>, scaled down with
+    /// the camera's distance when distance-aware detail is on (a close-up keeps its
+    /// foreground).</summary>
+    public double NearClip { get; init; } = Near;
+
     public const double VerticalFovDegrees = 45.0;
 
     /// <summary>The camera for <paramref name="p"/> at view <paramref name="zoom"/>, for a
     /// <paramref name="w"/> × <paramref name="h"/> image.</summary>
     public static MathPlane3DCamera For(FractalParameters p, double zoom, int w, int h)
         => For(p.MathPlane3DCameraDistance, p.MathPlane3DCameraTheta, p.MathPlane3DCameraPhi,
-               (p.MathPlane3DTargetX, p.MathPlane3DTargetY, p.MathPlane3DTargetZ), zoom, w, h);
+               (p.MathPlane3DTargetX, p.MathPlane3DTargetY, p.MathPlane3DTargetZ), zoom, w, h,
+               p.CameraRoll, p.CameraFovDegrees, AdaptiveDetailDistance(p));
 
-    /// <summary>#2021 — the same orbit camera from explicit values (the Cosmic Web family reuses it).</summary>
+    /// <summary>#2077 — the reference distance for distance-aware detail, or 0 when
+    /// it is off (<see cref="FractalParameters.CameraAdaptiveDetail"/>).</summary>
+    public static double AdaptiveDetailDistance(FractalParameters p)
+        => p.CameraAdaptiveDetail ? (p.CameraDetailDistance > 0 && double.IsFinite(p.CameraDetailDistance) ? p.CameraDetailDistance : 1.0) : 0.0;
+
+    /// <summary>#2021 — the same orbit camera from explicit values (the Cosmic Web family reuses it).
+    /// #2077 — plus the scene pose's <paramref name="roll"/> (radians, about the view
+    /// direction), vertical field of view (<paramref name="fovDegrees"/>; 0 = 45°) and,
+    /// when <paramref name="detailDistance"/> &gt; 0, a near plane that shrinks with the
+    /// camera's distance below it. The defaults give the pre-#2077 camera exactly.</summary>
     public static MathPlane3DCamera For(double distance, double theta, double phi,
-        (double X, double Y, double Z) target, double zoom, int w, int h)
+        (double X, double Y, double Z) target, double zoom, int w, int h,
+        double roll = 0.0, double fovDegrees = 0.0, double detailDistance = 0.0)
     {
         double dist = System.Math.Max(1e-6, distance) / System.Math.Max(1e-9, zoom);
         double th = theta, ph = System.Math.Clamp(phi, 1e-4, System.Math.PI - 1e-4);
@@ -48,8 +64,20 @@ public readonly record struct MathPlane3DCamera(
         var fwd = Normalize((target.X - eye.X, target.Y - eye.Y, target.Z - eye.Z));
         var right = Normalize(Cross(fwd, (0, 0, 1)));
         var up = Cross(right, fwd);
-        double focal = h * 0.5 / System.Math.Tan(VerticalFovDegrees * System.Math.PI / 360.0);
-        return new MathPlane3DCamera(eye, right, up, fwd, focal, w, h);
+        if (roll != 0 && double.IsFinite(roll))
+        {
+            double c = System.Math.Cos(roll), s = System.Math.Sin(roll);
+            var r0 = right;
+            right = (c * r0.X + s * up.X, c * r0.Y + s * up.Y, c * r0.Z + s * up.Z);
+            up = (c * up.X - s * r0.X, c * up.Y - s * r0.Y, c * up.Z - s * r0.Z);
+        }
+        double focal = fovDegrees > 0 && double.IsFinite(fovDegrees)
+            ? h * 0.5 / System.Math.Tan(System.Math.Clamp(fovDegrees, 1.0, 170.0) * System.Math.PI / 360.0)
+            : h * 0.5 / System.Math.Tan(VerticalFovDegrees * System.Math.PI / 360.0);
+        double nearClip = detailDistance > 0
+            ? Near * System.Math.Clamp(dist / detailDistance, 1e-7, 1.0)
+            : Near;
+        return new MathPlane3DCamera(eye, right, up, fwd, focal, w, h) { NearClip = nearClip };
     }
 
     /// <summary>View-space (right, up, forward) coordinates of a world point.</summary>
@@ -63,7 +91,7 @@ public readonly record struct MathPlane3DCamera(
 
     /// <summary>A view-space point to the screen; null behind the near plane.</summary>
     public Projected3D? FromView(double vx, double vy, double vz)
-        => vz <= Near ? null
+        => vz <= NearClip ? null
          : new Projected3D(Width * 0.5 + Focal * vx / vz, Height * 0.5 - Focal * vy / vz, 1.0 / vz);
 
     /// <summary>A world point to the screen; null behind the near plane.</summary>

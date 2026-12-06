@@ -20,10 +20,12 @@ using FracturingFog.Rendering.Lighting;
 
 namespace FracturingFog;
 
-public sealed class MandelbulbCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource
+public sealed class MandelbulbCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource, FracturingFog.Render.IDistanceProbeSource
 {
     /// <summary>#1733 — the camera of the last frame (B3: overlays draw with it).</summary>
     public FracturingFog.Rendering.Raymarch3DCamera? LastCamera { get; private set; }
+    /// <summary>#2077 — the distance estimator of the last frame (CameraPathProbe).</summary>
+    public Func<double, double, double, double>? LastDistanceEstimator { get; private set; }
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -121,6 +123,7 @@ public sealed class MandelbulbCalculator : IFractalCalculator, IStereoEyeCamera,
             right[2] * fwd[0] - right[0] * fwd[2],
             right[0] * fwd[1] - right[1] * fwd[0],
         };
+        CameraPoseRig.Place(FractalParameters, ref camX, ref camY, ref camZ, right, up);   // #2077 — pose target + roll
 
         // Phase 20b — true per-eye stereo. RenderTrueStereo sets the transient
         // EyeOffset to ±IPD/2 before each Calculate; shift camera origin along
@@ -134,7 +137,10 @@ public sealed class MandelbulbCalculator : IFractalCalculator, IStereoEyeCamera,
         }
 
         double aspect = (double)width / height;
-        double fovScale = Math.Tan(0.5 * Math.PI / 3.0); // 60° FOV
+        double fovScale = CameraPoseRig.FovScale(FractalParameters, Math.Tan(0.5 * Math.PI / 3.0)); // 60° FOV unless the pose sets one (#2077)
+        // #2077 — scene escape radius: 12 at the origin orbit (the bulb fits well inside),
+        // further out for a free camera (dive / fly-through / target orbit).
+        double farBound = CameraPoseRig.Far(FractalParameters, 12.0, camDist, 7.0);
 
         // Screen-space pan (CenterX/Y in NDC-ish units). Y is negated so that
         // dragging UP (which makes CenterY positive in Mandelbrot pan logic)
@@ -167,6 +173,8 @@ public sealed class MandelbulbCalculator : IFractalCalculator, IStereoEyeCamera,
         // march, volumetric in-scatter). ~8–15 % raymarch speedup vs the
         // legacy DistanceEstimator delegate path.
         var deStruct = new MandelbulbDe(power, deIter);
+        eps = CameraPoseRig.DetailEps(FractalParameters, eps, in deStruct, camX, camY, camZ);   // #2077 — distance-aware detail
+        LastDistanceEstimator = ((IDistanceEstimator)deStruct).Evaluate;   // #2077 — boxed copy for the path probe
 
         // P7a — opt-in GPU raymarch path. The kernel shades shadow / AO /
         // reflection / volumetrics itself (P7c.1-.4) and takes its albedo from the
@@ -223,7 +231,7 @@ public sealed class MandelbulbCalculator : IFractalCalculator, IStereoEyeCamera,
             var bp = new MandelbulbGpuParams
             {
                 Power = power, DEIter = deIter, Bailout = 2.0,
-                SceneRadius = 12.0,
+                SceneRadius = farBound,
             };
             var sp = GpuShadingParams.Build(in fx);
             // #1172 / G2.2 — the CPU trace's colour-map albedo (same smooth coefficients).
@@ -296,7 +304,7 @@ public sealed class MandelbulbCalculator : IFractalCalculator, IStereoEyeCamera,
                 double back = relax.BackOff(dist);
                 if (back > 0) { px -= dx * back; py -= dy * back; pz -= dz * back; tTotal -= back; continue; }
                 if (dist < eps) { hit = true; hitStep = step; break; }
-                if (tTotal > 12.0) break;
+                if (tTotal > farBound) break;
                 double rs = relax.Step(dist);   // #1335
                 px += dx * rs; py += dy * rs; pz += dz * rs; tTotal += rs;
             }
@@ -408,7 +416,7 @@ public sealed class MandelbulbCalculator : IFractalCalculator, IStereoEyeCamera,
                         hitStep = step;
                         break;
                     }
-                    if (tTotal > 12.0) break; // escaped scene
+                    if (tTotal > farBound) break; // escaped scene
                     double rs = relax.Step(dist);   // #1335
                     px += rdx * rs; py += rdy * rs; pz += rdz * rs;
                     tTotal += rs;

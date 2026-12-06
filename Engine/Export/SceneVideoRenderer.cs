@@ -623,7 +623,9 @@ namespace FracturingFog.Export
                 double t = localTime;
                 if (camDur > 0) t -= global::System.Math.Floor(t / camDur) * camDur;
                 // #1049 — relief-aware: a Relief 3D shot drives its oblique camera.
-                CameraParamBinding.ApplyFor(p, shot.RenderType, shot.Camera.Evaluate(t));
+                // #2077 — the full pose and the move modes (dive / fly-through), at the
+                // shot's zoom — the same entry point live playback uses.
+                CameraParamBinding.ApplyTrack(p, shot.RenderType, shot.Camera, t, shot.Zoom);
             }
 
             // Scene-wide post/look tracks (S8) at this sub-frame's global time —

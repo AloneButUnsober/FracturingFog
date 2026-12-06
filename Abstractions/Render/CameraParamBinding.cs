@@ -121,6 +121,98 @@ namespace FracturingFog.Render
             return a;
         }
 
+        // ── #2077 — full pose (target, roll, field of view) ───────────────────
+        // The orbit triple above is per type; the rest of the pose lives in shared
+        // fields (FractalParameters.CameraTarget* / CameraRoll / CameraFovDegrees),
+        // except Math Plane 3D, whose own target fields already are its orbit target.
+
+        /// <summary>#2077 — the world up axis of <paramref name="type"/>'s orbit camera.</summary>
+        public static CameraUpAxis UpAxisOf(FractalType type)
+            => type is FractalType.MathPlane3D or FractalType.CosmicWeb ? CameraUpAxis.Z : CameraUpAxis.Y;
+
+        /// <summary>#2077 — the field of view (degrees) <paramref name="type"/> uses
+        /// when the pose asks for its own (CameraFovDegrees 0).</summary>
+        public static double NativeFovDegrees(FractalType type, FractalParameters? parameters)
+            => type switch
+            {
+                FractalType.MathPlane3D or FractalType.CosmicWeb => MathPlane3DCamera.VerticalFovDegrees,
+                FractalType.UserBulb => parameters?.UserBulbFovDegrees ?? CameraState.DefaultFovDegrees,
+                _ => CameraState.DefaultFovDegrees,
+            };
+
+        /// <summary>#2077 — write the whole pose (orbit triple, target, roll, field
+        /// of view) for <paramref name="type"/>.</summary>
+        public static void ApplyPose(FractalParameters parameters, FractalType type, in CameraState state)
+        {
+            Apply(parameters, type, state);
+            if (type == FractalType.MathPlane3D)
+                (parameters.MathPlane3DTargetX, parameters.MathPlane3DTargetY, parameters.MathPlane3DTargetZ)
+                    = (state.TargetX, state.TargetY, state.TargetZ);
+            else
+                (parameters.CameraTargetX, parameters.CameraTargetY, parameters.CameraTargetZ)
+                    = (state.TargetX, state.TargetY, state.TargetZ);
+            parameters.CameraRoll = state.Roll;
+            parameters.CameraFovDegrees = state.Fov;
+        }
+
+        /// <summary>#2077 — the whole pose for <paramref name="type"/>. Inverse of
+        /// <see cref="ApplyPose"/>.</summary>
+        public static CameraState ReadPose(FractalParameters parameters, FractalType type)
+        {
+            var s = Read(parameters, type);
+            var (tx, ty, tz) = type == FractalType.MathPlane3D
+                ? (parameters.MathPlane3DTargetX, parameters.MathPlane3DTargetY, parameters.MathPlane3DTargetZ)
+                : (parameters.CameraTargetX, parameters.CameraTargetY, parameters.CameraTargetZ);
+            return s with { TargetX = tx, TargetY = ty, TargetZ = tz, Roll = parameters.CameraRoll, Fov = parameters.CameraFovDegrees };
+        }
+
+        /// <summary>
+        /// #2077 — play <paramref name="track"/> at <paramref name="time"/> onto
+        /// <paramref name="parameters"/>. One entry point for live playback and the
+        /// offline scene / batch renderers, so both agree:
+        /// <list type="bullet">
+        /// <item>a track whose keys are plain orbits (no target, roll or field of
+        /// view, mode Orbit) writes only the orbit triple, exactly as before #2077 —
+        /// a region's own target and lens are kept;</item>
+        /// <item>a pose track writes the full pose; Dive and Fly-through also turn on
+        /// distance-aware detail (<see cref="FractalParameters.CameraAdaptiveDetail"/>)
+        /// and undo the view's zoom dolly (<paramref name="viewZoom"/>), so the
+        /// camera sits exactly where the keys put it;</item>
+        /// <item>a Relief 3D raymarch drives its oblique camera from the orbit triple
+        /// (its full pose is #2077 slice 2).</item>
+        /// </list>
+        /// </summary>
+        public static void ApplyTrack(FractalParameters parameters, FractalType type, CameraTrack track, double time, double viewZoom = 1.0)
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(track);
+            if (IsReliefCamera(parameters)) { ApplyRelief(parameters, track.Evaluate(time)); return; }
+            var state = track.Evaluate(time, UpAxisOf(type), NativeFovDegrees(type, parameters));
+            if (!track.UsesPose) { Apply(parameters, type, state); return; }
+            bool free = track.Mode != CameraMoveMode.Orbit;
+            if (free && double.IsFinite(viewZoom) && viewZoom > 0)
+                state = state with { Distance = state.Distance * ZoomDivisor(type, viewZoom) };
+            ApplyPose(parameters, type, state);
+            if (free) parameters.CameraAdaptiveDetail = true;
+        }
+
+        /// <summary>#2077 — the camera-to-target distance the renderer ends up using
+        /// for a key <paramref name="distance"/> played by <paramref name="track"/>
+        /// at view <paramref name="viewZoom"/>: a dive / fly-through key's own
+        /// distance (<see cref="ApplyTrack"/> undoes the zoom), an orbit key's
+        /// distance over the zoom (the renderers dolly by distance / zoom).
+        /// Ignores the type's "stay outside the set" floor on origin orbits.</summary>
+        public static double RendererDistance(FractalType type, CameraTrack track, double distance, double viewZoom)
+        {
+            ArgumentNullException.ThrowIfNull(track);
+            if (track.Mode != CameraMoveMode.Orbit || !double.IsFinite(viewZoom) || viewZoom <= 0) return distance;
+            return distance / ZoomDivisor(type, viewZoom);
+        }
+
+        // The divisor each renderer applies to the orbit distance (Distance / Zoom).
+        private static double ZoomDivisor(FractalType type, double zoom)
+            => type is FractalType.MathPlane3D or FractalType.CosmicWeb ? System.Math.Max(1e-9, zoom) : System.Math.Max(0.05, zoom);
+
         // ── #1049 — Relief 3D oblique camera ──────────────────────────────────
         // A Relief 3D region renders a 2D fractal type as an oblique raymarched
         // heightfield, so its camera is not keyed by FractalType: it is whichever
@@ -155,11 +247,14 @@ namespace FracturingFog.Render
             else Apply(parameters, type, state);
         }
 
-        /// <summary>Inverse of <see cref="ApplyFor"/>.</summary>
+        /// <summary>Read the camera these params use: the Relief 3D orbit, or the
+        /// type's whole pose (#2077 — orbit, target, roll, field of view; see
+        /// <see cref="ReadPose"/>). <see cref="ApplyFor"/> writes the orbit only;
+        /// <see cref="ApplyPose"/> / <see cref="ApplyTrack"/> write the rest.</summary>
         public static CameraState ReadFor(FractalParameters parameters, FractalType type)
         {
             ArgumentNullException.ThrowIfNull(parameters);
-            return IsReliefCamera(parameters) ? ReadRelief(parameters) : Read(parameters, type);
+            return IsReliefCamera(parameters) ? ReadRelief(parameters) : ReadPose(parameters, type);   // #2077 — the whole pose
         }
 
         /// <summary>Write an orbit pose onto the Relief 3D camera (clamped to the
