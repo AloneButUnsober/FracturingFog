@@ -2337,7 +2337,7 @@ namespace FracturingFog.Batch
             // #2082 — a fixed preset seed plays the same order as the interactive
             // slideshow and the Slideshow form's Up next strip (themes and motion
             // draw from rng; the region order has its own RNG, as in SlideshowEngine).
-            int presetSeed = cfg.Timing?.RandomSeed ?? 0;
+            int presetSeed = cfg.Timing.RandomSeed;
             if (presetSeed != 0) rng = new Random(presetSeed);
             var regionRng = FracturingFog.Slideshow.SlideshowPlaylist.RegionRandom(presetSeed);
 
