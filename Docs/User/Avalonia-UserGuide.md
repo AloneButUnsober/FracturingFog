@@ -1073,9 +1073,9 @@ Auto-promotion is transparent — status bar shows the live label (SP / DD / QD 
 
 **Evaluator (Mandelbrot, Fractal Params → Deep zoom).** How the CPU renders deep zoom. **Auto** (default) uses the **LA stages** (period-synchronised linear approximation, the method of the Imagina renderer) from zoom 10³⁰: 1.2–1.7× faster on the deep built-in regions, 2–5× near deep minibrots. Below 10³⁰ it keeps **BLA**, whose 4-wide rows are faster there. **LA stages** uses LA at every deep zoom (and instead of GPU perturbation when that is on); **BLA** is the renderer before LA. The two agree except for the last few iterations of chaotic boundary pixels, where LA matched exact iteration more often in the tests. Saved with regions; `--batch` carries it as `--param DeepLa=0` (BLA) or `--param DeepLa=2` (LA stages).
 
-**GPU or CPU?** When GPU rendering is switched on (GPU compute for 2D, *Use GPU render* for 3D, Backend = GPU for User Bulb), the status bar also shows where the frame actually ran:
+**GPU or CPU?** When GPU rendering is switched on (GPU compute for 2D and the physics families, *Use GPU render* for 3D, Backend = GPU for User Bulb), the status bar also shows where the frame actually ran:
 
-- `[GPU]` means the frame ran on the GPU.
+- `[GPU]` means the frame ran on the GPU. `[GPU fp32]` means it ran in single precision, and `[GPU fp32 live]` that a physics family's live frame ran in single precision and the view will settle in double (see *Physics families* under [GPU compute](#gpu-compute)).
 - `[CPU: reason]` means the GPU was asked for but this frame rendered on the CPU. Examples: `[CPU: preview frame]`, `[CPU: froxel + thin-lens]`, `[CPU: zoom > 1e4]`, `[CPU: device faulted]`, `[CPU: GPU too slow]` (the card is far too slow for this fractal, so the CPU is faster), `[CPU: no GPU path]`.
 
 The perf HUD's `gpu` line gives the full reason, often with the tracking issue. Below it, the `gclk` line shows the same GPU work timed on the graphics card's own clock: `up` is the upload, `dis` the compute dispatch, `cp` the copy back. These times leave out the waiting and copying the CPU does around the GPU work, which the `gpu dis / rb` figures include. When GPU rendering is off, the status bar shows no tag. Headless `--batch` runs print the reason to stderr, once per distinct reason.
@@ -1111,6 +1111,21 @@ whichever you use, the other reflects the change.
   4×. On a weak card the measuring render takes longer once: up to ~0.5 s on a
   GeForce GT 710. `FF_GPU_BUDDHA=1` forces the GPU and `FF_GPU_BUDDHA=0` the CPU.
   Metropolis sampling and Dual Buddhabrot always run on the CPU.
+- **Physics families** (Hénon–Heiles, Three-Body Fates, Spinning Binaries, User
+  System, Black Hole Shadows). In the live view, with GPU compute on, their
+  trajectories run on the GPU (D3D11, else Vulkan). They used to need *Use GPU
+  render* in Lighting & FX, which is off by default, so they stayed on the CPU
+  (#2197). Exports, posters and `--batch` keep that rule: the GPU only with *Use GPU
+  render* on, and never with `--gpu off`. Their own precision is
+  double, and most graphics cards run double many times slower than single, so
+  **Physics live precision** (Control Center → Advanced → GPU / Performance) lets
+  *live* frames trace in single precision (fp32): while you drag, zoom, change a
+  parameter or play an animation. Once the view is still, one more frame renders in
+  the family's own precision, the same image an export or `--batch` gives. **Auto**
+  (default) uses fp32 when it measures faster than the CPU, **fp32 always** uses it
+  whenever there is a GPU, and **Double** never does (the old behaviour). The status
+  bar shows `[GPU fp32 live]` on an fp32 frame. Single precision moves a few pixels
+  on the basin boundaries, which the settle frame puts back.
 - **Buddhabrot samples and speed.** **Samples** is the budget for a 640×480
   frame. With **Scale samples with window size** (on by default), a larger
   window or export samples proportionally more, so it is as bright and smooth

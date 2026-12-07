@@ -11,11 +11,14 @@
 // since they all end at the time limit); a text that does not parse
 // paints the frame yellow and the status bar shows why (line and column).
 //
-// #2162 — GPU (opt-in, single precision): with GPU render on (Lighting & FX) and GPU precision
-// Single, the trajectories run on the GPU ODE template (Scattering/UserSystemGpu.cs, the system's
-// equations emitted as HLSL; D3D11 or Vulkan, OdeTraceBackends) through the shared OdeGpuFrame;
-// the colours, the launch and the classify rule stay this file's / the scene's code. Precision
-// Double stays on the CPU until the software double library (#2163). Every refusal names its
+// #2162 — GPU (single precision): with GPU precision Single, the trajectories run on the GPU ODE
+// template (Scattering/UserSystemGpu.cs, the system's equations emitted as HLSL; D3D11 or Vulkan,
+// OdeTraceBackends) through the shared OdeGpuFrame; the colours, the launch and the classify rule
+// stay this file's / the scene's code. Precision Double stays on the CPU for final frames until the
+// software double library (#2163); #2197 — its live frames may still run in fp32 on the GPU (the
+// live precision setting), and the settle frame then traces in double on the CPU. In the live view
+// the route follows GPU compute (Ctrl+G), elsewhere the Lighting & FX "GPU render" switch, and the
+// batch's --gpu off keeps the CPU (OdeGpuRoute.Gate). Every refusal names its
 // reason in the route ([CPU: ...] in the status bar, the batch's stderr note): precision, a system
 // with no GPU form, a compile that failed (remembered per system and backend), no backend, Auto
 // measuring the CPU faster. FF_GPU_USER_SYSTEM (else FF_GPU_ODE) forces either path.
@@ -33,15 +36,23 @@ namespace FracturingFog;
 
 public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
-    IGpuRouteSource
+    IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
     /// <summary>#2162 — the route of the last frame (GPU fp32, or the CPU and why).</summary>
     public GpuRoute LastGpuRoute { get; private set; }
     /// <summary>#2162 — the GPU backend of the last frame ("D3D11 (device), single"), or null for the CPU.</summary>
     public string? LastGpuBackend { get; private set; }
-    private bool _isPreviewChild;   // the drag preview's smaller sibling stays on the CPU
+    /// <summary>#2197 — the render host marks live frames (ILiveFrameCalculator); false = final.</summary>
+    public bool LiveFrame { get; set; }
+    /// <summary>#2197 — how a live frame may trade double for fp32 on the GPU.</summary>
+    public LivePrecision LivePrecision { get; set; }
+    /// <summary>#2197 — the last frame ran in fp32 where the system's GPU precision is Double.</summary>
+    public bool LastFrameApproximate { get; private set; }
+    /// <summary>#2197 — the live host's GPU compute switch (Ctrl+G); null outside the host (the
+    /// region's Lighting &amp; FX "GPU render" switch decides, as before).</summary>
+    public bool? GpuComputeAllowed { get; set; }
 
-    /// <summary>#2162 — GPU vs CPU when GPU render is on (FF_GPU_USER_SYSTEM, else FF_GPU_ODE); a
+    /// <summary>#2162 — GPU vs CPU when GPU compute is on (FF_GPU_USER_SYSTEM, else FF_GPU_ODE); a
     /// set value overrides for the calling thread only (tests).</summary>
     public static FracturingFog.Calculators.Gpu.OdeGpuRoute.Mode GpuSelection
     {
@@ -52,8 +63,9 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
         Environment.GetEnvironmentVariable("FF_GPU_USER_SYSTEM") is { Length: > 0 } ev ? FracturingFog.Calculators.Gpu.OdeGpuRoute.Parse(ev) : null;
     [ThreadStatic] private static FracturingFog.Calculators.Gpu.OdeGpuRoute.Mode? t_gpuSelection;
 
-    /// <summary>Reason shown while GPU precision is Double (no fp64 route yet).</summary>
-    public const string Fp64Detail = "User System traces on the GPU in single precision only until the software double library (Physics DSL P4, #2163); set GPU precision to Single (fp32) to use the GPU";
+    /// <summary>Reason shown when a final frame (or a live frame with live precision Double) needs
+    /// double: no fp64 route yet.</summary>
+    public const string Fp64Detail = "User System traces on the GPU in single precision only until the software double library (Physics DSL P4, #2163): with GPU precision Double, live frames use fp32 (live precision Auto or Single) and the settled frame traces in double on the CPU; set GPU precision to Single (fp32) to keep final frames on the GPU too";
 
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
@@ -115,9 +127,11 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
         LastError = scene.Model.Error;
         LastPrecisionLabel = LastError ?? (scene.Model.Warnings.Count > 0 ? scene.Model.Warnings[0] : null);
         LastGpuBackend = null;
+        LastFrameApproximate = false;
         if (LastError != null)
         {
-            LastGpuRoute = p.Lighting.UseGpuRender ? GpuRoute.Cpu("system text error", LastError) : GpuRoute.NotRequested;
+            LastGpuRoute = FracturingFog.Calculators.Gpu.OdeGpuRoute.Gate(GpuComputeAllowed, p.Lighting) is { State: GpuRouteState.NotRequested }
+                ? GpuRoute.NotRequested : GpuRoute.Cpu("system text error", LastError);
             Array.Fill(ColorBuffer, ErrorColor);
             Array.Fill(SmoothBuffer, 0f);
             Array.Fill(GateBuffer, ForbiddenGate);
@@ -161,7 +175,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
             Store(idx, scene.Trace(a, b, s));
         }
 
-        // #2162 — the GPU route (opt-in, fp32): see the file header.
+        // #2162 / #2197 — the GPU route (fp32): see the file header.
         if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, Store, Pixel, ct)) return;
         if (ct.IsCancellationRequested) return;
 
@@ -185,13 +199,14 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
         byte[]? mask, StoreFn store, Action<int> pixel, CancellationToken ct)
     {
         var fx = p.Lighting;
-        if (!fx.UseGpuRender) { LastGpuRoute = GpuRoute.NotRequested; return false; }
-        if (p.UserSysGpuPrecision != BlackHoleGpuPrecision.Single)
+        if (FracturingFog.Calculators.Gpu.OdeGpuRoute.Gate(GpuComputeAllowed, in fx) is { } gate) { LastGpuRoute = gate; return false; }
+        bool familySingle = p.UserSysGpuPrecision == BlackHoleGpuPrecision.Single;
+        if (!FracturingFog.Calculators.Gpu.OdeGpuFrame.RunSingle(familySingle, LiveFrame, LivePrecision))
         {
             LastGpuRoute = GpuRoute.Cpu("fp64 not on GPU yet", Fp64Detail);
             return false;
         }
-        var job = UserSystemGpu.Job(scene, out string? refusal);
+        var job = UserSystemGpu.Job(scene, out string? refusal) is { } fp32Job ? fp32Job with { Single = familySingle } : null;
         if (job == null)
         {
             LastGpuRoute = GpuRoute.Cpu("system not on GPU", refusal);
@@ -203,7 +218,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
             LastGpuRoute = GpuRoute.Cpu("GPU compile failed", failed);
             return false;
         }
-        var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(fx, _isPreviewChild, GpuSelection, "FF_GPU_USER_SYSTEM",
+        var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, fx, GpuSelection, "FF_GPU_USER_SYSTEM",
             job, width, height, mask,
             (idx, st) =>
             {
@@ -214,12 +229,9 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
             idx => pixel(idx),
             ct);
         LastGpuBackend = gpu.Backend;
-        if (gpu.OnGpu)
-        {
-            LastGpuRoute = gpu.Route with { Mode = "fp32" };
-            return true;
-        }
+        LastFrameApproximate = gpu.Approximate;
         LastGpuRoute = gpu.Route;
+        if (gpu.OnGpu) return true;
         // A shader that does not compile is remembered, so the next frames skip straight to the CPU.
         if (gpu.Route.Detail is { } detail
             && (detail.Contains("compile failed", StringComparison.OrdinalIgnoreCase) || detail.Contains("dxc failed", StringComparison.Ordinal)))
@@ -234,11 +246,13 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
         if (sc >= 1.0) return false;
         var dims = FracturingFog.Rendering.LowResPreview.ComputeDims(Width, Height, sc);
         if (_preview == null || _preview.Width != dims.Width || _preview.Height != dims.Height)
-            _preview = new UserSystemCalculator(dims.Width, dims.Height) { _isPreviewChild = true };
+            _preview = new UserSystemCalculator(dims.Width, dims.Height);
         _preview.FractalParameters = FractalParameters;
         _preview.CenterX = CenterX; _preview.CenterY = CenterY; _preview.Zoom = Zoom;
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
+        _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        LastFrameApproximate = _preview.LastFrameApproximate;
         LastError = _preview.LastError;
         LastPrecisionLabel = _preview.LastPrecisionLabel;
         LastGpuRoute = _preview.LastGpuRoute;

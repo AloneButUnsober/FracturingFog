@@ -27,6 +27,9 @@ namespace FracturingFog.Batch
             HeadlessGpu.Kernel = null;   // also clears a pending KernelFactory
             HeadlessGpu.ReliefKernelFactory = null;
             HeadlessGpu.FroxelKernelFactory = null;
+            // #2197 — the physics GPU routes (ODE template, black hole tracer) follow --gpu; they used
+            // to follow the per-region Lighting & FX "GPU render" opt-in.
+            FracturingFog.Calculators.Gpu.OdeGpuRoute.ComputeAllowed = mode != BatchGpuMode.Off;
             if (mode == BatchGpuMode.Off)
             {
                 Console.Error.WriteLine("batch: compute on the CPU (--gpu off)");

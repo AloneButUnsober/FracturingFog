@@ -25,10 +25,12 @@
 // log(1 + time) (Fates) or the iteration count (Lagrange), so relief and palettes work.
 // Adaptive AA: every pixel is computed from its own coordinate, so the mask is exact.
 //
-// #2049 part 2 — GPU: with GPU render on (Lighting & FX), the Fates view's trajectories run on
-// the GPU ODE template (Scattering/ThreeBodyGpu.cs; D3D11 or Vulkan) through the shared
-// OdeGpuFrame, and the colour pass below reads the outcomes. FF_GPU_ODE forces GPU / CPU; Auto
-// measures. The Lagrange view (a Newton map) stays on the CPU.
+// #2049 part 2 — GPU: the Fates view's trajectories run on the GPU ODE template
+// (Scattering/ThreeBodyGpu.cs; D3D11 or Vulkan) through the shared OdeGpuFrame, and the colour
+// pass below reads the outcomes. FF_GPU_ODE forces GPU / CPU; Auto measures. The Lagrange view (a
+// Newton map) stays on the CPU. #2197 — in the live view the route follows GPU compute (Ctrl+G;
+// elsewhere the Lighting & FX GPU render switch, OdeGpuRoute.Gate), and live frames may run in fp32
+// then settle (OdeGpuFrame).
 
 using System;
 using System.Threading;
@@ -42,7 +44,7 @@ namespace FracturingFog;
 
 public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
-    FracturingFog.Render.IGpuRouteSource
+    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
     /// <summary>#2049 — where the last frame ran.</summary>
     public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
@@ -50,7 +52,15 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
     public string? LastGpuBackend { get; private set; }
     /// <summary>#2049 — the Auto measurement behind the last frame's path, or null.</summary>
     public FracturingFog.Calculators.Gpu.OdeGpuRoute.Measurement? LastGpuMeasurement { get; private set; }
-    private bool _isPreviewChild;
+    /// <summary>#2197 — the render host marks live frames (ILiveFrameCalculator); false = final.</summary>
+    public bool LiveFrame { get; set; }
+    /// <summary>#2197 — how a live frame may trade double for fp32 on the GPU.</summary>
+    public LivePrecision LivePrecision { get; set; }
+    /// <summary>#2197 — the last frame ran in fp32 where the family's precision is double.</summary>
+    public bool LastFrameApproximate { get; private set; }
+    /// <summary>#2197 — the live host's GPU compute switch (Ctrl+G); null outside the host (the
+    /// region's Lighting &amp; FX "GPU render" switch decides, as before).</summary>
+    public bool? GpuComputeAllowed { get; set; }
 
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
@@ -159,11 +169,11 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
 
         // #2049 part 2 — the Fates view on the GPU (shared ODE frame).
         LastGpuBackend = null; LastGpuMeasurement = null;
-        LastGpuRoute = default;
+        LastGpuRoute = default; LastFrameApproximate = false;
         if (!lagrange)
         {
             double esc2 = scene.EscapeRadius * scene.EscapeRadius;
-            var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(FractalParameters.Lighting, _isPreviewChild,
+            var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
                 FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
                 ThreeBodyGpu.Job(scene, FractalParameters.ThreeBodyGpuPrecision == BlackHoleGpuPrecision.Single),
                 width, height, mask,
@@ -180,6 +190,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
                 idx => { Span<double> s = stackalloc double[4]; Pixel(idx, s); },
                 ct);
             LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
+            LastFrameApproximate = gpu.Approximate;
             if (gpu.OnGpu || ct.IsCancellationRequested) return;
         }
         else LastGpuRoute = FracturingFog.Render.GpuRoute.Cpu("Lagrange view", "the Newton map runs on the CPU");
@@ -206,11 +217,14 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
         if (sc >= 1.0) return false;
         var dims = FracturingFog.Rendering.LowResPreview.ComputeDims(Width, Height, sc);
         if (_preview == null || _preview.Width != dims.Width || _preview.Height != dims.Height)
-            _preview = new ThreeBodyCalculator(dims.Width, dims.Height) { _isPreviewChild = true };
+            _preview = new ThreeBodyCalculator(dims.Width, dims.Height);
         _preview.FractalParameters = FractalParameters;
         _preview.CenterX = CenterX; _preview.CenterY = CenterY; _preview.Zoom = Zoom;
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
+        _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
+        LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);
         return true;
     }

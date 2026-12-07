@@ -1374,6 +1374,14 @@ namespace FracturingFog
     /// on the fractal edges; the CPU path always traces in double.</summary>
     public enum BlackHoleGpuPrecision { Double, Single }
 
+    /// <summary>#2197 — the arithmetic of live (interactive / playback) frames of the physics families
+    /// on the GPU. <see cref="Auto"/> (default): fp32 on the GPU when it measures faster than the CPU,
+    /// then one settle frame at the family's own precision (normally double) once the view is still.
+    /// <see cref="Single"/>: always fp32 on the GPU for live frames (when there is one).
+    /// <see cref="Double"/>: live frames use the family's own precision (no fp32, no settle frame).
+    /// Posters, exports, video and batch renders always use the family's own precision.</summary>
+    public enum LivePrecision { Auto, Single, Double }
+
     /// <summary>Launch space of <see cref="FractalType.HenonHeilesBasins"/> (#1942).
     /// <see cref="Plane"/> (default): the pixel is the start position (x, y), y up; speed from
     /// the energy, direction from <see cref="HenonHeilesLaunch"/>. <see cref="Section"/>: the pixel

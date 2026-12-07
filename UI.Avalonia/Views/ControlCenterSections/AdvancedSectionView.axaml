@@ -21,7 +21,14 @@
                 <TextBlock Classes="section" Text="GPU / Performance" />
                 <CheckBox Content="GPU compute"
                           IsChecked="{Binding Menu.UseGpuCompute, Mode=TwoWay}"
-                          ToolTip.Tip="Ctrl+G — run the shallow Mandelbrot pass on the GPU, using whichever compute backend this session attached (D3D11 on Windows, or Vulkan/SPIR-V under --renderer vulkan). Clears itself if no device can engage. Deep zoom (past 1e4) has its own switch below: GPU deep zoom." />
+                          ToolTip.Tip="Ctrl+G — run the shallow Mandelbrot pass on the GPU, using whichever compute backend this session attached (D3D11 on Windows, or Vulkan/SPIR-V under --renderer vulkan). Clears itself if no device can engage. Also lets the physics families (Hénon-Heiles, three-body, spinning binaries, User System, black hole shadows) trace on the GPU in the live view. Deep zoom (past 1e4) has its own switch below: GPU deep zoom." />
+                <Grid ColumnDefinitions="Auto,8,*">
+                    <TextBlock Grid.Column="0" Classes="fxLabel" Text="Physics live precision" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Menu.LivePhysicsPrecisionChoices}"
+                              SelectedIndex="{Binding Menu.LivePhysicsPrecisionIndex, Mode=TwoWay}"
+                              ToolTip.Tip="Physics families on the GPU (Hénon-Heiles, three-body, spinning binaries, User System, black hole shadows), with GPU compute on. Most graphics cards run double precision many times slower than single, so while you drag, zoom, change a parameter or play an animation, the frames can trace in single precision (fp32) and the view then renders one more frame in the family's own precision (normally double) once it is still. Auto: fp32 when it measures faster than the CPU. fp32 always: every live frame in fp32 on the GPU. Double: no fp32 frames (as before). The status bar shows [GPU fp32 live] on an fp32 frame. Export, video, posters and --batch always render in the family's own precision (on the GPU only with GPU render on in Lighting &amp; FX)." />
+                </Grid>
                 <CheckBox Content="GPU deep zoom (perturbation)"
                           IsChecked="{Binding Menu.UseGpuDeepZoom, Mode=TwoWay}"
                           IsEnabled="{Binding Menu.GpuDeepZoomAvailable}"

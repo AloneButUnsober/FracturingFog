@@ -24,11 +24,13 @@
 // Anti-aliasing: every pixel is traced from its own coordinate alone, so the adaptive AA
 // mask (PixelMask) is exact, except with solid blocks (a tile's fill depends on its ring).
 //
-// #2049 — GPU: with GPU render on (Lighting & FX), the trajectories run on the GPU ODE template
-// (Scattering/HenonHeilesGpu.cs; D3D11 or Vulkan, OdeTraceBackends), double precision by
-// default, and the colour pass below reads the outcomes, so the frame is coloured by the same
-// code. Auto (FF_GPU_HENON_HEILES unset) measures once per kernel and keeps the faster path
-// (OdeGpuRoute). #2049 — solid blocks (opt-in): with flat exit colours (no escape-time
+// #2049 — GPU: the trajectories run on the GPU ODE template (Scattering/HenonHeilesGpu.cs;
+// D3D11 or Vulkan, OdeTraceBackends), double precision by default, and the colour pass below reads
+// the outcomes, so the frame is coloured by the same code. Auto (FF_GPU_HENON_HEILES unset)
+// measures once per kernel and keeps the faster path (OdeGpuRoute). #2197 — in the live view the
+// route follows GPU compute (Ctrl+G; elsewhere the Lighting & FX GPU render switch, OdeGpuRoute.Gate),
+// and live frames may run in fp32 then settle (OdeGpuFrame).
+// #2049 — solid blocks (opt-in): with flat exit colours (no escape-time
 // shading, no billiard theme) a pixel's colour is a function of its exit alone, so the shared
 // SolidBlockFill fills uniform 16 x 16 tiles from their traced ring (CPU path).
 
@@ -44,7 +46,7 @@ namespace FracturingFog;
 
 public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
-    FracturingFog.Render.IGpuRouteSource
+    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
     /// <summary>Adaptive anti-aliasing: with a mask (Width x Height bytes) only the marked
     /// pixels are traced; the others keep their buffer contents.</summary>
@@ -61,9 +63,17 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
     public FracturingFog.Calculators.Gpu.OdeGpuRoute.Measurement? LastGpuMeasurement { get; private set; }
     /// <summary>#2049 — pixels the last frame filled from solid blocks instead of tracing.</summary>
     public long LastSolidFilled { get; private set; }
-    private bool _isPreviewChild;   // the drag preview's smaller sibling stays on the CPU
+    /// <summary>#2197 — the render host marks live frames (ILiveFrameCalculator); false = final.</summary>
+    public bool LiveFrame { get; set; }
+    /// <summary>#2197 — how a live frame may trade double for fp32 on the GPU.</summary>
+    public LivePrecision LivePrecision { get; set; }
+    /// <summary>#2197 — the last frame ran in fp32 where the family's precision is double.</summary>
+    public bool LastFrameApproximate { get; private set; }
+    /// <summary>#2197 — the live host's GPU compute switch (Ctrl+G); null outside the host (the
+    /// region's Lighting &amp; FX "GPU render" switch decides, as before).</summary>
+    public bool? GpuComputeAllowed { get; set; }
 
-    /// <summary>#2049 — GPU vs CPU when GPU render is on (FF_GPU_HENON_HEILES); a set value
+    /// <summary>#2049 — GPU vs CPU when GPU compute is on (FF_GPU_HENON_HEILES); a set value
     /// overrides for the calling thread only (tests).</summary>
     public static FracturingFog.Calculators.Gpu.OdeGpuRoute.Mode GpuSelection
     {
@@ -155,6 +165,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
         LastSolidFilled = 0;
         LastGpuBackend = null;
         LastGpuMeasurement = null;
+        LastFrameApproximate = false;
 
         void Store(int idx, in HenonHeilesOutcome o)
         {
@@ -181,7 +192,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
             scene.Settings.RelTol, scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps,
             p.HenonHeilesGpuPrecision == BlackHoleGpuPrecision.Single);
         double exit2 = HenonHeilesSystem.ExitRadius * HenonHeilesSystem.ExitRadius;
-        var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(p.Lighting, _isPreviewChild, GpuSelection, "FF_GPU_HENON_HEILES",
+        var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, p.Lighting, GpuSelection, "FF_GPU_HENON_HEILES",
             job, width, height, mask,
             (idx, st) =>
             {
@@ -194,6 +205,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
         LastGpuRoute = gpu.Route;
         LastGpuBackend = gpu.Backend;
         LastGpuMeasurement = gpu.Measurement;
+        LastFrameApproximate = gpu.Approximate;
         if (gpu.OnGpu) return;
         if (ct.IsCancellationRequested) return;
 
@@ -264,11 +276,14 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
         if (sc >= 1.0) return false;
         var dims = FracturingFog.Rendering.LowResPreview.ComputeDims(Width, Height, sc);
         if (_preview == null || _preview.Width != dims.Width || _preview.Height != dims.Height)
-            _preview = new HenonHeilesCalculator(dims.Width, dims.Height) { _isPreviewChild = true };
+            _preview = new HenonHeilesCalculator(dims.Width, dims.Height);
         _preview.FractalParameters = FractalParameters;
         _preview.CenterX = CenterX; _preview.CenterY = CenterY; _preview.Zoom = Zoom;
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
+        _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
+        LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);
         return true;
     }

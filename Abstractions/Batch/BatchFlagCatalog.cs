@@ -526,7 +526,8 @@ namespace FracturingFog.Batch
                     with { Aliases = new[] { "--watermark" } },
                 Pick(BatchFlags.Gpu, Output, BatchModes.FractalRender | BatchModes.Scene,
                     "Where the fractal is computed. auto = the GPU when there is one (shallow frames; deep zoom "
-                    + "too with FF_GPU_PERTURB=1), as the live view; on = the GPU or an error exit; off = the CPU.",
+                    + "too with FF_GPU_PERTURB=1), as the live view; on = the GPU or an error exit; off = the CPU. "
+                    + "off also keeps the physics families on the CPU (#2197), whose GPU otherwise follows the region's GPU render.",
                     new[] { "auto", "on", "off" }, "auto", "MODE"),
                 // #1788 (#1665 S4)
                 Pick(BatchFlags.GpuDeep, Output, BatchModes.FractalRender | BatchModes.Scene,

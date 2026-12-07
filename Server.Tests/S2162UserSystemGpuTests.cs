@@ -479,14 +479,14 @@ public sealed class S2162UserSystemGpuTests
             Assert.Equal("system text error", err.LastGpuRoute.Reason);
             Assert.All(err.ColorBuffer, c => Assert.Equal(UserSystemCalculator.ErrorColor, c));
 
-            // The drag preview's smaller frame stays on the CPU.
+            // The drag preview asks for the GPU too (#2197: previews were CPU-only); here there is none.
             var prev = new UserSystemCalculator(80, 54)
             {
                 CenterX = region.CenterX, CenterY = region.CenterY, Zoom = region.Zoom, ColorMap = new HsvPalette(),
                 FractalParameters = GpuOn(name, BlackHoleGpuPrecision.Single, out _), LowResPreview = true, LowResPreviewScaleOverride = 0.5,
             };
             prev.Calculate(TestContext.Current.CancellationToken);
-            Assert.Equal("preview frame", prev.LastGpuRoute.Reason);
+            Assert.Equal("no GPU backend", prev.LastGpuRoute.Reason);
 
             // A compile that failed before is remembered: straight to the CPU, with the compiler's words.
             var job = UserSystemGpu.Job(UserSystemScene.Build(PresetParams(name, out _)), out _)!;
