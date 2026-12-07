@@ -1965,11 +1965,14 @@ public sealed partial class MainWindow : Window
         {
             if (_sceneEditorWin == null)
             {
+                // #2078: timeline editor; the render docks inside it when wide enough (#2067).
                 _sceneEditorWin = new PanelHostWindow(
-                    new SceneEditorView(),
+                    new FracturingFog.UI.Avalonia.Controls.DockedRenderFrame(
+                        new SceneEditorView(), "SceneEditor",
+                        _shell.Main.RenderHost, _shell.Main.Input, () => this),
                     new PanelHostOptions(
                         "Scene Editor",
-                        Width: 900, Height: 760, MinWidth: 720, MinHeight: 580,
+                        Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))

@@ -87,6 +87,17 @@ public sealed class ParameterAnimationBus
     /// stale params.</summary>
     public void ClearDynamic() => _dynamic.Clear();
 
+    /// <summary>#2078 — advance every enabled dynamic animator by
+    /// <paramref name="seconds"/> in one step, outside the timer (no ceiling, no
+    /// render). Starts a scene shot part-way through: its camera, param animation
+    /// and global tracks jump to that point and then play on from there.</summary>
+    public void AdvanceDynamic(double seconds)
+    {
+        if (!(seconds > 0) || !double.IsFinite(seconds)) return;
+        foreach (var a in _dynamic.ToArray())
+            if (a.IsEnabled) a.Tick(seconds);
+    }
+
     /// <summary>Host calls this after each render frame completes. Releases
     /// the gate so the next bus tick can fire.</summary>
     public void NotifyRenderCompleted() => _renderInFlight = false;

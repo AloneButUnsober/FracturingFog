@@ -223,6 +223,23 @@ public static class AnimationBusHost
         _bus.Refresh();
     }
 
+    /// <summary>#2078 — jump the shot just loaded by <see cref="LoadSceneShot"/> to
+    /// <paramref name="localSeconds"/> into it (the Scene Editor's playhead): its
+    /// camera, param animation and global tracks advance in one step, then play on.</summary>
+    public static void AdvanceSceneShot(double localSeconds) => _bus?.AdvanceDynamic(localSeconds);
+
+    /// <summary>#2078 — hold the shot just loaded by <see cref="LoadSceneShot"/> at
+    /// <paramref name="localSeconds"/>: advance it there, then drop its animators so
+    /// the live view stays on that moment (a paused playhead), and render once.</summary>
+    public static void HoldSceneShotAt(double localSeconds)
+    {
+        if (_bus == null) return;
+        _bus.AdvanceDynamic(localSeconds);
+        _bus.ClearDynamic();
+        _bus.Refresh();
+        _fire?.Invoke();
+    }
+
     // Cached so we hit disk once, not on every region jump.
     private static int _ceilingOverride = -1;
 

@@ -209,6 +209,11 @@ namespace FracturingFog.Render
             return distance / ZoomDivisor(type, viewZoom);
         }
 
+        /// <summary>#2078 — the divisor each renderer applies to its orbit distance at view
+        /// <paramref name="zoom"/> (the camera sits at Distance / divisor from its target).</summary>
+        public static double ViewZoomDivisor(FractalType type, double zoom)
+            => ZoomDivisor(type, double.IsFinite(zoom) && zoom > 0 ? zoom : 1.0);
+
         // The divisor each renderer applies to the orbit distance (Distance / Zoom).
         private static double ZoomDivisor(FractalType type, double zoom)
             => type is FractalType.MathPlane3D or FractalType.CosmicWeb ? System.Math.Max(1e-9, zoom) : System.Math.Max(0.05, zoom);

@@ -1871,6 +1871,20 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   Curve*, 2015 (<https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/>; the
   `AcesFilmic` view transform), and **Stephen Hill**'s RRT+ODT fit, 2017, in Matt Pettineo's
   BakingLab (<https://github.com/TheRealMJP/BakingLab>; the lighting `Aces` operator).
+<a id="nice-numbers"></a>
+- **"Nice" axis steps (1-2-5)** — Paul S. Heckbert. *Nice Numbers for Graph Labels.* In
+  *Graphics Gems* (ed. Andrew S. Glassner), Academic Press, 1990. Picking axis ticks from the
+  1, 2, 5 × 10ⁿ ladder. The Scene Editor timeline's ruler (#2078,
+  `UI.Avalonia/Controls/SceneTimeline/TimelineScale.TickStep`) uses that ladder in a simpler form:
+  the smallest 1-2-5 step whose ticks are at least a set number of pixels apart, with 15 / 30 / 60 s
+  steps added so minute marks read as whole minutes. Page numbers are not checked here.
+<a id="safe-area"></a>
+- **Safe areas (action-safe and title-safe)** — the broadcast convention of keeping action inside
+  about 90 % and titles inside about 80 % of the frame's width and height. Source used:
+  Wikipedia, *Safe area (television)* (<https://en.wikipedia.org/wiki/Safe_area_(television)>).
+  The Scene Editor's **Safe frame** overlay draws the two areas inside the export frame (#2078,
+  `UI.Avalonia/Controls/SceneTimeline/ScenePreviewOverlay.cs`). The broadcast standards that define
+  them are listed under *Citations awaiting verification*.
 
 ### Fractal software and prior art
 
@@ -2086,6 +2100,11 @@ entry above completed or corrected.
   extrapolate a phantom key in a straight line; (3) tying the sphere-tracing hit threshold to the view
   distance so close-ups resolve finer detail (seen in DE renderers and raymarching write-ups; FF
   scales by the distance estimate at the camera). Added 2026-12-06.
+
+- **Broadcast safe-area standards (#2078)** — the Scene Editor's Safe frame uses the common 90 %
+  action-safe / 80 % title-safe areas, credited above to the Wikipedia article *Safe area
+  (television)*. The SMPTE and EBU documents that set (and later revised) those figures are not
+  traced here, so none is named. Added 2026-12-06.
 
 - **Common-subexpression elimination / DAGs for expressions (#2160)** — `Equations/RealExpression.cs`
   merges structurally equal subtrees (hash-consing at compile time) and computes each shared one once,

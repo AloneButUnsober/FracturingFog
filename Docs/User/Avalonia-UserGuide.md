@@ -309,8 +309,14 @@ floating it shows code | tabs (with a View tab for the camera); under 560 px it 
 one-section-at-a-time panel of params, animation, view and render settings. See the
 [User Bulb guide](UserBulb-Guide.md#1-open-the-editor).
 
-The **Color Theme Editor** and the **User Bulb (3D)** editor can show the live render inside
-their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
+The **Scene Editor** (#2078) is a timeline: the **Add to timeline** library on the left, the
+render in the middle with the camera path and safe frame drawn over it, the transport (play /
+pause, Loop shot, Draft / Full) and the timeline lanes (Shots, Camera, global tracks, Audio)
+under it, and the Shot / Key / Scene inspector on the right. **Render video…** opens the export
+in its own window. See the [Scene Engine guide](SceneEngine-UserGuide.md#the-timeline).
+
+The **Color Theme Editor**, the **User Bulb (3D)** editor and the **Scene Editor** can show the
+live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
 pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag,
 scroll and double-click work on it as on the main window. Narrower, the render stays in its **own
 window** and a strip offers **Snap render window beside me** and **Dock render here** (docks from

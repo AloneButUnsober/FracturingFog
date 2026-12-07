@@ -68,6 +68,10 @@ namespace FracturingFog.Audio
         /// the base look is preserved — same contract as the live source.</summary>
         public bool IsActive => _times.Length > 0;
 
+        /// <summary>#2078 — the time of the last analysis sample (the file's length,
+        /// to the analysis hop), seconds; 0 when empty.</summary>
+        public double DurationSeconds => _times.Length > 0 ? _times[^1] : 0.0;
+
         public long BeatCount => IsActive ? LastLE(_beatTimes, _lastSeconds) + 1 : 0;
         public long DownbeatCount => IsActive ? LastLE(_downTimes, _lastSeconds) + 1 : 0;
 
