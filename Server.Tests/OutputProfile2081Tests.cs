@@ -299,9 +299,11 @@ public sealed class OutputProfile2081Tests : IDisposable
         Assert.Contains("ItemsSource=\"{Binding SpeedChips}\"", slideshow);   // #2082: speed chips drive VideoSpeedPreset
 
         Assert.Contains("<c:OutputProfileLine />", Repo("UI.Avalonia", "Views", "ControlCenterSections", "CaptureSectionView.axaml"));
-        string scene = Repo("UI.Avalonia", "Views", "SceneEditorView.axaml");
+        // #2078 — the scene export moved to its own Render video window.
+        string scene = Repo("UI.Avalonia", "Views", "SceneRenderVideoView.axaml");
         Assert.Contains("<controls:OutputProfileLine OfflineEncode=\"True\" />", scene);
         Assert.DoesNotContain("SelectedEncode", scene);
+        Assert.DoesNotContain("SelectedEncode", Repo("UI.Avalonia", "Views", "SceneEditorView.axaml"));
 
         string dialogs = Repo("Hosting", "AvaloniaDialogs.cs");
         Assert.Contains("<c:OutputProfileLine ShowRecord=\"True\"", Repo("UI.Avalonia", "Views", "VideoZoomView.axaml"));   // #2083 form

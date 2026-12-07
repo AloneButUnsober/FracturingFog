@@ -2876,6 +2876,15 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 ? (Main.RenderHost?.CurrentDistanceEstimator(type), Main.ViewState.Zoom)
                 : (null, 1.0);
             vm.PlaySceneRequested    += (_, scene) => PlayScene(scene);
+            // #2078 — timeline transport: play from the playhead (looping the whole
+            // scene or the selected shot), hold a paused / scrubbed moment, Draft.
+            vm.PlayFromRequested     += (_, r) => PlayScene(r.Scene, r.StartAt, r.LoopStart, r.LoopEnd, r.Draft);
+            vm.SeekRequested         += (_, s) => ShowSceneMoment(s.Scene, s.Time);
+            vm.PreviewDraftChanged   += (_, on) => Main.RenderHost.DraftPlayback = on && _sceneTimeline != null;
+            vm.LibraryAssets = kind => _assetSources.Where(src => src.Kind == kind).SelectMany(src => src.Enumerate());
+            vm.LiveViewInfo = () => (Main.ViewState.FractalParameters, Main.ViewState.FractalType, Main.ViewState.Zoom);
+            vm.LoadAudioEnvelope = (path, ct) => SceneAudioEnvelopeLoader?.Invoke(path, ct)
+                ?? System.Threading.Tasks.Task.FromResult<FracturingFog.Abstractions.Animation.SceneAudioEnvelope?>(null);
             vm.ExportSceneRequested  += (_, args) => ExportSceneRequested?.Invoke(this, args);
             vm.ExportPreviewRequested += (_, args) => SceneExportPreviewRequested?.Invoke(this, args);   // #1257
             vm.BrowseAudioFileRequested += async e =>
@@ -3034,12 +3043,26 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     private FracturingFog.Abstractions.Animation.SceneData? _scenePlaying;
     private double _sceneClock;
     private int _sceneCurrentEntry = -1;
+    private double _sceneLoopStart;
+    private double _sceneLoopEnd = double.PositiveInfinity;
+
+    /// <summary>#2078 — analyses a scene's audio file for the Scene Editor's
+    /// waveform lane (set by the host: UI.Avalonia does not reference Audio).</summary>
+    public Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<FracturingFog.Abstractions.Animation.SceneAudioEnvelope?>>? SceneAudioEnvelopeLoader { get; set; }
     private DateTime _sceneLastTick;
 
     /// <summary>Start realtime playback of <paramref name="scene"/> on the live
     /// view. Loops at the end. A no-op (with a friendly message) for a scene
     /// with no playable shots.</summary>
     public void PlayScene(FracturingFog.Abstractions.Animation.SceneData scene)
+        => PlayScene(scene, 0, 0, double.PositiveInfinity, draft: false);
+
+    /// <summary>#2078 — play <paramref name="scene"/> from <paramref name="startAt"/>
+    /// (scene seconds), looping over [<paramref name="loopStart"/>,
+    /// <paramref name="loopEnd"/>) (clamped to the scene); <paramref name="draft"/>
+    /// shows each frame's fast first pass only.</summary>
+    public void PlayScene(FracturingFog.Abstractions.Animation.SceneData scene, double startAt,
+        double loopStart, double loopEnd, bool draft)
     {
         if (scene == null) return;
         var timeline = FracturingFog.Abstractions.Animation.SceneTimeline.Build(scene);
@@ -3051,7 +3074,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        StopScene();
+        StopSceneCore(notifyEditor: false);
 
         // A scene with audio-reactive tracks (#265) needs the capture running so
         // the tracks have a live source when their shots load onto the bus. Set
@@ -3062,14 +3085,23 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
         _scenePlaying = scene;
         _sceneTimeline = timeline;
-        _sceneClock = 0;
+        double total = timeline.TotalDuration;
+        _sceneLoopStart = Math.Clamp(double.IsFinite(loopStart) ? loopStart : 0, 0, total);
+        _sceneLoopEnd = Math.Clamp(double.IsFinite(loopEnd) ? loopEnd : total, _sceneLoopStart, total);
+        if (_sceneLoopEnd - _sceneLoopStart < 1e-6) (_sceneLoopStart, _sceneLoopEnd) = (0, total);
+        _sceneClock = Math.Clamp(double.IsFinite(startAt) ? startAt : 0, _sceneLoopStart, _sceneLoopEnd);
+        if (_sceneClock >= _sceneLoopEnd) _sceneClock = _sceneLoopStart;
         _sceneCurrentEntry = -1;
         _sceneLastTick = DateTime.UtcNow;
+        Main.RenderHost.DraftPlayback = draft;
 
-        // Apply the opening shot immediately so playback starts on-frame.
-        ApplySceneSample(timeline.Sample(0));
-        ApplySceneShotScript(timeline.Sample(0));   // #1700
-        UpdateSceneDebug(timeline.Sample(0));
+        // Apply the opening shot immediately so playback starts on-frame; a start
+        // mid-shot pre-rolls the shot's motion to the playhead (#2078).
+        var first = timeline.Sample(_sceneClock);
+        if (ApplySceneSample(first) && first.LocalTime > 1e-6) AnimationBusHost.AdvanceSceneShot(first.LocalTime);
+        ApplySceneShotScript(first);   // #1700
+        UpdateSceneDebug(first);
+        SceneEditor?.OnPlaybackClock(_sceneClock);
 
         _sceneTimer = new DispatcherTimer(
             TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, OnSceneTick);
@@ -3078,8 +3110,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
     /// <summary>Stop scene playback and clear its bus animators. Safe to call
     /// when nothing is playing.</summary>
-    public void StopScene()
+    public void StopScene() => StopSceneCore(notifyEditor: true);
+
+    private void StopSceneCore(bool notifyEditor)
     {
+        bool wasPlaying = _sceneTimer != null;
         _sceneTimer?.Stop();
         _sceneTimer = null;
         _sceneTimeline = null;
@@ -3094,6 +3129,39 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             SceneAudioActive = false;
             ReconcileAudioCapture?.Invoke();
         }
+        // #2078 — a Draft playback leaves a soft frame: refine it once stopped.
+        if (Main.RenderHost.DraftPlayback)
+        {
+            Main.RenderHost.DraftPlayback = false;
+            if (wasPlaying && notifyEditor) Main.RenderHost.Trigger();
+        }
+        if (notifyEditor) SceneEditor?.OnPlaybackStopped();
+    }
+
+    /// <summary>#2078 — show one moment of <paramref name="scene"/> on the live view
+    /// and hold it (the editor's paused / scrubbed playhead): the shot under
+    /// <paramref name="time"/> is applied as playback would, its motion advanced
+    /// to the playhead, then its animators are dropped so the frame stays.</summary>
+    public void ShowSceneMoment(FracturingFog.Abstractions.Animation.SceneData scene, double time)
+    {
+        if (scene == null) return;
+        var timeline = FracturingFog.Abstractions.Animation.SceneTimeline.Build(scene);
+        if (timeline.IsEmpty) return;
+        StopScene();
+        _scenePlaying = scene;
+        _sceneTimeline = timeline;
+        _sceneCurrentEntry = -1;
+        _sceneClock = Math.Clamp(time, 0, timeline.TotalDuration);
+        var sample = timeline.Sample(_sceneClock);
+        ApplySceneSample(sample);
+        ApplySceneShotScript(sample);
+        UpdateSceneDebug(sample);
+        AnimationBusHost.HoldSceneShotAt(sample.LocalTime);
+        // Nothing plays on: the next Play starts afresh.
+        _sceneTimeline = null;
+        _scenePlaying = null;
+        _sceneThemePlan = null;
+        _sceneCurrentEntry = -1;
     }
 
     private void OnSceneTick(object? sender, EventArgs e)
@@ -3108,10 +3176,21 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         if (dt > 0.25) dt = 0.25; // guard against a stalled dispatcher jump
 
         _sceneClock += dt;
-        if (tl.TotalDuration > 0) _sceneClock %= tl.TotalDuration; // loop
+        bool wrapped = false;
+        double span = _sceneLoopEnd - _sceneLoopStart;
+        if (span > 0 && _sceneClock >= _sceneLoopEnd)
+        {
+            // Loop (the whole scene, or the editor's Loop shot range, #2078). A wrap
+            // reloads the shot so its camera and global tracks restart in step.
+            _sceneClock = _sceneLoopStart + (_sceneClock - _sceneLoopEnd) % span;
+            _sceneCurrentEntry = -1;
+            wrapped = true;
+        }
 
         var sample = tl.Sample(_sceneClock);
-        ApplySceneSample(sample);
+        if (ApplySceneSample(sample) && wrapped && sample.LocalTime > 1e-6)
+            AnimationBusHost.AdvanceSceneShot(sample.LocalTime);
+        SceneEditor?.OnPlaybackClock(_sceneClock);
         ApplySceneShotScript(sample);
         AdvanceSceneShotTheme(sample.LocalTime);
         UpdateSceneDebug(sample);
@@ -3225,13 +3304,14 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Apply a timeline sample: when the active shot changes, jump the
     /// live view to it and (re)load its camera + param animation onto the bus.
     /// Intra-shot motion is driven by the bus, not here.</summary>
-    private void ApplySceneSample(FracturingFog.Abstractions.Animation.SceneSample sample)
+    /// <returns>True when the shot was (re)loaded onto the bus.</returns>
+    private bool ApplySceneSample(FracturingFog.Abstractions.Animation.SceneSample sample)
     {
-        if (sample.CurrentEntry == _sceneCurrentEntry) return; // same shot — bus drives it
+        if (sample.CurrentEntry == _sceneCurrentEntry) return false; // same shot — bus drives it
         _sceneCurrentEntry = sample.CurrentEntry;
 
         var scene = _scenePlaying;
-        if (scene == null || sample.OriginalIndex < 0 || sample.OriginalIndex >= scene.Shots.Count) return;
+        if (scene == null || sample.OriginalIndex < 0 || sample.OriginalIndex >= scene.Shots.Count) return false;
         var shot = scene.Shots[sample.OriginalIndex];
 
         if (!string.IsNullOrEmpty(shot.RegionName))
@@ -3285,6 +3365,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             scene.GlobalTracks, shotStart,
             scene.AudioTracks, GetAudioModulationSource?.Invoke(),
             Main.ViewState.FractalType, Main.ViewState.Zoom);
+        return true;
     }
 
     /// <summary>Animation Roadmap Sub-goal B — open the Region Editor for the

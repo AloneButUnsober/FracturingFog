@@ -807,6 +807,18 @@ namespace FracturingFog.Hosting
             // outside a slideshow. Left warm on toggle-off; slideshow stop still
             // owns the eventual capture stop.
             s_shell.GetAudioModulationSource = () => s_audioDriver?.ModulationSource;
+            // #2078 — the Scene Editor's Audio lane: the same offline analysis the
+            // scene export bakes (WAVE in-process, anything else through ffmpeg),
+            // sampled into a small envelope for drawing.
+            s_shell.SceneAudioEnvelopeLoader = (path, ct) => System.Threading.Tasks.Task.Run(() =>
+            {
+                var baked = FracturingFog.Audio.OfflineAudioAnalysis.AnalyzeWav(path, out _);
+                if (baked == null && !ct.IsCancellationRequested
+                    && FracturingFog.FfmpegEncoder.FindFfmpeg() is { } ff)
+                    baked = FracturingFog.Audio.OfflineAudioAnalysis.AnalyzeFile(path, ff, ct: ct);
+                if (baked == null || ct.IsCancellationRequested) return (FracturingFog.Abstractions.Animation.SceneAudioEnvelope?)null;
+                return FracturingFog.Abstractions.Animation.SceneAudioEnvelope.Sample(baked.SampleAt, baked.DurationSeconds);
+            }, ct);
             // #2084 — live frames for the binding editors' sparklines / readouts.
             FracturingFog.UI.Avalonia.Services.AudioLiveFeed.Source = () => s_audioDriver?.ModulationSource;
             s_shell.EnsureAudioModulationStarted = EnsureAudioCaptureStarted;

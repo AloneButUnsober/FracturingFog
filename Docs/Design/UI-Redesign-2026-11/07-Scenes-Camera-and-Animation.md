@@ -57,6 +57,39 @@ Source: `source/AnimationEditor.dc.html`
 - Animation Editor: curves drawn from the same AnimationMode formulas the animator uses (one shared sampler); range bar from AnimatableParamDescriptor Min/Max; complex params reuse the complex-c picker (#2073).
 - Batch: every new camera field must reach the scene render plan and the --batch scene path in the same change (CLAUDE.md batch rule).
 
+### #2078 as built (Scene Editor timeline)
+
+- **One drawn control, not a panel of child controls.** `SceneTimelineCanvas`
+  (`UI.Avalonia/Controls/SceneTimeline/`) draws every lane and hit-tests its own
+  drags; `TimelineScale` maps seconds ↔ pixels (zoom about the pointer, scroll,
+  fit, 1-2-5 ruler steps). Hundreds of key diamonds and curve points stay one
+  visual, and the lane labels are a plain `ItemsControl` beside it.
+- **Overlap = transition, drawn as stripes.** Shots stay back to back, as
+  `SceneTimeline` plays them: a shot's transition is the opening window of its
+  clip (yellow stripes, with a drag handle at their end). A Cut given a length
+  becomes a Cross-fade. Clips are not drawn overlapping.
+- **Camera path overlay** projects the selected shot's played path through the
+  live camera with the raymarchers' own pinhole model
+  (`Abstractions/Render/CameraPathOverlay.cs`). It shows only while the render
+  shows that shot's 3-D type; Relief 3D shots have none yet.
+- **Draft / Full preview**: `IFractalRenderHost.DraftPlayback` makes every
+  render progressive and skips refinement while a scene plays; stopping refines.
+- **Play from the playhead / pause holds the frame**: the shell pre-rolls the
+  shot's bus animators to the playhead (`AnimationBusHost.AdvanceSceneShot`) and
+  a paused or scrubbed playhead holds that moment (`HoldSceneShotAt`). Loop shot
+  plays one shot's range.
+- **Audio lanes** draw an envelope baked from the scene's audio file with the
+  export's own offline analysis (`SceneAudioEnvelope`; WAVE in-process, other
+  formats through ffmpeg). Binding lanes draw each audio track's output from it.
+- **Render video…** is its own window (`SceneRenderVideoView`) bound to the same
+  view model: size, fps, motion blur, burn debug overlay, Output profile,
+  Preview first frame.
+- **Not in this slice**: the curve-editor half of #1279 (global-track keys are
+  dragged on their lane; no tangents), the sky-yaw lane (#1281) and the
+  rack-focus template (#1280). Batch: UI only; the scene JSON and `--batch`
+  scene path already carry everything the timeline edits (global tracks
+  included).
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

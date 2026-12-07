@@ -844,6 +844,15 @@ namespace FracturingFog.Rendering
             return _mathOverlay3DHover ?? (MathOverlay3DPin is { } p ? p with { Steps = MathOverlaySteps } : null);
         }
 
+        private volatile bool _draftPlayback;
+
+        /// <inheritdoc/>
+        public bool DraftPlayback
+        {
+            get => _draftPlayback;
+            set => _draftPlayback = value;   // #2078
+        }
+
         /// <inheritdoc/>
         public Func<double, double, double, double>? CurrentDistanceEstimator(FractalType type)
             => SelectAltCalculator(type) is FracturingFog.Render.IDistanceProbeSource src ? src.LastDistanceEstimator : null;   // #2077
@@ -1947,6 +1956,7 @@ namespace FracturingFog.Rendering
         {
             if (_disposed) return;
             InteractionTrace.Mark(TraceKind.TriggerEnter, 0, 0, (long)ViewState.FractalType);   // #1762
+            if (_draftPlayback) progressive = true;   // #2078 — Draft preview: always take the fast first pass
             var trigFlags = progressive ? TriggerFlags.Progressive : TriggerFlags.None;
             _oidnAsync.Cancel();   // #1392 — the view moves on: stop denoising the old frame
 
@@ -3345,6 +3355,10 @@ namespace FracturingFog.Rendering
                     FrameLanded?.Invoke(this, EventArgs.Empty);   // #1757 — the preview is on screen
                 }
                 AnimationFrameUploaded?.Invoke(this, EventArgs.Empty);
+
+                // #2078 — Draft preview stops at the first pass: the next scene frame
+                // replaces this one before a refinement would land anyway.
+                if (_draftPlayback) return;
 
                 int nextStage = DynamicResolution.NextLevel(job.ProgressiveStage);
                 // #327 — carry the alt calc forward so the alt preview chain

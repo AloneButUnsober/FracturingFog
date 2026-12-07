@@ -83,18 +83,90 @@ Either way you land in the same editor.
 
 ---
 
+## The timeline
+
+Since #2078 the Scene Editor is a timeline, like a video editor. From left to
+right:
+
+- **Add to timeline** (the library) — cards for your **Regions**, **Themes** and
+  **Anims**, with a search box. Drag a region onto the **Shots** lane to add a
+  shot there (a yellow line shows where it lands), or double-click it to add a
+  shot at the end. Drop a theme or an animation on a clip to use it in that shot
+  (double-click: the selected shot).
+- **The preview** — the render, with the camera path and the safe frame drawn
+  over it (see below), then the **transport** and the **timeline** under it.
+- **The inspector** — three tabs: **Shot** (everything about the selected
+  clip), **Camera key** / **Track key** (the selected key) and **Scene** (name,
+  description, audio file and audio tracks).
+
+The timeline's lanes, top to bottom:
+
+| Lane | What it shows | What you can do |
+|------|---------------|-----------------|
+| **time** | the ruler and the yellow playhead | click or drag to move the playhead |
+| **Shots** | one clip per shot, with its region's picture | click to select · drag to reorder · drag the right edge to set the duration · drag the end of the yellow stripes to set the transition · double-click to put the playhead there |
+| **Camera** | the selected shot's camera keys (diamonds) | click to select · drag to retime · double-click to add a key (it sits on the path, so the motion does not change) · **Delete** removes the selected key |
+| **Global tracks** | one lane per look track, its curve and keys | click / drag a key (left–right = time, up–down = value) · double-click to add a key · right-click a key to remove it · **✕** removes the track |
+| **+ Global track** | — | adds a track for a look that has none yet |
+| **Audio** | the scene's audio file as a waveform | click to open the **Scene** tab |
+| **Audio → …** | one lane per audio track: what it drives, drawn from the file | click to open the **Scene** tab |
+
+**Ctrl + wheel** zooms the timeline around the pointer, **Shift + wheel** (or
+the scroll bar) scrolls it, and **Fit** shows the whole scene. Drags snap to a
+tenth of a second.
+
+The clips sit back to back. A shot's transition is drawn as yellow stripes at
+the start of its clip: it blends in from the shot before over that time (the
+export draws the blend; live playback cuts, see above).
+
+### The transport
+
+- **▶ / ❚❚** (or **Space**) plays from the playhead and pauses. A pause holds the
+  frame where the playhead stopped; moving the playhead while paused shows that
+  moment of the scene on the render.
+- **■** stops and puts the playhead back at the start.
+- **Loop shot** plays the selected shot over and over instead of the whole scene.
+- **Preview quality: Draft / Full.** **Draft** shows only each frame's fast first
+  pass while playing (smoother, softer); **Full** refines every frame. Stopping
+  always refines the last frame.
+- **Debug overlay** shows the scene clock, shot and camera key beside the render
+  window (not in exports; **Render video…** can burn it in).
+
+### Camera path overlay and safe frame
+
+**Camera path overlay** draws the selected shot's camera path over the preview,
+as the live camera sees it: a dashed yellow line, with a dot for each key (the
+selected key is the big yellow one). It shows only while the render shows that
+shot's 3-D fractal, and parts of the path behind the camera are left out. Use it
+to frame a move: put the live camera somewhere outside the path, then edit keys
+and watch the line follow.
+
+**Safe frame** outlines the frame **Render video…** will make (its width and
+height) and dims what that shape crops away, with the action-safe (90 %) and
+title-safe (80 %) areas inside it.
+
+When the editor window is narrower, the render stays in its own window and the
+editor shows a small live copy with **Snap render window beside me** and **Dock
+render here**; at the narrowest it keeps only the transport, timeline and
+inspector.
+
+---
+
 ## A five-minute first Scene
 
 Let us build a Scene from scratch — a single flying orbit of a Mandelbulb.
 
-1. Press **`M`** → **Edit Scene…**. Click **New** to start with an empty Scene.
-2. Type a **Name** — say `My First Orbit`.
-3. Click **Add Shot**. A shot row appears.
-4. In the shot, set **Fractal type** to **Mandelbulb** and **Duration** to
-   `20` seconds. Leave **Region** blank — a blank region just renders the
-   fractal type with its default look, which is perfect for a first try.
-5. Because Mandelbulb is a 3-D type, a **Camera** section appears under the
-   shot. Add four camera keys:
+1. Open the Scene Editor (see above). Click **···** → **New scene** to start
+   with an empty Scene.
+2. On the inspector's **Scene** tab, type a **Name** — say `My First Orbit`.
+3. A new Scene has one shot. Click its clip on the **Shots** lane.
+4. On the **Shot** tab, set **Fractal** to **Mandelbulb** and **Duration** to
+   `20` seconds (or drag the clip's right edge). Leave **Region** blank — a
+   blank region just renders the fractal type with its default look, which is
+   perfect for a first try.
+5. Because Mandelbulb is a 3-D type, the shot has camera keys. Double-click the
+   **Camera** lane four times to add four keys, then click each diamond and set
+   it on the **Camera key** tab:
 
    | Time (s) | Distance | θ (theta) | φ (phi) | Ease |
    |----------|----------|-----------|---------|------|
@@ -106,8 +178,8 @@ Let us build a Scene from scratch — a single flying orbit of a Mandelbulb.
    That sweeps the camera one full circle (θ goes `0 → 6.28`, which is `2π`,
    one turn), rising up over the top (φ climbs then settles) and pushing in a
    little at the far side.
-6. Click **Play**. The live window flies the orbit and loops. Click **Stop** to
-   halt it.
+6. Press **▶** (or **Space**). The render flies the orbit and loops. Press
+   **❚❚** to pause on a frame, or **■** to stop.
 7. Click **Save**. Your Scene is now in the library, ready to export.
 
 That is the whole loop. Everything below is refinement.
@@ -270,7 +342,9 @@ fractal type (so there is a shape to morph between). If the two shots are
 different types, it automatically falls back to a cross-fade in the export.
 
 Each non-cut transition also has a **length in seconds** — how long the fade or
-wipe takes. It overlaps into the tail of the previous shot.
+wipe takes. It overlaps into the tail of the previous shot. On the timeline,
+drag the end of a clip's yellow stripes to set it (a Cut given a length becomes
+a Cross-fade).
 
 > [!IMPORTANT]
 > Remember: **every transition except Cut looks like a Cut in the live preview.**
@@ -320,43 +394,57 @@ The built-in **"Exposure Ramp"** Scene is the reference example: a Mandelbulb
 orbit that fades up out of near-black, over-exposes to a bright bloom, then falls
 back toward black — driven entirely by one Exposure global track.
 
-> [!NOTE]
-> **Where do I edit global tracks?** The graphical global-track row is still on
-> the polish list. Today you author them either by starting from the built-in
-> "Exposure Ramp" Scene, or by hand-editing the Scene's JSON in the Asset
-> Manager (global tracks round-trip as readable text — see
-> [Hand-editing scenes.json](#hand-editing-scenesjson)).
+**Where do I edit global tracks?** On the timeline (#2078): **+ Global track**
+adds a track holding the look's default value at the start and end of the Scene.
+Drag its keys up and down to change the value, left and right to move them in
+time, and double-click the lane to add a key. The **Track key** tab sets a key's
+exact time, value and easing, and the track's blend (Linear / Catmull-Rom /
+Bezier). Global tracks also round-trip as readable text in the Scene's JSON (see
+[Hand-editing scenes.json](#hand-editing-scenesjson)).
 
 ### Audio tracks (Fractured Waves)
 
-The Scene Editor's **Fractured Waves** group drives the same targets from the
-music instead of keyframes. **+ Add track** adds one (a bass-driven exposure
-pump to start from); pick its **target** and remove it with **✕**. Each track
+The Scene Editor's audio tracks (the inspector's **Scene** tab) drive the same
+targets from the music instead of keyframes. **+ Audio track** adds one (a
+bass-driven exposure pump to start from); pick its target (**Audio →**) and
+remove it with **✕**. The timeline draws the audio file on the **Audio** lane
+and each track's output on its own **Audio → …** lane (a .wav file is read
+directly; other formats need ffmpeg). Each track
 is edited with the same binding card as Params ▸ Audio (#2084): signal, curve,
 gain, Min / Max and invert, with a live sparkline, response curve and output
 bar while audio runs. Scene tracks are applied directly each frame, so the
 card does not offer Rate mode or attack / release. Export samples the
-**Export audio** file at each frame's scene time.
+**Audio** file at each frame's scene time.
 
 ---
 
 ## Playing, previewing, saving
 
-The editor's buttons:
+The editor's header:
 
-- **New** — start a blank Scene.
-- **Load** — pull an existing Scene from the library into the editor.
+- **The Scene list** — pull an existing Scene from the library into the editor.
+- **● edited** — shows when the Scene has changed since it was loaded or saved.
 - **Revert** — throw away unsaved edits, reloading the saved version.
 - **Save** — write the Scene to your library (`scenes.json`).
-- **Delete** — remove the Scene from the library.
-- **Preview** *(per shot)* — apply just that one shot's region + theme +
-  animation to the live view, so you can frame it. This is a single static
-  framing, not sequenced playback.
-- **Play** — run the *whole* Scene live on the main window, cut-sequenced, and
-  loop it. **Stop** halts it (so does closing the editor).
-- **Export…** — render the Scene to a video (see next section).
-- **Edit…** *(per shot, beside Animation)* — open the Animation Editor with the
-  shot's animation loaded (or empty, when the shot has none).
+- **···** — **New scene**, **Import scenes…**, **Delete this scene…**, **Reset
+  preview lighting** and **Close**.
+- **Render video…** — render the Scene to a video (see next section).
+
+Playing is on the transport under the preview (see [The
+transport](#the-transport)): play from the playhead, pause on a frame, loop one
+shot. Playback runs the *whole* Scene live on the render, cut-sequenced, and
+loops it (so does **Loop shot**, over one shot).
+
+On the inspector's **Shot** tab:
+
+- **Preview** — apply just that one shot's region + theme + animation to the
+  live view, so you can frame it. This is a single static framing, not
+  sequenced playback.
+- **◀ Earlier / Later ▶** — move the shot (or drag its clip).
+- **Edit…** *(beside Animation)* — open the Animation Editor with the shot's
+  animation loaded (or empty, when the shot has none).
+- **+ Add shot / Duplicate shot** — a new empty shot at the end, or a copy of
+  the selected one right after it.
 
 **Right-click a shot's dropdown** for the same menu the main toolbar combos
 carry. **Region** and **Lighting** can be filtered to one fractal type, **Theme**
@@ -374,16 +462,20 @@ elsewhere. You don't need to reopen the editor.
 
 ## Exporting a Scene to video
 
-Click **Export…** in the editor. You are offered a group of output knobs:
+Click **Render video…** in the editor's header. A window opens with the output
+knobs (the editor stays open beside it):
 
 | Knob | Meaning | Typical |
 |------|---------|---------|
 | **Width / Height** | output resolution in pixels | `1920 × 1080` |
 | **FPS** | frames per second | `30` (or `60` for silky motion) |
-| **Motion-blur sub-frames** | extra samples averaged per frame for motion blur (1 = off) | `1`, or `8`–`16` for blur |
+| **Motion blur** | sub-frames averaged per frame for motion blur (1 = off) | `1`, or `8`–`16` for blur |
+| **Burn debug overlay** | stamp the scene clock, shot and camera key into every frame | off |
 | **Output profile** | the shared [Output profile](Capture-Guide.md#3a-output-profile) (#2081; replaced the Encode list): its format picks H.264 MP4 (high quality, or lossless with the Lossless preset), FFV1 MKV or **GIF**; H.265 / WebM / PNG sequence write H.264 MP4 (yellow note) | `Default` (MP4) |
 
-Choose an output file (or, with the profile's *Ask where to save* off, the file
+**Preview first frame** renders frame one exactly as the export will, so you can
+check it first. **Render…** starts the export: choose an output file (or, with
+the profile's *Ask where to save* off, the file
 goes straight to the profile's folder), and the app renders every frame to completion on a
 background thread — this is the *offline* path, so it is slower than realtime and
 that is expected. When it finishes you get the video, with all the cross-fades,
@@ -576,6 +668,8 @@ settings, not the Scene Editor.
 | Symptom | Likely cause & fix |
 |---------|--------------------|
 | Cross-fades look like cuts in preview | Working as intended — export to see them. |
+| No camera path on the preview | The overlay draws only while the render shows the selected shot's 3-D fractal (press **▶** or the shot's **Preview** first), and not for Relief 3D shots. Parts of the path behind the camera are left out. |
+| No waveform on the Audio lane | The file is not a .wav and ffmpeg is not installed (the lane says so). Export still carries the audio when ffmpeg is there. |
 | No camera section on a shot | The shot's fractal type is 2-D (a 2D camera track is [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188)). The 3-D types have a camera — Mandelbulb, Mandelbox, KIFS, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, Coquaternion, Julibrot, User Bulb, Mirror Spheres, Math Plane 3D, Cosmic Web — and so does a Relief 3D shot. |
 | A dive goes blurry or solid near the end | Use **Move: Dive** (or FlyThrough) — it turns on distance-aware detail. An Orbit at a tiny distance keeps the normal detail. |
 | Check path says *Not checked* | Preview the shot first (the check reads the live view's distance estimate), or the type has none (Mirror Spheres, Math Plane 3D, Cosmic Web). |

@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:controls="using:FracturingFog.UI.Avalonia.Controls"
+        x:Class="FracturingFog.UI.Avalonia.Views.SceneRenderVideoView"
+        x:DataType="vm:SceneEditorViewModel"
+        Foreground="#DCDCDC">
+
+    <!-- #2078 — Render video… : the Scene Editor's offline export, in its own window
+         (it was the "Export (offline render)" group of the stacked form). -->
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.lbl">
+            <Setter Property="Foreground" Value="#B4B4B4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="12" Margin="18,14">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="h1" Text="Render video" />
+                <TextBlock Classes="sub" Text="{Binding Name, StringFormat='Scene: {0}'}" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                <TextBlock Classes="lbl" Grid.Row="0" Text="Size" />
+                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <NumericUpDown Value="{Binding ExportWidth}" Minimum="16" Maximum="16384" Increment="2" FormatString="0" MinWidth="120"
+                                   ToolTip.Tip="Frame width in pixels (rounded down to even)" />
+                    <TextBlock Classes="lbl" Text="×" />
+                    <NumericUpDown Value="{Binding ExportHeight}" Minimum="16" Maximum="16384" Increment="2" FormatString="0" MinWidth="120"
+                                   ToolTip.Tip="Frame height in pixels (rounded down to even). The editor's Safe frame shows this shape." />
+                </StackPanel>
+
+                <TextBlock Classes="lbl" Grid.Row="1" Text="Frame rate" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding ExportFps}" Minimum="1" Maximum="240" Increment="1" FormatString="0"
+                               HorizontalAlignment="Left" MinWidth="120" ToolTip.Tip="Frames per second" />
+
+                <TextBlock Classes="lbl" Grid.Row="2" Text="Motion blur" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding ExportMotionBlur}" Minimum="1" Maximum="64" Increment="1" FormatString="0"
+                               HorizontalAlignment="Left" MinWidth="120"
+                               ToolTip.Tip="Sub-frames averaged per frame (1 = off). Each sub-frame is a full render, so 8 takes about 8 times as long." />
+
+                <CheckBox Grid.Row="3" Grid.Column="1" Content="Burn debug overlay (scene clock, shot, camera key + pose)"
+                          IsChecked="{Binding ExportDebugOverlay}"
+                          ToolTip.Tip="Stamps the scene debug text into every exported frame, for checking timing and camera paths. Batch: --scene-debug-overlay." />
+            </Grid>
+
+            <!-- #2081 — encoder and where to save come from the shared Output profile. -->
+            <controls:OutputProfileLine OfflineEncode="True" />
+
+            <TextBlock Foreground="#8A8A8A" FontSize="11" TextWrapping="Wrap"
+                       Text="Renders every frame offline (motion blur = sub-frames averaged per frame; composited cross-fade / light-sweep / param-morph transitions). The format comes from the Output profile: MP4 / MKV need ffmpeg to encode — without it, the PNG sequence is kept. GIF uses a built-in encoder (no ffmpeg, no audio; keep fps at 50 or less)." />
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button Classes="pill" Content="Preview first frame" Command="{Binding PreviewExportFrameCommand}"
+                        ToolTip.Tip="Render the first frame exactly as the export will, at the export size, and show it — check it before starting a long render" />
+                <Button Classes="action go" Content="Render…" Command="{Binding ExportCommand}"
+                        ToolTip.Tip="Render the whole scene to a video file, as the Output profile above says" />
+                <Button Classes="pill" Content="Close" Click="OnClose" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

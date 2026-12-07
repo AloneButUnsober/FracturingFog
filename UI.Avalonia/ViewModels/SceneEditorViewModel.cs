@@ -784,6 +784,21 @@ public sealed class SceneShotRowViewModel : ReactiveObject
     private void AddKeyRow(CameraKey key)
         => CameraKeys.Add(new CameraKeyRowViewModel(key, _onChanged, RemoveCameraKey));
 
+    /// <summary>#2078 — add a key at <paramref name="time"/> (shot seconds) on the
+    /// path the keys already make there, so adding it leaves the motion as it was;
+    /// the first key takes the default pose. Returns the new key.</summary>
+    public CameraKeyRowViewModel AddCameraKeyAtTime(double time)
+    {
+        var state = BuildCameraTrack() is { } track
+            ? (_isRelief3D ? track.Evaluate(time)
+                           : track.Evaluate(time, CameraParamBinding.UpAxisOf(_fractalType), CameraParamBinding.NativeFovDegrees(_fractalType, null)))
+            : DefaultCameraSeed;
+        var row = new CameraKeyRowViewModel(new CameraKey(time, state), _onChanged, RemoveCameraKey);
+        CameraKeys.Add(row);
+        _onChanged();
+        return row;
+    }
+
     private void RemoveCameraKey(CameraKeyRowViewModel row)
     {
         CameraKeys.Remove(row);
@@ -952,12 +967,15 @@ public sealed class SceneAudioTrackRowViewModel : ReactiveObject
 
     public ReactiveCommand<Unit, Unit> RemoveCommand { get; }
 
+    /// <summary>#2078 — the binding this row edits (the timeline draws its output).</summary>
+    public AudioModulationBinding Binding => _binding;
+
     /// <summary>Build the persistable track. The binding is the shared instance
     /// this row has been editing in place.</summary>
     public SceneAudioTrack ToTrack() => new() { Target = _target, Binding = _binding };
 }
 
-public sealed class SceneEditorViewModel : ViewModelBase
+public sealed partial class SceneEditorViewModel : ViewModelBase
 {
     private readonly IColorThemeService _service;
     private bool _suppressChange;
@@ -1001,6 +1019,8 @@ public sealed class SceneEditorViewModel : ViewModelBase
             StopPreview();
             CloseRequested?.Invoke(this, EventArgs.Empty);
         });
+        Shots.CollectionChanged += (_, _) => TimelineEdited(dirty: false);
+        InitTimeline();   // #2078
 
         if (!string.IsNullOrEmpty(initialSceneName) && SceneNames.Contains(initialSceneName))
         {
@@ -1030,6 +1050,7 @@ public sealed class SceneEditorViewModel : ViewModelBase
             foreach (var row in Shots) row.RefreshPickers();
         }
         finally { _suppressChange = prev; }
+        InvalidateLibraryCaches();   // #2078 — the Add to timeline cards + clip pictures
     }
 
     /// <summary>Scene names, A–Z (#1054 — the library order made a long list
@@ -1044,12 +1065,6 @@ public sealed class SceneEditorViewModel : ViewModelBase
     /// <summary>Scene-wide audio-reactive tracks (#265). Edited as a flat list —
     /// each drives one post/look scalar from an audio signal.</summary>
     public ObservableCollection<SceneAudioTrackRowViewModel> AudioTracks { get; }
-
-    /// <summary>The loaded scene's keyframe global tracks (S8), carried through a
-    /// load → save round-trip untouched — the editor has no keyframe-global UI, so
-    /// preserving the reference stops a re-save from silently dropping an authored
-    /// exposure ramp / bloom swell.</summary>
-    private List<SceneGlobalTrack> _preservedGlobalTracks = new();
 
     private readonly ScenePickerSource _pickers;
     public IReadOnlyList<FractalType> AvailableFractalTypes { get; }
@@ -1096,8 +1111,17 @@ public sealed class SceneEditorViewModel : ViewModelBase
     public SceneShotRowViewModel? SelectedShot
     {
         get => _selectedShot;
-        set => this.RaiseAndSetIfChanged(ref _selectedShot, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedShot, value);
+            this.RaisePropertyChanged(nameof(HasSelectedShot));
+            this.RaisePropertyChanged(nameof(CameraSummary));   // #2078
+            TimelineChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
+
+    /// <summary>#2078 — a shot is selected (the inspector's Shot tab has content).</summary>
+    public bool HasSelectedShot => _selectedShot != null;
 
     // ── Top-line fields ─────────────────────────────────────────────────────────
 
@@ -1137,7 +1161,7 @@ public sealed class SceneEditorViewModel : ViewModelBase
     public string AudioFilePath
     {
         get => _audioFilePath;
-        set { this.RaiseAndSetIfChanged(ref _audioFilePath, value); this.RaisePropertyChanged(nameof(HasAudioFile)); FieldChanged(); }
+        set { this.RaiseAndSetIfChanged(ref _audioFilePath, value); this.RaisePropertyChanged(nameof(HasAudioFile)); FieldChanged(); ReloadAudioEnvelope(); }
     }
 
     /// <summary>True when an export audio file is set — drives the Clear button.</summary>
@@ -1261,9 +1285,8 @@ public sealed class SceneEditorViewModel : ViewModelBase
         };
         foreach (var row in Shots) data.Shots.Add(row.ToShot());
         foreach (var row in AudioTracks) data.AudioTracks.Add(row.ToTrack());
-        // Keyframe global tracks have no editor UI — pass the loaded set through
-        // untouched so a re-save doesn't drop an authored exposure ramp / swell.
-        data.GlobalTracks = new List<SceneGlobalTrack>(_preservedGlobalTracks);
+        // #2078 — keyframe global tracks are edited on the timeline.
+        foreach (var g in GlobalTracks) data.GlobalTracks.Add(g.ToTrack());
         if (!string.IsNullOrWhiteSpace(_tags))
         {
             foreach (var t in _tags.Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -1310,15 +1333,18 @@ public sealed class SceneEditorViewModel : ViewModelBase
             if (data.AudioTracks != null)
                 foreach (var t in data.AudioTracks) AddAudioTrackRow(t);
 
-            // Keep keyframe global tracks for a lossless re-save (no editor UI).
-            _preservedGlobalTracks = data.GlobalTracks != null
-                ? new List<SceneGlobalTrack>(data.GlobalTracks)
-                : new List<SceneGlobalTrack>();
+            LoadGlobalTracks(data.GlobalTracks);   // #2078 — edited on the timeline
+            SelectedCameraKey = null;
+            SelectedGlobalKey = null;
+            SelectedGlobalTrack = null;
 
             TitleText = $"Scene Editor — {Name}";
         }
         finally { _suppressChange = false; }
         RecomputeTotal();
+        IsDirty = false;
+        PlayheadSeconds = 0;
+        TimelineEdited(dirty: false);
     }
 
     private SceneShotRowViewModel NewShotRow()
@@ -1380,7 +1406,7 @@ public sealed class SceneEditorViewModel : ViewModelBase
         var row = NewShotRow();
         row.Name = $"Shot {Shots.Count + 1}";
         Shots.Add(row);
-        SelectedShot = row;
+        SelectShot(row);
         FieldChanged();
     }
 
@@ -1475,6 +1501,9 @@ public sealed class SceneEditorViewModel : ViewModelBase
         PlaySceneRequested?.Invoke(this, BuildData());
     }
 
+    /// <summary>#2078 — the playback/preview events subscribed by the shell.</summary>
+    internal bool HasPlayFromHandler => PlayFromRequested != null;
+
     /// <summary>Build the scene + export settings and hand off to the host, then
     /// await its Completion so the command stays "running" (button disabled)
     /// while the offline render + encode proceed.</summary>
@@ -1546,6 +1575,7 @@ public sealed class SceneEditorViewModel : ViewModelBase
     private void StopPreview()
     {
         ClearPreviewing();
+        IsPlaying = false;   // #2078
         StopPreviewRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -1553,6 +1583,8 @@ public sealed class SceneEditorViewModel : ViewModelBase
     {
         if (_suppressChange) return;
         RecomputeTotal();
+        RefreshBindingLanes();
+        TimelineEdited(dirty: true);   // #2078
     }
 
     private void RecomputeTotal()
@@ -1575,7 +1607,10 @@ public sealed class SceneEditorViewModel : ViewModelBase
             AudioFilePath = string.Empty;
             Shots.Clear();
             AudioTracks.Clear();
-            _preservedGlobalTracks = new List<SceneGlobalTrack>();
+            GlobalTracks.Clear();
+            SelectedCameraKey = null;
+            SelectedGlobalKey = null;
+            SelectedGlobalTrack = null;
             // Seed one shot so a brand-new scene isn't empty.
             var row = NewShotRow();
             row.Name = "Shot 1";
@@ -1585,6 +1620,9 @@ public sealed class SceneEditorViewModel : ViewModelBase
         }
         finally { _suppressChange = false; }
         RecomputeTotal();
+        IsDirty = false;
+        PlayheadSeconds = 0;
+        TimelineEdited(dirty: false);
     }
 
     private void Revert()
@@ -1633,6 +1671,7 @@ public sealed class SceneEditorViewModel : ViewModelBase
         _suppressChange = false;
         _loadedSourceName = data.Name;
         TitleText = $"Scene Editor — {data.Name}";
+        IsDirty = false;   // #2078
 
         await RaiseMessageAsync(new ThemeMessageEventArgs(
             "Save Scene", $"\"{data.Name}\" saved.", MessageSeverity.Info));

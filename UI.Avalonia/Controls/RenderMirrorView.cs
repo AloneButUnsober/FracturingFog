@@ -130,6 +130,27 @@ public sealed class RenderMirrorView : UserControl
         SizeChanged += (_, _) => FitImage();
     }
 
+    private Control? _frameOverlay;
+
+    /// <summary>#2078 — a control laid exactly over the mirrored frame (inside the
+    /// letterbox), e.g. the Scene Editor's camera path and safe frame. It does not
+    /// take pointer input: drags and wheel still reach the render.</summary>
+    public Control? FrameOverlay
+    {
+        get => _frameOverlay;
+        set
+        {
+            if (ReferenceEquals(_frameOverlay, value)) return;
+            if (_frameOverlay != null) _fitted.Children.Remove(_frameOverlay);
+            _frameOverlay = value;
+            if (value != null)
+            {
+                value.IsHitTestVisible = false;
+                _fitted.Children.Insert(_fitted.Children.IndexOf(_sponge) + 1, value);
+            }
+        }
+    }
+
     /// <summary>Overlay centred at the top of the viewport (preview target, toggles).</summary>
     public object? TopOverlay { get => _top.Content; set => _top.Content = value; }
 

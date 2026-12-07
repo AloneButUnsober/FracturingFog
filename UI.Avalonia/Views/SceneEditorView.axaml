@@ -2,446 +2,501 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:controls="using:FracturingFog.UI.Avalonia.Controls"
+        xmlns:tl="using:FracturingFog.UI.Avalonia.Controls.SceneTimeline"
         x:Class="FracturingFog.UI.Avalonia.Views.SceneEditorView"
         x:DataType="vm:SceneEditorViewModel"
         Foreground="#DCDCDC">
 
+    <!-- #2078 — Scene Editor timeline (board 22).
+         Every section below is one named part. The code-behind places the parts
+         into a layout by the editor's width (DockedRenderFrame, #2067):
+           Docked  (≥ 1500): header / Add to timeline | preview + transport + timeline | inspector
+           Floating         : the same, with a small live preview and Snap / Dock buttons
+           Compact (< 560)  : header / transport / timeline / inspector
+         Render video… (size, fps, motion blur, encode) is its own window
+         (SceneRenderVideoView). -->
+
     <UserControl.Styles>
-        <Style Selector="TextBlock.section">
-            <Setter Property="Foreground" Value="#C8C864" />
-            <Setter Property="FontWeight" Value="Bold" />
-        </Style>
-        <Style Selector="TextBlock.label">
+        <Style Selector="TextBlock.lbl">
             <Setter Property="Foreground" Value="#B4B4B4" />
-            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="Foreground" Value="#8C8C8C" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.title">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#E6E6E6" />
+            <Setter Property="Margin" Value="0,2,0,6" />
+        </Style>
+        <Style Selector="Border.chipLabel">
+            <Setter Property="Background" Value="#3A3A1E" />
+            <Setter Property="BorderBrush" Value="#C8C864" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,3" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="Border.group">
+        <Style Selector="Border.libcard">
+            <Setter Property="Width" Value="104" />
+            <Setter Property="Height" Value="72" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="#242424" />
             <Setter Property="BorderBrush" Value="#3A3A3A" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="3" />
-            <Setter Property="Padding" Value="8" />
-            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <Style Selector="Border.shotcard">
-            <Setter Property="BorderBrush" Value="#3A3A50" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="3" />
-            <Setter Property="Padding" Value="8" />
-            <Setter Property="Margin" Value="0,0,0,8" />
-            <Setter Property="Background" Value="#1B1B22" />
+        <Style Selector="Border.libcard:pointerover">
+            <Setter Property="BorderBrush" Value="#C8C864" />
         </Style>
-        <Style Selector="Border.keyrow">
-            <Setter Property="BorderBrush" Value="#2A2A2A" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="2" />
-            <Setter Property="Padding" Value="6" />
-            <Setter Property="Margin" Value="0,0,0,4" />
-        </Style>
-        <Style Selector="Button.action">
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="Margin" Value="0,0,4,0" />
-        </Style>
-        <Style Selector="Button.new">     <Setter Property="Background" Value="#37374B" /> </Style>
-        <Style Selector="Button.revert">  <Setter Property="Background" Value="#503C1E" /> </Style>
-        <Style Selector="Button.save">    <Setter Property="Background" Value="#283C64" /> </Style>
-        <Style Selector="Button.danger">  <Setter Property="Background" Value="#502323" /> </Style>
-        <Style Selector="Button.preview"> <Setter Property="Background" Value="#1E5034" /> </Style>
-        <Style Selector="Button.export">  <Setter Property="Background" Value="#1E4A50" /> </Style>
-        <Style Selector="Button.stop">    <Setter Property="Background" Value="#5A4A1E" /> </Style>
-        <Style Selector="Button.close">   <Setter Property="Background" Value="#3A3A3A" /> </Style>
-        <Style Selector="Button.mini">
-            <Setter Property="Padding" Value="6,2" />
-            <Setter Property="Margin" Value="0,0,3,0" />
-            <Setter Property="Background" Value="#2E2E38" />
-            <Setter Property="Foreground" Value="#DCDCDC" />
+        <Style Selector="Grid.form">
+            <Setter Property="ColumnSpacing" Value="10" />
+            <Setter Property="RowSpacing" Value="6" />
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10">
+    <Panel>
+        <!-- Layout root: filled by the code-behind. -->
+        <ContentControl x:Name="LayoutHost" />
 
-        <!-- Title row -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
-            <TextBlock Text="{Binding TitleText}"
-                       Foreground="#C8C864" FontSize="14" FontWeight="Bold"
-                       VerticalAlignment="Center" />
-            <TextBlock Text="{Binding TotalDurationText}"
-                       Foreground="#8A8A8A" FontSize="12" VerticalAlignment="Center" />
-        </StackPanel>
+        <!-- Parts (moved into the layout by the code-behind). -->
+        <Panel x:Name="Parts" IsVisible="False">
 
-        <!-- Action row -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,8" Spacing="0">
-            <Button Classes="action new"     Content="New"       Command="{Binding NewBlankCommand}" />
-            <Button Classes="action revert"  Content="Revert"    Command="{Binding RevertCommand}" />
-            <Button Classes="action preview" Content="▶ Play"    Command="{Binding PlayCommand}" />
-            <Button Classes="action stop"    Content="Stop"      Command="{Binding StopPreviewCommand}" />
-            <Button Classes="action revert"  Content="Reset Lighting" Command="{Binding ResetPreviewLightingCommand}"
-                    ToolTip.Tip="Snap the preview's lighting back to stock defaults — clears stale lighting left over from a previously previewed scene's per-shot lighting borrow" />
-            <CheckBox Content="Debug overlay" IsChecked="{Binding ShowDebugOverlay}" Margin="6,0,0,0"
-                      VerticalAlignment="Center"
-                      ToolTip.Tip="Show scene time, shot, camera key + pose and frame time beside the render window during Play / Preview (not rendered into exports)" />
-            <Button Classes="action save"    Content="Save"      Command="{Binding SaveCommand}" />
-            <Button Classes="action export"  Content="⤓ Export…" Command="{Binding ExportCommand}" />
-            <Button Classes="action new"     Content="Import…"   Command="{Binding ImportCommand}"
-                    ToolTip.Tip="Import scenes from JSON (one scene or many)" />
-            <Button Classes="action danger"  Content="Delete"    Command="{Binding DeleteCommand}" />
-        </StackPanel>
-
-        <!-- Content -->
-        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel Orientation="Vertical">
-
-                <!-- Saved scene -->
-                <Border Classes="group">
-                    <StackPanel Spacing="6">
-                        <TextBlock Classes="section" Text="Saved scene" />
-                        <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,0">
-                            <TextBlock Classes="label" Grid.Column="0" Text="Load:" Margin="0,0,8,0" />
-                            <ComboBox Grid.Column="1"
-                                      ItemsSource="{Binding SceneNames}"
-                                      SelectedItem="{Binding SelectedScene}"
-                                      HorizontalAlignment="Stretch" />
-                        </Grid>
+            <!-- ── Header ──────────────────────────────────────────── -->
+            <Border x:Name="HeaderBar" Padding="14,10" Background="#181818" BorderBrush="#2E2E2E" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                    <ComboBox Grid.Column="0" ItemsSource="{Binding SceneNames}" SelectedItem="{Binding SelectedScene}"
+                              MinWidth="240" MaxWidth="360" PlaceholderText="(new scene)"
+                              ToolTip.Tip="Open a saved scene" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="● edited" Foreground="#FFCC00" FontSize="12" VerticalAlignment="Center"
+                                   IsVisible="{Binding IsDirty}" ToolTip.Tip="Changed since it was loaded or saved" />
+                        <Button Classes="pill" Content="Revert" Command="{Binding RevertCommand}"
+                                ToolTip.Tip="Throw away the changes and reload the saved scene" />
+                        <Button Classes="action go" Content="Save" Command="{Binding SaveCommand}" />
+                        <Button Classes="pill" Content="···" ToolTip.Tip="New, import, delete, reset lighting">
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem Header="New scene" Command="{Binding NewBlankCommand}" />
+                                    <MenuItem Header="Import scenes…" Command="{Binding ImportCommand}"
+                                              ToolTip.Tip="Import scenes from JSON (one scene or many)" />
+                                    <MenuItem Header="Delete this scene…" Command="{Binding DeleteCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="Reset preview lighting" Command="{Binding ResetPreviewLightingCommand}"
+                                              ToolTip.Tip="Snap the preview's lighting back to stock defaults — clears stale lighting left over from a previously previewed scene's per-shot lighting borrow" />
+                                    <MenuItem Header="Close" Command="{Binding CloseCommand}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
-                </Border>
+                    <TextBlock Grid.Column="2" Text="{Binding TotalDurationText}" Classes="hint" VerticalAlignment="Center" Margin="14,0,0,0" />
+                    <Button Grid.Column="3" Classes="action" Content="Render video…" Command="{Binding RenderVideoCommand}"
+                            ToolTip.Tip="Render the whole scene to a video file offline: size, frame rate, motion blur, encoder" />
+                </Grid>
+            </Border>
 
-                <!-- Identity -->
-                <Border Classes="group">
-                    <StackPanel Spacing="6">
-                        <TextBlock Classes="section" Text="Identity" />
-                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,4,0,0">
-                            <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Name:" Margin="0,0,8,4" />
-                            <TextBox   Grid.Row="0" Grid.Column="1" Text="{Binding Name}" Margin="0,0,0,4" />
-
-                            <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Description:" Margin="0,0,8,4" />
-                            <TextBox   Grid.Row="1" Grid.Column="1" Text="{Binding Description}" Margin="0,0,0,4" />
-
-                            <TextBlock Classes="label" Grid.Row="2" Grid.Column="0" Text="Category:" Margin="0,0,8,4" />
-                            <TextBox   Grid.Row="2" Grid.Column="1" Text="{Binding Category}" Margin="0,0,0,4" />
-
-                            <TextBlock Classes="label" Grid.Row="3" Grid.Column="0" Text="Tags:" Margin="0,0,8,0" />
-                            <TextBox   Grid.Row="3" Grid.Column="1" Text="{Binding Tags}"
-                                       PlaceholderText="comma-separated" />
-                        </Grid>
+            <!-- ── Add to timeline (library) ───────────────────────── -->
+            <DockPanel x:Name="LibraryPanel" LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top" Spacing="8">
+                    <TextBlock Classes="title" Text="Add to timeline" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <RadioButton Classes="chip" GroupName="sceneLib" Content="Regions" IsChecked="{Binding LibraryRegionsTab}" />
+                        <RadioButton Classes="chip" GroupName="sceneLib" Content="Themes" IsChecked="{Binding LibraryThemesTab}" />
+                        <RadioButton Classes="chip" GroupName="sceneLib" Content="Anims" IsChecked="{Binding LibraryAnimationsTab}" />
                     </StackPanel>
-                </Border>
+                    <TextBox Text="{Binding LibrarySearch}" PlaceholderText="Search" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Classes="hint" Text="{Binding LibraryHint}" Margin="0,8,0,0" />
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <ItemsControl x:Name="LibraryCards" ItemsSource="{Binding LibraryItems}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SceneLibraryItem">
+                                <Border Classes="libcard" ToolTip.Tip="{Binding Name}"
+                                        PointerPressed="OnCardPressed" PointerMoved="OnCardMoved" PointerReleased="OnCardReleased">
+                                    <Panel>
+                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding HasThumbnail}" />
+                                        <Border VerticalAlignment="Bottom" Background="#C0141414" Padding="5,2">
+                                            <TextBlock Text="{Binding Name}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+                                        </Border>
+                                    </Panel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
 
-                <!-- Export (offline render) -->
-                <Border Classes="group">
-                    <StackPanel Spacing="6">
-                        <TextBlock Classes="section" Text="Export (offline render)" />
-                        <Grid ColumnDefinitions="Auto,140,Auto,140,Auto,110" RowDefinitions="Auto,Auto,Auto" Margin="0,4,0,0"
-                              ColumnSpacing="6" RowSpacing="4">
-                            <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Width:" />
-                            <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding ExportWidth}"
-                                           Minimum="16" Maximum="16384" Increment="2" FormatString="0" />
-                            <TextBlock Classes="label" Grid.Row="0" Grid.Column="2" Text="Height:" />
-                            <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding ExportHeight}"
-                                           Minimum="16" Maximum="16384" Increment="2" FormatString="0" />
-                            <TextBlock Classes="label" Grid.Row="0" Grid.Column="4" Text="FPS:" />
-                            <NumericUpDown Grid.Row="0" Grid.Column="5" Value="{Binding ExportFps}"
-                                           Minimum="1" Maximum="240" Increment="1" FormatString="0" />
+            <!-- ── Preview toolbar ─────────────────────────────────── -->
+            <Grid x:Name="PreviewToolbar" ColumnDefinitions="Auto,*,Auto">
+                <WrapPanel Grid.Column="0" Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
+                    <Border Classes="chipLabel"><TextBlock Text="{Binding PreviewLabel}" FontSize="12" Foreground="#F0F0D0" /></Border>
+                    <ToggleButton Classes="chip" Content="Camera path overlay" IsChecked="{Binding ShowPathOverlay}"
+                                  ToolTip.Tip="Draw the shot's camera path over the preview, as the live camera sees it (3D shots, while the live view shows the shot's fractal)" />
+                    <ToggleButton Classes="chip" Content="Safe frame" IsChecked="{Binding ShowSafeFrame}"
+                                  ToolTip.Tip="Outline the export frame (Render video size) and its title-safe area" />
+                </WrapPanel>
+                <Button Grid.Column="2" Classes="pill" Content="Edit camera path…" Command="{Binding EditCameraPathCommand}"
+                        IsEnabled="{Binding SelectedShot.Supports3DCamera, FallbackValue=False}"
+                        ToolTip.Tip="Draw the selected shot's camera path with the mouse (replaces its keys)" />
+            </Grid>
 
-                            <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Motion blur:" />
-                            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding ExportMotionBlur}"
-                                           Minimum="1" Maximum="64" Increment="1" FormatString="0" />
-                            <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="6"
-                                      Content="Burn debug overlay (scene clock, shot, camera key + pose)"
-                                      IsChecked="{Binding ExportDebugOverlay}"
-                                      ToolTip.Tip="Stamps the scene debug text into every exported frame, for checking timing and camera paths. Batch: --scene-debug-overlay." />
-                        </Grid>
-                        <!-- #2081 — encoder and where to save come from the shared Output profile. -->
-                        <controls:OutputProfileLine OfflineEncode="True" />
-                        <Button Classes="action preview" Content="Preview first frame" HorizontalAlignment="Left"
-                                Command="{Binding PreviewExportFrameCommand}"
-                                ToolTip.Tip="Render the first frame exactly as the export will, at the export size, and show it — check it before starting a long render" />
-                        <TextBlock Foreground="#8A8A8A" FontSize="11" TextWrapping="Wrap"
-                                   Text="Renders every frame offline (motion blur = sub-frames averaged per frame; composited cross-fade / light-sweep / param-morph transitions). The format comes from the Output profile: MP4 / MKV need ffmpeg to encode — without it, the PNG sequence is kept. GIF uses a built-in encoder (no ffmpeg, no audio; keep fps at 50 or less)." />
+            <!-- ── Transport ───────────────────────────────────────── -->
+            <Border x:Name="TransportBar" Padding="12,6" Background="#181818" BorderBrush="#2E2E2E" BorderThickness="0,1,0,1">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto">
+                    <Button Grid.Column="0" Classes="action go" Content="{Binding PlayButtonText}" Command="{Binding PlayPauseCommand}"
+                            MinWidth="40" ToolTip.Tip="Play from the playhead / pause (Space)" />
+                    <Button Grid.Column="1" Classes="pill" Content="■" Command="{Binding StopPlaybackCommand}" Margin="6,0,0,0"
+                            ToolTip.Tip="Stop and go back to the start" />
+                    <TextBlock Grid.Column="2" Text="{Binding TimeText}" FontFamily="Consolas,Menlo,monospace" FontSize="13"
+                               VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <CheckBox Grid.Column="3" Content="Loop shot" IsChecked="{Binding LoopShot}" Margin="14,0,0,0"
+                              ToolTip.Tip="Play the selected shot over and over instead of the whole scene" />
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Classes="lbl" Text="Preview quality" />
+                        <Border Classes="segbar">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Classes="seg" GroupName="scenePq" Content="Draft" IsChecked="{Binding PreviewDraft}"
+                                             ToolTip.Tip="While playing, show each frame's fast first pass only: smoother, softer" />
+                                <RadioButton Classes="seg" GroupName="scenePq" Content="Full" IsChecked="{Binding PreviewFull}"
+                                             ToolTip.Tip="Refine every frame to full resolution while playing (sharper, slower)" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Border>
+                    <CheckBox Grid.Column="6" Content="Debug overlay" IsChecked="{Binding ShowDebugOverlay}" Margin="14,0,0,0"
+                              ToolTip.Tip="Show scene time, shot, camera key + pose and frame time beside the render window during Play / Preview (not rendered into exports)" />
+                    <Button Grid.Column="7" Classes="pill" Content="Fit" Command="{Binding ZoomToFitCommand}" Margin="10,0,0,0"
+                            ToolTip.Tip="Zoom the timeline to show the whole scene (Ctrl + wheel zooms, Shift + wheel scrolls)" />
+                </Grid>
+            </Border>
 
-                <!-- Shots -->
-                <Border Classes="group">
-                    <StackPanel Spacing="6">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="section" Grid.Column="0" Text="Shots" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="action new" Content="+ Add shot"
-                                    Command="{Binding AddShotCommand}" />
-                        </Grid>
-
-                        <ItemsControl ItemsSource="{Binding Shots}">
+            <!-- ── Timeline ────────────────────────────────────────── -->
+            <Grid x:Name="TimelineArea" RowDefinitions="*,Auto">
+                <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <Grid ColumnDefinitions="168,*">
+                        <ItemsControl Grid.Column="0" ItemsSource="{Binding Lanes}" Background="#161616">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:SceneShotRowViewModel">
-                                    <Border Classes="shotcard">
-                                        <StackPanel Spacing="6">
-
-                                            <!-- Shot header -->
-                                            <Grid ColumnDefinitions="*,Auto">
-                                                <TextBox Grid.Column="0" Text="{Binding Name}"
-                                                         PlaceholderText="shot label"
-                                                         Margin="0,0,8,0" />
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                                    <Button Classes="mini" Content="▲"  Command="{Binding MoveUpCommand}"   ToolTip.Tip="Move up" />
-                                                    <Button Classes="mini" Content="▼"  Command="{Binding MoveDownCommand}" ToolTip.Tip="Move down" />
-                                                    <Button Classes="action preview" Content="{Binding PreviewButtonText}" Command="{Binding PreviewCommand}"
-                                                            ToolTip.Tip="Show this shot on the live view; click again to stop" />
-                                                    <Button Classes="action danger"  Content="✕"       Command="{Binding RemoveCommand}" ToolTip.Tip="Remove shot" />
-                                                </StackPanel>
-                                            </Grid>
-
-                                            <!-- Shot fields -->
-                                            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
-                                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Region:" Margin="0,0,8,4" />
-                                                <ComboBox Grid.Row="0" Grid.Column="1"
-                                                          ItemsSource="{Binding RegionNames}"
-                                                          controls:ComboSortMenu.MenuSource="{Binding RegionMenu}"
-                                                          SelectedItem="{Binding SelectedRegion}"
-                                                          HorizontalAlignment="Stretch" Margin="0,0,8,4" />
-
-                                                <TextBlock Classes="label" Grid.Row="0" Grid.Column="2" Text="Fractal:" Margin="0,0,8,4" />
-                                                <ComboBox Grid.Row="0" Grid.Column="3"
-                                                          ItemsSource="{Binding FractalTypes}"
-                                                          controls:ComboSortMenu.MenuSource="{Binding FractalTypeMenu}"
-                                                          SelectedItem="{Binding FractalType}"
-                                                          HorizontalAlignment="Stretch" Margin="0,0,0,4" 
-                                                          IsEnabled="{Binding IsFractalTypeEditable}"
-                                                          ToolTip.Tip="Fractal for a region-free shot. With a region picked, the region decides the fractal (as the export does)" />
-
-                                                <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Theme:" Margin="0,0,8,4" />
-                                                <ComboBox Grid.Row="1" Grid.Column="1"
-                                                          ItemsSource="{Binding ThemeNames}"
-                                                          controls:ComboSortMenu.MenuSource="{Binding ThemeMenu}"
-                                                          SelectedItem="{Binding SelectedTheme}"
-                                                          HorizontalAlignment="Stretch" Margin="0,0,8,4" />
-
-                                                <TextBlock Classes="label" Grid.Row="1" Grid.Column="2" Text="Animation:" Margin="0,0,8,4" />
-                                                <Grid Grid.Row="1" Grid.Column="3" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
-                                                    <ComboBox Grid.Column="0"
-                                                              ItemsSource="{Binding AnimationNames}"
-                                                          controls:ComboSortMenu.MenuSource="{Binding AnimationMenu}"
-                                                              SelectedItem="{Binding SelectedAnimation}"
-                                                              HorizontalAlignment="Stretch" />
-                                                    <Button Grid.Column="1" Classes="action" Content="Edit…"
-                                                            Margin="6,0,0,0"
-                                                            Command="{Binding EditAnimationCommand}"
-                                                            ToolTip.Tip="Open the Animation Editor with this animation loaded" />
-                                                </Grid>
-
-                                                <TextBlock Classes="label" Grid.Row="2" Grid.Column="0" Text="Duration (s):" Margin="0,0,8,0" />
-                                                <NumericUpDown Grid.Row="2" Grid.Column="1"
-                                                               Value="{Binding DurationSeconds}"
-                                                               Minimum="0" Maximum="3600" Increment="0.5"
-                                                               FormatString="0.###"
-                                                               HorizontalAlignment="Stretch" Margin="0,0,8,0" />
-
-                                                <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6">
-                                                    <TextBlock Classes="label" Text="Transition:" />
-                                                    <ComboBox ItemsSource="{Binding TransitionKinds}"
-                                                              SelectedItem="{Binding Transition}"
-                                                              MinWidth="120" />
-                                                    <TextBlock Classes="label" Text="over (s):" />
-                                                    <NumericUpDown Value="{Binding TransitionSeconds}"
-                                                                   Minimum="0" Maximum="30" Increment="0.25"
-                                                                   FormatString="0.##" MinWidth="90" />
-                                                </StackPanel>
-
-                                                <TextBlock Classes="label" Grid.Row="3" Grid.Column="0" Text="Tone-map:" Margin="0,4,8,0" />
-                                                <ComboBox Grid.Row="3" Grid.Column="1"
-                                                          ItemsSource="{Binding ToneMapOptions}"
-                                                          SelectedItem="{Binding SelectedToneMap}"
-                                                          HorizontalAlignment="Stretch" Margin="0,4,8,0"
-                                                          ToolTip.Tip="Pin this shot's HDR tone-map operator, or inherit the region lighting's" />
-
-                                                <TextBlock Classes="label" Grid.Row="3" Grid.Column="2" Text="Lighting:" Margin="0,4,8,0" />
-                                                <Grid Grid.Row="3" Grid.Column="3" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                                                    <ComboBox Grid.Column="0"
-                                                              ItemsSource="{Binding LightingOptions}"
-                                                              controls:ComboSortMenu.MenuSource="{Binding LightingMenu}"
-                                                              SelectedItem="{Binding SelectedLighting}"
-                                                              HorizontalAlignment="Stretch"
-                                                              ToolTip.Tip="Light this shot with a Volumetric Lighting &amp; FX preset: a built-in look (fog / volume over the region's lighting) or one of your saved presets (replaces it)" />
-                                                    <Button Grid.Column="1" Classes="action" Content="Edit…"
-                                                            Margin="6,0,0,0"
-                                                            Command="{Binding EditLightingCommand}"
-                                                            ToolTip.Tip="Open Volumetric Lighting &amp; FX with this preset loaded" />
-                                                </Grid>
-
-                                                <!-- #1052 — rotate the region's curated themes during the shot -->
-                                                <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal"
-                                                            Spacing="6" Margin="0,4,0,0">
-                                                    <CheckBox Content="Rotate region themes" IsChecked="{Binding RotateThemes}"
-                                                              ToolTip.Tip="Step through the shot region's curated colour themes during the shot (needs two or more). Same schedule live and in export." />
-                                                    <TextBlock Classes="label" Text="every (s):" />
-                                                    <NumericUpDown Value="{Binding ThemeRotateSeconds}" IsEnabled="{Binding RotateThemes}"
-                                                                   Minimum="0.25" Maximum="600" Increment="0.5"
-                                                                   FormatString="0.##" MinWidth="90" />
-                                                </StackPanel>
-
-                                                <!-- #1700 — a Math Plane region's script plays on the shot's local time -->
-                                                <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal"
-                                                            Spacing="6" Margin="0,4,0,0" IsVisible="{Binding HasRegionScript}">
-                                                    <CheckBox Content="Play script" IsChecked="{Binding PlayScript}"
-                                                              ToolTip.Tip="Play the region's Math Plane script on this shot's time (MathPlaneScriptTime = shot time). Off holds the region's own script time. Same live and in export." />
-                                                    <TextBlock Classes="label" Text="{Binding RegionScriptHint}" Foreground="#B4B4B4" />
-                                                </StackPanel>
-                                            </Grid>
-
-                                            <!-- Camera track (3D types only) -->
-                                            <Border BorderBrush="#2A2A38" BorderThickness="1" CornerRadius="2"
-                                                    Padding="6" IsVisible="{Binding Supports3DCamera}">
-                                                <StackPanel Spacing="4">
-                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                                                        <TextBlock Classes="label" Grid.Column="0" Text="{Binding CameraHeader}" Foreground="#8FA8C8" />
-                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0">
-                                                            <ComboBox ItemsSource="{Binding InterpolationKinds}"
-                                                                      SelectedItem="{Binding Interpolation}"
-                                                                      MinWidth="120" HorizontalAlignment="Left"
-                                                                      ToolTip.Tip="How the path bends between keys" />
-                                                            <ComboBox ItemsSource="{Binding MoveModeKinds}"
-                                                                      SelectedItem="{Binding MoveMode}"
-                                                                      MinWidth="110" IsVisible="{Binding ShowsPoseFields}"
-                                                                      ToolTip.Tip="Orbit: blend the orbit around each key's target. Dive: distance in log space, a constant zoom rate. FlyThrough: blend camera positions in space. Dive and FlyThrough sharpen close-ups (distance-aware detail)." />
-                                                            <ComboBox ItemsSource="{Binding LookModeKinds}"
-                                                                      SelectedItem="{Binding LookMode}"
-                                                                      MinWidth="100" IsVisible="{Binding IsFlyThrough}"
-                                                                      ToolTip.Tip="Fly-through look: AtTarget = at each key's target; AlongPath = the way the camera travels; Free = each key's own direction, blended" />
-                                                        </StackPanel>
-                                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
-                                                            <Button Classes="action" Content="Draw…"
-                                                                    Command="{Binding DrawCameraPathCommand}"
-                                                                    ToolTip.Tip="Draw the camera orbit with the mouse, top-down — replaces this shot's camera keys" />
-                                                            <Button Classes="action" Content="Capture"
-                                                                    Command="{Binding CaptureCameraKeyCommand}"
-                                                                    ToolTip.Tip="Add a key from the live view's current camera (Preview the shot and frame it first)" />
-                                                            <Button Classes="action" Content="Check path"
-                                                                    Command="{Binding CheckCameraPathCommand}" IsVisible="{Binding ShowsPoseFields}"
-                                                                    ToolTip.Tip="Play the keys against the live view's distance estimate and flag where the camera enters the object (preview the shot first)" />
-                                                            <Button Classes="action new" Content="+ Key"
-                                                                    Command="{Binding AddCameraKeyCommand}" />
-                                                        </StackPanel>
-                                                    </Grid>
-
-                                                    <ItemsControl ItemsSource="{Binding CameraKeys}">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="vm:CameraKeyRowViewModel">
-                                                                <Border Classes="keyrow">
-                                                                    <StackPanel Spacing="2">
-                                                                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto">
-                                                                        <TextBlock Classes="label" Grid.Column="0" Text="t" FontSize="10" Margin="0,0,4,0" />
-                                                                        <NumericUpDown Grid.Column="1" Value="{Binding Time}"
-                                                                                       Minimum="0" Increment="0.25" FormatString="0.###" MinWidth="110" Margin="0,0,8,0" />
-                                                                        <TextBlock Classes="label" Grid.Column="2" Text="dist" FontSize="10" Margin="0,0,4,0" />
-                                                                        <NumericUpDown Grid.Column="3" Value="{Binding Distance}"
-                                                                                       Increment="0.1" FormatString="0.###" MinWidth="110" Margin="0,0,8,0" />
-                                                                        <TextBlock Classes="label" Grid.Column="4" Text="θ" FontSize="10" Margin="0,0,4,0" />
-                                                                        <NumericUpDown Grid.Column="5" Value="{Binding Theta}"
-                                                                                       Increment="0.1" FormatString="0.###" MinWidth="110" Margin="0,0,8,0" />
-                                                                        <TextBlock Classes="label" Grid.Column="6" Text="φ" FontSize="10" Margin="0,0,4,0" />
-                                                                        <NumericUpDown Grid.Column="7" Value="{Binding Phi}"
-                                                                                       Increment="0.05" FormatString="0.###" MinWidth="110" Margin="0,0,8,0" />
-                                                                        <TextBlock Classes="label" Grid.Column="8" Text="ease" FontSize="10" Margin="0,0,4,0" />
-                                                                        <ComboBox Grid.Column="9" ItemsSource="{Binding EaseKinds}"
-                                                                                  SelectedItem="{Binding Ease}" MinWidth="104" Margin="0,0,8,0"
-                                                                                  ToolTip.Tip="Time easing across the segment starting at this key" />
-                                                                        <Button Grid.Column="11" Classes="mini" Content="✕"
-                                                                                Command="{Binding RemoveCommand}" ToolTip.Tip="Remove key" />
-                                                                    </Grid>
-                                                                    <!-- #2077 — the rest of the pose: look-at target, roll, field of view -->
-                                                                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
-                                                                          IsVisible="{Binding $parent[ItemsControl].((vm:SceneShotRowViewModel)DataContext).ShowsPoseFields}">
-                                                                        <TextBlock Classes="label" Grid.Column="0" Text="target x" FontSize="10" Margin="0,0,4,0" />
-                                                                        <NumericUpDown Grid.Column="1" Value="{Binding TargetX}"
-                                                                                       Increment="0.05" FormatString="0.####" MinWidth="100" Margin="0,0,8,0"
-                                                                                       ToolTip.Tip="The point the camera orbits and looks at (0, 0, 0 = the object's centre)" />
-                                                                        <TextBlock Classes="label" Grid.Column="2" Text="y" FontSize="10" Margin="0,0,4,0" />
-                                                                        <NumericUpDown Grid.Column="3" Value="{Binding TargetY}"
-                                                                                       Increment="0.05" FormatString="0.####" MinWidth="100" Margin="0,0,8,0" />
-                                                                        <TextBlock Classes="label" Grid.Column="4" Text="z" FontSize="10" Margin="0,0,4,0" />
-                                                                        <NumericUpDown Grid.Column="5" Value="{Binding TargetZ}"
-                                                                                       Increment="0.05" FormatString="0.####" MinWidth="100" Margin="0,0,8,0" />
-                                                                        <TextBlock Classes="label" Grid.Column="6" Text="roll" FontSize="10" Margin="0,0,4,0" />
-                                                                        <NumericUpDown Grid.Column="7" Value="{Binding Roll}"
-                                                                                       Increment="0.05" FormatString="0.###" MinWidth="100" Margin="0,0,8,0"
-                                                                                       ToolTip.Tip="Turn about the view direction, radians (positive turns the picture clockwise)" />
-                                                                        <TextBlock Classes="label" Grid.Column="8" Text="fov°" FontSize="10" Margin="0,0,4,0" />
-                                                                        <NumericUpDown Grid.Column="9" Value="{Binding Fov}"
-                                                                                       Minimum="0" Maximum="170" Increment="1" FormatString="0.#" MinWidth="100" Margin="0,0,8,0"
-                                                                                       ToolTip.Tip="Vertical field of view in degrees; 0 = the type's own (60°, or 45° for Math Plane 3D / Cosmic Web)" />
-                                                                    </Grid>
-                                                                    </StackPanel>
-                                                                </Border>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-
-                                                    <TextBlock FontSize="11" Foreground="#FFCC00" TextWrapping="Wrap"
-                                                               Text="{Binding PathCheckText}" IsVisible="{Binding PathCheckWarn}" />
-                                                    <TextBlock FontSize="10" Foreground="#B4B4B4" TextWrapping="Wrap"
-                                                               Text="{Binding PathCheckText}" IsVisible="{Binding !PathCheckWarn}" />
-                                                    <TextBlock FontSize="10" Foreground="#6E6E6E" TextWrapping="Wrap"
-                                                               Text="Distance / azimuth θ / elevation φ around the target, then target x / y / z, roll and field of view. Keys play across the shot duration." />
-                                                </StackPanel>
-                                            </Border>
-
-                                        </StackPanel>
+                                <DataTemplate x:DataType="vm:SceneTimelineLane">
+                                    <Border Height="{Binding Height}" Padding="10,3,6,3" BorderBrush="#2A2A2A" BorderThickness="0,0,0,1">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" IsVisible="{Binding !IsAddGlobal}">
+                                                <TextBlock Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Hint}" FontSize="9.5" Foreground="#7E7E7E" TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding Hint}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="0" Classes="pill" Content="+ Global track" IsVisible="{Binding IsAddGlobal}"
+                                                    Padding="8,1" FontSize="11" Click="OnAddGlobalTrack"
+                                                    ToolTip.Tip="Add a scene-wide look track: exposure, bloom, vignette or chromatic aberration over the whole scene" />
+                                            <Button Grid.Column="1" Classes="pill" Content="✕" Padding="5,0" FontSize="10" VerticalAlignment="Center"
+                                                    IsVisible="{Binding IsGlobal}" Click="OnRemoveGlobalTrack"
+                                                    ToolTip.Tip="Remove this global track" />
+                                        </Grid>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
-                </Border>
+                        <tl:SceneTimelineCanvas x:Name="Timeline" Grid.Column="1" VerticalAlignment="Top" />
+                    </Grid>
+                </ScrollViewer>
+                <Grid Grid.Row="1" ColumnDefinitions="168,*">
+                    <TextBlock Grid.Column="0" Classes="hint" Margin="10,2" VerticalAlignment="Center"
+                               Text="Double-click a lane to add a key" />
+                    <ScrollBar x:Name="TimelineScroll" Grid.Column="1" Orientation="Horizontal" Height="12" Minimum="0" />
+                </Grid>
+            </Grid>
 
-                <!-- Fractured Waves Reactive Audio (scene-wide, #265) -->
-                <Border Classes="group">
-                    <StackPanel Spacing="6">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="section" Grid.Column="0" Text="Fractured Waves" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="action new" Content="+ Add track"
-                                    Command="{Binding AddAudioTrackCommand}" />
-                        </Grid>
-                        <TextBlock Foreground="#8A8A8A" FontSize="11" TextWrapping="Wrap"
-                                   Text="Scene-wide post/look scalars driven live by the music, applied on top of every shot. Play spins up live audio capture; offline export analyses the file below and samples it deterministically at each frame's scene time." />
+            <!-- ── Inspector ───────────────────────────────────────── -->
+            <TabControl x:Name="Inspector" SelectedIndex="{Binding InspectorTab}" Padding="0,8,0,0">
 
-                        <!-- Export audio file (Phase 7 / #266) -->
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
-                            <TextBlock Grid.Column="0" Text="Export audio" VerticalAlignment="Center" FontSize="11" />
-                            <TextBox Grid.Column="1" Text="{Binding AudioFilePath}" Watermark="(none — silent export)"
-                                     FontSize="11" VerticalAlignment="Center" />
-                            <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseAudioFileCommand}" />
-                            <Button Grid.Column="3" Content="Clear" Command="{Binding ClearAudioFileCommand}"
-                                    IsEnabled="{Binding HasAudioFile}" />
-                        </Grid>
+                <!-- Shot -->
+                <TabItem Header="Shot" FontSize="13">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="10" Margin="0,0,6,12">
+                            <TextBlock Classes="hint" Text="Pick a clip on the Shots lane, or drag a region there to add a shot."
+                                       IsVisible="{Binding !HasSelectedShot}" />
+                            <ContentControl Content="{Binding SelectedShot}">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate x:DataType="vm:SceneShotRowViewModel">
+                                        <StackPanel Spacing="8">
+                                            <TextBox Text="{Binding Name}" PlaceholderText="shot label" FontWeight="SemiBold" />
+                                            <Grid Classes="form" ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                                                <TextBlock Classes="lbl" Grid.Row="0" Text="Region" />
+                                                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding RegionNames}"
+                                                          controls:ComboSortMenu.MenuSource="{Binding RegionMenu}"
+                                                          SelectedItem="{Binding SelectedRegion}" HorizontalAlignment="Stretch" />
 
-                        <ItemsControl ItemsSource="{Binding AudioTracks}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:SceneAudioTrackRowViewModel">
-                                    <!-- #2084 — target + remove, then the shared binding editor card. -->
-                                    <StackPanel Spacing="2" Margin="0,0,0,4">
-                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="4">
-                                            <TextBlock Classes="label" Grid.Column="0" Text="target" FontSize="10" VerticalAlignment="Center" />
-                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Targets}"
-                                                      SelectedItem="{Binding Target}" MinWidth="150"
-                                                      ToolTip.Tip="Which scene-wide post/look scalar this track drives" />
-                                            <Button Grid.Column="3" Classes="mini" Content="✕"
-                                                    Command="{Binding RemoveCommand}" ToolTip.Tip="Remove track" />
+                                                <TextBlock Classes="lbl" Grid.Row="1" Text="Fractal" />
+                                                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding FractalTypes}"
+                                                          controls:ComboSortMenu.MenuSource="{Binding FractalTypeMenu}"
+                                                          SelectedItem="{Binding FractalType}" HorizontalAlignment="Stretch"
+                                                          IsEnabled="{Binding IsFractalTypeEditable}"
+                                                          ToolTip.Tip="Fractal for a region-free shot. With a region picked, the region decides the fractal (as the export does)" />
+
+                                                <TextBlock Classes="lbl" Grid.Row="2" Text="Theme" />
+                                                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ThemeNames}"
+                                                          controls:ComboSortMenu.MenuSource="{Binding ThemeMenu}"
+                                                          SelectedItem="{Binding SelectedTheme}" HorizontalAlignment="Stretch" />
+
+                                                <TextBlock Classes="lbl" Grid.Row="3" Text="Animation" />
+                                                <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto">
+                                                    <ComboBox Grid.Column="0" ItemsSource="{Binding AnimationNames}"
+                                                              controls:ComboSortMenu.MenuSource="{Binding AnimationMenu}"
+                                                              SelectedItem="{Binding SelectedAnimation}" HorizontalAlignment="Stretch" />
+                                                    <Button Grid.Column="1" Classes="pill" Content="Edit…" Margin="6,0,0,0"
+                                                            Command="{Binding EditAnimationCommand}"
+                                                            ToolTip.Tip="Open the Animation Editor with this animation loaded" />
+                                                </Grid>
+
+                                                <TextBlock Classes="lbl" Grid.Row="4" Text="Lighting" />
+                                                <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto">
+                                                    <ComboBox Grid.Column="0" ItemsSource="{Binding LightingOptions}"
+                                                              controls:ComboSortMenu.MenuSource="{Binding LightingMenu}"
+                                                              SelectedItem="{Binding SelectedLighting}" HorizontalAlignment="Stretch"
+                                                              ToolTip.Tip="Light this shot with a Volumetric Lighting &amp; FX preset: a built-in look (fog / volume over the region's lighting) or one of your saved presets (replaces it)" />
+                                                    <Button Grid.Column="1" Classes="pill" Content="Edit…" Margin="6,0,0,0"
+                                                            Command="{Binding EditLightingCommand}"
+                                                            ToolTip.Tip="Open Volumetric Lighting &amp; FX with this preset loaded" />
+                                                </Grid>
+
+                                                <TextBlock Classes="lbl" Grid.Row="5" Text="Tone-map" />
+                                                <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding ToneMapOptions}"
+                                                          SelectedItem="{Binding SelectedToneMap}" HorizontalAlignment="Stretch"
+                                                          ToolTip.Tip="Pin this shot's HDR tone-map operator, or inherit the region lighting's" />
+
+                                                <TextBlock Classes="lbl" Grid.Row="6" Text="Duration (s)" />
+                                                <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding DurationSeconds}"
+                                                               Minimum="0" Maximum="3600" Increment="0.5" FormatString="0.###"
+                                                               HorizontalAlignment="Left" MinWidth="130"
+                                                               ToolTip.Tip="Shot length. On the timeline: drag the clip's right edge" />
+
+                                                <TextBlock Classes="lbl" Grid.Row="7" Text="Transition" />
+                                                <ListBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding TransitionKinds}"
+                                                         SelectedItem="{Binding Transition}" Background="Transparent"
+                                                         ToolTip.Tip="How this shot enters from the shot before it (live playback cuts; the exported video blends)">
+                                                    <ListBox.ItemsPanel>
+                                                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                                    </ListBox.ItemsPanel>
+                                                    <ListBox.Styles>
+                                                        <Style Selector="ListBoxItem">
+                                                            <Setter Property="Padding" Value="8,3" />
+                                                            <Setter Property="Margin" Value="0,0,3,3" />
+                                                            <Setter Property="CornerRadius" Value="4" />
+                                                        </Style>
+                                                        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+                                                            <Setter Property="Background" Value="#4A4A1E" />
+                                                        </Style>
+                                                    </ListBox.Styles>
+                                                </ListBox>
+
+                                                <TextBlock Classes="lbl" Grid.Row="8" Text="over (s)" />
+                                                <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding TransitionSeconds}"
+                                                               Minimum="0" Maximum="30" Increment="0.25" FormatString="0.##"
+                                                               HorizontalAlignment="Left" MinWidth="130"
+                                                               ToolTip.Tip="Transition length. On the timeline: drag the right end of the clip's stripes" />
+                                            </Grid>
+
+                                            <!-- #1052 — rotate the region's curated themes during the shot -->
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <CheckBox Content="Rotate region themes" IsChecked="{Binding RotateThemes}"
+                                                          ToolTip.Tip="Step through the shot region's curated colour themes during the shot (needs two or more). Same schedule live and in export." />
+                                                <TextBlock Classes="lbl" Text="every (s)" />
+                                                <NumericUpDown Value="{Binding ThemeRotateSeconds}" IsEnabled="{Binding RotateThemes}"
+                                                               Minimum="0.25" Maximum="600" Increment="0.5" FormatString="0.##" MinWidth="90" />
+                                            </StackPanel>
+
+                                            <!-- #1700 — a Math Plane region's script plays on the shot's local time -->
+                                            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasRegionScript}">
+                                                <CheckBox Content="Play region script" IsChecked="{Binding PlayScript}"
+                                                          ToolTip.Tip="Play the region's Math Plane script on this shot's time (MathPlaneScriptTime = shot time). Off holds the region's own script time. Same live and in export." />
+                                                <TextBlock Classes="lbl" Text="{Binding RegionScriptHint}" />
+                                            </StackPanel>
+
+                                            <!-- Camera (3D types) -->
+                                            <StackPanel Spacing="6" IsVisible="{Binding Supports3DCamera}">
+                                                <TextBlock Classes="title" Text="{Binding CameraHeader}" Margin="0,8,0,0" />
+                                                <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                                                    <ComboBox ItemsSource="{Binding InterpolationKinds}" SelectedItem="{Binding Interpolation}" MinWidth="110"
+                                                              ToolTip.Tip="How the path bends between keys" />
+                                                    <ComboBox ItemsSource="{Binding MoveModeKinds}" SelectedItem="{Binding MoveMode}" MinWidth="104"
+                                                              IsVisible="{Binding ShowsPoseFields}"
+                                                              ToolTip.Tip="Orbit: blend the orbit around each key's target. Dive: distance in log space, a constant zoom rate. FlyThrough: blend camera positions in space. Dive and FlyThrough sharpen close-ups (distance-aware detail)." />
+                                                    <ComboBox ItemsSource="{Binding LookModeKinds}" SelectedItem="{Binding LookMode}" MinWidth="100"
+                                                              IsVisible="{Binding IsFlyThrough}"
+                                                              ToolTip.Tip="Fly-through look: AtTarget = at each key's target; AlongPath = the way the camera travels; Free = each key's own direction, blended" />
+                                                </WrapPanel>
+                                                <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                                                    <Button Classes="action" Content="Edit camera path…" Command="{Binding DrawCameraPathCommand}"
+                                                            ToolTip.Tip="Draw the camera path with the mouse, top-down — replaces this shot's camera keys" />
+                                                    <Button Classes="pill" Content="Capture view as key" Command="{Binding CaptureCameraKeyCommand}"
+                                                            ToolTip.Tip="Add a key from the live view's current camera (put the playhead on the shot and frame it first)" />
+                                                    <Button Classes="pill" Content="Check path" Command="{Binding CheckCameraPathCommand}" IsVisible="{Binding ShowsPoseFields}"
+                                                            ToolTip.Tip="Play the keys against the live view's distance estimate and flag where the camera enters the object (put the playhead on the shot first)" />
+                                                    <Button Classes="pill" Content="+ Key" Command="{Binding AddCameraKeyCommand}"
+                                                            ToolTip.Tip="Add a key one second after the last (or double-click the Camera lane)" />
+                                                </WrapPanel>
+                                                <TextBlock FontSize="11" Foreground="#FFCC00" TextWrapping="Wrap"
+                                                           Text="{Binding PathCheckText}" IsVisible="{Binding PathCheckWarn}" />
+                                                <TextBlock Classes="hint" Text="{Binding PathCheckText}" IsVisible="{Binding !PathCheckWarn}" />
+                                            </StackPanel>
+
+                                            <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" Margin="0,6,0,0">
+                                                <Button Classes="pill" Content="{Binding PreviewButtonText}" Command="{Binding PreviewCommand}"
+                                                        ToolTip.Tip="Show this shot on the live view (static framing); click again to stop" />
+                                                <Button Classes="pill" Content="◀ Earlier" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move the shot one place earlier (or drag its clip)" />
+                                                <Button Classes="pill" Content="Later ▶" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move the shot one place later (or drag its clip)" />
+                                                <Button Classes="pill" Content="Remove shot" Command="{Binding RemoveCommand}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                            <TextBlock Classes="hint" Text="{Binding CameraSummary}" IsVisible="{Binding HasSelectedShot}" />
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                                <Button Classes="pill" Content="+ Add shot" Command="{Binding AddShotCommand}"
+                                        ToolTip.Tip="Add an empty shot at the end (or drag a region onto the Shots lane)" />
+                                <Button Classes="pill" Content="Duplicate shot" Command="{Binding DuplicateShotCommand}" IsEnabled="{Binding HasSelectedShot}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- Key -->
+                <TabItem Header="{Binding KeyTabHeader}" FontSize="13">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="10" Margin="0,0,6,12">
+                            <TextBlock Classes="hint" IsVisible="{Binding HasNoSelectedKey}"
+                                       Text="Click a key on the Camera lane or on a global track. Double-click a lane to add one; Delete removes the selected key." />
+
+                            <!-- Camera key -->
+                            <ContentControl Content="{Binding SelectedCameraKey}" IsVisible="{Binding HasSelectedCameraKey}">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate x:DataType="vm:CameraKeyRowViewModel">
+                                        <Grid Classes="form" ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                                            <TextBlock Classes="lbl" Grid.Row="0" Text="Time (s)" />
+                                            <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding Time}" Minimum="0" Increment="0.25" FormatString="0.###"
+                                                           ToolTip.Tip="Seconds into the shot. On the timeline: drag the diamond" />
+                                            <TextBlock Classes="lbl" Grid.Row="1" Text="Distance" />
+                                            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Distance}" Increment="0.1" FormatString="0.####" />
+                                            <TextBlock Classes="lbl" Grid.Row="2" Text="Azimuth θ" />
+                                            <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding Theta}" Increment="0.1" FormatString="0.###" />
+                                            <TextBlock Classes="lbl" Grid.Row="3" Text="Elevation φ" />
+                                            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding Phi}" Increment="0.05" FormatString="0.###" />
+                                            <TextBlock Classes="lbl" Grid.Row="4" Text="Ease" />
+                                            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding EaseKinds}" SelectedItem="{Binding Ease}"
+                                                      ToolTip.Tip="Time easing across the segment starting at this key" />
+                                            <TextBlock Classes="lbl" Grid.Row="5" Text="Target x" />
+                                            <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding TargetX}" Increment="0.05" FormatString="0.####"
+                                                           ToolTip.Tip="The point the camera orbits and looks at (0, 0, 0 = the object's centre)" />
+                                            <TextBlock Classes="lbl" Grid.Row="6" Text="Target y" />
+                                            <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding TargetY}" Increment="0.05" FormatString="0.####" />
+                                            <TextBlock Classes="lbl" Grid.Row="7" Text="Target z" />
+                                            <NumericUpDown Grid.Row="7" Grid.Column="1" Value="{Binding TargetZ}" Increment="0.05" FormatString="0.####" />
+                                            <TextBlock Classes="lbl" Grid.Row="8" Text="Roll" />
+                                            <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding Roll}" Increment="0.05" FormatString="0.###"
+                                                           ToolTip.Tip="Turn about the view direction, radians (positive turns the picture clockwise)" />
+                                            <TextBlock Classes="lbl" Grid.Row="9" Text="Field of view°" />
+                                            <NumericUpDown Grid.Row="9" Grid.Column="1" Value="{Binding Fov}" Minimum="0" Maximum="170" Increment="1" FormatString="0.#"
+                                                           ToolTip.Tip="Vertical field of view in degrees; 0 = the type's own (60°, or 45° for Math Plane 3D / Cosmic Web)" />
                                         </Grid>
-                                        <controls:AudioBindingEditor DataContext="{Binding Editor}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
+                                    </DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
 
-            </StackPanel>
-        </ScrollViewer>
+                            <!-- Global-track key -->
+                            <StackPanel Spacing="8" IsVisible="{Binding HasSelectedGlobalKey}">
+                                <TextBlock Classes="title" Text="{Binding SelectedGlobalTrack.Label, FallbackValue=''}" />
+                                <ContentControl Content="{Binding SelectedGlobalKey}">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate x:DataType="vm:SceneGlobalKeyRowViewModel">
+                                            <Grid Classes="form" ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto">
+                                                <TextBlock Classes="lbl" Grid.Row="0" Text="Time (s)" />
+                                                <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding Time}" Minimum="0" Increment="0.25" FormatString="0.###"
+                                                               ToolTip.Tip="Seconds from the start of the scene" />
+                                                <TextBlock Classes="lbl" Grid.Row="1" Text="Value" />
+                                                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Value}" Increment="0.05" FormatString="0.####" />
+                                                <TextBlock Classes="lbl" Grid.Row="2" Text="Ease" />
+                                                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding EaseKinds}" SelectedItem="{Binding Ease}"
+                                                          ToolTip.Tip="Time easing across the segment starting at this key" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
+                            </StackPanel>
 
-        <!-- Footer close -->
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button Classes="action close" Content="Close" Command="{Binding CloseCommand}" Width="100" />
-        </StackPanel>
+                            <StackPanel Spacing="8" IsVisible="{Binding HasSelectedGlobalTrack}">
+                                <ContentControl Content="{Binding SelectedGlobalTrack}">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate x:DataType="vm:SceneGlobalTrackRowViewModel">
+                                            <Grid Classes="form" ColumnDefinitions="92,*,Auto">
+                                                <TextBlock Classes="lbl" Text="Blend" />
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding InterpolationKinds}" SelectedItem="{Binding Interpolation}"
+                                                          ToolTip.Tip="How the track blends between keys (Linear never overshoots)" />
+                                                <Button Grid.Column="2" Classes="pill" Content="Remove track" Command="{Binding RemoveCommand}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
+                            </StackPanel>
 
-    </Grid>
+                            <Button Classes="pill" Content="Remove key" Command="{Binding RemoveSelectedKeyCommand}" HorizontalAlignment="Left"
+                                    IsVisible="{Binding !HasNoSelectedKey}" ToolTip.Tip="Remove the selected key (Delete)" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- Scene -->
+                <TabItem Header="Scene" FontSize="13">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="10" Margin="0,0,6,12">
+                            <Grid Classes="form" ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                                <TextBlock Classes="lbl" Grid.Row="0" Text="Name" />
+                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Name}" />
+                                <TextBlock Classes="lbl" Grid.Row="1" Text="Description" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Description}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="48" />
+                                <TextBlock Classes="lbl" Grid.Row="2" Text="Category" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Category}" />
+                                <TextBlock Classes="lbl" Grid.Row="3" Text="Tags" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Tags}" PlaceholderText="comma-separated" />
+                            </Grid>
+
+                            <TextBlock Classes="title" Text="Audio" Margin="0,8,0,0" />
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                <TextBox Grid.Column="0" Text="{Binding AudioFilePath}" PlaceholderText="(none — silent export)" FontSize="11"
+                                         ToolTip.Tip="The music the exported video carries and its audio tracks follow; the timeline draws it on the Audio lane" />
+                                <Button Grid.Column="1" Classes="pill" Content="Browse…" Command="{Binding BrowseAudioFileCommand}" />
+                                <Button Grid.Column="2" Classes="pill" Content="Clear" Command="{Binding ClearAudioFileCommand}" IsEnabled="{Binding HasAudioFile}" />
+                            </Grid>
+                            <TextBlock Classes="hint"
+                                       Text="Audio → look tracks: scene-wide exposure / bloom / vignette / chromatic aberration driven by the music, on top of every shot. Play listens live; the exported video follows the file above." />
+                            <ItemsControl ItemsSource="{Binding AudioTracks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SceneAudioTrackRowViewModel">
+                                        <!-- #2084 — target + remove, then the shared binding editor card. -->
+                                        <StackPanel Spacing="2" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                                <TextBlock Classes="lbl" Grid.Column="0" Text="Audio →" />
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}"
+                                                          ToolTip.Tip="Which scene-wide look this track drives" />
+                                                <Button Grid.Column="2" Classes="pill" Content="✕" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove track" />
+                                            </Grid>
+                                            <controls:AudioBindingEditor DataContext="{Binding Editor}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Classes="pill" Content="+ Audio track" Command="{Binding AddAudioTrackCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Panel>
+    </Panel>
 </UserControl>

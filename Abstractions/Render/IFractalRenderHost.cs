@@ -379,6 +379,12 @@ namespace FracturingFog.Render
         /// null when the type has none or has not rendered yet.</summary>
         System.Func<double, double, double, double>? CurrentDistanceEstimator(FractalType type) => null;
 
+        /// <summary>#2078 — Scene Editor "Draft" preview: while on, every render shows only
+        /// its fast first (reduced-resolution) pass and is not refined to full resolution,
+        /// so scene playback keeps up. Off (default) = every frame refines as usual. The
+        /// Scene Editor turns it on only while it plays a scene and off again on stop.</summary>
+        bool DraftPlayback { get => false; set { } }
+
         /// <summary>#1240 — interest-score heatmap to blend into the live frame
         /// (diagnostic; never exported). Drawn only while the view matches the
         /// one it was scored for. Null = off. Follow with
