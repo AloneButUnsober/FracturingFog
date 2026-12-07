@@ -397,23 +397,22 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
         else win.Show();
     }
 
-    // #1056 — modal "Draw camera path" dialog for one shot.
+    // #1056 / #2079 — the camera path editor (modal) for one shot.
     private async void OnDrawCameraPath(object? sender, SceneShotRowViewModel row)
     {
         try
         {
-            var vm = new CameraPathDrawViewModel(row.IsRelief3D, row.DurationSeconds)
-            {
-                Mode = row.MoveMode,   // #2077
-                Look = row.LookMode,
-            };
-            var win = new CameraPathDrawWindow { DataContext = vm };
+            // #2079 — the camera path editor (board 23) replaces the #1056 draw dialog.
+            if (_vm == null) return;
+            _vm.CameraPathPreviewRenderer ??= FractalParamsViewModel.PresetThumbnailProvider;
+            var vm = new CameraPathEditorViewModel(_vm.CameraPathEditorContextFor(row));
+            var win = new CameraPathEditorWindow { DataContext = vm };
             await Services.WindowService.ShowDialogAsync(win, TopLevel.GetTopLevel(this) as Window);
             if (vm.Result != null) row.ReplaceCameraTrack(vm.Result);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[SceneEditorView] Draw camera path failed: {ex.Message}");
+            Console.Error.WriteLine($"[SceneEditorView] Camera path editor failed: {ex.Message}");
         }
     }
 }

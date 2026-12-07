@@ -1378,7 +1378,10 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   (`Engine/Rendering/AdaptiveAaDistance.cs`): an adaptive-AA pixel whose bound exceeds √2/2 px holds no
   boundary and takes no extra samples.
 - **John Hart.** *Sphere tracing: A geometric method for the antialiased ray tracing of implicit
-  surfaces.* The Visual Computer, 1996. The original distance-estimation raymarcher.
+  surfaces.* The Visual Computer, 1996. The original distance-estimation raymarcher. The camera path
+  editor (#2079, `Abstractions/Render/CameraPathEditing.cs`) sphere-traces the live distance estimate
+  twice more: straight down for the object's top-view silhouette (`TopSilhouette`), and along the
+  camera ray under a click for the look-at target (`Pick`).
 - **Benjamin Keinert, Henry Schäfer, Johann Korndörfer, Urs Ganse, Marc Stamminger.** *Enhanced
   Sphere Tracing.* Smart Tools and Apps for Graphics (Eurographics Italian Chapter), 2014.
   Over-relaxed sphere tracing (`SphereRelax.cs`, `MarchRelaxation`, #1335).
@@ -1877,7 +1880,19 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   1, 2, 5 × 10ⁿ ladder. The Scene Editor timeline's ruler (#2078,
   `UI.Avalonia/Controls/SceneTimeline/TimelineScale.TickStep`) uses that ladder in a simpler form:
   the smallest 1-2-5 step whose ticks are at least a set number of pixels apart, with 15 / 30 / 60 s
-  steps added so minute marks read as whole minutes. Page numbers are not checked here.
+  steps added so minute marks read as whole minutes. The camera path editor's grids (#2079,
+  `UI.Avalonia/Controls/CameraPathEditor/CameraPathViews.cs`, `NiceStep`) round to the same ladder.
+  Page numbers are not checked here.
+<a id="rdp"></a>
+- **Polyline simplification (Ramer–Douglas–Peucker)** — Urs Ramer, *An iterative procedure for the
+  polygonal approximation of plane curves*, Computer Graphics and Image Processing, 1972; and
+  David H. Douglas, Thomas K. Peucker, *Algorithms for the reduction of the number of points
+  required to represent a digitized line or its caricature*, The Canadian Cartographer, 1973.
+  Keep the point farthest from the chord when it is beyond a tolerance, and recurse on both halves.
+  `Abstractions/Render/CameraPathFit.cs` (#1056) simplifies a drawn camera path to its keys this
+  way; the camera path editor (#2079) keeps it for paths drawn in its top view. Volume and page
+  numbers are not checked here (see *Citations awaiting verification*).
+
 <a id="safe-area"></a>
 - **Safe areas (action-safe and title-safe)** — the broadcast convention of keeping action inside
   about 90 % and titles inside about 80 % of the frame's width and height. Source used:
@@ -2100,6 +2115,10 @@ entry above completed or corrected.
   extrapolate a phantom key in a straight line; (3) tying the sphere-tracing hit threshold to the view
   distance so close-ups resolve finer detail (seen in DE renderers and raymarching write-ups; FF
   scales by the distance estimate at the camera). Added 2026-12-06.
+
+- **Ramer 1972 / Douglas & Peucker 1973 (#2079)** — authors, titles, journals and years as
+  listed under *Polyline simplification* above; the volume, issue and page numbers of both papers
+  are not traced here, so none is given. Added 2026-12-06.
 
 - **Broadcast safe-area standards (#2078)** — the Scene Editor's Safe frame uses the common 90 %
   action-safe / 80 % title-safe areas, credited above to the Wikipedia article *Safe area

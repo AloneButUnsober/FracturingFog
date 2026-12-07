@@ -90,6 +90,39 @@ Source: `source/AnimationEditor.dc.html`
   scene path already carry everything the timeline edits (global tracks
   included).
 
+### #2079 as built (camera path editor)
+
+- **Window** `UI.Avalonia/Views/CameraPathEditorWindow.axaml(.cs)` replaces the
+  #1056 `CameraPathDrawWindow` / `CameraPathDrawViewModel` (deleted). The views
+  are drawn controls in `UI.Avalonia/Controls/CameraPathEditor/CameraPathViews.cs`
+  (top, side, timing) over `CameraPathEditorViewModel`, which has no Avalonia
+  types and is unit-tested directly (`Server.Tests/CameraPathEditor2079Tests.cs`).
+- **Maths** in `Abstractions/Render/CameraPathEditing.cs`: view coordinates,
+  moving a key in a view, target moves, retiming (arc length; a Dive measures
+  step / distance so constant speed is a constant zoom rate), closing the loop
+  (azimuth unwrapped the nearest way, so a figure 8 does not gain a turn), shape
+  presets, the top-view silhouette and the target pick (both sphere-trace the live
+  distance estimate). `CameraPathOverlay.Ray` is the inverse of `Project`.
+- **Working vs played track.** The VM edits the open keys; the played track is a
+  copy that is closed (if Closed loop) and retimed (Constant speed / Ease in/out;
+  Per key keeps spacing, scaled to the shot). A closed track re-opened in the
+  editor keeps its closing gap, so Apply without edits returns it unchanged.
+- **Elevation fix.** The old dialog passed "elevation" straight into φ, which is
+  the polar angle for the 3-D types. The editor converts it (`ElevationOf`,
+  `PhiFromElevation`), so the side view and the inspector show true elevation.
+- **Key space vs world.** Orbit keys are dollied by the live zoom about their
+  target, as the renderer does. The silhouette scales the estimator to match;
+  the pick and camera view go through `RendererDistance` / `ApplyTrack`.
+- **Camera view** renders the live parameters with the track applied at the
+  playhead through the preset thumbnail renderer
+  (`FractalParamsViewModel.PresetThumbnailProvider`), debounced, newest wins.
+- **Deferred to [#2193](https://github.com/AloneButUnsober/FracturingFog/issues/2193)**
+  (after #2188): Zoom path mode and its presets, the Discover destination and
+  the Julia-morph import. Relief 3D is Orbit-only until #2187.
+- **Batch**: UI only. The editor writes ordinary camera keys (mode, look,
+  interpolation, per-key ease), which the scene JSON and the `--batch` scene path
+  already carry.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

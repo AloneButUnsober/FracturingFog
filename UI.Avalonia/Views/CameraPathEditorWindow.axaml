@@ -1,0 +1,177 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:cpe="using:FracturingFog.UI.Avalonia.Controls.CameraPathEditor"
+        x:Class="FracturingFog.UI.Avalonia.Views.CameraPathEditorWindow"
+        x:DataType="vm:CameraPathEditorViewModel"
+        Title="{Binding Title}"
+        Width="1280" Height="820" MinWidth="900" MinHeight="600"
+        ShowInTaskbar="False"
+        Foreground="#DCDCDC"
+        Background="#141414">
+    <!-- #2079 — camera path editor (design board 23), replacing the #1056 draw
+         dialog. Top view | side view over camera view | timing; inspector on the
+         right. The views are drawn controls (Controls/CameraPathEditor). -->
+    <Window.Styles>
+        <Style Selector="TextBlock.lbl">
+            <Setter Property="Foreground" Value="#B4B4B4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.head">
+            <Setter Property="Foreground" Value="#8A8AA0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style Selector="Border.view">
+            <Setter Property="BorderBrush" Value="#303040" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="12">
+        <!-- Mode and shape presets -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6" Margin="0,0,0,10">
+            <TextBlock Classes="lbl" Text="Move" Margin="0,0,4,0" />
+            <RadioButton Classes="chip" GroupName="cpeMode" Content="Orbit" IsChecked="{Binding ModeOrbit}" />
+            <RadioButton Classes="chip" GroupName="cpeMode" Content="Dive" IsChecked="{Binding ModeDive}"
+                         IsEnabled="{Binding CanDiveOrFly}" />
+            <RadioButton Classes="chip" GroupName="cpeMode" Content="Fly-through" IsChecked="{Binding ModeFly}"
+                         IsEnabled="{Binding CanDiveOrFly}" />
+            <RadioButton Classes="chip" GroupName="cpeMode" Content="Zoom path" IsEnabled="False"
+                         ToolTip.ShowOnDisabled="True"
+                         ToolTip.Tip="Zoom path (a 2D camera track) needs the 2D camera track of #2188; it arrives with #2193." />
+            <Border Width="1" Background="#303040" Margin="10,2" />
+            <TextBlock Classes="lbl" Text="Shape" Margin="0,0,4,0" />
+            <ItemsControl ItemsSource="{Binding Shapes}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CameraPathShapeItem">
+                        <Button Classes="ffbtn" Content="{Binding Label}"
+                                Command="{Binding $parent[Window].((vm:CameraPathEditorViewModel)DataContext).ShapeCommand}"
+                                CommandParameter="{Binding Shape}"
+                                ToolTip.Tip="Replace the keys with this shape around the target" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,300" RowDefinitions="*,*" ColumnSpacing="10" RowSpacing="10">
+            <Border Classes="view" Grid.Row="0" Grid.Column="0">
+                <cpe:CameraPathTopView x:Name="TopView" />
+            </Border>
+            <Border Classes="view" Grid.Row="0" Grid.Column="1">
+                <cpe:CameraPathSideView x:Name="SideView" />
+            </Border>
+            <Border Classes="view" Grid.Row="1" Grid.Column="0" Background="#0C0C10">
+                <Grid RowDefinitions="*,Auto">
+                    <Image x:Name="CameraImage" Stretch="Uniform" Cursor="Hand" />
+                    <TextBlock Grid.Row="0" Text="{Binding CameraViewHint}" TextWrapping="Wrap" Foreground="#8A8AA0"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"
+                               IsVisible="{Binding !HasCameraView}" />
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="6,2">
+                        <TextBlock Classes="lbl" FontSize="10" Text="Camera view at the playhead — click to pick the target"
+                                   IsVisible="{Binding HasCameraView}" />
+                        <TextBlock x:Name="CameraMs" Grid.Column="1" Classes="lbl" FontSize="10" />
+                    </Grid>
+                </Grid>
+            </Border>
+            <Border Classes="view" Grid.Row="1" Grid.Column="1">
+                <Grid RowDefinitions="*,Auto">
+                    <cpe:CameraPathTimingView x:Name="TimingView" />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="6">
+                        <RadioButton Classes="chip" GroupName="cpeTiming" Content="Constant speed" IsChecked="{Binding TimingConstant}" />
+                        <RadioButton Classes="chip" GroupName="cpeTiming" Content="Ease in/out" IsChecked="{Binding TimingEase}" />
+                        <RadioButton Classes="chip" GroupName="cpeTiming" Content="Per key" IsChecked="{Binding TimingPerKey}" />
+                        <CheckBox Content="Closed loop" IsChecked="{Binding ClosedLoop}" Margin="10,0,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Inspector -->
+            <ScrollViewer Grid.Row="0" Grid.RowSpan="2" Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="10">
+                    <StackPanel>
+                        <TextBlock Classes="head" Text="{Binding ModeTitle}" />
+                        <TextBlock Text="{Binding ModeHelp}" TextWrapping="Wrap" Foreground="#A0A0A0" FontSize="12" />
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                        <TextBlock Classes="lbl" Grid.Row="0" Text="Target" />
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
+                            <TextBlock Text="{Binding TargetText}" FontSize="12" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Classes="ffbtn" Content="Origin" Command="{Binding ResetTargetCommand}"
+                                        IsEnabled="{Binding HasPickedTarget}" />
+                                <TextBlock Classes="lbl" FontSize="11" Text="or click the camera view" IsVisible="{Binding HasEstimator}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Classes="lbl" Grid.Row="1" Text="Interpolation" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding InterpolationKinds}"
+                                  SelectedItem="{Binding Interpolation}" HorizontalAlignment="Stretch" />
+
+                        <TextBlock Classes="lbl" Grid.Row="2" Text="Look" IsVisible="{Binding IsFlyThrough}" />
+                        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding LookKinds}" IsVisible="{Binding IsFlyThrough}"
+                                  SelectedItem="{Binding Look}" HorizontalAlignment="Stretch" />
+
+                        <TextBlock Classes="lbl" Grid.Row="3" Text="Duration (s)" />
+                        <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding DurationSeconds}"
+                                       Minimum="0.1" Maximum="3600" Increment="0.5" FormatString="0.##" />
+
+                        <TextBlock Classes="lbl" Grid.Row="4" Text="Keys" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding KeysText}" VerticalAlignment="Center" FontSize="12" />
+
+                        <TextBlock Classes="lbl" Grid.Row="5" Text="Max keys" ToolTip.Tip="Most keys a drawn path becomes" />
+                        <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding MaxKeys}"
+                                       Minimum="2" Maximum="64" Increment="1" FormatString="0" />
+                    </Grid>
+
+                    <Border BorderBrush="#303040" BorderThickness="1" CornerRadius="4" Padding="8"
+                            IsVisible="{Binding HasSelectedKey}">
+                        <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                            <TextBlock Classes="head" Grid.ColumnSpan="2" Text="{Binding SelectedKeyTitle}" />
+                            <TextBlock Classes="lbl" Grid.Row="1" Text="Time (s)" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding KeyTime}" Minimum="0" Maximum="3600" Increment="0.1" FormatString="0.###" />
+                            <TextBlock Classes="lbl" Grid.Row="2" Text="Ease" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding EaseKinds}" SelectedItem="{Binding KeyEase}"
+                                      HorizontalAlignment="Stretch" />
+                            <TextBlock Classes="lbl" Grid.Row="3" Text="Distance" />
+                            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding KeyDistance}" Minimum="0.000000001" Maximum="1000000000"
+                                           Increment="0.1" FormatString="G6" />
+                            <TextBlock Classes="lbl" Grid.Row="4" Text="Azimuth (°)" />
+                            <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding KeyAzimuthDeg}" Minimum="-1000000" Maximum="1000000" Increment="5" FormatString="0.#" />
+                            <TextBlock Classes="lbl" Grid.Row="5" Text="Elevation (°)" />
+                            <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding KeyElevationDeg}" Minimum="-89" Maximum="89"
+                                           Increment="5" FormatString="0.#" />
+                            <Button Classes="ffbtn" Grid.Row="6" Grid.Column="1" Content="Delete key" Command="{Binding DeleteKeyCommand}"
+                                    HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel>
+                        <TextBlock Classes="head" Text="Drawing" />
+                        <TextBlock TextWrapping="Wrap" Foreground="#A0A0A0" FontSize="12"
+                                   Text="Drag a key to move it; drag the path to bend it; double-click the path to add a key; Delete removes the selected key. Drag on empty space in the top view to draw a new path, or in the side view to draw its profile. Drag the diamonds in the timing strip to retime (switches to Per key)." />
+                        <TextBlock TextWrapping="Wrap" Foreground="#A0A0A0" FontSize="12" Margin="0,6,0,0" Text="{Binding TimingHint}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Status (warnings in #FFCC00, colour-blind safe) and actions -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+            <TextBlock x:Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button Classes="ffbtn" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Classes="ffbtn primary" Content="Apply to shot" Command="{Binding ApplyCommand}"
+                        IsEnabled="{Binding CanApply}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

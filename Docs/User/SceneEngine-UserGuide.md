@@ -268,14 +268,100 @@ limit; plain orbits round the centre keep it.
 path**: the editor plays the keys against the fractal's own distance estimate and
 lists, in yellow, the times the camera is inside the object. Mirror Spheres, Math
 Plane 3D and Cosmic Web have no distance estimate and report *Not checked*.
-**Draw…** keeps an Orbit's line outside the object, but lets a Dive or
-FlyThrough line cross it (only the exact centre is refused).
+The [camera path editor](#camera-path-editor) draws the same check as you edit:
+segments inside the object turn yellow. A drawn Orbit path must stay outside the
+object; a Dive or FlyThrough path may cross it (only the exact centre is refused).
 
 > [!NOTE]
 > **Relief 3D** shots keep the azimuth / elevation / zoom camera for now; their
 > target, roll, lens and dive come in [#2187](https://github.com/AloneButUnsober/FracturingFog/issues/2187).
 > A **2D camera track** (deep zoom with rotation for the 2D fractals) is
 > [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188).
+
+---
+
+## The camera path editor
+
+<a id="camera-path-editor"></a>
+**Edit camera path…** (on the timeline toolbar, or on a 3-D shot's camera row)
+opens the camera path editor for the selected shot. It replaces the older
+*Draw…* dialog, which could only draw a top-down orbit. What you build here
+replaces the shot's camera keys when you press **Apply to shot**; **Cancel** (or
+Esc) leaves them as they were.
+
+**Mode.** The chips along the top pick how the camera moves: **Orbit**, **Dive**
+or **Fly-through** (see the table above). **Zoom path**, a 2-D camera move,
+is greyed out until the 2-D camera track lands
+([#2193](https://github.com/AloneButUnsober/FracturingFog/issues/2193)). Relief 3D
+shots offer Orbit only.
+
+**Shape presets** replace the keys with a ready-made move around the current
+target, at the keys' current distance:
+
+| Mode | Shapes |
+|------|--------|
+| Orbit | Circle, Spiral up, Figure 8, Rise & fall |
+| Dive | Straight in, Spiral in, Swoop |
+| Fly-through | Fly-by, Tunnel, Corkscrew |
+
+A dive aimed at the origin stops just outside the object. Once you have picked a
+target, it closes right in on that detail.
+
+**The four views**
+
+- **Top view** shows the path from above around the target (the cross). For a
+  Relief 3D shot, further out means zoomed out. When the live view shows the
+  shot's fractal, the object is drawn as its real silhouette, traced from the
+  fractal's distance estimate. Otherwise a dashed circle marks its rough size.
+- **Side view** shows one value along the path, left to right: **elevation**
+  above the horizon for an Orbit, **distance on a log scale** for a Dive, and
+  **height** for a Fly-through.
+- **Camera view** is a small render of what the camera sees at the playhead. It
+  needs the live view to be showing the shot's fractal (Preview the shot first).
+  **Click it to pick the look-at target**: the point under the click becomes
+  every key's target, so you can orbit or dive at that detail. **Origin** in the
+  inspector puts the target back at the centre.
+- **Timing** is the strip under the side view. Keys are diamonds on a time ruler
+  with the playhead (click or drag to move it). The line under them is the
+  camera's speed along the path. Yellow bars mark the times the camera is inside
+  the object.
+
+**Editing keys** works the same way in every view:
+
+- drag a key to move it;
+- drag the path itself to bend it (a key is added there and follows the
+  pointer);
+- double-click the path to add a key;
+- press **Delete** to remove the selected key (a path keeps at least two).
+
+Drag on empty space in the top view to **draw a new path**. The stroke is
+simplified to at most **Max keys** keys and keeps the target and the keys' mean
+elevation. Drag on empty space in the side view to **draw a profile**: every key
+takes the stroke's value at its place along the path. The selected key's time,
+ease, distance, azimuth and elevation can also be typed in the inspector.
+
+**Timing**
+
+- **Constant speed** spaces the keys so the camera moves at one speed (a Dive
+  at one zoom rate).
+- **Ease in/out** does the same but eases out of the first key and into the
+  last.
+- **Per key** keeps each key's own time and ease. Dragging a diamond, typing a
+  time or changing a key's ease switches to Per key.
+
+**Closed loop** ends the path back on its first key, so a looping shot has no
+jump. A circle keeps turning the same way; a figure 8 swings back.
+
+**Path check.** When the live view shows the shot's fractal, the editor plays
+the path against its distance estimate as you edit. Segments inside the object
+turn yellow in every view, and the status line lists the times. An Orbit inside
+the object is a warning; a Dive or Fly-through may cross the surface on purpose.
+
+> [!NOTE]
+> The silhouette, the camera view, the target pick and the path check all use
+> the *live view*. Press the shot's **Preview** (or play the scene to it) before
+> opening the editor. Mirror Spheres, Math Plane 3D and Cosmic Web have no
+> distance estimate: they get the dashed circle and no check.
 
 ---
 
