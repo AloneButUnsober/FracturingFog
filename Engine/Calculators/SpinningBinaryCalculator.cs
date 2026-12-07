@@ -31,14 +31,24 @@ namespace FracturingFog;
 
 public sealed class SpinningBinaryCalculator : IFractalCalculator, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
-    FracturingFog.Render.IGpuRouteSource
+    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
-    // #2049 part 2 — GPU: with GPU render on, the binaries run on the GPU ODE template
-    // (Scattering/SpinningBinaryGpu.cs) through the shared OdeGpuFrame; FF_GPU_ODE forces GPU / CPU.
+    // #2049 part 2 — GPU: the binaries run on the GPU ODE template (Scattering/SpinningBinaryGpu.cs)
+    // through the shared OdeGpuFrame; FF_GPU_ODE forces GPU / CPU. #2197 — in the live view the route
+    // follows GPU compute (Ctrl+G; elsewhere the GPU render switch, OdeGpuRoute.Gate), and live frames
+    // may run in fp32 then settle.
     public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
     public string? LastGpuBackend { get; private set; }
     public FracturingFog.Calculators.Gpu.OdeGpuRoute.Measurement? LastGpuMeasurement { get; private set; }
-    private bool _isPreviewChild;
+    /// <summary>#2197 — the render host marks live frames (ILiveFrameCalculator); false = final.</summary>
+    public bool LiveFrame { get; set; }
+    /// <summary>#2197 — how a live frame may trade double for fp32 on the GPU.</summary>
+    public LivePrecision LivePrecision { get; set; }
+    /// <summary>#2197 — the last frame ran in fp32 where the family's precision is double.</summary>
+    public bool LastFrameApproximate { get; private set; }
+    /// <summary>#2197 — the live host's GPU compute switch (Ctrl+G); null outside the host (the
+    /// region's Lighting &amp; FX "GPU render" switch decides, as before).</summary>
+    public bool? GpuComputeAllowed { get; set; }
 
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
@@ -122,7 +132,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, IHeightFieldS
         }
 
         // #2049 part 2 — the GPU route (shared ODE frame).
-        var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(FractalParameters.Lighting, _isPreviewChild,
+        var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
             FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
             SpinningBinaryGpu.Job(scene, FractalParameters.SpinBinGpuPrecision == BlackHoleGpuPrecision.Single),
             width, height, mask,
@@ -136,6 +146,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, IHeightFieldS
             idx => { Span<double> s = stackalloc double[SpinningBinarySystem.StateSize]; Pixel(idx, s); },
             ct);
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
+        LastFrameApproximate = gpu.Approximate;
         if (gpu.OnGpu || ct.IsCancellationRequested) return;
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
@@ -161,11 +172,14 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, IHeightFieldS
         if (sc >= 1.0) return false;
         var dims = FracturingFog.Rendering.LowResPreview.ComputeDims(Width, Height, sc);
         if (_preview == null || _preview.Width != dims.Width || _preview.Height != dims.Height)
-            _preview = new SpinningBinaryCalculator(dims.Width, dims.Height) { _isPreviewChild = true };
+            _preview = new SpinningBinaryCalculator(dims.Width, dims.Height);
         _preview.FractalParameters = FractalParameters;
         _preview.CenterX = CenterX; _preview.CenterY = CenterY; _preview.Zoom = Zoom;
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
+        _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
+        LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);
         return true;
     }

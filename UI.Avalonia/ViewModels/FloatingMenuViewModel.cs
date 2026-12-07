@@ -1206,6 +1206,30 @@ public sealed class FloatingMenuViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(TemporalLighting3D));
     }
 
+    // #2197 — the arithmetic of the physics families' live frames on the GPU (host LivePhysicsPrecision).
+    private static readonly string[] s_livePhysicsPrecisionChoices =
+        { "Auto (fp32 when faster)", "fp32 always", "Double (no fp32)" };
+    /// <summary>#2197 — the choices, in <see cref="LivePrecision"/> order.</summary>
+    public IReadOnlyList<string> LivePhysicsPrecisionChoices => s_livePhysicsPrecisionChoices;
+    private int _livePhysicsPrecisionIndex;
+    public int LivePhysicsPrecisionIndex
+    {
+        get => _livePhysicsPrecisionIndex;
+        set
+        {
+            if (value < 0 || value >= s_livePhysicsPrecisionChoices.Length || _livePhysicsPrecisionIndex == value) return;
+            this.RaiseAndSetIfChanged(ref _livePhysicsPrecisionIndex, value);
+            LivePhysicsPrecisionChanged?.Invoke(this, (LivePrecision)value);
+        }
+    }
+
+    /// <summary>#2197 — load the host's value without re-firing the event.</summary>
+    public void SetLivePhysicsPrecisionState(LivePrecision precision)
+    {
+        _livePhysicsPrecisionIndex = (int)precision;
+        this.RaisePropertyChanged(nameof(LivePhysicsPrecisionIndex));
+    }
+
     // #1336 — the baked distance field for 3D camera moves (host DistanceFieldCache3D).
     private bool _distanceFieldCache3D;
     public bool DistanceFieldCache3D
@@ -1431,6 +1455,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     public event EventHandler<bool>? DynamicPreviewResolutionToggled;   // #1333
     public event EventHandler<double>? InteractiveTargetMsChanged;      // #1333
     public event EventHandler<bool>? TemporalLighting3DToggled;         // #1337
+    public event EventHandler<LivePrecision>? LivePhysicsPrecisionChanged;   // #2197
     public event EventHandler<bool>? DistanceFieldCache3DToggled;       // #1336
 
     public event EventHandler<IterLockEventArgs>? IterLockChanged;

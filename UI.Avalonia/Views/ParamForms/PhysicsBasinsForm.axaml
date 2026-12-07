@@ -455,7 +455,7 @@
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}"
                           SelectedItem="{Binding HenonHeilesGpuPrecision, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="With GPU render on (Lighting &amp; FX): Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels." />
+                          ToolTip.Tip="On the GPU when it is allowed: GPU compute (Ctrl+G) in the live view; GPU render (Lighting &amp; FX) for exports and --batch. The precision of the final frames. Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels. Live frames (dragging, animation) can use fp32 either way: Control Center &gt; Advanced &gt; Physics live precision." />
             </Grid>
 
             <!-- #1943 — restricted three-body basins. -->
@@ -492,7 +492,7 @@
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" IsVisible="{Binding TbIsFates}" />
                 <ComboBox Grid.Row="6" Grid.Column="1" IsVisible="{Binding TbIsFates}" ItemsSource="{Binding BlackHoleGpuPrecisions}"
                           SelectedItem="{Binding ThreeBodyGpuPrecision, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="With GPU render on (Lighting &amp; FX): Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels." />
+                          ToolTip.Tip="On the GPU when it is allowed: GPU compute (Ctrl+G) in the live view; GPU render (Lighting &amp; FX) for exports and --batch. The precision of the final frames. Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels. Live frames (dragging, animation) can use fp32 either way: Control Center &gt; Advanced &gt; Physics live precision." />
             </Grid>
 
             <!-- #1944 — magnetised black hole (Wald field). -->
@@ -539,7 +539,7 @@
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}"
                           SelectedItem="{Binding SpinBinGpuPrecision, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="With GPU render on (Lighting &amp; FX): Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels." />
+                          ToolTip.Tip="On the GPU when it is allowed: GPU compute (Ctrl+G) in the live view; GPU render (Lighting &amp; FX) for exports and --batch. The precision of the final frames. Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels. Live frames (dragging, animation) can use fp32 either way: Control Center &gt; Advanced &gt; Physics live precision." />
             </Grid>
 
             <!-- #1946 — Mixmaster (Bianchi IX) universe. -->
@@ -582,7 +582,7 @@
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}"
                           SelectedItem="{Binding UserSysGpuPrecision, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="With GPU render on (Lighting &amp; FX): Single traces on the GPU in fp32 (opt-in; the tolerance is floored at 2e-5, so basin edges can move). Double stays on the CPU until the GPU has a double-precision route (#2163). The status bar shows [GPU fp32] or why the CPU ran." />
+                          ToolTip.Tip="On the GPU when it is allowed: GPU compute (Ctrl+G) in the live view; GPU render (Lighting &amp; FX) for exports and --batch. Single traces on the GPU in fp32 (the tolerance is floored at 2e-5, so basin edges can move). Double keeps the final frames on the CPU until the GPU has a double-precision route (#2163); live frames (dragging, animation) still use fp32 on the GPU unless Control Center &gt; Advanced &gt; Physics live precision is Double. The status bar shows [GPU fp32], [GPU fp32 live] or why the CPU ran." />
             </Grid>
 
             <!-- #1997 — User Hamiltonian. -->

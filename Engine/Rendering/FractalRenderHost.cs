@@ -992,6 +992,20 @@ namespace FracturingFog.Rendering
         /// <summary>#1337 — see <see cref="IFractalRenderHost.TemporalLighting3D"/>.</summary>
         public bool TemporalLighting3D { get; set; }
 
+        /// <summary>#2197 — see <see cref="IFractalRenderHost.LivePhysicsPrecision"/>.</summary>
+        public LivePrecision LivePhysicsPrecision { get; set; }
+
+        /// <summary>#2197 — mark the next alt frame live (an interactive / playback job) or final, and
+        /// pass the live precision and GPU compute switch. Every alt render goes through
+        /// SyncAltStateFromMandel, which marks it final; the live job paths then mark it live.</summary>
+        private void MarkLiveFrame(IFractalCalculator alt, bool live)
+        {
+            if (alt is not FracturingFog.Rendering.ILiveFrameCalculator lf) return;
+            lf.LiveFrame = live;
+            lf.LivePrecision = LivePhysicsPrecision;
+            lf.GpuComputeAllowed = UseGpuCompute;
+        }
+
         // #1337 — the live 3D view's AO / shadow history (the ALT 3D calculators), and
         // one per relief preview level (each level renders at its own size). Owned by
         // the calc thread. _temporalSettleSeq = the frame that reused, so owes a settle.
@@ -2240,6 +2254,7 @@ namespace FracturingFog.Rendering
                     var (lpw, _) = DynamicResolution.PreviewDims(job.CalcW, job.CalcH, level);
                     lowRes3D.LowResPreviewScaleOverride = (double)lpw / Math.Max(1, altCalc.Width);
                     lowRes3D.LowResPreview = true;
+                    MarkLiveFrame(altCalc, live: true);   // #2197 — a preview stage is always live
                     try { altCalc.Calculate(token); }
                     catch (OperationCanceledException)
                     {
@@ -2250,6 +2265,7 @@ namespace FracturingFog.Rendering
                     {
                         lowRes3D.LowResPreview = false;
                         lowRes3D.LowResPreviewScaleOverride = null;
+                        MarkLiveFrame(altCalc, live: false);
                     }
                 }
                 else if (useAlt)
@@ -2473,10 +2489,14 @@ namespace FracturingFog.Rendering
                     // #1336 — the baked distance field for camera moves (opt-in).
                     var temporal = Temporal3DFor(in job);
                     var distanceField = DistanceField3DFor(in job);
+                    // #2197 — a live job may render cheaper arithmetic (the physics families' fp32 on
+                    // the GPU); its settle job renders final. Kept through the AA samples below.
+                    MarkLiveFrame(altCalc!, live: !job.Settle);
                     using (FracturingFog.Rendering.Lighting.TemporalLighting.Use(temporal))
                     using (FracturingFog.Rendering.Lighting.DistanceFieldCache.Use(distanceField))
                         altCalc!.Calculate(token);
-                    bool approximate = temporal?.LastFrameApproximate == true || distanceField?.LastFrameApproximate == true;
+                    bool approximate = temporal?.LastFrameApproximate == true || distanceField?.LastFrameApproximate == true
+                        || (altCalc as FracturingFog.Rendering.ILiveFrameCalculator)?.LastFrameApproximate == true;
                     Interlocked.Exchange(ref _temporalSettleSeq, approximate ? job.Seq : -1);
                 }
                 else
@@ -2532,6 +2552,7 @@ namespace FracturingFog.Rendering
                     InvalidateTaa();
             }
             catch (OperationCanceledException) { }
+            if (useAlt) MarkLiveFrame(altCalc!, live: false);   // #2197 — other alt renders are final
             long calcEnd = Stopwatch.GetTimestamp();
 
             // Phase 8b — 2D SSAO on the canonical Mandelbrot path. Synthesises
@@ -4432,6 +4453,7 @@ namespace FracturingFog.Rendering
         private void SyncAltStateFromMandel(IFractalCalculator alt)
         {
             var calc = _calculator;
+            MarkLiveFrame(alt, live: false);   // #2197 — final unless a live job path marks it
             alt.CenterX       = calc.CenterX;
             alt.CenterY       = calc.CenterY;
             if (alt is IDeepCentre deep) deep.SetDeepCentre(DeepCentreOf(calc), calc.CenterExact);   // #1906

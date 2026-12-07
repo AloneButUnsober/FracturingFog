@@ -29,6 +29,12 @@
 // coordinate-time delay ∫(U² - 1)dλ, which peaks along the shadow edges where rays
 // orbit before escaping. SmoothBuffer carries log(1 + delay) for escaped rays (0 for
 // captured), so relief and every escape-time palette work.
+//
+// #2197 — in the live view the GPU route follows GPU compute (the host's Ctrl+G) instead of the
+// Lighting & FX "GPU render" switch (still the rule for posters, exports and batch; --gpu off keeps
+// the CPU: OdeGpuRoute.Gate), drag previews may use it too, and a live frame whose GPU precision is
+// Double may trace in fp32 (live precision Auto / Single): the host then renders one settle frame
+// in double (ILiveFrameCalculator, the shared OdeGpuFrame rule).
 
 using System;
 using System.Threading;
@@ -41,7 +47,7 @@ using FracturingFog.Scattering;
 namespace FracturingFog;
 
 public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightFieldSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Render.IGpuRouteSource,
-    FracturingFog.Rendering.IAdaptiveAaCalculator
+    FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Rendering.ILiveFrameCalculator
 {
     /// <summary>#1969 — adaptive anti-aliasing: with a mask (Width x Height bytes) the CPU trace
     /// computes only the marked pixels; the others keep their buffer contents. The GPU route and
@@ -96,7 +102,17 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
     /// <summary>#1926 — how the last frame was traced (GPU, or CPU and why).</summary>
     public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
 
-    /// <summary>#1926 — where the trace runs when GPU render is on (Lighting &amp; FX).</summary>
+    /// <summary>#2197 — the render host marks live frames (ILiveFrameCalculator); false = final.</summary>
+    public bool LiveFrame { get; set; }
+    /// <summary>#2197 — how a live frame may trade double for fp32 on the GPU.</summary>
+    public LivePrecision LivePrecision { get; set; }
+    /// <summary>#2197 — the last frame traced in fp32 where the GPU precision is Double.</summary>
+    public bool LastFrameApproximate { get; private set; }
+    /// <summary>#2197 — the live host's GPU compute switch (Ctrl+G); null outside the host (the
+    /// region's Lighting &amp; FX "GPU render" switch decides, as before).</summary>
+    public bool? GpuComputeAllowed { get; set; }
+
+    /// <summary>#1926 — where the trace runs when GPU compute is on (#2197; was GPU render).</summary>
     public enum GpuBlackHoleMode
     {
         /// <summary>Measure on the first GPU frame (per device), keep the faster, re-measure
@@ -138,14 +154,21 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
         public bool Covers(int pixels) => pixels <= Pixels * RemeasureFactor && Pixels <= pixels * RemeasureFactor;
         public string Summary => $"measured CPU {CpuNsPerPixel:0.#} vs GPU {GpuNsPerPixel:0.#} ns/pixel";
     }
-    // Auto decisions per accelerator (freed with it), keyed by single precision.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, System.Collections.Generic.Dictionary<bool, GpuMeasurement>> s_gpuDecisions = new();
+    // Auto decisions per accelerator (freed with it), by precision and frame size: kept in the
+    // shared ODE store (#2197: preview frames use the GPU too, so a preview and the full frame each
+    // keep their own measurement).
+    private const string MeasureKey = "black-hole-shadow";
+    // The stored measurement's GpuMeasurement view, one per stored record (so a kept measurement is
+    // the same object frame after frame).
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FracturingFog.Calculators.Gpu.OdeGpuRoute.Measurement, GpuMeasurement> s_views = new();
+    private static GpuMeasurement ViewOf(FracturingFog.Calculators.Gpu.OdeGpuRoute.Measurement m)
+        => s_views.GetValue(m, k => new GpuMeasurement(k.CpuNsPerPixel, k.GpuNsPerPixel, k.Pixels));
     /// <summary>#1926 — the measurement behind the last frame's path (Auto), or null.</summary>
     public GpuMeasurement? LastGpuMeasurement { get; private set; }
     private FracturingFog.Calculators.Gpu.BlackHoleShadowGpuCalculator? _gpu;
-    private bool _isPreviewChild;   // the drag preview's smaller sibling stays on the CPU
+    private bool _isPreviewChild;   // the drag preview's smaller sibling skips the double-double edges
 
-    /// <summary>#1926 — why a frame with GPU render on still traces on the CPU (null = it may use the GPU).</summary>
+    /// <summary>#1926 — why a frame with GPU compute on still traces on the CPU (null = it may use the GPU).</summary>
     public static string? CpuOnlyReason(FractalParameters p)
     {
         if (p.BlackHoleLayout == BlackHoleLayout.UserLens) return "a user lens (#1995) runs on the CPU";
@@ -516,16 +539,18 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var colorMap = ColorMap;
 
-        // #1926 — the GPU traces every ray (fate, steps, delay, final momentum) when GPU render is
-        // on and the colouring needs nothing else; the colour pass below reads its outcomes.
+        // #1926 — the GPU traces every ray (fate, steps, delay, final momentum) when GPU compute is
+        // on (#2197) and the colouring needs nothing else; the colour pass below reads its outcomes.
         FracturingFog.Calculators.Gpu.BlackHoleShadowGpuCalculator.Outcomes? gpuOut = null;
         LastGpuMeasurement = null;
         LastGpuBackend = null;   // #1972
+        LastFrameApproximate = false;
+        string? family = CpuOnlyReason(p);
         var fx = p.Lighting;
-        string? family = _isPreviewChild ? "preview frame" : CpuOnlyReason(p);
-        var gpuGate = FracturingFog.Calculators.Gpu.Gpu3DRoute.Gate(in fx, lowRes: false, family,
-            family == null ? null : _isPreviewChild ? "drag-preview frames trace on the CPU" : family);
+        var gpuGate = FracturingFog.Calculators.Gpu.OdeGpuRoute.Gate(GpuComputeAllowed, in fx)
+                      ?? (family != null ? FracturingFog.Render.GpuRoute.Cpu(family, family) : null);
         LastGpuRoute = gpuGate ?? default;
+        bool approximate = false;
         bool measureCpu = false, measureSingle = false;
         double gpuMs = 0;
         object? device = null;
@@ -540,15 +565,21 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
                          && FracturingFog.Calculators.Gpu.GpuAcceleratorHost.TryAcquire(out var acc0) && (device = acc0) != null;
             var alt = ilgpu ? null : FracturingFog.Calculators.Gpu.BlackHoleTraceBackends.KernelFor(choice, ilgpuAvailable: false);
             if (alt != null) device = alt;
-            bool single = p.BlackHoleGpuPrecision == BlackHoleGpuPrecision.Single;
+            bool familySingle = p.BlackHoleGpuPrecision == BlackHoleGpuPrecision.Single;
+            // #2197 — a live frame may trace in fp32; Live Single is the user's explicit choice
+            // (fp32 on the GPU even where the CPU measured faster).
+            bool single = FracturingFog.Calculators.Gpu.OdeGpuFrame.RunSingle(familySingle, LiveFrame, LivePrecision);
+            approximate = single && !familySingle;
+            bool forcedLiveSingle = approximate && LivePrecision == LivePrecision.Single;
             GpuMeasurement? known = null;
-            if (mode == GpuBlackHoleMode.Auto && device != null && s_gpuDecisions.TryGetValue(device, out var kd))
-                lock (kd) { if (kd.TryGetValue(single, out var k) && k.Covers(width * height)) known = k; }
+            if (mode == GpuBlackHoleMode.Auto && device != null
+                && FracturingFog.Calculators.Gpu.OdeGpuRoute.Known(device, MeasureKey, single, width * height) is { } km)
+                known = ViewOf(km);
             if (mode == GpuBlackHoleMode.Cpu)
             {
                 LastGpuRoute = FracturingFog.Render.GpuRoute.Cpu("CPU forced", "FF_GPU_BLACK_HOLE selects the CPU trace");
             }
-            else if (known is { GpuFaster: false })
+            else if (known is { GpuFaster: false } && !forcedLiveSingle)
             {
                 LastGpuMeasurement = known;
                 LastGpuRoute = FracturingFog.Render.GpuRoute.Cpu("CPU faster", known.Summary);
@@ -572,7 +603,13 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
                     LastGpuRoute = FracturingFog.Calculators.Gpu.Gpu3DRoute.AfterRender(gpuOut != null, _gpu.LastError);
                     LastGpuBackend = gpuOut != null ? "ILGPU" : null;
                 }
-                if (LastGpuBackend != null) LastPrecisionLabel += ", GPU: " + LastGpuBackend;   // #1972
+                if (LastGpuBackend != null) LastPrecisionLabel += ", GPU: " + LastGpuBackend + (approximate ? ", fp32 live" : "");   // #1972
+                if (gpuOut != null && approximate)
+                {
+                    // #2197 — the host owes the view a settle frame in double.
+                    LastFrameApproximate = true;
+                    LastGpuRoute = LastGpuRoute with { Mode = "fp32 live", Detail = $"{LastGpuRoute.Detail ?? LastGpuRoute.Reason}, fp32 live (the view settles to fp64)" };
+                }
                 if (ct.IsCancellationRequested) return;
                 measureCpu = gpuOut != null && mode == GpuBlackHoleMode.Auto && known == null && device != null;
                 measureSingle = single;
@@ -644,10 +681,9 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
                     Interlocked.Increment(ref rows);
                 });
                 double cpuNs = sw.Elapsed.TotalMilliseconds * 1e6 / Math.Max(1, rows * width);
-                var m = new GpuMeasurement(cpuNs, gpuMs * 1e6 / Math.Max(1, width * height), width * height);
-                var dict = s_gpuDecisions.GetOrCreateValue(device!);
-                lock (dict) dict[measureSingle] = m;
-                LastGpuMeasurement = m;
+                var stored = new FracturingFog.Calculators.Gpu.OdeGpuRoute.Measurement(cpuNs, gpuMs * 1e6 / Math.Max(1, width * height), width * height);
+                FracturingFog.Calculators.Gpu.OdeGpuRoute.Record(device!, MeasureKey, measureSingle, stored);
+                LastGpuMeasurement = ViewOf(stored);
             }
             return;
         }
@@ -790,7 +826,10 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
         _preview.FractalParameters = FractalParameters;
         _preview.CenterX = CenterX; _preview.CenterY = CenterY; _preview.Zoom = Zoom;
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
+        _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
+        LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);
         return true;
     }

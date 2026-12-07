@@ -331,7 +331,7 @@
                 <ComboBox Grid.Row="3" Grid.Column="1"
                           ItemsSource="{Binding BlackHoleGpuPrecisions}"
                           SelectedItem="{Binding BlackHoleGpuPrecision, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="With GPU render on (Lighting &amp; FX). Double: the CPU's arithmetic, the same image. Single: about 100x faster than Double on most consumer GPUs (their double precision is slow), but a few pixels on the fractal edges can move (about 0.005 % at the default view, more when zoomed deep). Auto still keeps the CPU when it is faster." />
+                          ToolTip.Tip="On the GPU when it is allowed: GPU compute (Ctrl+G) in the live view; GPU render (Lighting &amp; FX) for exports and --batch. The precision of the final frames; live frames (dragging, animation) can use Single either way (Control Center &gt; Advanced &gt; Physics live precision). Double: the CPU's arithmetic, the same image. Single: about 100x faster than Double on most consumer GPUs (their double precision is slow), but a few pixels on the fractal edges can move (about 0.005 % at the default view, more when zoomed deep). Auto still keeps the CPU when it is faster." />
                 <CheckBox Grid.Row="4" Grid.Column="1" Content="Exact edges past double (slower)"
                           IsChecked="{Binding BlackHoleDdEdges, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Colour by Fate, zoomed past about 10^10: double precision cannot place the fate edges any more, so the pixels along them are retraced in double-double (about 31 digits). The status bar shows how many." />

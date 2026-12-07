@@ -6072,8 +6072,8 @@ Presets:
                                        written as system text
 Animation: User System: pendulum forcing.
 
-GPU (opt-in): with GPU render on (Lighting & FX) and GPU precision
-Single, the launches are traced on the GPU (D3D11, else Vulkan;
+GPU: with the GPU allowed (see below) and GPU precision Single,
+the launches are traced on the GPU (D3D11, else Vulkan;
 FF_GPU_ODE_BACKEND picks one) in single precision. FF writes the
 system's equations, exits and classify out as GPU code once per
 text, so slider and animation changes to params do not rebuild it.
@@ -6081,17 +6081,27 @@ Pixels inside a basin get the CPU's fate; edge pixels can move,
 because single precision runs with the tolerance raised to at
 least 2e-5. The status bar shows [GPU fp32] when the GPU ran, or
 [CPU: reason] when it did not: precision Double (no double GPU
-route yet, #2163), no GPU backend, a system text error, or a GPU
-shader that did not compile. Auto measures the first GPU frame
-against the CPU and keeps the faster; FF_GPU_USER_SYSTEM (else
-FF_GPU_ODE) set to gpu or cpu forces one.
+route yet, #2163), GPU compute off, no GPU backend, a system text
+error, or a GPU shader that did not compile. Auto measures the
+first GPU frame against the CPU and keeps the faster;
+FF_GPU_USER_SYSTEM (else FF_GPU_ODE) set to gpu or cpu forces one.
+In the live view the GPU is used when GPU compute is on (Ctrl+G).
+Exports, posters and --batch keep the earlier rule: the GPU only
+with GPU render on (Lighting & FX), and never with --gpu off.
+With precision Double, live frames (dragging, zooming, animation)
+still trace in fp32 on the GPU unless Control Center > Advanced >
+Physics live precision is Double; the still view then settles in
+double on the CPU, and the status bar shows [GPU fp32 live] on
+the fp32 frames.
 
 Batch: the text and every slot and setting are --param keys, e.g.
   --param ""UserSysText=@pendulum.txt"" --param UserSysP1=1.4
 A text given without its slots takes the declared param values.
 GPU precision is --param UserSysGpuPrecision=Single; GPU render
-itself comes with a --lighting-preset that has it on, and the
-reason for a CPU render is printed to stderr.
+itself comes with a --lighting-preset that has it on, --gpu off
+keeps the render on the CPU, and the reason for a CPU render is
+printed to stderr. Batch frames are always final (no fp32 live
+frames).
 Sources: Baker & Gollub, Chaotic Dynamics (the pendulum);
 Henon & Heiles 1964 and the three-body family's sources (the
 twins); see Docs/Resources-Bibliography.md.
@@ -6430,14 +6440,26 @@ Slow: every pixel integrates a 13-variable system for up to
 the orbit cap (seconds for a small frame, minutes for a large
 one). Use the drag preview and small frames to explore.
 
-With GPU render on (Lighting & FX) the binaries run on the GPU
-(D3D11, else Vulkan) with the same equations and integrator, step
-for step. Double precision gives the CPU's outcome on every pixel
-tested, but on most consumer cards doubles are slow (the GT 710
-runs them at a tenth of the CPU's speed); Single precision, its
+With the GPU allowed (see below) the binaries run on the GPU
+(D3D11, else Vulkan) with the same equations and integrator,
+step for step. Double precision gives the CPU's outcome on every
+pixel tested, but on most consumer cards doubles are slow (the GT
+710 runs them at a tenth of the CPU's speed); Single precision, its
 tolerance floored at 2e-5, is a few times faster than the CPU and
 moves a few boundary pixels. FF_GPU_ODE picks gpu / cpu / auto
 (auto measures the first GPU frame and keeps the faster).
+
+In the live view the GPU is used when GPU compute is on (Ctrl+G).
+Exports, posters and --batch keep the earlier rule: the GPU only
+with GPU render on (Lighting & FX), and never with --gpu off.
+
+Live frames (#2197): while you drag, zoom, change a parameter or
+play an animation, a family in double precision can trace in single
+precision (fp32) on the GPU, then renders one more frame in double
+once the view is still. Control Center > Advanced > Physics live
+precision: Auto (fp32 when faster than the CPU), fp32 always, or
+Double (no fp32). The status bar shows [GPU fp32 live] on such a
+frame. Export, video, posters and --batch always render final.
 
 --- Batch ---
 
@@ -6666,15 +6688,27 @@ slowest view (seconds for a small frame). With a High / Ultra /
 Extreme quality preset, 'Adaptive anti-aliasing' re-traces only
 the boundary pixels.
 
-With GPU render on (Lighting & FX) the Fates view runs on the GPU
-(D3D11, else Vulkan) with the same integrator, step for step, and
-the same colouring; the Lagrange view stays on the CPU. Double
-precision gives every pixel inside a basin the CPU's fate (a few
-boundary pixels can differ, as the CPU's own do when its tolerance
-moves by an ulp); Single precision, with its tolerance floored at
-2e-5, is several times faster than the CPU on most cards and moves
-more boundary pixels. FF_GPU_ODE picks gpu / cpu / auto (auto
-measures the first GPU frame and keeps the faster).
+With the GPU allowed (see below) the Fates view runs on the GPU
+(D3D11, else Vulkan) with the same integrator, step for
+step, and the same colouring; the Lagrange view stays on the CPU.
+Double precision gives every pixel inside a basin the CPU's fate (a
+few boundary pixels can differ, as the CPU's own do when its
+tolerance moves by an ulp); Single precision, with its tolerance
+floored at 2e-5, is several times faster than the CPU on most cards
+and moves more boundary pixels. FF_GPU_ODE picks gpu / cpu / auto
+(auto measures the first GPU frame and keeps the faster).
+
+In the live view the GPU is used when GPU compute is on (Ctrl+G).
+Exports, posters and --batch keep the earlier rule: the GPU only
+with GPU render on (Lighting & FX), and never with --gpu off.
+
+Live frames (#2197): while you drag, zoom, change a parameter or
+play an animation, a family in double precision can trace in single
+precision (fp32) on the GPU, then renders one more frame in double
+once the view is still. Control Center > Advanced > Physics live
+precision: Auto (fp32 when faster than the CPU), fp32 always, or
+Double (no fp32). The status bar shows [GPU fp32 live] on such a
+frame. Export, video, posters and --batch always render final.
 
 --- Batch ---
 
@@ -6778,15 +6812,27 @@ an island of another exit smaller than a tile could be missed).
 
 --- GPU ---
 
-With GPU render on (Lighting & FX) the trajectories run on the GPU
-(D3D11, else Vulkan; FF_GPU_ODE_BACKEND picks one) with the same
-integrator, step for step, and the same colouring. Double precision
-gives every pixel inside a basin the CPU's exit; a few boundary
-pixels, where the motion is chaotic, can differ. Single precision is
-much faster on GPUs with slow doubles (most consumer cards) and moves
-more boundary pixels. Auto (FF_GPU_HENON_HEILES unset) measures the
-first GPU frame against the CPU and keeps the faster; set it to gpu
-or cpu to force one.
+With the GPU allowed (see below) the trajectories run on the GPU
+(D3D11, else Vulkan; FF_GPU_ODE_BACKEND picks one) with
+the same integrator, step for step, and the same colouring. Double
+precision gives every pixel inside a basin the CPU's exit; a few
+boundary pixels, where the motion is chaotic, can differ. Single
+precision is much faster on GPUs with slow doubles (most consumer
+cards) and moves more boundary pixels. Auto (FF_GPU_HENON_HEILES
+unset) measures the first GPU frame against the CPU and keeps the
+faster; set it to gpu or cpu to force one.
+
+In the live view the GPU is used when GPU compute is on (Ctrl+G).
+Exports, posters and --batch keep the earlier rule: the GPU only
+with GPU render on (Lighting & FX), and never with --gpu off.
+
+Live frames (#2197): while you drag, zoom, change a parameter or
+play an animation, a family in double precision can trace in single
+precision (fp32) on the GPU, then renders one more frame in double
+once the view is still. Control Center > Advanced > Physics live
+precision: Auto (fp32 when faster than the CPU), fp32 always, or
+Double (no fp32). The status bar shows [GPU fp32 live] on such a
+frame. Export, video, posters and --batch always render final.
 
 --- Presets ---
 
@@ -6934,6 +6980,18 @@ slightly moves pixels on the edges), on ILGPU (CUDA / OpenCL)
 when a device is there, else on D3D11, else on Vulkan (the Linux
 path). FF_GPU_BLACK_HOLE_BACKEND=ilgpu / d3d11 / vulkan picks one;
 the status bar names the backend that traced the frame.
+
+In the live view the GPU is used when GPU compute is on (Ctrl+G).
+Exports, posters and --batch keep the earlier rule: the GPU only
+with GPU render on (Lighting & FX), and never with --gpu off.
+
+Live frames (#2197): while you drag, zoom, change a parameter or
+play an animation, a family in double precision can trace in single
+precision (fp32) on the GPU, then renders one more frame in double
+once the view is still. Control Center > Advanced > Physics live
+precision: Auto (fp32 when faster than the CPU), fp32 always, or
+Double (no fp32). The status bar shows [GPU fp32 live] on such a
+frame. Export, video, posters and --batch always render final.
 
 Anti-aliasing: one ray per pixel aliases the lensed sky into
 moire near the shadows. The High / Ultra / Extreme quality presets

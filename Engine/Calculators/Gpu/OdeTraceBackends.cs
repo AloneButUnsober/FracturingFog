@@ -18,7 +18,7 @@
 // Choice (FF_GPU_ODE_BACKEND, or OdeTraceBackends.Selection for tests):
 //   auto    D3D11, else Vulkan;  d3d11 / vulkan  that backend only.
 // Whether a family uses the GPU at all is its own setting (e.g. FF_GPU_HENON_HEILES) on top
-// of the Lighting & FX "GPU render" switch.
+// of GPU compute (#2197: Ctrl+G / --gpu; was the Lighting & FX "GPU render" switch).
 
 using System;
 using System.Threading;

@@ -472,6 +472,12 @@ namespace FracturingFog.Render
         /// frame is rendered in full, exactly as with this off. Default off.</summary>
         bool TemporalLighting3D { get; set; }
 
+        /// <summary>#2197 — the arithmetic of live frames of the physics families on the GPU (see
+        /// <see cref="FracturingFog.LivePrecision"/>). Auto (default): fp32 live frames when the GPU
+        /// measures faster, then one settle frame at the family's own precision when the view is
+        /// still. Posters, exports and batch are unaffected.</summary>
+        LivePrecision LivePhysicsPrecision { get; set; }
+
         /// <summary>#1336 — a baked distance-field cache for 3D camera moves (CPU
         /// raymarch of KIFS, User Bulb and, #1390, Mandelbulb and Mandelbox): the DE is baked once per fractal into a
         /// sparse brick volume in the background, and while only the camera moves the

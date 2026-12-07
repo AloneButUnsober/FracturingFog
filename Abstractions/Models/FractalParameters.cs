@@ -1542,7 +1542,7 @@ namespace FracturingFog.Models
         public double HenonHeilesMaxTime { get; set; } = 200.0;
         /// <summary>#1942 — integrator relative tolerance per step. Default 1e-8.</summary>
         public double HenonHeilesTolerance { get; set; } = 1e-8;
-        /// <summary>#2049 — GPU trace precision (with GPU render on). Default Double.</summary>
+        /// <summary>#2049 — GPU trace precision of final frames (when the GPU is allowed: OdeGpuRoute.Gate, #2197). Default Double.</summary>
         public BlackHoleGpuPrecision HenonHeilesGpuPrecision { get; set; } = BlackHoleGpuPrecision.Double;
         /// <summary>#2049 — shade each exit colour by escape time (Exit channel, no billiard theme). Default true.</summary>
         public bool HenonHeilesShadeExits { get; set; } = true;
@@ -1570,7 +1570,7 @@ namespace FracturingFog.Models
         public double ThreeBodyTolerance { get; set; } = 1e-9;
         /// <summary>#1943 — Newton-Raphson iteration cap (Lagrange view). Default 60.</summary>
         public int ThreeBodyNewtonIterations { get; set; } = 60;
-        /// <summary>#2049 — GPU trace precision of the Fates view (with GPU render on). Default Double.</summary>
+        /// <summary>#2049 — GPU trace precision of the Fates view's final frames (when the GPU is allowed: OdeGpuRoute.Gate, #2197). Default Double.</summary>
         public BlackHoleGpuPrecision ThreeBodyGpuPrecision { get; set; } = BlackHoleGpuPrecision.Double;
 
         // ── Magnetised black hole (#1944) ────────────────────────────────
@@ -1621,7 +1621,7 @@ namespace FracturingFog.Models
         public double SpinBinMaxOrbits { get; set; } = 50.0;
         /// <summary>#1945 — integrator relative tolerance per step. Default 1e-9.</summary>
         public double SpinBinTolerance { get; set; } = 1e-9;
-        /// <summary>#2049 — GPU trace precision (with GPU render on). Default Double.</summary>
+        /// <summary>#2049 — GPU trace precision of final frames (when the GPU is allowed: OdeGpuRoute.Gate, #2197). Default Double.</summary>
         public BlackHoleGpuPrecision SpinBinGpuPrecision { get; set; } = BlackHoleGpuPrecision.Double;
 
         // ── Mixmaster (Bianchi IX) universe (#1946) ─────────────────────
@@ -1860,9 +1860,10 @@ namespace FracturingFog.Models
         public double UserSysInitialStep { get; set; } = 0.05;
         /// <summary>#2161 — accepted-step budget per launch (undecided past it). Default 200000.</summary>
         public int UserSysStepBudget { get; set; } = 200000;
-        /// <summary>#2162 — GPU precision with GPU render on: Single traces on the GPU in fp32 (opt-in;
-        /// the tolerance is floored at 2e-5, so basin edges can move); Double stays on the CPU until the
-        /// software double library (#2163). Default Double.</summary>
+        /// <summary>#2162 — GPU precision when the GPU is allowed (OdeGpuRoute.Gate, #2197): Single traces on the GPU in fp32
+        /// (the tolerance is floored at 2e-5, so basin edges can move); Double keeps final frames on the
+        /// CPU until the software double library (#2163), while live frames may still use fp32 (the host's
+        /// live precision). Default Double.</summary>
         public BlackHoleGpuPrecision UserSysGpuPrecision { get; set; } = BlackHoleGpuPrecision.Double;
 
         /// <summary>#2161 — slot <paramref name="k"/> (0-7) of <see cref="UserSysP0"/>..<see cref="UserSysP7"/>.</summary>
