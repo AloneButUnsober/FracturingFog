@@ -1353,8 +1353,8 @@ public sealed partial class SceneEditorViewModel : ViewModelBase
                e => EditAssetRequested?.Invoke(this, e), CaptureCameraKey,
                row => DrawCameraPathRequested?.Invoke(this, row), CheckCameraPath);
 
-    /// <summary>#1056 — a shot's "Draw…" camera button; the view opens the
-    /// drawing dialog and applies the result via
+    /// <summary>#1056 / #2079 — a shot's "Edit camera path…" button; the view opens
+    /// the camera path editor and applies the result via
     /// <see cref="SceneShotRowViewModel.ReplaceCameraTrack"/>.</summary>
     public event EventHandler<SceneShotRowViewModel>? DrawCameraPathRequested;
 
@@ -1367,6 +1367,46 @@ public sealed partial class SceneEditorViewModel : ViewModelBase
     /// type) → the distance estimator of that type's last live frame (null when it has
     /// none or has not rendered) and the live view zoom. Set by the shell.</summary>
     public Func<FractalType, (Func<double, double, double, double>? Estimator, double Zoom)>? ProbeLiveView { get; set; }
+
+    /// <summary>#2079 — what the camera path editor needs for <paramref name="row"/>:
+    /// the shot's keys, and (when the live view shows the shot's type) the live
+    /// parameters and zoom for the camera view, its distance estimate for the
+    /// silhouette / path check / pick, and the off-screen renderer.</summary>
+    public CameraPathEditorContext CameraPathEditorContextFor(SceneShotRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var type = row.FractalType;
+        FractalParameters? liveParams = null;
+        double zoom = 1.0;
+        if (LiveViewInfo?.Invoke() is { } live && live.Type == type)
+        {
+            liveParams = live.Params;
+            zoom = live.Zoom;
+        }
+        Func<double, double, double, double>? estimator = null;
+        if (!row.IsRelief3D && ProbeLiveView?.Invoke(type) is { } probe)
+        {
+            estimator = probe.Estimator;
+            if (liveParams == null) zoom = probe.Zoom;
+        }
+        var render = CameraPathPreviewRenderer;
+        return new CameraPathEditorContext
+        {
+            Type = type,
+            Relief = row.IsRelief3D,
+            DurationSeconds = row.DurationSeconds,
+            Track = row.BuildCameraTrack(),
+            LiveParameters = liveParams,
+            LiveZoom = zoom,
+            Estimator = estimator,
+            RenderPreview = render == null ? null : (p, w, h) => render(type, p, w, h),
+        };
+    }
+
+    /// <summary>#2079 — renders parameters off-screen for the camera path editor's
+    /// camera view: (type, parameters, width, height) → ARGB pixels. Set by the view
+    /// (the preset thumbnail renderer).</summary>
+    public Func<FractalType, FractalParameters, int, int, uint[]?>? CameraPathPreviewRenderer { get; set; }
 
     /// <summary>#2077 — run <see cref="CameraPathProbe"/> on a shot's keys against the
     /// live view's distance estimate and show the result on the shot.</summary>

@@ -146,7 +146,7 @@
                 </WrapPanel>
                 <Button Grid.Column="2" Classes="pill" Content="Edit camera path…" Command="{Binding EditCameraPathCommand}"
                         IsEnabled="{Binding SelectedShot.Supports3DCamera, FallbackValue=False}"
-                        ToolTip.Tip="Draw the selected shot's camera path with the mouse (replaces its keys)" />
+                        ToolTip.Tip="Open the camera path editor for the selected shot: top and side views, camera view, timing, shape presets" />
             </Grid>
 
             <!-- ── Transport ───────────────────────────────────────── -->
@@ -334,7 +334,7 @@
                                                 </WrapPanel>
                                                 <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
                                                     <Button Classes="action" Content="Edit camera path…" Command="{Binding DrawCameraPathCommand}"
-                                                            ToolTip.Tip="Draw the camera path with the mouse, top-down — replaces this shot's camera keys" />
+                                                            ToolTip.Tip="Open the camera path editor: edit this shot's keys in top and side views, pick a target on the camera view, retime" />
                                                     <Button Classes="pill" Content="Capture view as key" Command="{Binding CaptureCameraKeyCommand}"
                                                             ToolTip.Tip="Add a key from the live view's current camera (put the playhead on the shot and frame it first)" />
                                                     <Button Classes="pill" Content="Check path" Command="{Binding CheckCameraPathCommand}" IsVisible="{Binding ShowsPoseFields}"

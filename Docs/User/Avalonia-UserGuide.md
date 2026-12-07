@@ -313,7 +313,10 @@ The **Scene Editor** (#2078) is a timeline: the **Add to timeline** library on t
 render in the middle with the camera path and safe frame drawn over it, the transport (play /
 pause, Loop shot, Draft / Full) and the timeline lanes (Shots, Camera, global tracks, Audio)
 under it, and the Shot / Key / Scene inspector on the right. **Render video…** opens the export
-in its own window. See the [Scene Engine guide](SceneEngine-UserGuide.md#the-timeline).
+in its own window. **Edit camera path…** opens the camera path editor (#2079): top and side
+views, a camera view to pick the target on, timing and shape presets. See the
+[Scene Engine guide](SceneEngine-UserGuide.md#the-timeline) and its
+[camera path editor](SceneEngine-UserGuide.md#camera-path-editor) section.
 
 The **Color Theme Editor**, the **User Bulb (3D)** editor and the **Scene Editor** can show the
 live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a

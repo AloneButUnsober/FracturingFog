@@ -88,6 +88,21 @@ namespace FracturingFog.Render
             return ProjectWith(camera.Position, right, up, fwd, near, tanHalf, aspect > 0 ? aspect : 1.0, p);
         }
 
+        /// <summary>#2079 — the unit direction of the pinhole ray through frame point
+        /// <paramref name="at"/> (0..1, y down): the inverse of <see cref="Project"/>.
+        /// Null when the camera has no direction.</summary>
+        public static (double X, double Y, double Z)? Ray(in CameraPose camera, CameraUpAxis upAxis, double nativeFovDegrees, double aspect, OverlayPoint at)
+        {
+            if (!Basis(camera, upAxis, out var right, out var up, out var fwd, out _)) return null;
+            double fov = camera.FovDegrees > 0 && double.IsFinite(camera.FovDegrees) ? camera.FovDegrees : nativeFovDegrees;
+            double tanHalf = Math.Tan(0.5 * Math.Clamp(fov, 1.0, 170.0) * Math.PI / 180.0);
+            double a = aspect > 0 && double.IsFinite(aspect) ? aspect : 1.0;
+            double u = (2 * at.X - 1) * tanHalf * a, v = (1 - 2 * at.Y) * tanHalf;
+            double x = fwd.X + u * right.X + v * up.X, y = fwd.Y + u * right.Y + v * up.Y, z = fwd.Z + u * right.Z + v * up.Z;
+            double l = Math.Sqrt(x * x + y * y + z * z);
+            return l > 0 ? (x / l, y / l, z / l) : null;
+        }
+
         /// <summary>The whole path of <paramref name="track"/> (<paramref name="samples"/>
         /// points over its keys) and its keys, seen by the live camera.</summary>
         public static CameraPathOverlayResult Build(CameraTrack track, FractalType type, FractalParameters live, double liveZoom, double aspect, int samples = 160)
