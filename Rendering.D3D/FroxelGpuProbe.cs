@@ -139,7 +139,7 @@ public static class FroxelGpuProbe
         var gpu2 = new uint[w * h];
         try
         {
-            var hr = D3D11.D3D11CreateDevice(null, DriverType.Warp, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(DriverType.Warp, DeviceCreationFlags.None,
                 null!, out dev, out _, out ctx);
             if (hr.Failure || dev == null || ctx == null)
             {
@@ -259,7 +259,7 @@ public static class FroxelGpuProbe
         var gpu2 = new uint[w * h];
         try
         {
-            var hr = D3D11.D3D11CreateDevice(null, DriverType.Warp, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(DriverType.Warp, DeviceCreationFlags.None,
                 null!, out dev, out _, out ctx);
             if (hr.Failure || dev == null || ctx == null)
             {
@@ -381,7 +381,7 @@ public static class FroxelGpuProbe
         var gpu = new uint[w * h];
         try
         {
-            var hr = D3D11.D3D11CreateDevice(null, DriverType.Warp, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(DriverType.Warp, DeviceCreationFlags.None,
                 null!, out dev, out _, out ctx);
             if (hr.Failure || dev == null || ctx == null)
             {

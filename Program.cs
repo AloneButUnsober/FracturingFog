@@ -45,6 +45,10 @@ static class Program
         if (args.Length > 0 && args[0] == "--cwvolprobe")
             return CosmicWebVolumeProbe.Run(args);
 
+        // #2196 — the graphics adapters and the one each GPU path picks (FF_GPU_ADAPTER).
+        if (args.Length > 0 && args[0] == "--gpuinfo")
+            return GpuInfoProbe.Run();
+
         // #2049 — the GPU ODE template (Henon-Heiles) on every backend against the CPU trace.
         if (args.Length > 0 && args[0] == "--odegpuprobe")
             return OdeGpuProbe.Run(args);

@@ -33,7 +33,7 @@ namespace FracturingFog
                 Environment.SetEnvironmentVariable("FF_GPU_PERTURB_BUDGET_MS", "600000");
             int failures = 0;
 
-            var hr = D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(DriverType.Hardware, DeviceCreationFlags.None,
                 new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 },
                 out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
             if (hr.Failure || device == null || context == null)

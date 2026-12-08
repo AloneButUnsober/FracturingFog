@@ -21,7 +21,7 @@
                 <TextBlock Classes="section" Text="GPU / Performance" />
                 <CheckBox Content="GPU compute"
                           IsChecked="{Binding Menu.UseGpuCompute, Mode=TwoWay}"
-                          ToolTip.Tip="Ctrl+G — run the shallow Mandelbrot pass on the GPU, using whichever compute backend this session attached (D3D11 on Windows, or Vulkan/SPIR-V under --renderer vulkan). Clears itself if no device can engage. Also lets the physics families (Hénon-Heiles, three-body, spinning binaries, User System, black hole shadows) trace on the GPU in the live view. Deep zoom (past 1e4) has its own switch below: GPU deep zoom." />
+                          ToolTip.Tip="Ctrl+G — run the shallow Mandelbrot pass on the GPU, using whichever compute backend this session attached (D3D11 on Windows, or Vulkan/SPIR-V under --renderer vulkan). D3D11 runs on the high-performance graphics card; FF_GPU_ADAPTER (System → Environment) picks another, and FracturingFog --gpuinfo lists them. Clears itself if no device can engage. Also lets the physics families (Hénon-Heiles, three-body, spinning binaries, User System, black hole shadows) trace on the GPU in the live view. Deep zoom (past 1e4) has its own switch below: GPU deep zoom." />
                 <Grid ColumnDefinitions="Auto,8,*">
                     <TextBlock Grid.Column="0" Classes="fxLabel" Text="Physics live precision" VerticalAlignment="Center" />
                     <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"

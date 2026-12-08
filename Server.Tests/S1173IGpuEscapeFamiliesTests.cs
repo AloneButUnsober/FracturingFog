@@ -106,7 +106,7 @@ public sealed class S1173IGpuEscapeFamiliesTests
         var other = Render(type, contrast, null);
 
         Assert.Equal(GpuRouteState.Gpu, g.Route.State);
-        Assert.True(string.IsNullOrEmpty(g.Route.Detail), $"{label}: expected GPU colouring, got '{g.Route.Detail}'");
+        Assert.DoesNotContain("colouring on the CPU", g.Route.Detail ?? "");   // #2196: Detail names the device; CPU colouring says so
         Assert.NotEqual(GpuRouteState.Gpu, c.Route.State);
 
         int n = g.Iter.Length;

@@ -38,8 +38,13 @@ using FracturingFog.Rendering.Lighting;
 
 namespace FracturingFog;
 
-public sealed partial class CosmicWebCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource
+public sealed partial class CosmicWebCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource,
+    FracturingFog.Render.IGpuRouteSource
 {
+    /// <summary>#2196 — the volume raymarch's route (device named on the status bar); not requested
+    /// for the point views, which have no GPU path.</summary>
+    public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
+
     public int Width { get; private set; }
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
@@ -179,6 +184,7 @@ public sealed partial class CosmicWebCalculator : IFractalCalculator, IStereoEye
 
     public void Calculate(CancellationToken ct = default)
     {
+        LastGpuRoute = default;   // #2196
         var p = FractalParameters;
         var pts = PointsFor(p, ct);
         if (ct.IsCancellationRequested) return;

@@ -38,7 +38,7 @@ namespace FracturingFog
                 Environment.SetEnvironmentVariable("FF_GPU_PERTURB_BUDGET_MS", "600000");   // measure, don't abort
 
             var driver = Environment.GetEnvironmentVariable("FF_FP32_WARP") == "1" ? DriverType.Warp : DriverType.Hardware;
-            var hr = D3D11.D3D11CreateDevice(null, driver, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(driver, DeviceCreationFlags.None,
                 new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 }, out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
             if (hr.Failure || device == null || context == null) { Console.WriteLine("fp32parityprobe: no D3D11 device"); return 0; }
             using var k = new MandelbrotGpuKernel(device, context, new object());

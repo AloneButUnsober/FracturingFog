@@ -60,7 +60,7 @@ public sealed class CosmicWebVolumeD3D11Kernel : ICosmicWebVolumeKernel
     {
         try
         {
-            var hr = D3D11.D3D11CreateDevice(null, warp ? DriverType.Warp : DriverType.Hardware, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(warp ? DriverType.Warp : DriverType.Hardware, DeviceCreationFlags.None,
                 null!, out ID3D11Device? dev, out _, out ID3D11DeviceContext? ctx);
             if (hr.Failure || dev == null || ctx == null) return null;
             string name = warp ? "WARP" : "D3D11 device";

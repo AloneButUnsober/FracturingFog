@@ -92,8 +92,8 @@ public sealed class S1331Fp32PerturbTests(ITestOutputHelper output)
     public void The_Route_Names_The_Fp32_Path()
     {
         var r = GpuRoute.OnGpu("Vulkan", "x") with { Mode = "fp32" };
-        Assert.Equal("[GPU fp32]", r.StatusTag);
-        Assert.Equal("[GPU]", GpuRoute.OnGpu("Vulkan").StatusTag);
+        Assert.Equal("[GPU fp32: Vulkan]", r.StatusTag);   // #2196 — the tag names the device
+        Assert.Equal("[GPU: Vulkan]", GpuRoute.OnGpu("Vulkan").StatusTag);
     }
 
     // ── Vulkan frames ────────────────────────────────────────────────────────
@@ -195,7 +195,7 @@ public sealed class S1331Fp32PerturbTests(ITestOutputHelper output)
                 Assert.True(g.LastFrameUsedGpuPerturbation && g.LastFrameUsedGpuFloatExp, $"{v.Name}: the fp32 kernel didn't run");
                 bool scaled = k.LastPerturbFloatExpWasScaledF32;
                 Assert.Equal(v.Scaled && !forceFx, scaled);
-                Assert.Equal("[GPU fp32]", g.LastGpuRoute.StatusTag);
+                Assert.StartsWith("[GPU fp32: ", g.LastGpuRoute.StatusTag);   // #2196 — then the device
                 int dis = 0; long col = 0;
                 for (int i = 0; i < n; i++)
                 {
@@ -230,7 +230,7 @@ public sealed class S1331Fp32PerturbTests(ITestOutputHelper output)
         var g = GpuFrame(Views[1], k, GpuDeepPrecision.Auto);
         Assert.True(g.LastFrameUsedGpuPerturbation);
         Assert.False(g.LastFrameUsedGpuFloatExp);
-        Assert.Equal("[GPU]", g.LastGpuRoute.StatusTag);
+        Assert.StartsWith("[GPU: ", g.LastGpuRoute.StatusTag);
     }
 
     // The #1319 ground truth: c = centre + (x − W/2)·scale in 600-bit fixed point.

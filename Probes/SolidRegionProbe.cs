@@ -24,6 +24,7 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Threading;
 using FracturingFog.Models;
+using FracturingFog.Rendering;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 
@@ -191,7 +192,7 @@ namespace FracturingFog
         // deep (perturbation: double where the device has fp64, else fp32 / float-exp).
         private static int RunGpu(int w, int h)
         {
-            var hr = D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(DriverType.Hardware, DeviceCreationFlags.None,
                 new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 },
                 out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
             if (hr.Failure || device == null || context == null)

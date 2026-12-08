@@ -101,6 +101,7 @@ float4 PS(VSOut i) : SV_Target
     // ── D3D11 / DXGI objects ──────────────────────────────────────────────────
 
     private ID3D11Device         _device     = null!;
+    private string               _adapterName = "";   // #2196 — short adapter name, for RendererDescription
     private ID3D11DeviceContext  _context    = null!;
     private IDXGISwapChain1      _swapChain  = null!;
 
@@ -202,8 +203,8 @@ float4 PS(VSOut i) : SV_Target
     {
         get
         {
-            if (_device == null) return "DirectX 11";
-            return $"DirectX 11"; // (Feature Level {_device.FeatureLevel})";
+            // #2196 — and the adapter the device went on.
+            return _adapterName.Length == 0 ? "DirectX 11" : $"DirectX 11 ({_adapterName})";
         }
     }
 
@@ -340,8 +341,6 @@ float4 PS(VSOut i) : SV_Target
         // In Vortice 3.8.x, D3D11CreateDevice is a static method imported via
         // "using static Vortice.Direct3D11.D3D11".
         //
-        // Passing null adapter + DriverType.Hardware lets the runtime pick the
-        // default hardware GPU without having to enumerate DXGI adapters first.
         // BgraSupport is mandatory for DXGI interop / WinForms child windows.
 
         DeviceCreationFlags creationFlags = DeviceCreationFlags.BgraSupport;
@@ -352,15 +351,17 @@ float4 PS(VSOut i) : SV_Target
             creationFlags |= DeviceCreationFlags.Debug;
 #endif
 
-        SharpGen.Runtime.Result deviceResult = D3D11CreateDevice(
-            adapter:          null,           // null → use default hardware adapter
-            driverType:       DriverType.Hardware,
-            flags:            creationFlags,
-            featureLevels:    s_featureLevels,
-            device:           out _device,
-            featureLevel:     out _,
-            immediateContext: out _context
-        );
+        // #2196 — on the high-performance adapter (FF_GPU_ADAPTER overrides), not the
+        // DXGI default, which on a hybrid machine can be the integrated GPU. The live
+        // GPU compute kernels borrow this device, so this choice is theirs too.
+        SharpGen.Runtime.Result deviceResult = FracturingFog.Rendering.D3DAdapters.CreateDevice(
+            DriverType.Hardware, creationFlags, s_featureLevels,
+            out ID3D11Device? createdDevice, out _, out ID3D11DeviceContext? createdContext);
+        if (deviceResult.Success)
+        {
+            _device = createdDevice!; _context = createdContext!;
+            _adapterName = FracturingFog.Render.GpuAdapterChoice.ShortName(FracturingFog.Rendering.D3DAdapters.DeviceName(_device, ""));
+        }
 
         if (deviceResult.Failure)
             throw new InvalidOperationException(

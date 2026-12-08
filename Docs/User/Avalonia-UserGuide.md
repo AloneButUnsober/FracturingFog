@@ -1075,7 +1075,7 @@ Auto-promotion is transparent — status bar shows the live label (SP / DD / QD 
 
 **GPU or CPU?** When GPU rendering is switched on (GPU compute for 2D and the physics families, *Use GPU render* for 3D, Backend = GPU for User Bulb), the status bar also shows where the frame actually ran:
 
-- `[GPU]` means the frame ran on the GPU. `[GPU fp32]` means it ran in single precision, and `[GPU fp32 live]` that a physics family's live frame ran in single precision and the view will settle in double (see *Physics families* under [GPU compute](#gpu-compute)).
+- `[GPU: RTX 5080]` means the frame ran on the GPU, and names the graphics card it ran on, shortened (brand words such as *NVIDIA*, *GeForce* and *Intel* are dropped; the perf HUD's `gpu` line has the full name). `[GPU fp32: …]` means it ran in single precision, and `[GPU fp32 live: …]` that a physics family's live frame ran in single precision and the view will settle in double (see *Physics families* under [GPU compute](#gpu-compute)). Which card is used is described under *Which graphics card* in [GPU compute](#gpu-compute).
 - `[CPU: reason]` means the GPU was asked for but this frame rendered on the CPU. Examples: `[CPU: preview frame]`, `[CPU: froxel + thin-lens]`, `[CPU: zoom > 1e4]`, `[CPU: device faulted]`, `[CPU: GPU too slow]` (the card is far too slow for this fractal, so the CPU is faster), `[CPU: no GPU path]`.
 
 The perf HUD's `gpu` line gives the full reason, often with the tracking issue. Below it, the `gclk` line shows the same GPU work timed on the graphics card's own clock: `up` is the upload, `dis` the compute dispatch, `cp` the copy back. These times leave out the waiting and copying the CPU does around the GPU work, which the `gpu dis / rb` figures include. When GPU rendering is off, the status bar shows no tag. Headless `--batch` runs print the reason to stderr, once per distinct reason.
@@ -1106,7 +1106,7 @@ whichever you use, the other reflects the change.
   on, the first render of each kind (escape or Anti, Standard or HD) measures both
   paths: the GPU takes 1/8 of the first batch and the CPU the rest, so measuring adds
   no samples. Fracturing Fog then keeps whichever is faster on your machine. The status
-  bar shows `[GPU]`, or `[CPU: CPU faster]`, and the perf HUD shows the measured
+  bar shows `[GPU: card]`, or `[CPU: CPU faster]`, and the perf HUD shows the measured
   ns/sample. It measures again when the window or sample budget changes by more than
   4×. On a weak card the measuring render takes longer once: up to ~0.5 s on a
   GeForce GT 710. `FF_GPU_BUDDHA=1` forces the GPU and `FF_GPU_BUDDHA=0` the CPU.
@@ -1124,8 +1124,28 @@ whichever you use, the other reflects the change.
   the family's own precision, the same image an export or `--batch` gives. **Auto**
   (default) uses fp32 when it measures faster than the CPU, **fp32 always** uses it
   whenever there is a GPU, and **Double** never does (the old behaviour). The status
-  bar shows `[GPU fp32 live]` on an fp32 frame. Single precision moves a few pixels
+  bar shows `[GPU fp32 live: card]` on an fp32 frame. Single precision moves a few pixels
   on the basin boundaries, which the settle frame puts back.
+- **Which graphics card** (#2196). On a machine with two GPUs (a laptop with
+  integrated and discrete graphics, or a desktop whose display is plugged into the
+  integrated GPU), Fracturing Fog uses the **high-performance** one: Windows' own
+  high-performance choice, normally the discrete card. Before, it took the Windows
+  *default* adapter, which could be the integrated GPU. On a machine with one GPU
+  nothing changes. The renderer and every D3D11 GPU path (GPU compute, deep zoom,
+  relief, the physics families, black hole shadows, the Cosmic Web volume) use the
+  same card, and `--batch` follows the same rule. To pick another card, set
+  `FF_GPU_ADAPTER` in Control Center → System → **Environment** (restart to apply)
+  or in the shell before starting Fracturing Fog: a number picks that adapter as
+  `FracturingFog --gpuinfo` lists them, other text (or a number that is no adapter's
+  index) the first adapter whose name contains it (`5080`, `intel`), and `default` the
+  Windows default adapter (the old behaviour). `--gpuinfo` lists the adapters, which
+  one Fracturing Fog chose and why,
+  whether each runs double precision, and the device each GPU path landed on. The
+  window title and the status bar name the card. Vulkan (`--renderer vulkan`) picks
+  its own device, preferring a discrete GPU. The discrete card is not always the
+  faster one: on the dev machine an old GeForce GT 710 ran the single-precision
+  physics kernel slower than the integrated Intel UHD Graphics, but only the
+  GT 710 runs double precision.
 - **Buddhabrot samples and speed.** **Samples** is the budget for a 640×480
   frame. With **Scale samples with window size** (on by default), a larger
   window or export samples proportionally more, so it is as bright and smooth

@@ -178,14 +178,14 @@ public sealed class S2197LivePrecisionTests
             c.LiveFrame = true;
             c.Calculate(Ct);
             Assert.True(c.LastFrameApproximate);
-            Assert.Equal("[GPU fp32 live]", c.LastGpuRoute.StatusTag);
+            Assert.Equal("[GPU fp32 live: test device]", c.LastGpuRoute.StatusTag);
             Assert.Contains("settles to fp64", c.LastGpuRoute.Detail);
             Assert.Contains("fp32 live", c.LastGpuBackend);
 
             c.LiveFrame = false;          // the settle frame
             c.Calculate(Ct);
             Assert.False(c.LastFrameApproximate);
-            Assert.Equal("[GPU]", c.LastGpuRoute.StatusTag);
+            Assert.Equal("[GPU: test device]", c.LastGpuRoute.StatusTag);
 
             c.LiveFrame = true;           // live precision Double: no fp32, nothing to settle
             c.LivePrecision = LivePrecision.Double;
@@ -206,7 +206,7 @@ public sealed class S2197LivePrecisionTests
             c.LiveFrame = true;
             c.Calculate(Ct);
             Assert.False(c.LastFrameApproximate);
-            Assert.Equal("[GPU fp32]", c.LastGpuRoute.StatusTag);
+            Assert.Equal("[GPU fp32: test device]", c.LastGpuRoute.StatusTag);
             c.LiveFrame = false;
             c.Calculate(Ct);
             Assert.Equal(new[] { true, true }, fake.Singles);
@@ -252,7 +252,7 @@ public sealed class S2197LivePrecisionTests
 
             c.LivePrecision = LivePrecision.Single;
             c.Calculate(Ct);
-            Assert.Equal("[GPU fp32 live]", c.LastGpuRoute.StatusTag);
+            Assert.Equal("[GPU fp32 live: test device]", c.LastGpuRoute.StatusTag);
             Assert.True(c.LastFrameApproximate);
             Assert.Equal(new[] { true }, fake.Singles);
         }));
@@ -269,7 +269,7 @@ public sealed class S2197LivePrecisionTests
             c.LowResPreview = true;
             c.LowResPreviewScaleOverride = 0.5;
             c.Calculate(Ct);
-            Assert.Equal("[GPU fp32 live]", c.LastGpuRoute.StatusTag);
+            Assert.Equal("[GPU fp32 live: test device]", c.LastGpuRoute.StatusTag);
             Assert.True(c.LastFrameApproximate);
             Assert.Equal(new[] { true }, fake.Singles);
         }));
@@ -289,7 +289,7 @@ public sealed class S2197LivePrecisionTests
                 lf.LiveFrame = true;
                 calc.Calculate(Ct);
                 Assert.True(lf.LastFrameApproximate, name);
-                Assert.Equal("[GPU fp32 live]", route.LastGpuRoute.StatusTag);
+                Assert.Equal("[GPU fp32 live: test device]", route.LastGpuRoute.StatusTag);
                 lf.LiveFrame = false;
                 calc.Calculate(Ct);
                 Assert.False(lf.LastFrameApproximate, name);
@@ -337,13 +337,13 @@ public sealed class S2197LivePrecisionTests
             c.LiveFrame = true;
             c.Calculate(Ct);
             Assert.True(c.LastFrameApproximate);
-            Assert.Equal("[GPU fp32 live]", c.LastGpuRoute.StatusTag);
+            Assert.Equal("[GPU fp32 live: test device]", c.LastGpuRoute.StatusTag);
             Assert.Contains("fp32 live", c.LastPrecisionLabel);
 
             c.LiveFrame = false;
             c.Calculate(Ct);
             Assert.False(c.LastFrameApproximate);
-            Assert.Equal("[GPU]", c.LastGpuRoute.StatusTag);
+            Assert.Equal("[GPU: test device]", c.LastGpuRoute.StatusTag);
 
             c.GpuComputeAllowed = false;
             c.LiveFrame = true;

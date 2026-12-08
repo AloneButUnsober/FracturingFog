@@ -56,7 +56,7 @@ namespace FracturingFog
 
             // FF_GPULA_WARP=1: the software D3D11 device (no TDR) instead of the hardware one.
             var driver = Environment.GetEnvironmentVariable("FF_GPULA_WARP") == "1" ? DriverType.Warp : DriverType.Hardware;
-            var hr = D3D11.D3D11CreateDevice(null, driver, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(driver, DeviceCreationFlags.None,
                 new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 },
                 out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
             string? only = Environment.GetEnvironmentVariable("FF_GPULA_BACKEND")?.ToLowerInvariant();

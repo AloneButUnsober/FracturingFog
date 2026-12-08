@@ -95,7 +95,7 @@ public sealed class S1173MGpuRouteTests
     public void Status_Tag_And_Hud_Line()
     {
         Assert.Null(GpuRoute.NotRequested.StatusTag);
-        Assert.Equal("[GPU]", GpuRoute.OnGpu("Cuda GT 710").StatusTag);
+        Assert.Equal("[GPU: Cuda GT 710]", GpuRoute.OnGpu("Cuda GT 710").StatusTag);   // #2196 — names the device
         Assert.Equal("[CPU: AOV view]", GpuRoute.Cpu("AOV view", "long").StatusTag);
         Assert.Equal("gpu    CPU fallback: long", GpuRoute.Cpu("AOV view", "long").HudLine);
         Assert.Equal("gpu    on: Cuda GT 710", GpuRoute.OnGpu("Cuda GT 710").HudLine);

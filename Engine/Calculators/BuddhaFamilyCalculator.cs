@@ -653,7 +653,7 @@ public abstract class BuddhaFamilyCalculator : IFractalCalculator, IHeightFieldS
             LastGpuRoute = GpuRoute.Cpu(reason, why);
             return null;
         }
-        LastGpuRoute = GpuRoute.OnGpu(k!.BackendLabel, $"{k.BackendLabel}: Buddhabrot sampling on the GPU, compositing on the CPU");
+        LastGpuRoute = GpuRoute.OnDevice(k!.BackendLabel, k.DeviceName, "Buddhabrot sampling on the GPU, compositing on the CPU");   // #2196
         return k;
     }
 
@@ -665,8 +665,8 @@ public abstract class BuddhaFamilyCalculator : IFractalCalculator, IHeightFieldS
         LastGpuBuddhaMeasurement = m;
         if (m.GpuFaster)
         {
-            LastGpuRoute = GpuRoute.OnGpu(k.BackendLabel,
-                $"{k.BackendLabel}: Buddhabrot sampling on the GPU, compositing on the CPU (auto: {m.Summary})");
+            LastGpuRoute = GpuRoute.OnDevice(k.BackendLabel, k.DeviceName,   // #2196
+                $"Buddhabrot sampling on the GPU, compositing on the CPU (auto: {m.Summary})");
             LastCalculateUsedGpu = true;
             return k;
         }

@@ -591,7 +591,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
             // #1394 — a solid-region pass zeroes them, so a tile's border compares (and the
             // fill copies) defined values rather than another frame's.
             if (_gpuPassMask != null) { Array.Clear(NormalXBuffer); Array.Clear(NormalYBuffer); }
-            LastGpuRoute = GpuRoute.OnGpu(GpuKernel.BackendLabel);
+            LastGpuRoute = GpuRoute.OnDevice(GpuKernel.BackendLabel, GpuKernel.DeviceName);   // #2196
             return true;
         }
 
@@ -665,8 +665,8 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                 }
             }
         });
-        LastGpuRoute = GpuRoute.OnGpu(GpuKernel.BackendLabel,
-            $"{GpuKernel.BackendLabel}: iteration on the GPU, colouring on the CPU (#1173-H)");
+        LastGpuRoute = GpuRoute.OnDevice(GpuKernel.BackendLabel, GpuKernel.DeviceName,   // #2196
+            "iteration on the GPU, colouring on the CPU (#1173-H)");
         return true;
     }
 

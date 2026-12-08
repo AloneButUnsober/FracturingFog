@@ -65,7 +65,14 @@ public sealed partial class CosmicWebCalculator
         if (kernel != null)
         {
             frame = kernel.Render(vp, grid, lut, ct);
-            if (frame != null) backend = kernel.Backend;
+            // #2196 — the route names the device the volume ran on (status bar + perf HUD).
+            if (frame != null)
+            {
+                backend = $"{kernel.Backend} ({kernel.DeviceName})";
+                LastGpuRoute = FracturingFog.Render.GpuRoute.OnDevice(kernel.Backend, kernel.DeviceName, "density volume raymarch");
+            }
+            else if (!ct.IsCancellationRequested)
+                LastGpuRoute = FracturingFog.Render.GpuRoute.Cpu("GPU failed", $"{kernel.Backend} volume raymarch failed: {kernel.LastError}");
         }
         if (ct.IsCancellationRequested) return false;
         if (frame == null)
