@@ -459,7 +459,7 @@ public static class ReliefRaymarchGpuProbe
         var gpu = new uint[w * h];
         try
         {
-            var hr = D3D11.D3D11CreateDevice(null, s_driver, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(s_driver, DeviceCreationFlags.None,
                 null!, out dev, out _, out ctx);
             if (hr.Failure || dev == null || ctx == null)
             {

@@ -592,7 +592,10 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
                 {
                     gpuOut = alt.Trace(gp, single, ct);   // #1972 — D3D11 / Vulkan
                     gpuMs = sw.Elapsed.TotalMilliseconds;
-                    LastGpuRoute = FracturingFog.Calculators.Gpu.Gpu3DRoute.AfterRender(gpuOut != null, alt.LastError);
+                    // #2196 — name the D3D11 / Vulkan device the trace ran on (AfterRender names ILGPU's).
+                    LastGpuRoute = gpuOut != null
+                        ? FracturingFog.Render.GpuRoute.OnDevice(alt.Backend, alt.DeviceName, "black hole shadow trace")
+                        : FracturingFog.Calculators.Gpu.Gpu3DRoute.AfterRender(false, alt.LastError);
                     LastGpuBackend = gpuOut != null ? $"{alt.Backend} ({alt.DeviceName})" : null;
                 }
                 else

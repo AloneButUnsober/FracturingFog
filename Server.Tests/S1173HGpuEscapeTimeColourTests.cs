@@ -72,7 +72,7 @@ public sealed class S1173HGpuEscapeTimeColourTests
         var c = Render(kind, theme, null);
 
         Assert.Equal(GpuRouteState.Gpu, g.route.State);
-        Assert.True(string.IsNullOrEmpty(g.route.Detail), $"{kind}: expected GPU colouring, got '{g.route.Detail}'");
+        Assert.DoesNotContain("colouring on the CPU", g.route.Detail ?? "");   // #2196: Detail names the device; CPU colouring says so
 
         // The smooth iteration agrees where the escape iteration does (it was +0.529 everywhere).
         var d = Enumerable.Range(0, g.iter.Length)

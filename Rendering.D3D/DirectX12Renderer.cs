@@ -109,7 +109,8 @@ public sealed class DirectX12Renderer : IFractalRenderer
     private bool _pendingDirty;
 
     // ── IFractalRenderer ──────────────────────────────────────────────────────
-    public string RendererDescription => "DirectX 12";
+    public string RendererDescription => _adapterName.Length == 0 ? "DirectX 12" : $"DirectX 12 ({_adapterName})";   // #2196
+    private string _adapterName = "";
 
     /// <summary>#375 — true once the D3D12 device was lost (TDR /
     /// DXGI_ERROR_DEVICE_REMOVED). The renderer then stops presenting instead of
@@ -160,8 +161,17 @@ public sealed class DirectX12Renderer : IFractalRenderer
         if (D3D12GetDebugInterface(out ID3D12Debug? dbg).Success && dbg != null)
         { dbg.EnableDebugLayer(); dbg.Dispose(); }
 #endif
-        D3D12CreateDevice(null, FeatureLevel.Level_12_0, out ID3D12Device2? dev).CheckError();
+        // #2196 — the same adapter as the D3D11 devices (high-performance GPU, FF_GPU_ADAPTER
+        // overrides); the default adapter when that one cannot make a 12.0 device.
+        ID3D12Device2? dev = null;
+        using (var adapter = FracturingFog.Rendering.D3DAdapters.AdapterForD3D12())
+        {
+            if (adapter != null && D3D12CreateDevice(adapter, FeatureLevel.Level_12_0, out ID3D12Device2? onAdapter).Success)
+                dev = onAdapter;
+        }
+        if (dev == null) D3D12CreateDevice(null, FeatureLevel.Level_12_0, out dev).CheckError();
         _device = dev!;
+        _adapterName = FracturingFog.Render.GpuAdapterChoice.ShortName(FracturingFog.Rendering.D3DAdapters.NameForLuid(_device.AdapterLuid));
     }
 
     private void CreateCommandInfrastructure()

@@ -145,9 +145,9 @@ public sealed class PrimeEscapeThemeTests
             UseGpuCompute = true, GpuKernel = gpu,
         };
         calc.Calculate(CancellationToken.None);
-        // On the GPU and coloured there (an empty Detail means no CPU colouring fallback).
+        // On the GPU and coloured there (no "colouring on the CPU" fallback in the Detail).
         Assert.Equal(GpuRouteState.Gpu, calc.LastGpuRoute.State);
-        Assert.True(string.IsNullOrEmpty(calc.LastGpuRoute.Detail), $"GPU route detail: {calc.LastGpuRoute.Detail}");
+        Assert.DoesNotContain("colouring on the CPU", calc.LastGpuRoute.Detail ?? "");   // #2196: Detail names the device
         AssertEveryPixel(calc.ColorBuffer, calc.IterationBuffer, MaxIter, $"gpu {kind}");
     }
 }

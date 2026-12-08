@@ -47,6 +47,7 @@ using BenchmarkDotNet.Diagnosers;
 using BenchmarkDotNet.Jobs;
 using BenchmarkDotNet.Order;
 using BenchmarkDotNet.Toolchains.InProcess.Emit;
+using FracturingFog.Rendering;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -233,7 +234,7 @@ public class MandelbrotGpuKernelBench
 
     private (FracturingFog.Rendering.IGpuKernel, string) CreateD3D11Kernel()
     {
-        var hr = D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.None,
+        var hr = D3DAdapters.CreateDevice(DriverType.Hardware, DeviceCreationFlags.None,
             new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 },
             out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
         if (hr.Failure || device == null || context == null)

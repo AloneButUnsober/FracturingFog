@@ -6079,7 +6079,7 @@ system's equations, exits and classify out as GPU code once per
 text, so slider and animation changes to params do not rebuild it.
 Pixels inside a basin get the CPU's fate; edge pixels can move,
 because single precision runs with the tolerance raised to at
-least 2e-5. The status bar shows [GPU fp32] when the GPU ran, or
+least 2e-5. The status bar shows [GPU fp32: card] when the GPU ran, or
 [CPU: reason] when it did not: precision Double (no double GPU
 route yet, #2163), GPU compute off, no GPU backend, a system text
 error, or a GPU shader that did not compile. Auto measures the
@@ -6091,7 +6091,7 @@ with GPU render on (Lighting & FX), and never with --gpu off.
 With precision Double, live frames (dragging, zooming, animation)
 still trace in fp32 on the GPU unless Control Center > Advanced >
 Physics live precision is Double; the still view then settles in
-double on the CPU, and the status bar shows [GPU fp32 live] on
+double on the CPU, and the status bar shows [GPU fp32 live: card] on
 the fp32 frames.
 
 Batch: the text and every slot and setting are --param keys, e.g.
@@ -6458,7 +6458,7 @@ play an animation, a family in double precision can trace in single
 precision (fp32) on the GPU, then renders one more frame in double
 once the view is still. Control Center > Advanced > Physics live
 precision: Auto (fp32 when faster than the CPU), fp32 always, or
-Double (no fp32). The status bar shows [GPU fp32 live] on such a
+Double (no fp32). The status bar shows [GPU fp32 live: card] on such a
 frame. Export, video, posters and --batch always render final.
 
 --- Batch ---
@@ -6707,7 +6707,7 @@ play an animation, a family in double precision can trace in single
 precision (fp32) on the GPU, then renders one more frame in double
 once the view is still. Control Center > Advanced > Physics live
 precision: Auto (fp32 when faster than the CPU), fp32 always, or
-Double (no fp32). The status bar shows [GPU fp32 live] on such a
+Double (no fp32). The status bar shows [GPU fp32 live: card] on such a
 frame. Export, video, posters and --batch always render final.
 
 --- Batch ---
@@ -6831,7 +6831,7 @@ play an animation, a family in double precision can trace in single
 precision (fp32) on the GPU, then renders one more frame in double
 once the view is still. Control Center > Advanced > Physics live
 precision: Auto (fp32 when faster than the CPU), fp32 always, or
-Double (no fp32). The status bar shows [GPU fp32 live] on such a
+Double (no fp32). The status bar shows [GPU fp32 live: card] on such a
 frame. Export, video, posters and --batch always render final.
 
 --- Presets ---
@@ -6990,7 +6990,7 @@ play an animation, a family in double precision can trace in single
 precision (fp32) on the GPU, then renders one more frame in double
 once the view is still. Control Center > Advanced > Physics live
 precision: Auto (fp32 when faster than the CPU), fp32 always, or
-Double (no fp32). The status bar shows [GPU fp32 live] on such a
+Double (no fp32). The status bar shows [GPU fp32 live: card] on such a
 frame. Export, video, posters and --batch always render final.
 
 Anti-aliasing: one ray per pixel aliases the lensed sky into

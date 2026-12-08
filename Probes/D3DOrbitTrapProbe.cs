@@ -19,6 +19,7 @@
 using System;
 using System.Linq;
 using FracturingFog.Models;
+using FracturingFog.Rendering;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -31,7 +32,7 @@ namespace FracturingFog
 
         public static int Run()
         {
-            var hr = D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.None,
+            var hr = D3DAdapters.CreateDevice(DriverType.Hardware, DeviceCreationFlags.None,
                 new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 },
                 out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
             if (hr.Failure || device == null || context == null)

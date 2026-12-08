@@ -403,7 +403,7 @@ public sealed class S2162UserSystemGpuTests
                 UserSystemCalculator.GpuSelection = OdeGpuRoute.Mode.Gpu;
                 var gpu = Render(GpuOn(name, BlackHoleGpuPrecision.Single, out var region), region);
                 Assert.Equal(GpuRouteState.Gpu, gpu.LastGpuRoute.State);
-                Assert.Equal("[GPU fp32]", gpu.LastGpuRoute.StatusTag);
+                Assert.StartsWith("[GPU fp32: ", gpu.LastGpuRoute.StatusTag);   // #2196 — then the device
                 Assert.StartsWith("Vulkan", gpu.LastGpuBackend);
 
                 UserSystemCalculator.GpuSelection = OdeGpuRoute.Mode.Cpu;

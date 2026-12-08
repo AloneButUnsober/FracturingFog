@@ -484,7 +484,7 @@ speed.
 | `double` | never uses fp32 |
 
 A Vulkan session on a device with no `shaderFloat64` now enables GPU deep zoom
-in fp32. When an fp32 kernel ran, the status bar reads `[GPU fp32]`.
+in fp32. When an fp32 kernel ran, the status bar reads `[GPU fp32: card]` (#2196: the tag names the graphics card).
 
 `--batch` takes the same route since #1611 / #1788 (`--gpu-deep`, `FF_GPU_PERTURB_PRECISION`).
 

@@ -102,10 +102,10 @@ public static class OdeGpuFrame
         if (r == null) return new Outcome(false, Gpu3DRoute.AfterRender(false, kernel.LastError), null, null);
         Parallel.For(0, items.Count, i => store(items[i], r, i));
         Parallel.ForEach(trivial, idx => cpuPixel(idx));
-        string device = $"{kernel.Backend} {kernel.DeviceName}";
         string precision = single ? (approximate ? "fp32 live" : "fp32") : "fp64";
         string backend = $"{kernel.Backend} ({kernel.DeviceName}), {precision}";
-        var route = GpuRoute.OnGpu(device, $"{device}, {precision}{(approximate ? " (the view settles to fp64)" : "")}")
+        // #2196 — Reason is the device, so the status bar names it ("[GPU fp32 live: RTX 5080]").
+        var route = GpuRoute.OnDevice(kernel.Backend, kernel.DeviceName, $"{precision}{(approximate ? " (the view settles to fp64)" : "")}")
             with { Mode = single ? precision : null };
 
         OdeGpuRoute.Measurement? m = known;

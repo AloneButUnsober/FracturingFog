@@ -779,19 +779,20 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
     {
         var kernel = GpuKernel;
         string label = kernel?.BackendLabel ?? "GPU";
+        string? device = kernel?.DeviceName;   // #2196 — the status bar names the device
         bool hp = IsHighPrecisionActive;
-        if (!hp && LastFrameUsedGpuCompute) return GpuRoute.OnGpu(label);
+        if (!hp && LastFrameUsedGpuCompute) return GpuRoute.OnDevice(label, device);
         if (hp && LastFrameUsedGpuOrbitPerturbation)
-            return GpuRoute.OnGpu(label, $"{label}: deep-zoom orbit perturbation"   // #607
+            return GpuRoute.OnDevice(label, device, "deep-zoom orbit perturbation"   // #607
                 + (LastFrameUsedGpuWavefront ? " + wavefront" : ""));   // #1384
         if (hp && LastFrameUsedGpuPerturbation && LastFrameUsedGpuFloatExp)   // #1331
-            return GpuRoute.OnGpu(label, $"{label}: deep-zoom perturbation in fp32"
+            return GpuRoute.OnDevice(label, device, "deep-zoom perturbation in fp32"
                 + (LastFrameUsedGpuLaFloatExp ? " + LA stages" : "")   // #1664
                 + (LastFrameUsedGpuWavefront ? " + wavefront" : "")   // #1384
                 + " (24-bit mantissa: on minibrot and spiral views up to ~12 % of pixels near the set take another iteration count, #2017; FF_GPU_PERTURB_PRECISION=double for the double kernel)")
                 with { Mode = "fp32" };
         if (hp && LastFrameUsedGpuPerturbation)
-            return GpuRoute.OnGpu(label, $"{label}: deep-zoom perturbation"
+            return GpuRoute.OnDevice(label, device, "deep-zoom perturbation"
                 + (LastFrameUsedGpuLa ? " + LA stages" : "")   // #1630
                 + (LastFrameUsedGpuSeriesApproximation ? " + series approximation" : "")
                 + (LastFrameUsedGpuBla ? " + BLA" : "")

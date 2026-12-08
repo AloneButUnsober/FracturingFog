@@ -35,20 +35,33 @@ namespace FracturingFog.Render
         public static GpuRoute NotRequested => default;
 
         /// <summary>#1331 — a qualifier for a GPU frame's status tag ("fp32" for the
-        /// reduced-precision deep-zoom kernels); null = plain "[GPU]".</summary>
+        /// reduced-precision deep-zoom kernels); null = plain "[GPU: device]".</summary>
         public string? Mode { get; init; }
 
         public static GpuRoute OnGpu(string device, string? detail = null)
             => new(GpuRouteState.Gpu, device, detail);
 
+        /// <summary>#2196 — a frame on a GPU kernel. Reason is the device, so the status bar names
+        /// it; Detail is "{backend} on {device}", then ": {what}" when given. A kernel that does not
+        /// know its device reports the backend in both.</summary>
+        public static GpuRoute OnDevice(string backend, string? device, string? what = null)
+        {
+            string dev = string.IsNullOrWhiteSpace(device) ? backend : device!.Trim();
+            string head = dev == backend ? backend : $"{backend} on {dev}";
+            return new(GpuRouteState.Gpu, dev, what == null ? head : $"{head}: {what}");
+        }
+
         public static GpuRoute Cpu(string reason, string? detail = null)
             => new(GpuRouteState.CpuFallback, reason, detail);
 
         /// <summary>Compact tag for the status bar, or null when the GPU was
-        /// not requested (nothing to say).</summary>
+        /// not requested (nothing to say). #2196: a GPU frame names its device, shortened
+        /// ("[GPU: RTX 5080]", "[GPU fp32 live: GT 710]").</summary>
         public string? StatusTag => State switch
         {
-            GpuRouteState.Gpu => Mode is null ? "[GPU]" : $"[GPU {Mode}]",
+            GpuRouteState.Gpu => string.IsNullOrWhiteSpace(Reason)
+                ? (Mode is null ? "[GPU]" : $"[GPU {Mode}]")
+                : (Mode is null ? $"[GPU: {GpuAdapterChoice.ShortName(Reason)}]" : $"[GPU {Mode}: {GpuAdapterChoice.ShortName(Reason)}]"),
             GpuRouteState.CpuFallback => $"[CPU: {Reason}]",
             _ => null,
         };

@@ -38,7 +38,7 @@ namespace FracturingFog
             if (only is "" or "cpu") Pass("CPU only", null, budget, store);
             if (only is "" or "d3d11")
             {
-                var hr = D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.None,
+                var hr = D3DAdapters.CreateDevice(DriverType.Hardware, DeviceCreationFlags.None,
                     new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 }, out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
                 if (hr.Failure || device == null || context == null) Console.WriteLine("  D3D11 SKIP: no hardware device");
                 else

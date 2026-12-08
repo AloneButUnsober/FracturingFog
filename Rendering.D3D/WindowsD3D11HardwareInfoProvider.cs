@@ -83,12 +83,15 @@ namespace FracturingFog.Rendering
         {
             try
             {
-                Vortice.Direct3D11.D3D11.D3D11CreateDevice(
-                    null,
+                // #2196 — the adapter FF's devices go on (FF_GPU_ADAPTER, else high-performance).
+                D3DAdapters.CreateDevice(
                     Vortice.Direct3D.DriverType.Hardware,
                     Vortice.Direct3D11.DeviceCreationFlags.None,
-                    null!,
-                    out _, out var fl, out _);
+                    null,
+                    out var created, out var fl, out var ctx);
+                ctx?.Dispose();
+                if (created != null) sb.AppendLine($"D3D11 Adapter: {D3DAdapters.DeviceName(created)} ({D3DAdapters.LastNote})");
+                created?.Dispose();
                 sb.AppendLine($"Max Feature Level: {fl}");
             }
             catch (Exception ex)
