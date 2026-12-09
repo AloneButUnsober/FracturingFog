@@ -18,4 +18,9 @@
     <ProjectReference Include="..\Abstractions\FracturingFog.Abstractions.csproj" />
   </ItemGroup>
 
+  <!-- #1765: internal test hooks (ClusterCoordinator.TilesEnqueuedForTests). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="FracturingFog.Server.Tests" />
+  </ItemGroup>
+
 </Project>
