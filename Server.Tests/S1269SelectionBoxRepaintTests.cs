@@ -71,7 +71,9 @@ public sealed class S1269SelectionBoxRepaintTests
         finally { host.FrameCompleted -= h; }
     }
 
-    private static bool WaitFor(Func<bool> cond, int ms = 10000)
+    // #1743 — 30 s: the repaint worker and the uploads run late under full-suite load; a
+    // condition that holds returns at once.
+    private static bool WaitFor(Func<bool> cond, int ms = 30000)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < ms) { if (cond()) return true; Thread.Sleep(10); }
@@ -99,7 +101,11 @@ public sealed class S1269SelectionBoxRepaintTests
         try
         {
             var call = Task.Run(() => host.SetSelectionBox(40, 30, 60, 50));
-            Assert.True(call.Wait(TimeSpan.FromSeconds(2)), "SetSelectionBox waited on the blocked present");
+            // #1743 — 10 s, not 2: under full-suite load (27-min runs) a wall-clock bound this
+            // tight can expire on a pause alone. Any bound keeps the check: the present stays
+            // blocked until the finally below opens it, so a call that waited on it could not
+            // return in time however long the bound.
+            Assert.True(call.Wait(TimeSpan.FromSeconds(10)), "SetSelectionBox waited on the blocked present");
         }
         finally { r.Open.Set(); }
 
