@@ -17,6 +17,10 @@
 //   4. GIF89a container assembly (LSD + global colour table + optional Graphic
 //      Control Extension for transparency + image descriptor + trailer).
 //
+// Sources: Docs/Resources-Bibliography.md — the format is CompuServe's GIF89a
+// specification (#gif89a-spec); median cut, LZW and giflib are under "Citations
+// awaiting verification".
+//
 // No System.Drawing / Skia dependency — operates on a raw BGRA span so it is
 // unit-testable headless. The quantize / table-geometry / LZW steps are shared
 // (internal) with GifSequenceWriter, which packs many frames with per-frame

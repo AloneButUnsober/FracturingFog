@@ -740,6 +740,27 @@ namespace FracturingFog.Rendering
         // "Calculating…" and its own frame (or its own cancel) will settle it.
         private bool IsLatestTrigger(in FrameJob job) => job.TriggerGen == Interlocked.Read(ref _triggerGen);
 
+        /// <summary>#1932 — the last exception a frame's calculation threw (null: none since
+        /// the host started). Diagnostics and tests: the frame itself ends with
+        /// <see cref="RenderCancelled"/>.</summary>
+        public Exception? LastFrameError => Volatile.Read(ref _lastFrameError);
+        private Exception? _lastFrameError;
+
+        // #1932 — a frame whose calculation threw ends like a cancelled one: the animation gate
+        // releases and the latest trigger's RenderCancelled clears "Calculating…". The error
+        // is kept (LastFrameError) and logged.
+        private void FailFrame(in FrameJob job, Exception ex)
+        {
+            Volatile.Write(ref _lastFrameError, ex);
+            Console.Error.WriteLine($"[FractalRenderHost] frame {job.Seq} failed: {ex.GetType().Name}: {ex.Message}");
+            try
+            {
+                AnimationFrameUploaded?.Invoke(this, EventArgs.Empty);
+                RaiseRenderCancelled(in job);
+            }
+            catch (Exception hx) { Console.Error.WriteLine($"[FractalRenderHost] a frame-failure handler threw: {hx.Message}"); }
+        }
+
         // #1424 — raise RenderCancelled for the latest Trigger's job only (a stale cancel
         // replayed the previous frame's info as if the new frame were done).
         private void RaiseRenderCancelled(in FrameJob job)
@@ -2197,10 +2218,16 @@ namespace FracturingFog.Rendering
                     if (barrierT0 != 0) InteractionTrace.Mark(TraceKind.UploadBarrier, job.Seq, InteractionTrace.MicrosSince(barrierT0));
                     _bufferGate.EnterReadLock();   // #1768 — a Resize waits for this job
                     try { RunFrameJobCalc(in job); }
-                    catch (OperationCanceledException) { }
-                    catch { /* swallow — token-driven cancellation is the only
-                              expected failure mode; surface anything else via
-                              the calc's own error path if it has one. */ }
+                    catch (Exception ex)
+                    {
+                        // A cancelled job's exception is a by-product of the cancel (the
+                        // next job, or the Resize / Dispose that cancelled it, takes over).
+                        // #1932 — anything else used to be swallowed here with no event, so
+                        // FrameCompleted's listeners waited forever (S1906: "the frame never
+                        // finished"), the status bar kept "Calculating…" and the animation
+                        // gate stayed shut. Now it ends like a cancelled frame and says why.
+                        if (!job.Token.IsCancellationRequested) FailFrame(in job, ex);
+                    }
                     finally
                     {
                         _bufferGate.ExitReadLock();

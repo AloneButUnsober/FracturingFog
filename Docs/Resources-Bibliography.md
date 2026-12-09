@@ -1587,6 +1587,15 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   `Engine/Imaging/ParallelPngWriter.cs` (#1640). Also the decoding side in `Engine/Imaging/PngPixelHash.cs` (#1780): colour types 0 / 2 / 4 / 6
   (§6), the five filter types and the Paeth predictor (§9.2–9.4), and the zlib stream across IDAT chunks (§10), so
   the visual-regression harness hashes decoded pixels instead of file bytes.
+- <a id="gif89a-spec"></a>**GIF89a** — CompuServe Incorporated. *Graphics Interchange Format, Version 89a*
+  (Programming Reference), document date 31 July 1990. W3C-hosted copy:
+  <https://www.w3.org/Graphics/GIF/spec-gif89a.txt>. The container `Engine/Imaging/GifEncoder.cs` (#68) and
+  `Engine/Imaging/GifSequenceWriter.cs` (#784) write: header, logical screen descriptor, local colour tables,
+  Graphic Control Extension (per-frame delay, transparency), image descriptor, image data sub-blocks and the
+  0x3B trailer. Also the block walk in `Server.Tests/ImageExportAnimatedGifTests.cs` (#1353), which reads every
+  frame's delay field straight from the file. Entry added 2026-12-09 (#1353): the #68 and #784 changes used the
+  format without a bibliography entry. The LZW coder, median-cut quantizer, giflib rule and NETSCAPE2.0 loop
+  block are listed under *Citations awaiting verification*.
 - <a id="zlib-deflate-rfcs"></a>**zlib and deflate formats** — P. Deutsch, J-L. Gailly. *ZLIB Compressed Data Format
   Specification version 3.3.* RFC 1950, IETF, 1996. <https://www.rfc-editor.org/rfc/rfc1950>; P. Deutsch. *DEFLATE
   Compressed Data Format Specification version 1.3.* RFC 1951, IETF, 1996. <https://www.rfc-editor.org/rfc/rfc1951>.
@@ -2316,6 +2325,21 @@ entry above completed or corrected.
 - **"Yuhao Zhu"** — an earlier revision of this page credited *Higher-precision arithmetic via
   double-double and quad-double* to Yuhao Zhu. The QD work it describes is Hida, Li and Bailey (above);
   any separate Zhu write-up hasn't been identified.
+- **LZW compression in the GIF encoders (#68, #784)** — `GifEncoder.LzwCompress` writes GIF's
+  variable-length-code LZW. The method is commonly credited to Terry A. Welch, *A Technique for
+  High-Performance Data Compression* (IEEE *Computer*, 1984). That attribution is from memory and was not
+  checked against the paper here, so no volume, issue or pages are given. GIF's own variant is described in
+  the GIF89a specification (see *GIF89a* above). Added 2026-12-09 (#1353).
+- **Median-cut colour quantization in `GifEncoder` (#68)** — `GifEncoder.Quantize` reduces a frame to
+  at most 256 colours by median cut. The method is commonly credited to Paul S. Heckbert, *Color Image
+  Quantization for Frame Buffer Display* (SIGGRAPH 1982). That is from memory and was not checked here, so
+  no venue details are given. Added 2026-12-09 (#1353).
+- **giflib (#68)** — the `GifEncoder.cs` header says its LZW code-width growth rule was "ported from giflib's
+  code-width growth rule". Not checked here: which giflib version or file, whether code (not just the rule)
+  was taken, and whether that needs a `THIRD-PARTY-NOTICES.md` entry. Added 2026-12-09 (#1353).
+- **NETSCAPE2.0 looping application extension (#784)** — `GifSequenceWriter` writes this block to make
+  the animation loop forever. It comes from Netscape Navigator 2.0. No published specification or primary
+  source is identified here, so none is named. Added 2026-12-09 (#1353).
 
 ---
 

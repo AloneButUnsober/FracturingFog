@@ -133,6 +133,10 @@ public sealed class ClusterCoordinator : IClusterCoordinator
     /// zoom &gt; 1e25).</summary>
     public Func<RenderRequestDto, int, (byte[] Blob, int MaxIter)?>? ReferenceOrbitProvider { get; init; }
 
+    /// <summary>#1765 — test hook: runs on the submitting thread right after a job's tiles
+    /// reach the dispatcher (a worker may claim them from then on). Null in the product.</summary>
+    internal Action<string>? TilesEnqueuedForTests { get; set; }
+
     private readonly ClusterLogger _log;
     private readonly ConcurrentDictionary<string, ArtifactMerger> _mergers =
         new(StringComparer.Ordinal);
@@ -1324,14 +1328,20 @@ public sealed class ClusterCoordinator : IClusterCoordinator
             // D-4a frames-manifest stub at finalise time.
         }
 
-        Dispatcher.EnqueueJob(jobId, plan.Tiles);
+        // #1765 — "planning" is written before the tiles reach the dispatcher. Written after
+        // (as it was), a worker that claimed and delivered the tile in between had already moved
+        // the job on (rendering, merging, ready) and this write put it back to "planning", where
+        // it stayed: the client polled a finished job forever. It also only moves on from
+        // "queued", never back.
         Jobs.UpdateStatus(jobId, s =>
         {
-            s.JobState = "planning";
+            if (s.JobState == "queued") s.JobState = "planning";
             // For video, track totalFrames so per-frame progress shows up
             // alongside per-tile progress.
             if (plan.Mode == "video") s.TotalFrames = plan.TotalFrames;
         });
+        Dispatcher.EnqueueJob(jobId, plan.Tiles);
+        TilesEnqueuedForTests?.Invoke(jobId);
         Jobs.AppendEvent(jobId, "submitted", new Dictionary<string, object?>
         {
             ["tiles"] = plan.TileCount,
