@@ -17,6 +17,9 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+// #2041 — saves and reloads the UserEquationStore singleton's file, so it runs in the store
+// collection with the other store writers (TestDataRootIsolation's rule).
+[Collection(FractalRegionLibraryCollection.Name)]
 public sealed class UserEquationRenderSettingsPersistenceTests
 {
     [Fact]
