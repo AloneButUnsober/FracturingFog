@@ -200,6 +200,13 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
 
     public static double LastPixelScale { get; private set; } = 1.0;
 
+    // #2040 — this calculator's own pixel scale (complex-plane units per pixel) for its
+    // last frame. LastPixelScale is shared by every escape-time calculator in the process,
+    // so the frame and its colouring read this copy instead: another calculator's frame
+    // can write the static at any point of this one. Before the first frame, the view's.
+    private double _pixelScale;
+    private double FramePixelScale => _pixelScale > 0 ? _pixelScale : (3.5 / Math.Max(Width, Height)) / Zoom;
+
     // Cached ParallelOptions — see MandelbrotCalculator._po notes.
     private readonly ParallelOptions _po = new();
 
@@ -393,12 +400,13 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
     private void CalculateInternal(CancellationToken ct)
     {
         ColorMap.MaxIterations = MaxIterations;
-        LastPixelScale = (3.5 / Math.Max(Width, Height)) / Zoom;
+        _pixelScale = (3.5 / Math.Max(Width, Height)) / Zoom;   // #2040
+        LastPixelScale = _pixelScale;
         ResetDistanceUnit();   // #1921: the deep path sets its own
         // Push the per-frame pixel span to distance-estimation themes so they
         // normalise by *this* fractal's scale, not a stale MandelbrotCalculator
         // static (matches MandelbrotCalculator.Calculate).
-        if (ColorMap is IColorMapWithPixelScale pxs) pxs.PixelScale = LastPixelScale;
+        if (ColorMap is IColorMapWithPixelScale pxs) pxs.PixelScale = _pixelScale;
 
         // T3.1 phase 3: GPU dispatch for the shader-supported kinds. Skipped
         // when the kernel isn't attached, when the toggle is off, when
@@ -1345,7 +1353,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
     // Tricorn, Multibrot, Phoenix, Magnet1/2, Glynn, Spider.
 
     private EscapeTimeColorState ColorState() => new(
-        Width, Height, MaxIterations, _distExp2 != 0 && _mapDistExp2 == 0 ? _distPixelScale : LastPixelScale, ColorMap,   // #1921: the map's unit
+        Width, Height, MaxIterations, _distExp2 != 0 && _mapDistExp2 == 0 ? _distPixelScale : FramePixelScale, ColorMap,   // #1921: the map's unit
         IterationBuffer, SmoothBuffer, DistanceBuffer, NormalXBuffer, NormalYBuffer,
         FinalZrBuffer, FinalZiBuffer, FinalDrBuffer, FinalDiBuffer, ColorBuffer, _po,
         mapDistExp2: _mapDistExp2);

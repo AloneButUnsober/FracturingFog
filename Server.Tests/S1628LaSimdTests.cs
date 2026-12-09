@@ -90,6 +90,20 @@ public sealed class S1628LaSimdTests(ITestOutputHelper output)
                 && a.ColorBuffer[i] == b.ColorBuffer[i];
             if (!same) { bad++; if (first < 0) first = i; }
         }
+        if (bad != 0)
+        {
+            // #2040 — name the buffers that differ and both frames' distance units, so a
+            // failure says whether it is a path difference or a unit (pixel scale) one.
+            bool Keep(int i) => mask == null || mask[i] != 0;
+            int D(float[] x, float[] y) { int k = 0; for (int i = 0; i < n; i++) if (Keep(i) && BitConverter.SingleToInt32Bits(x[i]) != BitConverter.SingleToInt32Bits(y[i])) k++; return k; }
+            int it = 0, col = 0;
+            for (int i = 0; i < n; i++) { if (Keep(i) && a.IterationBuffer[i] != b.IterationBuffer[i]) it++; if (Keep(i) && a.ColorBuffer[i] != b.ColorBuffer[i]) col++; }
+            what += $" (iter {it}, smooth {D(a.SmoothBuffer, b.SmoothBuffer)}, dist {D(a.DistanceBuffer, b.DistanceBuffer)}, "
+                + $"normal {D(a.NormalXBuffer, b.NormalXBuffer)}/{D(a.NormalYBuffer, b.NormalYBuffer)}, "
+                + $"final z {D(a.FinalZrBuffer, b.FinalZrBuffer)}/{D(a.FinalZiBuffer, b.FinalZiBuffer)}, "
+                + $"final dz {D(a.FinalDrBuffer, b.FinalDrBuffer)}/{D(a.FinalDiBuffer, b.FinalDiBuffer)}, colour {col}; "
+                + $"distance unit 2^-{a.DistanceUnitExp2} / 2^-{b.DistanceUnitExp2})";
+        }
         Assert.True(bad == 0, $"{what}: {bad} px differ (first at {first})");
         Assert.Equal(a.LastLaWork, b.LastLaWork);
         Assert.Equal(a.LastLaAtWork, b.LastLaAtWork);

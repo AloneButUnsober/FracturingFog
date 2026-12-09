@@ -6,6 +6,7 @@
 
 using System;
 using System.Reflection;
+using System.Threading;
 using FracturingFog;
 using FracturingFog.Input;
 using FracturingFog.Models;
@@ -69,13 +70,28 @@ public sealed class MathOverlayPinKeyTests
         var cam = new Raymarch3DCamera((0, 0, 6), (0, 0, -1), (1, 0, 0), (0, 1, 0), Math.Tan(Math.PI / 6), 0, 0, W, H);
         var depth = new float[W * H];
         for (int i = 0; i < depth.Length; i++) depth[i] = i % W < W / 2 ? 5f : float.PositiveInfinity;
-        var frameType = typeof(FractalRenderHost).GetNestedType("Overlay3DFrame", BindingFlags.NonPublic)!;
-        typeof(FractalRenderHost).GetField("_overlay3DFrame", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(host, Activator.CreateInstance(frameType, cam, depth, W, H));
 
         var input = new FractalInputController(vs);
         var vm = new MainViewModel(host, input);
         vm.MathOverlay = true;
+        // #2124 — turning the overlay on renders the 3D view for its depth (#1734), and that
+        // frame's upload replaces the captured frame (CaptureOverlay3DFrame). The test's frame,
+        // set before the render landed, was gone by the pin on some runs: the hover read the
+        // real Mandelbulb's sky and no 3D pin was set. Let the pipeline drain first (nothing
+        // queued, calculating or uploading, three times 50 ms apart); after it nothing renders,
+        // and hover repaints reuse the frame without capturing.
+        Assert.True(SpinWait.SpinUntil(() =>
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                if (!host.IsQuiescent) return false;
+                Thread.Sleep(50);
+            }
+            return host.IsQuiescent;
+        }, 30000), "the overlay's render never drained");
+        var frameType = typeof(FractalRenderHost).GetNestedType("Overlay3DFrame", BindingFlags.NonPublic)!;
+        typeof(FractalRenderHost).GetField("_overlay3DFrame", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(host, Activator.CreateInstance(frameType, cam, depth, W, H));
 
         Hover(input, 20, 30);   // on the wall
         Assert.True(vm.PinMathOverlayAtPointer());

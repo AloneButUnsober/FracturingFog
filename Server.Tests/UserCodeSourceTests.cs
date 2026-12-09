@@ -16,6 +16,9 @@ namespace FracturingFog.Server.Tests;
 // #1249 — the user-code equation on the batch command line: --equation NAME /
 // --equation-source TEXT, emitted by the Command builder and parsed back, plus
 // the User Equation / Sandbox render settings in the region snapshot.
+// #2041 — adds to the UserEquationStore singleton's list, which a store Load() in another class
+// replaces, so it runs in the store collection with the other store users.
+[Collection(FractalRegionLibraryCollection.Name)]
 public sealed class UserCodeSourceTests
 {
     private const string Block = "var w = z*z;\nreturn w*z + c;";
