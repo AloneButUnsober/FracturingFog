@@ -279,8 +279,8 @@ It times `MandelbrotCalculator` with a GPU `IGpuKernel` attached. Matrix (16 cas
 
 | Axis      | Values |
 |-----------|--------|
-| `Backend` | `D3D11`: `Rendering.D3D` `MandelbrotGpuKernel` on the default hardware adapter. `Vulkan`: `VulkanComputeKernel.TryCreateWithOwnContext()`. |
-| `Path`    | `SpShallow` (`UseGpuCompute`, zoom 1, 512 iter) · `SpZoom1e4` (`UseGpuCompute`, seahorse at `MaxGpuZoom` = 1e4, 2048 iter) · `PerturbInPT` (`UseGpuPerturbation`, seahorse at 1e15, 2048 iter) · `PerturbDeep` (same, 4096 iter) |
+| `Backend` | `D3D11`: `Rendering.D3D` `MandelbrotGpuKernel` on the adapter `D3DAdapters` chooses (#2196: the high-performance GPU, `FF_GPU_ADAPTER` overrides). `Vulkan`: `VulkanComputeKernel.TryCreateWithOwnContext()`. |
+| `Path`    | `SpShallow` (`UseGpuCompute`, zoom 1, 512 iter) · `SpZoom1e3` (`UseGpuCompute`, seahorse at 1e3, 2048 iter; was `SpZoom1e4` until #2204, see below) · `PerturbInPT` (`UseGpuPerturbation`, seahorse at 1e15, 2048 iter) · `PerturbDeep` (same, 4096 iter) |
 | `Width`   | 640x360 · 1920x1080 |
 
 The coordinates match `MandelbrotBench`, so a GPU row can be read against its CPU twin:
@@ -290,6 +290,13 @@ The coordinates match `MandelbrotBench`, so a GPU row can be read against its CP
   `MandelbrotCalculator.LastFrameUsedGpuCompute` (new, #1162) or the existing
   `LastFrameUsedGpuPerturbation` to be set; otherwise it throws. The perturbation paths also
   require `IGpuKernel.SupportsPerturbation` (fp64 shader ops) and say so when it's missing.
+  Since #2204 the message also quotes the calculator's own reason (`LastGpuRoute.Detail`), e.g.
+  `GPU dispatch failed: ...` when a Vulkan shader can't compile because `dxc` isn't found.
+- **`SpZoom1e4` became `SpZoom1e3` (#2204).** Since #1611 the fp32 shallow kernel also needs
+  pixels at least `Fp32MinPixelUlps` (8) fp32 ulps apart. At zoom 1e4 the pixel pitch is 1.8e-7
+  (1080p) or 5.5e-7 (640), below the 9.5e-7 needed, so the old case fell back to the CPU on every
+  machine and reported NA. At 1e3 both sizes resolve. The `SpZoom1e4` figures below predate #1611
+  and stay as recorded; they aren't comparable with `SpZoom1e3` rows.
 - **`UseGpuPerturbation` is process-wide static.** Setup sets it per case and Cleanup restores it.
 - **`Resident` column (#1166), not per-op churn.** These kernels keep persistent, frame-sized
   device buffers rather than allocating per frame, so there's nothing per op to count. `Resident`
