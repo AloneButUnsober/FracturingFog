@@ -9,7 +9,9 @@
 //   - the adapter FF chooses (D3DAdapters: FF_GPU_ADAPTER, else the high-performance GPU) and why;
 //   - the device each D3D11 kernel lands on (the Mandelbrot / escape-time kernel that --batch and
 //     the live renderer's device use, the ODE template, the black hole tracer, the Cosmic Web
-//     volume) and the Vulkan device (Vulkan ranks device types itself).
+//     volume) and the Vulkan device (Vulkan ranks device types itself);
+//   - whether dxc, the Vulkan shader compiler, is found (#2204);
+//   - the ILGPU devices and the one the 3-D fractal kernels use (#2203, ComputeDeviceChoice).
 // Exit 0 = every D3D11 kernel is on the chosen adapter (or no hardware adapter); 1 = one is not.
 //
 // Run from a Release build; the .exe needs its output piped (it is a windowed program):
@@ -90,6 +92,28 @@ namespace FracturingFog
             string? vk = null;
             try { vk = FracturingFog.Rendering.Vulkan.VulkanComputeKernel.ProbeDeviceName(); } catch { }
             Console.WriteLine($"    {"Vulkan (ranks device types itself)",-34} {vk ?? "(no Vulkan compute device)"}");
+            // #2204 — Vulkan shaders compile at run time with dxc; without one every Vulkan frame falls back to the CPU.
+            bool dxcOk = false; string dxc = "";
+            try { dxcOk = FracturingFog.Rendering.Vulkan.DxcCompiler.Probe(out dxc); } catch (Exception ex) { dxc = ex.Message; }
+            Console.WriteLine($"    {"Vulkan shader compiler (dxc)",-34} {(dxcOk ? dxc : "NOT FOUND (" + dxc + "): set DXC_PATH or VULKAN_SDK, or put dxc on PATH")}");
+
+            // #2203 — the ILGPU devices (3-D fractal kernels, GPU post-FX) and the one chosen.
+            Console.WriteLine("  ILGPU devices (3-D fractals, GPU post-FX):");
+            try
+            {
+                using var ictx = FracturingFog.Calculators.Gpu.GpuAcceleratorHost.CreateContext();
+                foreach (var d in FracturingFog.Calculators.Gpu.GpuAcceleratorHost.DescribeDevices(ictx))
+                {
+                    // ILGPU 1.5.3's memory figure is not always usable (seen: ~0 for a CUDA GT 710,
+                    // huge for the CPU accelerator), so show it only for a GPU, and only when plausible.
+                    double gb = d.MemoryBytes / (1024.0 * 1024 * 1024);
+                    string mem = d.IsGpu && gb >= 0.1 && gb <= 1024 ? $"{gb,6:0.0} GB" : "     ? GB";
+                    Console.WriteLine($"    [{d.Order}] {d.Kind,-8} {d.Name,-40} {mem}  fp64 {(d.Float64 ? "yes" : "no")}");
+                }
+                var dev = FracturingFog.Calculators.Gpu.GpuAcceleratorHost.ChooseGpuDevice(ictx, requireFloat64: true, out string why);
+                Console.WriteLine($"    {"3-D fractals use",-34} {(dev != null ? $"{dev.AcceleratorType} {dev.Name}" : "the CPU pipeline")} ({why})");
+            }
+            catch (Exception ex) { Console.WriteLine($"    (ILGPU probe failed: {ex.Message})"); }
 
             Console.WriteLine(ok ? "gpuinfo OK" : "gpuinfo FAIL: a D3D11 kernel is not on the chosen adapter");
             return ok ? 0 : 1;

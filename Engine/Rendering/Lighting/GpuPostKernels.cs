@@ -158,7 +158,11 @@ public static class GpuPostKernels
                 _ctx = FracturingFog.Calculators.Gpu.GpuAcceleratorHost.CreateContext();
                 // Prefer GPU; fall through to managed-CPU JIT on machines without
                 // CUDA / OpenCL. Same fallback ladder as UserBulbGpuCalculator.
-                _acc = _ctx.GetPreferredDevice(preferCPU: false).CreateAccelerator(_ctx);
+                // #2203 — the ranked GPU (discrete over integrated, FF_GPU_ADAPTER),
+                // not ILGPU's first; these kernels are float, so fp64 is not required.
+                var dev = FracturingFog.Calculators.Gpu.GpuAcceleratorHost.ChooseGpuDevice(_ctx, requireFloat64: false, out _)
+                          ?? _ctx.GetPreferredDevice(preferCPU: false);
+                _acc = dev.CreateAccelerator(_ctx);
                 _ssaoKernel        = _acc.LoadAutoGroupedStreamKernel<Index1D, ArrayView<float>, ArrayView<uint>, ArrayView<float>, int, int, int, float, float, float>(SsaoKernel);
                 _thresholdKernel   = _acc.LoadAutoGroupedStreamKernel<Index1D, ArrayView<float>, ArrayView<float>, int, float>(ThresholdKernel);
                 _downsampleKernel  = _acc.LoadAutoGroupedStreamKernel<Index1D, ArrayView<float>, ArrayView<float>, int, int, int, int>(DownsampleKernel);

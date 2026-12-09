@@ -24,6 +24,8 @@ using ILGPU.Algorithms;
 using ILGPU.Runtime;
 using ILGPU.Runtime.OpenCL;
 
+using FracturingFog.Render;
+
 namespace FracturingFog.Calculators.Gpu;
 
 /// <summary>
@@ -163,15 +165,55 @@ public static class GpuAcceleratorHost
     /// quality than the GPU kernel would be on a CPU accelerator.</summary>
     internal static Device? SelectFloat64Device(Context ctx, bool allowCpu)
     {
-        Device? cpu = null;
-        Device? gpu = null;
+        // #2203 — rank the GPUs (CUDA, then non-Intel OpenCL, then Intel; FF_GPU_ADAPTER
+        // overrides) instead of taking the first, which on a hybrid machine was the iGPU.
+        var gpu = ChooseGpuDevice(ctx, requireFloat64: true, out string reason);
+        LastDeviceChoice = reason;
+        if (gpu != null) return gpu;
+        if (!allowCpu) return null;
+        foreach (var d in ctx.Devices)
+            if (d.AcceleratorType == AcceleratorType.CPU && SupportsFloat64(d)) return d;
+        return null;
+    }
+
+    /// <summary>#2203 — why the shared accelerator went on its device (the
+    /// <see cref="ComputeDeviceChoice"/> reason), empty before the first acquire.</summary>
+    public static string LastDeviceChoice { get; private set; } = string.Empty;
+
+    /// <summary>#2203 — the devices <paramref name="ctx"/> lists, as the pure choice rule sees them.</summary>
+    public static System.Collections.Generic.List<ComputeDeviceInfo> DescribeDevices(Context ctx)
+    {
+        var list = new System.Collections.Generic.List<ComputeDeviceInfo>();
+        int i = 0;
         foreach (var d in ctx.Devices)
         {
-            if (!SupportsFloat64(d)) continue;
-            if (d.AcceleratorType == AcceleratorType.CPU) cpu ??= d;
-            else gpu ??= d;
+            string vendor = d is CLDevice cl ? SafeVendor(cl)
+                : d.AcceleratorType == AcceleratorType.Cuda ? "NVIDIA" : "";
+            list.Add(new ComputeDeviceInfo(i++, d.AcceleratorType.ToString(), d.Name ?? "", vendor,
+                d.MemorySize, SupportsFloat64(d)));
         }
-        return gpu ?? (allowCpu ? cpu : null);
+        return list;
+
+        static string SafeVendor(CLDevice cl)
+        {
+            try { return cl.VendorName ?? ""; } catch { return ""; }
+        }
+    }
+
+    /// <summary>#2203 — the GPU device FF's ILGPU kernels should run on (see
+    /// <see cref="ComputeDeviceChoice"/>; FF_GPU_ADAPTER overrides), or null when no GPU
+    /// qualifies. <paramref name="requireFloat64"/>: the 3-D fractal kernels need fp64; the
+    /// float post-FX kernels (#2203, GpuPostKernels) do not.</summary>
+    public static Device? ChooseGpuDevice(Context ctx, bool requireFloat64, out string reason)
+    {
+        var choice = ComputeDeviceChoice.Choose(DescribeDevices(ctx),
+            Environment.GetEnvironmentVariable(GpuAdapterChoice.EnvName), requireFloat64);
+        reason = choice.Reason;
+        if (choice.Order is not int order) return null;
+        int i = 0;
+        foreach (var d in ctx.Devices)
+            if (i++ == order) return d;
+        return null;
     }
 
     /// <summary>#1164 — called by a GPU calculator when a kernel launch / copy on

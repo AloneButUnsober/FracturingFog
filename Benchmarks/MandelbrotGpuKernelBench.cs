@@ -7,11 +7,14 @@
 // Invoke via:   FracturingFog.exe --bench --filter *MandelbrotGpuKernelBench*
 //
 // Coverage matrix:
-//   • Backend : D3D11 (Rendering.D3D MandelbrotGpuKernel, default hardware
-//               adapter) · Vulkan (VulkanComputeKernel, own context)
+//   • Backend : D3D11 (Rendering.D3D MandelbrotGpuKernel, the adapter
+//               D3DAdapters chooses, #2196) · Vulkan (VulkanComputeKernel, own context)
 //   • Path    :
 //       - SpShallow  : UseGpuCompute, zoom 1, 512 iter   (SP iteration loop)
-//       - SpZoom1e4  : UseGpuCompute, seahorse @ 1e4 (= MaxGpuZoom), 2048 iter
+//       - SpZoom1e3  : UseGpuCompute, seahorse @ 1e3, 2048 iter. Was SpZoom1e4 (at
+//                      MaxGpuZoom) until #2204: since #1611 the fp32 kernel also
+//                      needs pixels >= Fp32MinPixelUlps fp32 ulps apart, which 1e4
+//                      misses at both sizes, so that case always fell back to the CPU.
 //       - PerturbInPT: UseGpuPerturbation, seahorse @ 1e15, 2048 iter (every
 //                      pixel inside the perturbation loop; cf. DeepHPInPT)
 //       - PerturbDeep: UseGpuPerturbation, seahorse @ 1e15, 4096 iter (cf. DeepHP)
@@ -65,7 +68,7 @@ public enum GpuKernelBackend
 public enum GpuKernelPath
 {
     SpShallow,
-    SpZoom1e4,
+    SpZoom1e3,   // #2204 — was SpZoom1e4; see the header
     PerturbInPT,
     PerturbDeep,
 }
@@ -75,6 +78,10 @@ public enum GpuKernelPath
 [Config(typeof(Config))]
 public class MandelbrotGpuKernelBench
 {
+    /// <summary>#2204 — the SpZoom1e3 zoom: the deepest power of ten the fp32 shallow kernel
+    /// resolves at both bench sizes (MandelbrotCalculator.Fp32GpuResolves; a guard test checks it).</summary>
+    public const double SpZoomDeep = 1e3;
+
     private MandelbrotCalculator _calc = null!;
     private FracturingFog.Rendering.IGpuKernel _kernel = null!;
     private ID3D11Device? _d3dDevice;
@@ -85,7 +92,7 @@ public class MandelbrotGpuKernelBench
     [Params(GpuKernelBackend.D3D11, GpuKernelBackend.Vulkan)]
     public GpuKernelBackend Backend { get; set; }
 
-    [Params(GpuKernelPath.SpShallow, GpuKernelPath.SpZoom1e4,
+    [Params(GpuKernelPath.SpShallow, GpuKernelPath.SpZoom1e3,
             GpuKernelPath.PerturbInPT, GpuKernelPath.PerturbDeep)]
     public GpuKernelPath Path { get; set; }
 
@@ -126,9 +133,9 @@ public class MandelbrotGpuKernelBench
                 _calc.CenterX = -0.5; _calc.CenterY = 0.0;
                 _calc.Zoom = 1.0; _calc.MaxIterations = 512;
                 break;
-            case GpuKernelPath.SpZoom1e4:
+            case GpuKernelPath.SpZoom1e3:
                 _calc.CenterX = -0.743643887037151; _calc.CenterY = 0.131825904205330;
-                _calc.Zoom = MandelbrotCalculator.MaxGpuZoom; _calc.MaxIterations = 2048;
+                _calc.Zoom = SpZoomDeep; _calc.MaxIterations = 2048;
                 break;
             case GpuKernelPath.PerturbInPT:
                 _calc.CenterX = -0.743643887037151; _calc.CenterY = 0.131825904205330;
@@ -151,9 +158,13 @@ public class MandelbrotGpuKernelBench
             string why = IsPerturbation && !MandelbrotCalculator.UseGpuPerturbation
                 ? " The calculator's too-slow guard disabled GPU perturbation (estimated frame over its time budget on this device)."
                 : "";
+            // #2204 — say why: the calculator records the fallback reason on its route
+            // (e.g. "GPU dispatch failed: dxc ..." for a Vulkan shader that would not compile).
+            string route = _calc.LastGpuRoute.Detail ?? _calc.LastGpuRoute.Reason ?? "";
             throw new InvalidOperationException(
-                $"{Backend}/{Path}: the frame fell back to the CPU on '{device}'.{why} " +
-                "Refusing to time a CPU fallback as a GPU number.");
+                $"{Backend}/{Path}: the frame fell back to the CPU on '{device}'.{why}" +
+                (route.Length > 0 ? $" Calculator says: {route}." : "") +
+                " Refusing to time a CPU fallback as a GPU number.");
         }
 
         string key = CaseMetrics.Key(new (string, object?)[]

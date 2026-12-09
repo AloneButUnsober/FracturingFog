@@ -95,7 +95,7 @@ namespace FracturingFog.Cli
                 "Prefer the Direct3D 12 presenter (opt-in; D3D11 is the default).", "off", "#375",
                 Risk: EnvVarRisk.Caution, Warning: "D3D12 is opt-in because of past instability (#375)."),
             new("FF_GPU_ADAPTER", EnvVarKind.Text, EnvVarGroup.Renderer,
-                "Which graphics adapter the Direct3D renderer and every D3D11 GPU kernel use: unset or auto = the high-performance GPU (the discrete card on a machine with two), default = the Windows default adapter (the behaviour before #2196), a number = that adapter as --gpuinfo lists them, other text (or a number no adapter has as its index) = the first adapter whose name contains it (e.g. 5080, intel). Vulkan picks its own device.",
+                "Which graphics adapter the Direct3D renderer and every D3D11 GPU kernel use: unset or auto = the high-performance GPU (the discrete card on a machine with two), default = the Windows default adapter (the behaviour before #2196), a number = that adapter as --gpuinfo lists them, other text (or a number no adapter has as its index) = the first adapter whose name contains it (e.g. 5080, intel). The 3-D fractals and GPU post-effects (CUDA / OpenCL, #2203) follow it by name: text = the first device whose name contains it, default = the first device listed; unset = CUDA, then non-Intel OpenCL, then Intel. Vulkan picks its own device.",
                 "auto", "#2196", AffectsRender: true, Risk: EnvVarRisk.Caution,
                 Warning: "An integrated GPU is usually slower, and may not run double precision (the GPU deep-zoom and physics double kernels then use the CPU)."),
             new("FF_NO_SHADER_CACHE", EnvVarKind.Toggle, EnvVarGroup.Renderer,
