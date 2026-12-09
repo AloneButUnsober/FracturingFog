@@ -276,15 +276,16 @@ namespace FracturingFog.Hosting
             try
             {
                 using var ctx = ILGPU.Context.Create(b => b.Default());
-                var devices = ctx.Devices.ToList();
+                var devices = FracturingFog.Calculators.Gpu.GpuAcceleratorHost.DescribeDevices(ctx);
                 var sb = new System.Text.StringBuilder();
                 sb.AppendLine($"  Devices ({devices.Count}):");
                 foreach (var d in devices)
-                    sb.AppendLine($"    {d.AcceleratorType,-12}  {d.Name}");
-                var preferred = devices.FirstOrDefault(
-                                    d => d.AcceleratorType != ILGPU.Runtime.AcceleratorType.CPU)
-                                ?? ctx.GetPreferredDevice(preferCPU: true);
-                sb.Append($"  Preferred: {preferred.AcceleratorType}  {preferred.Name}");
+                    sb.AppendLine($"    {d.Kind,-12}  {d.Name}{(d.Float64 ? "" : "  (no fp64)")}");
+                // #2203 — the device the 3-D kernels actually use (ranked, FF_GPU_ADAPTER), not ILGPU's first.
+                var chosen = FracturingFog.Calculators.Gpu.GpuAcceleratorHost.ChooseGpuDevice(ctx, requireFloat64: true, out string why);
+                sb.Append(chosen != null
+                    ? $"  3-D fractals use: {chosen.AcceleratorType}  {chosen.Name} ({why})"
+                    : $"  3-D fractals use: the CPU pipeline ({why})");
                 return sb.ToString();
             }
             catch (Exception ex)

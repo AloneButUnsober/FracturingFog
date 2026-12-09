@@ -1146,6 +1146,20 @@ whichever you use, the other reflects the change.
   faster one: on the dev machine an old GeForce GT 710 ran the single-precision
   physics kernel slower than the integrated Intel UHD Graphics, but only the
   GT 710 runs double precision.
+- **Which card the 3-D fractals use** (#2203). The 3-D fractals (Mandelbulb, the
+  Mandelbox and KIFS families, Kleinian, Mirror Spheres, User Bulb, quaternions and
+  the rest), the black-hole CUDA/OpenCL route and the GPU post-effects (SSAO, bloom,
+  depth of field) run through CUDA or OpenCL, not D3D11, so they pick their device
+  separately. They prefer an NVIDIA card through CUDA, then a non-Intel OpenCL GPU,
+  then Intel graphics, and the 3-D fractals only use a device that runs double
+  precision. Before #2203 they took the first such device in the list, which on
+  some machines (an Intel Core Ultra with an RTX 5080) was the integrated graphics.
+  `FF_GPU_ADAPTER` applies here too: text picks the first device whose name contains
+  it (`5080`), and `default` restores the old first-in-list rule. A number that is
+  only a DXGI adapter index matches no device here, so the automatic choice stays.
+  `--gpuinfo` and Help → Hardware list these devices and say which one the 3-D
+  fractals use and why. `--gpuinfo` also says whether `dxc`, the shader compiler
+  Vulkan needs, was found; without it every Vulkan frame renders on the CPU (#2204).
 - **Buddhabrot samples and speed.** **Samples** is the budget for a 640×480
   frame. With **Scale samples with window size** (on by default), a larger
   window or export samples proportionally more, so it is as bright and smooth
