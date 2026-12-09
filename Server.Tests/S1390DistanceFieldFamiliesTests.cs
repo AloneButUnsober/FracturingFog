@@ -359,6 +359,21 @@ public sealed class S1390DistanceFieldFamiliesTests(ITestOutputHelper output)
         public void Dispose() { }
     }
 
+    // #1934 — the pipeline has drained: nothing queued, calculating or uploading, seen three
+    // times 50 ms apart (the #1823 wait). "No frame for 3 s" let a settle frame (a full DE
+    // march, queued by the preview's upload) still be calculating under full-suite load; the
+    // next Trigger then superseded it and the count came out one short (Expected 4, Actual 3).
+    private static void Drain(FractalRenderHost host)
+        => Assert.True(SpinWait.SpinUntil(() =>
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                if (!host.IsQuiescent) return false;
+                Thread.Sleep(50);
+            }
+            return host.IsQuiescent;
+        }, TimeSpan.FromSeconds(120)), "the live host never drained");
+
     private static List<uint[]> HostRun(bool on, out uint[] final)
     {
         var renderer = new RecordingRenderer();
@@ -370,11 +385,11 @@ public sealed class S1390DistanceFieldFamiliesTests(ITestOutputHelper output)
         host.FrameCompleted += (_, _) => done.Release();
         host.Trigger();
         Assert.True(done.Wait(TimeSpan.FromSeconds(60)), "no first frame");
-        while (done.Wait(TimeSpan.FromSeconds(3))) { }   // the frame, its later stages and any settle
+        Drain(host);   // the frame, its later stages and any settle
         fp.BulbCameraTheta += 0.05;
         host.Trigger();
         Assert.True(done.Wait(TimeSpan.FromSeconds(60)), "no moving frame");
-        while (done.Wait(TimeSpan.FromSeconds(3))) { }
+        Drain(host);
         final = host.SnapshotFrame(out int sw, out int sh).Take(sw * sh).ToArray();
         lock (renderer.Frames) return renderer.Frames.ToList();
     }
