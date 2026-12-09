@@ -1785,10 +1785,15 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
 
         // Update pixel scale so DE-style themes can normalise raw distance
         // (complex-plane units) into pixel units for stable rendering at any zoom.
-        LastPixelScale = (3.5 / Math.Max(Width, Height)) / Zoom;
+        // #2040 — the frame keeps its own copy: LastPixelScale is process-wide, and a
+        // frame on another thread (a thumbnail, a poster, a parallel test) can write it
+        // between this write and a read back, which put this frame's distance buffer in
+        // that frame's unit.
+        double pixelScale = (3.5 / Math.Max(Width, Height)) / Zoom;
+        LastPixelScale = pixelScale;
         // #1783: the distance buffer's unit, and what this frame's map gets.
-        _worldPixelScale = LastPixelScale;
-        (_distPixelScale, _distExp2) = DistanceUnit(LastPixelScale,
+        _worldPixelScale = pixelScale;
+        (_distPixelScale, _distExp2) = DistanceUnit(pixelScale,
             Math.Log10(3.5 / Math.Max(Width, Height)) - ZoomLog10);
         (double mapScale, _mapDistExp2) = MapDistanceUnit(ColorMap);
         if (ColorMap is IColorMapWithPixelScale pxs) pxs.PixelScale = mapScale;

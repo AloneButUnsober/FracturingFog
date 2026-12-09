@@ -58,10 +58,10 @@ public sealed partial class EscapeTimeCalculator : IDeepCentre, IDeepZoom
     // The deep frame's unit, and the pixel scale its map gets.
     private void SetDistanceUnit(double pxLog10)
     {
-        (_distPixelScale, _distExp2) = MandelbrotCalculator.DistanceUnit(LastPixelScale, pxLog10);
+        (_distPixelScale, _distExp2) = MandelbrotCalculator.DistanceUnit(FramePixelScale, pxLog10);   // #2040: not the shared static
         bool optIn = _distExp2 != 0 && ColorMap is IColorMapDistanceUnit u && u.TakesDistanceUnit;
         _mapDistExp2 = optIn ? 0 : _distExp2;
-        if (_distExp2 != 0 && ColorMap is IColorMapWithPixelScale pxs) pxs.PixelScale = optIn ? _distPixelScale : LastPixelScale;
+        if (_distExp2 != 0 && ColorMap is IColorMapWithPixelScale pxs) pxs.PixelScale = optIn ? _distPixelScale : FramePixelScale;
     }
 
     /// <summary>#1907 — Julia and Multibrot switch to the perturbation engine at this zoom. The SP
