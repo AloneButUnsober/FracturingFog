@@ -137,9 +137,13 @@ public sealed class S1906DeepCentreTests(ITestOutputHelper output)
         else
         {
             host.FrameCompleted += (_, _) => done.Set();
+            // #1932 — a frame that throws ends with RenderCancelled and its error (it used to
+            // end with no event at all, and this wait ran out at 180 s with no cause).
+            host.RenderCancelled += (_, _) => done.Set();
             host.Trigger(progressive: false);
         }
-        Assert.True(done.Wait(TimeSpan.FromSeconds(180)), "the frame never finished");
+        Assert.True(done.Wait(TimeSpan.FromSeconds(180)), $"the frame never finished (host quiescent: {host.IsQuiescent})");
+        Assert.True(host.LastFrameError is null, $"the frame failed: {host.LastFrameError}");
         Thread.Sleep(200);
         var alt = host.ActiveAltCalculator!;
         Assert.IsType<FracturingFog.Calculators.Generated.MandelbrotZ2Calculator>(alt);
