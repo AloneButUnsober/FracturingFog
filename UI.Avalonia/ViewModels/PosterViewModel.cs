@@ -244,13 +244,13 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
                 if (_unit == PaperUnit.Px) _unit = preset.Unit;
             }
         }
-        Changed();
+        RaiseAllChanged();
     }
 
     public PaperUnit Unit
     {
         get => _unit;
-        set { if (_unit == value) return; _unit = value; Changed(); }
+        set { if (_unit == value) return; _unit = value; RaiseAllChanged(); }
     }
 
     public string UnitSuffix => _unit switch { PaperUnit.Cm => "cm", PaperUnit.Px => "px", _ => "in" };
@@ -300,7 +300,7 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
         else _hIn = inches;
         _preset = null;
         _isCustomSize = true;
-        Changed();
+        RaiseAllChanged();
     }
 
     public bool RatioLock
@@ -317,7 +317,7 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
         {
             if (value == IsPortrait || Math.Abs(_wIn - _hIn) < 1e-9) return;
             (_wIn, _hIn) = (_hIn, _wIn);
-            Changed();
+            RaiseAllChanged();
         }
     }
 
@@ -326,7 +326,7 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
     public bool Rotate
     {
         get => _rotate;
-        set { if (_rotate == value) return; _rotate = value; Changed(); }
+        set { if (_rotate == value) return; _rotate = value; RaiseAllChanged(); }
     }
 
     // ── Print quality ──────────────────────────────────────────────────────
@@ -360,14 +360,14 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
         }
         else _dpi = dpi;
         _customDpi = custom;
-        Changed();
+        RaiseAllChanged();
     }
 
     // ── Framing ─────────────────────────────────────────────────────────────
     public PosterAspectMode Mode
     {
         get => _mode;
-        set { if (_mode == value) return; _mode = value; Changed(); }
+        set { if (_mode == value) return; _mode = value; RaiseAllChanged(); }
     }
 
     // ── Output ──────────────────────────────────────────────────────────────
@@ -378,13 +378,13 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
     public string Format
     {
         get => _format;
-        set { if (_format == value || !PosterJob.Formats.Contains(value)) return; _format = value; Changed(); }
+        set { if (_format == value || !PosterJob.Formats.Contains(value)) return; _format = value; RaiseAllChanged(); }
     }
 
     public string Watermark
     {
         get => _watermark;
-        set { if (value == null || _watermark == value) return; _watermark = value; Changed(); }
+        set { if (value == null || _watermark == value) return; _watermark = value; RaiseAllChanged(); }
     }
 
     /// <summary>The job these settings describe.</summary>
@@ -617,7 +617,7 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
     }
 
     /// <summary>Raise everything that depends on the settings.</summary>
-    private void Changed()
+    private void RaiseAllChanged()
     {
         foreach (var n in new[]
                  {

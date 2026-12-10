@@ -58,7 +58,7 @@ public sealed class PosterFramingView : Control
         AffectsMeasure<PosterFramingView>(PaperPixelWidthProperty, PaperAspectProperty, FrameWProperty, FrameHProperty);
     }
 
-    private const double Margin = 12;
+    private const double PaperMargin = 12;
     private static readonly IBrush PaperFill = new SolidColorBrush(Color.Parse("#2E3A52"));
     private static readonly IBrush ThumbFill = new LinearGradientBrush
     {
@@ -86,7 +86,7 @@ public sealed class PosterFramingView : Control
         {
             double u = PaperPixelWidth / PaperAspect;   // paper height in px
             var (ew, eh) = Extent();
-            return new Size(ew * u + 2 * Margin, eh * u + 2 * Margin);
+            return new Size(ew * u + 2 * PaperMargin, eh * u + 2 * PaperMargin);
         }
         // Fit: take the space offered (the pane disables scrolling in this mode).
         double w = double.IsInfinity(availableSize.Width) ? 400 : availableSize.Width;
@@ -97,7 +97,7 @@ public sealed class PosterFramingView : Control
     public override void Render(DrawingContext ctx)
     {
         var b = Bounds;
-        double m = IsThumbnail ? 3 : Margin;
+        double m = IsThumbnail ? 3 : PaperMargin;
         double a = PaperAspect > 0 ? PaperAspect : 1;
         var (ew, eh) = Extent();
         double u = PaperPixelWidth > 0 && !IsThumbnail
