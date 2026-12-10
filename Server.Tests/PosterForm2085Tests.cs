@@ -85,7 +85,7 @@ public sealed class PosterForm2085Tests
     {
         Assert.Equal((10800, 7200), PosterFraming.RenderSize(7200, 10800, rotate: true));
         Assert.Equal((7200, 10800), PosterFraming.RenderSize(7200, 10800, rotate: false));
-        Assert.Equal((10800, 7200), new PosterJob(7200, 10800, true, PosterAspectMode.Aspect, 1920, 1080, null, "png").RenderSize);
+        Assert.Equal((10800, 7200), new PosterJob(7200, 10800, true, PosterAspectMode.Aspect, FrameW: 1920, FrameH: 1080, null, "png").RenderSize);
     }
 
     [Theory]
@@ -196,7 +196,7 @@ public sealed class PosterForm2085Tests
     [Fact]
     public void Copy_as_command_round_trips_through_the_parser()
     {
-        var job = new PosterJob(7200, 10800, true, PosterAspectMode.View, 1920, 1080, "Studio", "tiff", 300);
+        var job = new PosterJob(7200, 10800, true, PosterAspectMode.View, FrameW: 1920, FrameH: 1080, "Studio", "tiff", 300);
         var live = new[] { "--x", "-0.5", "--y", "0", "--zoom", "1", "--width", "1920", "--height", "1080", "--out", "old.png" };
         var args = job.MergeInto(live);
         Assert.Single(args, a => a == BatchFlags.Width);
@@ -221,7 +221,7 @@ public sealed class PosterForm2085Tests
     [Fact]
     public void Crop_needs_no_frame_in_the_command()
     {
-        var args = new PosterJob(3840, 2160, false, PosterAspectMode.Aspect, 1920, 1080, null, "png").BatchArgs();
+        var args = new PosterJob(3840, 2160, false, PosterAspectMode.Aspect, FrameW: 1920, FrameH: 1080, null, "png").BatchArgs();
         Assert.DoesNotContain(BatchFlags.Fit, args);
         Assert.DoesNotContain(BatchFlags.FitFrame, args);
         Assert.DoesNotContain(BatchFlags.WatermarkName, args);
@@ -347,7 +347,7 @@ public sealed class PosterForm2085Tests
         Assert.Null(vm.Job().WatermarkName);
         vm.Watermark = "Studio";
         var j = vm.Job();
-        Assert.Equal(new PosterJob(7200, 10800, false, PosterAspectMode.Letterbox, 1920, 1080, "Studio", "bmp", 300), j);
+        Assert.Equal(new PosterJob(7200, 10800, false, PosterAspectMode.Letterbox, FrameW: 1920, FrameH: 1080, "Studio", "bmp", 300), j);
     }
 
     [Fact]
