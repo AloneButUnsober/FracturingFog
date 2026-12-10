@@ -328,6 +328,49 @@ the rest of the session; **Dock render here** brings it back. The docked view is
 main render window (same size and shape, letterboxed), not a second render, so it costs no extra
 GPU work.
 
+### The Animation Editor (#2080)
+
+<a id="animation-editor"></a>
+The **Animation Editor** (Library → Animations, or **Edit…** beside a shot's Animation) builds
+the procedural animations that regions, slideshows and scene shots play. An animation moves one
+or more fractal parameters with simple repeating shapes.
+
+- **Header.** Load a saved animation, rename it, and pick the fractal types it is **For**. The
+  types are chips: **+ type** adds another (its parameters must be shared), **×** removes one.
+  **Live preview** plays the animation on the render while you edit. **Revert** and **Save**
+  work as before. **⋯** holds New, Import…, Delete, Close and the description, category and tags.
+- **Parameters (left).** Only the parameters the animation moves are listed, each with its
+  kind, shape and cost. The tick mutes a track without removing it, and **×** removes it.
+  The rest are listed under **Available for …**; **⌕ Find a parameter** filters them and a
+  click adds one. A parameter that one of the target types lacks is flagged in yellow; that
+  type skips the track when it plays.
+- **Frame cost** (bottom left) counts the playing tracks by cost and compares them with the
+  animated-param ceiling (App Settings, or the hardware default). Over the ceiling, the most
+  expensive tracks are dropped while the animation plays; the text turns yellow.
+- **Motion over time.** Every track is drawn over the animation's **Length**, each between its
+  own Min and Max, the selected one brighter. A complex parameter draws its real part solid and
+  its imaginary part dashed. An empty Length loops forever; the chart then spans the longest
+  track's cycle. **Drag** on the chart to scrub: the render holds the animation at that moment.
+  With Live preview on, it plays again when you let go; with it off, the render stays on that
+  moment until you press Stop or close the editor (which puts the values back). Click a curve
+  to select its track.
+- **Shape.** Six buttons: **Hold** (stays at Min), **Triangle**, **Sine**, **Linear**
+  (sawtooth), **Lissajous** (circles a complex c) and **CardioidApproach** (walks c along the
+  main cardioid toward the cusp at ¼: the faithful parabolic implosion). The last two only
+  apply to complex parameters and are greyed out for the others.
+- **Range.** The bar spans the parameter's allowed range; drag its two thumbs, or type
+  **Min** and **Max**. For Lissajous these are the circle's radius, and for CardioidApproach the
+  cardioid angles θ.
+- **Speed and phase.** Speed reads as **one cycle every … s**, or switch to **Hz**. **Phase**
+  (degrees) sets where in its cycle the track starts.
+- **Path of c.** For a complex parameter, the right-hand map is the Mandelbrot-map picker from
+  the Params form. It draws the path c takes, with a dot where c is at the playhead. For
+  Lissajous, drag on the map to move the circle's centre.
+
+The curves and the path are drawn with the same formulas the animation plays, so what you see is
+what renders. Animations saved by the old editor kept a muted copy of every parameter; those
+untouched copies are hidden when such an animation is loaded.
+
 ### The Floating Menu layout (retired)
 
 The Floating Menu was a modeless control panel containing every parameter exposed by the renderer.

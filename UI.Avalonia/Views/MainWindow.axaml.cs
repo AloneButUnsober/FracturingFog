@@ -1930,7 +1930,7 @@ public sealed partial class MainWindow : Window
                     new AnimationEditorView(),
                     new PanelHostOptions(
                         "Animation Editor",
-                        Width: 780, Height: 700, MinWidth: 640, MinHeight: 560,
+                        Width: 1280, Height: 880, MinWidth: 860, MinHeight: 620,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))

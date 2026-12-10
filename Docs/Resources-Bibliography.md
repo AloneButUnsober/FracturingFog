@@ -227,6 +227,11 @@ because frontier claims cannot be sanity-checked against existing renders.
 - **Jean Écalle.** *Les fonctions résurgentes.* Publ. Math. Orsay, 1981–1985. Résurgence theory
   underlying the Écalle–Voronin horn-map invariants used by parabolic renormalization.
 
+  FF use: the Animation Editor (#2080, `UI.Avalonia/ViewModels/AnimationEditorViewModel.cs`) describes
+  and draws the CardioidApproach shape as a walk of c along the main cardioid toward the parabolic
+  point 1/4 (the faithful implosion of #911 / #920); the curve is sampled with
+  `Abstractions/Animation/AnimationMotion.cs` → `ParabolicImplosionMath.CardioidPoint`.
+
 <a id="escape-geometry-scattering"></a>
 
 The dual-orbit escape-geometry map (`Docs/Technical/Theoretical-Fractal-RnD.md` §3.6, epic #863) reads two
@@ -1890,7 +1895,9 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   `UI.Avalonia/Controls/SceneTimeline/TimelineScale.TickStep`) uses that ladder in a simpler form:
   the smallest 1-2-5 step whose ticks are at least a set number of pixels apart, with 15 / 30 / 60 s
   steps added so minute marks read as whole minutes. The camera path editor's grids (#2079,
-  `UI.Avalonia/Controls/CameraPathEditor/CameraPathViews.cs`, `NiceStep`) round to the same ladder.
+  `UI.Avalonia/Controls/CameraPathEditor/CameraPathViews.cs`, `NiceStep`) round to the same ladder,
+  and so does the Animation Editor's motion chart (#2080,
+  `UI.Avalonia/Controls/AnimationEditor/AnimationEditorControls.cs`, `AnimationCurvesView.NiceStep`).
   Page numbers are not checked here.
 <a id="rdp"></a>
 - **Polyline simplification (Ramer–Douglas–Peucker)** — Urs Ramer, *An iterative procedure for the

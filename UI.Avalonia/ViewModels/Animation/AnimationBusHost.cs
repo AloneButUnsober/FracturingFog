@@ -240,6 +240,25 @@ public static class AnimationBusHost
         _fire?.Invoke();
     }
 
+    /// <summary>#2080 — the Animation Editor's scrub: play <paramref name="data"/> on
+    /// <paramref name="target"/> from its start to <paramref name="seconds"/>, then drop
+    /// the animators so the live view holds that moment (the editor's Live Preview, when
+    /// on, re-pushes the animation afterwards). Keeps the editor session's baseline, so
+    /// Stop still restores the values from before the preview.</summary>
+    public static void HoldAnimationAt(AnimationData data, object target, double seconds)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(target);
+        if (_bus == null) return;
+        LoadRegionAnimation(data, target, AnimationSessionMode.Continue);
+        // AdvanceDynamic ignores 0: a hair past it still applies the start value.
+        HoldSceneShotAt(System.Math.Max(1e-9, double.IsFinite(seconds) ? seconds : 0));
+    }
+
+    /// <summary>#2080 — the animated-param ceiling a leg would play under (the user's
+    /// override, else the hardware default), for the Animation Editor's frame-cost meter.</summary>
+    public static int CeilingFor(bool includesRaymarched3D) => ResolveCeiling(includesRaymarched3D);
+
     // Cached so we hit disk once, not on every region jump.
     private static int _ceilingOverride = -1;
 
