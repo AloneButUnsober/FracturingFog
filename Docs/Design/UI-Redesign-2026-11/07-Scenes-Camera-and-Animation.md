@@ -123,6 +123,32 @@ Source: `source/AnimationEditor.dc.html`
   interpolation, per-key ease), which the scene JSON and the `--batch` scene path
   already carry.
 
+### #2080 as built (Animation Editor)
+
+- **One sampler.** `Abstractions/Animation/AnimationMotion.cs` holds the
+  `AnimationMode` formulas (scalar shape, Lissajous polar sweep, cardioid walk,
+  integer / step rounding). `ProceduralAnimator` and `ComplexProceduralAnimator`
+  call it every tick with their integrated phase (bit-identical to before, tested);
+  the editor's curves, shape glyphs and complex path call it at `PhaseAt(t)`.
+- **Animated-only list.** `AnimationEditorViewModel.Tracks` holds just the animated
+  parameters; the rest are `AvailableParams` (filtered by search). Loading skips the
+  untouched, disabled placeholder tracks the old editor saved for every parameter
+  (`AnimationTrackRowViewModel.IsUntouchedPlaceholder`).
+- **Targets as chips.** `TargetTypes` is saved whole as `TargetFractalTypes`. The
+  picker offers only parameters every target has; a track a target lacks is flagged
+  (that type skips it at play time, as the bus already does).
+- **Scrub** holds the live view at a moment through
+  `AnimationBusHost.HoldAnimationAt` (load, advance, drop the animators, render once),
+  keeping the editor session's baseline so Stop / Close still restores.
+- **Frame cost** uses the same ceiling the bus plays under
+  (`AnimationBusHost.CeilingFor`).
+- **Complex path** reuses `ComplexPlanePicker` (#2073), which gained `Path`,
+  `PathHead` and `ShowMarker`. Dragging sets a Lissajous track's centre.
+- **Fixed on the way:** the editor dropped `CenterX` / `CenterY` on save, so an
+  off-origin Lissajous (the #911 implosion circle) lost its centre when re-saved.
+- **Batch:** the editor writes the same `AnimationData` the batch path already
+  plays (tracks, targets, centre); nothing render-side changed.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

@@ -53,38 +53,17 @@ public abstract class ProceduralAnimator : IParameterAnimator
     /// <summary>Compute the current value for scalar modes mapped into
     /// <c>[Min, Max]</c>. Modes that don't reduce to a single scalar
     /// (Lissajous on Complex) override <see cref="Tick(double)"/>
-    /// entirely.</summary>
-    protected double ComputeScalar()
-    {
-        double t = Track.Mode switch
-        {
-            AnimationMode.Hold => 0.0,
-            AnimationMode.Sine => 0.5 + 0.5 * global::System.Math.Sin(Phase),
-            AnimationMode.Triangle => TriangleUnit(Phase),
-            AnimationMode.Linear => SawtoothUnit(Phase),
-            AnimationMode.Lissajous => 0.5 + 0.5 * global::System.Math.Sin(Phase),
-            _ => 0.0,
-        };
-        return Track.Min + (Track.Max - Track.Min) * t;
-    }
+    /// entirely. #2080: the formulas live in <see cref="AnimationMotion"/>, shared
+    /// with the Animation Editor's curves.</summary>
+    protected double ComputeScalar() => AnimationMotion.Scalar(Track, Phase);
 
-    /// <summary>Triangle wave in <c>[0,1]</c> with period 2π.
-    /// <c>0</c> at phase = 0, <c>1</c> at phase = π, back to <c>0</c> at 2π.</summary>
-    protected static double TriangleUnit(double phase)
-    {
-        double normalized = (phase / (2.0 * global::System.Math.PI));
-        double frac = normalized - global::System.Math.Floor(normalized);
-        return 1.0 - global::System.Math.Abs(2.0 * frac - 1.0);
-    }
+    /// <summary>Triangle wave in <c>[0,1]</c> with period 2π (see
+    /// <see cref="AnimationMotion.TriangleUnit"/>).</summary>
+    protected static double TriangleUnit(double phase) => AnimationMotion.TriangleUnit(phase);
 
-    /// <summary>Sawtooth in <c>[0,1)</c> with period 2π. <c>0</c> at phase = 0,
-    /// approaches <c>1</c> at phase → 2π, wraps back to <c>0</c>.</summary>
-    protected static double SawtoothUnit(double phase)
-    {
-        double normalized = (phase / (2.0 * global::System.Math.PI));
-        double frac = normalized - global::System.Math.Floor(normalized);
-        return frac;
-    }
+    /// <summary>Sawtooth in <c>[0,1)</c> with period 2π (see
+    /// <see cref="AnimationMotion.SawtoothUnit"/>).</summary>
+    protected static double SawtoothUnit(double phase) => AnimationMotion.SawtoothUnit(phase);
 
     protected abstract void Apply(double scalar);
 }
@@ -146,31 +125,12 @@ public sealed class ComplexProceduralAnimator : ProceduralAnimator
         if (!IsEnabled || !Track.Enabled) return;
         Phase += 2.0 * global::System.Math.PI * Track.FrequencyHz * dt;
 
-        if (Track.Mode == AnimationMode.Lissajous)
+        // #911 S1 / #920 — the Lissajous polar sweep (about CenterX, CenterY) and
+        // the faithful cardioid approach; #2080 — formulas shared with the
+        // Animation Editor through AnimationMotion.ComplexAt.
+        if (Track.Mode is AnimationMode.Lissajous or AnimationMode.CardioidApproach)
         {
-            double r = (Track.Min == Track.Max)
-                ? Track.Min
-                : Track.Min + (Track.Max - Track.Min) * (0.5 + 0.5 * global::System.Math.Sin(Phase * 0.25));
-            // #911 S1 — centre the polar sweep on (CenterX, CenterY) so the param
-            // can circle a non-origin point (a parabolic c₀). Default (0,0) keeps
-            // the origin-centred sweep byte-identical. PhaseOffsetRadians shifts
-            // the start angle.
-            double ang = Phase + Track.PhaseOffsetRadians;
-            _setter(new Complex(
-                Track.CenterX + r * global::System.Math.Cos(ang),
-                Track.CenterY + r * global::System.Math.Sin(ang)));
-            return;
-        }
-
-        if (Track.Mode == AnimationMode.CardioidApproach)
-        {
-            // #920 — faithful parabolic implosion. Sweep the internal angle
-            // θ ∈ [Min, Max] (triangle) and place c on the main cardioid
-            // boundary c(θ) (multiplier e^{2πiθ}). θ → p/q approaches the period-q
-            // parabolic root; the near-parabolic Julia set blooms satellite
-            // cascades — the Lavaurs-limit implosion.
-            double theta = Track.Min + (Track.Max - Track.Min) * TriangleUnit(Phase);
-            _setter(ParabolicImplosionMath.CardioidPoint(theta));
+            _setter(AnimationMotion.ComplexAt(Track, Phase));
             return;
         }
 

@@ -42,6 +42,24 @@ public sealed class ComplexPlanePicker : Control
     public static readonly StyledProperty<string> CaptionProperty =
         AvaloniaProperty.Register<ComplexPlanePicker, string>(nameof(Caption), "Mandelbrot map · drag to pick c");
 
+    /// <summary>#2080 — a motion path to draw on the map (c-plane points), e.g. an
+    /// animated Julia c's circle or cardioid walk. Null = none.</summary>
+    public static readonly StyledProperty<System.Collections.Generic.IReadOnlyList<(double Re, double Im)>?> PathProperty =
+        AvaloniaProperty.Register<ComplexPlanePicker, System.Collections.Generic.IReadOnlyList<(double Re, double Im)>?>(nameof(Path));
+
+    /// <summary>#2080 — where the animated value is now (drawn on the path). Null = none.</summary>
+    public static readonly StyledProperty<(double Re, double Im)?> PathHeadProperty =
+        AvaloniaProperty.Register<ComplexPlanePicker, (double Re, double Im)?>(nameof(PathHead));
+
+    /// <summary>#2080 — draw the picked value's marker (off when the value has no
+    /// meaning for the path shown, e.g. a cardioid walk has no centre).</summary>
+    public static readonly StyledProperty<bool> ShowMarkerProperty =
+        AvaloniaProperty.Register<ComplexPlanePicker, bool>(nameof(ShowMarker), true);
+
+    public System.Collections.Generic.IReadOnlyList<(double Re, double Im)>? Path { get => GetValue(PathProperty); set => SetValue(PathProperty, value); }
+    public (double Re, double Im)? PathHead { get => GetValue(PathHeadProperty); set => SetValue(PathHeadProperty, value); }
+    public bool ShowMarker { get => GetValue(ShowMarkerProperty); set => SetValue(ShowMarkerProperty, value); }
+
     /// <summary>Real part of the picked value.</summary>
     public double Re { get => GetValue(ReProperty); set => SetValue(ReProperty, value); }
 
@@ -75,7 +93,8 @@ public sealed class ComplexPlanePicker : Control
 
     static ComplexPlanePicker()
     {
-        AffectsRender<ComplexPlanePicker>(ReProperty, ImProperty, ShowJuliaPreviewProperty, CaptionProperty);
+        AffectsRender<ComplexPlanePicker>(ReProperty, ImProperty, ShowJuliaPreviewProperty, CaptionProperty,
+            PathProperty, PathHeadProperty, ShowMarkerProperty);
         FocusableProperty.OverrideDefaultValue<ComplexPlanePicker>(true);
     }
 
@@ -183,12 +202,32 @@ public sealed class ComplexPlanePicker : Control
         ctx.DrawLine(AxisPen, new Point(0, o.Y), new Point(rect.Width, o.Y));
         ctx.DrawRectangle(null, FramePen, rect);
 
+        // #2080 — the motion path and where the value is on it.
+        if (Path is { Count: > 1 } path)
+        {
+            using (ctx.PushClip(rect))
+            {
+                var prev = PointOf(path[0].Re, path[0].Im, rect.Width, rect.Height);
+                for (int i = 1; i < path.Count; i++)
+                {
+                    var cur = PointOf(path[i].Re, path[i].Im, rect.Width, rect.Height);
+                    ctx.DrawLine(YellowPen, prev, cur);
+                    prev = cur;
+                }
+                if (PathHead is { } h)
+                    ctx.DrawEllipse(Yellow, null, PointOf(h.Re, h.Im, rect.Width, rect.Height), 4.5, 4.5);
+            }
+        }
+
         // Marker (clamped to the edge, hollow when the value lies off the map).
         var p = PointOf(Re, Im, rect.Width, rect.Height);
         bool inside = rect.Contains(p);
         var q = new Point(Math.Clamp(p.X, 0, rect.Width), Math.Clamp(p.Y, 0, rect.Height));
-        ctx.DrawEllipse(null, YellowPen, q, 7, 7);
-        if (inside) ctx.DrawEllipse(Yellow, null, q, 2, 2);
+        if (ShowMarker)
+        {
+            ctx.DrawEllipse(null, YellowPen, q, 7, 7);
+            if (inside) ctx.DrawEllipse(Yellow, null, q, 2, 2);
+        }
         if (IsFocused) ctx.DrawRectangle(null, new Pen(Yellow, 1), rect.Deflate(1));
 
         if (ShowJuliaPreview && _hover != null && _julia != null)
