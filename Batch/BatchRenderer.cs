@@ -376,11 +376,25 @@ namespace FracturingFog.Batch
                 Console.WriteLine($"  note    : {aaN} sample(s) per pixel ({BatchFlags.AaSamples})"
                                   + (aaN == 1 && opts.TemporalAa ? "; temporal AA off." : "."));
             }
+            // #2085 — a saved custom watermark by name (the Poster form's choice).
+            FracturingFog.Models.WatermarkDef? customWm = null;
+            if (opts.WatermarkName != null)
+            {
+                customWm = FracturingFog.Models.UserWatermarkStore.Instance.GetByName(opts.WatermarkName);
+                if (customWm == null)
+                {
+                    Console.Error.WriteLine($"batch: no saved watermark named '{opts.WatermarkName}' (Watermark Editor); "
+                        + $"saved: {string.Join(", ", FracturingFog.Models.UserWatermarkStore.Instance.EnumerateNames())}");
+                    return 2;
+                }
+            }
+            // #2085 — --rotate renders the transposed size and turns it (#190).
+            var (renderW, renderH) = FracturingFog.Imaging.PosterFraming.RenderSize(opts.Width, opts.Height, opts.Rotate);
             var req = new PosterRequest
             {
                 FractalType = frType,
-                Width = opts.Width,
-                Height = opts.Height,
+                Width = renderW,
+                Height = renderH,
                 TemporalAa = opts.TemporalAa && opts.AaSamples != 1,   // #1380 — a still settles like the live view; #2016: 1 spp skips it
                 CenterX = cx,
                 CenterXLo = limbRegion?.CenterXLo ?? 0,
@@ -400,7 +414,9 @@ namespace FracturingFog.Batch
                 ColorMap = theme,
                 Quality = quality,
                 FractalParameters = fp,
-                Rotate = false,
+                Rotate = opts.Rotate,   // #2085
+                Dpi = opts.Dpi ?? 0,    // #2085 — print size metadata
+                CustomWatermark = customWm,   // #2085
                 Path = outPath,
                 Format = format,
                 // Pre-composed exactly like the interactive poster path
@@ -459,6 +475,12 @@ namespace FracturingFog.Batch
             }
             else if (exploredView is { } ev)
                 req = req with { CenterExact = ev.Exact, ZoomLog10 = PastDouble(ev.ZoomLog10Value) };   // #1878
+            // #2085 — keep the framing of the screen the view was set up on (--fit more /
+            // bars against --fit-frame), through the same helper as the live Poster export.
+            if (opts.Fit != PosterAspectMode.Aspect && opts.FitFrame is { } fitFrame)
+                req = PosterRenderer.WithFraming(req, fitFrame.W, fitFrame.H, opts.Fit);
+            else if (opts.Fit != PosterAspectMode.Aspect)
+                Console.WriteLine($"  note    : {BatchFlags.Fit} {FracturingFog.Imaging.PosterFraming.Token(opts.Fit)} has no effect without {BatchFlags.FitFrame} W,H");
 
             // #1401 — fractal-native QR: move to the framing (and mask) whose own
             // pattern best matches the code. The iteration count stays the one the
@@ -490,7 +512,12 @@ namespace FracturingFog.Batch
             Console.WriteLine($"  center  : x={cx:G14} y={cy:G14}");
             Console.WriteLine($"  zoom    : {FracturingFog.ViewState.ZoomLog.Format(req.Zoom, req.DepthZoomLog10)}    iter: {iter}");   // #1860: past double from the log
             Console.WriteLine($"  theme   : {opts.ThemeName}    quality: {quality.Name}");
-            Console.WriteLine($"  size    : {opts.Width}x{opts.Height}");
+            Console.WriteLine($"  size    : {opts.Width}x{opts.Height}"
+                + (opts.Rotate ? $" (rendered {renderW}x{renderH}, turned 90 degrees)" : "")
+                + (opts.Fit != PosterAspectMode.Aspect && opts.FitFrame is { } ffr
+                    ? $"  fit {FracturingFog.Imaging.PosterFraming.Token(opts.Fit)} to {ffr.W}x{ffr.H}" : ""));
+            if (customWm != null)
+                Console.WriteLine($"  mark    : {opts.WatermarkName}");
             if (pfBrightness != 0 || pfContrast != 0 || pfAdaptive != 0)
                 Console.WriteLine($"  post-fx : brightness {pfBrightness}  contrast {pfContrast}  adaptive {pfAdaptive}");
             if (req.ViewTransform != FracturingFog.Imaging.ViewTransform.None || req.ViewExposureEv != 0f)

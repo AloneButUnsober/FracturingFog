@@ -124,6 +124,8 @@ namespace FracturingFog.Batch
         Equation,
         /// <summary>Audio recipe presets, built-in and saved (#1434).</summary>
         AudioRecipe,
+        /// <summary>Saved custom watermarks (Watermark Editor, #2085).</summary>
+        Watermark,
     }
 
     /// <summary>A flag that only has an effect while another (choice) flag
@@ -523,7 +525,33 @@ namespace FracturingFog.Batch
                     def: BatchDefaults.Height.ToString(CultureInfo.InvariantCulture)) with { Aliases = new[] { "-h" } },
                 Sw(BatchFlags.NoWatermark, Output, FR,
                     "Turn the region/theme + program watermark OFF (it is on by default).")
-                    with { Aliases = new[] { "--watermark" } },
+                    with { Aliases = new[] { "--watermark" }, ConflictsWith = new[] { BatchFlags.WatermarkName } },
+                // #2085 — the Poster form's watermark, framing and rotate.
+                Txt(BatchFlags.WatermarkName, Output, BatchModes.Image,
+                    "A saved custom watermark (Watermark Editor) in place of the default region/theme line; "
+                    + "the program line stays. As the Poster form's Watermark choice.", BatchFlagSource.Watermark)
+                    with { ConflictsWith = new[] { BatchFlags.NoWatermark } },
+                Pick(BatchFlags.Fit, Output, BatchModes.Image,
+                    "When the image's shape differs from the screen the view was framed on (--fit-frame): "
+                    + "crop = your zoom as given, parts of the view may be cut; more = keep the whole view, "
+                    + "extra fractal fills the rest; bars = exactly the view, bars in the out-of-bounds colour. "
+                    + "The Poster form's Fill (crop) / Show more / Fit with bars (#610). No effect without --fit-frame.",
+                    PosterFraming.FitTokens, "crop", "MODE"),
+                new BatchFlagSpec
+                {
+                    Name = BatchFlags.FitFrame, Kind = BatchFlagKind.Vector, Arity = 2, Group = Output, Modes = BatchModes.Image,
+                    ValueHint = "\"W,H\"", Example = "1920,1080",
+                    Help = "The on-screen size in pixels the view (--x --y --zoom or --region) was framed on; "
+                           + "--fit more / bars keep that framing.",
+                    RequiresChoice = new BatchChoiceRequirement(BatchFlags.Fit, new[] { "more", "bars" }),
+                },
+                Sw(BatchFlags.Rotate, Output, BatchModes.Image,
+                    "Turn the picture 90 degrees clockwise: render --height x --width and rotate it so the file is "
+                    + "--width x --height with the view on its side (the Poster form's Turn the picture)."),
+                Int(BatchFlags.Dpi, Output, BatchModes.Image,
+                    "Pixels per inch stamped into the image so a printer scales it to the poster's size "
+                    + "(the Poster form's print quality, e.g. 300). Does not change the pixel size.",
+                    min: 1, max: 9600, enforced: true),
                 Pick(BatchFlags.Gpu, Output, BatchModes.FractalRender | BatchModes.Scene,
                     "Where the fractal is computed. auto = the GPU when there is one (shallow frames; deep zoom "
                     + "too with FF_GPU_PERTURB=1), as the live view; on = the GPU or an error exit; off = the CPU. "

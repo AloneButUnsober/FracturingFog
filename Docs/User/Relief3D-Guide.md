@@ -401,11 +401,11 @@ not the relief mesh export: it keeps the module walls crisp.
 - **Predicting the export.** A poster / wallpaper renders at far higher resolution
   (and often a wider aspect) than the window, so it shows more of the same field.
   Two aids:
-  - **Poster preview — `Ctrl+Shift+P`.** Renders the current view through the exact
-    export path, at the **current on-screen aspect** and a higher resolution, and
-    opens it in a preview window (fit to window). This is what **Save Image** / a
-    **Poster** at this aspect will look like — so you see the extra detail the small
-    window hides, before you save. (A *Wallpaper* spans all monitors, so it re-frames
+  - **Poster preview — `Ctrl+Shift+P`.** Opens the **Poster** form (#2085), whose
+    **⟳ Render preview** renders the current view through the exact export path at
+    the poster's shape (up to 1600 px), with its framing mode. This is what the
+    **Poster** will look like, so you see the extra detail the small window hides
+    before you save. The form's dashed frame shows where your screen lands on the paper. (A *Wallpaper* spans all monitors, so it re-frames
     to that ultrawide shape — use the frame guide below to judge that crop.)
   - **Export frame guide — `Ctrl+Shift+F`.** Overlays the export (wallpaper /
     multi-monitor) aspect as a letterbox on the live view, so you compose inside the

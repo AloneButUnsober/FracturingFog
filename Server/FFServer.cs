@@ -484,7 +484,7 @@ public sealed class FFServer
         // Poster-mode resolution: when all three poster fields are positive
         // and this is an image request, recompute Width/Height from
         // inches×dpi *before* the limit checks below. Mirrors the local
-        // poster dialog (Hosting/AvaloniaDialogs.cs ShowPosterAsync) so the
+        // Poster form (#2085, UI.Avalonia PosterViewModel: inches x DPI) so the
         // same inputs produce the same pixel dims locally and remotely.
         // Portrait is consumed downstream as a 90° rotate flag — saved file
         // dims still equal (width, height) post-rotate, so the limit gate

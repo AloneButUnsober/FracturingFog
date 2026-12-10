@@ -108,6 +108,20 @@ public sealed partial class ControlCenterViewModel
         return bmp;
     }
 
+    /// <summary>#2085 — the Poster form's "Copy as command": the live command at the
+    /// poster's size, with its turn, DPI, framing and watermark, loaded into the
+    /// Command panel (which is selected). Returns the command line.</summary>
+    public string SeedPosterCommand(FracturingFog.Imaging.PosterJob job)
+    {
+        var seed = BuildLiveSeed(job.Width, job.Height);
+        CommandBuilder.Composer.Load(job.MergeInto(seed.Args));
+        CommandBuilder.GapWarning = seed.Gaps.Count > 0
+            ? "Not represented (rendered output will differ): " + string.Join("; ", seed.Gaps)
+            : "";
+        SelectedSection = ControlCenterSection.Command;
+        return CommandBuilder.CommandText;
+    }
+
     // #1699 — the Math Plane Script group's "Video command": the live command plus
     // --mode video --video-motion script (the script's length; frame k at k / fps).
     private void SeedScriptVideo()

@@ -88,7 +88,7 @@ namespace FracturingFog.Imaging
             if (MapToSkiaFormat(format, path, out _) == SKEncodedImageFormat.Png
                 && pixels.Length >= w * h && ParallelPngWriter.IsOpaque(pixels, w * h))
             {
-                ParallelPngWriter.Write(path, PaintWatermark(pixels, w, h, wm), w, h);
+                ParallelPngWriter.Write(path, PaintWatermark(pixels, w, h, wm), w, h, dpi);   // #2085: pHYs
                 return;
             }
             SaveBgraSkia(pixels, w, h, path, format, dpi);
@@ -168,7 +168,7 @@ namespace FracturingFog.Imaging
             if (MapToSkiaFormat(format, path, out bool pngForTiff) == SKEncodedImageFormat.Png)
             {
                 if (pixels.Length < w * h) throw new ArgumentException("Buffer too small.", nameof(pixels));
-                ParallelPngWriter.Write(path, pixels, w, h);
+                ParallelPngWriter.Write(path, pixels, w, h, dpi);   // #2085: pHYs when dpi > 0
                 if (pngForTiff)
                     Debug.WriteLine($"SaveBgraSkia: TIFF unsupported by SkiaSharp; saved {path} as PNG.");
                 return;
@@ -193,9 +193,10 @@ namespace FracturingFog.Imaging
 
             if (unsupportedTiff)
                 Debug.WriteLine($"SaveBgraSkia: TIFF unsupported by SkiaSharp; saved {path} as PNG.");
-            // DPI metadata: PNG pHYs / JPEG JFIF / TIFF would need manual
-            // chunk injection. SkiaSharp does not expose it; output declares
-            // the encoder default (96 dpi). Documented gap.
+            // DPI metadata: PNG (and TIFF, saved as PNG) carry it through
+            // ParallelPngWriter's pHYs chunk above (#2085). JPEG JFIF / WebP / BMP
+            // would need manual injection; SkiaSharp does not expose it, so those
+            // declare the encoder default. Documented gap.
             _ = dpi;
         }
 

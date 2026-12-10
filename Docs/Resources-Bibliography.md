@@ -1592,6 +1592,18 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   `Engine/Imaging/ParallelPngWriter.cs` (#1640). Also the decoding side in `Engine/Imaging/PngPixelHash.cs` (#1780): colour types 0 / 2 / 4 / 6
   (§6), the five filter types and the Paeth predictor (§9.2–9.4), and the zlib stream across IDAT chunks (§10), so
   the visual-regression harness hashes decoded pixels instead of file bytes.
+  - <a id="png-spec-3"></a>W3C. *Portable Network Graphics (PNG) Specification (Third Edition).* W3C
+    Recommendation, 24 June 2025. <https://www.w3.org/TR/2025/REC-png-3-20250624/> (latest:
+    <https://www.w3.org/TR/png-3/>). §11.3.4.3 *pHYs Physical pixel dimensions* (pixels per unit on X and Y, 4
+    bytes each, unit specifier 1 = the metre) and Table 7 (pHYs before IDAT): `ParallelPngWriter` writes a pHYs
+    chunk so a Poster or `--dpi` export records its print resolution (#2085). Checked 2026-12-10.
+- <a id="paper-sizes"></a>**Paper sizes (#2085)** — Wikipedia contributors. *Paper size.* Wikipedia, revision
+  oldid=1389616535, <https://en.wikipedia.org/wiki/Paper_size>. The Poster form's one-click sizes
+  (`Abstractions/Imaging/PaperSizes.cs`): US Letter 8½ × 11 in (lead and the *American loose paper sizes*
+  table), Tabloid 11 × 17 in (same table), and the ISO 216 A-series A4 210 × 297, A3 297 × 420, A2 420 × 594
+  and A1 594 × 841 mm (A-series table). The page names ANSI/ASME Y14.1M as the US drawing-sheet standard.
+  Checked 2026-12-10. The standards themselves (ISO 216, ANSI/ASME Y14.1) could not be read; see
+  *Citations awaiting verification*. 18 × 24 in and 24 × 36 in are common poster sizes, not taken from a source.
 - <a id="gif89a-spec"></a>**GIF89a** — CompuServe Incorporated. *Graphics Interchange Format, Version 89a*
   (Programming Reference), document date 31 July 1990. W3C-hosted copy:
   <https://www.w3.org/Graphics/GIF/spec-gif89a.txt>. The container `Engine/Imaging/GifEncoder.cs` (#68) and
@@ -2147,6 +2159,16 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- **Paper and screen size standards (#2085)** — the Poster form's sizes are credited above to the
+  Wikipedia article *Paper size* ([paper sizes](#paper-sizes)). The primary standards are not checked:
+  ISO 216 (A series; <https://www.iso.org/standard/36631.html> refused automated reading, so its title and
+  edition are not given) and ANSI/ASME Y14.1 (Letter = ANSI A, Tabloid = ANSI B; the ASME page tried did not
+  load). The screen sizes 3840 × 2160 and 7680 × 4320 (4K UHD, 8K UHD, from the #189 Definitions list) are the
+  UHDTV image formats of ITU-R Recommendation BT.2020, *Parameter values for ultra-high definition television
+  systems for production and international programme exchange* (latest BT.2020-2, 10/2015,
+  <https://www.itu.int/rec/R-REC-BT.2020>; title and version checked 2026-12-10), but the pixel counts were not
+  read in the recommendation itself. Added 2026-12-10.
 
 - **Practices behind the #2077 scene camera** — three common techniques that `CameraTrack` (Dive) and
   `CameraPoseRig` (distance-aware detail) use, whose first or standard published statement is not

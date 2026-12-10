@@ -2165,7 +2165,8 @@ namespace FracturingFog.Hosting
                 try
                 {
                     if (s_renderHost == null) return;
-                    await ShowPosterPreviewWindow(shell, AvaloniaDialogs.ActiveMainWindow);
+                    ShowPosterForm(shell);   // #2085 — Poster Preview merged into the Poster form
+                    await Task.CompletedTask;
                 }
                 catch (Exception ex)
                 {
@@ -2547,9 +2548,9 @@ namespace FracturingFog.Hosting
                 });
             };
 
-            // Poster — pop the size dialog, pick a path, then render offscreen
-            // at full resolution via the shared PosterRenderer (same engine the
-            // legacy WinForms poster path uses) and save.
+            // Poster — open the Poster form (#2085); its Render poster… picks a path,
+            // then renders offscreen at full resolution via the shared PosterRenderer
+            // and saves (RenderPosterJobAsync).
             shell.PosterRequested += async (_, _) =>
             {
                 try
@@ -2574,119 +2575,9 @@ namespace FracturingFog.Hosting
                         return;
                     }
 
-                    var dims = await AvaloniaDialogs.ShowPosterAsync(
-                        watermarkNames: UserWatermarkStore.Instance.EnumerateNames(),
-                        customWatermarkDefault: shell.Main.UseCustomWatermark,
-                        watermarkNameDefault: shell.Main.SelectedCustomWatermarkName,
-                        onEditWatermark: () => Dispatcher.UIThread.Post(() => shell.ShowWatermarkEditor()));
-                    if (dims == null) return;
-
-                    // The dialog's Width/Height are the labelled OUTPUT size (e.g.
-                    // 24"×36" portrait → 7200×10800 px). PosterRenderer's rotate
-                    // contract is "render LANDSCAPE (w×h), rotate 90° CW → portrait
-                    // (h×w)", so for a portrait poster we must feed it the
-                    // TRANSPOSED (landscape, wide) render dimensions and let the
-                    // rotate produce the portrait output. Passing the tall dims
-                    // directly (#190) rendered a portrait buffer whose calculator
-                    // scale (3.5 / max(W,H)) anchored the view span to the vertical
-                    // axis — cropping the sides into a zoomed-in centre — and then
-                    // rotated that into a landscape file. Rendering landscape first
-                    // keeps the on-screen framing and yields a true portrait file.
-                    int renderW = dims.Value.Portrait ? dims.Value.Height : dims.Value.Width;
-                    int renderH = dims.Value.Portrait ? dims.Value.Width  : dims.Value.Height;
-                    // Output (post-rotation) is always the labelled Width × Height.
-                    int savedW = dims.Value.Width;
-                    int savedH = dims.Value.Height;
-
-                    string? path = await AvaloniaDialogs.PickSaveFileAsync(
-                        "Save Poster Image",
-                        suggestedName: BuildSuggestedFileName(
-                            "png",
-                            imageWidth: savedW,
-                            imageHeight: savedH,
-                            isPoster: true,
-                            isPortrait: dims.Value.Portrait),
-                        filter: "PNG image (*.png)|*.png|TIFF image (*.tiff;*.tif)|*.tiff;*.tif|BMP image (*.bmp)|*.bmp");
-                    if (string.IsNullOrEmpty(path)) return;
-
-                    string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-                    var format = ext switch
-                    {
-                        ".bmp" => FracturingFog.Imaging.ImageFileFormat.Bmp,
-                        ".tif" or ".tiff" => FracturingFog.Imaging.ImageFileFormat.Tiff,
-                        _ => FracturingFog.Imaging.ImageFileFormat.Png,
-                    };
-
-                    var customWm = dims.Value.UseCustomWatermark
-                        ? UserWatermarkStore.Instance.GetByName(dims.Value.WatermarkName)
-                        : null;
-                    var req = s_renderHost.CreatePosterRequest(
-                        renderW, renderH, rotate: dims.Value.Portrait,
-                        path, format, customWm, dims.Value.Maintain);
-
-                    // #189 feature 5 — memory pre-flight. A print-resolution
-                    // poster can need gigabytes; warn (and let the user back out)
-                    // before a render that would exceed a safe share of RAM, so it
-                    // fails a confirmation instead of the process OOM-ing.
-                    bool relief = req.FractalParameters?.Relief2DEnabled == true;
-                    long estBytes = PosterRenderer.EstimatePeakBytes(renderW, renderH, relief, dims.Value.Portrait);
-                    long availBytes = PosterRenderer.AvailableMemoryBytes();
-                    if (availBytes > 0 && estBytes > 0.85 * availBytes)
-                    {
-                        var proceed = await AvaloniaDialogs.ShowMessageAsync(
-                            "Poster — large render",
-                            $"This {savedW:N0} × {savedH:N0} px poster may use about "
-                            + $"{estBytes / (1024.0 * 1024.0 * 1024.0):N1} GB of memory, out of "
-                            + $"~{availBytes / (1024.0 * 1024.0 * 1024.0):N1} GB available.\n\n"
-                            + "Rendering it could exhaust memory and fail. Continue anyway?",
-                            expectsConfirmation: true);
-                        if (proceed != AvaloniaDialogs.MessageResult.Yes) return;
-                    }
-
-                    var cts = new CancellationTokenSource();
-                    s_posterCts = cts;
-                    shell.FloatingMenu.PosterButtonText = "Cancel Poster";
-                    // #189 feature 5 — cap CPU near 90% for the duration of this
-                    // heavy offscreen render so it can't peg every core and starve
-                    // the UI. Restored in the finally; batch/server renders (which
-                    // never set this) still use the whole machine.
-                    int prevDop = FracturingFog.Rendering.RenderThrottle.MaxDegreeOfParallelism;
-                    FracturingFog.Rendering.RenderThrottle.MaxDegreeOfParallelism =
-                        FracturingFog.Rendering.RenderThrottle.Cpu90();
-                    var posterBusy = shell.BeginRenderBusy("Rendering poster…", () => { try { cts.Cancel(); } catch { } });
-                    try
-                    {
-                        var result = await Task.Run(() => PosterRenderer.RenderToFile(req, cts.Token));
-                        await AvaloniaDialogs.ShowMessageAsync(
-                            "Poster Saved",
-                            $"Saved {result.SavedWidth}×{result.SavedHeight} px to:\n{path}\n({result.ElapsedMs} ms)",
-                            expectsConfirmation: false);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        await AvaloniaDialogs.ShowMessageAsync(
-                            "Poster", "Poster render cancelled.", expectsConfirmation: false);
-                    }
-                    catch (OutOfMemoryException)
-                    {
-                        await AvaloniaDialogs.ShowMessageAsync(
-                            "Poster",
-                            "Ran out of memory rendering this poster. Try a smaller size or a lower DPI.",
-                            expectsConfirmation: false);
-                    }
-                    catch (Exception ex)
-                    {
-                        await AvaloniaDialogs.ShowMessageAsync(
-                            "Poster", $"Render failed:\n{ex.Message}", expectsConfirmation: false);
-                    }
-                    finally
-                    {
-                        posterBusy.Dispose();
-                        FracturingFog.Rendering.RenderThrottle.MaxDegreeOfParallelism = prevDop;
-                        s_posterCts = null;
-                        cts.Dispose();
-                        shell.FloatingMenu.PosterButtonText = "Poster";
-                    }
+                    // #2085 — the one Poster form (Poster Print + Poster Preview merged).
+                    // Its Render poster… comes back through RenderPosterJobAsync.
+                    ShowPosterForm(shell);
                 }
                 catch (Exception ex)
                 {
@@ -3955,6 +3846,8 @@ namespace FracturingFog.Hosting
                         return global::FracturingFog.Models.AnimationLibrary.Instance.Animations.Select(a => a.Name).ToList();
                     case global::FracturingFog.Batch.BatchFlagSource.AudioRecipe:   // #1434
                         return global::FracturingFog.Audio.AudioRecipeLibrary.All().Select(r => r.Name).ToList();
+                    case global::FracturingFog.Batch.BatchFlagSource.Watermark:   // #2085
+                        return global::FracturingFog.Models.UserWatermarkStore.Instance.EnumerateNames().ToList();
                     case global::FracturingFog.Batch.BatchFlagSource.Equation:   // #1249
                         return fractal switch
                         {
@@ -4704,190 +4597,203 @@ namespace FracturingFog.Hosting
             });
         }
 
-        // #511 (A) / #520 (2) — the reusable poster-preview window (a plain top-level
-        // Window, not an in-render overlay, so the native GPU HWND cannot occlude it).
-        // A toolbar sets the render dimensions; the image below is letterboxed
-        // (Uniform) to the window. Rendering happens only on the Render button, never
-        // automatically, so a heavy export never fires on a stray edit.
-        private static global::Avalonia.Controls.Window? s_posterPreviewWindow;
-        private static global::Avalonia.Controls.Image? s_posterPreviewImage;
-        private static global::Avalonia.Controls.NumericUpDown? s_previewW;
-        private static global::Avalonia.Controls.NumericUpDown? s_previewH;
-        private static global::Avalonia.Controls.TextBlock? s_previewStatus;
-        private static bool s_previewBusy;
+        // #2085 — the Poster form (Poster Print + Poster Preview, #511 A / #520, merged).
+        // Modeless and single: Poster / Ctrl+Shift+P on an open form brings it forward.
+        // The preview renders only on its button, through the same request the export
+        // makes (framing mode and turn included), capped at PosterViewModel.PreviewCap.
+        private static FracturingFog.UI.Avalonia.Services.PanelHostWindow? s_posterForm;
 
-        private static async global::System.Threading.Tasks.Task ShowPosterPreviewWindow(
-            ShellViewModel shell, global::Avalonia.Controls.Window? owner)
+        private static void ShowPosterForm(ShellViewModel shell)
         {
             if (s_renderHost == null) return;
+            if (s_posterForm != null) { s_posterForm.Activate(); return; }
 
-            if (s_posterPreviewWindow == null)
+            var services = new PosterFormServices
             {
-                s_posterPreviewImage = new global::Avalonia.Controls.Image
+                ScreenSize = () => s_renderHost?.PosterFrameSize ?? (1920, 1080),
+                RenderPreview = (job, ct) => RenderPosterPreviewAsync(shell, job, ct),
+                EstimateBytes = job =>
                 {
-                    Stretch = global::Avalonia.Media.Stretch.Uniform,   // aspect-correct letterbox
-                };
-                var imgBorder = new global::Avalonia.Controls.Border
-                {
-                    Background = global::Avalonia.Media.Brushes.Black,
-                    Child = s_posterPreviewImage,
-                };
-                global::Avalonia.Controls.DockPanel.SetDock(imgBorder, global::Avalonia.Controls.Dock.Bottom);
-
-                s_previewW = new global::Avalonia.Controls.NumericUpDown
-                { Minimum = 16, Maximum = 16000, Increment = 64, FormatString = "F0", Width = 110 };
-                s_previewH = new global::Avalonia.Controls.NumericUpDown
-                { Minimum = 16, Maximum = 16000, Increment = 64, FormatString = "F0", Width = 110 };
-                var renderBtn = new global::Avalonia.Controls.Button { Content = "Render preview" };
-                var saveBtn   = new global::Avalonia.Controls.Button { Content = "Save poster…" };
-                var useWinBtn = new global::Avalonia.Controls.Button { Content = "Use window size" };
-                s_previewStatus = new global::Avalonia.Controls.TextBlock
-                { VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center, Foreground = global::Avalonia.Media.Brushes.Gray };
-
-                renderBtn.Click += async (_, _) => await RenderPreviewIntoWindow(shell);
-                saveBtn.Click   += async (_, _) => await SavePreviewPoster(shell, s_posterPreviewWindow);
-                useWinBtn.Click += (_, _) =>
-                {
-                    var (dw, dh) = s_renderHost.LastPresentedSize;
-                    if (dw > 0 && dh > 0) { s_previewW!.Value = dw; s_previewH!.Value = dh; }
-                };
-
-                var toolbar = new global::Avalonia.Controls.StackPanel
-                {
-                    Orientation = global::Avalonia.Layout.Orientation.Horizontal,
-                    Spacing = 6,
-                    Margin = new global::Avalonia.Thickness(8),
-                };
-                toolbar.Children.Add(new global::Avalonia.Controls.TextBlock
-                { Text = "W", VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center });
-                toolbar.Children.Add(s_previewW);
-                toolbar.Children.Add(new global::Avalonia.Controls.TextBlock
-                { Text = "H", VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center });
-                toolbar.Children.Add(s_previewH);
-                toolbar.Children.Add(useWinBtn);
-                toolbar.Children.Add(renderBtn);
-                toolbar.Children.Add(saveBtn);
-                toolbar.Children.Add(s_previewStatus);
-                global::Avalonia.Controls.DockPanel.SetDock(toolbar, global::Avalonia.Controls.Dock.Top);
-
-                var root = new global::Avalonia.Controls.DockPanel();
-                root.Children.Add(toolbar);
-                root.Children.Add(imgBorder);
-
-                s_posterPreviewWindow = new global::Avalonia.Controls.Window
-                {
-                    Title = "Poster Preview",
-                    Width = 980,
-                    Height = 680,
-                    Content = root,
-                    WindowStartupLocation = owner != null
-                        ? global::Avalonia.Controls.WindowStartupLocation.CenterOwner
-                        : global::Avalonia.Controls.WindowStartupLocation.CenterScreen,
-                };
-                s_posterPreviewWindow.Closed += (_, _) =>
-                {
-                    s_posterPreviewWindow = null;
-                    s_posterPreviewImage = null;
-                    s_previewW = null; s_previewH = null; s_previewStatus = null;
-                };
-
-                // Seed the dimensions from the current render size (a sensible start;
-                // the user can bump them up for a higher-fidelity preview).
-                var (rw, rh) = s_renderHost.LastPresentedSize;
-                if (rw <= 0 || rh <= 0) { rw = 1920; rh = 1080; }
-                s_previewW.Value = rw;
-                s_previewH.Value = rh;
-
-                if (owner != null) s_posterPreviewWindow.Show(owner);
-                else s_posterPreviewWindow.Show();
-
-                // Initial render so the window isn't blank on open.
-                await RenderPreviewIntoWindow(shell);
-            }
-            else
-            {
-                s_posterPreviewWindow.Activate();
-            }
+                    var (rw, rh) = job.RenderSize;
+                    bool relief = s_renderHost?.ViewState.FractalParameters?.Relief2DEnabled == true;
+                    return PosterRenderer.EstimatePeakBytes(rw, rh, relief, job.Rotate);
+                },
+                AvailableBytes = PosterRenderer.AvailableMemoryBytes,
+                WatermarkNames = UserWatermarkStore.Instance.EnumerateNames().ToList(),
+                WatermarkDefault = shell.Main.UseCustomWatermark ? shell.Main.SelectedCustomWatermarkName : null,
+                EditWatermark = () => Dispatcher.UIThread.Post(() => shell.ShowWatermarkEditor()),
+                Render = job => Dispatcher.UIThread.Post(async () => await RenderPosterJobAsync(shell, job)),
+                CopyCommand = job => Dispatcher.UIThread.Post(() => shell.OpenPosterCommand(job)),
+            };
+            var vm = new PosterViewModel(services);
+            var view = new FracturingFog.UI.Avalonia.Views.PosterView { DataContext = vm };
+            var host = new FracturingFog.UI.Avalonia.Services.PanelHostWindow(view,
+                new FracturingFog.UI.Avalonia.Services.PanelHostOptions(
+                    "Poster", Width: 1200, MinWidth: 960, Height: 820, MinHeight: 640,
+                    SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                    StartupLocation: global::Avalonia.Controls.WindowStartupLocation.CenterOwner,
+                    Background: new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.FromRgb(0x1C, 0x1C, 0x1C))));
+            host.Closed += (_, _) => s_posterForm = null;
+            s_posterForm = host;
+            WindowService.Show(host, AvaloniaDialogs.ActiveMainWindow);
         }
 
-        // Render the poster path at the toolbar's W×H and show it. Manual only.
-        private static async global::System.Threading.Tasks.Task RenderPreviewIntoWindow(ShellViewModel shell)
+        // Render a (capped) job through the export path and return it as the file
+        // will look: turned when the job turns. The watermark is drawn on save only.
+        private static async Task<PosterPreviewPixels?> RenderPosterPreviewAsync(
+            ShellViewModel shell, FracturingFog.Imaging.PosterJob job, CancellationToken ct)
         {
-            if (s_renderHost == null || s_posterPreviewImage == null || s_previewW == null || s_previewH == null) return;
-            if (s_previewBusy) return;
-            int pw = (int)Math.Clamp(s_previewW.Value ?? 1920m, 16m, 16000m);
-            int ph = (int)Math.Clamp(s_previewH.Value ?? 1080m, 16m, 16000m);
-
-            s_previewBusy = true;
-            if (s_previewStatus != null) s_previewStatus.Text = $"Rendering {pw}×{ph}…";
-            var busy = shell.BeginRenderBusy("Rendering preview…");
+            if (s_renderHost == null) return null;
+            var (rw, rh) = job.RenderSize;
+            var customWm = job.WatermarkName != null ? UserWatermarkStore.Instance.GetByName(job.WatermarkName) : null;
+            var req = s_renderHost.CreatePosterRequest(rw, rh, rotate: job.Rotate, string.Empty,
+                FracturingFog.Imaging.ImageFileFormat.Png, customWm, job.Fit);
+            var busy = shell.BeginRenderBusy("Rendering poster preview…");
             try
             {
-                var customWm = shell.Main.UseCustomWatermark
-                    ? UserWatermarkStore.Instance.GetByName(shell.Main.SelectedCustomWatermarkName)
-                    : null;
-                var req = s_renderHost.CreatePosterRequest(
-                    pw, ph, rotate: false, string.Empty,
-                    FracturingFog.Imaging.ImageFileFormat.Png, customWm);
-                var r = await Task.Run(() =>
+                return await Task.Run(() =>
                 {
-                    var b = PosterRenderer.RenderToPixels(req, CancellationToken.None, out int ww, out int hh);
-                    return (b, ww, hh);
-                });
-                if (r.b != null && r.ww > 0 && r.hh > 0 && s_posterPreviewImage != null)
-                {
-                    s_posterPreviewImage.Source = BgraToBitmap(r.b, r.ww, r.hh);
-                    if (s_posterPreviewWindow != null) s_posterPreviewWindow.Title = $"Poster Preview — {r.ww}×{r.hh}";
-                    if (s_previewStatus != null) s_previewStatus.Text = $"{r.ww}×{r.hh}";
-                }
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var buf = PosterRenderer.RenderToPixels(req, ct, out int w, out int h);
+                    long ms = sw.ElapsedMilliseconds;
+                    if (!job.Rotate) return new PosterPreviewPixels(buf, w, h, ms);
+                    // 90° clockwise, as PosterRenderer turns the saved file.
+                    var turned = new uint[buf.Length];
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                            turned[x * h + (h - 1 - y)] = buf[y * w + x];
+                    return new PosterPreviewPixels(turned, h, w, ms);
+                }, ct);
+            }
+            finally { busy.Dispose(); }
+        }
+
+        // #2085 — the one Save path: pick a file, check memory, render at full size.
+        // Clicking Poster while this runs cancels it (s_posterCts).
+        private static async Task RenderPosterJobAsync(ShellViewModel shell, FracturingFog.Imaging.PosterJob job)
+        {
+            try
+            {
+                if (s_renderHost == null || s_posterCts != null) return;
+
+                    // The job's Width/Height are the labelled OUTPUT size (e.g.
+                    // 24"×36" portrait → 7200×10800 px). PosterRenderer's rotate
+                    // contract is "render LANDSCAPE (w×h), rotate 90° CW → portrait
+                    // (h×w)", so for a portrait poster we must feed it the
+                    // TRANSPOSED (landscape, wide) render dimensions and let the
+                    // rotate produce the portrait output. Passing the tall dims
+                    // directly (#190) rendered a portrait buffer whose calculator
+                    // scale (3.5 / max(W,H)) anchored the view span to the vertical
+                    // axis — cropping the sides into a zoomed-in centre — and then
+                    // rotated that into a landscape file. Rendering landscape first
+                    // keeps the on-screen framing and yields a true portrait file.
+                    // #2085: the turn is the form's "Turn the picture 90°".
+                    var (renderW, renderH) = job.RenderSize;
+                    // Output (post-rotation) is always the labelled Width × Height.
+                    int savedW = job.Width;
+                    int savedH = job.Height;
+                    string ext0 = job.Format is "tiff" or "bmp" ? job.Format : "png";
+                    const string png = "PNG image (*.png)|*.png", tif = "TIFF image (*.tiff;*.tif)|*.tiff;*.tif", bmp = "BMP image (*.bmp)|*.bmp";
+                    string filter = ext0 switch
+                    {
+                        "tiff" => tif + "|" + png + "|" + bmp,
+                        "bmp" => bmp + "|" + png + "|" + tif,
+                        _ => png + "|" + tif + "|" + bmp,
+                    };
+
+                    string? path = await AvaloniaDialogs.PickSaveFileAsync(
+                        "Save Poster Image",
+                        suggestedName: BuildSuggestedFileName(
+                            ext0,
+                            imageWidth: savedW,
+                            imageHeight: savedH,
+                            isPoster: true,
+                            isPortrait: savedH > savedW),
+                        filter: filter);
+                    if (string.IsNullOrEmpty(path)) return;
+
+                    string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+                    var format = ext switch
+                    {
+                        ".bmp" => FracturingFog.Imaging.ImageFileFormat.Bmp,
+                        ".tif" or ".tiff" => FracturingFog.Imaging.ImageFileFormat.Tiff,
+                        _ => FracturingFog.Imaging.ImageFileFormat.Png,
+                    };
+
+                    var customWm = job.WatermarkName != null
+                        ? UserWatermarkStore.Instance.GetByName(job.WatermarkName)
+                        : null;
+                    var req = s_renderHost.CreatePosterRequest(
+                        renderW, renderH, rotate: job.Rotate,
+                        path, format, customWm, job.Fit) with { Dpi = job.Dpi };   // #2085: print size in the file
+
+                    // #189 feature 5 — memory pre-flight. A print-resolution
+                    // poster can need gigabytes; warn (and let the user back out)
+                    // before a render that would exceed a safe share of RAM, so it
+                    // fails a confirmation instead of the process OOM-ing.
+                    bool relief = req.FractalParameters?.Relief2DEnabled == true;
+                    long estBytes = PosterRenderer.EstimatePeakBytes(renderW, renderH, relief, job.Rotate);
+                    long availBytes = PosterRenderer.AvailableMemoryBytes();
+                    if (availBytes > 0 && estBytes > 0.85 * availBytes)
+                    {
+                        var proceed = await AvaloniaDialogs.ShowMessageAsync(
+                            "Poster — large render",
+                            $"This {savedW:N0} × {savedH:N0} px poster may use about "
+                            + $"{estBytes / (1024.0 * 1024.0 * 1024.0):N1} GB of memory, out of "
+                            + $"~{availBytes / (1024.0 * 1024.0 * 1024.0):N1} GB available.\n\n"
+                            + "Rendering it could exhaust memory and fail. Continue anyway?",
+                            expectsConfirmation: true);
+                        if (proceed != AvaloniaDialogs.MessageResult.Yes) return;
+                    }
+
+                    var cts = new CancellationTokenSource();
+                    s_posterCts = cts;
+                    shell.FloatingMenu.PosterButtonText = "Cancel Poster";
+                    // #189 feature 5 — cap CPU near 90% for the duration of this
+                    // heavy offscreen render so it can't peg every core and starve
+                    // the UI. Restored in the finally; batch/server renders (which
+                    // never set this) still use the whole machine.
+                    int prevDop = FracturingFog.Rendering.RenderThrottle.MaxDegreeOfParallelism;
+                    FracturingFog.Rendering.RenderThrottle.MaxDegreeOfParallelism =
+                        FracturingFog.Rendering.RenderThrottle.Cpu90();
+                    var posterBusy = shell.BeginRenderBusy("Rendering poster…", () => { try { cts.Cancel(); } catch { } });
+                    try
+                    {
+                        var result = await Task.Run(() => PosterRenderer.RenderToFile(req, cts.Token));
+                        await AvaloniaDialogs.ShowMessageAsync(
+                            "Poster Saved",
+                            $"Saved {result.SavedWidth}×{result.SavedHeight} px to:\n{path}\n({result.ElapsedMs} ms)",
+                            expectsConfirmation: false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        await AvaloniaDialogs.ShowMessageAsync(
+                            "Poster", "Poster render cancelled.", expectsConfirmation: false);
+                    }
+                    catch (OutOfMemoryException)
+                    {
+                        await AvaloniaDialogs.ShowMessageAsync(
+                            "Poster",
+                            "Ran out of memory rendering this poster. Try a smaller size or a lower DPI.",
+                            expectsConfirmation: false);
+                    }
+                    catch (Exception ex)
+                    {
+                        await AvaloniaDialogs.ShowMessageAsync(
+                            "Poster", $"Render failed:\n{ex.Message}", expectsConfirmation: false);
+                    }
+                    finally
+                    {
+                        posterBusy.Dispose();
+                        FracturingFog.Rendering.RenderThrottle.MaxDegreeOfParallelism = prevDop;
+                        s_posterCts = null;
+                        cts.Dispose();
+                        shell.FloatingMenu.PosterButtonText = "Poster";
+                    }
             }
             catch (Exception ex)
             {
-                if (s_previewStatus != null) s_previewStatus.Text = "Render failed";
-                Console.Error.WriteLine($"[AvaloniaShellBootstrap] Preview render failed: {ex.Message}");
-            }
-            finally { busy.Dispose(); s_previewBusy = false; }
-        }
-
-        // Save a poster at the toolbar's W×H to a picked file (the exact preview dims).
-        private static async global::System.Threading.Tasks.Task SavePreviewPoster(
-            ShellViewModel shell, global::Avalonia.Controls.Window? owner)
-        {
-            if (s_renderHost == null || s_previewW == null || s_previewH == null) return;
-            int pw = (int)Math.Clamp(s_previewW.Value ?? 1920m, 16m, 16000m);
-            int ph = (int)Math.Clamp(s_previewH.Value ?? 1080m, 16m, 16000m);
-            try
-            {
-                string? path = await AvaloniaDialogs.PickSaveFileAsync(
-                    "Save Poster",
-                    suggestedName: BuildSuggestedFileName("png", imageWidth: pw, imageHeight: ph, isPoster: true),
-                    filter: "PNG image (*.png)|*.png|TIFF image (*.tiff;*.tif)|*.tiff;*.tif|BMP image (*.bmp)|*.bmp");
-                if (string.IsNullOrEmpty(path)) return;
-
-                string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-                var format = ext switch
-                {
-                    ".bmp" => FracturingFog.Imaging.ImageFileFormat.Bmp,
-                    ".tif" or ".tiff" => FracturingFog.Imaging.ImageFileFormat.Tiff,
-                    _ => FracturingFog.Imaging.ImageFileFormat.Png,
-                };
-                var customWm = shell.Main.UseCustomWatermark
-                    ? UserWatermarkStore.Instance.GetByName(shell.Main.SelectedCustomWatermarkName)
-                    : null;
-                var req = s_renderHost.CreatePosterRequest(pw, ph, rotate: false, path, format, customWm);
-
-                var busy = shell.BeginRenderBusy("Saving poster…");
-                FracturingFog.Imaging.PosterResult result;
-                try { result = await Task.Run(() => PosterRenderer.RenderToFile(req, CancellationToken.None)); }
-                finally { busy.Dispose(); }
-                await AvaloniaDialogs.ShowMessageAsync(
-                    "Poster Saved",
-                    $"Saved {result.SavedWidth}×{result.SavedHeight} px to:\n{path}\n({result.ElapsedMs} ms)",
-                    expectsConfirmation: false);
-            }
-            catch (Exception ex)
-            {
-                await AvaloniaDialogs.ShowMessageAsync("Poster", $"Save failed:\n{ex.Message}", expectsConfirmation: false);
+                Console.Error.WriteLine($"[AvaloniaShellBootstrap] Poster failed: {ex.Message}");
             }
         }
 

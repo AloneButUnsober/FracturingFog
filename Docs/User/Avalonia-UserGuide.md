@@ -920,16 +920,44 @@ Audio drive is saved with the region. A batch **video** plays it from a music fi
 - In Span mode, covers the entire virtual desktop.
 
 ### Poster
+<a id="poster"></a>
 
-Multi-tile composite render at print resolution. Each tile calculates separately at full quality; tiles stitch into one large image.
+The **Poster** button, **Ctrl+Shift+P** and the render window's menu all open the same **Poster** form (#2085).
+It replaced the old Poster Print dialog and the separate Poster Preview window. The form saves one picture of the
+current view at print size.
 
-Dialog options:
-- **Width / Height** — up to 32768 × 32768; 64 MP soft cap.
-- **Tile size** — default 1024.
-- **Format** — .png / .tif / .tiff / .bmp.
-- **Output path** — file or folder. Folder → auto-named file.
+- **Preview (left).** **⟳ Render preview** renders the real export at up to 1600 px, through the same path as the
+  saved poster, with the framing mode and the turn applied. It runs only when you click it. The **paper outline**,
+  the dashed **screen frame** ("your screen (16:9)") and the darkened bands where your view is cut follow every
+  change at once. A yellow chip says when the picture is out of date ("settings changed since — ⟳ to refresh").
+  **Fit / 100%** switches between the whole sheet and the preview's own pixels. **Show screen frame** hides the
+  overlay. The watermark is added when the poster is saved, so it is not in the preview.
+- **Paper.** One-click sizes: Letter, Tabloid, A4–A1, 18 × 24 in and 24 × 36 in, plus the screen sizes (SD to
+  8K UHD), and **Custom**. Width and height are in **in / cm / px**. **⛓** locks the ratio.
+  **Portrait / Landscape** swaps the two sides. **Turn the picture 90°** renders the other way round and turns
+  the result clockwise, so a landscape view lies on its side on a portrait sheet (the old Portrait checkbox).
+- **Print quality.** 150 / 300 / 600 / Custom DPI. Paper keeps its size (more DPI = more pixels); a screen size
+  keeps its pixels. The DPI is written into a PNG file (`pHYs`), so a printer scales it to the paper size.
+- **When the shapes differ.** What happens when the paper's shape is not your window's shape:
+  - **Fill (crop)** keeps your zoom, so parts of your view may be cut (was *Aspect*).
+  - **Show more** keeps your whole view, and extra fractal fills the rest (was *View*).
+  - **Fit with bars** shows exactly your view, with bars in the theme's out-of-bounds colour (was *Letterbox*).
 
-Cancel any time — partial buffer is dropped.
+  Each card's thumbnail draws the frame for the current paper.
+- **Read-out.** Output pixels and megapixels, the estimated memory, and the estimated time. The time is scaled
+  from the last preview, so render a preview first. If the poster may need more than half the free memory, a
+  yellow warning suggests a lower DPI. Tiled rendering for very large posters is #191.
+- **Watermark.** The default (region + theme) or a watermark saved in the Watermark Editor (**Edit…**). The program
+  line is always drawn.
+- **Footer.**
+  - **Format**: PNG / TIFF / BMP. TIFF currently writes PNG data, #2211.
+  - **Copy as command** opens the Control Center **Command** panel with this poster as a `--batch` image command
+    and copies it.
+  - **Render poster…** asks where to save and renders at full size. Click **Poster** again while it renders to
+    cancel.
+
+Batch parity: `--width` / `--height`, `--dpi N`, `--rotate`, `--fit crop|more|bars` with `--fit-frame W,H` (the
+on-screen size the view was framed on), and `--watermark-name NAME`.
 
 ### Remote poster (via Client dialog)
 
