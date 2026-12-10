@@ -87,6 +87,45 @@ Source: `source/MathEasy.dc.html`
 - Demos: grouped list (topic headers are new metadata on the presets) with the existing DemoIdea text. Opening one pushes the current scene onto undo.
 - Scripted editing: a drag at t > 0 adds a step at the playhead (today: canvas editing only at 0 s) — needs MathPlaneScript design.
 
+## As built — Poster (#2085)
+
+- **Files.**
+  - Form: `UI.Avalonia/Views/PosterView.axaml` + `ViewModels/PosterViewModel.cs`. The preview pane and the mode
+    thumbnails are one drawn control, `Controls/PosterFramingView.cs`.
+  - Host: `AvaloniaShellBootstrap.ShowPosterForm` (modeless, single window; Poster, Ctrl+Shift+P and the menu all
+    open it), `RenderPosterPreviewAsync` and `RenderPosterJobAsync`. That is the one Save path, and it keeps the
+    old memory pre-flight and the cancel-by-clicking-Poster behaviour.
+  - Removed: `AvaloniaDialogs.ShowPosterAsync` and the old preview window. #529 is folded in.
+- **One set of maths.**
+  - `Abstractions/Imaging/PosterFraming.cs` now holds `ViewZoomFactor` / `LetterboxInner` (#610). PosterRenderer
+    forwards to them.
+  - It adds `ScreenFrame`: where the on-screen view lands in the output, in output pixels. The overlay draws
+    from it, and a test checks it against the complex spans the calculator renders.
+  - `PosterRenderer.WithFraming` applies View / Letterbox to a request. `FractalRenderHost.CreatePosterRequest`
+    and the batch both call it, so the preview, the poster and `--fit` agree.
+  - The board said "the same maths as the Ctrl+Shift+F guide". That guide letterboxes an aspect on the screen;
+    the form uses the export's own maths instead, so the frame is exact.
+- **The preview carries the framing mode** (item 3). It renders the capped job with the same `PosterAspectMode`,
+  turn and frame as the poster.
+- **Portrait.** Portrait / Landscape swaps W and H. The old Portrait checkbox also turned the picture (#190), and
+  that is kept as a separate **Turn the picture 90°** option (off by default), so a portrait sheet can show either
+  a cropped or extended view, or the landscape view on its side.
+- **Watermark.** The board's on/off checkbox was not built. The program line is mandatory
+  (`WatermarkResolver`), so the row is the choice of top line plus Edit….
+- **DPI is real now.**
+  - `PosterRequest.Dpi` existed but nothing set it, and the PNG writer ignored it.
+  - The form passes its DPI, and `ParallelPngWriter` writes a `pHYs` chunk (PNG 3rd ed. §11.3.4.3; bibliography
+    `#png-spec-3`).
+  - TIFF still saves PNG data (pre-existing; #2211).
+- **Batch parity.**
+  - New image flags: `--fit crop|more|bars`, `--fit-frame W,H`, `--rotate`, `--dpi N`, `--watermark-name NAME`
+    (source: saved watermarks).
+  - **Copy as command** = the live seed at the poster size, plus `PosterJob.BatchArgs()` (round-trip tested).
+- **Paper sizes** are credited to Wikipedia *Paper size* (`#paper-sizes`). ISO 216, ANSI/ASME Y14.1 and the
+  BT.2020 pixel counts are under *Citations awaiting verification*.
+- **Not built:** saved print profiles (item 10, optional), and tiled rendering (#191; the memory warning points
+  there).
+
 ## As built — Command panel (#2086)
 
 - **Pure pieces in Abstractions/Cli.** `CommandLineSplitter` is the inverse of

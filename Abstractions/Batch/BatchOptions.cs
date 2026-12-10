@@ -221,6 +221,32 @@ namespace FracturingFog.Batch
         /// interactive Save flow, which always watermarks. (Scene mode governs
         /// its own watermark through SceneRenderSettings, not this flag.)</summary>
         public bool Watermark { get; set; } = true;
+
+        /// <summary>#2085 — <c>--watermark-name NAME</c>: draw a saved custom watermark
+        /// (Watermark Editor) in place of the default "Region - Theme" top line; the
+        /// program line stays. Image mode. Null = the default.</summary>
+        public string? WatermarkName { get; set; }
+
+        /// <summary>#2085 — <c>--fit crop|more|bars</c>: how the image reconciles its
+        /// aspect with the screen the view was framed on (<see cref="FitFrame"/>), as
+        /// the Poster form's "When the shapes differ" (#610). crop (default) = the
+        /// zoom as given. Without <see cref="FitFrame"/> it has no effect (the
+        /// renderer says so).</summary>
+        public PosterAspectMode Fit { get; set; } = PosterAspectMode.Aspect;
+
+        /// <summary>#2085 — <c>--fit-frame W,H</c>: the on-screen size (px) the view
+        /// was framed on; needed by <c>--fit more</c> / <c>bars</c>.</summary>
+        public (int W, int H)? FitFrame { get; set; }
+
+        /// <summary>#2085 — <c>--rotate</c>: render --height × --width and turn it 90°
+        /// clockwise, so the file is --width × --height with the view on its side (the
+        /// Poster form's "Turn the picture", #190).</summary>
+        public bool Rotate { get; set; }
+
+        /// <summary>#2085 — <c>--dpi N</c>: pixels-per-inch stamped into the saved image
+        /// so a printer scales it to the poster's physical size (the Poster form's print
+        /// quality). Null = the encoder default.</summary>
+        public int? Dpi { get; set; }
         /// <summary>#1380 — when true (the default), an image (still) at High /
         /// Ultra / Extreme also runs the quality's temporal AA, the samples the live
         /// view adds while it is still, so the file equals the settled live frame.
@@ -907,6 +933,46 @@ namespace FracturingFog.Batch
                     case "--watermark":
                     case BatchFlags.NoWatermark:
                         opts.Watermark = false;
+                        break;
+
+                    case BatchFlags.WatermarkName:   // #2085
+                        if (!Next(args, ref i, a, out string wmn, out error)) return false;
+                        opts.WatermarkName = wmn;
+                        break;
+
+                    case BatchFlags.Fit:   // #2085
+                        if (!Next(args, ref i, a, out string fitv, out error)) return false;
+                        if (!PosterFraming.TryParseToken(fitv, out var fitMode))
+                        {
+                            error = $"{BatchFlags.Fit} must be crop, more or bars (got '{fitv}').";
+                            return false;
+                        }
+                        opts.Fit = fitMode;
+                        break;
+
+                    case BatchFlags.FitFrame:   // #2085
+                    {
+                        if (!Next(args, ref i, a, out string ffv, out error)) return false;
+                        var parts = ffv.Split(new[] { ',', 'x', 'X' }, StringSplitOptions.TrimEntries);
+                        if (parts.Length != 2
+                            || !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int ffw)
+                            || !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int ffh)
+                            || ffw < 16 || ffh < 16)
+                        {
+                            error = $"{BatchFlags.FitFrame} expects W,H in pixels, each 16 or more (got '{ffv}').";
+                            return false;
+                        }
+                        opts.FitFrame = (ffw, ffh);
+                        break;
+                    }
+
+                    case BatchFlags.Rotate:   // #2085
+                        opts.Rotate = true;
+                        break;
+
+                    case BatchFlags.Dpi:   // #2085
+                        if (!NextInt(args, ref i, a, out int dpiv, out error)) return false;
+                        opts.Dpi = dpiv;
                         break;
 
                     case BatchFlags.NoKeepFrames:
@@ -2128,6 +2194,16 @@ namespace FracturingFog.Batch
                 { error = "--exposure must be -16..16 (stops)."; return false; }
             if (opts.AovExr && opts.Mode != BatchMode.Image)
                 { error = "--aov-exr is image mode only."; return false; }
+            // #2085 — the Poster form's framing, rotate and named watermark.
+            if (opts.Mode != BatchMode.Image
+                && (opts.Fit != PosterAspectMode.Aspect || opts.FitFrame != null || opts.Rotate || opts.WatermarkName != null || opts.Dpi != null))
+                { error = $"{BatchFlags.Fit}, {BatchFlags.FitFrame}, {BatchFlags.Rotate}, {BatchFlags.Dpi} and {BatchFlags.WatermarkName} are image mode only."; return false; }
+            if (opts.Dpi is < 1 or > 9600)
+                { error = $"{BatchFlags.Dpi} must be 1..9600."; return false; }
+            if (opts.WatermarkName != null && !opts.Watermark)
+                { error = $"{BatchFlags.WatermarkName} cannot be combined with {BatchFlags.NoWatermark}."; return false; }
+            if (opts.WatermarkName != null && string.IsNullOrWhiteSpace(opts.WatermarkName))
+                { error = $"{BatchFlags.WatermarkName} needs a saved watermark name."; return false; }
             // #1305 — fractal QR code.
             if (opts.QrModulePx is < 0 or > QrCodeOptions.MaxModulePixels)
                 { error = $"--qr-module-px must be 0..{QrCodeOptions.MaxModulePixels} (0 = auto)."; return false; }

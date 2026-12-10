@@ -84,6 +84,13 @@ namespace FracturingFog.Batch
 
         // Watermark is ON by default; this flag (alias --watermark) turns it off.
         public const string NoWatermark    = "--no-watermark";
+        // #2085 — Poster form parity: a saved custom watermark by name, the framing
+        // against the screen the view was framed on, and the portrait rotate.
+        public const string WatermarkName  = "--watermark-name";
+        public const string Fit            = "--fit";
+        public const string FitFrame       = "--fit-frame";
+        public const string Rotate         = "--rotate";
+        public const string Dpi            = "--dpi";
         // #1380 — skip the quality preset's temporal AA on a still (MSAA only).
         public const string NoTaa          = "--no-taa";
         public const string AaSamples      = "--aa-samples";   // #2016

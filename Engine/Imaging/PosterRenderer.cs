@@ -649,27 +649,46 @@ namespace FracturingFog.Imaging
         /// on the other. Returns 1.0 (byte-identical) when the aspects match or any
         /// dimension is non-positive.</summary>
         public static double ViewZoomFactor(int sw, int sh, int ow, int oh)
-        {
-            if (sw <= 0 || sh <= 0 || ow <= 0 || oh <= 0) return 1.0;
-            double maxS = Math.Max(sw, sh);
-            double maxO = Math.Max(ow, oh);
-            double axis = Math.Max((double)sw / ow, (double)sh / oh);
-            if (maxO <= 0 || axis <= 0) return 1.0;
-            return (maxS / maxO) / axis;
-        }
+            => PosterFraming.ViewZoomFactor(sw, sh, ow, oh);   // #2085 — shared with the UI + batch
 
         /// <summary>#610 — the largest rect inside <paramref name="ow"/>×<paramref name="oh"/>
         /// whose aspect matches the on-screen <paramref name="sw"/>×<paramref name="sh"/>
         /// window (the letterbox inner rect). One axis equals the output; the other is
         /// reduced, and the difference becomes the surround bars.</summary>
         public static (int W, int H) LetterboxInner(int sw, int sh, int ow, int oh)
+            => PosterFraming.LetterboxInner(sw, sh, ow, oh);
+
+        /// <summary>#610 / #2085 — reconcile a request with a screen of
+        /// <paramref name="sw"/>×<paramref name="sh"/> it was framed on. View rescales
+        /// Zoom so the whole screen view stays inside the output; Letterbox renders that
+        /// view into an inner rect and pads the bars with the theme's out-of-bounds
+        /// colour (#615); Aspect returns the request unchanged (byte-identical). The
+        /// interactive export (FractalRenderHost.CreatePosterRequest) and the batch
+        /// (--fit / --fit-frame) both come through here. Past double (#1860) the log
+        /// zoom carries the factor as a shift.</summary>
+        public static PosterRequest WithFraming(PosterRequest req, int sw, int sh, PosterAspectMode mode)
         {
-            if (sw <= 0 || sh <= 0 || ow <= 0 || oh <= 0) return (ow, oh);
-            double onAspect = (double)sw / sh;
-            double outAspect = (double)ow / oh;
-            if (onAspect > outAspect)
-                return (ow, Math.Max(1, (int)Math.Round(ow / onAspect)));
-            return (Math.Max(1, (int)Math.Round(oh * onAspect)), oh);
+            if (mode == PosterAspectMode.Aspect || sw <= 0 || sh <= 0) return req;
+            int lbW = 0, lbH = 0;
+            double f;
+            if (mode == PosterAspectMode.View)
+                f = PosterFraming.ViewZoomFactor(sw, sh, req.Width, req.Height);
+            else
+            {
+                (lbW, lbH) = PosterFraming.LetterboxInner(sw, sh, req.Width, req.Height);
+                f = PosterFraming.ViewZoomFactor(sw, sh, lbW, lbH);
+            }
+            double zl = double.IsNaN(req.ZoomLog10) ? double.NaN : req.ZoomLog10 + Math.Log10(f);
+            double z = double.IsNaN(zl) ? req.Zoom * f : FracturingFog.ViewState.ZoomLog.FromLog10(zl);
+            uint surround = req.ColorMap?.OutOfBoundsColor ?? req.ColorMap?.InSetColor ?? 0xFF000000u;
+            return req with
+            {
+                Zoom = z,
+                ZoomLog10 = zl,
+                LetterboxInnerW = lbW,
+                LetterboxInnerH = lbH,
+                SurroundColor = mode == PosterAspectMode.Letterbox ? surround : req.SurroundColor,
+            };
         }
 
         /// <summary>Render the composed scene buffer — calculator colour + #102

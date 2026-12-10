@@ -368,7 +368,7 @@ public sealed class FFClientViewModel : ViewModelBase
     // When EnablePoster is true the Size fields above are ignored and the
     // server computes pixel dims as inchesW × dpi and inchesH × dpi, stamps
     // DPI metadata into the PNG, and rotates 90° CW when PosterPortrait is
-    // set. Mirrors the local poster dialog (AvaloniaDialogs.ShowPosterAsync).
+    // set. Mirrors the local Poster form (#2085, PosterViewModel: inches x DPI).
 
     public ObservableCollection<int> PosterDpiPresets { get; } = new(new[] { 150, 300, 600 });
 

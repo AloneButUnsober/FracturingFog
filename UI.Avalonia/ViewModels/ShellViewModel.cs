@@ -1242,6 +1242,16 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         private set => this.RaiseAndSetIfChanged(ref _controlCenter, value);
     }
 
+    /// <summary>#2085 — open the Control Center's Command panel with a poster's
+    /// --batch command and copy it to the clipboard.</summary>
+    public void OpenPosterCommand(FracturingFog.Imaging.PosterJob job)
+    {
+        var cc = EnsureControlCenter();
+        string text = cc.SeedPosterCommand(job);
+        IsControlCenterVisible = true;
+        if (!string.IsNullOrEmpty(text)) RequestCopyToClipboard(text);
+    }
+
     private void ShowControlCenter()
     {
         EnsureControlCenter();

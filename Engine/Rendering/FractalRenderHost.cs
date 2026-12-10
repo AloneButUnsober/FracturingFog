@@ -914,6 +914,12 @@ namespace FracturingFog.Rendering
         /// <summary>#511 (A) — size of the last presented frame (what Save Image
         /// writes); the poster preview renders at this aspect.</summary>
         public (int Width, int Height) LastPresentedSize => (_lastPresentedWidth, _lastPresentedHeight);
+
+        /// <summary>#2085 — the on-screen calculator size a poster is framed against:
+        /// the same width / height <see cref="CreatePosterRequest"/> hands to
+        /// PosterRenderer.WithFraming, so the Poster form's overlay and its
+        /// --fit-frame match the export.</summary>
+        public (int Width, int Height) PosterFrameSize => (_calculator.Width, _calculator.Height);
         public FracturingFog.Imaging.AsciiWatermarkStyle AsciiWatermarkStyle { get; set; }
             = FracturingFog.Imaging.AsciiWatermarkStyle.Block;
         /// <summary>When true, the post-FX upload composites a perf HUD
@@ -1577,46 +1583,14 @@ namespace FracturingFog.Rendering
                 ? _calculator.MaxIterations
                 : s.Quality.ComputeIterationsLog10(s.ZoomLog10);   // #1836
 
-            // #610 — reconcile a cross-aspect export with the on-screen framing. The
-            // calculator maps the complex plane by the longest pixel axis
-            // (3.5/max(W,H)/Zoom), so an output at a different aspect than the
-            // on-screen window (Aspect mode) crops the short axis. View rescales Zoom
-            // so the whole on-screen view stays inside the output; Letterbox renders
-            // the on-screen view into an inner rect and pads the surround bars with
-            // the theme out-of-bounds colour (#615). Aspect = unchanged (byte-identical).
-            double posterZoom = s.Zoom;
-            int lbInnerW = 0, lbInnerH = 0;
+            // #610 — the cross-aspect framing (View / Letterbox) is applied at the end
+            // by PosterRenderer.WithFraming (#2085: shared with the batch's --fit),
+            // against the on-screen window size. Aspect = unchanged (byte-identical).
+            // #1860 — past double the log carries the zoom.
+            double posterZoomLog10 = s.ZoomBeyondDouble ? s.ZoomLog10 : double.NaN;
+            double posterZoom = s.ZoomBeyondDouble ? FracturingFog.ViewState.ZoomLog.FromLog10(posterZoomLog10) : s.Zoom;
             uint surroundColor = _calculator.ColorMap?.OutOfBoundsColor
                 ?? _calculator.ColorMap?.InSetColor ?? 0xFF000000u;
-            if (aspectMode != PosterAspectMode.Aspect)
-            {
-                int screenW = _calculator.Width, screenH = _calculator.Height;
-                if (aspectMode == PosterAspectMode.View)
-                {
-                    posterZoom = s.Zoom * FracturingFog.Imaging.PosterRenderer.ViewZoomFactor(
-                        screenW, screenH, width, height);
-                }
-                else // Letterbox
-                {
-                    (lbInnerW, lbInnerH) = FracturingFog.Imaging.PosterRenderer.LetterboxInner(
-                        screenW, screenH, width, height);
-                    // The inner rect matches the on-screen aspect, so the View factor
-                    // computed at the inner dims is a pure scale that fills it exactly.
-                    posterZoom = s.Zoom * FracturingFog.Imaging.PosterRenderer.ViewZoomFactor(
-                        screenW, screenH, lbInnerW, lbInnerH);
-                }
-            }
-            // #1860 — past double the log carries the zoom, the aspect factor as a shift.
-            double posterZoomLog10 = double.NaN;
-            if (s.ZoomBeyondDouble)
-            {
-                double factor = posterZoom.Equals(s.Zoom) ? 1.0
-                    : aspectMode == PosterAspectMode.View
-                        ? FracturingFog.Imaging.PosterRenderer.ViewZoomFactor(_calculator.Width, _calculator.Height, width, height)
-                        : FracturingFog.Imaging.PosterRenderer.ViewZoomFactor(_calculator.Width, _calculator.Height, lbInnerW, lbInnerH);
-                posterZoomLog10 = s.ZoomLog10 + Math.Log10(factor);
-                posterZoom = FracturingFog.ViewState.ZoomLog.FromLog10(posterZoomLog10);
-            }
 
             // #508 — snapshot the interactive relief field so the offscreen poster /
             // wallpaper raymarch uses the SAME field the screen does (the dedicated
@@ -1636,7 +1610,7 @@ namespace FracturingFog.Rendering
                 Array.Copy(_reliefHeight, reliefField, reliefField.Length);
             }
 
-            return new PosterRequest
+            var request = new PosterRequest
             {
                 FractalType = s.FractalType,
                 Width = width,
@@ -1681,9 +1655,6 @@ namespace FracturingFog.Rendering
                 BandDither = s.BandDither,
                 BandDitherStrength = s.BandDitherStrength,
                 Rotate = rotate,
-                // #610 — letterbox padding (Letterbox mode only; 0/0 otherwise).
-                LetterboxInnerW = lbInnerW,
-                LetterboxInnerH = lbInnerH,
                 SurroundColor = surroundColor,
                 Path = path,
                 Format = format,
@@ -1696,6 +1667,8 @@ namespace FracturingFog.Rendering
                 // #1735 — so is a pinned 3D one (drawn with the export's own camera and depth).
                 MathOverlay3D = CurrentMathOverlay3DPin(),
             };
+            return FracturingFog.Imaging.PosterRenderer.WithFraming(
+                request, _calculator.Width, _calculator.Height, aspectMode);
         }
 
         // ── #1330 — pan pixel reuse ──────────────────────────────────────────

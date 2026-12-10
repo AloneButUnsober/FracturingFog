@@ -554,6 +554,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         BatchFlagSource.LightingPreset   => "saved Lighting & FX presets",
         BatchFlagSource.Animation        => "saved animations",
         BatchFlagSource.AudioRecipe      => "audio recipe presets",
+        BatchFlagSource.Watermark        => "saved watermarks",
         BatchFlagSource.Equation         => FilterFractal(source) is FractalType ef ? $"saved {ef} equations" : "saved equations",
         _                                => "saved names",
     };
@@ -699,7 +700,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
     public string GapWarning
     {
         get => _gapWarning;
-        private set { this.RaiseAndSetIfChanged(ref _gapWarning, value); this.RaisePropertyChanged(nameof(HasGaps)); }
+        internal set { this.RaiseAndSetIfChanged(ref _gapWarning, value); this.RaisePropertyChanged(nameof(HasGaps)); }
     }
     public bool HasGaps => _gapWarning.Length > 0;
 

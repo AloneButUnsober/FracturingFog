@@ -37,9 +37,9 @@ want to *do* with it, and the rest follows:
    is bigger, you get the window's resolution.
 
 > [!NOTE]
-> For a true 3840×2160 (4K) capture independent of your monitor, use **Poster** instead and dial
-> in `Width=3840`, `Height=2160`, `Tile=1024`. The Poster path runs the calculator afresh per tile
-> at full quality — what you save is exactly what the math produced, not what the screen sampled.
+> For a true 3840×2160 (4K) capture independent of your monitor, use **Poster** instead and pick the
+> **4K UHD** size. The Poster path runs the calculator afresh at full quality: what you save is exactly what
+> the math produced, not what the screen sampled.
 
 ### Worked example — "I want a 30-second zoom-in video into a deep region"
 
@@ -72,7 +72,7 @@ want to *do* with it, and the rest follows:
 ## Table of Contents
 
 1. [Screenshot (Image button)](#1-screenshot-image-button)
-2. [Poster (multi-tile)](#2-poster-multi-tile)
+2. [Poster](#2-poster)
    - 2a. [QR Code (a fractal that scans)](#2a-qr-code-a-fractal-that-scans)
 3. [Video Zoom (single shot)](#3-video-zoom-single-shot)
    - 3a. [Output profile](#3a-output-profile)
@@ -126,35 +126,51 @@ The file dialog defaults to your Pictures folder; switch to any path before conf
 
 ---
 
-## 2. Poster (multi-tile)
+## 2. Poster
 
-The Poster button renders a tiled composite at print resolution. Each tile is calculated separately at full quality; tiles stitch into one large image.
+The Poster button (or **Ctrl+Shift+P**) opens the **Poster** form (#2085). One form sets the paper, the print
+quality and the framing, previews the real render, and saves. The poster renders in one piece at full size.
+Tiled rendering for very large posters is not built yet (#191).
 
-### Dialog options
+### Form options
 
-| Field | Range | Default |
+| Field | Values | Default |
 |---|---|---|
-| Width × Height | up to 32768 × 32768 | 7680 × 4320 (8K) |
-| Tile size | 256 – 4096 | 1024 |
-| Format | .png / .tif / .tiff / .bmp | .png |
-| Output | file path or folder | (current dir) |
-| Apply post-FX | on / off | on |
-| Include watermark | on / off | on |
+| Paper | Letter, Tabloid, A4–A1, 18 × 24 in, 24 × 36 in, screen sizes SD–8K UHD, Custom | 24 × 36 in, portrait |
+| Size | width × height in in / cm / px, ⛓ ratio lock, Portrait / Landscape | 24 × 36 in |
+| Turn the picture 90° | on / off (render the other way round, turn clockwise) | off |
+| Print quality | 150 / 300 / 600 / Custom DPI, written into a PNG as `pHYs` | 300 |
+| When the shapes differ | Fill (crop) / Show more / Fit with bars | Fill (crop) |
+| Watermark | Default (region + theme) or a saved watermark; the program line always stays | Default |
+| Format | PNG / TIFF / BMP (TIFF currently writes PNG data, #2211) | PNG |
+
+24 × 36 in at 300 DPI is 7200 × 10800 px, 77.8 MP. The read-out shows the pixels, the estimated memory and,
+after a preview, the estimated time. A yellow warning appears if the poster may need more than half the free
+memory.
 
 ### Workflow
 
-1. Pan + zoom to your subject.
+1. Pan and zoom to your subject.
 2. Open Poster.
-3. Set output dimensions (e.g., 11520 × 8640 = 12K, 15360 × 8640 = 16K wide).
-4. Pick a tile size — 1024 is the default; smaller tiles parallelise better but increase seam risk; larger tiles use more memory.
-5. Browse to output path.
-6. Click Render. Progress bar shows tile-of-total + ETA.
+3. Pick a paper size and a print quality. The dashed frame on the preview shows where your on-screen view lands
+   on the paper. Darkened bands are parts of the view that will be cut.
+4. Pick what happens when the paper's shape differs from your window: **Fill (crop)**, **Show more** or
+   **Fit with bars**.
+5. Click **⟳ Render preview** to see the real export at up to 1600 px. This also gives the time estimate.
+6. Click **Render poster…**, choose the file, and wait. Click **Poster** again to cancel. The partial buffer is
+   dropped.
 
-Cancel any time — the partial frame buffer is dropped.
+**Copy as command** opens the Command panel with the same poster as a headless `--batch` command, for example:
 
-### Soft cap
+```
+FracturingFog.exe --batch --region "Seahorse Valley" --width 7200 --height 10800 --dpi 300 ^
+                  --fit more --fit-frame 1920,1080 --out poster.png
+```
 
-A 64-megapixel ceiling applies by default to protect against accidental OOM (a 32k × 32k render holds ~10 GB resident). Override only if you have the RAM headroom.
+`--fit-frame` is the on-screen size the view was framed on. `--fit` has no effect without it. Other flags:
+
+- `--rotate` is *Turn the picture 90°*.
+- `--watermark-name NAME` uses a saved watermark.
 
 ### Remote poster
 
@@ -988,7 +1004,8 @@ FracturingFog.exe --batch --region ""Seahorse Valley"" --theme Fire ^
 > The flag reads backwards on purpose. Because the watermark is now the default,
 > the only thing left for a flag to do is remove it — so both `--watermark` and
 > `--no-watermark` mean "suppress the watermark". There is no flag to *add* one;
-> it is already there.
+> it is already there. To use a watermark saved in the Watermark Editor instead of the
+> default line, pass `--watermark-name NAME` (image mode, #2085).
 
 Scene mode (`--mode scene`) is the exception: it carries its own watermark
 setting inside the saved scene, so this flag does not affect it.

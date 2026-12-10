@@ -25,6 +25,11 @@
 // anything else is 8-bit RGBA (colour type 6) with the straight alpha as given.
 // At 4K this writes in ~50 ms and is smaller than Skia's file (7.8 MB against 8.2 MB
 // on the seahorse bench frame).
+//
+// #2085 — an optional pHYs chunk records the print resolution (the Poster form's DPI,
+// batch --dpi): pixels per metre on both axes, unit specifier 1 = metre, placed
+// before the first IDAT (PNG Specification, Third Edition, W3C Recommendation
+// 24 June 2025, §11.3.4.3 and Table 7, https://www.w3.org/TR/2025/REC-png-3-20250624/).
 
 using System;
 using System.Buffers.Binary;
@@ -47,14 +52,18 @@ namespace FracturingFog.Imaging
 
         /// <summary>Writes <paramref name="bgra"/> (straight alpha, 0xAARRGGBB per
         /// pixel) as a PNG file.</summary>
-        public static void Write(string path, uint[] bgra, int w, int h)
+        public static void Write(string path, uint[] bgra, int w, int h, float dpi = 0f)
         {
             using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20);
-            Write(fs, bgra, w, h);
+            Write(fs, bgra, w, h, dpi);
         }
 
-        /// <summary>Writes <paramref name="bgra"/> as a PNG stream.</summary>
-        public static void Write(Stream output, uint[] bgra, int w, int h)
+        /// <summary>Pixels per metre for a DPI (1 in = 0.0254 m), as pHYs stores it.</summary>
+        public static uint PixelsPerMetre(float dpi) => (uint)Math.Round(dpi / 0.0254);
+
+        /// <summary>Writes <paramref name="bgra"/> as a PNG stream. A positive
+        /// <paramref name="dpi"/> adds a pHYs chunk (#2085).</summary>
+        public static void Write(Stream output, uint[] bgra, int w, int h, float dpi = 0f)
         {
             ArgumentNullException.ThrowIfNull(output);
             ArgumentNullException.ThrowIfNull(bgra);
@@ -105,6 +114,15 @@ namespace FracturingFog.Imaging
             ihdr[9] = (byte)(opaque ? 2 : 6);   // truecolour / truecolour + alpha
             // [10] compression 0, [11] filter method 0, [12] no interlace
             WriteChunk(output, "IHDR"u8, ihdr, ChunkCrc("IHDR"u8, ihdr));
+            if (dpi > 0f)
+            {
+                var phys = new byte[9];
+                uint ppm = PixelsPerMetre(dpi);
+                BinaryPrimitives.WriteUInt32BigEndian(phys.AsSpan(0), ppm);
+                BinaryPrimitives.WriteUInt32BigEndian(phys.AsSpan(4), ppm);
+                phys[8] = 1;                        // unit: the metre
+                WriteChunk(output, "pHYs"u8, phys, ChunkCrc("pHYs"u8, phys));
+            }
             for (int i = 0; i < strips; i++) WriteChunk(output, "IDAT"u8, idat[i], crcs[i]);
             WriteChunk(output, "IEND"u8, [], ChunkCrc("IEND"u8, []));
         }
