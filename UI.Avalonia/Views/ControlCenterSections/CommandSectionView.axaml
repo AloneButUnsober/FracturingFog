@@ -4,10 +4,13 @@
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.CommandSectionView"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
-    <!-- ═══ Command ═══ CLI Command Builder (#994): a configuration front-end on
-         the batch CLI. Rows come from BatchFlagCatalog; every edit rebuilds the
-         command and runs it through the real batch parser. Warnings are yellow
-         (#FFCC00), never red — the user is red/green colour-blind. -->
+    <!-- ═══ Command ═══ CLI Command Builder (#994), redesigned in #2086 (UI redesign
+         board 31). Rows come from BatchFlagCatalog; every edit rebuilds the command
+         and runs it through the real batch parser.
+         Wide (about 980 px and up, e.g. detached): Groups | Flags | Command columns.
+         Narrow (the docked Control Center): one column, groups fold.
+         The code-behind moves the parts between the two layouts.
+         Warnings are yellow (#FFCC00), never red: the user is red/green colour-blind. -->
     <UserControl.Styles>
         <Style Selector="TextBlock.relation">
             <Setter Property="Foreground" Value="#8A8A8A" />
@@ -23,186 +26,394 @@
         <Style Selector="TextBlock.verdict.error">
             <Setter Property="Foreground" Value="#FFCC00" />
         </Style>
-        <Style Selector="CheckBox.flag">
-            <Setter Property="FontFamily" Value="Consolas,Menlo,monospace" />
+        <Style Selector="TextBlock.caps">
+            <Setter Property="Foreground" Value="#8A8AA0" />
             <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontFamily" Value="Consolas,Menlo,monospace" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <!-- A set flag: yellow left edge (board 31). -->
+        <Style Selector="Border.flagrow">
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="8,3,4,3" />
+        </Style>
+        <Style Selector="Border.flagrow.set">
+            <Setter Property="BorderBrush" Value="#FFCC00" />
+        </Style>
+        <Style Selector="Border.flagrow.current">
+            <Setter Property="Background" Value="#2A2A1E" />
+        </Style>
+        <Style Selector="Button.link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Foreground" Value="#FFE08A" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.icon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Foreground" Value="#9A9A9A" />
+        </Style>
+        <Style Selector="Button.token">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="Margin" Value="0,1,4,1" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.token.current">
+            <Setter Property="BorderBrush" Value="#FFCC00" />
+        </Style>
+        <Style Selector="Button.groupitem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="8,4" />
+        </Style>
+        <Style Selector="Border.badge">
+            <Setter Property="Background" Value="#C8C864" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="MinWidth" Value="18" />
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="0" DataContext="{Binding CommandBuilder}" x:DataType="vm:CommandBuilderViewModel">
+    <UserControl.Resources>
+        <!-- One flag row (both layouts). Typing a value includes the flag; ⟲ removes it. -->
+        <DataTemplate x:Key="FlagRow" x:DataType="vm:CommandFlagRowViewModel">
+            <Border Classes="flagrow" Classes.set="{Binding IsSelected}" Classes.current="{Binding IsCurrent}"
+                    ToolTip.Tip="{Binding Description}">
+                <Grid ColumnDefinitions="170,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                    <!-- Per-light sub-heading (#996). -->
+                    <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="{Binding SectionTitle}"
+                               IsVisible="{Binding HasSectionTitle}"
+                               Foreground="#C8C864" FontSize="11" Margin="0,6,0,2" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="mono" Text="{Binding Name}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <DockPanel Grid.Row="1" Grid.Column="1" LastChildFill="True">
+                        <Panel DockPanel.Dock="Left" Width="230" IsEnabled="{Binding IsEditable}">
+                            <CheckBox IsVisible="{Binding IsSwitch}" IsChecked="{Binding IsSelected}" Content="on" FontSize="11" />
+                            <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Choices}" SelectedItem="{Binding ChoiceValue}"
+                                      PlaceholderText="{Binding ChoicePlaceholder}" HorizontalAlignment="Stretch" FontSize="11" />
+                            <TextBox IsVisible="{Binding IsPlainText}" Text="{Binding Value}" Watermark="{Binding Placeholder}" FontSize="11" />
+                            <!-- Repeatable flag (param, #997): one KEY=VALUE per line. -->
+                            <TextBox IsVisible="{Binding IsMultiLine}" Text="{Binding Value}" Watermark="{Binding Placeholder}" FontSize="11"
+                                     AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="160"
+                                     FontFamily="Consolas,Menlo,monospace" />
+                            <!-- Library-backed name (region, theme, preset, …): pick or type (#995). -->
+                            <ComboBox IsEditable="True" IsVisible="{Binding HasSuggestions}"
+                                      ItemsSource="{Binding Suggestions}" Text="{Binding Value}"
+                                      PlaceholderText="{Binding Placeholder}"
+                                      HorizontalAlignment="Stretch" FontSize="11" MaxDropDownHeight="320" />
+                        </Panel>
+                        <Button DockPanel.Dock="Left" Classes="icon" Content="…" IsVisible="{Binding HasBrowse}"
+                                Command="{Binding BrowseCommand}" ToolTip.Tip="Choose a file" />
+                        <!-- Colour preview (#996). -->
+                        <Border DockPanel.Dock="Left" IsVisible="{Binding IsColor}" Margin="4,0,0,0"
+                                Width="20" Height="20" CornerRadius="3"
+                                BorderBrush="#5A5A5A" BorderThickness="1" VerticalAlignment="Center">
+                            <Border.Background>
+                                <SolidColorBrush Color="{Binding SwatchColor}" />
+                            </Border.Background>
+                        </Border>
+                        <TextBlock Classes="relation" Text="{Binding HelpLine}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" FontSize="11" />
+                    </DockPanel>
+                    <Button Grid.Row="1" Grid.Column="2" Classes="icon" Content="⟲" IsVisible="{Binding IsSelected}"
+                            Command="{Binding ClearCommand}" ToolTip.Tip="Remove this flag from the command" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="4"
+                                IsVisible="{Binding HasStatus}">
+                        <TextBlock Classes="relation" Classes.warn="{Binding StatusIsWarning}" Text="{Binding Status}"
+                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <Button Classes="link" Content="{Binding FixLabel}" IsVisible="{Binding HasFix}" Command="{Binding FixCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
 
-        <!-- Mode + command -->
-        <Border Classes="group">
-            <StackPanel Spacing="6" Width="560" HorizontalAlignment="Left">
-                <TextBlock Classes="section" Text="CLI Command Builder" />
-                <TextBlock Text="Build a --batch command line. Pick a mode, seed the look from the live view, then include or change any option below. The command is checked by the real batch parser as you edit."
-                           Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+    <Grid x:Name="Root" DataContext="{Binding CommandBuilder}" x:DataType="vm:CommandBuilderViewModel"
+          RowDefinitions="Auto,*,Auto" ColumnDefinitions="220,*,420">
 
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                    <TextBlock Grid.Column="0" Text="Mode" VerticalAlignment="Center" Foreground="#9A9A9A" FontSize="11" />
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}"
-                              MinWidth="180" HorizontalAlignment="Left" IsEnabled="{Binding !IsRemote}"
-                              ToolTip.Tip="Batch mode. Options that do not apply to the chosen mode are hidden (and kept, not lost).">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:CommandModeOption">
-                                <TextBlock Text="{Binding Label}" />
+        <!-- ── Header: mode, remote, mode value, seed / reset ─────────────────── -->
+        <StackPanel x:Name="HeaderPart" Grid.Row="0" Grid.ColumnSpan="3" Spacing="6" Margin="0,0,0,10">
+            <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="6">
+                <TextBlock Text="Command" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Border Classes="segbar" IsEnabled="{Binding !IsRemote}"
+                        ToolTip.Tip="Batch mode. Options that do not apply to the chosen mode are hidden (and kept, not lost).">
+                    <ItemsControl ItemsSource="{Binding ModeItems}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CommandSegmentItem">
+                                <RadioButton Classes="seg" GroupName="cbMode" Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
                             </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <CheckBox Grid.Column="2" Content="Remote render" IsChecked="{Binding IsRemote}" FontSize="11"
-                              ToolTip.Tip="--remote: send the job to a saved FFClient connection using a saved render preset. The preset decides image vs video; set the connection + preset under Remote rendering." />
-                </Grid>
-
-                <StackPanel Spacing="2" IsVisible="{Binding HasModeValue}">
-                    <TextBlock Text="{Binding ModeValueLabel}" Foreground="#9A9A9A" FontSize="11" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                        <TextBox Grid.Column="0" Text="{Binding ModeValue}" FontSize="11" IsVisible="{Binding ModeValueIsPath}" />
-                        <!-- Slideshow preset / scene: pick a saved name or type one (#995). -->
-                        <ComboBox Grid.Column="0" IsEditable="True" IsVisible="{Binding ModeValueIsName}"
-                                  ItemsSource="{Binding ModeValueSuggestions}" Text="{Binding ModeValue}"
-                                  HorizontalAlignment="Stretch" FontSize="11" />
-                        <Button Grid.Column="1" Classes="action neutral" Content="…" IsVisible="{Binding ModeValueIsPath}"
-                                Command="{Binding BrowseModeValueCommand}" ToolTip.Tip="Choose the input OpenEXR file" />
-                    </Grid>
-                </StackPanel>
-
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-                    <Button Grid.Column="0" Classes="action neutral" Content="Seed from live view" Command="{Binding SeedFromLiveCommand}"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            ToolTip.Tip="Replace the look (fractal, coordinates, theme, quality, post-FX, relief, lights, fog, …) with the current view. Mode, output and sequence options are kept." />
-                    <Button Grid.Column="1" Classes="action neutral" Content="Reset" Command="{Binding ResetCommand}"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            ToolTip.Tip="Clear every option and return to an image render." />
-                </Grid>
-
-                <!-- Fidelity gaps from the last seed (#362). -->
-                <Border IsVisible="{Binding HasGaps}"
-                        Background="#33FFCC00" BorderBrush="#FFCC00" BorderThickness="1"
-                        CornerRadius="3" Padding="8,6">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                        <TextBlock Grid.Column="0" Text="⚠" Foreground="#FFCC00" FontSize="13" VerticalAlignment="Top" />
-                        <TextBlock Grid.Column="1" Text="{Binding GapWarning}" Foreground="#FFE08A" FontSize="11" TextWrapping="Wrap" />
-                    </Grid>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </Border>
+                <CheckBox Content="Remote render" IsChecked="{Binding IsRemote}" VerticalAlignment="Center"
+                          ToolTip.Tip="--remote: send the job to a saved FFClient connection using a saved render preset. The preset decides image vs video; set the connection + preset under Remote rendering." />
+                <Button Classes="action neutral" Content="Seed from live view" Command="{Binding SeedFromLiveCommand}"
+                        ToolTip.Tip="Replace the look (fractal, coordinates, theme, quality, post-FX, relief, lights, fog, …) with the current view. Mode, output and sequence options are kept." />
+                <Button Classes="action neutral" Content="Reset" Command="{Binding ResetCommand}"
+                        ToolTip.Tip="Clear every option and return to an image render." />
+                <Button x:Name="FullSizeButton" Classes="action neutral" Content="⧉ Full size"
+                        Command="{Binding $parent[UserControl].((vm:ControlCenterViewModel)DataContext).DetachSectionCommand}"
+                        ToolTip.Tip="Open the Command panel in its own window: groups, flags and the command side by side" />
+            </WrapPanel>
 
-                <TextBox Text="{Binding CommandText, Mode=OneWay}" IsReadOnly="True"
-                         AcceptsReturn="True" TextWrapping="Wrap"
-                         FontFamily="Consolas,Menlo,monospace" FontSize="11"
-                         MinHeight="72" MaxHeight="200" VerticalContentAlignment="Top"
-                         ToolTip.Tip="The command line. Read-only — change it with the options below." />
-                <TextBlock Classes="verdict" Classes.error="{Binding HasError}"
-                           Text="{Binding ValidationMessage}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Hint}" IsVisible="{Binding HasHint}"
-                           Foreground="#9A9A9A" FontSize="10" TextWrapping="Wrap" />
-
-                <!-- Shell dialect, copy, script, run (#999) -->
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6">
-                    <TextBlock Grid.Column="0" Text="Shell" VerticalAlignment="Center" Foreground="#9A9A9A" FontSize="11" />
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding Shells}" SelectedItem="{Binding SelectedShell}" MinWidth="120" FontSize="11"
-                              ToolTip.Tip="Quote the command for the shell you will paste it into: PowerShell and bash use single-quoted literals; cmd uses double quotes with C-runtime escaping." />
-                    <CheckBox Grid.Column="3" Content="Full exe path" IsChecked="{Binding UseFullExePath}"
-                              VerticalAlignment="Center" FontSize="11"
-                              ToolTip.Tip="Lead the command with the full path to the running FracturingFog executable instead of the bare name." />
+            <StackPanel Spacing="2" IsVisible="{Binding HasModeValue}" MaxWidth="620" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding ModeValueLabel}" Foreground="#9A9A9A" FontSize="11" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                    <TextBox Grid.Column="0" Text="{Binding ModeValue}" FontSize="11" IsVisible="{Binding ModeValueIsPath}" />
+                    <!-- Slideshow preset / scene: pick a saved name or type one (#995). -->
+                    <ComboBox Grid.Column="0" IsEditable="True" IsVisible="{Binding ModeValueIsName}"
+                              ItemsSource="{Binding ModeValueSuggestions}" Text="{Binding ModeValue}"
+                              HorizontalAlignment="Stretch" FontSize="11" />
+                    <Button Grid.Column="1" Classes="action neutral" Content="…" IsVisible="{Binding ModeValueIsPath}"
+                            Command="{Binding BrowseModeValueCommand}" ToolTip.Tip="Choose the input OpenEXR file" />
                 </Grid>
-                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
-                    <Button Grid.Column="0" Classes="action neutral" Content="Copy" Command="{Binding CopyCommand}"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            ToolTip.Tip="Copy the command line to the clipboard" />
-                    <Button Grid.Column="1" Classes="action neutral" Content="Save script…" Command="{Binding SaveScriptCommand}"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            ToolTip.Tip="Save the command as a runnable script for the chosen shell (.ps1, .cmd or .sh). The script returns the batch exit code." />
-                    <Button Grid.Column="2" Classes="action video" Content="Run" Command="{Binding RunCommand}"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            ToolTip.Tip="Run this batch now in a background process and show its output below. Needs a valid command and a real output path." />
-                    <Button Grid.Column="3" Classes="action neutral" Content="Cancel" Command="{Binding CancelRunCommand}"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            ToolTip.Tip="Stop the running batch" />
-                </Grid>
-                <TextBlock Text="{Binding RunStatus}" IsVisible="{Binding HasRunStatus}"
-                           Foreground="#B4B4B4" FontSize="11" TextWrapping="Wrap" />
-                <TextBox Text="{Binding RunLog, Mode=OneWay}" IsVisible="{Binding HasRunLog}" IsReadOnly="True"
-                         AcceptsReturn="True" TextWrapping="NoWrap"
-                         FontFamily="Consolas,Menlo,monospace" FontSize="10"
-                         MinHeight="60" MaxHeight="220" VerticalContentAlignment="Top"
-                         CaretIndex="{Binding RunLog.Length, Mode=OneWay}"
-                         ToolTip.Tip="Output of the running batch" />
             </StackPanel>
+        </StackPanel>
+
+        <!-- ── Groups column (wide only) ──────────────────────────────────────── -->
+        <Border x:Name="GroupsPart" Grid.Row="1" Grid.Column="0" BorderBrush="#2A2A30" BorderThickness="0,0,1,0" Padding="0,0,10,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Groups" FontWeight="Bold" />
+                        <TextBlock Grid.Column="1" Text="{Binding GroupsHeader}" Foreground="#8A8A8A" FontSize="11" VerticalAlignment="Center" />
+                    </Grid>
+                    <Border Classes="segbar" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Classes="seg" GroupName="cbFilterWide" Content="All" IsChecked="{Binding ShowAll}" />
+                            <RadioButton Classes="seg" GroupName="cbFilterWide" Content="{Binding SetOnlyLabel}" IsChecked="{Binding SetOnly}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Foreground="#6A6A6A" FontSize="10" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Text="Groups that don't apply to this mode are hidden. Badge = flags you set; ⚠ = a set flag has a problem." />
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Groups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CommandFlagGroupViewModel">
+                                <Button Classes="groupitem" IsVisible="{Binding IsVisible}"
+                                        Command="{Binding $parent[UserControl].((vm:ControlCenterViewModel)DataContext).CommandBuilder.JumpToGroupCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                        <TextBlock Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Text="⚠" Foreground="#FFCC00" IsVisible="{Binding HasWarning}" />
+                                        <Border Grid.Column="2" Classes="badge" IsVisible="{Binding HasSetCount}">
+                                            <TextBlock Text="{Binding SetCount}" Foreground="#161616" FontSize="10" HorizontalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
         </Border>
 
-        <!-- Option groups, generated from the flag catalog -->
-        <ItemsControl ItemsSource="{Binding Groups}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:CommandFlagGroupViewModel">
-                    <Border Classes="group" IsVisible="{Binding IsVisible}">
-                        <Expander IsExpanded="{Binding IsExpanded}" HorizontalAlignment="Left" Width="560">
-                            <Expander.Header>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" MaxWidth="440" />
-                                    <TextBlock Text="{Binding Summary}" Foreground="#C8C864" FontSize="11" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Expander.Header>
-                            <ItemsControl ItemsSource="{Binding Rows}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:CommandFlagRowViewModel">
-                                        <Grid ColumnDefinitions="210,*,Auto" RowDefinitions="Auto,Auto,Auto"
-                                              ColumnSpacing="4" Margin="0,1" IsVisible="{Binding IsVisible}"
-                                              ToolTip.Tip="{Binding Description}">
-                                            <!-- Per-light sub-heading (#996). -->
-                                            <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="{Binding SectionTitle}"
-                                                       IsVisible="{Binding HasSectionTitle}"
-                                                       Foreground="#C8C864" FontSize="11" Margin="0,8,0,2" />
-                                            <CheckBox Grid.Row="1" Grid.Column="0" Classes="flag" Content="{Binding Name}"
-                                                      IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEditable}" />
-                                            <ComboBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding IsChoice}" IsEnabled="{Binding IsEditable}"
-                                                      ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}"
-                                                      HorizontalAlignment="Stretch" FontSize="11" />
-                                            <TextBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding IsPlainText}" IsEnabled="{Binding IsEditable}"
-                                                     Text="{Binding Value}" Watermark="{Binding Placeholder}" FontSize="11" />
-                                            <!-- Repeatable flag (param, #997): one KEY=VALUE per line. -->
-                                            <TextBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding IsMultiLine}" IsEnabled="{Binding IsEditable}"
-                                                     Text="{Binding Value}" Watermark="{Binding Placeholder}" FontSize="11"
-                                                     AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="160"
-                                                     FontFamily="Consolas,Menlo,monospace" />
-                                            <!-- Library-backed name (region, theme, preset, …): pick or type (#995). -->
-                                            <ComboBox Grid.Row="1" Grid.Column="1" IsEditable="True" IsVisible="{Binding HasSuggestions}" IsEnabled="{Binding IsEditable}"
-                                                      ItemsSource="{Binding Suggestions}" Text="{Binding Value}"
-                                                      PlaceholderText="{Binding Placeholder}"
-                                                      HorizontalAlignment="Stretch" FontSize="11" MaxDropDownHeight="320" />
-                                            <Button Grid.Row="1" Grid.Column="2" Classes="action neutral" Content="…"
-                                                    IsVisible="{Binding HasBrowse}" Command="{Binding BrowseCommand}"
-                                                    ToolTip.Tip="Choose a file" />
-                                            <!-- Colour preview (#996). -->
-                                            <Border Grid.Row="1" Grid.Column="2" IsVisible="{Binding IsColor}"
-                                                    Width="20" Height="20" CornerRadius="3"
-                                                    BorderBrush="#5A5A5A" BorderThickness="1" VerticalAlignment="Center">
-                                                <Border.Background>
-                                                    <SolidColorBrush Color="{Binding SwatchColor}" />
-                                                </Border.Background>
-                                            </Border>
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
-                                                       Classes="relation" Classes.warn="{Binding StatusIsWarning}"
-                                                       Text="{Binding Status}" IsVisible="{Binding HasStatus}"
-                                                       TextWrapping="Wrap" Margin="26,0,0,2" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Expander>
+        <!-- ── Flags column ───────────────────────────────────────────────────── -->
+        <DockPanel x:Name="FlagsPart" Grid.Row="1" Grid.Column="1" Margin="12,0,12,0">
+            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6">
+                <TextBox x:Name="SearchBox" Text="{Binding FlagSearch}"
+                         Watermark="⌕ Find a flag…   (name, alias, help and choices · Ctrl+F)" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Foreground="#8A8A8A" FontSize="11" TextWrapping="Wrap"
+                               Text="Typing a value includes the flag; ⟲ removes it. Hover a row for its full help." />
+                    <Border x:Name="CompactFilter" Grid.Column="1" Classes="segbar">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Classes="seg" GroupName="cbFilterNarrow" Content="All" IsChecked="{Binding ShowAll}" />
+                            <RadioButton Classes="seg" GroupName="cbFilterNarrow" Content="{Binding SetOnlyLabel}" IsChecked="{Binding SetOnly}" />
+                        </StackPanel>
                     </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                </Grid>
+                <TextBlock Text="No flag matches." Foreground="#8A8A8A" FontSize="11" IsVisible="{Binding HasNoMatches}" />
+            </StackPanel>
+            <ScrollViewer x:Name="FlagScroll" HorizontalScrollBarVisibility="Disabled">
+                <Panel>
+                    <!-- Wide: every matching group open, headers as captions. -->
+                    <ItemsControl x:Name="WideList">
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate x:DataType="vm:CommandFlagGroupViewModel">
+                                <TextBlock Classes="caps" Text="{Binding Title}" IsVisible="{Binding IsHeaderShownWide}" Margin="0,12,0,4" />
+                            </DataTemplate>
+                            <DataTemplate x:DataType="vm:CommandFlagRowViewModel">
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FlagRow}" IsVisible="{Binding IsShownWide}" />
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                    <!-- Compact: groups fold (open while searching). -->
+                    <ItemsControl x:Name="CompactList">
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate x:DataType="vm:CommandFlagGroupViewModel">
+                                <Button Classes="groupitem" IsVisible="{Binding IsHeaderShownCompact}" Command="{Binding ToggleCommand}" Margin="0,4,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding Chevron}" Foreground="#8A8A8A" />
+                                        <TextBlock Text="{Binding Title}" FontSize="12" />
+                                        <TextBlock Text="⚠" Foreground="#FFCC00" IsVisible="{Binding HasWarning}" />
+                                        <TextBlock Text="{Binding Summary}" Foreground="#C8C864" FontSize="11" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                            <DataTemplate x:DataType="vm:CommandFlagRowViewModel">
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FlagRow}" IsVisible="{Binding IsShownCompact}" />
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                </Panel>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- ── Command column ─────────────────────────────────────────────────── -->
+        <Border x:Name="CommandPart" Grid.Row="1" Grid.Column="2" BorderBrush="#2A2A30" BorderThickness="1,0,0,0" Padding="12,0,0,0">
+            <DockPanel>
+                <!-- Run: progress, frame count, ETA, cancel, log. -->
+                <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,0">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                        <TextBlock Text="Run" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding RunProgressText}" Foreground="#9A9A9A" FontSize="11"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="2" Classes="action neutral" Content="Cancel" Command="{Binding CancelRunCommand}"
+                                ToolTip.Tip="Stop the running batch" />
+                        <Button Grid.Column="3" Classes="action go" Content="▶ Run" Command="{Binding RunCommand}"
+                                ToolTip.Tip="Run this batch now in a background process and show its output below. Needs a valid command and a real output path." />
+                    </Grid>
+                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding RunProgress}" Height="4" Foreground="#C8C864"
+                                 IsVisible="{Binding HasRunProgress}" />
+                    <TextBlock Text="{Binding RunStatus}" IsVisible="{Binding HasRunStatus}"
+                               Foreground="#B4B4B4" FontSize="11" TextWrapping="Wrap" />
+                    <Expander Header="Run log" IsExpanded="{Binding IsLogExpanded}" IsVisible="{Binding HasRunLog}"
+                              HorizontalAlignment="Stretch">
+                        <TextBox Text="{Binding RunLog, Mode=OneWay}" IsReadOnly="True"
+                                 AcceptsReturn="True" TextWrapping="NoWrap"
+                                 FontFamily="Consolas,Menlo,monospace" FontSize="10"
+                                 MinHeight="60" MaxHeight="240" VerticalContentAlignment="Top"
+                                 CaretIndex="{Binding RunLog.Length, Mode=OneWay}"
+                                 ToolTip.Tip="Output of the running batch" />
+                    </Expander>
+                </StackPanel>
+
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Command" FontWeight="Bold" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Classes="segbar"
+                                    ToolTip.Tip="Quote the command for the shell you will paste it into: PowerShell and bash use single-quoted literals; cmd uses double quotes with C-runtime escaping.">
+                                <ItemsControl ItemsSource="{Binding ShellItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CommandSegmentItem">
+                                            <RadioButton Classes="seg" GroupName="cbShell" Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </Grid>
+
+                        <!-- The command as clickable tokens; Parse pasted swaps in an editable box. -->
+                        <Border Background="#141418" BorderBrush="#2A2A30" BorderThickness="1" CornerRadius="4" Padding="8" MinHeight="72">
+                            <Panel>
+                                <ItemsControl ItemsSource="{Binding CommandTokens}" IsVisible="{Binding !IsEditingCommand}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CommandTokenItem">
+                                            <Button Classes="token" Classes.current="{Binding IsCurrent}"
+                                                    Command="{Binding $parent[UserControl].((vm:ControlCenterViewModel)DataContext).CommandBuilder.JumpToFlagCommand}"
+                                                    CommandParameter="{Binding Flag}" IsHitTestVisible="{Binding IsFlag}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="{Binding FlagText}" Foreground="#6FB4FF" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+                                                    <TextBlock Text="{Binding ValueText}" Foreground="#E0C48A" FontFamily="Consolas,Menlo,monospace" FontSize="12"
+                                                               IsVisible="{Binding HasValue}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBox Text="{Binding EditText}" IsVisible="{Binding IsEditingCommand}"
+                                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxHeight="240"
+                                         FontFamily="Consolas,Menlo,monospace" FontSize="12" VerticalContentAlignment="Top" />
+                            </Panel>
+                        </Border>
+                        <TextBlock Foreground="#8A8A8A" FontSize="11" TextWrapping="Wrap"
+                                   Text="Click a flag to jump to its row. Parse pasted reads a command (PowerShell, cmd or bash, or a saved script) back into the rows." />
+                        <TextBlock Text="{Binding JumpNote}" IsVisible="{Binding HasJumpNote}" Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding ParseMessage}" IsVisible="{Binding HasParseMessage}" FontSize="11" TextWrapping="Wrap"
+                                   Classes="verdict" Classes.error="{Binding ParseFailed}" />
+
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                            <Button Classes="action neutral" Content="Copy" Command="{Binding CopyCommand}"
+                                    ToolTip.Tip="Copy the command line to the clipboard" />
+                            <Button Classes="action neutral" Content="Save script…" Command="{Binding SaveScriptCommand}"
+                                    ToolTip.Tip="Save the command as a runnable script for the chosen shell (.ps1, .cmd or .sh). The script returns the batch exit code." />
+                            <Button Classes="action neutral" Content="{Binding ParseButtonLabel}" Command="{Binding ParsePastedCommand}"
+                                    ToolTip.Tip="Paste a command into the box, then Parse loads it into the rows" />
+                            <Button Classes="action neutral" Content="Cancel" Command="{Binding CancelEditCommand}"
+                                    IsVisible="{Binding IsEditingCommand}" ToolTip.Tip="Back to the command" />
+                            <CheckBox Content="Full exe path" IsChecked="{Binding UseFullExePath}" VerticalAlignment="Center" FontSize="11"
+                                      ToolTip.Tip="Lead the command with the full path to the running FracturingFog executable instead of the bare name." />
+                        </WrapPanel>
+
+                        <!-- A parser error is the first Check below; only the "valid" verdict shows here. -->
+                        <TextBlock Classes="verdict" Text="{Binding ValidationMessage}" TextWrapping="Wrap" IsVisible="{Binding IsValid}" />
+
+                        <!-- Fidelity gaps from the last seed (#362). -->
+                        <Border IsVisible="{Binding HasGaps}"
+                                Background="#33FFCC00" BorderBrush="#FFCC00" BorderThickness="1"
+                                CornerRadius="3" Padding="8,6">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                <TextBlock Grid.Column="0" Text="⚠" Foreground="#FFCC00" FontSize="13" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding GapWarning}" Foreground="#FFE08A" FontSize="11" TextWrapping="Wrap" />
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Classes="caps" Text="CHECKS" IsVisible="{Binding HasChecks}" Margin="0,4,0,0" />
+                        <ItemsControl ItemsSource="{Binding Checks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CommandCheckItem">
+                                    <Border BorderBrush="#3A3A30" BorderThickness="1" CornerRadius="3" Padding="8,5" Margin="0,0,0,4">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                            <TextBlock Text="⚠" Foreground="#FFCC00" IsVisible="{Binding IsWarning}" />
+                                            <TextBlock Text="ⓘ" Foreground="#8A8A8A" IsVisible="{Binding !IsWarning}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="11" TextWrapping="Wrap"
+                                                       Foreground="#DCDCDC" />
+                                            <Button Grid.Column="2" Classes="link" Content="{Binding ActionLabel}" IsVisible="{Binding HasAction}"
+                                                    Command="{Binding $parent[UserControl].((vm:ControlCenterViewModel)DataContext).CommandBuilder.CheckActionCommand}"
+                                                    CommandParameter="{Binding}" VerticalAlignment="Top" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
 
         <!-- What the batch CLI cannot express yet (#996). Kept visible so the
              panel never implies a live effect will survive a headless render. -->
-        <Border Classes="group">
-            <StackPanel Spacing="4" Width="560" HorizontalAlignment="Left">
-                <TextBlock Classes="section" Text="Not available headless yet" />
-                <TextBlock Foreground="#8A8A8A" FontSize="11" TextWrapping="Wrap"
-                           Text="User-code equations (User Equation, Sandbox, User Bulb) travel only with a saved region: save the view as a region and use --region." />
-                <TextBlock Foreground="#8A8A8A" FontSize="11" TextWrapping="Wrap"
-                           Text="A still image shows one moment of an animation; saved animations play in Video mode (Video, animation) and inside scenes." />
-            </StackPanel>
-        </Border>
-    </StackPanel>
+        <StackPanel x:Name="FooterPart" Grid.Row="2" Grid.ColumnSpan="3" Spacing="2" Margin="0,10,0,0">
+            <TextBlock Foreground="#6A6A6A" FontSize="10" TextWrapping="Wrap"
+                       Text="Not available headless yet: user-code equations (User Equation, Sandbox, User Bulb) travel only with a saved region (save the view as a region and use --region). A still image shows one moment of an animation; saved animations play in Video mode and inside scenes." />
+        </StackPanel>
+    </Grid>
 </UserControl>

@@ -87,6 +87,35 @@ Source: `source/MathEasy.dc.html`
 - Demos: grouped list (topic headers are new metadata on the presets) with the existing DemoIdea text. Opening one pushes the current scene onto undo.
 - Scripted editing: a drag at t > 0 adds a step at the playhead (today: canvas editing only at 0 s) — needs MathPlaneScript design.
 
+## As built — Command panel (#2086)
+
+- **Pure pieces in Abstractions/Cli.** `CommandLineSplitter` is the inverse of
+  `ShellQuoting` for PowerShell, cmd and bash (round-trip tested with tricky values,
+  full exe paths and saved scripts); `BatchProgressLine` reads `ConsoleProgress`'s
+  line into fraction, frame n/N and ETA. Quoting sources:
+  Docs/Resources-Bibliography.md#shell-quoting.
+- **VM** (`CommandBuilderViewModel`): `FlagSearch` (name, aliases, help, choices,
+  value hint), `SetOnly` (keeps rows set when the filter went on, so a row never
+  vanishes mid-edit), `FlagItems` (group headers + rows, one flat list),
+  `CommandTokens` (flag + value per token, shell-quoted; `JumpTo` clears a filter
+  hiding the row and raises `JumpRequested`), `Checks` (parser error, unmet needs /
+  conflicts / value notes with a fix or Show, placeholder output, quoted --param,
+  parked flags), `LoadCommandLine` (selected shell first, then the others; an
+  unreadable paste changes nothing), `ModeItems` / `ShellItems` segments, and
+  `ReadProgress` for the Run bar. The existing row API (`IsSelected`, `Value`,
+  `Status`) is unchanged, so the #994–#999 tests still hold.
+- **Fixes** come from the catalog only: a `Requires` target is added with its
+  default (a switch as is; no default → added empty and focused), a
+  `RequiresChoice` sets its first allowed value, a conflict offers to remove the
+  row's own flag.
+- **Layout.** One view; from 980 px the code-behind places Groups | Flags | Command
+  in three columns sized to the host's viewport, narrower it stacks Header →
+  Command → Flags with folding groups. Only the active list gets `ItemsSource`.
+  The detached window opens at 1320 × 860; the docked header shows ⧉ Full size.
+- **Not done:** saved "Recipes" (board's optional extra) — not built.
+- **Batch parity:** no render-side change; the panel writes and reads the same
+  arguments as before.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

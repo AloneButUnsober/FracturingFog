@@ -7,6 +7,13 @@
 // bound to a CommandComposer; every edit rebuilds the command and runs it
 // through the real parser, so the panel can never offer a command the CLI
 // would reject without saying so.
+//
+// #2086 (UI redesign board 31): flag search across name / aliases / help /
+// choices, an All | Set only filter, one flat list of group headers and rows
+// (typing a value includes a flag, ⟲ removes it), the command as clickable
+// tokens that jump to their rows, "Parse pasted" (CommandLineSplitter →
+// CommandComposer.Load), a Checks list with one-click fixes for requires,
+// and the run's own progress line read into a bar, frame count and ETA.
 
 using System;
 using System.Collections.Generic;
@@ -51,7 +58,10 @@ public sealed class CommandBuilderViewModel : ViewModelBase
             BatchFlagCatalog.All
                 .Where(s => !CommandComposer.IsModeFlag(s.Name))
                 .GroupBy(s => s.Group)
-                .Select(g => new CommandFlagGroupViewModel(g.Key, g.Select(s => new CommandFlagRowViewModel(s, this)))));
+                .Select(g => new CommandFlagGroupViewModel(g.Key, g.Select(s => new CommandFlagRowViewModel(s, this)), this)));
+        var flat = new List<object>();
+        foreach (var g in Groups) { flat.Add(g); flat.AddRange(g.Rows); }
+        FlagItems = flat;
 
         SeedFromLiveCommand = ReactiveCommand.Create(SeedFromLive);
         CopyCommand = ReactiveCommand.Create(Copy);
@@ -61,6 +71,13 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         // Plain subjects (not WhenAnyValue) so the VM needs no ReactiveUI bootstrap.
         RunCommand = ReactiveCommand.CreateFromTask(RunAsync, _canRun);
         CancelRunCommand = ReactiveCommand.Create(() => _runCancel?.Cancel(), _canCancel);
+        JumpToFlagCommand = ReactiveCommand.Create<string>(f => JumpTo(f));
+        JumpToGroupCommand = ReactiveCommand.Create<CommandFlagGroupViewModel>(JumpToGroup);
+        ParsePastedCommand = ReactiveCommand.Create(ParseOrEdit);
+        CancelEditCommand = ReactiveCommand.Create(() => { IsEditingCommand = false; ParseMessage = ""; });
+        CheckActionCommand = ReactiveCommand.Create<CommandCheckItem>(c => c?.Action?.Invoke());
+        ShowAllCommand = ReactiveCommand.Create(() => { SetOnly = false; });
+        ShowSetOnlyCommand = ReactiveCommand.Create(() => { SetOnly = true; });
 
         Composer.Changed += Refresh;
         Refresh();
@@ -76,6 +93,272 @@ public sealed class CommandBuilderViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> SaveScriptCommand { get; }
     public ReactiveCommand<Unit, Unit> RunCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelRunCommand { get; }
+    public ReactiveCommand<string, Unit> JumpToFlagCommand { get; }
+    public ReactiveCommand<Unit, Unit> ParsePastedCommand { get; }
+    public ReactiveCommand<Unit, Unit> CancelEditCommand { get; }
+    public ReactiveCommand<CommandCheckItem, Unit> CheckActionCommand { get; }
+    public ReactiveCommand<Unit, Unit> ShowAllCommand { get; }
+    public ReactiveCommand<Unit, Unit> ShowSetOnlyCommand { get; }
+
+    /// <summary>#2086 — group headers and their rows in one list (catalog order).</summary>
+    public IReadOnlyList<object> FlagItems { get; }
+
+    public IEnumerable<CommandFlagRowViewModel> AllRows => Groups.SelectMany(g => g.Rows);
+
+    public CommandFlagRowViewModel? RowFor(string flag)
+    {
+        var spec = BatchFlagCatalog.Find(flag);
+        return spec == null ? null : AllRows.FirstOrDefault(r => r.Spec.Name == spec.Name);
+    }
+
+    // ── Search + Set only (#2086) ────────────────────────────────────────────
+
+    private string _flagSearch = "";
+    /// <summary>Filters the rows by name, aliases, help and choices.</summary>
+    public string FlagSearch
+    {
+        get => _flagSearch;
+        set { this.RaiseAndSetIfChanged(ref _flagSearch, value ?? ""); ApplyFilter(); }
+    }
+
+    private bool _setOnly;
+    private HashSet<string> _setOnlyKeep = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Show only the flags in the command. Rows set when the filter went
+    /// on stay listed until it is toggled again, so a row never vanishes while
+    /// its value is being retyped.</summary>
+    public bool SetOnly
+    {
+        get => _setOnly;
+        set
+        {
+            if (_setOnly == value) return;
+            _setOnlyKeep = new HashSet<string>(AllRows.Where(r => r.IsSelected).Select(r => r.Name), StringComparer.OrdinalIgnoreCase);
+            this.RaiseAndSetIfChanged(ref _setOnly, value);
+            this.RaisePropertyChanged(nameof(ShowAll));
+            ApplyFilter();
+        }
+    }
+    public bool ShowAll { get => !_setOnly; set => SetOnly = !value; }
+
+    /// <summary>A search or Set only is narrowing the list.</summary>
+    public bool IsFiltering => _setOnly || _flagSearch.Trim().Length > 0;
+
+    public int SetFlagCount => AllRows.Count(r => r.IsSelected && r.IsVisible);
+    public string SetOnlyLabel => $"Set only ({SetFlagCount})";
+    public string GroupsHeader => "for " + Modes.First(m => m.Mode == Composer.Mode).Label + (Composer.Remote ? " (remote)" : "");
+
+    internal bool Matches(CommandFlagRowViewModel row)
+    {
+        if (_setOnly && !row.IsSelected && !_setOnlyKeep.Contains(row.Name)) return false;
+        string q = _flagSearch.Trim();
+        if (q.Length == 0) return true;
+        var s = row.Spec;
+        bool Has(string? t) => t != null && t.Contains(q, StringComparison.OrdinalIgnoreCase);
+        return Has(s.Name) || s.Aliases.Any(Has) || Has(s.Help) || s.Choices.Any(Has) || Has(s.ValueHint);
+    }
+
+    private void ApplyFilter()
+    {
+        foreach (var g in Groups) g.RefreshFilter();
+        this.RaisePropertyChanged(nameof(IsFiltering));
+        this.RaisePropertyChanged(nameof(HasNoMatches));
+    }
+
+    public bool HasNoMatches => IsFiltering && !AllRows.Any(r => r.IsShownWide);
+
+    /// <summary>The groups column: a group jumps the list to it.</summary>
+    public ReactiveCommand<CommandFlagGroupViewModel, Unit> JumpToGroupCommand { get; }
+
+    /// <summary>Raised with a group or row the view should scroll into view.</summary>
+    public event EventHandler<object>? JumpRequested;
+
+    internal void JumpToGroup(CommandFlagGroupViewModel group)
+    {
+        if (!group.HasShownRows && IsFiltering) { FlagSearch = ""; SetOnly = false; }
+        group.IsExpanded = true;
+        JumpRequested?.Invoke(this, group);
+    }
+
+    private CommandFlagRowViewModel? _currentRow;
+    /// <summary>The row last jumped to (its command token is marked).</summary>
+    public string CurrentFlag => _currentRow?.Name ?? "";
+
+    private string _jumpNote = "";
+    public string JumpNote { get => _jumpNote; private set { this.RaiseAndSetIfChanged(ref _jumpNote, value); this.RaisePropertyChanged(nameof(HasJumpNote)); } }
+    public bool HasJumpNote => _jumpNote.Length > 0;
+
+    /// <summary>Show <paramref name="flag"/>'s row: clear a filter hiding it, open
+    /// its group, mark it and ask the view to scroll to it. False when the flag
+    /// has no row here (a mode flag) or does not apply in this mode.</summary>
+    public bool JumpTo(string flag)
+    {
+        var row = RowFor(flag);
+        if (row == null) { JumpNote = CommandComposer.IsModeFlag(flag) ? $"{flag} is set by the Mode above." : ""; return false; }
+        if (!row.IsVisible) { JumpNote = $"{row.Name} does not apply in this mode."; return false; }
+        JumpNote = "";
+        if (!row.IsShownWide) { _flagSearch = ""; this.RaisePropertyChanged(nameof(FlagSearch)); _setOnly = false; this.RaisePropertyChanged(nameof(SetOnly)); this.RaisePropertyChanged(nameof(ShowAll)); ApplyFilter(); }
+        row.Group.IsExpanded = true;
+        if (_currentRow != null) _currentRow.IsCurrent = false;
+        _currentRow = row;
+        row.IsCurrent = true;
+        this.RaisePropertyChanged(nameof(CurrentFlag));
+        foreach (var t in CommandTokens) t.IsCurrent = t.Flag == row.Name;
+        JumpRequested?.Invoke(this, row);
+        return true;
+    }
+
+    // ── Command tokens (#2086) ───────────────────────────────────────────────
+
+    /// <summary>The command as clickable tokens (a flag with its value).</summary>
+    public ObservableCollection<CommandTokenItem> CommandTokens { get; } = new();
+
+    private void RebuildTokens()
+    {
+        var list = new List<CommandTokenItem>();
+        string exe = ExecutableName();
+        string qexe = ShellQuoting.Quote(exe, _shell);
+        if (_shell == CommandShell.PowerShell && qexe != exe) qexe = "& " + qexe;
+        list.Add(new CommandTokenItem(qexe, "", "", CommandTokenKind.Executable));
+        list.Add(new CommandTokenItem("--batch", "", "", CommandTokenKind.Mode));
+        var args = Composer.Args();
+        for (int i = 0; i < args.Count; i++)
+        {
+            var spec = BatchFlagCatalog.Find(args[i]);
+            string flagText = ShellQuoting.Quote(args[i], _shell);
+            if (spec == null) { list.Add(new CommandTokenItem(flagText, "", "", CommandTokenKind.Value)); continue; }
+            string value = spec.TakesValue && i + 1 < args.Count ? ShellQuoting.Quote(args[++i], _shell) : "";
+            var kind = CommandComposer.IsModeFlag(spec.Name) ? CommandTokenKind.Mode : CommandTokenKind.Flag;
+            list.Add(new CommandTokenItem(flagText, value, spec.Name, kind) { IsCurrent = spec.Name == CurrentFlag });
+        }
+        CommandTokens.Clear();
+        foreach (var t in list) CommandTokens.Add(t);
+    }
+
+    // ── Paste to parse (#2086) ───────────────────────────────────────────────
+
+    private bool _isEditingCommand;
+    /// <summary>The command box is an editable text box (paste a command, then Parse).</summary>
+    public bool IsEditingCommand
+    {
+        get => _isEditingCommand;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _isEditingCommand, value);
+            this.RaisePropertyChanged(nameof(ParseButtonLabel));
+            if (value) EditText = CommandText;
+        }
+    }
+
+    private string _editText = "";
+    public string EditText { get => _editText; set => this.RaiseAndSetIfChanged(ref _editText, value ?? ""); }
+
+    public string ParseButtonLabel => _isEditingCommand ? "Parse" : "Parse pasted";
+
+    private string _parseMessage = "";
+    public string ParseMessage { get => _parseMessage; private set { this.RaiseAndSetIfChanged(ref _parseMessage, value); this.RaisePropertyChanged(nameof(HasParseMessage)); } }
+    public bool HasParseMessage => _parseMessage.Length > 0;
+
+    private bool _parseFailed;
+    public bool ParseFailed { get => _parseFailed; private set => this.RaiseAndSetIfChanged(ref _parseFailed, value); }
+
+    private void ParseOrEdit()
+    {
+        if (!_isEditingCommand) { IsEditingCommand = true; ParseMessage = "Paste a command (or a saved script) over this text, then press Parse."; ParseFailed = false; return; }
+        if (LoadCommandLine(_editText)) IsEditingCommand = false;
+    }
+
+    /// <summary>Load a pasted command line (any of the three shells; the selected
+    /// one is tried first) into the rows. False, with <see cref="ParseMessage"/>
+    /// saying why, when no shell's reading of it is a batch command.</summary>
+    public bool LoadCommandLine(string text)
+    {
+        string? firstError = null;
+        foreach (var shell in new[] { _shell }.Concat(Shells.Where(s => s != _shell)))
+        {
+            var args = CommandLineSplitter.BatchArgs(text, shell);
+            if (args.Count == 0) { firstError ??= "No batch arguments found in the pasted text."; continue; }
+            try
+            {
+                Composer.Load(args);
+                GapWarning = "";
+                int n = Composer.Emitted.Count() + Composer.Parked.Count();
+                ParseMessage = $"Loaded {n} option{(n == 1 ? "" : "s")} ({shell} quoting).";
+                ParseFailed = false;
+                return true;
+            }
+            catch (ArgumentException ex) { firstError ??= ex.Message.Split(" (Parameter")[0]; }
+        }
+        ParseMessage = "Could not read that command: " + (firstError ?? "nothing to parse.");
+        ParseFailed = true;
+        return false;
+    }
+
+    // ── Checks (#2086) ───────────────────────────────────────────────────────
+
+    /// <summary>Problems with the command, each with a fix or a way to its row.</summary>
+    public ObservableCollection<CommandCheckItem> Checks { get; } = new();
+    public bool HasChecks => Checks.Count > 0;
+
+    /// <summary>One-click fixes for <paramref name="row"/>'s unmet needs: add a
+    /// required flag (its default value) or set the choice it needs.</summary>
+    internal IReadOnlyList<(string Label, Action Apply)> FixesFor(CommandFlagRowViewModel row)
+    {
+        var fixes = new List<(string, Action)>();
+        if (!row.IsSelected) return fixes;
+        var effective = Composer.Effective();
+        foreach (var r in row.Spec.Requires.Where(r => !effective.Contains(r)))
+        {
+            var need = BatchFlagCatalog.Find(r);
+            if (need == null) continue;
+            string? v = need.Kind == BatchFlagKind.Switch ? null
+                : need.Default ?? (need.Kind == BatchFlagKind.Choice && need.Choices.Length > 0 ? need.Choices[0] : null);
+            if (need.Kind == BatchFlagKind.Switch || v != null)
+                fixes.Add(($"Add {need.Name}", () => Composer.Set(need.Name, v)));
+            else
+                fixes.Add(($"Set {need.Name}", () => { Composer.Set(need.Name, ""); JumpTo(need.Name); }));
+        }
+        if (row.Spec.RequiresChoice is { } rc)
+        {
+            string? current = Composer.IsSelected(rc.Flag) ? Composer.ValueOf(rc.Flag) : BatchFlagCatalog.Find(rc.Flag)?.Default;
+            if (!rc.Values.Contains(current ?? "", StringComparer.OrdinalIgnoreCase) && rc.Values.Length > 0)
+                fixes.Add(($"Set {rc.Flag} {rc.Values[0]}", () => Composer.Set(rc.Flag, rc.Values[0])));
+        }
+        return fixes;
+    }
+
+    private void RebuildChecks()
+    {
+        var list = new List<CommandCheckItem>();
+        if (!IsValid)
+        {
+            string? flag = System.Text.RegularExpressions.Regex.Matches(ValidationMessage, @"--?[a-z][a-z0-9-]*")
+                .Select(m => m.Value).FirstOrDefault(f => RowFor(f) is { IsVisible: true });
+            list.Add(new CommandCheckItem(ValidationMessage, true, flag != null ? "Show " + flag : "", flag != null ? () => JumpTo(flag) : null));
+        }
+        foreach (var row in AllRows.Where(r => r.IsVisible && r.IsSelected && r.StatusIsWarning))
+        {
+            var fix = FixesFor(row).FirstOrDefault();
+            if (fix.Apply != null)
+                list.Add(new CommandCheckItem($"{row.Name} {row.Status}.", true, fix.Label, fix.Apply));
+            else if (row.IsBlocked)
+                list.Add(new CommandCheckItem($"{row.Name} {row.Status}.", true, "Remove " + row.Name, () => Composer.Clear(row.Spec.Name)));
+            else
+                list.Add(new CommandCheckItem($"{row.Name}: {row.Status}.", true, "Show", () => JumpTo(row.Name)));
+        }
+        if (!Composer.Remote && Composer.HasPlaceholderOutput)
+            list.Add(new CommandCheckItem("Set an output path before running.", true, "Choose…",
+                () => { if (RowFor(BatchFlags.Out) is { } o) { JumpTo(o.Name); _ = BrowseAsync(o); } }));
+        if (HasModeValue && NotFoundNote(ModeValueSource, ModeValue) is { Length: > 0 } missing)
+            list.Add(new CommandCheckItem(char.ToUpperInvariant(missing[0]) + missing[1..] + ": the batch will stop with 'not found'.", true, "", null));
+        if (_shell != CommandShell.Bash && ShellQuoting.QuotedParamKeys(Composer.Args()) is { Count: > 0 } quoted)
+            list.Add(new CommandCheckItem($"--param {string.Join(", ", quoted)} holds double quotes: Run works, but a copied {_shell} line can't pass it. Use --param {quoted[0]}=@file.txt.", true, "", null));
+        var parked = Composer.Parked.Select(s => s.Name).ToList();
+        if (parked.Count > 0)
+            list.Add(new CommandCheckItem("Kept but not used in this mode / fractal: " + string.Join(", ", parked), false, "", null));
+        Checks.Clear();
+        foreach (var c in list) Checks.Add(c);
+        this.RaisePropertyChanged(nameof(HasChecks));
+    }
 
     // ── Shell dialect, script, run (#999) ────────────────────────────────────
 
@@ -104,6 +387,26 @@ public sealed class CommandBuilderViewModel : ViewModelBase
     /// <summary>The run's console output (CR-redrawn progress collapses to one line).</summary>
     public string RunLog { get => _runLog; private set { this.RaiseAndSetIfChanged(ref _runLog, value); this.RaisePropertyChanged(nameof(HasRunLog)); } }
     public bool HasRunLog => _runLog.Length > 0;
+
+    private double _runProgress;
+    /// <summary>0..1 from the batch's progress line (#2086).</summary>
+    public double RunProgress { get => _runProgress; private set => this.RaiseAndSetIfChanged(ref _runProgress, value); }
+
+    private string _runProgressText = "";
+    /// <summary>"Frames · frame 21/50 · 42 % · ETA 00:17".</summary>
+    public string RunProgressText { get => _runProgressText; private set { this.RaiseAndSetIfChanged(ref _runProgressText, value); this.RaisePropertyChanged(nameof(HasRunProgress)); } }
+    public bool HasRunProgress => _runProgressText.Length > 0;
+
+    private bool _isLogExpanded = true;
+    public bool IsLogExpanded { get => _isLogExpanded; set => this.RaiseAndSetIfChanged(ref _isLogExpanded, value); }
+
+    /// <summary>Feed one line of batch output to the progress readout.</summary>
+    public void ReadProgress(string text)
+    {
+        if (!BatchProgressLine.TryParse(text, out var line) || line == null) return;
+        RunProgress = line.Fraction;
+        RunProgressText = line.Summary;
+    }
 
     private bool _isRunning;
     public bool IsRunning
@@ -159,12 +462,14 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         _log.Add("> " + CommandText, false);
         RunLog = _log.ToString();
         RunStatus = "Running…";
+        RunProgress = 0;
+        RunProgressText = "";
         IsRunning = true;
         _runCancel = new CancellationTokenSource();
         try
         {
             int? exit = await BatchProcessRunner.RunAsync(exe!, args,
-                (text, live) => OnUi(() => { _log.Add(text, live); RunLog = _log.ToString(); }),
+                (text, live) => OnUi(() => { _log.Add(text, live); RunLog = _log.ToString(); ReadProgress(text); }),
                 _runCancel.Token);
             OnUi(() => RunStatus = exit switch
             {
@@ -274,6 +579,17 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         new CommandModeOption(BatchMode.Regrade,   "Regrade EXR"),
         new CommandModeOption(BatchMode.Relight,   "Relight EXR"),
     };
+
+    /// <summary>#2086 — the Mode segmented control.</summary>
+    public IReadOnlyList<CommandSegmentItem> ModeItems => _modeItems ??= Modes
+        .Select(m => new CommandSegmentItem(m.Label, () => Composer.Mode == m.Mode, () => SelectedMode = m)).ToList();
+    private IReadOnlyList<CommandSegmentItem>? _modeItems;
+
+    /// <summary>#2086 — the Shell segmented control.</summary>
+    public IReadOnlyList<CommandSegmentItem> ShellItems => _shellItems ??= Shells
+        .Select(s => new CommandSegmentItem(s switch { CommandShell.PowerShell => "PowerShell", CommandShell.Cmd => "Cmd", _ => "Bash" },
+            () => _shell == s, () => SelectedShell = s)).ToList();
+    private IReadOnlyList<CommandSegmentItem>? _shellItems;
 
     public CommandModeOption SelectedMode
     {
@@ -420,6 +736,14 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(ModeValueSuggestions));
         this.RaisePropertyChanged(nameof(ModeValueIsName));
         foreach (var g in Groups) g.Refresh();
+        RebuildTokens();
+        RebuildChecks();
+        foreach (var s in ModeItems) s.Refresh();
+        foreach (var s in ShellItems) s.Refresh();
+        ApplyFilter();
+        this.RaisePropertyChanged(nameof(SetFlagCount));
+        this.RaisePropertyChanged(nameof(SetOnlyLabel));
+        this.RaisePropertyChanged(nameof(GroupsHeader));
     }
 
     private void SeedFromLive()
@@ -467,11 +791,16 @@ public sealed class CommandBuilderViewModel : ViewModelBase
 /// <summary>One catalog group (Source, Output, Relief, ...) in the panel.</summary>
 public sealed class CommandFlagGroupViewModel : ViewModelBase
 {
-    public CommandFlagGroupViewModel(BatchFlagGroup group, IEnumerable<CommandFlagRowViewModel> rows)
+    private readonly CommandBuilderViewModel? _owner;
+
+    public CommandFlagGroupViewModel(BatchFlagGroup group, IEnumerable<CommandFlagRowViewModel> rows, CommandBuilderViewModel? owner = null)
     {
+        _owner = owner;
         Group = group;
         Title = BatchFlagCatalog.GroupTitle(group);
         Rows = rows.ToList();
+        foreach (var r in Rows) r.Group = this;
+        ToggleCommand = ReactiveCommand.Create(() => { IsExpanded = !IsExpanded; });
 
         // Lights (#996): a sub-heading above each light's first row, so the 24
         // rows read as three lights rather than one flat list.
@@ -492,7 +821,43 @@ public sealed class CommandFlagGroupViewModel : ViewModelBase
     public bool IsVisible => Rows.Any(r => r.IsVisible);
 
     private bool _isExpanded;
-    public bool IsExpanded { get => _isExpanded; set => this.RaiseAndSetIfChanged(ref _isExpanded, value); }
+    /// <summary>Open in the compact layout (the wide layout lists every group open).</summary>
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (_isExpanded == value) return;
+            this.RaiseAndSetIfChanged(ref _isExpanded, value);
+            this.RaisePropertyChanged(nameof(Chevron));
+            RefreshFilter();
+        }
+    }
+
+    public string Chevron => _isExpanded ? "▾" : "▸";
+
+    public ReactiveCommand<Unit, Unit> ToggleCommand { get; }
+
+    /// <summary>Flags set in this group (the groups column's badge).</summary>
+    public int SetCount => Rows.Count(r => r.IsSelected && r.IsVisible);
+    public bool HasSetCount => SetCount > 0;
+    /// <summary>A set flag in this group has a problem (yellow ⚠).</summary>
+    public bool HasWarning => Rows.Any(r => r.IsVisible && r.IsSelected && r.StatusIsWarning);
+
+    /// <summary>Some row passes the search / Set only filter.</summary>
+    public bool HasShownRows => Rows.Any(r => r.IsShownWide);
+    /// <summary>The header shows in the flag list (wide layout).</summary>
+    public bool IsHeaderShownWide => HasShownRows;
+    /// <summary>The header shows in the compact layout (collapsed groups too).</summary>
+    public bool IsHeaderShownCompact => IsVisible && (_owner?.IsFiltering != true || HasShownRows);
+
+    internal void RefreshFilter()
+    {
+        foreach (var r in Rows) r.RefreshFilter();
+        this.RaisePropertyChanged(nameof(HasShownRows));
+        this.RaisePropertyChanged(nameof(IsHeaderShownWide));
+        this.RaisePropertyChanged(nameof(IsHeaderShownCompact));
+    }
 
     /// <summary>"3 set" style badge for a collapsed group.</summary>
     public string Summary
@@ -509,6 +874,9 @@ public sealed class CommandFlagGroupViewModel : ViewModelBase
         foreach (var r in Rows) r.Refresh();
         this.RaisePropertyChanged(nameof(IsVisible));
         this.RaisePropertyChanged(nameof(Summary));
+        this.RaisePropertyChanged(nameof(SetCount));
+        this.RaisePropertyChanged(nameof(HasSetCount));
+        this.RaisePropertyChanged(nameof(HasWarning));
     }
 }
 
@@ -525,6 +893,48 @@ public sealed class CommandFlagRowViewModel : ViewModelBase
         _draft = spec.Default ?? (spec.Kind == BatchFlagKind.Choice && spec.Choices.Length > 0 ? spec.Choices[0] : "");
         Description = BatchFlagCatalog.Describe(spec);
         BrowseCommand = ReactiveCommand.CreateFromTask(() => _owner.BrowseAsync(this));
+        ClearCommand = ReactiveCommand.Create(() => { IsSelected = false; });
+        FixCommand = ReactiveCommand.Create(() => { _owner.FixesFor(this).FirstOrDefault().Apply?.Invoke(); });
+    }
+
+    /// <summary>The group this row is listed under.</summary>
+    public CommandFlagGroupViewModel Group { get; internal set; } = null!;
+
+    /// <summary>⟲ — remove the flag from the command (#2086).</summary>
+    public ReactiveCommand<Unit, Unit> ClearCommand { get; }
+    /// <summary>The inline "Add it" fix for an unmet need.</summary>
+    public ReactiveCommand<Unit, Unit> FixCommand { get; }
+    public string FixLabel => _owner.FixesFor(this).FirstOrDefault().Label ?? "";
+    public bool HasFix => FixLabel.Length > 0;
+
+    /// <summary>The help text, one line (the full Describe() text is the tooltip).</summary>
+    public string HelpLine => Spec.Help.ReplaceLineEndings(" ");
+
+    /// <summary>Matches the search / Set only filter and applies in this mode.</summary>
+    public bool IsShownWide => IsVisible && _owner.Matches(this);
+    /// <summary>Compact layout: also needs its group open (unless filtering).</summary>
+    public bool IsShownCompact => IsShownWide && (_owner.IsFiltering || Group?.IsExpanded != false);
+
+    private bool _isCurrent;
+    /// <summary>The row last jumped to from the command.</summary>
+    public bool IsCurrent { get => _isCurrent; set => this.RaiseAndSetIfChanged(ref _isCurrent, value); }
+
+    internal bool IsBlocked => _state.IsBlocked;
+
+    /// <summary>A choice row's picked value, null when the flag is not set (the
+    /// combo then shows the default as its placeholder).</summary>
+    public string? ChoiceValue
+    {
+        get => IsSelected ? Composer.ValueOf(Spec.Name) : null;
+        set { if (value != null) Value = value; }
+    }
+
+    public string ChoicePlaceholder => Spec.Default != null ? "default " + Spec.Default : "choose…";
+
+    internal void RefreshFilter()
+    {
+        this.RaisePropertyChanged(nameof(IsShownWide));
+        this.RaisePropertyChanged(nameof(IsShownCompact));
     }
 
     public BatchFlagSpec Spec { get; }
@@ -693,5 +1103,66 @@ public sealed class CommandFlagRowViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(Status));
         this.RaisePropertyChanged(nameof(HasStatus));
         this.RaisePropertyChanged(nameof(StatusIsWarning));
+        this.RaisePropertyChanged(nameof(ChoiceValue));
+        this.RaisePropertyChanged(nameof(FixLabel));
+        this.RaisePropertyChanged(nameof(HasFix));
     }
+}
+
+/// <summary>#2086 — one button of a segmented control (mode, shell).</summary>
+public sealed class CommandSegmentItem : ViewModelBase
+{
+    private readonly Func<bool> _isOn;
+    private readonly Action _pick;
+
+    public CommandSegmentItem(string label, Func<bool> isOn, Action pick)
+    {
+        Label = label;
+        _isOn = isOn;
+        _pick = pick;
+    }
+
+    public string Label { get; }
+
+    public bool IsChecked
+    {
+        get => _isOn();
+        set { if (value && !_isOn()) _pick(); this.RaisePropertyChanged(); }
+    }
+
+    internal void Refresh() => this.RaisePropertyChanged(nameof(IsChecked));
+}
+
+public enum CommandTokenKind { Executable, Mode, Flag, Value }
+
+/// <summary>#2086 — one clickable piece of the command: a flag and its value.</summary>
+public sealed class CommandTokenItem : ViewModelBase
+{
+    public CommandTokenItem(string flagText, string valueText, string flag, CommandTokenKind kind)
+    {
+        FlagText = flagText;
+        ValueText = valueText;
+        Flag = flag;
+        Kind = kind;
+    }
+
+    public string FlagText { get; }
+    public string ValueText { get; }
+    public bool HasValue => ValueText.Length > 0;
+    /// <summary>Canonical flag name ("" for the executable and loose values).</summary>
+    public string Flag { get; }
+    public CommandTokenKind Kind { get; }
+    public bool IsFlag => Kind == CommandTokenKind.Flag;
+    public bool IsMode => Kind is CommandTokenKind.Mode or CommandTokenKind.Executable;
+
+    private bool _isCurrent;
+    public bool IsCurrent { get => _isCurrent; set => this.RaiseAndSetIfChanged(ref _isCurrent, value); }
+
+    public override string ToString() => HasValue ? FlagText + " " + ValueText : FlagText;
+}
+
+/// <summary>#2086 — one entry of the Checks list.</summary>
+public sealed record CommandCheckItem(string Text, bool IsWarning, string ActionLabel, Action? Action)
+{
+    public bool HasAction => Action != null && ActionLabel.Length > 0;
 }

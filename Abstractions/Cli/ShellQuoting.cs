@@ -26,6 +26,10 @@ namespace FracturingFog.Cli
         Bash,
     }
 
+    /// <summary>Quoting per shell. Rules from Microsoft Learn "Parsing C++ command-line
+    /// arguments" (cmd), about_Quoting_Rules (PowerShell) and POSIX.1-2017 §2.2 Quoting
+    /// (bash); see Docs/Resources-Bibliography.md#shell-quoting. #2086's
+    /// CommandLineSplitter is the inverse.</summary>
     public static class ShellQuoting
     {
         /// <summary>The platform's natural shell: Command Prompt on Windows (the

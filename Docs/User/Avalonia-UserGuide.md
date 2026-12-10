@@ -283,6 +283,36 @@ Each section opens under a header with its name and a one-line summary;
 actions are tiles (icon, name, hint) and Recent places are cards; in a narrow window they
 reflow to three or two per row and Workspace moves under Now showing.
 
+### The Command panel (#2086)
+
+<a id="command-panel"></a>
+Control Center ▸ **Automate** (Command) builds a `--batch` command line. Every change is checked
+by the real batch parser.
+
+- **Header.** Pick the **Mode** (Image, Video, Slideshow, Scene, Regrade EXR, Relight EXR), and
+  optionally **Remote render**. **Seed from live view** copies the current look, and **Reset**
+  starts over. Docked in the Control Center the panel is one column; **⧉ Full size** (or detaching
+  the section) opens it in its own window, where the groups, the flags and the command sit side by
+  side.
+- **Groups** (full size). Each group shows a badge with the number of flags you set, and a yellow
+  ⚠ when one of them has a problem. Click a group to jump to it. **All | Set only** filters the
+  list to the flags in the command; a flag you clear stays listed until you switch the filter
+  again. Groups that don't apply to the mode are hidden, and their flags are kept.
+- **Flags.** **⌕ Find a flag** (Ctrl+F) searches names, short aliases (`-w`), help text and
+  choices. Typing a value puts a flag in the command; **⟲** takes it out. A set flag has a yellow
+  left edge. Hover a row for its full help. A flag that needs another one says so, with a fix such
+  as *Add --glass* or *Set --video-motion loop*.
+- **Command.** The command line is drawn as tokens: click one to jump to its row. Choose the
+  **PowerShell | Cmd | Bash** quoting, then **Copy** or **Save script…**. **Parse pasted** turns the
+  box into a text box: paste a command (from any of the three shells, or a saved script) and press
+  **Parse** to load it into the rows. A command that can't be read is reported, and the rows stay
+  as they were.
+- **Checks** lists what would stop or change the render: a parser error, unmet needs and conflicts
+  (each with a fix or a *Show* link), a missing output path (*Choose…*), and flags that are kept but
+  unused in this mode. The yellow banner lists live effects the command can't express.
+- **Run** runs the command in the background. A progress bar shows the frame count and ETA, and the
+  run log folds away. **Cancel** stops it.
+
 ### Workspaces and compact panels
 
 A workspace (Control Center ▸ Home ▸ Workspace, or Library ▸ Workspaces) saves where every tool

@@ -1849,6 +1849,30 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   the Math Plane cobweb diagram (scene `cobweb x0 [N] ["f(x)"]`, default `x² + c`;
   `Abstractions/Models/MathPlaneDynamics.cs`, #1554; MathPlane-DesignPlan.md §3.6).
 
+<a id="shell-quoting"></a>
+
+- **Shell quoting rules** — the Command panel quotes each argument for the chosen shell
+  (`Abstractions/Cli/ShellQuoting.cs`, #999) and, since #2086, splits a pasted command line back
+  into arguments by the same rules (`Abstractions/Cli/CommandLineSplitter.cs`, round-trip tested):
+  - Microsoft Learn. *`main` function and command-line arguments (C++)*, section "Parsing C++
+    command-line arguments". <https://learn.microsoft.com/en-us/cpp/cpp/main-function-command-line-args>.
+    The C runtime argv rules cmd hands its arguments to: 2n backslashes before a double quote give n
+    backslashes and the quote opens or closes quoting, 2n + 1 give n backslashes and a literal quote,
+    and `""` inside a quoted region is a literal quote. Page checked 2026-12-10; no individual author
+    or date shown.
+  - Microsoft Learn. *about_Quoting_Rules* (PowerShell), sections "Single-quoted strings",
+    "Double-quoted strings" and "Including quote characters in a string".
+    <https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_quoting_rules>.
+    Single-quoted strings are literal with `''` for a quote; the backtick escapes inside double
+    quotes; `""` inside double quotes is a quote. Page checked 2026-12-10; no individual author shown.
+  - IEEE and The Open Group. *The Open Group Base Specifications Issue 7, 2018 edition* (IEEE Std
+    1003.1-2017, POSIX.1-2017), Shell Command Language §2.2 "Quoting" (2.2.1 Escape Character,
+    2.2.2 Single-Quotes, 2.2.3 Double-Quotes).
+    <https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html>. The bash rules:
+    a bare backslash escapes one character, single quotes are fully literal, and inside double quotes
+    a backslash escapes only `$`, `` ` ``, `"`, `\` and newline. (The page notes a newer edition
+    exists; FF follows the rules above, which it was checked against.)
+
 ### Scene Engine — camera splines, motion blur, cinematic moves
 
 <a id="catmull-rom"></a>
