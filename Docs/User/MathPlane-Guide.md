@@ -13,11 +13,37 @@ Open it from **Control Center → This fractal**: press **Switch to Math Plane**
 
 ---
 
-## 1. Demos
+## Math Studio (#2087)
 
-The **Demos** box at the top loads a built-in example. Each one shows a single idea, and its description
-appears under the list. Loading a demo replaces the scene, the map, c, the backdrop and the view. The built-in
-demos never change: to keep an edited demo, save it to **My scenes**.
+**Open Math Studio** (top of the section, or **⋯ → Open Math Studio**) opens Math Plane in its own window,
+with the render docked beside the panel:
+
+- **On the render:** the tool strip down the left edge, the **Axes / Grid / Labels / Fit scene** pills top
+  right, a hint line under it, and the script strip under that (when the scene has a script). While you drag a
+  handle, its value floats by the pointer, e.g. `u = (2, 1.5) · |u| 2.5`.
+- **Beside it:** the panel, with the tabs **Start · Objects · Transform · Explore · Display**. The scene's name
+  and **Save** are at the top; **⋯** holds **Edit scene text**, **Fit scene** and **Undo open**.
+- **Narrower window:** the render goes back to its own window (**Snap beside me** / **Dock here** at the top),
+  and the tools and the script strip move above the tabs. Below 560 px the tabs become a **‹ section ›**
+  switcher.
+
+The Control Center section shows the same panel, with the tools and the script strip above the tabs. Both edit
+the same scene. The tool strip is not drawn on the main render window itself; use the tools in the panel, or
+Math Studio.
+
+**Keys in Math Studio** (when no text box has the keyboard): **Esc** returns to the Select tool, **Delete**
+removes the selected object, **Ctrl+Z** brings back the scene the last open replaced.
+
+## 1. Start tab: demos and my scenes
+
+The **Start** tab has **Blank plane**, **Open my scene ▾** and **Import…** at the top, then the demo list,
+grouped by topic: *Complex numbers*, *Orbits and periods*, *Cobwebs*, *Linear maps*, *Animated scripts* and
+*Physics paths*. Type in **Find a demo** to filter it by name or idea. Pick a demo to see a small preview and its
+idea, then press **Open**, or **Open + play script** for a scripted demo.
+
+Opening a demo, a saved scene or the blank plane replaces the scene, the map, c, the backdrop and the view. The
+scene it replaced is kept: **Undo** (or **Ctrl+Z** in Math Studio) brings it back. The built-in demos never
+change: to keep an edited demo, press **Save** (a demo's name gets " (mine)").
 
 | Demo | The idea |
 |---|---|
@@ -40,17 +66,19 @@ demos never change: to keep an edited demo, save it to **My scenes**.
 | Path: charged particle near a black hole | Three launches round a magnetised black hole in the (R, z) plane: one is captured, one escapes up the field and one down. |
 | Script: a Henon-Heiles escape | A script: the Hénon–Heiles path is drawn as the particle moves, until it leaves through a channel. |
 
-The **Script:** demos are timed sequences: load one, then press **Play** in the Script group (see
+The **Script:** demos are timed sequences: open one, then press **Play** on the script strip (see
 [Scripts](#scripts)).
 
 ### My scenes
 
-The **My scenes** box, under Demos, keeps your own scenes.
+**Save** (top of the panel) keeps the current scene in My scenes under its name. **Manage my scenes** (Start tab)
+has the rest:
 
-- **Save:** type a name and press **Save**. It stores the scene text, the map, c, the backdrop and the view.
+- **Save as:** type a name and press **Save as**. It stores the scene text, the map, c, the backdrop and the view.
   Saving under a name you already used overwrites that scene. A built-in demo's name is refused, so the demos
   stay as they are.
-- **Load:** pick a scene and press **Load**. Like a demo, it replaces every Math Plane setting.
+- **Open:** **Open my scene ▾** lists your scenes. Like a demo, opening one replaces every Math Plane setting
+  (and **Undo** brings the old scene back).
 - **Rename / Delete:** pick a scene, then type the new name and press **Rename**, or press **Delete**.
 - **Share:** **Export…** saves the selected scene to a `.json` file; **Export all…** saves every one.
   **Import…** adds the scenes from such a file:
@@ -63,17 +91,45 @@ The **My scenes** box, under Demos, keeps your own scenes.
 Saved scenes are kept in `mathplanescenes.json` in FF's data folder. A saved region also keeps every Math
 Plane setting, if you want the scene in the region list instead.
 
-## 2. Objects
+## 2. Objects tab and the tools
 
-Use **+ Point**, **+ Vector**, **+ Segment**, **+ Polyline**, **+ Function**, **+ Parametric**, **+ Polar**,
-**+ Implicit** and **+ Region** to add objects.
+**Tools** (on the docked render, or above the tabs):
 
-**On the canvas:**
-- Drag a handle to move it. Hold **Shift** to snap to the grid.
-- Double-click an empty spot to add a point there.
-- **Delete** removes the selected object.
+| Tool | What a press on the render does |
+|---|---|
+| **Select** | Drag a handle to move it; double-click empty space to add a point. |
+| **Pan** | Every drag pans, double-click recentres (the old "Edit on the render" switched off). |
+| **Point** | Adds a point where you press; keep the button down to drag it into place. |
+| **Vector** | Press at the tail and drag to the tip. A click without a drag gives a short vector. |
+| **Segment** | Press at one end and drag to the other. |
+| **Polyline** | Each click adds a vertex; double-click or **Esc** ends the line. |
+| **Curve ▸** | Adds y = f(x), a parametric or a polar curve, or F(x, y) = 0 at once. |
+| **Region** | Adds a shaded region (x^2 + y^2 < 1 to start). |
 
-**In the list:** select an object to edit its name, colour, numbers or expression.
+Hold **Shift** to snap to the grid. **Delete** removes the selected object. **Esc** goes back to Select. The
+hint under the render says what the current tool does. The tools work at 0 s of a script only: press
+**Restart** on the script strip to edit.
+
+**The object list** shows each object's colour, name and kind with its value ("vector · (2, 1.5)"):
+
+- Drag **⋮⋮** to reorder. Later rows draw on top.
+- The eye shows or hides an object.
+- Right-click a row to **Duplicate**, show or hide its label, or **Delete** it.
+- **+ Add ▾** adds any kind at the view centre.
+
+**The property card** for the selected object has its name, a colour swatch (with the scene's palette) and one
+number box per number: POSITION for a point, TIP and TAIL for a vector (a tail at 0, 0 starts at the origin),
+START and END for a segment, one VERTEX per polyline point (**+ Vertex** / **− Vertex**), DOMAIN for a curve
+(**Limit the domain** for y = f(x) and polar curves). The arrow keys step a box; drag its label left or right
+to scrub it. Every change writes the same scene text as dragging on the render.
+
+**The expression field** (curves and regions) is checked as you type. A wrong name gets a fix, e.g.
+"Fix: sin" for `sinn(x)`. **Enter** or leaving the box applies it; a draft that does not check out stays in the
+box with its message and the scene keeps the last good text. Under it:
+
+- **Insert chips:** the kind's variable, `^`, `sqrt`, `sin`, `cos`, `exp`, `log`, `abs`, `pi`, `e`.
+- **Examples ▾:** the starter expressions of each kind.
+- **Kind switch:** y = f(x) / Parametric / Polar / F(x,y) = 0 keeps the text; a parametric curve gets y(t) = t.
 
 Expressions use the equation language, with these variables:
 
@@ -84,9 +140,15 @@ Expressions use the equation language, with these variables:
 | `theta` | polar curves r(θ) |
 | `x, y` | implicit curves F(x, y) = 0 and regions (shaded where the condition holds) |
 
-## 3. Linear map
+## 3. Transform tab: linear map
 
-The **Linear map** group sets the 2×2 matrix M (its columns are where î and ĵ land), with presets.
+The **Transform** tab sets the 2×2 matrix M (its columns are where î and ĵ land).
+
+- **Presets** build M from one slider: **Identity**, **Rotate** (θ), **Scale** (s), **Shear** (k),
+  **Reflect** (in the line at angle θ) and **Projection** (onto the line at angle θ). Typing in a matrix cell
+  switches to **Custom**.
+- **Mini plane:** drag the tips of î (orange) and ĵ (blue) to set the columns; the shaded square is the unit
+  square's image. Hold **Shift** to leave the 0.05 grid.
 
 - **t** runs from the identity (t = 0) to M (t = 1). **Play** animates t, and **Loop** plays back and forth.
 - **Interpolation:**
@@ -96,12 +158,15 @@ The **Linear map** group sets the 2×2 matrix M (its columns are where î and ĵ
 - **Eigenvectors** draws the real eigenvector lines, with their eigenvalues.
 - **Lengths** prints each vector's length after the map.
 
-## 4. Complex map
+## 4. Explore tab: complex map
 
-The **Complex map** group applies f(z) to the plane: z → (1 − t)·z + t·f(z).
+The **Complex map** group (Explore tab) applies f(z) to the plane: z → (1 − t)·z + t·f(z). t, Play and Loop
+are on the Transform tab.
 
-- **Map:** pick a preset (z², z² + c, 1/z, exp z, i z) or type f in z and c. c is set in this group, and it is
-  shared with the orbit.
+- **Map:** pick a preset (z², z² + c, 1/z, exp z, i z) or type f in z and c.
+- **c:** click or drag on the small Mandelbrot map (**Pick on Mandelbrot…**, the same picker as the Julia
+  forms; hovering previews that c's Julia set), or type Re and Im. c is shared with the orbit and the Julia
+  backdrop.
 - **Phase portrait:** colours every point z by the angle of f(z).
   - The colour wheel uses colour-blind-safe Okabe–Ito colours.
   - **Contours** steps the brightness where |f| crosses a power of 2.
@@ -110,7 +175,10 @@ The **Complex map** group applies f(z) to the plane: z → (1 − t)·z + t·f(z
 - **Pointer:** the pointer read-out also shows f'(z) at the pointer.
 - **Not mapped:** regions stay in place, and det and eigenvectors apply to matrices only.
 
-## 5. Fractal bridge
+## 5. Explore tab: fractal bridge
+
+The **Fractal bridge** group is under the complex map on the Explore tab. The **Display** tab has the Axes, Grid
+and Labels switches, **Fit scene** (centre and zoom on every visible object) and the pointer read-outs.
 
 | Setting | What it does |
 |---|---|
@@ -203,7 +271,8 @@ Where it isn't drawn yet:
 
 ## 7. Scene text
 
-Everything in sections 1–5 is stored as one line of text, which you can see and edit in the **Scene** box.
+Everything in sections 1–5 is stored as one line of text. To see and edit it, use **⋯ → Edit scene text** at
+the top of the panel (the box also opens by itself when the text has an error).
 Statements are separated by `;` or newlines.
 
 ```
@@ -258,18 +327,20 @@ with [DURATION] [ease ...] ACTION ...                runs alongside the step bef
 | `caption "TEXT"` | Shows a caption at the bottom, cross-fading from the previous one. `caption ""` fades it out, and `\n` starts a new line. |
 | `camera X Y [ZOOM]` | Pans the view by (X, Y) and zooms by ZOOM (default 1), on top of your own view. `camera 0 0` goes back. |
 
-**Playing a script:** when the scene has steps, a **Script** group appears under My scenes.
+**Playing a script:** when the scene has steps, the **script strip** appears (under the docked render in Math
+Studio, above the tabs elsewhere).
 - **Controls:** Play / Pause, Restart and Loop, or drag the time slider. Its ticks mark where steps start and
   end.
-- **Step list:** each step with its time span. The steps running now are bold, and clicking one jumps to its
+- **Steps ▾:** each step with its time span. The steps running now are bold, and clicking one jumps to its
   start.
-- **Editing:** dragging objects on the canvas works at 0 s only, so press **Restart** first.
+- **Editing:** the tools and dragging work at 0 s only, so press **Restart** first (the strip and the tool hint
+  say so).
 - **Time setting:** the moment drawn is the setting `MathPlaneScriptTime` (seconds). At 0 you see the scene
   as written.
 
 **Making a video:**
 - **Batch:** `--mode video --video-motion script` renders the script, one frame per 1 / fps (see
-  [Batch](#8-batch)). The Script group's **Video command** button loads that command into the Command panel.
+  [Batch](#8-batch)). The script strip's **Video command** button loads that command into the Command panel.
 - **Scene Editor:** a shot on a scripted region plays the script on the shot's own time.
 
 **Example:**
@@ -320,7 +391,7 @@ FracturingFog --batch --mode video --fractal MathPlane --x 0 --y 0 --zoom 0.3062
 - **Timing:** frame k shows the script at k / fps, and the last frame is the script's end. Leave out
   `--seconds` to get the script's own length.
 - **Auto:** `--video-motion auto` picks `script` for a scene with steps.
-- **From the app:** the Script group's **Video command** button loads this command into the Command panel.
+- **From the app:** the script strip's **Video command** button loads this command into the Command panel.
 
 **In the Scene Editor:** save the scripted scene as a region and use it in a shot.
 - **Play script:** the shot plays the script on its own time, live and in export. Turn it off to hold

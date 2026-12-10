@@ -5444,34 +5444,55 @@ vectors, curves, matrix and complex maps, orbits and cobwebs.
 Not a computer-algebra system. Control Center -> This fractal
 (with Math Plane as the type, or press Switch to Math Plane there).
 
-Demos (top of the section) load a built-in example; each names
-the one idea it shows. Built-ins never change.
+Math Studio (#2087): Open Math Studio puts Math Plane in its own
+window, the render docked beside a panel with the tabs Start,
+Objects, Transform, Explore and Display. The render carries the
+tool strip, the Axes / Grid / Labels / Fit scene pills and the
+script strip; a dragged handle's value floats by the pointer.
+Narrow: the tools and script strip move above the tabs; under
+560 px the tabs become a < section > switcher. The scene text
+is under ... -> Edit scene text. Keys: Esc = Select tool, Delete
+removes, Ctrl+Z undoes the last open.
 
-My scenes: type a name and Save to keep the current scene, map,
-c, backdrop and view; Load, Rename or Delete it later. Saving
-under an existing name overwrites it; demo names are refused.
-Export... / Export all... write a .json file to share; Import...
-adds a file's scenes (clashing names get a number, nothing is
-overwritten; unreadable entries are skipped).
+Start: Blank plane, Open my scene, Import..., and the demos
+grouped by topic (Complex numbers, Orbits and periods, Cobwebs,
+Linear maps, Animated scripts, Physics paths) with a preview,
+Open and Open + play script. Opening keeps the old scene for
+Undo. Built-ins never change; Save at the top keeps yours (a
+demo's name gets "" (mine)""). Manage my scenes: Save as, Rename,
+Delete, Export... / Export all... (a .json file to share);
+Import... adds a file's scenes (clashing names get a number,
+nothing is overwritten; unreadable entries are skipped).
 
-Objects: + Point / Vector / Segment / Polyline / Function /
-Parametric / Polar / Implicit / Region. Drag handles (Shift
-snaps), double-click to add a point, Delete removes.
+Tools: Select, Pan, Point, Vector (drag tail to tip), Segment,
+Polyline (click vertices; double-click or Esc ends), Curve >,
+Region. Shift snaps. Tools work at 0 s of a script only.
 
-Linear map: the 2x2 matrix (columns = where i and j land),
+Objects: the list (drag the grip to reorder, eye shows / hides,
+right-click to duplicate, label or delete) and the property
+card: one number box per number (arrows step, drag the label to
+scrub), a colour swatch, + / - Vertex, Limit the domain. The
+expression field is checked as you type (Fix: offers the right
+name), has insert chips and Examples, and switching the kind
+keeps the text. Enter or leaving the box applies a good draft.
+
+Transform: presets Identity, Rotate, Scale, Shear, Reflect,
+Projection from one slider (typing a cell = Custom); drag i and
+j on the mini plane. M's columns are where i and j land;
 t from identity (0) to M (1), Play / Loop, Linear or Polar
 interpolation, det (unit square's image), eigenvectors, lengths.
 The grid-morph look follows 3Blue1Brown's Essence of linear
 algebra (Grant Sanderson).
 
-Complex map: z -> (1 - t) z + t f(z) for f in z and c (presets
-z^2, z^2 + c, 1/z, exp z, i z). Phase portrait colours each z by
+Complex map (Explore): z -> (1 - t) z + t f(z) for f in z and c
+(presets z^2, z^2 + c, 1/z, exp z, i z); pick c on the small
+Mandelbrot map (Pick on Mandelbrot...) or type it. Phase portrait colours each z by
 arg f(z), after Elias Wegert's Visual Complex Functions; the
 wheel uses Okabe-Ito colours (no red-green axis); Contours
 steps where |f| crosses a power of 2. Probe: a small square and
 its image, f'(z) as scale |f'| and turn arg f'.
 
-Fractal bridge: a backdrop (Mandelbrot, Julia of c, Burning Ship
+Fractal bridge (Explore): a backdrop (Mandelbrot, Julia of c, Burning Ship
 ...), the orbit of 0 under z^2 + c with the escape circle and a
 draggable c, and the cobweb of x -> f(x) (default x^2 + c).
 Scattering backdrops (HenonHeiles, ThreeBody, MagnetisedBlackHole)
@@ -5520,7 +5541,7 @@ Scripts: step / with lines in the scene text make a timed sequence
   with [DURATION] [ease ...] ACTION ...   (runs alongside its step)
 Actions: wait, show / hide NAME, move NAME X Y, draw NAME, t V,
 matrix A B C D, c RE IM, orbit N, cobweb N, phase on|contours|off,
-caption ""TEXT"", camera X Y [ZOOM]. The Script group plays,
+caption ""TEXT"", camera X Y [ZOOM]. The script strip plays,
 scrubs and loops it (canvas editing at 0 s only); its Video
 command makes --mode video --video-motion script. Try the
 Script: demos.

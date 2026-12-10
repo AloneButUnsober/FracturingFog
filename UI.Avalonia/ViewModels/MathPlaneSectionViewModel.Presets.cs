@@ -53,6 +53,7 @@ public sealed partial class MathPlaneSectionViewModel
         _complexDraft = null; _cobwebDraft = null; ComplexError = null;
         Refresh();
         RaiseMapProperties();
+        InferMapPreset();   // #2087: the Transform chip follows the loaded matrix
         _trigger();
     }
 }

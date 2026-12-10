@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             x:Class="FracturingFog.UI.Avalonia.Views.MathPlaneScriptStrip"
+             x:DataType="vm:MathPlaneSectionViewModel"
+             Foreground="#DCDCDC">
+
+    <!-- #2087 — the script strip (board 32), under the render in Math Studio and at
+         the top of the panel elsewhere: Play, Restart, Loop, the timeline with a
+         marker where each step starts and ends, the read-out, the steps list and
+         Video command. Shown only when the scene has step / with lines (#1698). -->
+
+    <Border Background="#1A1A1A" BorderBrush="#2E2E2E" BorderThickness="0,1,0,0" Padding="10,6" IsVisible="{Binding HasScript}">
+        <StackPanel Spacing="3">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                <Button Classes="action" Content="{Binding ScriptPlayLabel}" Command="{Binding PlayScriptCommand}" MinWidth="64"
+                        HorizontalContentAlignment="Center" ToolTip.Tip="Play the script from the current time (from the start when at the end)" />
+                <Button Grid.Column="1" Content="Restart" Command="{Binding RestartScriptCommand}" ToolTip.Tip="Back to 0 s, the scene as written (editing works here)" />
+                <CheckBox Grid.Column="2" Content="Loop" IsChecked="{Binding ScriptLoop}" ToolTip.Tip="Start over at the end until paused" />
+                <Slider Grid.Column="3" Minimum="0" Maximum="{Binding ScriptDuration}" Value="{Binding ScriptTime}"
+                        Ticks="{Binding ScriptMarkers}" TickPlacement="BottomRight" IsSnapToTickEnabled="False"
+                        SmallChange="0.05" LargeChange="0.5" VerticalAlignment="Center"
+                        ToolTip.Tip="Script time (MathPlaneScriptTime): drag to scrub. Ticks mark where steps start and end." />
+                <TextBlock Grid.Column="4" Text="{Binding ScriptReadout}" VerticalAlignment="Center" MinWidth="104"
+                           FontFamily="Consolas, Menlo, monospace" />
+                <Button Grid.Column="5" Content="Steps ▾" ToolTip.Tip="The script's steps; click one to jump to its start">
+                    <Button.Flyout>
+                        <Flyout Placement="Top">
+                            <ListBox ItemsSource="{Binding ScriptRows}" SelectedItem="{Binding SelectedScriptRow, Mode=TwoWay}"
+                                     MaxHeight="260" Width="420" FontFamily="Consolas, Menlo, monospace" FontSize="12">
+                                <ListBox.Styles>
+                                    <Style Selector="TextBlock.current">
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                        <Setter Property="Foreground" Value="#56B4E9" />
+                                    </Style>
+                                </ListBox.Styles>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MathPlaneScriptRow">
+                                        <Grid ColumnDefinitions="110,*">
+                                            <TextBlock Text="{Binding Span}" Classes.current="{Binding IsCurrent}" Foreground="#B4B4B4" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" Classes.current="{Binding IsCurrent}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Grid.Column="6" Content="Video command" Command="{Binding ScriptVideoCommand}"
+                        ToolTip.Tip="Load the Command panel with a headless video of this script (--mode video --video-motion script); set --out and press Run" />
+            </Grid>
+            <TextBlock Text="Editing works at 0 s: press Restart to change objects." FontSize="11" Foreground="#8A8A8A" />
+        </StackPanel>
+    </Border>
+</UserControl>

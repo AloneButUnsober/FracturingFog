@@ -78,6 +78,8 @@ public sealed partial class MathPlaneSectionViewModel
         this.RaisePropertyChanged(nameof(T));
         this.RaisePropertyChanged(nameof(Interpolation));
         this.RaisePropertyChanged(nameof(MapReadout));
+        this.RaisePropertyChanged(nameof(MapDetText));   // #2087
+        SyncMapPreset();                                  // #2087
         RaiseComplexProperties();
         RaiseBridgeProperties();
     }
@@ -98,6 +100,7 @@ public sealed partial class MathPlaneSectionViewModel
     {
         if (!double.IsFinite(value)) return;
         SetMap(_ => set(value));
+        MatrixCellEdited();   // #2087: typing in a cell makes the Transform preset Custom
     }
 
     /// <summary>Map progress: 0 = identity, 1 = the full matrix.</summary>
@@ -139,6 +142,7 @@ public sealed partial class MathPlaneSectionViewModel
             p.MathPlaneM11 = preset.M11; p.MathPlaneM12 = preset.M12;
             p.MathPlaneM21 = preset.M21; p.MathPlaneM22 = preset.M22;
         });
+        InferMapPreset();   // #2087
     }
 
     private bool _loop;

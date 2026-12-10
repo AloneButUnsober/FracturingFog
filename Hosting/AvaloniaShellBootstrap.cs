@@ -2848,6 +2848,9 @@ namespace FracturingFog.Hosting
                     () => s_shell?.ShowSceneEditor());
                 reg(global::FracturingFog.Models.WindowRole.AnimationEditor,
                     () => s_shell?.ShowAnimationEditor());
+                // #2087 — Math Studio (flag-backed; MainWindow.SyncMathStudio shows it).
+                reg(global::FracturingFog.Models.WindowRole.MathStudio,
+                    () => { if (s_shell != null) s_shell.IsMathStudioVisible = true; });
                 reg(global::FracturingFog.Models.WindowRole.ColorGenEditor,
                     () => OpenColorGenEditor());
 
