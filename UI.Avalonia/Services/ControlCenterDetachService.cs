@@ -140,7 +140,9 @@ public static class ControlCenterDetachService
             scroller,
             new PanelHostOptions(
                 "Control Center — " + ControlCenterViewModel.LabelFor(section),
-                Width: 520, MinWidth: 300, Height: 620, MinHeight: 200,
+                // #2086 — the Command panel opens full size (three columns).
+                Width: section == ControlCenterSection.Command ? 1320 : 520, MinWidth: 300,
+                Height: section == ControlCenterSection.Command ? 860 : 620, MinHeight: 200,
                 SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                 StartupLocation: WindowStartupLocation.CenterOwner,
                 Background: new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x1E))));
