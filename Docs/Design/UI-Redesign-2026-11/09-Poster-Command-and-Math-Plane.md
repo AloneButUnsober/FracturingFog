@@ -116,7 +116,7 @@ Source: `source/MathEasy.dc.html`
   - `PosterRequest.Dpi` existed but nothing set it, and the PNG writer ignored it.
   - The form passes its DPI, and `ParallelPngWriter` writes a `pHYs` chunk (PNG 3rd ed. §11.3.4.3; bibliography
     `#png-spec-3`).
-  - TIFF still saves PNG data (pre-existing; #2211).
+  - TIFF saved PNG data (pre-existing); fixed by #2211, which writes real LZW TIFF with the DPI.
 - **Batch parity.**
   - New image flags: `--fit crop|more|bars`, `--fit-frame W,H`, `--rotate`, `--dpi N`, `--watermark-name NAME`
     (source: saved watermarks).

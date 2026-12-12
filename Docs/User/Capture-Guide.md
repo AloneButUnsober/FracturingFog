@@ -139,10 +139,10 @@ Tiled rendering for very large posters is not built yet (#191).
 | Paper | Letter, Tabloid, A4–A1, 18 × 24 in, 24 × 36 in, screen sizes SD–8K UHD, Custom | 24 × 36 in, portrait |
 | Size | width × height in in / cm / px, ⛓ ratio lock, Portrait / Landscape | 24 × 36 in |
 | Turn the picture 90° | on / off (render the other way round, turn clockwise) | off |
-| Print quality | 150 / 300 / 600 / Custom DPI, written into a PNG as `pHYs` | 300 |
+| Print quality | 150 / 300 / 600 / Custom DPI, written into a PNG as `pHYs` and into a TIFF as its resolution | 300 |
 | When the shapes differ | Fill (crop) / Show more / Fit with bars | Fill (crop) |
 | Watermark | Default (region + theme) or a saved watermark; the program line always stays | Default |
-| Format | PNG / TIFF / BMP (TIFF currently writes PNG data, #2211) | PNG |
+| Format | PNG / TIFF / BMP (TIFF: LZW-compressed, the DPI as its resolution, #2211) | PNG |
 
 24 × 36 in at 300 DPI is 7200 × 10800 px, 77.8 MP. The read-out shows the pixels, the estimated memory and,
 after a preview, the estimated time. A yellow warning appears if the poster may need more than half the free

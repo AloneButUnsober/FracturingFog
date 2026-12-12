@@ -1597,6 +1597,17 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
     <https://www.w3.org/TR/png-3/>). §11.3.4.3 *pHYs Physical pixel dimensions* (pixels per unit on X and Y, 4
     bytes each, unit specifier 1 = the metre) and Table 7 (pHYs before IDAT): `ParallelPngWriter` writes a pHYs
     chunk so a Poster or `--dpi` export records its print resolution (#2085). Checked 2026-12-10.
+- <a id="tiff-6"></a>**TIFF 6.0** — Aldus Corporation. *TIFF 6.0 Specification*, Final, June 3, 1992 (title page;
+  copyright 1986-1988, 1992 Aldus Corporation). Copy read: <https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf>
+  (the ITU copy the Library of Congress lists as the basis for TIFF-FX); format description: Library of Congress,
+  *TIFF, Revision 6.0* (fdd000022), <https://www.loc.gov/preservation/digital/formats/fdd/fdd000022.shtml>.
+  `Engine/Imaging/TiffWriter.cs` (#2211) writes baseline little-endian TIFF from it: the "Required Fields for RGB
+  Images" (ImageWidth … ResolutionUnit, Section 6), ExtraSamples (tag 338) = 2 unassociated alpha for a
+  translucent frame, LZW compression (Compression 5, Section 13: ClearCode 256, EndOfInformation 257, 9- to
+  12-bit codes high bit first, a ClearCode when the table is full, each strip on its own, about 8 K bytes per
+  strip) and the horizontal differencing predictor (tag 317 = 2, Section 14). The reader in
+  `Server.Tests/TiffWriter2211Tests.cs` follows Section 13's decoding pseudocode. Checked 2026-12-12; output
+  also decoded by Pillow and Windows WIC (pixels identical to the PNG of the same render).
 - <a id="paper-sizes"></a>**Paper sizes (#2085)** — Wikipedia contributors. *Paper size.* Wikipedia, revision
   oldid=1389616535, <https://en.wikipedia.org/wiki/Paper_size>. The Poster form's one-click sizes
   (`Abstractions/Imaging/PaperSizes.cs`): US Letter 8½ × 11 in (lead and the *American loose paper sizes*
@@ -2416,6 +2427,10 @@ entry above completed or corrected.
   High-Performance Data Compression* (IEEE *Computer*, 1984). That attribution is from memory and was not
   checked against the paper here, so no volume, issue or pages are given. GIF's own variant is described in
   the GIF89a specification (see *GIF89a* above). Added 2026-12-09 (#1353).
+  The TIFF 6.0 specification (see *TIFF 6.0* above), Section 13, gives the reference as Terry A. Welch,
+  *A Technique for High Performance Data Compression*, IEEE *Computer*, vol. 17 no. 6 (June 1984); that is
+  the spec's citation, read 2026-12-12 (#2211), and the paper itself is still not checked here, so pages
+  are not given. `TiffWriter` (#2211) writes TIFF's LZW (Section 13) from the spec, not from the paper.
 - **Median-cut colour quantization in `GifEncoder` (#68)** — `GifEncoder.Quantize` reduces a frame to
   at most 256 colours by median cut. The method is commonly credited to Paul S. Heckbert, *Color Image
   Quantization for Frame Buffer Display* (SIGGRAPH 1982). That is from memory and was not checked here, so

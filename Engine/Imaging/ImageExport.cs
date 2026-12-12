@@ -49,6 +49,14 @@ namespace FracturingFog.Imaging
             // icon-sized watermark is meaningless — write it and return.
             if (IsIco(format, path)) { WriteIco(pixels, w, h, path); return; }
 
+            // #2211 — TIFF is written by TiffWriter (SkiaSharp has no TIFF encoder).
+            if (IsTiff(format, path))
+            {
+                SaveTiff(pixels, w, h, path, dpi, string.IsNullOrEmpty(watermarkText)
+                    ? null : DefaultWatermark(watermarkText, subText, fontColor));
+                return;
+            }
+
             if (string.IsNullOrEmpty(watermarkText)) { SaveBgraSkia(pixels, w, h, path, format, dpi); return; }
             SaveWithWatermark(pixels, w, h, path, format, dpi,
                 DefaultWatermark(watermarkText, subText, fontColor), poster);
@@ -71,6 +79,10 @@ namespace FracturingFog.Imaging
             if (IsIco(format, path)) { WriteIco(pixels, w, h, path); return; }
 
             bool hasWm = wm != null && (!string.IsNullOrEmpty(wm.TopText) || !string.IsNullOrEmpty(wm.SubText));
+
+            // #2211 — TIFF is written by TiffWriter (SkiaSharp has no TIFF encoder).
+            if (IsTiff(format, path)) { SaveTiff(pixels, w, h, path, dpi, hasWm ? wm : null); return; }
+
             if (!hasWm) { SaveBgraSkia(pixels, w, h, path, format, dpi); return; }
 
             SaveWithWatermark(pixels, w, h, path, format, dpi, wm!, poster);
@@ -118,6 +130,22 @@ namespace FracturingFog.Imaging
             return outPx;
         }
 
+        /// <summary>#2211 — true when the save should produce a TIFF file: the explicit
+        /// <see cref="ImageFileFormat.Tiff"/> token or a <c>.tif</c> / <c>.tiff</c>
+        /// extension under <see cref="ImageFileFormat.Auto"/>.</summary>
+        internal static bool IsTiff(ImageFileFormat format, string path) =>
+            format == ImageFileFormat.Tiff
+            || (format == ImageFileFormat.Auto
+                && Path.GetExtension(path).ToLowerInvariant() is ".tif" or ".tiff");
+
+        // #2211 — the watermark (if any) is painted into the pixels, then one TIFF
+        // encode with the DPI (XResolution / YResolution in inches when dpi > 0).
+        private static void SaveTiff(uint[] pixels, int w, int h, string path, float dpi, WatermarkRender? wm)
+        {
+            if (pixels.Length < w * h) throw new ArgumentException("Buffer too small.", nameof(pixels));
+            TiffWriter.Write(path, wm == null ? pixels : PaintWatermark(pixels, w, h, wm), w, h, dpi);
+        }
+
         /// <summary>True when the save should produce an OpenEXR file — either the
         /// explicit <see cref="ImageFileFormat.Exr"/> token or an <c>.exr</c>
         /// extension under <see cref="ImageFileFormat.Auto"/>.</summary>
@@ -138,8 +166,8 @@ namespace FracturingFog.Imaging
         //
         // BGRA uint[] -> SKBitmap.InstallPixels -> SKImage.Encode. Matches
         // GDI+ output bit-identically for PNG/BMP. JPEG/WebP fall through to
-        // SkiaSharp quality 95 (visually lossless). TIFF logs a debug line
-        // and saves as PNG instead (SkiaSharp does not encode TIFF).
+        // SkiaSharp quality 95 (visually lossless). TIFF never reaches here: it is
+        // written by TiffWriter (#2211; SkiaSharp does not encode TIFF).
 
         private static void SaveBgraSkia(uint[] pixels, int w, int h, string path,
             ImageFileFormat format, float dpi)
@@ -163,14 +191,12 @@ namespace FracturingFog.Imaging
                 return;
             }
 
-            // #1640 — PNG (and TIFF, which Skia saves as PNG) through the parallel
-            // writer: same pixels, ~14× faster at 4K than Skia's encoder.
-            if (MapToSkiaFormat(format, path, out bool pngForTiff) == SKEncodedImageFormat.Png)
+            // #1640 — PNG through the parallel writer: same pixels, ~14× faster at
+            // 4K than Skia's encoder.
+            if (MapToSkiaFormat(format, path, out _) == SKEncodedImageFormat.Png)
             {
                 if (pixels.Length < w * h) throw new ArgumentException("Buffer too small.", nameof(pixels));
                 ParallelPngWriter.Write(path, pixels, w, h, dpi);   // #2085: pHYs when dpi > 0
-                if (pngForTiff)
-                    Debug.WriteLine($"SaveBgraSkia: TIFF unsupported by SkiaSharp; saved {path} as PNG.");
                 return;
             }
 
@@ -192,9 +218,9 @@ namespace FracturingFog.Imaging
             EncodeImageToFile(image, skFmt, quality, path);
 
             if (unsupportedTiff)
-                Debug.WriteLine($"SaveBgraSkia: TIFF unsupported by SkiaSharp; saved {path} as PNG.");
-            // DPI metadata: PNG (and TIFF, saved as PNG) carry it through
-            // ParallelPngWriter's pHYs chunk above (#2085). JPEG JFIF / WebP / BMP
+                Debug.WriteLine($"SaveBgraSkia: TIFF reached the Skia path; saved {path} as PNG.");
+            // DPI metadata: PNG carries it through ParallelPngWriter's pHYs chunk
+            // above (#2085), TIFF through TiffWriter (#2211). JPEG JFIF / WebP / BMP
             // would need manual injection; SkiaSharp does not expose it, so those
             // declare the encoder default. Documented gap.
             _ = dpi;
