@@ -48,6 +48,14 @@
 // Gouraud normals from the mapped triangles). A mesh is kept while its formula, box and
 // resolution are unchanged, so edits elsewhere and orbiting don't re-mesh it.
 //
+// #2217: a scripted scene (MathPlane3DScript) is drawn as it stands at MathPlane3DScriptTime:
+// objects moved / faded / drawn along their length, the map's t and matrix moved, the
+// script camera added to the orbit camera, and the caption cross-faded at the bottom
+// (MathPlaneCalculator.DrawCaption, shared with 2D). Meshes and sampled curves are built for
+// the written scene and looked up for the frame's objects by position, so a fade or a move
+// never re-meshes. The grid's size comes from the written scene and the user's camera, so
+// it holds still while the script plays.
+//
 // Camera (z up): eye = target + (distance / Zoom) · (sinφ cosθ, sinφ sinθ, cosφ),
 // looking at the target; perspective with a 45° vertical field of view.
 
@@ -107,6 +115,16 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
 
     /// <summary>The scene parse error of the last render, or null.</summary>
     public MathPlaneSceneError? LastSceneError { get; private set; }
+    /// <summary>#2217 — the script's duration in seconds (0 without a script).</summary>
+    public double LastScriptDuration { get; private set; }
+    /// <summary>#2217 — the script camera applied this frame (identity without one).</summary>
+    public MathPlane3DScriptCamera LastScriptCamera { get; private set; } = MathPlane3DScriptCamera.Identity;
+    // #2217 — this frame's params (the script's t / matrix / camera applied), reveal state, and
+    // each frame object's written original (absent = itself), for the mesh / curve lookups.
+    private FractalParameters _p = new();
+    private MathPlaneReveal _reveal = MathPlaneReveal.None;
+    private Dictionary<MathPlaneObject, MathPlaneObject>? _written;
+    private MathPlaneObject W(MathPlaneObject o) => _written != null && _written.TryGetValue(o, out var w) ? w : o;
 
     /// <summary>#1996 — the traced scattering paths of the last scene, by object.</summary>
     public System.Collections.Generic.Dictionary<MathPlaneObject, FracturingFog.Scattering.ScatterPath3D> Paths3D { get; } = new();
@@ -254,7 +272,27 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
             _parsedText = text;
         }
         var scene = _scene;
-        var cam = CameraFor(FractalParameters, Zoom, w, h);
+        _p = FractalParameters;
+        _reveal = MathPlaneReveal.None;
+        _written = null;
+        LastScriptDuration = 0;
+        LastScriptCamera = MathPlane3DScriptCamera.Identity;
+        if (LastSceneError == null && _scene.Steps.Count > 0)
+        {
+            var state = MathPlane3DScript.Evaluate(_scene, FractalParameters, FractalParameters.MathPlane3DScriptTime);
+            scene = state.Scene;
+            _p = state.Params;
+            _reveal = state.Reveal ?? MathPlaneReveal.None;
+            LastScriptDuration = state.Duration;
+            LastScriptCamera = state.Camera ?? MathPlane3DScriptCamera.Identity;
+            if (!ReferenceEquals(scene, _scene))
+            {
+                _written = new Dictionary<MathPlaneObject, MathPlaneObject>(ReferenceEqualityComparer.Instance);
+                for (int i = 0; i < scene.Objects.Count; i++)
+                    if (!ReferenceEquals(scene.Objects[i], _scene.Objects[i])) _written[scene.Objects[i]] = _scene.Objects[i];
+            }
+        }
+        var cam = CameraFor(_p, Zoom, w, h);
         if (StereoEyeOffset != 0)
         {
             double o = StereoEyeOffset;
@@ -262,8 +300,8 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
         }
         float ui = (float)Math.Clamp(Math.Min(w, h) / 720.0, 1.0, 4.0);
         // The grid's size comes from the unmapped scene, so it holds still while t animates.
-        double extent = Extent(scene, FractalParameters, Zoom, Bounds(scene));
-        _map = MathPlane3DMap.Current(FractalParameters);
+        double extent = Extent(_scene, FractalParameters, Zoom, Bounds(_scene));
+        _map = MathPlane3DMap.Current(_p);
         if (!IsFinite(_map)) _map = Mat3.Identity;
         _mapped = !_map.IsIdentity;
         LastMap = _map;
@@ -276,10 +314,12 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
         {
             if (!o.Visible) continue;
             if (o.Kind == MathPlaneObjectKind.Vector)
-                AddArrowhead(opaque, cam, X(MathPlane3DScene.Tail(o)), X(MathPlane3DScene.Tip(o)), o.Color, extent);
-            else if (o.Kind == MathPlaneObjectKind.Surface && _meshes.TryGetValue(o, out var mesh))
+            {
+                if (VectorEnds(o) is { } ends) AddArrowhead(opaque, cam, ends.Tail, ends.Tip, o.Color, extent);
+            }
+            else if (o.Kind == MathPlaneObjectKind.Surface && _meshes.TryGetValue(W(o), out var mesh))
                 AddSurface((o.Color >> 24) == 0xFF ? opaque : translucent, cam, MapMesh(mesh, _map), o.Color, scene.FlatShading);
-            else if (o.Kind == MathPlaneObjectKind.Surface && _implicits.TryGetValue(o, out var im))
+            else if (o.Kind == MathPlaneObjectKind.Surface && _implicits.TryGetValue(W(o), out var im))
                 AddImplicit((o.Color >> 24) == 0xFF ? opaque : translucent, cam, im, _map, o.Color, scene.FlatShading);
         }
         AddFills(translucent, cam, scene.Fill, extent, _map);
@@ -289,7 +329,7 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
         // Pass 1: opaque into colour + depth.
         RasterizeAll(opaque, ColorBuffer, ZBuffer, w, h);
         ct.ThrowIfCancellationRequested();
-        var fx = FractalParameters.Lighting;
+        var fx = _p.Lighting;
         if (DepthRequested) fx.OverlayDepth = true;   // #1734 — the 3D math overlay wants the depth
         if (ScreenSpacePost.WantsDepthOutput(in fx)) DepthBuffer = RayDepth(ZBuffer, cam, w, h);
 
@@ -314,9 +354,34 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
                 DrawScene(canvas, cam, scene, extent, ui, Phase.Front, anyTranslucent);
             }
             DrawScene(canvas, cam, scene, extent, ui, Phase.Labels, anyTranslucent);
+            // #2217 — the script's caption (and the one it replaces), screen-space, on top.
+            if (_reveal.PreviousCaption is { } prevCap && _reveal.PreviousCaptionAlpha > 0)
+                MathPlaneCalculator.DrawCaption(canvas, w, h, prevCap, _reveal.PreviousCaptionAlpha, ui);
+            if (_reveal.Caption is { } cap && _reveal.CaptionAlpha > 0)
+                MathPlaneCalculator.DrawCaption(canvas, w, h, cap, _reveal.CaptionAlpha, ui);
             canvas.Flush();
         }
         finally { handle.Free(); }
+    }
+
+    /// <summary>#2217 — a vector's mapped tail and tip as drawn this frame: a script 'draw'
+    /// grows the tip out from the tail. Null while it is not drawn yet.</summary>
+    private ((double X, double Y, double Z) Tail, (double X, double Y, double Z) Tip)? VectorEnds(MathPlaneObject o)
+    {
+        double f = _reveal.DrawnFraction(o.Name);
+        if (f <= 0) return null;
+        var tail = X(MathPlane3DScene.Tail(o));
+        var tip = X(MathPlane3DScene.Tip(o));
+        if (f < 1) tip = (tail.X + (tip.X - tail.X) * f, tail.Y + (tip.Y - tail.Y) * f, tail.Z + (tip.Z - tail.Z) * f);
+        return (tail, tip);
+    }
+
+    /// <summary>#2217 — the pieces of a line object as drawn this frame (a script 'draw' cuts them).</summary>
+    private IReadOnlyList<IReadOnlyList<(double X, double Y, double Z)>> Drawn(MathPlaneObject o,
+        IReadOnlyList<IReadOnlyList<(double X, double Y, double Z)>> pieces)
+    {
+        double f = _reveal.DrawnFraction(o.Name);
+        return f >= 1 ? pieces : MathPlane3DScript.Prefix(pieces, f);
     }
 
     /// <summary>#1715 — a world point through the frame's map.</summary>
@@ -877,6 +942,14 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
             line.Color = col;
             line.StrokeWidth = 2.5f * ui;
             ink.Color = col.WithAlpha(0xFF);
+            // #2217 — a script fade lowers the colour's alpha; the outline and label fade with it
+            // (by the fade alone, so a written #RRGGBBAA keeps its opaque label).
+            var written = W(o);
+            byte fade = ReferenceEquals(written, o) ? (byte)0xFF
+                      : (byte)Math.Clamp(255.0 * col.Alpha / Math.Max(1u, written.Color >> 24), 0, 255);
+            outline.Color = new SKColor(0, 0, 0, fade);
+            halo.Color = new SKColor(0, 0, 0, (byte)(0xC0 * fade / 255));
+            ink.Color = col.WithAlpha(fade);
             switch (o.Kind)
             {
                 case MathPlaneObjectKind.Point:
@@ -894,8 +967,8 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
                 }
                 case MathPlaneObjectKind.Vector:
                 {
-                    var tail = X(MathPlane3DScene.Tail(o));
-                    var tip = X(MathPlane3DScene.Tip(o));
+                    if (VectorEnds(o) is not { } ends) break;
+                    var (tail, tip) = ends;
                     var d = (X: tip.X - tail.X, Y: tip.Y - tail.Y, Z: tip.Z - tail.Z);
                     double len = Math.Sqrt(d.X * d.X + d.Y * d.Y + d.Z * d.Z);
                     if (labels)
@@ -916,42 +989,51 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
                 case MathPlaneObjectKind.Polyline:
                 {
                     int n = o.Coords.Count / 3;
+                    if (_reveal.DrawnFraction(o.Name) <= 0) break;
                     if (labels) { if (o.ShowLabel) Text(canvas, cam, X(MathPlane3DScene.Point(o, n - 1)), o.Name, font, halo, ink, ui); break; }
-                    for (int i = 1; i < n; i++) DrawLine3D(canvas, ctx, X(MathPlane3DScene.Point(o, i - 1)), X(MathPlane3DScene.Point(o, i)), line);
-                    break;
-                }
-                case MathPlaneObjectKind.Trajectory when _curves.TryGetValue(o, out var tpieces):
-                {
-                    // #1996 — a scattering path (and a geodesic's hole spheres), labelled at its end with its fate.
-                    if (labels)
-                    {
-                        if (o.ShowLabel && Paths3D.TryGetValue(o, out var sp) && tpieces.Count > 0 && tpieces[0].Count > 0)
-                            Text(canvas, cam, X(tpieces[0][^1]), o.Name + ": " + sp.Fate, font, halo, ink, ui);
-                        break;
-                    }
-                    foreach (var piece in tpieces)
+                    var verts = new List<(double X, double Y, double Z)>(n);
+                    for (int i = 0; i < n; i++) verts.Add(MathPlane3DScene.Point(o, i));
+                    foreach (var piece in Drawn(o, new[] { verts }))
                         for (int i = 1; i < piece.Count; i++) DrawLine3D(canvas, ctx, X(piece[i - 1]), X(piece[i]), line);
                     break;
                 }
-                case MathPlaneObjectKind.Curve when _curves.TryGetValue(o, out var pieces):
+                case MathPlaneObjectKind.Trajectory when _curves.TryGetValue(W(o), out var tpieces):
                 {
+                    if (_reveal.DrawnFraction(o.Name) <= 0) break;
+                    // #1996 — a scattering path (and a geodesic's hole spheres), labelled at its end with its fate.
+                    if (labels)
+                    {
+                        if (o.ShowLabel && Paths3D.TryGetValue(W(o), out var sp) && tpieces.Count > 0 && tpieces[0].Count > 0)
+                            Text(canvas, cam, X(tpieces[0][^1]), o.Name + ": " + sp.Fate, font, halo, ink, ui);
+                        break;
+                    }
+                    foreach (var piece in Drawn(o, tpieces))
+                        for (int i = 1; i < piece.Count; i++) DrawLine3D(canvas, ctx, X(piece[i - 1]), X(piece[i]), line);
+                    break;
+                }
+                case MathPlaneObjectKind.Curve when _curves.TryGetValue(W(o), out var pieces):
+                {
+                    double drawn = _reveal.DrawnFraction(o.Name);
+                    if (drawn <= 0) break;
                     if (labels)
                     {
                         // #1732 — an orbit is labelled at its start point.
-                        if (o.ShowLabel && _orbits.TryGetValue(o, out var lo) && lo.Points.Count > 0)
+                        if (o.ShowLabel && _orbits.TryGetValue(W(o), out var lo) && lo.Points.Count > 0)
                             Text(canvas, cam, X(lo.Points[0]), o.Name, font, halo, ink, ui);
                         else if (o.ShowLabel && pieces.Count > 0) Text(canvas, cam, X(pieces[^1][^1]), o.Name, font, halo, ink, ui);
                         break;
                     }
-                    foreach (var piece in pieces)
+                    foreach (var piece in Drawn(o, pieces))
                         for (int i = 1; i < piece.Count; i++) DrawLine3D(canvas, ctx, X(piece[i - 1]), X(piece[i]), line);
                     // #1732 — an orbit marks each step inside the display ball (the start larger) and,
                     // when it escaped, rings the point where it leaves the ball.
-                    if (_orbits.TryGetValue(o, out var orbit))
+                    if (_orbits.TryGetValue(W(o), out var orbit))
                     {
                         dot.Color = col;
                         double rd2 = orbit.DisplayRadius * orbit.DisplayRadius;
-                        for (int i = 0; i < orbit.Points.Count; i++)
+                        // #2217 — while drawn, the step dots appear as the line reaches them.
+                        int shown = drawn >= 1 ? orbit.Points.Count : (int)Math.Floor(drawn * (orbit.Points.Count - 1)) + 1;
+                        for (int i = 0; i < shown; i++)
                         {
                             var q = orbit.Points[i];
                             if (!(q.X * q.X + q.Y * q.Y + q.Z * q.Z <= rd2)) continue;
@@ -964,7 +1046,7 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
                                 canvas.DrawCircle((float)pq.X, (float)pq.Y, rad, outline);
                             }
                         }
-                        if (orbit.Escaped && pieces.Count > 0 && pieces[^1].Count > 0)
+                        if (drawn >= 1 && orbit.Escaped && pieces.Count > 0 && pieces[^1].Count > 0)
                         {
                             var e = X(pieces[^1][^1]);
                             if (cam.Project(e.X, e.Y, e.Z) is { } pe && PassesDepth(ZBuffer, w, h, pe.X, pe.Y, pe.InvZ)
@@ -977,12 +1059,12 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
                     }
                     break;
                 }
-                case MathPlaneObjectKind.Surface when labels && o.ShowLabel && _meshes.TryGetValue(o, out var mesh):
+                case MathPlaneObjectKind.Surface when labels && o.ShowLabel && _meshes.TryGetValue(W(o), out var mesh):
                 {
                     if (LabelVertex(mesh) is { } at) Text(canvas, cam, X(at), o.Name, font, halo, ink, ui);
                     break;
                 }
-                case MathPlaneObjectKind.Surface when labels && o.ShowLabel && _implicits.TryGetValue(o, out var im)
+                case MathPlaneObjectKind.Surface when labels && o.ShowLabel && _implicits.TryGetValue(W(o), out var im)
                                                       && im.Vertices.Length > 0:
                 {
                     // #1717 — the highest vertex.
@@ -994,9 +1076,10 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
             }
         }
 
+        halo.Color = new SKColor(0xC0000000);
         if (scene.ShowDet) DrawDetEdges(canvas, ctx, scene, ui, labels, font, halo, ink);
         if (scene.ShowEigen) DrawEigen(canvas, ctx, extent, ui, labels, font, halo, ink);
-        if (labels && MathPlane3DMap.PolarFallsBack(FractalParameters))
+        if (labels && MathPlane3DMap.PolarFallsBack(_p))
         {
             ink.Color = new SKColor(TickLabelColor);
             canvas.DrawText("polar needs det > 0: drawn linear", 6f * ui, h - 8f * ui, font, ink);

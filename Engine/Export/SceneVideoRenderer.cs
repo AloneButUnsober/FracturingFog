@@ -611,8 +611,13 @@ namespace FracturingFog.Export
                 }
             }
 
-            // #1700 — a Math Plane region's script plays on shot-local time.
-            if (shot.PlayScript) p.MathPlaneScriptTime = global::System.Math.Max(0, localTime);
+            // #1700 — a Math Plane region's script plays on shot-local time (#2217: and a
+            // Math Plane 3D region's; each clock only drives its own family).
+            if (shot.PlayScript)
+            {
+                p.MathPlaneScriptTime = global::System.Math.Max(0, localTime);
+                p.MathPlane3DScriptTime = global::System.Math.Max(0, localTime);
+            }
 
             // Keyframed orbit camera at this local time (looped over its own
             // duration, mirroring the S6 CameraTrackAnimator Loop=true).
@@ -844,7 +849,7 @@ namespace FracturingFog.Export
                 Animation = anim,
                 Camera = shot.Camera,
                 ToneMap = shot.ToneMap,
-                PlayScript = FracturingFog.Abstractions.Animation.SceneShotScript.Plays(shot, type, p.MathPlaneScene),
+                PlayScript = FracturingFog.Abstractions.Animation.SceneShotScript.Plays(shot, type, p),
             };
         }
 

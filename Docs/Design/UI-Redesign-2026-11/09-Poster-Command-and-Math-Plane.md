@@ -231,8 +231,11 @@ Source: `source/MathEasy.dc.html`
   (axes, points, vectors, segments, polylines, orbit starts; surfaces and fractals
   are named).
 - **Deviations.**
-  - Script parity (3D scripted scenes, the 2D script strip) is split out to #2217:
-    Math Plane 3D has no script engine yet.
+  - Script parity (3D scripted scenes, the 2D script strip) was split out to #2217
+    and is built there: `MathPlane3DScript` (the 2D layout / overlap / ease rules
+    with 3D actions), `MathPlane3DScriptTime`, the calculator, `--video-motion
+    script`, Scene Editor shots, and the shared `MathPlaneScriptStrip` (bound
+    through `IMathPlaneScriptStrip`), under the render when docked.
   - As in 2D, the tools are not drawn on the main render window (#2067); outside the
     docked studio they sit above the panel's tabs.
   - Curve and Surface ▸ centre their starting object on the click (the formula is

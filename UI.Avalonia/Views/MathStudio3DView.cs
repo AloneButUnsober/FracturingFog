@@ -48,6 +48,7 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
     private readonly MathPlane3DToolStrip _tools = new() { Orientation = Orientation.Vertical };
     private readonly MathPlane3DMoveInBar _moveIn = new();
     private readonly MathPlane3DViewCube _cube = new();
+    private readonly MathPlaneScriptStrip _script = new();   // #2217
     private readonly TextBlock _hint = new() { FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#9A9A9A")), TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _readout = new() { FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#B4B4B4")), FontFamily = new FontFamily("Consolas, Menlo, monospace") };
     private readonly ScrollViewer _panelScroll;
@@ -96,7 +97,7 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
 
     private void DetachAll()
     {
-        foreach (var c in new Control?[] { _panelScroll, _hint, _readout, _toolsGlass, _moveInGlass, _cubeGlass })
+        foreach (var c in new Control?[] { _panelScroll, _script, _hint, _readout, _toolsGlass, _moveInGlass, _cubeGlass })
             if (c != null) Detach(c);
         foreach (var c in new Control[] { _tools, _moveIn, _cube }) Detach(c);
         if (_frame != null) Detach(_frame.Mirror);
@@ -123,9 +124,10 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
     private Control BuildDocked()
     {
         _panel.ShowToolRow = false;
+        _panel.ShowScriptStrip = false;   // #2217 — under the render instead
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{PanelWidth}") };
 
-        var left = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
+        var left = new Grid { RowDefinitions = new RowDefinitions("*,Auto,Auto") };
         var stage = new Panel();
         if (_frame != null)
         {
@@ -146,6 +148,8 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
         var hint = new Border { Child = under, Padding = new Thickness(10, 4), Background = new SolidColorBrush(Color.Parse("#161616")) };
         Grid.SetRow(hint, 1);
         left.Children.Add(hint);
+        Grid.SetRow(_script, 2);
+        left.Children.Add(_script);
         grid.Children.Add(left);
 
         var right = new Border { Child = _panelScroll, BorderBrush = Rule, BorderThickness = new Thickness(1, 0, 0, 0) };
@@ -157,6 +161,7 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
     private Control BuildFloating()
     {
         _panel.ShowToolRow = true;
+        _panel.ShowScriptStrip = true;
         var root = new DockPanel { LastChildFill = true };
         var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(12, 8, 12, 0) };
         strip.Children.Add(new TextBlock { Text = "Render: own window", VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#9A9A9A")) });
@@ -177,6 +182,7 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
     private Control BuildCompact()
     {
         _panel.ShowToolRow = true;
+        _panel.ShowScriptStrip = true;
         return _panelScroll;
     }
 

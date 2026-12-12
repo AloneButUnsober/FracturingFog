@@ -45,7 +45,7 @@ public sealed class MathPlaneScriptRow : ReactiveObject
     public bool IsCurrent { get => _isCurrent; set => this.RaiseAndSetIfChanged(ref _isCurrent, value); }
 }
 
-public sealed partial class MathPlaneSectionViewModel
+public sealed partial class MathPlaneSectionViewModel : IMathPlaneScriptStrip   // #2217: shared strip
 {
     private DispatcherTimer? _scriptTimer;
     private readonly Stopwatch _scriptClock = new();

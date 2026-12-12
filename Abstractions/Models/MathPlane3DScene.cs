@@ -56,6 +56,10 @@
 //                                                               (beta+, beta-, Omega) for view point (A, B)
 // KEY=VALUE are the family's own --param keys (as `fractal` / `orbit`), checked by the Engine.
 // Stored as kind Trajectory: Sources = the FractalType name, then KEY=VALUE; Coords = A B.
+//
+// #2217 adds a script, the 2D script's step / with lines with 3D actions (MathPlane3DScript.cs):
+//   step DURATION [ease none|in|out|inout] ACTION ...   with [DURATION] [ease ...] ACTION ...
+//   actions: wait, show, hide, t, matrix (nine numbers), move NAME x y z, draw, caption, camera
 
 using System;
 using System.Collections.Generic;
@@ -92,6 +96,8 @@ namespace FracturingFog.Models
         /// <summary>#1714 — grid planes filled with a translucent tint.</summary>
         public MathPlane3DGrid Fill { get; init; } = MathPlane3DGrid.None;
         public IReadOnlyList<MathPlaneObject> Objects { get; init; } = Array.Empty<MathPlaneObject>();
+        /// <summary>#2217 — the script's members (<c>step</c> / <c>with</c>), in order; empty = no script.</summary>
+        public IReadOnlyList<MathPlaneStep> Steps { get; init; } = Array.Empty<MathPlaneStep>();
 
         /// <summary>#1714 — surface resolution: cells a side.</summary>
         public const int DefaultMesh = 64, MinMesh = 2, MaxMesh = 256;
@@ -101,7 +107,8 @@ namespace FracturingFog.Models
         public bool Equals(MathPlane3DScene? o) =>
             o is not null && ShowAxes == o.ShowAxes && ShowTicks == o.ShowTicks && Grid == o.Grid
             && Labels == o.Labels && FlatShading == o.FlatShading && Fill == o.Fill
-            && ShowDet == o.ShowDet && ShowEigen == o.ShowEigen && ShowLengths == o.ShowLengths && Objects.SequenceEqual(o.Objects);
+            && ShowDet == o.ShowDet && ShowEigen == o.ShowEigen && ShowLengths == o.ShowLengths && Objects.SequenceEqual(o.Objects)
+            && Steps.SequenceEqual(o.Steps);
 
         public override int GetHashCode() => HashCode.Combine(ShowAxes, ShowTicks, Grid, Objects.Count);
 
@@ -154,6 +161,7 @@ namespace FracturingFog.Models
             if (ShowLengths) parts.Add("lengths on");
             if (Fill != MathPlane3DGrid.None) parts.Add("fill " + GridToken(Fill));
             foreach (var o in Objects) parts.Add(SerializeObject(o));
+            foreach (var st in Steps) parts.Add(MathPlane3DScript.StepText(st));
             return string.Join("; ", parts);
         }
 
@@ -436,6 +444,8 @@ namespace FracturingFog.Models
             var labels = FracturingFog.ViewState.GridLabelSettings.Default;
             var objects = new List<MathPlaneObject>();
             var names = new HashSet<string>(StringComparer.Ordinal);
+            var script = new List<MathPlaneStep>();
+            var scriptStmt = new List<(int StmtNo, int Col)>();
 
             int stmtNo = 0;
             foreach (var (stmtText, stmtStart) in MathPlaneScene.SplitStatements(text))
@@ -526,14 +536,30 @@ namespace FracturingFog.Models
                         objects.Add(obj);
                         break;
                     }
+                    case "step":
+                    case "with":
+                    {
+                        if (!MathPlane3DScript.TryStep(toks, head == "with", out var step, out int badTok, out string msg))
+                        { error = Err(badTok, msg); return false; }
+                        script.Add(step!);
+                        scriptStmt.Add((stmtNo, toks[0].Col + 1));
+                        break;
+                    }
                     default:
-                        error = Err(0, $"unknown statement '{toks[0].Text}' (expected point, vector, segment, polyline, curve, surface, fractal, orbit, geodesic, orbit3, axes, grid, fill, shading, ticks, labels, det, eigen or lengths)");
+                        error = Err(0, $"unknown statement '{toks[0].Text}' (expected point, vector, segment, polyline, curve, surface, fractal, orbit, geodesic, orbit3, axes, grid, fill, shading, ticks, labels, det, eigen, lengths, step or with)");
                         return false;
                 }
             }
+            // #2217 — the script refers to objects by name, so it is checked once they are all known.
+            if (MathPlane3DScript.Validate(script, objects) is { } bad)
+            {
+                var (no, col) = scriptStmt[bad.Index];
+                error = new MathPlaneSceneError(no, col, bad.Message);
+                return false;
+            }
 
             scene = new MathPlane3DScene { ShowAxes = axes, ShowTicks = ticks, Grid = grid, Labels = labels, FlatShading = flat, Fill = fill,
-                                       ShowDet = det, ShowEigen = eigen, ShowLengths = lengths, Objects = objects };
+                                       ShowDet = det, ShowEigen = eigen, ShowLengths = lengths, Objects = objects, Steps = script };
             return true;
         }
 

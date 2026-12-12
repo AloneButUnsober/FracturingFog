@@ -127,6 +127,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             () => DetachRequested?.Invoke(this, _selectedSection));
         CommandBuilder = new CommandBuilderViewModel(BuildLiveSeed, shell.RequestCopyToClipboard);
         shell.MathPlane.ScriptVideoRequested += SeedScriptVideo;   // #1699
+        shell.MathPlane3D.ScriptVideoRequested += SeedScriptVideo;   // #2217
         Environment = new EnvironmentPanelViewModel();   // #1669
         QrCode = new QrCodeViewModel();
         // #1401 — a found QR view is plain navigation, like an explored one.

@@ -94,19 +94,22 @@ namespace FracturingFog.Models
         /// type → Ken-Burns) and <paramref name="note"/> explains why.
         /// </summary>
         /// <param name="hasScript">#1699 — the view is a Math Plane scene with a script:
-        /// Auto plays it; an explicit Script without one falls back to Auto.</param>
+        /// Auto plays it; an explicit Script without one falls back to Auto. #2217: a Math
+        /// Plane 3D scene's script plays the same way.</param>
         public static VideoMotionKind Resolve(FractalType type, VideoMotionMode requested, out string? note, bool hasScript = false)
         {
             note = null;
             var cls = FractalMotionCapabilities.MotionClass(type);
             bool sweepable = FractalMotionCapabilities.SupportsVideoParamSweep(type);
-            bool scripted = hasScript && type == FractalType.MathPlane;
+            bool scriptFamily = type is FractalType.MathPlane or FractalType.MathPlane3D;
+            bool scripted = hasScript && scriptFamily;
             if (requested == VideoMotionMode.Script)
             {
                 if (scripted) return VideoMotionKind.Script;
-                note = type == FractalType.MathPlane
-                    ? "the Math Plane scene has no script (step / with lines) — using auto."
-                    : $"script motion plays a Math Plane script, not {type} — using auto.";
+                note = scriptFamily
+                    ? (type == FractalType.MathPlane ? "the Math Plane scene" : "the Math Plane 3D scene")
+                      + " has no script (step / with lines) — using auto."
+                    : $"script motion plays a Math Plane or Math Plane 3D script, not {type} — using auto.";
                 requested = VideoMotionMode.Auto;
             }
             else if (requested == VideoMotionMode.Auto && scripted)

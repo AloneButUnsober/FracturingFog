@@ -1460,6 +1460,9 @@ namespace FracturingFog.Models
         public double MathPlane3DT { get; set; } = 1.0;
         /// <summary>#1715 — how <see cref="MathPlane3DT"/> interpolates the map (polar: Higham + slerp).</summary>
         public MathPlaneInterpolation MathPlane3DInterpolation { get; set; } = MathPlaneInterpolation.Linear;
+        /// <summary>#2217 — the Math Plane 3D scene script's clock (seconds); the scene is drawn as
+        /// it stands at this time (MathPlane3DScript.Evaluate). Animatable.</summary>
+        public double MathPlane3DScriptTime { get; set; }
 
         // ── Black hole shadows (#1923, epic #1922) — Majumdar-Papapetrou null geodesics ──
         /// <summary>Hole layout (see <see cref="FracturingFog.BlackHoleLayout"/>). Default Binary.</summary>
@@ -3029,6 +3032,7 @@ namespace FracturingFog.Models
                 MathPlane3DM33 = MathPlane3DM33,
                 MathPlane3DT = MathPlane3DT,
                 MathPlane3DInterpolation = MathPlane3DInterpolation,
+                MathPlane3DScriptTime = MathPlane3DScriptTime,
                 BlackHoleLayout = BlackHoleLayout,
                 BlackHoleMass1 = BlackHoleMass1,
                 BlackHoleMass2 = BlackHoleMass2,

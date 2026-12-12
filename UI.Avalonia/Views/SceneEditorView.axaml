@@ -312,10 +312,10 @@
                                                                Minimum="0.25" Maximum="600" Increment="0.5" FormatString="0.##" MinWidth="90" />
                                             </StackPanel>
 
-                                            <!-- #1700 — a Math Plane region's script plays on the shot's local time -->
+                                            <!-- #1700 — a Math Plane region's script plays on the shot's local time (#2217: Math Plane 3D too) -->
                                             <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasRegionScript}">
                                                 <CheckBox Content="Play region script" IsChecked="{Binding PlayScript}"
-                                                          ToolTip.Tip="Play the region's Math Plane script on this shot's time (MathPlaneScriptTime = shot time). Off holds the region's own script time. Same live and in export." />
+                                                          ToolTip.Tip="Play the region's Math Plane or Math Plane 3D script on this shot's time (MathPlaneScriptTime or MathPlane3DScriptTime = shot time). Off holds the region's own script time. Same live and in export." />
                                                 <TextBlock Classes="lbl" Text="{Binding RegionScriptHint}" />
                                             </StackPanel>
 

@@ -1235,7 +1235,7 @@ public sealed class MathPlaneCalculator : IFractalCalculator
 
     /// <summary>#1696 — a caption at the bottom centre, word-wrapped to 80% of the width,
     /// on a dark box, at <paramref name="alpha"/>. Sits above the orbit read-out line.</summary>
-    private static void DrawCaption(SKCanvas canvas, int w, int h, string text, double alpha, float ui)
+    internal static void DrawCaption(SKCanvas canvas, int w, int h, string text, double alpha, float ui)
     {
         byte A(uint c) => (byte)Math.Round((c >> 24) * Math.Clamp(alpha, 0, 1));
         using var font = new SKFont(SKTypeface.Default, 20f * ui);

@@ -119,6 +119,7 @@ public sealed partial class MathPlane3DSectionViewModel
             string move = _moveIn == MathPlane3DMoveIn.ViewPlane
                 ? "handles move in the plane facing you (Alt: nearest axis, Shift: snap)"
                 : $"handles move along {_moveIn.ToString().ToLowerInvariant()} only (Shift: snap)";
+            if (IsActive && MidScript) return "Mid-script: press Restart (0 s) to edit · " + ViewHints;   // #2217
             string what = _tool switch
             {
                 MathPlane3DTool.Orbit => "Orbit: every drag turns the camera",

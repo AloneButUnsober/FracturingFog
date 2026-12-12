@@ -54,7 +54,8 @@ public sealed partial class MathPlane3DSectionViewModel
 {
     private void InitStudio()
     {
-        OpenDemoCommand = ReactiveCommand.Create(() => { if (_selectedDemo is { } d) Open(d, d.Name); });
+        // #2217 — a scripted demo starts playing as it opens.
+        OpenDemoCommand = ReactiveCommand.Create(() => { if (_selectedDemo is { } d) { Open(d, d.Name); if (HasScript) PlayScript(); } });
         BlankSpaceCommand = ReactiveCommand.Create(() => Open(BlankSpace, "Untitled"));
         OpenMySceneCommand = ReactiveCommand.Create<MathPlane3DPreset>(s => Open(s, s.Name));
         UndoOpenCommand = ReactiveCommand.Create(() => { UndoOpen(); });

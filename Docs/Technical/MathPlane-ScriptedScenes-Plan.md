@@ -339,3 +339,28 @@ Only these demos carry steps; the plain demos stay single-state. Each one ends b
 so its last frame is a clean picture. The user guide gained a full **Scripts** section (statement
 forms, the actions table, playing, video, the Scene Editor and an example), and the in-app help gained
 a Scripts paragraph.
+
+## 10. Math Plane 3D scripts (#2217, as built)
+
+Split from #2088. `MathPlane3DScript` (Abstractions/Models) parses `step` / `with` lines in
+`MathPlane3DScene` and evaluates them as a pure function of `MathPlane3DScriptTime`, reusing
+this plan's timeline, overlap rule, eases and fold (`MathPlaneScript.Layout`, `FindOverlap`,
+`Progress`) with 3D actions: `wait`, `show` / `hide`, `t`, `matrix` (nine numbers; with the map
+off the script turns it on from the identity at t = 1, so 0 s is unchanged), `move NAME x y z`,
+`draw` (space curves, segments, polylines, vectors, orbits, paths), `caption` and
+`camera YAW PITCH [DISTANCE]` (degrees about z, degrees up, a distance factor, written into the
+frame's orbit params). The 2D-only actions (`c`, `orbit`, `cobweb`, `phase`) are refused with a
+message naming the 3D set.
+
+- **Param:** `MathPlane3DScriptTime`, animatable; in the region snapshot when the scene has a
+  script (or the clock is off 0), so scenes without one keep their old `--param` list.
+- **Engine:** `MathPlane3DCalculator` draws the evaluated scene; meshes and sampled curves stay
+  keyed by the written objects (looked up by position), so a fade or move never re-meshes; the
+  grid's size comes from the written scene and the user's camera; captions use the 2D
+  `DrawCaption`.
+- **Batch / Scene Engine:** `VideoMotionPlan.Resolve` plays a 3D script; `SceneShotScript`
+  gained type-aware `HasScript` / `ScriptSeconds` / `Plays` / `SetTime`; shots set both clocks.
+- **UI:** `MathPlaneScriptStrip` binds through `IMathPlaneScriptStrip`, implemented by both
+  section VMs; Math Studio 3D shows it under the docked render, the panel at its top elsewhere.
+- **Demos:** one **Scripted:** demo per 3D topic (a quarter turn about z, the KIFS fold played,
+  building the saddle, the Mandelbulb orbit step by step).

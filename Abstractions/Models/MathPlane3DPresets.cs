@@ -73,6 +73,7 @@ namespace FracturingFog.Models
             p.MathPlane3DInterpolation = Interpolation;
             (p.MathPlane3DCameraDistance, p.MathPlane3DCameraTheta, p.MathPlane3DCameraPhi) = (Distance, Theta, Phi);
             (p.MathPlane3DTargetX, p.MathPlane3DTargetY, p.MathPlane3DTargetZ) = (TargetX, TargetY, TargetZ);
+            p.MathPlane3DScriptTime = 0;   // #2217 — a loaded scene starts its script at the beginning
         }
 
         /// <summary>The <c>--param KEY=VALUE</c> values that reproduce the demo.</summary>
@@ -157,6 +158,14 @@ namespace FracturingFog.Models
                 + "y is the axis. Play t to see the turn.",
                 "eigen on; det on; " + Basis,
                 MapOn: true, Matrix: RotY, Interpolation: MathPlaneInterpolation.Polar),
+            // #2217 — a scripted demo: t plays the turn while the camera swings round.
+            new("Scripted: a quarter turn about z",
+                "Press Play. The quarter turn about z plays as t goes from 0 to 1 with polar frames, so i and j stay "
+                + "length 1 all the way, and the camera turns 40 degrees with it. i lands on j, j on -i; k is the axis.",
+                "lengths on; " + Basis + "; "
+                + "step 1 caption \"A quarter turn about z\"; step 2.5 t 1; with camera 40 0; "
+                + "step 1 caption \"i lands on j, j on -i; k stays put\"; step 1.5 wait",
+                MapOn: true, Matrix: RotZ, T: 0, Interpolation: MathPlaneInterpolation.Polar),
           }),
           ("Folds and scales", new MathPlane3DPreset[]
           {
@@ -178,6 +187,16 @@ namespace FracturingFog.Models
                 + "Its volume is |det| = 3; the sign says whether the cube turned inside out.",
                 "det on; " + Basis,
                 MapOn: true, Matrix: Det3, Distance: 10),
+            // #2217 — a scripted demo: the fold played with linear frames passes det 0 halfway.
+            new("Scripted: the KIFS fold, played",
+                "Press Play. The mirror x + y = 0 fades in, then t takes the fold from the identity to the reflection with "
+                + "linear frames: halfway the cube is flat (det 0), then it comes out inside out (det -1) and p lands in front.",
+                "det on; " + Basis + "; vector p -1.5 0.5 1 #CC79A7; "
+                + "surface mirror parametric \"u\" \"-u\" \"v\" -2.5 2.5 -1.5 1.5 #9A9A9A60 hidden nolabel mesh 8; "
+                + "step 1.5 show mirror; with caption \"The mirror x + y = 0\"; "
+                + "step 3 t 1; with caption \"Halfway the cube is flat: det 0\"; "
+                + "step 1 caption \"det -1: inside out, and p is in front\"; step 1.5 wait",
+                MapOn: true, Matrix: SierpinskiFold, T: 0),
           }),
           ("Surfaces", new MathPlane3DPreset[]
           {
@@ -193,6 +212,16 @@ namespace FracturingFog.Models
                 + "(2 + 0.6 cos v) sin u, 0.6 sin v) for u, v in [0, 2 pi]. u goes round the ring, v round the tube.",
                 "surface torus parametric \"(2 + 0.6*cos(v))*cos(u)\" \"(2 + 0.6*cos(v))*sin(u)\" \"0.6*sin(v)\" "
                 + "0 6.283185307179586 0 6.283185307179586 #E69F00 mesh 48",
+                Distance: 10),
+            // #2217 — a scripted demo: the saddle's two parabolas are drawn, then the surface through them.
+            new("Scripted: building the saddle",
+                "Press Play. The parabola z = x^2 is drawn along x, then z = -y^2 along y; the surface z = x^2 - y^2 "
+                + "fades in through both. The origin is a minimum along one and a maximum along the other: a saddle.",
+                "surface s explicit \"x^2 - y^2\" -1.6 1.6 -1.6 1.6 #56B4E9 hidden mesh 32; "
+                + "curve up \"t\" \"0\" \"t^2\" -1.6 1.6 #E69F00 hidden; curve down \"0\" \"t\" \"-t^2\" -1.6 1.6 #009E73 hidden; "
+                + "step 2 draw up; with caption \"Along x: z = x^2 curves up\"; "
+                + "step 2 draw down; with caption \"Along y: z = -y^2 curves down\"; "
+                + "step 1.5 show s; with caption \"z = x^2 - y^2: a saddle\"; with camera 30 10; step 1.5 wait",
                 Distance: 10),
           }),
           ("Fractal steps", new MathPlane3DPreset[]
@@ -233,6 +262,14 @@ namespace FracturingFog.Models
                 + "on the slice. Quaternions are 4D, so the scene draws (x, y, z) and drops w: c's w = -0.4 moves the orbit "
                 + "off the slice at the first step. It wanders for six steps and escapes at step 7.",
                 "fractal julia QuaternionJulia #56B4E980 nolabel mesh 64; orbit o QuaternionJulia 0.3 0.2 0.4 #E69F00",
+                Distance: 4.5),
+            // #2217 — a scripted demo: the Mandelbulb orbit drawn step by step as the camera moves in.
+            new("Scripted: the Mandelbulb orbit, step by step",
+                "Press Play. The orbit of one point under the power-8 Mandelbulb's own step is drawn a step at a time while "
+                + "the camera moves round and in: three steps stay near the bulb, then the fourth leaves the bailout sphere.",
+                "fractal bulb Mandelbulb #56B4E980 nolabel mesh 64; orbit o Mandelbulb 0.6 0.4 0.5 #E69F00 hidden; "
+                + "step 1 caption \"The orbit of one point\"; step 4 draw o; with camera 50 10 0.8; "
+                + "step 1 caption \"It escapes at step 4: not in the Mandelbulb\"; step 1.5 wait",
                 Distance: 4.5),
           }),
         });

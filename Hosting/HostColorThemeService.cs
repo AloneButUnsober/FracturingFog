@@ -707,8 +707,11 @@ namespace FracturingFog.Hosting
         {
             if (string.IsNullOrWhiteSpace(regionName)) return 0;
             var r = FractalRegionLibrary.Instance.FindByName(regionName);
-            if (r == null || r.FractalType != FractalType.MathPlane) return 0;
-            return FracturingFog.Abstractions.Animation.SceneShotScript.ScriptSeconds(r.Params?.MathPlaneScene);
+            if (r == null || !FracturingFog.Abstractions.Animation.SceneShotScript.IsScripted(r.FractalType) || r.Params == null) return 0;
+            // #2217 — a Math Plane 3D region's script sets the shot length too.
+            var p = new FractalParameters();
+            r.Params.ApplyTo(p);
+            return FracturingFog.Abstractions.Animation.SceneShotScript.ScriptSeconds(r.FractalType, p);
         }
 
         /// <inheritdoc/>

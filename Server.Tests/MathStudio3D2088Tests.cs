@@ -181,10 +181,10 @@ public sealed class MathStudio3D2088Tests
     [Fact]
     public void Demos_AreGroupedUnderTheFourTopics()
     {
-        Assert.Equal(13, MathPlane3DPresets.All.Count);
+        Assert.Equal(17, MathPlane3DPresets.All.Count);   // #2217 added one scripted demo per topic
         Assert.All(MathPlane3DPresets.All, d => Assert.Contains(MathPlane3DPresets.TopicOf(d), MathPlane3DPresets.Topics));
         var counts = MathPlane3DPresets.Topics.Select(t => MathPlane3DPresets.All.Count(d => MathPlane3DPresets.TopicOf(d) == t)).ToArray();
-        Assert.Equal(new[] { 4, 3, 2, 4 }, counts);
+        Assert.Equal(new[] { 5, 4, 3, 5 }, counts);
         // A saved copy is not a built-in, whatever its name.
         var copy = MathPlane3DPresets.All[0] with { Idea = "mine" };
         Assert.Equal("", MathPlane3DPresets.TopicOf(copy));
@@ -195,7 +195,7 @@ public sealed class MathStudio3D2088Tests
     {
         var (vm, _) = Rig("");
         Assert.Equal(MathPlane3DPresets.Topics, vm.DemoRows.Where(r => r.IsHeader).Select(r => r.Text));
-        Assert.Equal(13, vm.DemoRows.Count(r => r.IsDemo));
+        Assert.Equal(17, vm.DemoRows.Count(r => r.IsDemo));
         vm.DemoFilter = "torus";
         Assert.Equal(new[] { "Surfaces", "Parametric torus" }, vm.DemoRows.Select(r => r.Text));
         vm.SelectedDemoRow = vm.DemoRows[0];   // a header: not selectable
