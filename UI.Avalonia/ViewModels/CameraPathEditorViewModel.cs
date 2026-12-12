@@ -81,7 +81,7 @@ public sealed class CameraPathEditorViewModel : ReactiveObject
         if (context.Track is { Keys.Count: >= 2 } given)
         {
             _working = Clone(given);
-            _mode = IsRelief ? CameraMoveMode.Orbit : given.Mode;
+            _mode = given.Mode;   // #2187 — a Relief 3D track keeps its Dive / Fly-through too
             _look = given.Look;
             _interpolation = given.Interpolation;
             _timing = CameraPathTiming.PerKey;   // keep the author's own timing
@@ -137,7 +137,9 @@ public sealed class CameraPathEditorViewModel : ReactiveObject
         get => _mode;
         set
         {
-            if (IsRelief) value = CameraMoveMode.Orbit;
+            // #2187 — Relief 3D dives; its fly-through is set in the Scene Editor (the
+            // fly shapes build positions round a 3-D target the relief camera lacks).
+            if (IsRelief && value == CameraMoveMode.FlyThrough) value = _mode;
             if (_mode == value) return;
             this.RaiseAndSetIfChanged(ref _mode, value);
             _working.Mode = value;
@@ -156,7 +158,11 @@ public sealed class CameraPathEditorViewModel : ReactiveObject
     public bool ModeOrbit { get => _mode == CameraMoveMode.Orbit; set { if (value) Mode = CameraMoveMode.Orbit; } }
     public bool ModeDive { get => _mode == CameraMoveMode.Dive; set { if (value) Mode = CameraMoveMode.Dive; } }
     public bool ModeFly { get => _mode == CameraMoveMode.FlyThrough; set { if (value) Mode = CameraMoveMode.FlyThrough; } }
-    public bool CanDiveOrFly => !IsRelief;
+    /// <summary>#2187 — every camera dives, Relief 3D included.</summary>
+    public bool CanDive => true;
+    /// <summary>Fly-through is picked here for the 3D types; a Relief 3D shot sets
+    /// it in the Scene Editor (kept when the editor opens it).</summary>
+    public bool CanFly => !IsRelief;
     public bool IsFlyThrough => _mode == CameraMoveMode.FlyThrough;
 
     public string ModeTitle => _mode switch
@@ -168,7 +174,9 @@ public sealed class CameraPathEditorViewModel : ReactiveObject
 
     public string ModeHelp => _mode switch
     {
-        CameraMoveMode.Dive => "The camera closes in on the target at a constant zoom rate. Pick a detail on the camera view, then shape the distance (log scale) in the side view.",
+        CameraMoveMode.Dive => IsRelief
+            ? "The camera closes in on the terrain at a constant zoom rate: azimuth and zoom in the top view, the distance (1 / zoom, log scale) in the side view."
+            : "The camera closes in on the target at a constant zoom rate. Pick a detail on the camera view, then shape the distance (log scale) in the side view.",
         CameraMoveMode.FlyThrough => "The keys are places in space; the camera flies through them and looks at the target, along the path, or each key's own way.",
         _ => IsRelief
             ? "The camera circles the terrain: azimuth and zoom in the top view (further out = zoomed out), elevation in the side view."
@@ -213,14 +221,15 @@ public sealed class CameraPathEditorViewModel : ReactiveObject
         // A dive ends just outside the object when it aims at the origin (the
         // object's centre), or close in on a picked surface detail (the shape's
         // default, 2% of the start distance). Relief 3D stops at its closest zoom.
-        double near = HasPickedTarget ? 0 : ObjectRadius * (IsRelief ? 1.0 : 1.1);
+        // #2187 — a relief dive takes the shape's own end (2% of the start, zoom ×50).
+        double near = HasPickedTarget || IsRelief ? 0 : ObjectRadius * 1.1;
         if (d <= near) d = near * 3;
         var t = CameraPathEditing.Shape(shape, _duration, d, IsRelief ? (0, 0, 0) : target, _up, IsRelief,
             closeDistance: near, interpolation: _interpolation);
         bool loop = shape is CameraPathShape.Circle or CameraPathShape.SpiralUp or CameraPathShape.Figure8;
         if (loop && shape != CameraPathShape.SpiralUp) t.Keys.RemoveAt(t.Keys.Count - 1);
         _working = t;
-        var mode = IsRelief ? CameraMoveMode.Orbit : CameraPathEditing.ModeOf(shape);
+        var mode = t.Mode;   // Relief 3D: its dive shapes dive, its fly shapes fall back to an orbit
         _mode = mode;
         _working.Mode = mode;
         if (mode == CameraMoveMode.FlyThrough) _look = t.Look;
@@ -680,7 +689,7 @@ public sealed class CameraPathEditorViewModel : ReactiveObject
     {
         get
         {
-            if (_mode == CameraMoveMode.Orbit || IsRelief)
+            if (_mode == CameraMoveMode.Orbit || (IsRelief && _mode != CameraMoveMode.Dive))
                 return IsRelief ? (0, 90) : (-90, 90);
             double lo = double.PositiveInfinity, hi = double.NegativeInfinity;
             foreach (var s in _samples) { lo = Math.Min(lo, s.Side); hi = Math.Max(hi, s.Side); }
@@ -838,7 +847,8 @@ public sealed class CameraPathEditorViewModel : ReactiveObject
         for (int i = 0; i <= n; i++)
         {
             double t = t1 > t0 ? t0 + (t1 - t0) * i / n : t0;
-            states[i] = e.Evaluate(t, _up, _nativeFov);
+            // #2187 — a relief track plays through the relief camera's own blend.
+            states[i] = IsRelief ? CameraParamBinding.EvaluateRelief(e, t, ReliefFov) : e.Evaluate(t, _up, _nativeFov);
             if (i > 0)
             {
                 var p = CameraPathEditing.Position(states[i - 1], _up, IsRelief);
@@ -904,6 +914,8 @@ public sealed class CameraPathEditorViewModel : ReactiveObject
     }
 
     // Distance from the origin to the surface along +x (key units), or 1.2.
+    private double ReliefFov => _ctx.LiveParameters is { Relief2DCameraFovDeg: > 0 } lp ? lp.Relief2DCameraFovDeg : CameraParamBinding.ReliefDefaultFovDeg;
+
     private double EstimateObjectRadius()
     {
         if (_ctx.Estimator is not { } est || _ctx.Relief) return _ctx.Relief ? 1.0 / CameraParamBinding.ReliefMaxZoom : 1.2;

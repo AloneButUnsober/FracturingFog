@@ -38,7 +38,8 @@ public readonly record struct FroxelCamera(
     /// <summary>The relief oblique camera as a froxel camera — the framing the
     /// relief froxel pass always used: near/far bracket the height-field slab
     /// ([-Bx,Bx]×[0,By]×[-Bz,Bz]) along the camera distance, extent is the slab's
-    /// largest half-size, and the right vector is horizontal (RY = 0).</summary>
+    /// largest half-size, and the right vector is the relief camera's (horizontal,
+    /// RY = 0, unless the camera rolls — #2187).</summary>
     public static FroxelCamera FromRelief(in HeightfieldRaymarch2D.ReliefCamera cam)
     {
         double camDist = Math.Sqrt(cam.CamX * cam.CamX + cam.CamY * cam.CamY + cam.CamZ * cam.CamZ);
@@ -50,7 +51,7 @@ public readonly record struct FroxelCamera(
         return new FroxelCamera(
             cam.CamX, cam.CamY, cam.CamZ,
             cam.FX, cam.FY, cam.FZ,
-            cam.RX, 0.0, cam.RZ,
+            cam.RX, cam.RY, cam.RZ,
             cam.UX, cam.UY, cam.UZ,
             cam.TanHalf, cam.Ortho, cam.OrthoHalfV,
             near, far, extent);

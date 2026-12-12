@@ -493,6 +493,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(CameraHeader));
         this.RaisePropertyChanged(nameof(Supports3DCamera));
         this.RaisePropertyChanged(nameof(ShowsPoseFields));   // #2077
+        this.RaisePropertyChanged(nameof(ShowsPathCheck));
     }
 
     private string _selectedTheme = ThemeNone;
@@ -653,9 +654,13 @@ public sealed class SceneShotRowViewModel : ReactiveObject
     /// <summary>#2077 — the Look combo applies to fly-through only.</summary>
     public bool IsFlyThrough => _moveMode == CameraMoveMode.FlyThrough;
 
-    /// <summary>#2077 — target / roll / field-of-view fields show for the 3D orbit
-    /// types; the Relief 3D camera takes its full pose in #2077 slice 2.</summary>
-    public bool ShowsPoseFields => !_isRelief3D;
+    /// <summary>#2077 — the Move combo (Orbit / Dive / Fly-through) shows for the 3D
+    /// orbit types and, since #2187, for the Relief 3D camera.</summary>
+    public bool ShowsPoseFields => true;
+
+    /// <summary>#2077 — the path check runs a distance estimate, which the Relief 3D
+    /// height field does not have.</summary>
+    public bool ShowsPathCheck => !_isRelief3D;
 
     private string _pathCheckText = "";
     /// <summary>#2077 — the last path check's result ("" = not run).</summary>
@@ -790,7 +795,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
     public CameraKeyRowViewModel AddCameraKeyAtTime(double time)
     {
         var state = BuildCameraTrack() is { } track
-            ? (_isRelief3D ? track.Evaluate(time)
+            ? (_isRelief3D ? CameraParamBinding.EvaluateRelief(track, time)   // #2187
                            : track.Evaluate(time, CameraParamBinding.UpAxisOf(_fractalType), CameraParamBinding.NativeFovDegrees(_fractalType, null)))
             : DefaultCameraSeed;
         var row = new CameraKeyRowViewModel(new CameraKey(time, state), _onChanged, RemoveCameraKey);

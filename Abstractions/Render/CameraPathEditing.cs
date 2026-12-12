@@ -385,7 +385,8 @@ namespace FracturingFog.Render
         /// the orbit radius (or the dive's start, or the fly-through's scale) around
         /// <paramref name="target"/>; <paramref name="closeDistance"/> is how near a
         /// dive ends. Keys are timed at constant speed over <paramref name="duration"/>.
-        /// Relief 3D gets the Orbit shapes on its azimuth / elevation / zoom camera.
+        /// Relief 3D gets the Orbit and Dive shapes on its azimuth / elevation / zoom
+        /// camera (#2187); its fly shapes fall back to a circle.
         /// </summary>
         public static CameraTrack Shape(CameraPathShape shape, double duration, double distance,
             (double X, double Y, double Z) target, CameraUpAxis up, bool relief = false, double closeDistance = 0,
@@ -393,7 +394,7 @@ namespace FracturingFog.Render
         {
             double d = distance > 0 && double.IsFinite(distance) ? distance : 3.0;
             double near = closeDistance > 0 && closeDistance < d ? closeDistance : d * 0.02;
-            var mode = relief ? CameraMoveMode.Orbit : ModeOf(shape);
+            var mode = relief && ModeOf(shape) == CameraMoveMode.FlyThrough ? CameraMoveMode.Orbit : ModeOf(shape);
             var track = new CameraTrack { Mode = mode, Interpolation = interpolation };
             if (mode == CameraMoveMode.FlyThrough)
                 track.Look = shape == CameraPathShape.FlyBy ? CameraLookMode.AtTarget : CameraLookMode.AlongPath;
@@ -465,7 +466,7 @@ namespace FracturingFog.Render
                     break;
             }
 
-            // Relief 3D's camera has no fly-through: its shapes fall back to a circle.
+            // Relief 3D's fly shapes need a 3-D target: they fall back to a circle.
             if (relief && ModeOf(shape) != CameraMoveMode.Orbit && shape != CameraPathShape.StraightIn
                 && shape != CameraPathShape.SpiralIn && shape != CameraPathShape.Swoop)
             {

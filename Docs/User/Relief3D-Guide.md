@@ -141,7 +141,7 @@ In the panel these rows are split across the **Camera**, **Quality & detail**, *
 | **Camera azimuth** | −180 – 180° | Orbit the terrain around the up axis. 0 = straight on. |
 | **Camera elevation** | 5 – 89° | Camera height. 90° ≈ top-down (looks flat); low = raking, dramatic silhouette. |
 | **Camera FOV** | 15 – 100° | Vertical field of view. Wider = more perspective distortion. |
-| **Frame-fill zoom** | 0.2 – 5 | How much of the window the terrain fills. 1.0 = auto-fit; >1 pulls in (edges may clip); <1 pulls back for margin. |
+| **Frame-fill zoom** | 0.2 – 5 | How much of the window the terrain fills. 1.0 = auto-fit; >1 pulls in (edges may clip); <1 pulls back for margin. A Scene camera Dive can go further (up to 10 000); the slider then shows 5. |
 | **Anti-alias (N×N)** | 1 – 4 | Supersampling: N×N rays/pixel averaged. 1 = fastest; 2–4 = smoother edges/silhouette at N² cost. |
 | **Height curve** | Log / Sqrt / Linear | Tone curve on the height field (see [§2](#the-height-curve)). |
 | **Edge fade** | 0 – 0.5 | Ramps the height to the base plane near the image edges, so structure running off-frame tapers out instead of forming streaky "arms". 0 = off. **Not** the same as the Lighting & FX panel's **Edge strength** — that is an unrelated screen-space silhouette-inking post-pass (colored strokes over edges), not a heightfield taper. |
@@ -382,6 +382,13 @@ not the relief mesh export: it keeps the module walls crisp.
   deepen relief contrast without touching the lighting.
 - Animate camera azimuth (turntable), light angle, or fog over a Scene Engine
   timeline for video.
+- **Camera pose (#2187).** A Scene shot's camera keys can also move the point
+  the relief camera circles (**target x / y / z**: across, height, depth), roll
+  it, change its lens, **Dive** at a constant zoom rate (past the slider's ×5) or
+  **FlyThrough** over the terrain — see the Scene Engine guide's
+  [Relief 3D shots](SceneEngine-UserGuide.md#relief-camera-pose). The pose is
+  saved with a region; headless: `--relief-camera-target X,Y,Z` and
+  `--relief-camera-roll DEG` (with `--relief-raymarch`).
 
 ---
 

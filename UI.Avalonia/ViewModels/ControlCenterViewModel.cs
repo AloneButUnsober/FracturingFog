@@ -493,6 +493,8 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             ReliefCameraFov      = fp?.Relief2DCameraFovDeg ?? 50.0,
             ReliefCameraZoom     = fp?.Relief2DCameraZoom ?? 1.0,
             ReliefCameraOrtho    = fp?.Relief2DCameraOrthographic ?? false,
+            ReliefCameraTarget   = fp == null ? default : (fp.Relief2DCameraTargetX, fp.Relief2DCameraTargetY, fp.Relief2DCameraTargetZ),   // #2187
+            ReliefCameraRoll     = fp?.Relief2DCameraRoll ?? 0.0,
             ReliefFarDetail      = fp?.Relief2DFarDetail ?? 1.0,      // #520
             ReliefHeightMode     = fp?.Relief2DHeightMode ?? FracturingFog.ReliefHeightMode.Peak,   // #1026
             ReliefHeightRef      = fp?.Relief2DHeightRef ?? 0.0,

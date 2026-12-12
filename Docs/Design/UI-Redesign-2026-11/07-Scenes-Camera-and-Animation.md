@@ -118,7 +118,10 @@ Source: `source/AnimationEditor.dc.html`
   (`FractalParamsViewModel.PresetThumbnailProvider`), debounced, newest wins.
 - **Deferred to [#2193](https://github.com/AloneButUnsober/FracturingFog/issues/2193)**
   (after #2188): Zoom path mode and its presets, the Discover destination and
-  the Julia-morph import. Relief 3D is Orbit-only until #2187.
+  the Julia-morph import. Relief 3D keys take the full pose and the Move modes
+  since #2187 (`CameraParamBinding.ApplyReliefTrack`: Orbit / Dive blend the
+  relief pose, FlyThrough blends positions in the relief's world); the path
+  editor's views still skip relief shots.
 - **Batch**: UI only. The editor writes ordinary camera keys (mode, look,
   interpolation, per-key ease), which the scene JSON and the `--batch` scene path
   already carry.

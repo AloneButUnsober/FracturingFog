@@ -1927,6 +1927,11 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   (`Engine/Calculators/CameraPoseRig.cs`), in the spirit of the distance-scaled thresholds common in
   DE renderers. Primary sources for the last three practices are listed under *Citations awaiting
   verification*.
+  #2187 carries the same pieces to the Relief 3D camera (`HeightfieldRaymarch2D.BuildObliqueCamera`,
+  `CameraParamBinding.ApplyReliefTrack`): an orbit centre and roll on its look-at camera, Dive as the
+  same log-distance blend, Fly-through in the relief's world, and the hit threshold scaled by the
+  camera's distance to the terrain's bounding box (the height field has no distance estimate). No new
+  source.
 - **Reinhard tone mapping** — Erik Reinhard, Michael Stark, Peter Shirley, James Ferwerda.
   *Photographic tone reproduction for digital images.* SIGGRAPH 2002. The `Reinhard` /
   `ReinhardExtended` per-shot tone-map operators.

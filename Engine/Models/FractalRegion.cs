@@ -3493,6 +3493,12 @@ namespace FracturingFog.Models
         public double CameraFovDeg { get; set; } = 50.0;
         public double CameraZoom { get; set; } = 1.0;
         public bool CameraOrthographic { get; set; } = false;
+        // #2187 — the relief camera's pose (orbit centre, roll); left out of the JSON
+        // at 0, so regions saved before #2187 round-trip unchanged.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double CameraTargetX { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double CameraTargetY { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double CameraTargetZ { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double CameraRoll { get; set; }
         public int Supersample { get; set; } = 2;
 
         [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -3642,6 +3648,10 @@ namespace FracturingFog.Models
                 CameraFovDeg       = p.Relief2DCameraFovDeg,
                 CameraZoom         = p.Relief2DCameraZoom,
                 CameraOrthographic = p.Relief2DCameraOrthographic,
+                CameraTargetX      = p.Relief2DCameraTargetX,
+                CameraTargetY      = p.Relief2DCameraTargetY,
+                CameraTargetZ      = p.Relief2DCameraTargetZ,
+                CameraRoll         = p.Relief2DCameraRoll,
                 Supersample        = p.Relief2DSupersample,
                 HeightCurve        = p.Relief2DHeightCurve,
                 BicubicHeight      = p.Relief2DBicubicHeight,
@@ -3724,6 +3734,10 @@ namespace FracturingFog.Models
             p.Relief2DCameraFovDeg       = CameraFovDeg;
             p.Relief2DCameraZoom         = CameraZoom;
             p.Relief2DCameraOrthographic = CameraOrthographic;
+            p.Relief2DCameraTargetX      = CameraTargetX;
+            p.Relief2DCameraTargetY      = CameraTargetY;
+            p.Relief2DCameraTargetZ      = CameraTargetZ;
+            p.Relief2DCameraRoll         = CameraRoll;
             p.Relief2DSupersample        = Supersample;
             p.Relief2DHeightCurve        = HeightCurve;
             p.Relief2DBicubicHeight      = BicubicHeight;

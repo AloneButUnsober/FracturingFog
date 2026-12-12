@@ -461,7 +461,7 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
             Ortho = c.Ortho ? 1 : 0,
             CamX = (float)c.CamX, CamY = (float)c.CamY, CamZ = (float)c.CamZ, TanHalf = (float)c.TanHalf,
             FwdX = (float)c.FX, FwdY = (float)c.FY, FwdZ = (float)c.FZ, OrthoHalfV = (float)c.OrthoHalfV,
-            RightX = (float)c.RX, RightY = 0f, RightZ = (float)c.RZ, Eps0 = (float)c.Eps0,
+            RightX = (float)c.RX, RightY = (float)c.RY, RightZ = (float)c.RZ, Eps0 = (float)c.Eps0,
             UpX = (float)c.UX, UpY = (float)c.UY, UpZ = (float)c.UZ, PixelAngle = (float)c.PixelAngle,
             Bx = (float)c.Bx, By = (float)c.By, Bz = (float)c.Bz, MaxSteps = c.MaxSteps,
             GroundPlane = c.GroundPlane ? 1 : 0,

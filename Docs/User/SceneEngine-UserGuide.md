@@ -272,9 +272,32 @@ The [camera path editor](#camera-path-editor) draws the same check as you edit:
 segments inside the object turn yellow. A drawn Orbit path must stay outside the
 object; a Dive or FlyThrough path may cross it (only the exact centre is refused).
 
+<a id="relief-camera-pose"></a>
+**Relief 3D shots** take the same pose and Move modes (since
+[#2187](https://github.com/AloneButUnsober/FracturingFog/issues/2187)). The row
+reads in the relief camera's own terms:
+
+- **distance** is `1 / frame-fill zoom` (`1` = the auto-fit, `0.5` = zoom 2).
+  The Relief 3D panel's slider stops at zoom 5; a key can go much closer (zoom
+  up to 10 000, distance 0.0001), so a Dive can close in on one ridge.
+- **θ / φ** are the camera's azimuth and elevation, in radians (φ stays
+  between 5° and 89°).
+- **target x / y / z** is the point on the terrain the camera circles and looks
+  at: **x** across the picture, **y** height, **z** depth, from the terrain's
+  centre (the terrain spans x ±aspect/2 and z ±0.5 — about ±0.89 × ±0.5 in a
+  16:9 window). `0, 0, 0` is the old camera.
+- **roll** and **fov°** work as for the 3-D types; `fov° 0` keeps the region's
+  own Camera FOV.
+
+A Relief **Dive** keeps the target and changes the zoom at a constant rate.
+A **FlyThrough** blends the camera's position over the terrain, the framing
+distance at each key's elevation and lens included. Dive and FlyThrough turn on
+distance-aware detail here too: the hit tolerance follows the camera's distance
+to the terrain, so a low pass over a ridge stays sharp. **Check path** is hidden
+for Relief 3D (the height field has no distance estimate), and the path overlay
+is not drawn on a relief view.
+
 > [!NOTE]
-> **Relief 3D** shots keep the azimuth / elevation / zoom camera for now; their
-> target, roll, lens and dive come in [#2187](https://github.com/AloneButUnsober/FracturingFog/issues/2187).
 > A **2D camera track** (deep zoom with rotation for the 2D fractals) is
 > [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188).
 
@@ -754,7 +777,7 @@ settings, not the Scene Editor.
 | Symptom | Likely cause & fix |
 |---------|--------------------|
 | Cross-fades look like cuts in preview | Working as intended — export to see them. |
-| No camera path on the preview | The overlay draws only while the render shows the selected shot's 3-D fractal (press **▶** or the shot's **Preview** first), and not for Relief 3D shots. Parts of the path behind the camera are left out. |
+| No camera path on the preview | The overlay draws only while the render shows the selected shot's 3-D fractal (press **▶** or the shot's **Preview** first), and not for Relief 3D shots (their keys still play — see [Relief 3D shots](#relief-camera-pose)). Parts of the path behind the camera are left out. |
 | No waveform on the Audio lane | The file is not a .wav and ffmpeg is not installed (the lane says so). Export still carries the audio when ffmpeg is there. |
 | No camera section on a shot | The shot's fractal type is 2-D (a 2D camera track is [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188)). The 3-D types have a camera — Mandelbulb, Mandelbox, KIFS, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, Coquaternion, Julibrot, User Bulb, Mirror Spheres, Math Plane 3D, Cosmic Web — and so does a Relief 3D shot. |
 | A dive goes blurry or solid near the end | Use **Move: Dive** (or FlyThrough) — it turns on distance-aware detail. An Orbit at a tiny distance keeps the normal detail. |

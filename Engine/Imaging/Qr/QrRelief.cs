@@ -309,7 +309,7 @@ namespace FracturingFog.Imaging.Qr
             double x, double y, double z)
         {
             double dx = x - cam.CamX, dy = y - cam.CamY, dz = z - cam.CamZ;
-            double a = dx * cam.RX + dz * cam.RZ;
+            double a = dx * cam.RX + dz * cam.RZ + dy * cam.RY;   // RY 0 unless rolled (#2187)
             double b = dx * cam.UX + dy * cam.UY + dz * cam.UZ;
             double c = dx * cam.FX + dy * cam.FY + dz * cam.FZ;
             double ndcx, ndcy;
