@@ -50,8 +50,8 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
     /// <summary>#2162 — live pipelines kept before the set is dropped and rebuilt from the blob cache.</summary>
     public const int MaxPipelines = 48;
     private Allocated _ints;
-    private int _stepBudget = 256;
-    public const int MaxStepBudget = 1 << 20;
+    private readonly OdePassBudget _budget = new(BandTargetMs);   // #2215: per family / precision, busy passes only
+    public const int MaxStepBudget = OdePassBudget.Max;
     /// <summary>A pass count no finite job reaches; past it the trace fails instead of hanging.</summary>
     public const long MaxPasses = 10_000_000;
     private bool _disposed;
@@ -61,6 +61,8 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
     public string LastError { get; private set; } = "";
     public bool SupportsDouble => _ctx.SupportsFloat64;
     public const double BandTargetMs = 100;
+    /// <summary>#2215 — the longest pass of the last trace.</summary>
+    public double LongestPassMs { get; private set; }
 
     public OdeVulkanKernel(VulkanContext ctx, bool ownsContext = false)
     {
@@ -156,6 +158,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
         if (job.Count == 0) return result;
         lock (_gate)
         {
+            LongestPassMs = 0;
             Allocated par = default, lbuf = default, obuf = default, sbuf = default, cbuf = default;
             DescriptorPool pool = default;
             try
@@ -208,6 +211,8 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                     uint groups = (uint)((n + OdeKernelSource.GroupSize - 1) / OdeKernelSource.GroupSize);
                     bool firstPass = true;
                     long passes = 0;
+                    int budget = _budget.Start(fam.Key, dbl, n);
+                    long runningBefore = n;
                     while (true)
                     {
                         if (ct.IsCancellationRequested) return null;
@@ -216,19 +221,20 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                         Write(cbuf, &zero, sizeof(uint));
                         var ints = new Ints
                         {
-                            Count = (uint)n, FirstPass = firstPass ? 1u : 0u, StepBudget = (uint)_stepBudget,
+                            Count = (uint)n, FirstPass = firstPass ? 1u : 0u, StepBudget = (uint)budget,
                             MaxSteps = (uint)Math.Max(1, job.MaxSteps), Stride = (uint)stride, StateStride = (uint)stateStride,
                         };
                         Write(_ints, &ints, sizeof(Ints));
                         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                         Submit(pipe, set, groups);
                         double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                        LongestPassMs = Math.Max(LongestPassMs, ms);
                         firstPass = false;
                         uint running = 0;
                         Read(cbuf, new Span<byte>(&running, sizeof(uint)));
                         if (running == 0) break;
-                        double scale = ms > 0.01 ? Math.Clamp(BandTargetMs / ms, 0.25, 4.0) : 4.0;
-                        _stepBudget = (int)Math.Clamp(_stepBudget * scale, 16, MaxStepBudget);
+                        budget = _budget.Next(fam.Key, dbl, budget, ms, runningBefore, n);
+                        runningBefore = running;
                     }
                     Read(obuf, MemoryMarshal.AsBytes(words.AsSpan(0, n * stride)));
                     OdeTraceBackends.Decode(words, first, n, fam, !dbl, result);
