@@ -2099,6 +2099,24 @@ Programs and galleries the project measured itself against, learned from, or pay
   the origin FF uses [[cos 2θ, sin 2θ], [sin 2θ, −cos 2θ]]; the page's formula, as read on that date, put
   the diagonal terms the other way round, so FF's form was checked directly instead (θ = 0 gives
   diag(1, −1), the reflection in the x axis; the tests check M² = I and det M = −1 for any θ).
+  #2088 (Math Studio 3D, `MathPlane3DMapBuilder`) also uses the section "Examples in 3 dimensions",
+  subsection "Reflection": the reflection through a plane ax + by + cz = 0 through the origin is
+  A = I − 2NNᵀ with N the plane's unit normal (consulted 2026-12-12; the page linked revision oldid
+  1379255550 that day). FF's Reflect preset takes N = (sin θ, 0, cos θ); the tests check M² = I,
+  det M = −1 and M N = −N. The page gives no 3D shear: FF's 3D Shear preset [[1, k, 0], [0, 1, 0],
+  [0, 0, 1]] is its own extension of the 2D form.
+
+<a id="wikipedia-rotation-matrix"></a>
+
+- **Wikipedia contributors.** *Rotation matrix*, Wikipedia, section "Basic 3D rotations" (under "In three
+  dimensions"). <https://en.wikipedia.org/wiki/Rotation_matrix> (consulted 2026-12-12; the page linked
+  revision oldid 1386724116 that day). The rotations by θ about the x, y and z axes,
+  R_x(θ) = [[1, 0, 0], [0, cos θ, −sin θ], [0, sin θ, cos θ]], R_y(θ) = [[cos θ, 0, sin θ], [0, 1, 0],
+  [−sin θ, 0, cos θ]], R_z(θ) = [[cos θ, −sin θ, 0], [sin θ, cos θ, 0], [0, 0, 1]]: active, right-handed,
+  premultiplying column vectors, counterclockwise when the axis points at the viewer. Math Studio 3D's
+  Rotate about x / y / z presets (#2088, `MathPlane3DMapBuilder`) use these forms; at θ = 90° they are the
+  Math Plane 3D demos' quarter turns, and the tests check R_z(90°) sends (1, 0, 0) to (0, 1, 0), as the page's
+  own example does.
 
 <a id="sanderson-3d-transformations"></a>
 

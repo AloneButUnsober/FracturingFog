@@ -92,6 +92,9 @@ namespace FracturingFog.Models
 
         // #2087 — the Math Studio window (Math Plane 2D with the render docked).
         MathStudio = 36,
+
+        // #2088 — the Math Studio 3D window (Math Plane 3D with the render docked).
+        MathStudio3D = 37,
     }
 
     /// <summary>Render-window mode. Mirrors the Standard/Mini/Toy/Span shapes the

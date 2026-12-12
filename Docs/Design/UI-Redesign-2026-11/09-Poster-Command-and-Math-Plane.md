@@ -193,6 +193,55 @@ Source: `source/MathEasy.dc.html`
   same `MathPlaneScene` text (`--param MathPlaneScene`, round-trip tested), and the
   Transform presets write `MathPlaneM11..M22`.
 
+## As built — Math Studio 3D (#2088)
+
+- **Pure pieces in Abstractions/Models.** `MathPlane3DMapBuilder` builds the 3×3 M
+  from one slider: Rotate about x / y / z by θ (Wikipedia's basic 3D rotations,
+  bibliography `#wikipedia-rotation-matrix`; θ = 90° gives the demos' quarter turns),
+  Scale s, Shear k (FF's own 3D extension of the 2D shear), Reflect in the mirror
+  with normal (sin θ, 0, cos θ) via I − 2NNᵀ (`#wikipedia-transformation-matrix`,
+  Examples in 3 dimensions), and KIFS fold (s times the Sierpinski fold matrix), with
+  the formula shown under the slider and `Infer` reading a matrix back (else Custom).
+  `MathPlane3DCamera.PresetAngles` gives the view cube's Front / Back / Side / −x /
+  Top / −z / Iso orbit angles; `MathPlane3DFrame` boxes objects after the map and
+  fits the box in the 45° view (F). `MathPlane3DPresets.Topics` + `TopicOf` group the
+  13 demos (Rotations, Folds and scales, Surfaces, Fractal steps), kept outside the
+  record as in 2D. `MathPlane3DPreset` gained the camera target (default 0, so the
+  demos and their `--param` lists are unchanged) and `Capture`; `MathPlane3DSceneStore`
+  is the 3D My scenes store (`mathplane3dscenes.json`, tolerant load, ImportedJson
+  safeguard, clash-renaming import), the twin of `MathPlaneSceneStore`.
+- **VM** (`MathPlane3DSectionViewModel`, now partial): `.Studio` (grouped demo list,
+  open / undo stack, header Save with " (mine)", My scenes, Transform chips and slider,
+  view cube, Frame), `.Tools` (Select, Orbit, Point, Vector, Segment, Polyline, Curve,
+  Surface ▸ / Implicit, Fractal; Move in View plane / x / y / z; Esc), `.FractalForm`
+  (the fractal object's #2072 Params form). `CanvasEditing` and the Orbit tool are one
+  switch, so the old checkbox and tests still hold.
+- **Fractal objects** use the family's Params form (`ParamsFormRegistry.TemplateFor`,
+  the Raymarch 3D form for the meshable types) on a scratch `FractalParameters`
+  loaded from the object's tokens; each change (debounced) writes back the family's
+  `--param` pairs that differ from the type's defaults, a sub-type by name. The scene
+  text keeps `KEY=VALUE`, so `--param MathPlane3DScene` is unchanged; the text box is
+  still there under "Settings as text".
+- **Views.** `MathPlane3DPanel` (header, the four tabs or the ‹ section › switcher,
+  scene text under ⋯) is shared by the Control Center section and the new
+  `MathStudio3DView` window (`WindowRole.MathStudio3D` = 37, saved with workspaces;
+  opened by **Open Math Studio 3D**). Docked, the mirror carries the tool strip,
+  the **Move in** bar and the **view cube** (`MathPlane3DStudioVisuals.cs`), with the
+  hint and pointer read-out under it. The Start tab's preview is a wire drawing
+  (axes, points, vectors, segments, polylines, orbit starts; surfaces and fractals
+  are named).
+- **Deviations.**
+  - Script parity (3D scripted scenes, the 2D script strip) is split out to #2217:
+    Math Plane 3D has no script engine yet.
+  - As in 2D, the tools are not drawn on the main render window (#2067); outside the
+    docked studio they sit above the panel's tabs.
+  - Curve and Surface ▸ centre their starting object on the click (the formula is
+    shifted); a fractal mesh always sits at the origin, so Fractal ignores where you
+    click.
+- **Batch parity:** no new rendered state. Tools, presets, the view cube and Frame
+  write the existing Math Plane 3D params; a saved 3D scene is those params plus a
+  zoom (`ParamArgs`, round-trip tested through `BatchOptions`).
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

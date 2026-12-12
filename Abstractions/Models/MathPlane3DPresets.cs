@@ -40,9 +40,23 @@ namespace FracturingFog.Models
         double T = 1,
         MathPlaneInterpolation Interpolation = MathPlaneInterpolation.Linear,
         double Distance = 9.0, double Theta = 0.9, double Phi = 1.1,
-        double Zoom = 1.0)
+        double Zoom = 1.0,
+        double TargetX = 0, double TargetY = 0, double TargetZ = 0)
     {
-        /// <summary>The map's matrix (identity when none is given).</summary>
+        /// <summary>#2088 — the live Math Plane 3D params and zoom as a saved scene ("My
+        /// scenes"): scene, map, t, interpolation, camera orbit, target and zoom.</summary>
+        public static MathPlane3DPreset Capture(string name, FractalParameters p, double zoom, string idea = "")
+            => new(name, idea, p.MathPlane3DScene ?? "", p.MathPlane3DMapOn,
+                   new Mat3(p.MathPlane3DM11, p.MathPlane3DM12, p.MathPlane3DM13,
+                            p.MathPlane3DM21, p.MathPlane3DM22, p.MathPlane3DM23,
+                            p.MathPlane3DM31, p.MathPlane3DM32, p.MathPlane3DM33),
+                   p.MathPlane3DT, p.MathPlane3DInterpolation,
+                   p.MathPlane3DCameraDistance, p.MathPlane3DCameraTheta, p.MathPlane3DCameraPhi, zoom,
+                   p.MathPlane3DTargetX, p.MathPlane3DTargetY, p.MathPlane3DTargetZ);
+
+        /// <summary>The map's matrix (identity when none is given). Not written to a saved
+        /// scene's JSON (#2088): <see cref="Matrix"/> already is.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
         public Mat3 M => Matrix ?? Mat3.Identity;
 
         /// <summary>Copy the demo into <paramref name="p"/>: every Math Plane 3D param is set,
@@ -58,7 +72,7 @@ namespace FracturingFog.Models
             p.MathPlane3DT = T;
             p.MathPlane3DInterpolation = Interpolation;
             (p.MathPlane3DCameraDistance, p.MathPlane3DCameraTheta, p.MathPlane3DCameraPhi) = (Distance, Theta, Phi);
-            (p.MathPlane3DTargetX, p.MathPlane3DTargetY, p.MathPlane3DTargetZ) = (0, 0, 0);
+            (p.MathPlane3DTargetX, p.MathPlane3DTargetY, p.MathPlane3DTargetZ) = (TargetX, TargetY, TargetZ);
         }
 
         /// <summary>The <c>--param KEY=VALUE</c> values that reproduce the demo.</summary>
@@ -77,7 +91,7 @@ namespace FracturingFog.Models
                 "MathPlane3DT=" + N(T),
                 "MathPlane3DInterpolation=" + ((int)Interpolation).ToString(inv),
                 "Cam3DDistance=" + N(Distance), "Cam3DTheta=" + N(Theta), "Cam3DPhi=" + N(Phi),
-                "MathPlane3DTargetX=0", "MathPlane3DTargetY=0", "MathPlane3DTargetZ=0",
+                "MathPlane3DTargetX=" + N(TargetX), "MathPlane3DTargetY=" + N(TargetY), "MathPlane3DTargetZ=" + N(TargetZ),
             };
         }
     }
@@ -101,9 +115,27 @@ namespace FracturingFog.Models
         /// <summary>A stretch-and-shear with det 2 · 1 · 1.5 = 3.</summary>
         public static readonly Mat3 Det3 = new(2, 1, 0, 0, 1, 0, 0, 0.5, 1.5);
 
-        /// <summary>The built-in demos, in teaching order.</summary>
-        public static IReadOnlyList<MathPlane3DPreset> All { get; } = new MathPlane3DPreset[]
+        // #2088 — each built-in's topic, by name; declared before All, which fills it.
+        // A lookup, not a record property: a property would break record equality
+        // between a demo and a saved copy of it.
+        private static readonly Dictionary<string, string> s_topicByName = new(StringComparer.Ordinal);
+
+        /// <summary>#2088 — the Start tab's group of <paramref name="demo"/> (one of
+        /// <see cref="Topics"/>); empty for anything else (a saved scene).</summary>
+        public static string TopicOf(MathPlane3DPreset demo)
+            => s_topicByName.TryGetValue(demo.Name, out var t) && ReferenceEquals(Find(demo.Name), demo) ? t : "";
+
+        /// <summary>#2088 — the Start tab's groups, in teaching order.</summary>
+        public static IReadOnlyList<string> Topics { get; } = new[]
         {
+            "Rotations", "Folds and scales", "Surfaces", "Fractal steps",
+        };
+
+        /// <summary>The built-in demos, in teaching order, grouped by <see cref="TopicOf"/>.</summary>
+        public static IReadOnlyList<MathPlane3DPreset> All { get; } = Grouped(new (string, MathPlane3DPreset[])[]
+        {
+          ("Rotations", new MathPlane3DPreset[]
+          {
             // ── Rotations: the frames of a turning fractal ──
             new("Rotation about z: polar, halfway",
                 "A quarter turn about z, stopped at t = 1/2. Polar frames turn the rotation's angle, so i and j have "
@@ -125,7 +157,9 @@ namespace FracturingFog.Models
                 + "y is the axis. Play t to see the turn.",
                 "eigen on; det on; " + Basis,
                 MapOn: true, Matrix: RotY, Interpolation: MathPlaneInterpolation.Polar),
-
+          }),
+          ("Folds and scales", new MathPlane3DPreset[]
+          {
             // ── The folds and scale of the 3D fractals ──
             new("KIFS fold: a reflection",
                 "The Sierpinski KIFS fold, if x + y < 0 then (x, y) -> (-y, -x), is the reflection in the plane "
@@ -144,7 +178,9 @@ namespace FracturingFog.Models
                 + "Its volume is |det| = 3; the sign says whether the cube turned inside out.",
                 "det on; " + Basis,
                 MapOn: true, Matrix: Det3, Distance: 10),
-
+          }),
+          ("Surfaces", new MathPlane3DPreset[]
+          {
             // ── Surfaces ──
             new("Saddle z = x^2 - y^2",
                 "Along x the surface curves up (z = x^2), along y it curves down (z = -y^2): the origin is a saddle "
@@ -158,7 +194,9 @@ namespace FracturingFog.Models
                 "surface torus parametric \"(2 + 0.6*cos(v))*cos(u)\" \"(2 + 0.6*cos(v))*sin(u)\" \"0.6*sin(v)\" "
                 + "0 6.283185307179586 0 6.283185307179586 #E69F00 mesh 48",
                 Distance: 10),
-
+          }),
+          ("Fractal steps", new MathPlane3DPreset[]
+          {
             // ── #1736 (bridge B6) — the 3D fractals themselves, with orbits under their own step ──
             // Orbit numbers below are in the fractal's own axes (y up), as the fractal views use;
             // the scene shows them turned to z up, (x, y, z) -> (x, -z, y). Each is checked
@@ -196,7 +234,16 @@ namespace FracturingFog.Models
                 + "off the slice at the first step. It wanders for six steps and escapes at step 7.",
                 "fractal julia QuaternionJulia #56B4E980 nolabel mesh 64; orbit o QuaternionJulia 0.3 0.2 0.4 #E69F00",
                 Distance: 4.5),
-        };
+          }),
+        });
+
+        private static MathPlane3DPreset[] Grouped((string Topic, MathPlane3DPreset[] Items)[] groups)
+        {
+            var all = new List<MathPlane3DPreset>();
+            foreach (var (topic, items) in groups)
+                foreach (var p in items) { s_topicByName[p.Name] = topic; all.Add(p); }
+            return all.ToArray();
+        }
 
         /// <summary>The demo named <paramref name="name"/> (ordinal), or null.</summary>
         public static MathPlane3DPreset? Find(string? name)

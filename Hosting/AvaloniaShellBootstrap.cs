@@ -2851,6 +2851,9 @@ namespace FracturingFog.Hosting
                 // #2087 — Math Studio (flag-backed; MainWindow.SyncMathStudio shows it).
                 reg(global::FracturingFog.Models.WindowRole.MathStudio,
                     () => { if (s_shell != null) s_shell.IsMathStudioVisible = true; });
+                // #2088 — Math Studio 3D (flag-backed; MainWindow.SyncMathStudio3D shows it).
+                reg(global::FracturingFog.Models.WindowRole.MathStudio3D,
+                    () => { if (s_shell != null) s_shell.IsMathStudio3DVisible = true; });
                 reg(global::FracturingFog.Models.WindowRole.ColorGenEditor,
                     () => OpenColorGenEditor());
 
@@ -3074,6 +3077,12 @@ namespace FracturingFog.Hosting
                 AvaloniaDialogs.PickSaveFileAsync(title, suggested, mathPlaneScenesFilter);
             shell.MathPlane.PickOpenFile = title =>
                 AvaloniaDialogs.PickOpenFileAsync(title, mathPlaneScenesFilter);
+            // #2088 — the same for Math Plane 3D's My scenes (MathPlane3DSceneStore).
+            const string mathPlane3DScenesFilter = "Math Plane 3D scenes (*.json)|*.json|All files (*.*)|*";
+            shell.MathPlane3D.PickSaveFile = (title, suggested) =>
+                AvaloniaDialogs.PickSaveFileAsync(title, suggested, mathPlane3DScenesFilter);
+            shell.MathPlane3D.PickOpenFile = title =>
+                AvaloniaDialogs.PickOpenFileAsync(title, mathPlane3DScenesFilter);
 
             // Asset Manager bulk import (A3 import) — the host owns the open
             // picker + overwrite prompt + file read; the VM owns the zip parse and
