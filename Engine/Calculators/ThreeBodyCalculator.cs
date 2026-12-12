@@ -168,6 +168,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
         }
 
         // #2049 part 2 — the Fates view on the GPU (shared ODE frame).
+        var lastRoute = LastGpuRoute;   // #2214: a cancelled frame keeps it
         LastGpuBackend = null; LastGpuMeasurement = null;
         LastGpuRoute = default; LastFrameApproximate = false;
         if (!lagrange)
@@ -189,6 +190,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
                 },
                 idx => { Span<double> s = stackalloc double[4]; Pixel(idx, s); },
                 ct);
+            if (gpu.Cancelled) { LastGpuRoute = lastRoute; return; }
             LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
             LastFrameApproximate = gpu.Approximate;
             if (gpu.OnGpu || ct.IsCancellationRequested) return;

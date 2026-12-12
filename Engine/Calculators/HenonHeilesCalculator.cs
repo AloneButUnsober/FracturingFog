@@ -202,6 +202,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
             (idx, r, i) => Store(idx, HenonHeilesGpu.OutcomeOf(r, i)),
             idx => { Span<double> s = stackalloc double[4]; Pixel(idx % width, idx / width, s); },
             ct);
+        if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route;
         LastGpuBackend = gpu.Backend;
         LastGpuMeasurement = gpu.Measurement;

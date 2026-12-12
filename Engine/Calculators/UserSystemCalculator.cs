@@ -228,6 +228,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
             (idx, r, i) => store(idx, UserSystemGpu.OutcomeOf(scene, r, i)),
             idx => pixel(idx),
             ct);
+        if (gpu.Cancelled) return false;   // #2214: a cancelled frame keeps the last route (the caller stops)
         LastGpuBackend = gpu.Backend;
         LastFrameApproximate = gpu.Approximate;
         LastGpuRoute = gpu.Route;
