@@ -211,6 +211,7 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, IStereoEyeCame
         MirrorSpheresGpuCalculator.Outcomes? gpuOut = null;
         LastGpuMeasurement = null;
         var gpuGate = Gpu3DRoute.Gate(in fx, lowRes);
+        var lastRoute = LastGpuRoute;   // #2214: a cancelled frame keeps it
         LastGpuRoute = gpuGate ?? default;
         bool measureCpu = false;
         double gpuMs = 0;
@@ -238,6 +239,7 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, IStereoEyeCame
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 gpuOut = _gpu.Render(cam.ToGpuParams(width, height), MirrorSpheresGpuCalculator.ParamsFor(scene, photo), ct);
                 gpuMs = sw.Elapsed.TotalMilliseconds;
+                if (gpuOut == null && ct.IsCancellationRequested) { LastGpuRoute = lastRoute; return; }   // #2214: cancelled, not failed
                 LastGpuRoute = Gpu3DRoute.AfterRender(gpuOut != null, _gpu.LastError);
                 if (ct.IsCancellationRequested) return;
                 measureCpu = gpuOut != null && mode == GpuMirrorSpheresMode.Auto && known == null && device != null;

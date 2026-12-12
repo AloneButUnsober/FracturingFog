@@ -78,6 +78,9 @@ public interface IOdeTraceKernel : IDisposable
     bool SupportsDouble { get; }
     /// <summary>Trace a job; null on failure or cancellation (the caller traces on the CPU).</summary>
     OdeResult? Trace(OdeJob job, CancellationToken ct = default);
+    /// <summary>#2215 — the longest single pass (dispatch) of the last trace, in ms: what must stay well
+    /// under the Windows GPU timeout (--odegpuprobe reports it). 0 when the backend does not measure.</summary>
+    double LongestPassMs => 0;
 }
 
 public static class OdeTraceBackends

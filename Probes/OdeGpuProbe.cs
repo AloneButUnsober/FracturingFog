@@ -12,6 +12,11 @@
 // Exits 1 when a double kernel differs on more interior pixels than max(1 in 10,000 (the #1972
 // standard), twice that floor) — the rule accepted in #2054. The tables in the #2049 PRs come
 // from this probe.
+// #2215: each backend runs fp32 before fp64 on one kernel (the live view's order: a live fp32 frame,
+// then the settle frame at the family's precision), and every line reports the longest single pass.
+// A hardware backend fails when a pass runs past MaxPassMs (half the Windows GPU timeout): the
+// shared step budget once started the fp64 settle on a 10.5 s pass. Run at 1280 728 or more to cover
+// several chunks (2^18 items each); the default size fits in one.
 // #2162: usersystem (the system text emitted as HLSL) runs in single precision only (fp64 waits
 // on #2163). Its fp32 trace fails the probe when it differs on more interior pixels than
 // max(1 in 10,000, twice the fp32 floor): what the CPU itself moves at the tolerance the fp32
@@ -33,6 +38,8 @@ namespace FracturingFog
     internal static class OdeGpuProbe
     {
         public const double MaxInteriorShare = 1e-4;
+        /// <summary>#2215 — the longest pass a hardware backend may run: half the ~2 s Windows GPU timeout (TDR).</summary>
+        public const double MaxPassMs = 1000;
 
         /// <summary>One family's view of a preset: the GPU item rule, the CPU outcome, the job and the GPU outcome.</summary>
         private sealed class Adapter
@@ -219,7 +226,7 @@ namespace FracturingFog
                     using (k)
                     {
                         if (ad.Pointwise != null) Console.WriteLine($"    {name + " pointwise",-26} {ad.Pointwise(k)}");
-                        foreach (bool single in new[] { false, true })
+                        foreach (bool single in new[] { true, false })   // #2215: the live view's order
                         {
                             string label = $"{name} {(single ? "fp32" : "fp64")}";
                             if (!single && !k.SupportsDouble) { Console.WriteLine($"    {label,-26} SKIP: no fp64"); continue; }
@@ -254,8 +261,9 @@ namespace FracturingFog
                             }
                             double share = interiorCount > 0 ? (double)inDiff / interiorCount : 0;
                             bool fail = single ? allowed32 >= 0 && inDiff > allowed32 : inDiff > allowed;
-                            if (fail) failures++;
-                            Console.WriteLine($"    {label,-26} {ms,9:0} ms ({cpuMs / Math.Max(1e-9, ms):0.0}x); differs: {inDiff} interior ({share:P3}), {edgeDiff} edge {(fail ? "FAIL" : "")}  [{k.DeviceName}]");
+                            bool longPass = !name.Contains("WARP") && k.LongestPassMs > MaxPassMs;   // #2215: TDR risk
+                            if (fail || longPass) failures++;
+                            Console.WriteLine($"    {label,-26} {ms,9:0} ms ({cpuMs / Math.Max(1e-9, ms):0.0}x); differs: {inDiff} interior ({share:P3}), {edgeDiff} edge {(fail ? "FAIL" : "")}; longest pass {k.LongestPassMs:0} ms{(longPass ? " FAIL (TDR risk)" : "")}  [{k.DeviceName}]");
                         }
                     }
                 }

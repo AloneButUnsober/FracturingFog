@@ -19,6 +19,10 @@
 // Auto: when fp32 measures faster than the CPU; Single: always); the frame is then Approximate and
 // the host renders one settle frame at the family's own precision. Consumer GPUs run fp64 at a small fraction of their fp32 rate, so Auto in double
 // alone measured slower than a fast CPU and kept every frame there.
+//
+// #2214 — a trace that stops because the frame was cancelled (a drag, a zoom, the settle frame
+// superseded) is not a GPU failure: the outcome says Cancelled and the family keeps its last route,
+// so the status bar never shows "GPU error" for a frame the host threw away.
 
 using System;
 using System.Collections.Generic;
@@ -41,7 +45,10 @@ public static class OdeGpuFrame
     /// <summary>How the frame ran. <see cref="Approximate"/>: a live frame in fp32 where the family's own
     /// precision is double (the host owes the view a settle frame).</summary>
     public sealed record Outcome(bool OnGpu, GpuRoute Route, string? Backend, OdeGpuRoute.Measurement? Measurement,
-        bool Approximate = false);
+        bool Approximate = false, bool Cancelled = false);
+
+    /// <summary>#2214 — the frame was cancelled before (or while) the GPU traced it: no route to report.</summary>
+    public static readonly Outcome CancelledOutcome = new(false, default, null, null, Cancelled: true);
 
     /// <summary>Whether a frame runs in fp32: the family's own precision is single, or a live frame may
     /// trade double for fp32 (<paramref name="livePrecision"/> not Double).</summary>
@@ -99,7 +106,10 @@ public static class OdeGpuFrame
         };
         var r = kernel.Trace(job, ct);
         double gpuMs = sw.Elapsed.TotalMilliseconds;
-        if (r == null) return new Outcome(false, Gpu3DRoute.AfterRender(false, kernel.LastError), null, null);
+        if (r == null)
+            return ct.IsCancellationRequested ? CancelledOutcome   // #2214: cancelled, not failed
+                : new Outcome(false, Gpu3DRoute.AfterRender(false, kernel.LastError), null, null);
+        if (ct.IsCancellationRequested) return CancelledOutcome;
         Parallel.For(0, items.Count, i => store(items[i], r, i));
         Parallel.ForEach(trivial, idx => cpuPixel(idx));
         string precision = single ? (approximate ? "fp32 live" : "fp32") : "fp64";

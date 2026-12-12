@@ -145,6 +145,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, IHeightFieldS
             (idx, res, i) => Store(idx, SpinningBinaryGpu.OutcomeOf(scene, res, i)),
             idx => { Span<double> s = stackalloc double[SpinningBinarySystem.StateSize]; Pixel(idx, s); },
             ct);
+        if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;
         if (gpu.OnGpu || ct.IsCancellationRequested) return;

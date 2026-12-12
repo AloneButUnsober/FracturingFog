@@ -546,6 +546,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
         LastGpuBackend = null;   // #1972
         LastFrameApproximate = false;
         string? family = CpuOnlyReason(p);
+        var lastRoute = LastGpuRoute;   // #2214: a cancelled frame keeps it
         var fx = p.Lighting;
         var gpuGate = FracturingFog.Calculators.Gpu.OdeGpuRoute.Gate(GpuComputeAllowed, in fx)
                       ?? (family != null ? FracturingFog.Render.GpuRoute.Cpu(family, family) : null);
@@ -592,6 +593,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
                 {
                     gpuOut = alt.Trace(gp, single, ct);   // #1972 — D3D11 / Vulkan
                     gpuMs = sw.Elapsed.TotalMilliseconds;
+                    if (gpuOut == null && ct.IsCancellationRequested) { LastGpuRoute = lastRoute; return; }   // #2214: cancelled, not failed
                     // #2196 — name the D3D11 / Vulkan device the trace ran on (AfterRender names ILGPU's).
                     LastGpuRoute = gpuOut != null
                         ? FracturingFog.Render.GpuRoute.OnDevice(alt.Backend, alt.DeviceName, "black hole shadow trace")
@@ -603,6 +605,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
                     _gpu ??= new FracturingFog.Calculators.Gpu.BlackHoleShadowGpuCalculator();
                     gpuOut = _gpu.Render(gp, ct, single);
                     gpuMs = sw.Elapsed.TotalMilliseconds;
+                    if (gpuOut == null && ct.IsCancellationRequested) { LastGpuRoute = lastRoute; return; }   // #2214
                     LastGpuRoute = FracturingFog.Calculators.Gpu.Gpu3DRoute.AfterRender(gpuOut != null, _gpu.LastError);
                     LastGpuBackend = gpuOut != null ? "ILGPU" : null;
                 }

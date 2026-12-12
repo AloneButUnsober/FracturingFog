@@ -15,6 +15,8 @@
 // steered toward ~100 ms per pass, so no dispatch runs long enough to trip the Windows GPU
 // timeout however long one trajectory is (the #1318 / #1481 / #1972 TDR pattern, by time per
 // thread rather than by band of threads). A chunk is at most 2^18 items = 4,096 groups (#2045).
+// #2215 — the budget is kept per family and precision and learned only from busy passes
+// (OdePassBudget): a shared one let an fp32 live frame start the fp64 settle frame on a 10 s pass.
 
 using System;
 using System.Collections.Generic;
@@ -44,9 +46,9 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
     private readonly ID3D11Buffer _intsBuf;
     private readonly ID3D11Query _done;
     private readonly bool _doubles;
-    private int _stepBudget = 256;
+    private readonly OdePassBudget _budget = new(BandTargetMs);   // #2215
     /// <summary>Most attempts per item per pass (the budget the steering may reach).</summary>
-    public const int MaxStepBudget = 1 << 20;
+    public const int MaxStepBudget = OdePassBudget.Max;
     /// <summary>A pass count no finite job reaches (every pass advances each running item by at least
     /// 16 attempts): past it the counter is not draining and the trace fails instead of hanging.</summary>
     public const long MaxPasses = 10_000_000;
@@ -56,6 +58,8 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
     public string LastError { get; private set; } = "";
     public bool SupportsDouble => _doubles;
     public const double BandTargetMs = 100;
+    /// <summary>#2215 — the longest pass of the last trace.</summary>
+    public double LongestPassMs { get; private set; }
 
     public OdeD3D11Kernel(ID3D11Device device, ID3D11DeviceContext ctx, bool ownsDevice, string name)
     {
@@ -115,6 +119,7 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
         if (job.Count == 0) return result;
         lock (_gate)
         {
+            LongestPassMs = 0;
             ID3D11Buffer? pBuf = null;
             ID3D11ShaderResourceView? pSrv = null;
             try
@@ -131,7 +136,7 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
                     if (ct.IsCancellationRequested) return null;
                     int n = Math.Min(chunk, job.Count - first);
                     job.Launches(first, n, launch);
-                    if (!RunChunk(cs, pSrv, launch, n, dim, stride, OdeKernelSource.StateStride(dim, fam.Channels, dbl), dbl, job.MaxSteps, words, ct)) return null;
+                    if (!RunChunk(cs, pSrv, launch, n, dim, stride, OdeKernelSource.StateStride(dim, fam.Channels, dbl), dbl, fam.Key, job.MaxSteps, words, ct)) return null;
                     OdeTraceBackends.Decode(words, first, n, fam, !dbl, result);
                 }
                 LastError = "";
@@ -147,7 +152,7 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
     }
 
     private bool RunChunk(ID3D11ComputeShader cs, ID3D11ShaderResourceView pSrv, double[] launch, int n, int dim, int stride,
-        int stateStride, bool dbl, int maxSteps, uint[] words, CancellationToken ct)
+        int stateStride, bool dbl, string family, int maxSteps, uint[] words, CancellationToken ct)
     {
         ID3D11Buffer? lBuf = null, oBuf = null, sBuf = null, cBuf = null, stage = null, cStage = null, zero = null;
         ID3D11ShaderResourceView? lSrv = null;
@@ -174,12 +179,14 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
             uint groups = (uint)((n + OdeKernelSource.GroupSize - 1) / OdeKernelSource.GroupSize);
             bool first = true;
             long passes = 0;
+            int budget = _budget.Start(family, dbl, n);
+            long runningBefore = n;
             while (true)
             {
                 if (ct.IsCancellationRequested) break;
                 if (++passes > MaxPasses) throw new InvalidOperationException($"ODE kernel still running after {MaxPasses} passes");
                 _ctx.CopyResource(cBuf, zero);
-                WriteInts((uint)n, first ? 1u : 0u, (uint)_stepBudget, (uint)Math.Max(1, maxSteps), (uint)stride, (uint)stateStride);
+                WriteInts((uint)n, first ? 1u : 0u, (uint)budget, (uint)Math.Max(1, maxSteps), (uint)stride, (uint)stateStride);
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 _ctx.Dispatch(groups, 1, 1);
                 _ctx.CopyResource(cStage, cBuf);
@@ -190,15 +197,19 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
                     if (ct.IsCancellationRequested) break;
                     Thread.Yield();
                 }
+                // #2215 review — a cancelled wait cut the pass time short: never steer (or teach) on it.
+                // The dispatch may still be running; D3D11 keeps its resources alive until it ends.
+                if (ct.IsCancellationRequested) break;
                 double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                LongestPassMs = Math.Max(LongestPassMs, ms);
                 first = false;
                 uint running;
                 var cm = _ctx.Map(cStage, 0, MapMode.Read, MapFlags.None);
                 unsafe { running = *(uint*)cm.DataPointer; }
                 _ctx.Unmap(cStage, 0);
                 if (running == 0) break;
-                double scale = ms > 0.01 ? Math.Clamp(BandTargetMs / ms, 0.25, 4.0) : 4.0;
-                _stepBudget = (int)Math.Clamp(_stepBudget * scale, 16, MaxStepBudget);
+                budget = _budget.Next(family, dbl, budget, ms, runningBefore, n);
+                runningBefore = running;
             }
             _ctx.CSSetUnorderedAccessView(0, null);
             _ctx.CSSetUnorderedAccessView(1, null);
