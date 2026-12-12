@@ -89,6 +89,9 @@ namespace FracturingFog.Models
         DetachedWindowsPanel = 33,
         DetachedMakePanel = 34,
         DetachedLibraryPanel = 35,
+
+        // #2087 — the Math Studio window (Math Plane 2D with the render docked).
+        MathStudio = 36,
     }
 
     /// <summary>Render-window mode. Mirrors the Standard/Mini/Toy/Span shapes the

@@ -47,6 +47,7 @@ public sealed partial class MainWindow : Window
     private PanelHostWindow? _watermarkEditorWin;
     private PanelHostWindow? _animationEditorWin;
     private PanelHostWindow? _sceneEditorWin;
+    private PanelHostWindow? _mathStudioWin;   // #2087
     private PanelHostWindow? _regionEditorWin;
     private PanelHostWindow? _assetManagerWin;
     private PanelHostWindow? _helpWin;
@@ -923,6 +924,9 @@ public sealed partial class MainWindow : Window
             case nameof(ShellViewModel.IsSceneEditorVisible):
             case nameof(ShellViewModel.SceneEditor):
                 SyncSceneEditor();
+                break;
+            case nameof(ShellViewModel.IsMathStudioVisible):
+                SyncMathStudio();
                 break;
             case nameof(ShellViewModel.IsRegionEditorVisible):
             case nameof(ShellViewModel.RegionEditor):
@@ -1958,6 +1962,48 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    // #2087 — Math Studio: Math Plane 2D with the render docked beside a tabbed
+    // panel (DockedRenderFrame, #2067), the tool strip on the render and the script
+    // strip under it. DataContext is the shell's Math Plane VM (also the render
+    // surface's edit handler), so the Control Center section and the Studio agree.
+    private void SyncMathStudio()
+    {
+        if (_shell == null) return;
+        if (_shell.IsMathStudioVisible)
+        {
+            if (_mathStudioWin == null)
+            {
+                _mathStudioWin = new PanelHostWindow(
+                    new FracturingFog.UI.Avalonia.Controls.DockedRenderFrame(
+                        new MathStudioView(), "MathStudio",
+                        _shell.Main.RenderHost, _shell.Main.Input, () => this),
+                    new PanelHostOptions(
+                        "Math Studio",
+                        Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
+                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        StartupLocation: WindowStartupLocation.CenterOwner,
+                        Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
+                {
+                    DataContext = _shell.MathPlane,
+                };
+                _mathStudioWin.Closing += (_, ev) =>
+                {
+                    if (_shuttingDown) return;
+                    ev.Cancel = true;
+                    if (_shell != null) _shell.IsMathStudioVisible = false;
+                };
+                FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
+                    FracturingFog.Models.WindowRole.MathStudio, _mathStudioWin);
+            }
+            if (!_mathStudioWin.IsVisible) _mathStudioWin.Show(this);
+            else _mathStudioWin.Activate();
+        }
+        else
+        {
+            _mathStudioWin?.Hide();
+        }
+    }
+
     private void SyncSceneEditor()
     {
         if (_shell == null) return;
@@ -2447,6 +2493,7 @@ public sealed partial class MainWindow : Window
         _watermarkEditorWin?.Close();
         _animationEditorWin?.Close();
         _sceneEditorWin?.Close();
+        _mathStudioWin?.Close();
         _regionEditorWin?.Close();
         _helpWin?.Close();
         _ffClientWin?.Close();

@@ -245,6 +245,7 @@ namespace FracturingFog.UI.Avalonia.Services
                 case WindowRole.ColorThemeEditor: shell.IsColorThemeEditorVisible = false; return;
                 case WindowRole.SceneEditor:      shell.IsSceneEditorVisible = false; return;
                 case WindowRole.AnimationEditor:  shell.IsAnimationEditorVisible = false; return;
+                case WindowRole.MathStudio:       shell.IsMathStudioVisible = false; return;   // #2087
                 case WindowRole.StatusPanel:      shell.IsStatusPanelVisible = false; return;
                 case WindowRole.ToolbarPanel:     shell.IsToolbarPanelVisible = false; return;
                 default:

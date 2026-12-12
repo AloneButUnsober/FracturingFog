@@ -1,0 +1,544 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:v="using:FracturingFog.UI.Avalonia.Views"
+             xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:models="using:FracturingFog.Models"
+             x:Class="FracturingFog.UI.Avalonia.Views.MathPlanePanel"
+             x:DataType="vm:MathPlaneSectionViewModel"
+             Foreground="#DCDCDC">
+
+    <!-- #2087 — the Math Studio panel (boards 32 / 34): header, the tabs Start ·
+         Objects · Transform · Explore · Display (a ‹ section › switcher when narrow),
+         and the scene text under ⋯ > Edit scene text. Used by the Math Studio window
+         (beside the docked render) and by the Control Center's Math Plane section.
+         Every edit still writes the Math Plane params (scene text, map, c ...), so
+         regions, keyframes, the batch CLI and the Command builder follow. Errors are yellow
+         (#FFCC00), never red. -->
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="Foreground" Value="#8A8A8A" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
+        </Style>
+        <Style Selector="TextBox.mono">
+            <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
+        </Style>
+        <Style Selector="TextBlock.warn">
+            <Setter Property="Foreground" Value="#FFCC00" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.scrub">
+            <Setter Property="Cursor" Value="SizeWestEast" />
+            <Setter Property="Foreground" Value="#B4B4B4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.topic">
+            <Setter Property="Foreground" Value="#C8C864" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <Style Selector="Border.grip">
+            <Setter Property="Cursor" Value="SizeNorthSouth" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.chipbtn">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+            <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Background" Value="#262626" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto">
+
+        <!-- ── Not in Math Plane ── -->
+        <Border Grid.Row="0" Classes="group" IsVisible="{Binding IsInactive}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Math Plane" />
+                <TextBlock TextWrapping="Wrap" Foreground="#9A9A9A"
+                           Text="An interactive Cartesian plane: plot points, vectors, segments, curves and regions, drag them on the render, and watch linear and complex maps move the plane. Switch the render to Math Plane to edit." />
+                <Button Classes="action" Content="Switch to Math Plane" HorizontalAlignment="Left"
+                        Command="{Binding SwitchToMathPlaneCommand}" />
+            </StackPanel>
+        </Border>
+
+        <!-- ── Header: title, scene, Save, ⋯ ── -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,2,0,6" IsVisible="{Binding IsActive}">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="Math Plane" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SceneTitle}" Foreground="#B4B4B4" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="220" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="action" Content="Save" Command="{Binding SaveSceneCommand}"
+                    ToolTip.Tip="Save this scene to My scenes (under the scene's name; a demo's name gets ' (mine)')" />
+            <Button Grid.Column="2" Content="⋯" Width="34" HorizontalContentAlignment="Center" ToolTip.Tip="More">
+                <Button.Flyout>
+                    <MenuFlyout>
+                        <MenuItem x:Name="MenuSceneText" Header="Edit scene text" />
+                        <MenuItem Header="Fit scene" Command="{Binding FitSceneCommand}" />
+                        <MenuItem Header="Undo open (Ctrl+Z)" Command="{Binding UndoOpenCommand}" IsEnabled="{Binding CanUndoOpen}" />
+                        <MenuItem x:Name="MenuOpenStudio" Header="Open Math Studio" Command="{Binding OpenStudioCommand}" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+
+        <!-- ── Tools (when the render is not beside this panel) ── -->
+        <Border Grid.Row="2" x:Name="ToolRow" Classes="group" IsVisible="False" Padding="6,4">
+            <StackPanel Spacing="4">
+                <c:MathPlaneToolStrip Orientation="Horizontal" />
+                <TextBlock Classes="hint" Text="{Binding ToolHint}" />
+            </StackPanel>
+        </Border>
+
+        <!-- ── Script strip (when the render is not beside this panel) ── -->
+        <v:MathPlaneScriptStrip Grid.Row="3" x:Name="PanelScript" Margin="0,0,0,6" />
+
+        <!-- ── Tabs, or ‹ section › when narrow ── -->
+        <Panel Grid.Row="4" IsVisible="{Binding IsActive}" Margin="0,0,0,6">
+            <Border x:Name="TabBar" Classes="segbar" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="TabStart" Classes="seg" GroupName="MathPlaneTabs" Content="Start" IsChecked="True" />
+                    <RadioButton x:Name="TabObjects" Classes="seg" GroupName="MathPlaneTabs" Content="Objects" />
+                    <RadioButton x:Name="TabTransform" Classes="seg" GroupName="MathPlaneTabs" Content="Transform" />
+                    <RadioButton x:Name="TabExplore" Classes="seg" GroupName="MathPlaneTabs" Content="Explore" />
+                    <RadioButton x:Name="TabDisplay" Classes="seg" GroupName="MathPlaneTabs" Content="Display" />
+                </StackPanel>
+            </Border>
+            <Grid x:Name="Switcher" ColumnDefinitions="Auto,*,Auto" IsVisible="False">
+                <Button x:Name="PrevTab" Content="‹" Width="34" HorizontalContentAlignment="Center" ToolTip.Tip="Previous section" />
+                <TextBlock x:Name="SwitcherTitle" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                <Button x:Name="NextTab" Grid.Column="2" Content="›" Width="34" HorizontalContentAlignment="Center" ToolTip.Tip="Next section" />
+            </Grid>
+        </Panel>
+
+        <!-- ── Tab pages ── -->
+        <Panel Grid.Row="5" IsVisible="{Binding IsActive}">
+
+            <!-- ═══ Start ═══ -->
+            <StackPanel Spacing="8" IsVisible="{Binding #TabStart.IsChecked}">
+                <WrapPanel>
+                    <Button Classes="action neutral" Content="Blank plane" Command="{Binding BlankPlaneCommand}" Margin="0,0,6,4"
+                            ToolTip.Tip="An empty plane with every setting at its default (Ctrl+Z brings back what was here)" />
+                    <Button x:Name="OpenMySceneButton" Classes="action neutral" Content="Open my scene ▾" Margin="0,0,6,4"
+                            ToolTip.Tip="Open one of your saved scenes" />
+                    <Button Classes="action neutral" Content="Import…" Command="{Binding ImportMyScenesCommand}" Margin="0,0,6,4"
+                            ToolTip.Tip="Add the scenes in a .json file to My scenes. A name you already use, or a demo's name, gets a number added; nothing is overwritten." />
+                </WrapPanel>
+                <Border Classes="chip" IsVisible="{Binding CanUndoOpen}" HorizontalAlignment="Left"
+                        Background="#2A2A1E" BorderBrush="#C8C864" BorderThickness="1" CornerRadius="4" Padding="8,3">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding UndoOpenText}" VerticalAlignment="Center" />
+                        <Button Content="Undo (Ctrl+Z)" Command="{Binding UndoOpenCommand}" Padding="8,1" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Classes="section" Text="Demos: the math behind the fractals" />
+                <TextBox Text="{Binding DemoFilter}" PlaceholderText="Find a demo (name or idea)" />
+                <Grid ColumnDefinitions="*,190" ColumnSpacing="10">
+                    <ListBox ItemsSource="{Binding DemoRows}" SelectedItem="{Binding SelectedDemoRow, Mode=TwoWay}"
+                             Height="300" x:Name="DemoList">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MathPlaneDemoRow">
+                                <Panel>
+                                    <TextBlock Classes="topic" Text="{Binding Text}" IsVisible="{Binding IsHeader}" />
+                                    <TextBlock Text="{Binding Text}" IsVisible="{Binding IsDemo}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                                </Panel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <Border BorderBrush="#3A3A3A" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                            <c:MathPlaneScenePreview Height="130" Preset="{Binding SelectedDemo}" />
+                        </Border>
+                        <TextBlock Text="{Binding SelectedDemoName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <Button Classes="action" Content="Open" Command="{Binding OpenDemoCommand}" IsEnabled="{Binding HasSelectedDemo}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                ToolTip.Tip="Replace the scene with this demo (Ctrl+Z brings back what was here)" />
+                        <Button Classes="action neutral" Content="Open + play script" Command="{Binding OpenDemoAndPlayCommand}"
+                                IsVisible="{Binding SelectedDemoHasScript}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                ToolTip.Tip="Open the demo and play its script from 0 s" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding DemoIdea}" TextWrapping="Wrap" Foreground="#B4B4B4" />
+
+                <Expander Header="Manage my scenes" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ComboBox ItemsSource="{Binding MyScenes}" SelectedItem="{Binding SelectedMyScene}" Width="220"
+                                      PlaceholderText="(no saved scenes)">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:MathPlanePreset">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Content="Delete" Command="{Binding DeleteMySceneCommand}" IsEnabled="{Binding HasSelectedMyScene}"
+                                    ToolTip.Tip="Delete the selected saved scene" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox Text="{Binding MySceneName}" Width="220" PlaceholderText="Scene name" />
+                            <Button Content="Save as" Command="{Binding SaveMySceneCommand}"
+                                    ToolTip.Tip="Save the current scene, map, c, backdrop and view under this name. An existing name is overwritten; built-in demo names are refused." />
+                            <Button Content="Rename" Command="{Binding RenameMySceneCommand}" IsEnabled="{Binding HasSelectedMyScene}"
+                                    ToolTip.Tip="Rename the selected saved scene to this name" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Export…" Command="{Binding ExportMySceneCommand}" IsEnabled="{Binding HasSelectedMyScene}"
+                                    ToolTip.Tip="Save the selected scene to a .json file to share it" />
+                            <Button Content="Export all…" Command="{Binding ExportAllMyScenesCommand}"
+                                    ToolTip.Tip="Save all your scenes to one .json file" />
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+                <TextBlock Text="{Binding MySceneStatus}" TextWrapping="Wrap" Foreground="#B4B4B4"
+                           IsVisible="{Binding MySceneStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="warn" Text="{Binding MySceneError}"
+                           IsVisible="{Binding MySceneError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+
+            <!-- ═══ Objects ═══ -->
+            <StackPanel Spacing="8" IsVisible="{Binding #TabObjects.IsChecked}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="Objects" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="action neutral" Content="+ Add ▾" ToolTip.Tip="Add an object at the view centre (or draw one with the tools on the render)">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Point" Command="{Binding AddPointCommand}" />
+                                <MenuItem Header="Vector" Command="{Binding AddVectorCommand}" />
+                                <MenuItem Header="Segment" Command="{Binding AddSegmentCommand}" />
+                                <MenuItem Header="Polyline" Command="{Binding AddPolylineCommand}" />
+                                <Separator />
+                                <MenuItem Header="y = f(x)" Command="{Binding AddFunctionCommand}" />
+                                <MenuItem Header="Parametric (x(t), y(t))" Command="{Binding AddParametricCommand}" />
+                                <MenuItem Header="Polar r = f(θ)" Command="{Binding AddPolarCommand}" />
+                                <MenuItem Header="Implicit F(x, y) = 0" Command="{Binding AddImplicitCommand}" />
+                                <MenuItem Header="Region" Command="{Binding AddRegionCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+                <ListBox x:Name="ObjectList" ItemsSource="{Binding ObjectRows}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                         MinHeight="90" MaxHeight="240">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MathPlaneObjectRow">
+                            <Grid ColumnDefinitions="18,26,18,Auto,*" ColumnSpacing="6" Background="Transparent">
+                                <Grid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Duplicate" Command="{Binding $parent[ListBox].((vm:MathPlaneSectionViewModel)DataContext).DuplicateRowCommand}" CommandParameter="{Binding}" />
+                                        <MenuItem Header="{Binding LabelMenuText}" Command="{Binding $parent[ListBox].((vm:MathPlaneSectionViewModel)DataContext).ToggleRowLabelCommand}" CommandParameter="{Binding}" />
+                                        <MenuItem Header="Delete" Command="{Binding $parent[ListBox].((vm:MathPlaneSectionViewModel)DataContext).DeleteRowCommand}" CommandParameter="{Binding}" />
+                                    </ContextMenu>
+                                </Grid.ContextMenu>
+                                <Border Classes="grip" ToolTip.Tip="Drag to reorder (later rows draw on top)">
+                                    <TextBlock Text="⋮⋮" Foreground="#6A6A6A" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </Border>
+                                <Button Grid.Column="1" Content="{Binding EyeGlyph}" Padding="0" Width="24" Height="22"
+                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Center"
+                                        Command="{Binding $parent[ListBox].((vm:MathPlaneSectionViewModel)DataContext).ToggleVisibleCommand}" CommandParameter="{Binding}"
+                                        ToolTip.Tip="Show / hide" />
+                                <Border Grid.Column="2" Width="14" Height="14" CornerRadius="3" Background="{Binding SwatchBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" Classes="mono" />
+                                <TextBlock Grid.Column="4" Text="{Binding Summary}" Foreground="#9A9A9A" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" Classes="mono" FontSize="12" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Classes="hint" Text="Drag ⋮⋮ to reorder · right-click a row to duplicate, label or delete · Delete on the render removes the selection." />
+
+                <!-- Property card -->
+                <Border Classes="group" IsVisible="{Binding HasSelection}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="section" Text="{Binding SelectedKind}" />
+                        <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="6">
+                            <TextBlock Text="Name" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Text="{Binding SelectedName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Width="160" HorizontalAlignment="Left"
+                                     Classes="mono" ToolTip.Tip="Letters, digits and '_', optionally ending in ' (v'). Must be unique." />
+                            <TextBlock Grid.Row="1" Text="Colour" VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                <Button Width="30" Height="22" Padding="0" ToolTip.Tip="Pick a colour">
+                                    <Border Width="22" Height="14" CornerRadius="3" Background="{Binding SelectedSwatch}" />
+                                    <Button.Flyout>
+                                        <Flyout>
+                                            <ItemsControl ItemsSource="{Binding SwatchColors}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel MaxWidth="200" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:MathPlaneSwatch">
+                                                        <Button Width="26" Height="26" Margin="2" Padding="0" Background="{Binding Brush}"
+                                                                ToolTip.Tip="{Binding Hex}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:MathPlaneSectionViewModel)DataContext).PickColorCommand}"
+                                                                CommandParameter="{Binding Hex}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                                <TextBox Text="{Binding SelectedColor, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Width="90" Classes="mono" ToolTip.Tip="#RRGGBB" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="14">
+                                <CheckBox Content="Visible" IsChecked="{Binding SelectedVisible}" />
+                                <CheckBox Content="Label" IsChecked="{Binding SelectedShowLabel}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <ItemsControl x:Name="CardItems" ItemsSource="{Binding CardGroups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MathPlaneFieldGroup">
+                                    <StackPanel Spacing="3" Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding Title}" Foreground="#C8C864" FontSize="11" FontWeight="SemiBold" />
+                                        <ItemsControl ItemsSource="{Binding Items}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:MathPlaneFieldItem">
+                                                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,4">
+                                                        <TextBlock Classes="scrub mono" Text="{Binding Label}" MinWidth="40" TextAlignment="Right"
+                                                                   ToolTip.Tip="Drag left / right to scrub; arrow keys in the box step it" />
+                                                        <NumericUpDown Classes="val" Value="{Binding Value, Mode=TwoWay}" Increment="{Binding Increment}"
+                                                                       FormatString="0.####" Width="120" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="hint" Text="{Binding Hint}" IsVisible="{Binding HasHint}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <CheckBox Content="Limit the domain" IsVisible="{Binding SelectedHasDomainToggle}" IsChecked="{Binding SelectedDomainOn}"
+                                  ToolTip.Tip="Off: the curve runs across the whole view (a polar curve over 0..2π)" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding SelectedIsPolyline}">
+                            <Button Classes="action neutral" Content="+ Vertex" Command="{Binding AddVertexCommand}" ToolTip.Tip="Add a vertex after the last one" />
+                            <Button Classes="action neutral" Content="− Vertex" Command="{Binding RemoveVertexCommand}" IsEnabled="{Binding CanRemoveVertex}"
+                                    ToolTip.Tip="Remove the last vertex (a polyline keeps at least two)" />
+                        </StackPanel>
+
+                        <!-- Expression field -->
+                        <StackPanel Spacing="5" IsVisible="{Binding SelectedIsExprObject}">
+                            <Border Classes="segbar" HorizontalAlignment="Left" IsVisible="{Binding SelectedIsPlaneCurve}">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Classes="seg" GroupName="ExprKind" Content="y = f(x)" IsChecked="{Binding ExprKindExplicit}" />
+                                    <RadioButton Classes="seg" GroupName="ExprKind" Content="Parametric" IsChecked="{Binding ExprKindParametric}" />
+                                    <RadioButton Classes="seg" GroupName="ExprKind" Content="Polar" IsChecked="{Binding ExprKindPolar}" />
+                                    <RadioButton Classes="seg" GroupName="ExprKind" Content="F(x,y) = 0" IsChecked="{Binding ExprKindImplicit}" />
+                                </StackPanel>
+                            </Border>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                <TextBlock Classes="mono" Text="{Binding ExprLabel}" VerticalAlignment="Center" MinWidth="48" />
+                                <TextBox x:Name="ExprBox" Grid.Column="1" Classes="mono" Text="{Binding ExprDraft}"
+                                         ToolTip.Tip="Checked as you type; Enter or leaving the box applies it. Functions: sin cos tan exp log sqrt abs pow min max ...; constants pi e." />
+                                <Button x:Name="ExamplesButton" Grid.Column="2" Content="Examples ▾" ToolTip.Tip="Start from one of the starter expressions" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding ExprIsParametric}">
+                                <TextBlock Classes="mono" Text="y(t) =" VerticalAlignment="Center" MinWidth="48" />
+                                <TextBox x:Name="ExprBox2" Grid.Column="1" Classes="mono" Text="{Binding ExprDraft2}" />
+                            </Grid>
+                            <ItemsControl x:Name="ChipList" ItemsSource="{Binding ExprChips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MathPlaneChip">
+                                        <Button Classes="chipbtn" Content="{Binding Label}" Tag="{Binding}" Focusable="False"
+                                                ToolTip.Tip="Insert at the cursor" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !ExprOk}">
+                                <TextBlock Classes="warn" Text="{Binding ExprMessage}" VerticalAlignment="Center" MaxWidth="340" />
+                                <Button Content="{Binding ExprFixText}" Command="{Binding ApplyExpressionFixCommand}" IsVisible="{Binding HasExprFix}"
+                                        ToolTip.Tip="Apply the suggested spelling" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Classes="warn" Text="{Binding EditError}"
+                                   IsVisible="{Binding EditError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- ═══ Transform ═══ -->
+            <StackPanel Spacing="8" IsVisible="{Binding #TabTransform.IsChecked}">
+                <TextBlock Classes="section" Text="Linear map" />
+                <CheckBox Content="Apply the matrix" IsChecked="{Binding MapEnabled}"
+                          ToolTip.Tip="Transform the plane and every object by M; the original grid stays, dimmed, as the reference" />
+                <ItemsControl ItemsSource="{Binding MapPresetItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MathPlaneMapPresetItem">
+                            <ToggleButton Classes="variant" Content="{Binding Label}" IsChecked="{Binding IsOn, Mode=OneWay}" Margin="0,0,6,6"
+                                          Command="{Binding $parent[ItemsControl].((vm:MathPlaneSectionViewModel)DataContext).SetMapPresetCommand}"
+                                          CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding HasMapSlider}">
+                    <TextBlock Classes="mono" Text="{Binding MapSliderSymbol}" VerticalAlignment="Center" MinWidth="16" />
+                    <Slider Grid.Column="1" Minimum="{Binding MapSliderMin}" Maximum="{Binding MapSliderMax}" Value="{Binding MapPresetValue}"
+                            SmallChange="{Binding MapSliderStep}" LargeChange="{Binding MapSliderStep}"
+                            ToolTip.Tip="The preset's one number; M is built from it" />
+                    <TextBlock Grid.Column="2" Classes="mono" Text="{Binding MapPresetValueText}" VerticalAlignment="Center" MinWidth="64" />
+                </Grid>
+                <Grid ColumnDefinitions="180,*" ColumnSpacing="12">
+                    <Border BorderBrush="#3A3A3A" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                        <c:MathPlaneBasisView Width="178" Height="178" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <Grid ColumnDefinitions="Auto,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
+                            <TextBlock Grid.RowSpan="2" Text="M =" VerticalAlignment="Center" Classes="mono" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="1" Classes="val" Value="{Binding M11}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 1, column 1: î's x (typing makes the matrix Custom)" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="2" Classes="val" Value="{Binding M12}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 1, column 2: ĵ's x" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1" Classes="val" Value="{Binding M21}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 2, column 1: î's y" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="2" Classes="val" Value="{Binding M22}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 2, column 2: ĵ's y" />
+                        </Grid>
+                        <TextBlock Classes="hint" Text="The columns of M are where î (orange) and ĵ (blue) land: drag them on the mini plane." />
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <CheckBox Content="det" IsChecked="{Binding ShowDet}" ToolTip.Tip="Shade the unit square's image and print the determinant" />
+                            <CheckBox Content="Eigen" IsChecked="{Binding ShowEigen}" ToolTip.Tip="Dashed lines along the real eigenvectors, with their eigenvalues" />
+                            <CheckBox Content="Lengths" IsChecked="{Binding ShowLengths}" ToolTip.Tip="Print each vector's length after the map" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Interpolation" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding Interpolations}" SelectedItem="{Binding Interpolation}" Width="110"
+                              ToolTip.Tip="Linear: (1 - t) I + t M, the grid morph. Polar: rotate and stretch separately, so a rotation turns instead of shrinking half-way (needs det M &gt; 0)." />
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <TextBlock Text="t" VerticalAlignment="Center" Classes="mono" />
+                    <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding T}" SmallChange="0.01" LargeChange="0.1"
+                            ToolTip.Tip="Map progress: 0 = identity, 1 = the full matrix (keyframe MathPlaneT to make a video)" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                        <Button Classes="action" Content="{Binding PlayLabel}" Command="{Binding PlayCommand}" ToolTip.Tip="Run t from 0 to 1" />
+                        <CheckBox Content="Loop" IsChecked="{Binding Loop}" ToolTip.Tip="Play back and forth until stopped" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding MapReadout}" Classes="mono" Foreground="#B4B4B4" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- ═══ Explore ═══ -->
+            <StackPanel Spacing="8" IsVisible="{Binding #TabExplore.IsChecked}">
+                <TextBlock Classes="section" Text="Complex map" />
+                <CheckBox Content="Apply f(z)" IsChecked="{Binding ComplexEnabled}"
+                          ToolTip.Tip="Transform the plane by z -> (1 - t) z + t f(z); t, Play and Loop on the Transform tab run it. Regions stay in place." />
+                <ItemsControl ItemsSource="{Binding ComplexPresets}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MathPlaneSectionViewModel+ComplexPreset">
+                            <Button Classes="action neutral" Content="{Binding Name}" Margin="0,0,6,6" ToolTip.Tip="{Binding Hint}"
+                                    Command="{Binding $parent[ItemsControl].((vm:MathPlaneSectionViewModel)DataContext).ApplyComplexPresetCommand}"
+                                    CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <TextBlock Text="f(z) =" VerticalAlignment="Center" Classes="mono" />
+                    <TextBox Grid.Column="1" Text="{Binding ComplexSource}" Classes="mono"
+                             ToolTip.Tip="The plot language in z and c: z^2 + c, 1/z, exp(z), i*z, sin(z) ..." />
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <c:ComplexPlanePicker Width="170" Height="170" Re="{Binding CRe, Mode=TwoWay}" Im="{Binding CIm, Mode=TwoWay}"
+                                          ShowJuliaPreview="True" Caption="Pick on Mandelbrot…"
+                                          ToolTip.Tip="Click or drag on the Mandelbrot map to pick c; arrow keys nudge it (Shift = finer). Hover previews the Julia set of that c." />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="c (also the orbit's and the Julia backdrop's c)" Classes="hint" />
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Re" VerticalAlignment="Center" Width="22" />
+                            <NumericUpDown Classes="val" Value="{Binding CRe}" Increment="0.05" FormatString="0.####" Width="120" ToolTip.Tip="Real part of c (keyframe MathPlaneCRe)" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Im" VerticalAlignment="Center" Width="22" />
+                            <NumericUpDown Classes="val" Value="{Binding CIm}" Increment="0.05" FormatString="0.####" Width="120" ToolTip.Tip="Imaginary part of c (keyframe MathPlaneCIm)" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Phase portrait" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding PhaseModes}" SelectedItem="{Binding Phase}" Width="110"
+                              ToolTip.Tip="Colour each point z by arg f(z) (Wegert's phase portraits). Contours: brightness steps where |f| crosses a power of 2." />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <CheckBox Content="Probe" IsChecked="{Binding ProbeEnabled}"
+                              ToolTip.Tip="A small square at z and its image: near z the map is a turn by arg f'(z) and a scale by |f'(z)|" />
+                    <TextBox Text="{Binding ProbeAt}" Width="140" Classes="mono" IsEnabled="{Binding ProbeEnabled}" ToolTip.Tip="The probe's z as x y" />
+                </StackPanel>
+                <TextBlock Text="{Binding ComplexReadout}" Classes="mono" Foreground="#B4B4B4" TextWrapping="Wrap" />
+                <TextBlock Classes="warn" Text="{Binding ComplexError}"
+                           IsVisible="{Binding ComplexError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                <TextBlock Classes="section" Text="Fractal bridge" Margin="0,6,0,0" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Backdrop" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding Backdrops}" SelectedItem="{Binding Backdrop}" Width="140"
+                              ToolTip.Tip="Draw an escape-time fractal under the scene, at the same view. Julia draws the Julia set of c." />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <CheckBox Content="Orbit of 0" IsChecked="{Binding OrbitEnabled}"
+                              ToolTip.Tip="z0 = 0, z1, z2 ... under the scene's map (z^2 + c without one), with the escape circle |z| = 2. Drag c on the canvas." />
+                    <TextBlock Text="steps" VerticalAlignment="Center" />
+                    <NumericUpDown Value="{Binding OrbitSteps}" Minimum="1" Maximum="10000" Increment="10" FormatString="0" Width="110" IsEnabled="{Binding OrbitEnabled}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <CheckBox Content="Cobweb" IsChecked="{Binding CobwebEnabled}"
+                              ToolTip.Tip="Graphical iteration of a real map: y = f(x), y = x and the staircase from x0. c is the real part of the plane's c." />
+                    <TextBlock Text="x0" VerticalAlignment="Center" Classes="mono" />
+                    <NumericUpDown Value="{Binding CobwebX0}" Increment="0.05" FormatString="0.###" Width="100" IsEnabled="{Binding CobwebEnabled}" />
+                    <TextBlock Text="steps" VerticalAlignment="Center" />
+                    <NumericUpDown Value="{Binding CobwebSteps}" Minimum="1" Maximum="10000" Increment="5" FormatString="0" Width="100" IsEnabled="{Binding CobwebEnabled}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding CobwebEnabled}">
+                    <TextBlock Text="f(x) =" VerticalAlignment="Center" Classes="mono" />
+                    <TextBox Grid.Column="1" Text="{Binding CobwebSource}" Classes="mono" ToolTip.Tip="A real map in x and c, e.g. x^2 + c, 4*c*x*(1 - x) ..." />
+                </Grid>
+            </StackPanel>
+
+            <!-- ═══ Display ═══ -->
+            <StackPanel Spacing="8" IsVisible="{Binding #TabDisplay.IsChecked}">
+                <TextBlock Classes="section" Text="Plane" />
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <CheckBox Content="Axes" IsChecked="{Binding ShowAxes}" />
+                    <CheckBox Content="Grid" IsChecked="{Binding ShowGrid}" />
+                    <CheckBox Content="Labels" IsChecked="{Binding ShowTicks}" ToolTip.Tip="Tick labels on the axes" />
+                </StackPanel>
+                <Button Classes="action neutral" Content="Fit scene" Command="{Binding FitSceneCommand}" HorizontalAlignment="Left"
+                        ToolTip.Tip="Centre and zoom the view on every visible object" />
+                <TextBlock Text="{Binding PointerReadout}" Classes="mono" Foreground="#B4B4B4" />
+                <TextBlock Text="{Binding HoverReadout}" Classes="mono" Foreground="#B4B4B4" />
+            </StackPanel>
+        </Panel>
+
+        <!-- ── Scene text (⋯ > Edit scene text; shown by itself when the text has an error) ── -->
+        <Border Grid.Row="6" x:Name="SceneTextPane" Classes="group" IsVisible="False" Margin="0,8,0,0">
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="Scene text" />
+                    <Button x:Name="CloseSceneText" Grid.Column="1" Content="Close" Padding="8,1" />
+                </Grid>
+                <TextBox Text="{Binding SceneText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="60" MaxHeight="220" Classes="mono" FontSize="11"
+                         ToolTip.Tip="The scene as stored (also what --param MathPlaneScene takes). Edit and leave the box to apply." />
+                <TextBlock Classes="warn" Text="{Binding SceneError}"
+                           IsVisible="{Binding SceneError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

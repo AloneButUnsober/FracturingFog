@@ -155,6 +155,44 @@ Source: `source/MathEasy.dc.html`
 - **Batch parity:** no render-side change; the panel writes and reads the same
   arguments as before.
 
+## As built — Math Studio 2D (#2087)
+
+- **Pure pieces in Abstractions/Models.** `MathPlaneMapBuilder` builds M from one
+  slider (Rotate θ, Scale s, Shear k, Reflect in the line at θ, Projection onto the
+  line at θ) and infers the preset back from a matrix (`Infer`, else Custom); the
+  forms are the standard ones (bibliography `#wikipedia-transformation-matrix`, with the
+  reflection checked directly) and the presentation follows Sanderson's *Essence of
+  Linear Algebra* (`#sanderson-linear-transformations`). `MathPlaneStudioEdit` holds the card fields
+  (one number per coordinate, a vector tail at 0, 0 drops `from`), Move / Duplicate,
+  vertex add / remove, the domain toggle, the kind switch that keeps the text, the
+  expression check (the plot-language parser plus `EquationErrorSpan` Did-you-mean)
+  and Bounds / Fit. `MathPlanePresets.Topics` + `TopicOf` group the demos (kept
+  outside the record, so a saved scene still equals its demo).
+- **VM** (`MathPlaneSectionViewModel` partials): `.Tools` (Select, Pan, Point,
+  Vector, Segment, Polyline; the drag read-out; Esc), `.Objects` (rows, property
+  card updated in place so a focused box keeps its focus, expression drafts that are
+  written only when they check out), `.Studio` (Start tab, open / undo stack,
+  Transform presets, Save, Fit scene, `StudioRequested`). `CanvasEditing` is kept as
+  "tool ≠ Pan" so the old API and tests still hold.
+- **Views.** `MathPlanePanel` (header, five tabs or the ‹ section › switcher under
+  560 px, scene text under ⋯) is shared by the Control Center section and the new
+  `MathStudioView` window (`WindowRole.MathStudio`, saved with workspaces; opened by
+  **Open Math Studio**). The studio is an `IDockedRenderClient`: docked, the mirror
+  carries the tool strip, the Axes / Grid / Labels / Fit scene pills and the drag
+  read-out (`FrameOverlay`), with the hint and `MathPlaneScriptStrip` under it.
+  The c picker is the shared `ComplexPlanePicker` ("Pick on Mandelbrot…").
+- **Deviations.**
+  - The tool strip is not drawn on the main render window (its surface is a native
+    child window that cannot carry Avalonia overlays, see #2067); outside the docked
+    studio the tools sit above the panel's tabs.
+  - There is no built-in "Math Studio" workspace preset (the library holds user
+    layouts only); the studio window is workspace-aware instead.
+  - Scripted editing at the playhead (a drag at t > 0 adds a step) is not built:
+    editing stays at 0 s, and the strip and tool hint say so.
+- **Batch parity:** no new rendered state; card, tool and expression edits write the
+  same `MathPlaneScene` text (`--param MathPlaneScene`, round-trip tested), and the
+  Transform presets write `MathPlaneM11..M22`.
+
 ## Rules that apply to every slice
 
 - **Source citation contract** (CLAUDE.md, overriding): credit any outside formula, technique or source in `Docs/Resources-Bibliography.md` in the same change; run `python Tools/CitationGuard/citation_guard.py --base origin/main` before every commit.

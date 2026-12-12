@@ -58,6 +58,8 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
         Refresh();
         RaiseMapProperties();
         RaiseBridgeProperties();
+        InferMapPreset();   // #2087
+        SceneTitle = "Sent path";
         _trigger();
     }
     private MathPlaneHandle? _drag;
@@ -92,6 +94,8 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
         InitPresets();
         InitMyScenes();
         InitScript();
+        InitTools();    // #2087
+        InitStudio();   // #2087
         Refresh();
     }
 
@@ -113,9 +117,13 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
     public bool IsActive => _view.FractalType == FractalType.MathPlane;
     public bool IsInactive => !IsActive;
 
-    /// <summary>Canvas editing on/off (off: every press pans as usual).</summary>
-    private bool _canvasEditing = true;
-    public bool CanvasEditing { get => _canvasEditing; set => this.RaiseAndSetIfChanged(ref _canvasEditing, value); }
+    /// <summary>Canvas editing on/off (off: every press pans as usual). #2087: the Pan tool
+    /// is "off"; any other tool is "on" (setting it picks Select or Pan).</summary>
+    public bool CanvasEditing
+    {
+        get => _tool != MathPlaneTool.Pan;
+        set => ActiveTool = value ? (_tool == MathPlaneTool.Pan ? MathPlaneTool.Select : _tool) : MathPlaneTool.Pan;
+    }
 
     /// <summary>The current scene (last successful parse).</summary>
     public MathPlaneScene Scene => _scene;
@@ -351,6 +359,7 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
         _scene = scene;
         Rows.Clear();
         foreach (var o in scene.Objects) Rows.Add(Describe(o));
+        RebuildObjectRows();   // #2087
         int idx = keepSelectionByName && selName != null
             ? scene.Objects.ToList().FindIndex(o => o.Name == selName) : -1;
         _selectedIndex = -2;   // force the setter to reload
@@ -393,6 +402,7 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
         this.RaisePropertyChanged(nameof(SceneText));
         _scene = scene;
         Rows[index] = Describe(scene.Objects[index]);
+        UpdateObjectRow(index);   // #2087
         if (index == _selectedIndex) LoadSelection();
         _trigger();
     }
@@ -434,7 +444,11 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
             SelectedExpression2 = o.Expressions.Count > 1 ? o.Expressions[1] : "";
             if (o.Kind == MathPlaneObjectKind.Curve) SelectedKind = o.CurveKind + " curve";
         }
-        finally { _loadingSelection = false; }
+        finally
+        {
+            _loadingSelection = false;
+            SelectionChangedForStudio();   // #2087: rows, property card, expression field
+        }
     }
 
     // ── List commands ──
@@ -490,7 +504,7 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
 
     // #1698 — mid-script the drawn scene differs from the written one, so canvas edits
     // (which change the written scene) only work at the script's start.
-    private bool Editing => IsActive && CanvasEditing && _sceneValid && (!HasScript || ScriptTime == 0);
+    private bool Editing => IsActive && _tool != MathPlaneTool.Pan && _sceneValid && (!HasScript || ScriptTime == 0);
 
     /// <summary>#1697 follow-up — what the calculator draws now: the scene and params at the
     /// script time and the script camera (the written scene and identity without a script,
@@ -559,13 +573,18 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
     {
         if (!IsActive) return false;
         Refresh();
+        _lastClient = (e.ClientWidth, e.ClientHeight);
         if (!Editing) return false;
         // #1554 — c (drawn with the orbit) is on top of the scene's objects.
         if (HitsC(e)) { _dragC = true; return true; }
-        if (HitAt(e) is not { } h) return false;
-        _drag = h;
-        SelectedIndex = h.ObjectIndex;
-        return true;
+        if (HitAt(e) is { } h)
+        {
+            _drag = h;
+            SelectedIndex = h.ObjectIndex;
+            ShowDragReadout(e, h);
+            return true;
+        }
+        return BeginToolPress(e);   // #2087: Point / Vector / Segment / Polyline add here
     }
 
     public void OnPointerMove(PointerInput e)
@@ -580,15 +599,25 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
         if (SceneAt(e, from) is not { } at) return;
         CommitDrag(MathPlaneSceneEdit.MoveHandle(_scene, h, at.X, at.Y), h.ObjectIndex);
         UpdateReadouts(e);
+        ShowDragReadout(e, h);
     }
 
-    public void OnPointerUp(PointerInput e) { _drag = null; _dragC = false; }
+    public void OnPointerUp(PointerInput e)
+    {
+        _drag = null; _dragC = false;
+        EndCreate();
+        DragReadout = null;
+    }
 
     public bool OnDoubleClick(PointerInput e)
     {
         if (!IsActive) return false;
         Refresh();
         if (!Editing) return false;
+        // #2087: a double-click ends the polyline being drawn; the Point tool already
+        // added its point on the press.
+        if (_tool == MathPlaneTool.Polyline) { FinishPolyline(); return true; }
+        if (_tool != MathPlaneTool.Select) return true;
         if (HitAt(e) is { } hit)
         {
             SelectedIndex = hit.ObjectIndex;
@@ -608,6 +637,7 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
 
     public bool OnKey(KeyInput e)
     {
+        if (IsActive && e.Key == InputKey.Escape) return EscapeTool();   // #2087: Esc = Select tool
         if (!Editing || e.Key != InputKey.Delete || !HasSelection) return false;
         DeleteSelected();
         return true;
@@ -617,10 +647,12 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
     {
         // #1697 follow-up — mid-script, read the pointer against what is drawn: the camera's
         // view, the evaluated map and c, and the objects where they are now.
+        _lastClient = (e.ClientWidth, e.ClientHeight);
         var drawn = Drawn();
         var cam = drawn.Camera ?? MathPlaneCamera.Identity;
         var (wx, wy) = World(e, cam);
         PointerReadout = $"x = {Num(wx)}, y = {Num(wy)}";
+        this.RaisePropertyChanged(nameof(ToolHint));
         // #1553 — f'(z) at the pointer, read as a point z of the plane (the phase
         // portrait is coloured the same way: by f at each z).
         if (MathPlaneComplexMap.Current(drawn.Params, drawn.Scene) is { } cmap)

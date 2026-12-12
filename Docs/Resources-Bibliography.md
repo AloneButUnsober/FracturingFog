@@ -2088,6 +2088,18 @@ Programs and galleries the project measured itself against, learned from, or pay
   grid-under-a-linear-map presentation the Math Plane matrix maps follow (MathPlane-DesignPlan.md §1,
   §3.5).
 
+<a id="wikipedia-transformation-matrix"></a>
+
+- **Wikipedia contributors.** *Transformation matrix*, Wikipedia, section "Examples in 2 dimensions"
+  (Rotation, Shearing, Reflection, Orthogonal projection).
+  <https://en.wikipedia.org/wiki/Transformation_matrix> (consulted 2026-12-10; no revision id recorded).
+  The standard 2×2 forms behind Math Studio's Transform presets (#2087, `MathPlaneMapBuilder`): rotation
+  [[cos θ, −sin θ], [sin θ, cos θ]], shear [[1, k], [0, 1]], and orthogonal projection onto the line along
+  u, (1/‖u‖²)[[ux², ux·uy], [ux·uy, uy²]] (FF writes u = (cos θ, sin θ)). For reflection in a line through
+  the origin FF uses [[cos 2θ, sin 2θ], [sin 2θ, −cos 2θ]]; the page's formula, as read on that date, put
+  the diagonal terms the other way round, so FF's form was checked directly instead (θ = 0 gives
+  diag(1, −1), the reflection in the x axis; the tests check M² = I and det M = −1 for any θ).
+
 <a id="sanderson-3d-transformations"></a>
 
 - **Grant Sanderson.** *Three-dimensional linear transformations*, chapter 5 of *Essence of linear

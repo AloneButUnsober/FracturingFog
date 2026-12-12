@@ -99,10 +99,33 @@ namespace FracturingFog.Models
         /// <summary>#1993 — the Henon-Heiles potential V(x, y) in the plot language.</summary>
         private const string HenonHeilesV = "0.5*(x^2 + y^2) + x^2*y - y^3/3";
 
-        /// <summary>The built-in demos, in teaching order.</summary>
-        public static IReadOnlyList<MathPlanePreset> All { get; } = new MathPlanePreset[]
+        // #2087 — built-in name -> topic. Kept outside the record so a saved or captured
+        // scene still equals the demo it came from. Declared before All (static
+        // initialisers run in order, and All fills it).
+        private static readonly Dictionary<string, string> s_topicByName = new(StringComparer.Ordinal);
+
+        /// <summary>#2087 — the Start tab's topic header of a built-in demo (one of
+        /// <see cref="Topics"/>); empty for anything else (a saved scene).</summary>
+        public static string TopicOf(MathPlanePreset demo)
+            => s_topicByName.TryGetValue(demo.Name, out var t) && ReferenceEquals(Find(demo.Name), demo) ? t : "";
+
+        private static MathPlanePreset? Find(string name)
         {
-            // ── Complex numbers ──
+            foreach (var d in All) if (d.Name == name) return d;
+            return null;
+        }
+
+        /// <summary>#2087 — the Start tab's topic headers, in teaching order.</summary>
+        public static IReadOnlyList<string> Topics { get; } = new[]
+        {
+            "Complex numbers", "Orbits and periods", "Cobwebs", "Linear maps", "Animated scripts", "Physics paths",
+        };
+
+        /// <summary>The built-in demos, in teaching order. #2087: grouped by topic
+        /// (<see cref="TopicOf"/>, one of <see cref="Topics"/>).</summary>
+        public static IReadOnlyList<MathPlanePreset> All { get; } = Grouped(new (string, MathPlanePreset[])[]
+        {
+            ("Complex numbers", new MathPlanePreset[] {
             new("Multiply by 1 + i",
                 "Multiplying by w = 1 + i turns every point by 45 degrees and scales it by |w| = sqrt 2. "
                 + "As a matrix it is [[1, -1], [1, 1]]: det = |w|^2 = 2, and no real eigenvectors (every direction turns).",
@@ -124,7 +147,8 @@ namespace FracturingFog.Models
                 "map \"z^2\"; probe 1 0.5",
                 ViewWorldX: 0.5, ViewWorldY: 0.8, Zoom: 0.7875, MapMode: MathPlaneMapMode.Complex),
 
-            // ── Orbits: the Mandelbrot set ──
+            }),
+            ("Orbits and periods", new MathPlanePreset[] {
             new("Orbit of c inside M",
                 "For c inside the main cardioid the orbit of 0 under z^2 + c spirals into a fixed point: it never "
                 + "leaves |z| <= 2, so c is in the Mandelbrot set.",
@@ -146,7 +170,8 @@ namespace FracturingFog.Models
                 "orbit 40",
                 Zoom: 0.4375, CRe: RabbitRe, CIm: RabbitIm, Backdrop: MathPlaneBackdrop.Julia),
 
-            // ── The real axis: period doubling ──
+            }),
+            ("Cobwebs", new MathPlanePreset[] {
             new("Cobweb: fixed point (c = -0.5)",
                 "On the real axis, x -> x^2 + c. Each step goes up to the curve and across to y = x. At c = -0.5 the "
                 + "staircase closes in on the crossing: an attracting fixed point.",
@@ -163,7 +188,8 @@ namespace FracturingFog.Models
                 + "chaotic end of the cascade.",
                 "cobweb 0.1 80", Zoom: 0.7, CRe: -1.9, CIm: 0),
 
-            // ── Linear maps ──
+            }),
+            ("Linear maps", new MathPlanePreset[] {
             new("Shear",
                 "[[1, 1], [0, 1]]: i stays, j leans over. Area is kept (det = 1) and only the x-axis is an eigenvector.",
                 "det on; eigen on; " + Basis,
@@ -180,7 +206,9 @@ namespace FracturingFog.Models
                 "det on; eigen on; " + Basis,
                 MapMode: MathPlaneMapMode.Matrix, M11: 1, M12: 0, M21: 0, M22: 0),
 
-            // ── Scripts (#1701): timed step / with sequences; open the Script group to play ──
+            }),
+            // Scripts (#1701): timed step / with sequences; Open + play script runs them.
+            ("Animated scripts", new MathPlanePreset[] {
             new("Script: multiply by 1 + i",
                 "A script: show a vector, then play the map z -> (1 + i) z. Every vector turns by 45 degrees and "
                 + "grows by sqrt 2; the unit square's area doubles (det = 2).",
@@ -219,6 +247,8 @@ namespace FracturingFog.Models
                 + "step 3 camera -0.12 0.35 2.5; with caption \"Period 3\"; "
                 + "step 1 wait; step 2 camera 0 0; with caption \"\"",
                 Zoom: 0.4375, CRe: RabbitRe, CIm: RabbitIm, Backdrop: MathPlaneBackdrop.Julia),
+            }),
+            ("Physics paths", new MathPlanePreset[] {
             new("Path: Henon-Heiles escape",
                 "One launch in the Henon-Heiles potential at E = 0.25, traced by the exit-basin fractal's own "
                 + "code. The outer curve is V = E, where the particle would stop; the inner triangle V = 1/6 "
@@ -260,6 +290,15 @@ namespace FracturingFog.Models
                 + "step 6 ease none draw path; with caption \"Round the well, then out through a channel\"; "
                 + "step 1.5 wait; step 1 caption \"\"",
                 ViewWorldY: 0.3, Zoom: 0.6),
-        };
+            }),
+        });
+
+        private static MathPlanePreset[] Grouped((string Topic, MathPlanePreset[] Items)[] groups)
+        {
+            var all = new List<MathPlanePreset>();
+            foreach (var (topic, items) in groups)
+                foreach (var p in items) { s_topicByName[p.Name] = topic; all.Add(p); }
+            return all.ToArray();
+        }
     }
 }
