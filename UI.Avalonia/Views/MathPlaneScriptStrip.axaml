@@ -2,13 +2,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              x:Class="FracturingFog.UI.Avalonia.Views.MathPlaneScriptStrip"
-             x:DataType="vm:MathPlaneSectionViewModel"
+             x:DataType="vm:IMathPlaneScriptStrip"
              Foreground="#DCDCDC">
 
     <!-- #2087 — the script strip (board 32), under the render in Math Studio and at
          the top of the panel elsewhere: Play, Restart, Loop, the timeline with a
          marker where each step starts and ends, the read-out, the steps list and
-         Video command. Shown only when the scene has step / with lines (#1698). -->
+         Video command. Shown only when the scene has step / with lines (#1698).
+         #2217: bound through IMathPlaneScriptStrip, so Math Plane 3D shares it. -->
 
     <Border Background="#1A1A1A" BorderBrush="#2E2E2E" BorderThickness="0,1,0,0" Padding="10,6" IsVisible="{Binding HasScript}">
         <StackPanel Spacing="3">
@@ -20,7 +21,7 @@
                 <Slider Grid.Column="3" Minimum="0" Maximum="{Binding ScriptDuration}" Value="{Binding ScriptTime}"
                         Ticks="{Binding ScriptMarkers}" TickPlacement="BottomRight" IsSnapToTickEnabled="False"
                         SmallChange="0.05" LargeChange="0.5" VerticalAlignment="Center"
-                        ToolTip.Tip="Script time (MathPlaneScriptTime): drag to scrub. Ticks mark where steps start and end." />
+                        ToolTip.Tip="Script time (MathPlaneScriptTime, or MathPlane3DScriptTime in 3D): drag to scrub. Ticks mark where steps start and end." />
                 <TextBlock Grid.Column="4" Text="{Binding ScriptReadout}" VerticalAlignment="Center" MinWidth="104"
                            FontFamily="Consolas, Menlo, monospace" />
                 <Button Grid.Column="5" Content="Steps ▾" ToolTip.Tip="The script's steps; click one to jump to its start">

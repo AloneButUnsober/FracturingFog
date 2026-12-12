@@ -617,9 +617,9 @@ namespace FracturingFog.Batch
                 Sw(BatchFlags.Reverse, Video, BatchModes.Sequence, "Zoom out from the target back to the full view."),
                 Pick(BatchFlags.VideoMotion, Video, BatchModes.Sequence,
                     "How the video moves. auto = per family (2D plane zoom, 3D dolly, Logistic/AcidWarp sweep, else kenburns; "
-                    + "a Math Plane scene with a script plays it). "
+                    + "a Math Plane or Math Plane 3D scene with a script plays it). "
                     + "loop = seamless Misiurewicz loop at --x/--y (needs --loop-multiplier; video mode). "
-                    + "script = play the Math Plane script, frame k at script time k / fps (--seconds defaults to the script's length).",
+                    + "script = play the Math Plane or Math Plane 3D script, frame k at script time k / fps (--seconds defaults to the script's length).",
                     new[] { "auto", "zoom", "hold", "kenburns", "sweep", "loop", "script" }, "auto", "MODE"),
                 Txt(BatchFlags.LoopMultiplier, Video, BatchModes.Video,
                     "Loop multiplier λ of the Misiurewicz point as MAG,DEG (|λ| > 1, arg λ in degrees; "

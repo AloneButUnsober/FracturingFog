@@ -87,6 +87,7 @@ public sealed partial class MathPlane3DSectionViewModel : ViewModelBase, IPointe
         ExportMeshCommand = ReactiveCommand.CreateFromTask(ExportMeshAsync);
         LoadDemoCommand = ReactiveCommand.Create(() => { if (_selectedDemo is { } d) LoadDemo(d); });
         InitStudio();   // #2088
+        InitScript();   // #2217
         Refresh();
     }
 
@@ -136,6 +137,7 @@ public sealed partial class MathPlane3DSectionViewModel : ViewModelBase, IPointe
     public void LoadDemo(MathPlane3DPreset d)
     {
         StopPlay();
+        PauseScript();   // #2217
         d.Apply(P);
         _view.Zoom = d.Zoom;
         EditError = null;
@@ -677,6 +679,7 @@ public sealed partial class MathPlane3DSectionViewModel : ViewModelBase, IPointe
         this.RaisePropertyChanged(nameof(IsActive));
         this.RaisePropertyChanged(nameof(IsInactive));
         RaiseParams();
+        RaiseScriptTime();   // #2217 — the script time may have moved (recall, animation, a scene shot)
         string text = P.MathPlane3DScene ?? "";
         if (text == _lastText) return;
         _lastText = text;
@@ -700,6 +703,7 @@ public sealed partial class MathPlane3DSectionViewModel : ViewModelBase, IPointe
         // whether there is a surface to export; the button binds to the notification.
         this.RaisePropertyChanged(nameof(HasVisibleSurface));
         this.RaisePropertyChanged(nameof(CanExportMesh));
+        RebuildScript(scene);   // #2217
     }
 
     /// <summary>Write <paramref name="scene"/> if it re-parses (the parser's error otherwise).</summary>
@@ -867,7 +871,9 @@ public sealed partial class MathPlane3DSectionViewModel : ViewModelBase, IPointe
     private (int X, int Y) _orbitFrom;
     private (double Theta, double Phi) _orbitStart;
 
-    private bool Editing => IsActive && CanvasEditing && _sceneValid;
+    // #2217 — mid-script the drawn scene differs from the written one, so canvas edits (which
+    // change the written scene) only work at the script's start.
+    private bool Editing => IsActive && CanvasEditing && _sceneValid && !MidScript;
 
     private MathPlane3DCamera Camera(PointerInput e)
         => MathPlane3DCamera.For(P, _view.Zoom, Math.Max(1, e.ClientWidth), Math.Max(1, e.ClientHeight));

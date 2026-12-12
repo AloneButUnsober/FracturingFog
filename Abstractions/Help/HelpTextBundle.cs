@@ -5570,12 +5570,24 @@ Fractal), the Move in bar (View plane | x | y | z: where a
 dragged handle moves) and the view cube (click a face, or
 Front / Side / Top / Iso / Reset). Keys: F frames the selection,
 Delete removes it, Esc finishes a polyline or returns to Select,
-Ctrl+Z undoes the last open; the wheel zooms. Scripted 3D scenes
-are not built yet (#2217).
+Ctrl+Z undoes the last open; the wheel zooms.
+
+Scripts (#2217): step / with lines in the scene text play the
+scene over time, as in 2D: wait, show / hide NAME..., t V,
+matrix (nine numbers, row by row; with the map off it turns the
+map on from the identity), move NAME X Y Z, draw NAME (curves,
+segments, polylines, vectors, orbits, paths, written hidden),
+caption ""TEXT"", camera YAW PITCH [DISTANCE] (degrees about z,
+degrees up, a distance factor, on top of your view). The script
+strip (Play, Restart, Loop, timeline, Steps, Video command) shows
+when the scene has steps; edit on the render at 0 s. The clock is
+MathPlane3DScriptTime; --mode video --video-motion script plays it
+headless, and a Scene Editor shot plays it on the shot's time.
 
 Start: the demos in four groups (Rotations, Folds and scales,
 Surfaces, Fractal steps) with a preview and the idea; Open loads
-one (Ctrl+Z brings back what was there). Built-ins never change.
+one (Ctrl+Z brings back what was there; a scripted demo starts
+playing). Built-ins never change.
 My scenes: Save (a demo's name gets ' (mine)'), Save as, Rename,
 Delete, Export / Export all, Import (clashing names get a number;
 nothing is overwritten). A saved scene is Math Plane 3D params

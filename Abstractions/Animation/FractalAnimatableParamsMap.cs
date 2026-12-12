@@ -825,6 +825,8 @@ public static class FractalAnimatableParamsMap
         new("MathPlane3DM31", AnimatableParamKind.ScalarDouble, Min: -4.0, Max: 4.0, Notes: "Matrix row 3, column 1 (i-hat's z)."),
         new("MathPlane3DM32", AnimatableParamKind.ScalarDouble, Min: -4.0, Max: 4.0, Notes: "Matrix row 3, column 2 (j-hat's z)."),
         new("MathPlane3DM33", AnimatableParamKind.ScalarDouble, Min: -4.0, Max: 4.0, Notes: "Matrix row 3, column 3 (k-hat's z)."),
+        // #2217 — the scene script's clock (seconds); a Linear track plays the script.
+        new("MathPlane3DScriptTime", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 60.0, Notes: "Script time in seconds (scripted 3D scenes)."),
     };
 
     private static readonly AnimatableParamDescriptor[] _mirrorSpheresList =

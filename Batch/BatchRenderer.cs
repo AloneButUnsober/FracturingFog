@@ -768,14 +768,14 @@ namespace FracturingFog.Batch
                 (deepExact, targetZoomLog10) = (best.Value.Exact, best.Value.ZoomLog10Value);   // #1878: the explored view
             }
             // #1699 — a Math Plane scene with a script plays it: frame k at script time k / fps.
+            // #2217 — a Math Plane 3D scene's script too (MathPlane3DScriptTime).
             double scriptSeconds = 0;
             bool hasScript = false;
-            if (frType == FractalType.MathPlane
-                && MathPlaneScene.TryParse(BuildFractalParameters(opts, namedRegion).MathPlaneScene, out var scriptScene, out _)
-                && scriptScene.Steps.Count > 0)
+            if (FracturingFog.Abstractions.Animation.SceneShotScript.IsScripted(frType))
             {
-                hasScript = true;
-                scriptSeconds = MathPlaneScript.Duration(scriptScene);
+                var scriptParams = BuildFractalParameters(opts, namedRegion);
+                hasScript = FracturingFog.Abstractions.Animation.SceneShotScript.HasScript(frType, scriptParams);
+                if (hasScript) scriptSeconds = FracturingFog.Abstractions.Animation.SceneShotScript.ScriptSeconds(frType, scriptParams);
             }
             var motion = VideoMotionPlan.Resolve(frType, opts.VideoMotion, out string? motionNote, hasScript);
             if (motion == VideoMotionKind.Script)
@@ -1094,9 +1094,10 @@ namespace FracturingFog.Batch
                     FracturingFog.Abstractions.Animation.AnimationDataExtensions.ApplyAt(
                         animation, fp, frame / (double)Math.Max(opts.VideoFps, 1));
                 audioDrive?.ApplyFrame(frame);   // #1432 — after the animation: audio wins on a shared setting
-                // #1699 — the script clock: frame k is the still at --param MathPlaneScriptTime=k/fps.
+                // #1699 — the script clock: frame k is the still at --param MathPlaneScriptTime=k/fps
+                // (#2217: MathPlane3DScriptTime for a Math Plane 3D scene).
                 if (motion == VideoMotionKind.Script)
-                    fp.MathPlaneScriptTime = VideoMotionPlan.ScriptFrameTime(frame, opts.VideoFps);
+                    FracturingFog.Abstractions.Animation.SceneShotScript.SetTime(frType, fp, VideoMotionPlan.ScriptFrameTime(frame, opts.VideoFps));
                 if (motion == VideoMotionKind.Sweep)
                 {
                     if (frType == FractalType.Logistic)

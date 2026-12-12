@@ -774,6 +774,9 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? MathPlane3DM33 { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MathPlane3DT { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? MathPlane3DInterpolation { get; set; }
+        // #2217 — the 3D scene script's clock (seconds); written when the scene has a script
+        // (or the clock is off 0), so scenes without one keep their old --param list.
+        [JsonIgnore(Condition = OmitNull)] public double? MathPlane3DScriptTime { get; set; }
         // #1538 — Polygon sides; captured only when Polygon is the active geometry.
         [JsonIgnore(Condition = OmitNull)] public int? BilliardPolygonSides { get; set; }
         // #1539 — Polygon fill (captured with Polygon) and lattice rotation (captured with a lattice).
@@ -1938,6 +1941,7 @@ namespace FracturingFog.Models
                     MathPlane3DM33 = p.MathPlane3DM33,
                     MathPlane3DT = p.MathPlane3DT,
                     MathPlane3DInterpolation = (int)p.MathPlane3DInterpolation,
+                    MathPlane3DScriptTime = p.MathPlane3DScriptTime != 0 || mp3Scene.Steps.Count > 0 ? p.MathPlane3DScriptTime : null,
                 },
                 FractalType.MirrorSpheres => new RegionFractalParams   // #1440
                 {
@@ -2896,6 +2900,7 @@ namespace FracturingFog.Models
             if (MathPlane3DM33.HasValue) p.MathPlane3DM33 = MathPlane3DM33.Value;
             if (MathPlane3DT.HasValue) p.MathPlane3DT = MathPlane3DT.Value;
             if (MathPlane3DInterpolation.HasValue) p.MathPlane3DInterpolation = (FracturingFog.MathPlaneInterpolation)MathPlane3DInterpolation.Value;
+            if (MathPlane3DScriptTime.HasValue) p.MathPlane3DScriptTime = MathPlane3DScriptTime.Value;
             if (BilliardPolygonSides.HasValue)
                 p.BilliardPolygonSides = BilliardPolygonSides.Value;
             if (BilliardPolygonFill.HasValue)

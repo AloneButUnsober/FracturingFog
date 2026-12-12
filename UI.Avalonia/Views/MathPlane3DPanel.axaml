@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:v="using:FracturingFog.UI.Avalonia.Views"
              xmlns:models="using:FracturingFog.Models"
              x:Class="FracturingFog.UI.Avalonia.Views.MathPlane3DPanel"
              x:DataType="vm:MathPlane3DSectionViewModel"
@@ -78,14 +79,18 @@
             </Button>
         </Grid>
 
-        <!-- ── Tools (when the render is not beside this panel) ── -->
-        <Border Grid.Row="2" x:Name="ToolRow" Classes="group" IsVisible="False" Padding="6,4">
-            <StackPanel Spacing="4">
-                <c:MathPlane3DToolStrip Orientation="Horizontal" />
-                <c:MathPlane3DMoveInBar />
-                <TextBlock Classes="hint" Text="{Binding ToolHint}" />
-            </StackPanel>
-        </Border>
+        <!-- ── Tools (when the render is not beside this panel), then the script strip
+             (#2217, shown when the scene has step / with lines; under the render when docked) ── -->
+        <StackPanel Grid.Row="2" Spacing="0">
+            <Border x:Name="ToolRow" Classes="group" IsVisible="False" Padding="6,4">
+                <StackPanel Spacing="4">
+                    <c:MathPlane3DToolStrip Orientation="Horizontal" />
+                    <c:MathPlane3DMoveInBar />
+                    <TextBlock Classes="hint" Text="{Binding ToolHint}" />
+                </StackPanel>
+            </Border>
+            <v:MathPlaneScriptStrip x:Name="PanelScript" Margin="0,0,0,6" />
+        </StackPanel>
 
         <!-- ── Tabs, or ‹ section › when narrow ── -->
         <Panel Grid.Row="3" IsVisible="{Binding IsActive}" Margin="0,0,0,6">

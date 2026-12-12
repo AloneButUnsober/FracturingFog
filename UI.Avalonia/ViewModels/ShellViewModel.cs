@@ -3237,8 +3237,18 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         var scene = _scenePlaying;
         if (scene == null || sample.OriginalIndex < 0 || sample.OriginalIndex >= scene.Shots.Count) return;
         var p = Main.ViewState.FractalParameters;
+        var type = Main.ViewState.FractalType;
+        var shot = scene.Shots[sample.OriginalIndex];
+        // #2217 — a Math Plane 3D shot plays its script the same way, through the 3D section.
+        if (type == FractalType.MathPlane3D)
+        {
+            if (!FracturingFog.Abstractions.Animation.SceneShotScript.Plays(shot, type, p)) return;
+            MathPlane3D.Refresh();
+            MathPlane3D.ScriptTime = Math.Max(0, sample.LocalTime);
+            return;
+        }
         if (FracturingFog.Abstractions.Animation.SceneShotScript.TimeFor(
-                scene.Shots[sample.OriginalIndex], Main.ViewState.FractalType, p.MathPlaneScene, sample.LocalTime) is not double s)
+                shot, type, p.MathPlaneScene, sample.LocalTime) is not double s)
             return;
         MathPlane.Refresh();
         MathPlane.ScriptTime = s;

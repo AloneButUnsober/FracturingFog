@@ -48,15 +48,19 @@ A saved scene is only Math Plane 3D parameters and a zoom, so it renders headles
 | Rotation about z: linear, halfway | The same turn at t = ½ with linear frames: I + t(R − I) is not a rotation, so i and j shrink to length 0.71 (det ½). |
 | Rotation about x | j goes to k and k goes to −j. x is the only real eigenvector, and det 1 keeps volumes. |
 | Rotation about y | k goes to i and i goes to −k. The matrix's columns are where i, j and k land. |
+| Scripted: a quarter turn about z | A [script](#scripts-2217): t plays the turn with polar frames while the camera swings 40°, with captions. i lands on j, j on −i; k stays. |
 | KIFS fold: a reflection | FF's Sierpinski fold, "if x + y < 0 then (x, y) → (−y, −x)", is the reflection in the plane x + y = 0, applied to the half of space behind it. det −1: the cube turns inside out. |
 | Uniform scale: the Mandelbox step | Each Mandelbox iteration ends with z → s·z + c, with s = 2 by default. Lengths double and volumes grow 8 times (det 8). |
 | det is the volume of the cube's image | The unit cube's image is the parallelepiped on the matrix's columns. Its volume is \|det\| = 3. |
+| Scripted: the KIFS fold, played | A script: the mirror fades in, then the fold plays with linear frames. Halfway the cube is flat (det 0); then it comes out inside out (det −1) and p lands in front. |
 | Saddle z = x^2 - y^2 | The surface curves up along x and down along y. The origin is a saddle point. |
 | Parametric torus | A circle of radius 0.6 swept round a circle of radius 2. u goes round the ring and v round the tube. |
+| Scripted: building the saddle | A script: z = x² is drawn along x, then z = −y² along y, and the saddle z = x² − y² fades in through both. |
 | Mandelbulb: an escaping orbit | The power-8 Mandelbulb as a mesh, and the orbit of one point under its own step. The orbit stays within \|z\| ≈ 1.2 for three steps, then jumps to \|z\| = 4.9 and escapes at step 4. |
 | Mandelbox: fold, then scale | One Mandelbox step folds, scales by 2, then adds c. From (0.9, 0.6, −0.3), step 1 only scales and adds c, giving (2.7, 1.8, −0.9). Step 2 folds x and y back to −0.7 and 0.2 first, giving (−0.5, 1, −2.1). The grey cube is the fold box and the green ball the unit sphere. The s = 2 Mandelbox itself is a solid block 12 wide that would hide them, so it is left out. |
 | KIFS fold step beside the mesh | The Sierpinski step: three mirror folds, then z → 2z − (1, 1, 1). The point (−0.8, 0.3, 0.6) is behind the x + y = 0 mirror. It is reflected to (−0.3, 0.8, 0.6), then scaled to (−1.6, 0.6, 0.2). |
 | Quaternion Julia slice and its orbit | The quaternion Julia set of q² + c, sliced at w = 0, and an orbit that escapes at step 7. c has w = −0.4, so the orbit leaves the slice at once; the scene drops w. |
+| Scripted: the Mandelbulb orbit, step by step | A script: the Mandelbulb orbit is drawn a step at a time while the camera moves round and in; it leaves the bailout sphere at step 4. |
 
 The rotation, fold and scale demos start at their final frame, except the two halfway ones. Press **Play**
 in the Map group to watch t run from the identity (0) to the matrix (1).
@@ -230,8 +234,8 @@ The camera is part of the parameters, so regions, the Scene Engine and video key
 **Open Math Studio 3D** (in the Control Center section, or **⋯** in the panel) opens Math Plane 3D in its own
 window. It lays itself out by width, like Math Studio for 2D:
 - **Docked** (wide): the live render on the left with the **tool strip** down its edge, the **Move in** bar at
-  the top and the **view cube** top right; the tool hint and the pointer read-out under it; the four tabs on
-  the right.
+  the top and the **view cube** top right; the tool hint, the pointer read-out and (for a scripted scene) the
+  [script strip](#scripts-2217) under it; the four tabs on the right.
 - **Floating:** the render stays in its own window (**Snap beside me** or **Dock here**); the tools and Move in
   sit above the tabs.
 - **Compact** (narrow): the panel only, with the ‹ section › switcher.
@@ -255,7 +259,47 @@ Keys (when no text box has the keyboard): **F** frames the selection, **Delete**
 a polyline or returns to Select, **Ctrl+Z** undoes the last open. The wheel zooms. The window is saved with
 workspaces.
 
-Scripted 3D scenes (the 2D Math Plane's script strip) are not built yet: see #2217.
+## Scripts (#2217)
+
+A Math Plane 3D scene can carry a **script**: timed steps in the scene text that move, fade, draw and caption
+it, and move the map and the camera, as the 2D [Math Plane's scripts](MathPlane-Guide.md) do. The scene is
+drawn as it stands at the **script time** (`MathPlane3DScriptTime`, seconds), so a scrubbed frame is the
+frame a batch still or video renders. Opening a scripted demo starts it playing.
+
+```
+step DURATION [ease none|in|out|inout] ACTION ...   starts when the step before it ends
+with [DURATION] [ease ...] ACTION ...               runs alongside the step before it
+```
+
+| Action | What it does |
+|---|---|
+| `wait` | Holds for the step's duration. |
+| `show NAME ...` / `hide NAME ...` | Fades objects in or out (any kind, surfaces and fractals too). |
+| `t V` | Moves the map's t to V. |
+| `matrix A B C D E F G H I` | Moves the map's matrix to the nine numbers, row by row (M11 M12 M13 M21 … M33). With the map off, the script turns it on, starting from the identity. |
+| `move NAME X Y Z` | Moves a point, a vector's tip (the tail stays) or a segment's or polyline's first vertex (the rest follows). |
+| `draw NAME` | Draws a space curve, segment, polyline, vector, orbit or path along its length. It makes the object visible as it starts, so write the object `hidden`. |
+| `caption "TEXT"` | Cross-fades a caption at the bottom of the picture; `caption ""` fades it out. |
+| `camera YAW PITCH [DISTANCE]` | Turns the orbit camera YAW degrees about z and PITCH degrees up, and multiplies its distance by DISTANCE (below 1 moves in). It is relative to the view you set, so you can still orbit underneath. |
+
+- A `with` without a duration or ease takes its step's. A step lasts as long as its longest member.
+- Each member moves from the value it finds (as written, or as an earlier member left it) to its target.
+  Two members that animate the same thing at overlapping times are an error.
+- Eases: `inout` (the default) starts and ends gently, `in` speeds up, `out` slows down, `none` is linear.
+  Angles move linearly and the camera distance geometrically, so a dolly reads as a steady push.
+- With the map off and no `matrix` step, `t` steps change nothing: turn the map on, or add a `matrix` step.
+- Objects named in steps must exist. Deleting or renaming one of them is refused with the parser's message
+  until the steps are changed too.
+
+The **script strip** (Play / Pause, Restart, Loop, the time slider with a tick where each step starts and
+ends, the read-out, **Steps ▾** and **Video command**) shows when the scene has steps: at the top of the panel,
+or under the render in the docked Math Studio 3D. Editing on the render works at 0 s; press **Restart** first.
+
+- **Video command** loads the Control Center's Command builder with the live command plus
+  `--mode video --video-motion script`: one frame per 1/fps over the script's length.
+- In the **Scene Editor**, a shot on a scripted Math Plane 3D region plays the script on the shot's own time
+  (**Play region script**); the shot's default length is the script's.
+- `MathPlane3DScriptTime` is a `--param` and can be keyframed in the Animation Editor.
 
 ## 5. Export
 
@@ -285,6 +329,7 @@ surface  NAME implicit "F(x, y, z)" [xmin xmax ymin ymax zmin zmax]       [optio
 fractal  NAME TYPE [KEY=VALUE ...]                                         [options] [mesh N]
 orbit    NAME TYPE x y z [steps N] [KEY=VALUE ...]                         [options]
 shading smooth|flat     det on|off     eigen on|off     lengths on|off
+step DURATION [ease E] ACTION ...   with [DURATION] [ease E] ACTION ...        (see Scripts)
 options: #RRGGBB  #RRGGBBAA  hidden  nolabel
 ```
 
@@ -305,5 +350,7 @@ camera closes in, so a close-up keeps its foreground. See the
 [Scene Engine guide](SceneEngine-UserGuide.md#camera-pose).
 
 - `MathPlane3DScene=@file` reads the scene from a file. This avoids quoting trouble in cmd or PowerShell.
+- A scripted scene renders at `--param MathPlane3DScriptTime=S` as a still; `--mode video --video-motion script`
+  plays the whole script (frame k at k / fps; `--seconds` caps it).
 - `--math-plane-3d-mesh PATH` also writes the surfaces as a .glb, .gltf or .stl mesh.
 - The Control Center's **Command** builder writes the full command for the current view.

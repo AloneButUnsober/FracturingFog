@@ -2080,6 +2080,9 @@ Programs and galleries the project measured itself against, learned from, or pay
   <https://docs.manim.community/en/stable/reference/manim.animation.composition.AnimationGroup.html>
   and *rate_functions* <https://docs.manim.community/en/stable/reference/manim.utils.rate_functions.html>
   (consulted 2026-11-10, v0.22.1 docs).
+  #2217 (Math Plane 3D scripts, `MathPlane3DScript`) uses the same step model for 3D scenes: the 2D
+  timeline and eases with 3D actions (a 3×3 matrix, moves in space, an orbit-camera turn and dolly).
+  No Manim code is used.
 
 <a id="sanderson-linear-transformations"></a>
 

@@ -26,11 +26,15 @@ public sealed partial class MathPlane3DPanel : UserControl
         AvaloniaProperty.Register<MathPlane3DPanel, bool>(nameof(ShowToolRow));
     public static readonly StyledProperty<bool> InStudioProperty =
         AvaloniaProperty.Register<MathPlane3DPanel, bool>(nameof(InStudio));
+    public static readonly StyledProperty<bool> ShowScriptStripProperty =
+        AvaloniaProperty.Register<MathPlane3DPanel, bool>(nameof(ShowScriptStrip), true);
 
     /// <summary>Show the tools above the tabs (the render is not beside this panel).</summary>
     public bool ShowToolRow { get => GetValue(ShowToolRowProperty); set => SetValue(ShowToolRowProperty, value); }
     /// <summary>The panel is inside Math Studio 3D: ⋯ hides "Open Math Studio 3D".</summary>
     public bool InStudio { get => GetValue(InStudioProperty); set => SetValue(InStudioProperty, value); }
+    /// <summary>#2217 — show the script strip at the top (off when the studio shows it under the render).</summary>
+    public bool ShowScriptStrip { get => GetValue(ShowScriptStripProperty); set => SetValue(ShowScriptStripProperty, value); }
 
     private readonly RadioButton[] _tabs;
     private readonly Border _tabBar, _toolRow, _sceneTextPane;
@@ -72,6 +76,7 @@ public sealed partial class MathPlane3DPanel : UserControl
         {
             if (e.Property == ShowToolRowProperty) SyncToolRow();
             else if (e.Property == InStudioProperty) this.FindControl<MenuItem>("MenuOpenStudio")!.IsVisible = !InStudio;
+            else if (e.Property == ShowScriptStripProperty) this.FindControl<MathPlaneScriptStrip>("PanelScript")!.IsVisible = ShowScriptStrip;
         };
         SyncSwitcherTitle();
     }
