@@ -347,6 +347,47 @@
                                                 <TextBlock Classes="hint" Text="{Binding PathCheckText}" IsVisible="{Binding !PathCheckWarn}" />
                                             </StackPanel>
 
+                                            <!-- Camera (2D types, #2188) -->
+                                            <StackPanel Spacing="6" IsVisible="{Binding Supports2DCamera}">
+                                                <TextBlock Classes="title" Text="Camera (2D)" Margin="0,8,0,0" />
+                                                <TextBlock Classes="hint" TextWrapping="Wrap"
+                                                           Text="Keys zoom at a constant rate and keep the zoom's fixed point still on screen. The live view plays the centre and zoom; the rotation shows in the export (Render video / --batch)." />
+                                                <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                                                    <ComboBox ItemsSource="{Binding Camera2DInterpolationKinds}" SelectedItem="{Binding Camera2DInterpolation}" MinWidth="110"
+                                                              ToolTip.Tip="Linear: a constant zoom rate between keys. CatmullRom: the rate changes smoothly through the keys." />
+                                                    <Button Classes="pill" Content="Capture view as key" Command="{Binding CaptureView2DKeyCommand}"
+                                                            ToolTip.Tip="Add a key at the live view's centre and zoom (preview the shot and frame it first)" />
+                                                    <Button Classes="pill" Content="+ Key" Command="{Binding AddView2DKeyCommand}"
+                                                            ToolTip.Tip="Add a key one second after the last, ten times closer" />
+                                                </WrapPanel>
+                                                <ItemsControl ItemsSource="{Binding Camera2DKeys}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:View2DKeyRowViewModel">
+                                                            <Border BorderThickness="0,0,0,1" BorderBrush="#33FFFFFF" Padding="0,4">
+                                                                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                                                                    <NumericUpDown Grid.Row="0" Grid.Column="0" Value="{Binding Time}" Minimum="0" Increment="0.25" FormatString="0.###" Width="96"
+                                                                                   ToolTip.Tip="Seconds into the shot" />
+                                                                    <WrapPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" ItemSpacing="6" Margin="6,0">
+                                                                        <TextBox Text="{Binding ZoomText}" Width="120" ToolTip.Tip="Zoom at any depth (2.5E+40, 1e500)" />
+                                                                        <NumericUpDown Value="{Binding RotationDeg}" Increment="5" FormatString="0.##" Width="96"
+                                                                                       ToolTip.Tip="Picture turn in degrees; positive turns it clockwise" />
+                                                                        <ComboBox ItemsSource="{Binding EaseKinds}" SelectedItem="{Binding Ease}" MinWidth="96"
+                                                                                  ToolTip.Tip="Time easing across the segment starting at this key" />
+                                                                    </WrapPanel>
+                                                                    <Button Grid.Row="0" Grid.Column="2" Classes="pill" Content="✕" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove this key" />
+                                                                    <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding CenterX}" Margin="0,4,0,0"
+                                                                             ToolTip.Tip="Centre, real part (decimal, any number of digits)" />
+                                                                    <TextBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding CenterY}" Margin="0,4,0,0"
+                                                                             ToolTip.Tip="Centre, imaginary part" />
+                                                                    <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" FontSize="11" Foreground="#FFCC00" Margin="0,2,0,0"
+                                                                               Text="The centre or zoom can't be read." IsVisible="{Binding !IsValid}" />
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+
                                             <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" Margin="0,6,0,0">
                                                 <Button Classes="pill" Content="{Binding PreviewButtonText}" Command="{Binding PreviewCommand}"
                                                         ToolTip.Tip="Show this shot on the live view (static framing); click again to stop" />

@@ -18,6 +18,7 @@
 // Pure DTO. Persistence is SceneLibrary (scenes.json); playback is S6.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using FracturingFog;
 using FracturingFog.Render;
 using FracturingFog.Rendering.Lighting;
@@ -119,6 +120,13 @@ public sealed class SceneShot
     /// raymarch types (<see cref="Render.CameraParamBinding.Supports"/>); null
     /// for 2D shots, which have no orbit camera to drive.</summary>
     public CameraTrack? Camera { get; set; }
+
+    /// <summary>#2188 — optional 2D camera track for a 2D fractal shot: exact centre,
+    /// log zoom and rotation per key, played at a constant zoom rate (see
+    /// <see cref="View2DTrack"/>). Null (the default, left out of the JSON) = the
+    /// region's own view for the whole shot, as before.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public View2DTrack? Camera2D { get; set; }
 
     /// <summary>Shot length in seconds (the camera track and param animation
     /// play across this window). Must be &gt; 0 to contribute to the scene.</summary>

@@ -138,6 +138,94 @@ public sealed class CameraKeyRowViewModel : ReactiveObject
     public CameraKey ToKey() => new(_time, State) { Ease = _ease };
 }
 
+/// <summary>#2188 — one key of a shot's 2D camera track: exact centre text, zoom
+/// (any depth, as text), rotation and ease.</summary>
+public sealed class View2DKeyRowViewModel : ReactiveObject
+{
+    private readonly Action _onChanged;
+
+    public View2DKeyRowViewModel(View2DKey key, Action onChanged, Action<View2DKeyRowViewModel> onRemove)
+    {
+        _onChanged = onChanged;
+        _time = key.Time;
+        _centerX = key.CenterX;
+        _centerY = key.CenterY;
+        _zoomLog10 = key.ZoomLog10;
+        _zoomText = FracturingFog.ViewState.ZoomLog.FormatLog10(key.ZoomLog10, 10);
+        _rotationDeg = key.RotationDeg;
+        _ease = key.Ease;
+        RemoveCommand = ReactiveCommand.Create(() => onRemove(this));
+    }
+
+    private double _time;
+    /// <summary>Seconds into the shot.</summary>
+    public double Time
+    {
+        get => _time;
+        set { this.RaiseAndSetIfChanged(ref _time, Math.Max(0, value)); _onChanged(); }
+    }
+
+    private string _centerX;
+    /// <summary>Centre, real part (decimal text, any number of digits).</summary>
+    public string CenterX
+    {
+        get => _centerX;
+        set { this.RaiseAndSetIfChanged(ref _centerX, value?.Trim() ?? ""); this.RaisePropertyChanged(nameof(IsValid)); _onChanged(); }
+    }
+
+    private string _centerY;
+    /// <summary>Centre, imaginary part.</summary>
+    public string CenterY
+    {
+        get => _centerY;
+        set { this.RaiseAndSetIfChanged(ref _centerY, value?.Trim() ?? ""); this.RaisePropertyChanged(nameof(IsValid)); _onChanged(); }
+    }
+
+    private double _zoomLog10;
+    private string _zoomText;
+    /// <summary>Zoom as text ("2.5E+40", "1e500"): read at any depth.</summary>
+    public string ZoomText
+    {
+        get => _zoomText;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _zoomText, value ?? "");
+            if (FracturingFog.ViewState.ZoomLog.TryParse(value, out _, out double l)) _zoomLog10 = l;
+            this.RaisePropertyChanged(nameof(IsValid));
+            _onChanged();
+        }
+    }
+
+    private double _rotationDeg;
+    /// <summary>The picture's turn in degrees (positive = clockwise).</summary>
+    public double RotationDeg
+    {
+        get => _rotationDeg;
+        set { this.RaiseAndSetIfChanged(ref _rotationDeg, value); _onChanged(); }
+    }
+
+    private CameraEase _ease;
+    public CameraEase Ease
+    {
+        get => _ease;
+        set { this.RaiseAndSetIfChanged(ref _ease, value); _onChanged(); }
+    }
+
+    public IReadOnlyList<CameraEase> EaseKinds { get; } = Enum.GetValues<CameraEase>();
+
+    /// <summary>False when the centre or zoom text can't be read (shown in yellow).</summary>
+    public bool IsValid => FracturingFog.ViewState.ZoomLog.TryParse(_zoomText, out _, out _)
+                           && View2DTrack.TryCentre(ToKey(), out _);
+
+    public ReactiveCommand<Unit, Unit> RemoveCommand { get; }
+
+    public View2DKey ToKey() => new()
+    {
+        Time = _time, CenterX = _centerX, CenterY = _centerY, ZoomLog10 = _zoomLog10,
+        RotationDeg = _rotationDeg, Ease = _ease,
+    };
+}
+
 /// <summary>One shot row in the editor's shots list. Carries the shot's
 /// authored fields plus its optional camera track. Each row owns its picker
 /// lists + sort state (#1054); the names come from a <see cref="ScenePickerSource"/>
@@ -187,7 +275,8 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         Action<SceneEditAssetEventArgs>? onEditAsset = null,
         Action<SceneShotRowViewModel>? onCaptureCameraKey = null,
         Action<SceneShotRowViewModel>? onDrawCameraPath = null,
-        Action<SceneShotRowViewModel>? onCheckCameraPath = null)
+        Action<SceneShotRowViewModel>? onCheckCameraPath = null,
+        Action<SceneShotRowViewModel>? onCaptureView2DKey = null)
     {
         _onChanged = onChanged;
         _source = source ?? throw new ArgumentNullException(nameof(source));
@@ -207,6 +296,9 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         CheckCameraPathCommand = ReactiveCommand.Create(() => onCheckCameraPath?.Invoke(this));
 
         CameraKeys = new ObservableCollection<CameraKeyRowViewModel>();
+        Camera2DKeys = new ObservableCollection<View2DKeyRowViewModel>();   // #2188
+        CaptureView2DKeyCommand = ReactiveCommand.Create(() => onCaptureView2DKey?.Invoke(this));
+        AddView2DKeyCommand = ReactiveCommand.Create(AddView2DKey);
 
         RegionMenu = BuildRegionMenu;
         LightingMenu = BuildLightingMenu;
@@ -492,6 +584,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(IsFractalTypeEditable));
         this.RaisePropertyChanged(nameof(CameraHeader));
         this.RaisePropertyChanged(nameof(Supports3DCamera));
+        this.RaisePropertyChanged(nameof(Supports2DCamera));   // #2188
         this.RaisePropertyChanged(nameof(ShowsPoseFields));   // #2077
         this.RaisePropertyChanged(nameof(ShowsPathCheck));
     }
@@ -531,6 +624,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
             if (_fractalType == value) return;
             this.RaiseAndSetIfChanged(ref _fractalType, value);
             this.RaisePropertyChanged(nameof(Supports3DCamera));
+        this.RaisePropertyChanged(nameof(Supports2DCamera));   // #2188
             // The theme combo's "Compatible with …" mode tracks the shot's type.
             _themeSort.CompatFractalType = value;
             if (_themeSort.Mode == ThemeSortMode.ByFractalCompat) RebuildThemes();
@@ -722,6 +816,70 @@ public sealed class SceneShotRowViewModel : ReactiveObject
 
     public ObservableCollection<CameraKeyRowViewModel> CameraKeys { get; }
 
+    // ── #2188 — 2D camera track ──────────────────────────────────────────────
+
+    /// <summary>#2188 — a 2D fractal shot (not Relief 3D, not a 3D type) takes a 2D
+    /// camera track: exact centre, log zoom, rotation.</summary>
+    public bool Supports2DCamera => !Supports3DCamera && !FracturingFog.ViewState.FractalViewState.IsThreeD(_fractalType);
+
+    public ObservableCollection<View2DKeyRowViewModel> Camera2DKeys { get; }
+
+    private CameraInterpolation _camera2DInterpolation = CameraInterpolation.Linear;
+    /// <summary>#2188 — Linear = a constant zoom rate per segment; CatmullRom = smooth
+    /// rate changes through the keys.</summary>
+    public CameraInterpolation Camera2DInterpolation
+    {
+        get => _camera2DInterpolation;
+        set { this.RaiseAndSetIfChanged(ref _camera2DInterpolation, value); _onChanged(); }
+    }
+
+    public IReadOnlyList<CameraInterpolation> Camera2DInterpolationKinds { get; } =
+        new[] { CameraInterpolation.Linear, CameraInterpolation.CatmullRom };
+
+    public ReactiveCommand<Unit, Unit> CaptureView2DKeyCommand { get; }
+    public ReactiveCommand<Unit, Unit> AddView2DKeyCommand { get; }
+
+    /// <summary>#2188 — append a captured key one second after the last (or at 0).</summary>
+    public void AddCapturedView2DKey(View2DKey key)
+    {
+        key.Time = Camera2DKeys.Count > 0 ? Camera2DKeys[^1].Time + 1.0 : 0.0;
+        AddView2DKeyRow(key);
+        _onChanged();
+    }
+
+    // "+ Key": the last key again, one second on, ten times closer (a zoom to edit).
+    private void AddView2DKey()
+    {
+        View2DKey key;
+        if (Camera2DKeys.Count > 0)
+        {
+            key = Camera2DKeys[^1].ToKey();
+            key.Time += 1.0;
+            key.ZoomLog10 += 1.0;
+        }
+        else key = new View2DKey { CenterX = "-0.5", CenterY = "0", ZoomLog10 = 0 };
+        AddView2DKeyRow(key);
+        _onChanged();
+    }
+
+    private void AddView2DKeyRow(View2DKey key)
+        => Camera2DKeys.Add(new View2DKeyRowViewModel(key, _onChanged, RemoveView2DKey));
+
+    private void RemoveView2DKey(View2DKeyRowViewModel row)
+    {
+        if (Camera2DKeys.Remove(row)) _onChanged();
+    }
+
+    /// <summary>#2188 — this shot's 2D keys as a track (null with no keys).</summary>
+    public View2DTrack? BuildView2DTrack()
+    {
+        if (Camera2DKeys.Count == 0) return null;
+        var t = new View2DTrack { Interpolation = _camera2DInterpolation };
+        foreach (var k in Camera2DKeys) t.Keys.Add(k.ToKey());
+        t.Sort();
+        return t;
+    }
+
     // ── Commands ─────────────────────────────────────────────────────────────
     public ReactiveCommand<Unit, Unit> RemoveCommand { get; }
     public ReactiveCommand<Unit, Unit> MoveUpCommand { get; }
@@ -841,6 +999,8 @@ public sealed class SceneShotRowViewModel : ReactiveObject
 
         if (Supports3DCamera && CameraKeys.Count > 0)
             shot.Camera = BuildCameraTrack();   // #2077 — with its move / look modes
+        if (Supports2DCamera && Camera2DKeys.Count > 0)
+            shot.Camera2D = BuildView2DTrack();   // #2188
         return shot;
     }
 
@@ -888,6 +1048,10 @@ public sealed class SceneShotRowViewModel : ReactiveObject
             _lookMode = shot.Camera.Look;
             foreach (var k in shot.Camera.Keys) AddKeyRow(k);
         }
+        Camera2DKeys.Clear();   // #2188
+        _camera2DInterpolation = shot.Camera2D?.Interpolation ?? CameraInterpolation.Linear;
+        if (shot.Camera2D != null)
+            foreach (var k in shot.Camera2D.Keys) AddView2DKeyRow(k.Clone());
 
         RebuildPickers();
         _populating = true;
@@ -899,6 +1063,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(SelectedAnimation));
         this.RaisePropertyChanged(nameof(FractalType));
         this.RaisePropertyChanged(nameof(Supports3DCamera));
+        this.RaisePropertyChanged(nameof(Supports2DCamera));   // #2188
         this.RaisePropertyChanged(nameof(MoveMode));   // #2077
         this.RaisePropertyChanged(nameof(LookMode));
         this.RaisePropertyChanged(nameof(IsFlyThrough));
@@ -1356,7 +1521,7 @@ public sealed partial class SceneEditorViewModel : ViewModelBase
         => new(_pickers, AvailableFractalTypes, TransitionKinds,
                FieldChanged, RemoveShot, MoveShotUp, MoveShotDown, PreviewShot,
                e => EditAssetRequested?.Invoke(this, e), CaptureCameraKey,
-               row => DrawCameraPathRequested?.Invoke(this, row), CheckCameraPath);
+               row => DrawCameraPathRequested?.Invoke(this, row), CheckCameraPath, CaptureView2DKey);
 
     /// <summary>#1056 / #2079 — a shot's "Edit camera path…" button; the view opens
     /// the camera path editor and applies the result via
@@ -1367,6 +1532,23 @@ public sealed partial class SceneEditorViewModel : ViewModelBase
     /// (shot fractal type, shot is Relief 3D) → the live pose, or null when the
     /// live view isn't showing that kind of camera. Set by the shell.</summary>
     public Func<FractalType, bool, CameraState?>? CaptureLiveCamera { get; set; }
+
+    /// <summary>#2188 — reads the live 2D view for a shot's "Capture view as key":
+    /// (shot fractal type) → a key at the live centre and zoom, or null when the live
+    /// view isn't showing that 2D type. Set by the shell.</summary>
+    public Func<FractalType, View2DKey?>? CaptureLiveView2D { get; set; }
+
+    private void CaptureView2DKey(SceneShotRowViewModel row)
+    {
+        if (CaptureLiveView2D?.Invoke(row.FractalType) is { } key)
+        {
+            row.AddCapturedView2DKey(key);
+            return;
+        }
+        MessageRequested?.Invoke(this, new ThemeMessageEventArgs("Capture 2D Camera Key",
+            $"The live view isn't showing {row.FractalType}. Preview this shot first, frame it, then capture.",
+            MessageSeverity.Info));
+    }
 
     /// <summary>#2077 — reads the live view for a shot's "Check path": (shot fractal
     /// type) → the distance estimator of that type's last live frame (null when it has

@@ -2227,6 +2227,16 @@ entry above completed or corrected.
   distance so close-ups resolve finer detail (seen in DE renderers and raymarching write-ups; FF
   scales by the distance estimate at the camera). Added 2026-12-06.
 
+- **Practices behind the #2188 2D camera track** — `Abstractions/Animation/View2DTrack.cs` and
+  `Engine/Imaging/View2DRotation.cs` use three common techniques whose first or standard published
+  statement is not identified here, so none is named: (1) blending two zoomed / rotated views as a
+  spiral similarity (a complex affine map w = c + a·u) about the screen point both views share, so a
+  zoom between keys looks like zooming about one spot; the fixed point of a similarity is textbook
+  complex analysis, its use for zoom-video key blending is common practice in fractal zoom tools; (2)
+  rendering a turned frame on a square canvas the size of its diagonal and resampling it bilinearly
+  (render-then-rotate); (3) the constant-rate log-zoom and phantom-key Catmull-Rom ends already listed
+  for #2077 above. Added 2026-12-12.
+
 - **Ramer 1972 / Douglas & Peucker 1973 (#2079)** — authors, titles, journals and years as
   listed under *Polyline simplification* above; the volume, issue and page numbers of both papers
   are not traced here, so none is given. Added 2026-12-06.

@@ -2903,6 +2903,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                        && FracturingFog.Render.CameraParamBinding.Supports(type)
                     ? FracturingFog.Render.CameraParamBinding.ReadPose(p, type) : null;   // #2077 — the whole pose
             };
+            // #2188 — "Capture view as key" on a 2D shot: the live centre (exact) and zoom.
+            vm.CaptureLiveView2D = type =>
+                Main.ViewState.FractalType == type
+                && !FracturingFog.ViewState.FractalViewState.IsThreeD(type)
+                && !FracturingFog.Render.CameraParamBinding.IsReliefCamera(Main.ViewState.FractalParameters)
+                    ? FracturingFog.Abstractions.Animation.View2DTrack.KeyFromView(Main.ViewState, 0.0) : null;
             // #2077 — "Check path": the live view's distance estimate for the shot's
             // type (only while the live view shows that type) and the live zoom.
             vm.ProbeLiveView = type => Main.ViewState.FractalType == type
@@ -3407,7 +3413,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         AnimationBusHost.LoadSceneShot(shot, anim, Main.ViewState.FractalParameters,
             scene.GlobalTracks, shotStart,
             scene.AudioTracks, GetAudioModulationSource?.Invoke(),
-            Main.ViewState.FractalType, Main.ViewState.Zoom);
+            Main.ViewState.FractalType, Main.ViewState.Zoom,
+            Main.ViewState);   // #2188 — a 2D shot's camera track drives the view
         return true;
     }
 

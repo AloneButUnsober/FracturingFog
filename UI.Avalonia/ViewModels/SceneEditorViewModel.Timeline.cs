@@ -646,7 +646,14 @@ public sealed partial class SceneEditorViewModel
         get
         {
             if (SelectedShot is not { } row) return "";
-            if (!row.Supports3DCamera) return "A 2D shot has no camera keys (its framing comes from the region).";
+            if (row.Supports2DCamera)   // #2188
+            {
+                int k = row.Camera2DKeys.Count;
+                return k == 0
+                    ? "No 2D keys: the shot holds its region's framing. Capture view as key or + Key to zoom."
+                    : $"{k} 2D key{(k == 1 ? "" : "s")} · {InterpolationLabel(row.Camera2DInterpolation)}";
+            }
+            if (!row.Supports3DCamera) return "";
             int n = row.CameraKeys.Count;
             return n == 0
                 ? "No keys yet: double-click the Camera lane, Capture view as key, or Edit camera path…"

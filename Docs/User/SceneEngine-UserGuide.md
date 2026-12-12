@@ -297,9 +297,45 @@ to the terrain, so a low pass over a ridge stays sharp. **Check path** is hidden
 for Relief 3D (the height field has no distance estimate), and the path overlay
 is not drawn on a relief view.
 
+---
+
+## Zooming a 2D fractal: the 2D camera track
+
+<a id="2d-camera-track"></a>
+A shot of a **2-D fractal** (Mandelbrot, Julia, Newton, Burning Ship, …) has a
+**Camera (2D)** section instead of the orbit camera (since
+[#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188)). Each key
+is a view:
+
+- **centre** — the real and imaginary parts as decimal text, with as many digits
+  as the depth needs (a key captured at 1e200 carries a few hundred digits);
+- **zoom** — at any depth, typed like `2.5E+40` or `1e500`;
+- **rotation°** — turns the picture; positive turns it clockwise;
+- **ease** — the time easing of the segment that starts at the key.
+
+**Capture view as key** adds a key at the live view's centre and zoom (preview
+the shot, frame it, capture; repeat deeper). **+ Key** repeats the last key one
+second later and ten times closer, for you to edit.
+
+Between keys the zoom changes at a **constant rate** (every second covers the
+same zoom ratio, as a Dive), and the centre moves so that the one point both
+keys show at the same place on screen **stays put** while the zoom grows. A
+straight zoom into a key therefore looks like zooming about one spot, not like a
+pan followed by a zoom. Turning keys spiral about that same point. **CatmullRom**
+(the combo) smooths the zoom rate through the keys; **Linear** keeps it constant
+per segment.
+
+The deep-zoom engine takes over by itself as a key's depth needs it (perturbation,
+then arbitrary precision past 1e100), in the live preview and the export alike;
+each key's iteration count is at least what the quality preset gives at its zoom.
+
 > [!NOTE]
-> A **2D camera track** (deep zoom with rotation for the 2D fractals) is
-> [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188).
+> The **live view** plays the centre and zoom; the **rotation** appears in the
+> export (Export… and `--batch --mode scene`) — the live render surface can't
+> turn its picture yet
+> ([#2223](https://github.com/AloneButUnsober/FracturingFog/issues/2223)). A
+> turned export frame is rendered on a square canvas that covers the turned
+> frame at the same pixel size, then resampled.
 
 ---
 
@@ -645,7 +681,9 @@ dotnet run --project FracturingFogCLD.csproj -c Release -- `
 | `--keep-frames` | keep the intermediate PNG sequence after encoding |
 
 This is the same engine the GUI export uses, so the output is identical —
-including each camera key's target, roll and lens and the Dive / FlyThrough moves.
+including each camera key's target, roll and lens and the Dive / FlyThrough moves,
+a Relief 3D shot's pose, and a 2-D shot's [2D camera track](#2d-camera-track)
+(centre, zoom and rotation).
 
 A still `--batch` image reproduces a posed camera through the region keys the
 **Command** builder writes: `--param Cam3DTargetX=…` (`Y`, `Z`), `Cam3DRoll`
@@ -742,6 +780,21 @@ default, so older files are unchanged. A dive into a point on the surface:
 }
 ```
 
+A 2-D shot's [2D camera track](#2d-camera-track) is a `"Camera2D"` block (left out
+when the shot has none). The centre is decimal text, the zoom its log10 (`12` =
+zoom 1e12), the rotation in degrees:
+
+```json
+"Camera2D": {
+  "Interpolation": "Linear",
+  "Keys": [
+    { "Time": 0.0,  "CenterX": "-0.75", "CenterY": "0.1", "ZoomLog10": 0.0,  "RotationDeg": 0.0 },
+    { "Time": 15.0, "CenterX": "-0.743643887037158704752191506114774",
+                    "CenterY": "0.131825904205311970493132056385139", "ZoomLog10": 30.0, "RotationDeg": 90.0 }
+  ]
+}
+```
+
 > [!WARNING]
 > Edit `scenes.json` while the app is **closed**, or your changes may be
 > overwritten when the app next saves. Keep a backup copy before large hand
@@ -779,7 +832,7 @@ settings, not the Scene Editor.
 | Cross-fades look like cuts in preview | Working as intended — export to see them. |
 | No camera path on the preview | The overlay draws only while the render shows the selected shot's 3-D fractal (press **▶** or the shot's **Preview** first), and not for Relief 3D shots (their keys still play — see [Relief 3D shots](#relief-camera-pose)). Parts of the path behind the camera are left out. |
 | No waveform on the Audio lane | The file is not a .wav and ffmpeg is not installed (the lane says so). Export still carries the audio when ffmpeg is there. |
-| No camera section on a shot | The shot's fractal type is 2-D (a 2D camera track is [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188)). The 3-D types have a camera — Mandelbulb, Mandelbox, KIFS, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, Coquaternion, Julibrot, User Bulb, Mirror Spheres, Math Plane 3D, Cosmic Web — and so does a Relief 3D shot. |
+| No camera section on a shot | Every shot has one: a 2-D type shows **Camera (2D)** (the [2D camera track](#2d-camera-track)). The 3-D types have the orbit camera — Mandelbulb, Mandelbox, KIFS, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, Coquaternion, Julibrot, User Bulb, Mirror Spheres, Math Plane 3D, Cosmic Web — and so does a Relief 3D shot. |
 | A dive goes blurry or solid near the end | Use **Move: Dive** (or FlyThrough) — it turns on distance-aware detail. An Orbit at a tiny distance keeps the normal detail. |
 | Check path says *Not checked* | Preview the shot first (the check reads the live view's distance estimate), or the type has none (Mirror Spheres, Math Plane 3D, Cosmic Web). |
 | Orbit looks like the object spinning in place | Add **φ** (elevation) and **distance** changes to your keys, not just θ. See [Why an orbit can look like a spin](#why-an-orbit-can-look-like-a-spin-and-how-to-fix-it). |

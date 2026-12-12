@@ -674,6 +674,48 @@ namespace FracturingFog.Export
             if (!cache.TryGetValue(originalIndex, out var shot))
                 return BlackFrame(w, h);
 
+            // #2188 — a 2D camera track moves the shot's view (exact centre, log zoom) at
+            // this local time, looped over its own duration like the 3D camera. A turned
+            // picture renders a square canvas that covers the turned frame at the same
+            // pixel size, then resamples it (the calculators have no view rotation).
+            if (shot.Camera2D is { Keys.Count: > 0 } track2D && TryPose2D(track2D, localTime, out var pose2D))
+            {
+                if (!pose2D.IsRotated)
+                    return RenderResolved(shot.WithView(pose2D), localTime, w, h, ct, overrideBase, globalTime, globalTracks,
+                        audioSource, audioTracks, froxelHistory, previousCamera, motionAov, svgfHistory);
+                int d = View2DRotation.CanvasSize(w, h);
+                var canvasPose = pose2D with { ZoomLog10 = pose2D.ZoomLog10 + View2DRotation.CanvasZoomLog10(w, h, d) };
+                var canvas = RenderResolved(shot.WithView(canvasPose), localTime, d, d, ct, overrideBase, globalTime,
+                    globalTracks, audioSource, audioTracks);
+                return View2DRotation.Resample(canvas, d, w, h, pose2D.RotationDeg);
+            }
+            return RenderResolved(shot, localTime, w, h, ct, overrideBase, globalTime, globalTracks,
+                audioSource, audioTracks, froxelHistory, previousCamera, motionAov, svgfHistory);
+        }
+
+        /// <summary>#2188 — the 2D camera track's pose at <paramref name="localTime"/>
+        /// (looped over the track's duration); false when a key is unreadable.</summary>
+        internal static bool TryPose2D(View2DTrack track, double localTime, out View2DPose pose)
+        {
+            double t = localTime;
+            double dur = track.Duration;
+            if (dur > 0) t -= global::System.Math.Floor(t / dur) * dur;
+            try { pose = track.Evaluate(t); return true; }
+            catch (FormatException) { pose = default; return false; }
+        }
+
+        private static uint[] RenderResolved(
+            ResolvedShot shot, double localTime, int w, int h, CancellationToken ct,
+            FractalParameters? overrideBase = null,
+            double globalTime = 0.0,
+            IReadOnlyList<SceneGlobalTrack>? globalTracks = null,
+            IAudioModulationSource? audioSource = null,
+            IReadOnlyList<SceneAudioTrack>? audioTracks = null,
+            FracturingFog.Rendering.Lighting.FroxelHistory? froxelHistory = null,
+            FracturingFog.Rendering.Lighting.ReliefMotionVector.CameraView? previousCamera = null,
+            FracturingFog.Rendering.Lighting.HeightfieldRaymarch2D.ReliefAovBuffers? motionAov = null,
+            FracturingFog.Imaging.SvgfHistory? svgfHistory = null)
+        {
             var p = ShotParamsAt(shot, localTime, overrideBase, globalTime, globalTracks, audioSource, audioTracks);
 
             var req = new PosterRequest
@@ -687,6 +729,8 @@ namespace FracturingFog.Export
                 CenterX4 = shot.CenterX4, CenterX5 = shot.CenterX5, CenterX6 = shot.CenterX6, CenterX7 = shot.CenterX7,
                 CenterY4 = shot.CenterY4, CenterY5 = shot.CenterY5, CenterY6 = shot.CenterY6, CenterY7 = shot.CenterY7,
                 Zoom = shot.Zoom,
+                CenterExact = shot.CenterExact,   // #2188 — a 2D track past OD's precision
+                ZoomLog10 = shot.ZoomLog10,       // #2188 — and past double's zoom range
                 MaxIterations = shot.MaxIterations,
                 Quality = shot.Quality,
                 ColorMap = shot.ThemeAt(localTime),
@@ -748,6 +792,8 @@ namespace FracturingFog.Export
                 SolidRegionAuto = p.SolidRegionAuto,   // #1394
                 LaMode = p.DeepLa,                     // #1629
             };
+            if (shot.CenterExact != null || !double.IsNaN(shot.ZoomLog10))
+                calc.SetDepth(shot.CenterExact, shot.ZoomLog10);   // #2188 — a deep 2D track frame
             calc.Calculate(ct);
             if (shot.Quality != null)   // #1344 — the preset's sub-pixel AA (adaptive with AdaptiveAa)
                 FracturingFog.Rendering.Supersampling.AccumulateMandelbrot(calc, shot.Quality.AaSamples,
@@ -848,6 +894,8 @@ namespace FracturingFog.Export
                 BaseParams = p,
                 Animation = anim,
                 Camera = shot.Camera,
+                // #2188 — the 2D camera track drives 2D types only (3D shots have their own camera).
+                Camera2D = shot.Camera2D is { Keys.Count: > 0 } && !FracturingFog.ViewState.FractalViewState.IsThreeD(type) ? shot.Camera2D : null,
                 ToneMap = shot.ToneMap,
                 PlayScript = FracturingFog.Abstractions.Animation.SceneShotScript.Plays(shot, type, p),
             };
@@ -933,6 +981,30 @@ namespace FracturingFog.Export
             public FractalParameters BaseParams = null!;
             public AnimationData? Animation;
             public CameraTrack? Camera;
+            /// <summary>#2188 — the shot's 2D camera track (2D types only), else null.</summary>
+            public View2DTrack? Camera2D;
+            /// <summary>#2188 — the exact centre of a deep 2D track frame (null = the limbs).</summary>
+            public FracturingFog.FFMath.ExactCentre? CenterExact;
+            /// <summary>#2188 — the log zoom of a 2D track frame past double's range (NaN = <see cref="Zoom"/>).</summary>
+            public double ZoomLog10 = double.NaN;
+
+            /// <summary>#2188 — this shot at the 2D track's <paramref name="pose"/>: its
+            /// centre (limbs, plus the exact centre past OD), zoom (its log past double)
+            /// and iterations (at least what the quality preset gives at that zoom).</summary>
+            public ResolvedShot WithView(View2DPose pose)
+            {
+                var r = (ResolvedShot)MemberwiseClone();
+                var od = pose.Centre.ToDeep();
+                r.CenterX = od.Re.X0; r.CenterXLo = od.Re.X1; r.CenterX2 = od.Re.X2; r.CenterX3 = od.Re.X3;
+                r.CenterX4 = od.Re.X4; r.CenterX5 = od.Re.X5; r.CenterX6 = od.Re.X6; r.CenterX7 = od.Re.X7;
+                r.CenterY = od.Im.X0; r.CenterYLo = od.Im.X1; r.CenterY2 = od.Im.X2; r.CenterY3 = od.Im.X3;
+                r.CenterY4 = od.Im.X4; r.CenterY5 = od.Im.X5; r.CenterY6 = od.Im.X6; r.CenterY7 = od.Im.X7;
+                r.CenterExact = pose.NeedsExactCentre ? pose.Centre : null;
+                r.Zoom = pose.Zoom;
+                r.ZoomLog10 = FracturingFog.ViewState.ZoomLog.BeyondDouble(pose.ZoomLog10) ? pose.ZoomLog10 : double.NaN;
+                r.MaxIterations = global::System.Math.Max(MaxIterations, Quality.ComputeIterationsLog10(pose.ZoomLog10));
+                return r;
+            }
             public Rendering.Lighting.ToneMapOperator? ToneMap;
             /// <summary>#1700 — the shot plays its Math Plane region's script on local time.</summary>
             public bool PlayScript;
