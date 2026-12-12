@@ -145,6 +145,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             () => Main.SelectedFractalType = FractalType.MathPlane3D);
         input.EditHandler = new FracturingFog.Input.PointerEditHandlerChain(MathPlane, MathPlane3D);
         MathPlane.StudioRequested += () => IsMathStudioVisible = true;   // #2087
+        MathPlane3D.StudioRequested += () => IsMathStudio3DVisible = true;   // #2088
         renderHost.FrameCompleted += (_, _) => Dispatcher.UIThread.Post(() => { MathPlane.Refresh(); MathPlane3D.Refresh(); });
         Main.PropertyChanged += (_, e) =>
         {
@@ -1516,6 +1517,15 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     {
         get => _isMathStudioVisible;
         set => this.RaiseAndSetIfChanged(ref _isMathStudioVisible, value);
+    }
+
+    private bool _isMathStudio3DVisible;
+    /// <summary>#2088 — the Math Studio 3D window (Math Plane 3D with the render docked);
+    /// MainWindow.SyncMathStudio3D shows / hides it.</summary>
+    public bool IsMathStudio3DVisible
+    {
+        get => _isMathStudio3DVisible;
+        set => this.RaiseAndSetIfChanged(ref _isMathStudio3DVisible, value);
     }
 
     private bool _isSceneEditorVisible;

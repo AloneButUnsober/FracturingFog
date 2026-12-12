@@ -5558,10 +5558,29 @@ Sources: Docs/Resources-Bibliography.md.
 Space with a z axis, for the ideas behind the 3D fractals:
 points, vectors, curves and surfaces, and 3x3 matrices acting
 on them. Not a CAD tool or a modeller. Control Center -> This
-fractal (with Math Plane 3D as the type).
+fractal (with Math Plane 3D as the type). Tabs: Start, Objects,
+Transform, Display (a < section > switcher when narrow); the
+scene text is under ... -> Edit scene text.
 
-Demos (top of the section) load a built-in example; each names
-the one idea it shows. Built-ins never change. Rotations about
+Math Studio 3D (#2088): Open Math Studio 3D puts Math Plane 3D
+in its own window with the render docked beside the tabs: the
+tool strip down its edge (Select, Orbit, Point, Vector, Segment,
+Polyline, Curve, Surface > z = f(x, y) or F(x, y, z) = 0,
+Fractal), the Move in bar (View plane | x | y | z: where a
+dragged handle moves) and the view cube (click a face, or
+Front / Side / Top / Iso / Reset). Keys: F frames the selection,
+Delete removes it, Esc finishes a polyline or returns to Select,
+Ctrl+Z undoes the last open; the wheel zooms. Scripted 3D scenes
+are not built yet (#2217).
+
+Start: the demos in four groups (Rotations, Folds and scales,
+Surfaces, Fractal steps) with a preview and the idea; Open loads
+one (Ctrl+Z brings back what was there). Built-ins never change.
+My scenes: Save (a demo's name gets ' (mine)'), Save as, Rename,
+Delete, Export / Export all, Import (clashing names get a number;
+nothing is overwritten). A saved scene is Math Plane 3D params
+plus a zoom, so it renders headless like any view.
+Demos: Rotations about
 x, y and z (polar vs linear frames at t = 1/2), the KIFS fold
 as a reflection (det -1), the Mandelbox's scale step (det 8),
 det as the volume of the cube's image, a saddle z = x^2 - y^2
@@ -5581,8 +5600,10 @@ Objects: + Point / Vector / Segment / Polyline / Curve /
 Surface (z = f(x, y)) / Implicit (F(x, y, z) = 0, marching
 cubes) / Fractal (a 3D fractal meshed from its distance
 estimate; pick the type, and the variant for KIFS folds,
-Kleinian presets and bicomplex slice axes; settings are
---param keys such as BulbPower=6, and an enum takes its name
+Kleinian presets and bicomplex slice axes; its settings show
+in the family's Params form and are stored as the --param keys
+that differ from the defaults, such as BulbPower=6; 'Settings
+as text' edits them directly, and an enum takes its name
 or number: KifsFold=Dodecahedron or 3) / Orbit (z0, z1, z2 ... of a point under a
 fractal's own step: Mandelbulb, Mandelbox, Kifs, quaternion
 Julia / Mandelbrot; drag its start point; a ring marks where
@@ -5590,6 +5611,13 @@ it escapes). Drag a handle to move it (Shift snaps, Alt
 keeps one axis); left-drag on empty space orbits; Delete
 removes.
 
+Transform: 1 a preset (Identity, Rotate about x / y / z,
+Scale, Shear, Reflect, KIFS fold, Custom), 2 one slider (theta,
+s or k) with its formula, 3 Play t. Columns are colour-coded
+'i goes to' (orange), 'j goes to' (sky blue), 'k goes to'
+(bluish green); typing in a cell makes it Custom. Rotations are
+the basic R_x, R_y, R_z; Reflect is I - 2NN^T with N = (sin
+theta, 0, cos theta); KIFS fold is s times the Sierpinski fold.
 Map: the 3x3 matrix (columns = where i, j and k land), t from
 identity (0) to M (1), Play / Loop, Linear or Polar frames
 (polar keeps a rotation rigid), det (the unit cube's image),
@@ -5597,7 +5625,8 @@ eigenvectors and lengths. The grid-of-space look follows
 3Blue1Brown's Essence of linear algebra (Grant Sanderson).
 
 Camera: orbit with left-drag on empty space or right-drag,
-wheel to zoom, Reset view for the default orbit.
+wheel to zoom, the view cube (Front / Side / Top / Iso), Frame
+selection (F), Reset view for the default orbit.
 
 Export: Export mesh... saves the visible surfaces, as the view
 shows them, as .glb / .gltf (colours) or .stl (for printing).

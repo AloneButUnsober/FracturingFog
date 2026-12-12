@@ -35,7 +35,7 @@ using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
-public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHandler
+public sealed partial class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHandler
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -86,6 +86,7 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
         ResetViewCommand = ReactiveCommand.Create(ResetView);
         ExportMeshCommand = ReactiveCommand.CreateFromTask(ExportMeshAsync);
         LoadDemoCommand = ReactiveCommand.Create(() => { if (_selectedDemo is { } d) LoadDemo(d); });
+        InitStudio();   // #2088
         Refresh();
     }
 
@@ -139,6 +140,7 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
         _view.Zoom = d.Zoom;
         EditError = null;
         Refresh();
+        InferMapPreset();   // #2088: the Transform chip follows the loaded matrix
         _trigger();
     }
 
@@ -207,7 +209,18 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
 
     private bool _canvasEditing = true;
     /// <summary>Handle dragging on the render (off: every left-drag orbits).</summary>
-    public bool CanvasEditing { get => _canvasEditing; set => this.RaiseAndSetIfChanged(ref _canvasEditing, value); }
+    public bool CanvasEditing
+    {
+        get => _canvasEditing;
+        set
+        {
+            if (_canvasEditing == value) return;
+            this.RaiseAndSetIfChanged(ref _canvasEditing, value);
+            OnCanvasEditingChanged(value);   // #2088: the Orbit tool is the same switch
+        }
+    }
+
+    partial void OnCanvasEditingChanged(bool on);
 
     /// <summary>The current scene (last successful parse).</summary>
     public MathPlane3DScene Scene => _scene;
@@ -517,7 +530,13 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
 
     private void SetEntry(double value, Action<double> set)
     {
-        if (double.IsFinite(value)) SetParams(_ => set(value));
+        if (!double.IsFinite(value)) return;
+        var before = MathPlane3DMap.Matrix(P);
+        set(value);
+        if (MathPlane3DMap.Matrix(P) == before) return;   // a binding echo, not an edit
+        MatrixCellEdited();   // #2088: typing in a cell makes the matrix Custom
+        RaiseParams();
+        _trigger();
     }
 
     /// <summary>Map progress: 0 = identity, 1 = the full matrix.</summary>
@@ -623,8 +642,10 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
     private void RaiseParams()
     {
         foreach (var n in new[] { nameof(MapEnabled), nameof(M11), nameof(M12), nameof(M13), nameof(M21), nameof(M22), nameof(M23),
-                                  nameof(M31), nameof(M32), nameof(M33), nameof(T), nameof(Interpolation), nameof(MapReadout), nameof(CameraReadout) })
+                                  nameof(M31), nameof(M32), nameof(M33), nameof(T), nameof(Interpolation), nameof(MapReadout), nameof(CameraReadout),
+                                  nameof(CameraAngles) })
             this.RaisePropertyChanged(n);
+        SyncMapPreset();   // #2088
     }
 
     // ── Scene text ──
@@ -780,7 +801,11 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
             _selMesh = SelectedIsSurface ? MathPlane3DScene.MeshOf(o) : 0;
             RaiseExpressions();
         }
-        finally { _loadingSelection = false; }
+        finally
+        {
+            _loadingSelection = false;
+            LoadFractalForm();   // #2088: the fractal's Params form
+        }
     }
 
     private void RaiseExpressions()
@@ -853,6 +878,7 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
     {
         if (!IsActive) return false;
         Refresh();
+        if (BeginToolPress(e)) return true;   // #2088: a create tool places its object
         if (Editing && MathPlane3DSceneEdit.HitTest(_scene, Camera(e), CurrentMap, e.X + 0.5, e.Y + 0.5) is { } h)
         {
             _drag = h;
@@ -878,10 +904,14 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
             SetParams(p => { p.MathPlane3DCameraTheta = th; p.MathPlane3DCameraPhi = ph; });
             return;
         }
+        if (MoveToolPress(e)) return;   // #2088: a vector / segment being drawn
         if (_drag is not { } h || !Editing || h.ObjectIndex >= _scene.Objects.Count) return;
         bool snap = (e.Modifiers & InputModifiers.Shift) != 0, axis = (e.Modifiers & InputModifiers.Alt) != 0;
         var cam = Camera(e);
-        if (!axis) _lockAxis = -1;
+        // #2088: Move in x / y / z keeps the handle on that axis line (Alt picks the
+        // nearest axis itself while Move in is View plane).
+        if (MoveIn != MathPlane3DMoveIn.ViewPlane) { axis = true; _lockAxis = (int)MoveIn - 1; }
+        else if (!axis) _lockAxis = -1;
         else if (_lockAxis < 0)
         {
             // Pick the axis once, when the pointer leaves the dead zone, and keep it while Alt
@@ -899,11 +929,12 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
         PointerReadout = $"{_scene.Objects[h.ObjectIndex].Name}: ({N(at.X)}, {N(at.Y)}, {N(at.Z)}){locked}";
     }
 
-    public void OnPointerUp(PointerInput e) { _drag = null; _orbiting = false; }
+    public void OnPointerUp(PointerInput e) { EndToolPress(e); _drag = null; _orbiting = false; }
 
     public bool OnDoubleClick(PointerInput e)
     {
         if (!IsActive) return false;
+        if (FinishPolyline()) return true;   // #2088: double-click ends a polyline
         Refresh();
         if (Editing && MathPlane3DSceneEdit.HitTest(_scene, Camera(e), CurrentMap, e.X + 0.5, e.Y + 0.5) is { } h)
             SelectedIndex = h.ObjectIndex;
@@ -913,6 +944,7 @@ public sealed class MathPlane3DSectionViewModel : ViewModelBase, IPointerEditHan
     public void OnHover(PointerInput e)
     {
         if (!IsActive || !_sceneValid) return;
+        if (_polyIndex >= 0) { HoverPolyline(e); return; }   // #2088: the polyline's next vertex
         PointerReadout = MathPlane3DSceneEdit.HitTest(_scene, Camera(e), CurrentMap, e.X + 0.5, e.Y + 0.5) is { } h
             ? Describe(_scene.Objects[h.ObjectIndex]) : "";
     }

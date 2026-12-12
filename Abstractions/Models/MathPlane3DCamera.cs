@@ -17,6 +17,9 @@ namespace FracturingFog;
 /// <summary>#1713 — a point projected to the screen: pixel position and 1/z (view depth).</summary>
 public readonly record struct Projected3D(double X, double Y, double InvZ);
 
+/// <summary>#2088 — the view cube's camera presets: look along an axis, or along (−1, −1, −1).</summary>
+public enum MathPlane3DViewPreset { Front, Back, Side, OtherSide, Top, Bottom, Iso }
+
 /// <summary>#1713 — the orbit camera of a Math Plane 3D view.</summary>
 public readonly record struct MathPlane3DCamera(
     (double X, double Y, double Z) Eye,
@@ -34,6 +37,31 @@ public readonly record struct MathPlane3DCamera(
     public double NearClip { get; init; } = Near;
 
     public const double VerticalFovDegrees = 45.0;
+
+    /// <summary>#2088 — the polar angle the view cube's Top / Bottom use: just off the pole,
+    /// where the camera still has a well-defined right vector; the same limit the
+    /// on-canvas orbit (MathPlane3DSceneEdit.Orbit) clamps to.</summary>
+    public const double PoleEpsilon = 0.01;
+
+    /// <summary>#2088 — the orbit angles (θ, φ) of a view cube preset; the target and
+    /// distance stay. Eye = target + d (sin φ cos θ, sin φ sin θ, cos φ), z up:
+    /// Front looks along +y from −y (x right, z up), Side along −x from +x (y right),
+    /// Top down the z axis (x right, y up the screen), Iso along (−1, −1, −1) from the
+    /// (+, +, +) octant, the direction that shows the three axes equally foreshortened.</summary>
+    public static (double Theta, double Phi) PresetAngles(MathPlane3DViewPreset preset)
+    {
+        const double Half = System.Math.PI / 2;
+        return preset switch
+        {
+            MathPlane3DViewPreset.Front => (-Half, Half),
+            MathPlane3DViewPreset.Back => (Half, Half),
+            MathPlane3DViewPreset.Side => (0, Half),
+            MathPlane3DViewPreset.OtherSide => (System.Math.PI, Half),
+            MathPlane3DViewPreset.Top => (-Half, PoleEpsilon),
+            MathPlane3DViewPreset.Bottom => (-Half, System.Math.PI - PoleEpsilon),
+            _ => (System.Math.PI / 4, System.Math.Acos(1 / System.Math.Sqrt(3))),
+        };
+    }
 
     /// <summary>The camera for <paramref name="p"/> at view <paramref name="zoom"/>, for a
     /// <paramref name="w"/> × <paramref name="h"/> image.</summary>

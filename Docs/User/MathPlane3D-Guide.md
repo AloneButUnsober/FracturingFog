@@ -12,15 +12,35 @@ Shoemake's quaternion slerp. Sources are listed in the [bibliography](../Resourc
 design is in [MathPlane3D-DesignPlan.md](../Technical/MathPlane3D-DesignPlan.md).
 
 Open it from **Control Center → This fractal**. Press **Switch to Math Plane 3D** there if another fractal is
-showing.
+showing. **Open Math Studio 3D** opens the same editor in its own window, with the render docked beside it
+(see [Math Studio 3D](#math-studio-3d-2088)).
+
+The editor has four tabs: **Start** (demos and My scenes), **Objects**, **Transform** (the linear map) and
+**Display** (space, camera, export). Below 560 px wide the tab row becomes a ‹ section › switcher. The scene
+text is under **⋯ → Edit scene text**.
 
 ---
 
 ## 1. Demos
 
-The **Demos** box at the top loads a built-in example. Each demo shows a single idea, and its description
-appears under the list. Loading a demo replaces the scene, the map, t, the camera and the zoom. The built-in
-demos never change. To keep an edited demo, save the view as a region.
+The **Start** tab lists the built-in demos in four groups: **Rotations**, **Folds and scales**, **Surfaces**
+and **Fractal steps**. Type in **Find a demo** to filter them by name or idea. Picking one shows a wire preview
+and its idea; **Open** loads it. Loading a demo replaces the scene, the map, t, the camera and the zoom, and
+**Undo (Ctrl+Z)** brings back what was there. The built-in demos never change.
+
+### My scenes
+
+To keep an edited demo or your own scene, press **Save** in the header (a demo's name gets " (mine)") or use
+**Manage my scenes**:
+- **Save as** stores the scene, the map, t, the camera (including its target) and the zoom under a name. A
+  name you already use is overwritten; a built-in demo's name is refused.
+- **Rename**, **Delete**, **Export…** (one scene) and **Export all…** write or change your list.
+- **Import…** (on the Start tab) adds the scenes in a `.json` file. A name you already use, or a demo's name,
+  gets " (2)", " (3)" …; nothing is overwritten, and entries this build can't read are skipped.
+- **Open my scene ▾** opens one. The file is `mathplane3dscenes.json` in FF's data folder.
+
+A saved scene is only Math Plane 3D parameters and a zoom, so it renders headless like any view (see
+[Batch](#7-batch)).
 
 | Demo | The idea |
 |---|---|
@@ -61,7 +81,8 @@ scene. For example, the Mandelbox demo's start point is typed as `0.9 0.3 0.6`. 
 
 ## 2. Objects
 
-The **Objects** group adds objects:
+The **Objects** tab's **+ Add ▾** menu adds objects at the camera target (or place them with the tools of
+[Math Studio 3D](#math-studio-3d-2088)):
 - **+ Point**, **+ Vector**, **+ Segment** and **+ Polyline**;
 - **+ Curve**: a space curve (x(t), y(t), z(t)). It starts as a helix.
 - **+ Surface**: an explicit surface z = f(x, y). It starts as a gentle wave.
@@ -82,7 +103,10 @@ On the render:
 - **Drag a handle** (a point, a vector's tip or tail, a segment end or a polyline vertex) to move it.
   - **Shift** snaps the handle to the grid.
   - **Alt** keeps the drag on one axis, the one you first moved along most.
-- **Left-drag on empty space** orbits the camera. Untick **Drag objects on the render** to make every left-drag orbit.
+  - **Move in** (Display tab, and on the docked render) picks where a handle moves: **View plane** (the plane
+    facing you, as above), or only along **x**, **y** or **z**.
+- **Left-drag on empty space** orbits the camera. Untick **Drag objects on the render** (or pick the **Orbit**
+  tool) to make every left-drag orbit.
 - **Double-click** a handle to select it.
 - **Delete** removes the selected object.
 
@@ -97,9 +121,13 @@ QuaternionJulia, QuaternionMandelbrot, Kleinian, BicomplexMandelbrot, Coquaterni
   - Raise **Mesh** for more detail. 64 builds in well under a second on a desktop machine.
 - **Axes:** the fractal views are y up and Math Plane 3D is z up, so the fractal is turned to stand as it
   does in its own view.
-- **Type and settings:** pick the type in the **Type** list, and give settings in **Settings** as
-  `KEY=VALUE` pairs. These are the same keys `--param` takes, such as `BulbPower=6`, `BulbIterations=12`
-  or `MandelboxScale=-1.5`. Empty settings mean the type's defaults.
+- **Type and settings:** pick the type in the **Type** list. Under it is the type's own **Params form**, the
+  same one the Fractal Params window shows for that family (#2072). Changing a setting there writes it to the
+  scene as a `KEY=VALUE` pair: only the settings that differ from the type's defaults are kept. These are the
+  same keys `--param` takes, such as `BulbPower=6`, `BulbIterations=12` or `MandelboxScale=-1.5`.
+  **Settings as text (KEY=VALUE)** shows and edits the pairs directly; empty settings mean the type's
+  defaults. Settings in the form that are not part of the family's `--param` keys (lighting, for instance)
+  are not stored with the object.
   - **Variant:** for a type with sub-types, a second list next to **Type** picks one, as the params window
     does. It writes the setting for you and keeps the others:
 
@@ -160,14 +188,26 @@ The point is in the fractal's own axes, as in the views. See the Math Plane guid
 
 ## 3. Linear map
 
-The **Map** group holds a 3×3 matrix M. Its columns are where i, j and k land.
+The **Transform** tab holds a 3×3 matrix M in three steps.
+1. **Preset:** Identity, Rotate about x, Rotate about y, Rotate about z, Scale, Shear, Reflect, KIFS fold or
+   Custom. Tick **Apply the matrix** to turn the map on or off.
+2. **Amount:** one slider builds M from the preset (θ for the rotations and the mirror's tilt, s for the
+   scales, k for the shear), with the formula shown under it:
+   - Rotate about x / y / z: the basic rotations R_x(θ), R_y(θ), R_z(θ) (right-handed; θ = 90° is a quarter
+     turn).
+   - Reflect: the mirror with normal (sin θ, 0, cos θ), I − 2NNᵀ: θ = 0 is the x-y plane, 90° the y-z plane.
+   - KIFS fold: s times the Sierpinski fold, the reflection in the plane x + y = 0 (s = 1 is the fold alone).
+3. **Play t** (below).
+
+The matrix's columns are colour-coded and headed **î goes to** (orange), **ĵ goes to** (sky blue) and
+**k̂ goes to** (bluish green). Typing in a cell makes the matrix **Custom**. Loading a demo or a region puts
+the matching chip on.
 - **t** runs from the identity (0) to M (1). **Play** and **Loop** animate it.
 - **Linear** frames are I + t(M − I).
 - **Polar** frames split M into a rotation and a stretch, and turn the rotation at a steady angle. A turn
   then stays rigid all the way. M needs det > 0 for this; otherwise linear frames are drawn.
-- **Presets:** quarter turns about x, y and z; shear; scale 2; stretch; reflect in x-y; project onto x-y.
-- **Read-outs:**
-  - **det**: the unit cube's image as a shaded parallelepiped, labelled with det.
+- **Read-outs** (toggles):
+  - **det (volume)**: the unit cube's image as a shaded parallelepiped, labelled with det.
   - **eigen**: the real eigenvectors as lines through the origin, with their eigenvalues.
   - **lengths**: vector lengths after the map.
 
@@ -175,9 +215,47 @@ The **Map** group holds a 3×3 matrix M. Its columns are where i, j and k land.
 
 - **Orbit** with left-drag on empty space or with right-drag.
 - **Zoom** with the wheel.
+- **View cube** (Display tab, and top right of the docked render): click a face to look straight at it, or
+  press **Front** (along +y: x right, z up), **Side** (along −x: y right), **Top** (down the z axis: x right,
+  y up) or **Iso** (along (−1, −1, −1), the three axes equally foreshortened). The target and distance stay.
+- **Frame selection (F)** aims the camera at the selected object (every object when none is selected) and
+  backs off until it fits. Objects whose extent depends on their formula or type (space curves, parametric
+  surfaces, fractals) frame the origin.
 - **Reset view** returns to the default orbit: distance 9, looking at the origin.
 
 The camera is part of the parameters, so regions, the Scene Engine and video keyframes carry it.
+
+## Math Studio 3D (#2088)
+
+**Open Math Studio 3D** (in the Control Center section, or **⋯** in the panel) opens Math Plane 3D in its own
+window. It lays itself out by width, like Math Studio for 2D:
+- **Docked** (wide): the live render on the left with the **tool strip** down its edge, the **Move in** bar at
+  the top and the **view cube** top right; the tool hint and the pointer read-out under it; the four tabs on
+  the right.
+- **Floating:** the render stays in its own window (**Snap beside me** or **Dock here**); the tools and Move in
+  sit above the tabs.
+- **Compact** (narrow): the panel only, with the ‹ section › switcher.
+
+The tools:
+
+| Tool | On the render |
+|---|---|
+| Select (Esc) | Drag a handle; drag on empty space orbits; double-click selects. |
+| Orbit | Every drag turns the camera; objects stay put. |
+| Point | Click to place a point. The tool stays on for the next one. |
+| Vector | Press at the tail, drag to the tip. |
+| Segment | Press at one end, drag to the other. |
+| Polyline | Click each vertex (the next one follows the pointer); double-click or Esc finishes. |
+| Curve | Click to add a helix centred there. |
+| Surface ▸ | z = f(x, y) or an implicit surface F(x, y, z) = 0, centred where you click. |
+| Fractal | Adds a Mandelbulb mesh; a fractal always sits at the origin. Pick its type and settings on the Objects tab. |
+
+New positions lie on the plane through the camera target that faces you; **Shift** snaps them to the grid.
+Keys (when no text box has the keyboard): **F** frames the selection, **Delete** removes it, **Esc** finishes
+a polyline or returns to Select, **Ctrl+Z** undoes the last open. The wheel zooms. The window is saved with
+workspaces.
+
+Scripted 3D scenes (the 2D Math Plane's script strip) are not built yet: see #2217.
 
 ## 5. Export
 
