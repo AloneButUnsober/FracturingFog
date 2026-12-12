@@ -126,7 +126,9 @@ QuaternionJulia, QuaternionMandelbrot, Kleinian, BicomplexMandelbrot, Coquaterni
 - **Axes:** the fractal views are y up and Math Plane 3D is z up, so the fractal is turned to stand as it
   does in its own view.
 - **Type and settings:** pick the type in the **Type** list. Under it is the type's own **Params form**, the
-  same one the Fractal Params window shows for that family (#2072). Changing a setting there writes it to the
+  same one the Fractal Params window shows for that family (#2072). The window's tabs (Shape, 4D slice,
+  Quality) are shown one under another, each under its title; Mesh export belongs to the main render and is
+  left out of the object's card. Changing a setting there writes it to the
   scene as a `KEY=VALUE` pair: only the settings that differ from the type's defaults are kept. These are the
   same keys `--param` takes, such as `BulbPower=6`, `BulbIterations=12` or `MandelboxScale=-1.5`.
   **Settings as text (KEY=VALUE)** shows and edits the pairs directly; empty settings mean the type's

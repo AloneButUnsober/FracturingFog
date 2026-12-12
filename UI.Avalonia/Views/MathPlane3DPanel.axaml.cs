@@ -111,11 +111,15 @@ public sealed partial class MathPlane3DPanel : UserControl
         => _sceneTextPane.IsVisible = _vm?.IsActive == true && (_sceneTextWanted || _vm.SceneError != null);
 
     // The fractal's Params form: the family's #2072 template, bound to the form's VM.
+    // The card has no tab bar, so the form's pages are stacked (they overlapped before);
+    // Mesh export is the main render's and has no place on an object card.
+    internal static readonly string[] CardSkipPages = { "MeshPage" };
+
     private void SyncForm()
     {
         if (_vm?.FractalForm is not { } form) { _formHost.Content = null; return; }
         if (_formHost.Content is Control { DataContext: var dc } && ReferenceEquals(dc, form)) return;
-        var view = ParamsForms.Create(_vm.FractalFormTemplate);
+        var view = ParamsForms.Unpage(ParamsForms.Create(_vm.FractalFormTemplate), _vm.FractalFormTemplate, CardSkipPages);
         view.DataContext = form;
         _formHost.Content = view;
     }

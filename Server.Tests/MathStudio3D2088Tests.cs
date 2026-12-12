@@ -638,3 +638,71 @@ public sealed class MathStudio3DFractalForm2088Tests
         finally { FractalParamsViewModel.FamilyParamsSerializer = ser; }
     }
 }
+
+/// <summary>Bug fix (after #2217): the object card hosts a paged #2072 template form with
+/// no tab bar, so all its pages drew on top of each other. ParamsForms.Unpage stacks them.</summary>
+public sealed class MathPlane3DCardFormUnpageTests
+{
+    // A form shaped like the XAML ones (the real forms need the Avalonia platform): a
+    // name scope and one root Panel holding the template's named pages, plus a non-page.
+    private static (Avalonia.Controls.UserControl Form, Avalonia.Controls.Control Extra) Paged(ParamsTemplate t)
+    {
+        var form = new Avalonia.Controls.UserControl();
+        var scope = new Avalonia.Controls.NameScope();
+        Avalonia.Controls.NameScope.SetNameScope(form, scope);
+        var root = new Avalonia.Controls.Panel();
+        foreach (var spec in ParamsFormRegistry.TabsOf(t)!)
+        {
+            var page = new Avalonia.Controls.StackPanel { Name = spec.PageName };
+            scope.Register(spec.PageName, page);
+            root.Children.Add(page);
+        }
+        var extra = new Avalonia.Controls.Border();
+        root.Children.Add(extra);
+        form.Content = root;
+        return (form, extra);
+    }
+
+    [Fact]
+    public void Unpage_StacksThePages_UnderTheirTitles_AndDropsSkipped()
+    {
+        var (form, extra) = Paged(ParamsTemplate.Raymarch3D);
+        FracturingFog.UI.Avalonia.Views.ParamForms.ParamsForms.Unpage(form, ParamsTemplate.Raymarch3D, "MeshPage");
+        var stack = Assert.IsType<Avalonia.Controls.StackPanel>(form.Content);
+        var kids = stack.Children.ToList();
+        Assert.Equal(new[] { "Shape", "ShapePage", "4D slice", "SlicePage", "Quality", "QualityPage" },
+                     kids.Take(6).Select(c => c is Avalonia.Controls.TextBlock tb ? tb.Text : c.Name));
+        Assert.Same(extra, kids[6]);              // a non-page keeps its place after the pages
+        Assert.Equal(7, kids.Count);              // Mesh export is gone
+        Assert.DoesNotContain(kids, c => c.Name == "MeshPage");
+    }
+
+    [Fact]
+    public void Unpage_LeavesAFormWithoutTabsOrScopeAlone()
+    {
+        var plain = new Avalonia.Controls.UserControl { Content = new Avalonia.Controls.Panel() };
+        var before = plain.Content;
+        FracturingFog.UI.Avalonia.Views.ParamForms.ParamsForms.Unpage(plain, ParamsTemplate.Raymarch3D);
+        Assert.Same(before, plain.Content);       // no name scope: nothing to find
+        var (form, _) = Paged(ParamsTemplate.Raymarch3D);
+        var stacked = form.Content;
+        FracturingFog.UI.Avalonia.Views.ParamForms.ParamsForms.Unpage(form, ParamsTemplate.Raymarch3D);
+        var once = form.Content;
+        FracturingFog.UI.Avalonia.Views.ParamForms.ParamsForms.Unpage(form, ParamsTemplate.Raymarch3D);
+        Assert.Same(once, form.Content);          // a second call changes nothing
+        Assert.NotSame(stacked, once);
+    }
+
+    [Fact]
+    public void TheRaymarchForm_OverlaysItsPages_AndTheCardUnpagesIt()
+    {
+        string root = ParamFormXaml.RepoRoot();
+        string form = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "UI.Avalonia", "Views", "ParamForms", "Raymarch3DForm.axaml"));
+        Assert.Contains("    <Panel>", form);   // the precondition of the bug: one Panel for all pages
+        foreach (var spec in ParamsFormRegistry.TabsOf(ParamsTemplate.Raymarch3D)!)
+            Assert.Contains($"x:Name=\"{spec.PageName}\"", form);
+        string src = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "UI.Avalonia", "Views", "MathPlane3DPanel.axaml.cs"));
+        Assert.Contains("ParamsForms.Unpage(ParamsForms.Create(_vm.FractalFormTemplate)", src);
+        Assert.Contains("\"MeshPage\"", src);
+    }
+}
