@@ -3,7 +3,7 @@ id: history/benoit-mandelbrot
 title: Benoit B. Mandelbrot
 aliases: [BioText, Benoit B. Mandelbrot]
 category: history
-contexts: [help.bio]
+contexts: []
 related: []
 types: []
 ---

@@ -3,7 +3,7 @@ id: reference/architecture
 title: Architecture
 aliases: [ArchitectureText, Architecture]
 category: reference/contributors
-contexts: [help.architecture]
+contexts: []
 related: [Technical/Architecture-Overview.md]
 types: []
 ---

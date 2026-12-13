@@ -87,6 +87,8 @@ dotnet run --project FracturingFogCLD.csproj -- --batch --help
 
 # Regenerate this site
 dotnet run --project Tools/DocSiteGen
+# ...and fail on any broken page link or #anchor (#2095; CI: help-checks.yml)
+dotnet run --project Tools/DocSiteGen -- --check
 ```
 
 ---

@@ -3,7 +3,7 @@ id: guide/navigation-and-features
 title: Navigation and features
 aliases: [FeaturesText, Navigation and features]
 category: guide/using
-contexts: [help.features, view.navigation, view.mini-windows#overlays--mini-windows]
+contexts: [view.mini-windows#overlays--mini-windows]
 related: [User/Avalonia-UserGuide.md, User/Keyboard-Shortcuts.md]
 types: []
 actions: [control-center]

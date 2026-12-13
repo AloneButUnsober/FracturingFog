@@ -23,10 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- #2090: the one slug / link-resolution routine, shared with the in-app
-         help viewer. Linked as source (BCL-only) so this tool stays outside
-         the solution build and needs no project reference. -->
-    <Compile Include="..\..\Abstractions\Help\HelpLinks.cs" Link="Shared\HelpLinks.cs" />
+    <!-- #2095: the Help Centre's model (HelpCorpus, HelpNav, HelpLinks,
+         HelpSiteMap) so the site is built from the same corpus, tree, slugs
+         and page paths as the in-app help. Replaces #2090's linked
+         HelpLinks.cs. The tool still stays outside the solution build. -->
+    <ProjectReference Include="..\..\Abstractions\FracturingFog.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

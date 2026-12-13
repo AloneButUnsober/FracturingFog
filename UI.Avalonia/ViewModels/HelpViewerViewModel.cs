@@ -576,10 +576,14 @@ internal static class HelpMarkdownRenderer
             }
 
             // Block-quote / callout
-            if (line.StartsWith("> "))
+            // The whole run of `>` lines is one quote (#2095): one box, its
+            // lines joined into paragraphs, as the HTML site shows it.
+            if (HelpQuote.IsQuoteLine(line))
             {
                 var p = FlushParagraph(); if (p != null) yield return p;
-                yield return BuildQuote(line[2..], imageResolver, onLink);
+                var quote = HelpQuote.Read(lines, idx, out int quoteEnd);
+                idx = quoteEnd - 1;
+                yield return BuildQuote(quote, imageResolver, onLink);
                 continue;
             }
 
@@ -688,32 +692,24 @@ internal static class HelpMarkdownRenderer
         };
     }
 
-    private static Control BuildQuote(string text, ImageResolver? imgs, Action<string>? onLink)
+    private static Control BuildQuote(HelpQuoteBlock quote, ImageResolver? imgs, Action<string>? onLink)
     {
-        // Detect callout tag: `> [!NOTE]` / `[!TIP]` / `[!WARNING]` / `[!IMPORTANT]`.
-        string tag = "Note";
+        // Callout kinds: `> [!NOTE]` / `[!TIP]` / `[!WARNING]` / `[!IMPORTANT]`;
+        // a plain quote reads as a note.
+        string t = quote.Kind ?? "NOTE";
+        string tag = char.ToUpperInvariant(t[0]) + t[1..].ToLowerInvariant();
         string accent = "#9CBDFE";   // blue
         string bg     = "#0F1A26";
-        if (text.StartsWith("[!"))
+        if (t == "WARNING" || t == "CAUTION")
         {
-            int close = text.IndexOf(']');
-            if (close > 2)
-            {
-                var t = text.Substring(2, close - 2).ToUpperInvariant();
-                tag = t.ToLower();
-                tag = char.ToUpperInvariant(tag[0]) + tag[1..];
-                text = text[(close + 1)..].TrimStart();
-                if (t == "WARNING" || t == "CAUTION")
-                {
-                    // User is red/green colour-blind — yellow, not red, is the
-                    // canonical alert hue across this app's UI.
-                    accent = "#FFCC00"; bg = "#221F08";
-                }
-                else if (t == "TIP")        { accent = "#A0E0A0"; bg = "#0E1A0E"; }
-                else if (t == "IMPORTANT")  { accent = "#E6C0FF"; bg = "#1A0E20"; }
-            }
+            // User is red/green colour-blind — yellow, not red, is the
+            // canonical alert hue across this app's UI.
+            accent = "#FFCC00"; bg = "#221F08";
         }
-        var stack = new StackPanel { Spacing = 2 };
+        else if (t == "TIP")        { accent = "#A0E0A0"; bg = "#0E1A0E"; }
+        else if (t == "IMPORTANT")  { accent = "#E6C0FF"; bg = "#1A0E20"; }
+
+        var stack = new StackPanel { Spacing = 4 };
         stack.Children.Add(new SelectableTextBlock
         {
             Text = tag,
@@ -722,8 +718,8 @@ internal static class HelpMarkdownRenderer
             Foreground = new SolidColorBrush(Color.Parse(accent)),
             Margin = new Thickness(0, 0, 0, 2),
         });
-        var body = BuildInlineText(text, FontWeight.Normal, 13, "#DCDCDC", imgs, onLink);
-        stack.Children.Add(body);
+        foreach (var para in quote.Paragraphs)
+            stack.Children.Add(BuildInlineText(para, FontWeight.Normal, 13, "#DCDCDC", imgs, onLink));
         return new Border
         {
             BorderBrush = new SolidColorBrush(Color.Parse(accent)),

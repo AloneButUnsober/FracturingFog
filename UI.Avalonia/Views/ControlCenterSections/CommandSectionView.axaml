@@ -333,7 +333,7 @@
                         </Grid>
 
                         <!-- The command as clickable tokens; Parse pasted swaps in an editable box. -->
-                        <Border Background="#141418" BorderBrush="#2A2A30" BorderThickness="1" CornerRadius="4" Padding="8" MinHeight="72">
+                        <Border ctl:Help.Topic="batch.flags" ctl:Help.Label="Command" Background="#141418" BorderBrush="#2A2A30" BorderThickness="1" CornerRadius="4" Padding="8" MinHeight="72">
                             <Panel>
                                 <ItemsControl ItemsSource="{Binding CommandTokens}" IsVisible="{Binding !IsEditingCommand}">
                                     <ItemsControl.ItemsPanel>

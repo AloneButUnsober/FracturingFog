@@ -554,7 +554,7 @@ namespace FracturingFog.Help
             string frag = string.IsNullOrEmpty(anchor) ? "" : "#" + anchor;
             if (string.IsNullOrWhiteSpace(siteRoot))
                 return HelpLinks.RepoUrl("Docs/" + id, fragment: anchor);
-            string html = Path.ChangeExtension(id, ".html");
+            string html = HelpSiteMap.PagePath(id);   // #2095: the path DocSiteGen writes
             if (siteRoot.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || siteRoot.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
                 return siteRoot.TrimEnd('/') + "/" + string.Join('/', html.Split('/').Select(Uri.EscapeDataString)) + frag;
             string file = Path.GetFullPath(Path.Combine(siteRoot, html.Replace('/', Path.DirectorySeparatorChar)));

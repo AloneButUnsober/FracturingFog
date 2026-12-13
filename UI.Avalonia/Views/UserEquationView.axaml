@@ -269,7 +269,7 @@
                     </Style>
                 </Border.Styles>
                 <!-- #1362 — DslCodeEditor: plain TextBox or code view ("{ }" toggle). -->
-                <ctrl:DslCodeEditor x:Name="EquationEditor"
+                <ctrl:DslCodeEditor x:Name="EquationEditor" ctrl:Help.Topic="equation.grammar"
                          Text="{Binding Source, Mode=TwoWay}"
                          Language="Equation"
                          PrefsKey="UserEquation"

@@ -3,7 +3,7 @@ id: library/double-slit/path-interference
 title: Path interference
 aliases: [MathDoubleSlitText, Double Slit, Path interference]
 category: library/double-slit
-contexts: [double-slit]
+contexts: []
 related: [User/DoubleSlit-Guide.md]
 types: []
 order: 1

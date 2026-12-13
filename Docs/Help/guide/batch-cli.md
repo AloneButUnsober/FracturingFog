@@ -3,7 +3,7 @@ id: guide/batch-cli
 title: Batch / CLI
 aliases: [BatchText, Batch / CLI]
 category: guide/batch
-contexts: [form.command, batch]
+contexts: [form.command]
 related: []
 types: []
 ---
