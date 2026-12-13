@@ -70,10 +70,10 @@ public sealed class DocsEquationSamplesTests
         {
             (nameof(HelpTextBundle.MathUserEquationText), HelpTextBundle.MathUserEquationText),
             (nameof(HelpTextBundle.MathSandboxText), HelpTextBundle.MathSandboxText),
-        }.Concat(typeof(HelpTextBundle).GetFields()
-            .Where(f => f.IsLiteral && f.FieldType == typeof(string) && f.Name.StartsWith("Math"))
-            .Select(f => (f.Name, Text: (string)f.GetRawConstantValue()!))
-            .Where(p => p.Text.Contains("=== As a User Equation ===")))
+            // #2091: the equation language now lives once, on its own page.
+            (nameof(HelpTextBundle.EquationGrammarText), HelpTextBundle.EquationGrammarText),
+        }.Concat(AllHelpTexts()
+            .Where(p => p.Name.StartsWith("Math") && p.Text.Contains("=== As a User Equation ===")))
          .DistinctBy(p => p.Name);
 
         foreach (var (name, text) in panels)
@@ -90,6 +90,16 @@ public sealed class DocsEquationSamplesTests
             }
         }
     }
+
+    /// <summary>Every HelpTextBundle tab text (#2091: properties that render the Docs/Help pages).</summary>
+    private static IEnumerable<(string Name, string Text)> AllHelpTexts()
+        => typeof(HelpTextBundle).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Where(p => p.PropertyType == typeof(string))
+            .Select(p => (p.Name, Text: (string)p.GetValue(null)!));
+
+    /// <summary>#2091: a page that used to paste the equation language links its one page instead.</summary>
+    private static void AssertLinksEquationLanguage(string pageId)
+        => Assert.Contains("](../../reference/equation-grammar.md)", HelpPages.Get(pageId).Markdown);
 
     [Fact]
     public void EveryDocEquationSample_Parses()
@@ -171,7 +181,7 @@ public sealed class DocsEquationSamplesTests
             catch (FormatException ex) { bad.Add($"{where}: {text.Trim()}  →  {ex.Message}"); }
         }
         Assert.True(bad.Count == 0, "Bulb help sources that don't parse:\n" + string.Join("\n", bad));
-        Assert.Contains(HelpTextBundle.EquationGrammarText, HelpTextBundle.MathUserBulbText);
+        AssertLinksEquationLanguage("library/authoring/user-bulb-3d");
         Assert.Contains("COMPONENTWISE on vectors", HelpTextBundle.MathUserBulbText);
         Assert.DoesNotContain("Roslyn", HelpTextBundle.MathUserBulbText);
     }
@@ -197,11 +207,9 @@ public sealed class DocsEquationSamplesTests
         Assert.Contains("−z^2 means −(z^2)", g);
         Assert.Contains("abs(x)    the magnitude |x|  (everywhere, conditions included)", g);
         Assert.Contains("norm(x)", g);
-        Assert.Contains(g, HelpTextBundle.MathUserEquationText);
-        Assert.Contains(g, HelpTextBundle.MathSandboxText);
+        AssertLinksEquationLanguage("library/authoring/user-equation");
+        AssertLinksEquationLanguage("library/authoring/sandbox");
         Assert.DoesNotContain("Roslyn", HelpTextBundle.MathUserEquationText);
-        Assert.DoesNotContain("=== C# Equation ===", typeof(HelpTextBundle).GetFields()
-            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
-            .Select(f => (string)f.GetRawConstantValue()!).Aggregate("", (a, b) => a + b));
+        Assert.DoesNotContain("=== C# Equation ===", AllHelpTexts().Select(p => p.Text).Aggregate("", (a, b) => a + b));
     }
 }

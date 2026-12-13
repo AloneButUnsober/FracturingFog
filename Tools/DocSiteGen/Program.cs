@@ -47,6 +47,7 @@ internal static class Program
         Directory.CreateDirectory(outDir);
 
         var pipeline = new MarkdownPipelineBuilder()
+            .UseYamlFrontMatter()           // #2091: Docs/Help pages carry front matter; parse it, don't print it
             .UseAdvancedExtensions()       // tables, footnotes, task lists, emphasis extras, autolinks, etc.
             .UseEmojiAndSmiley()
             .UseGenericAttributes()

@@ -6,8 +6,8 @@
 // IHelpContentProvider for the Avalonia shell. Live system info (program name
 // + version, DXGI adapters, D3D11 feature level, CPU / OS / memory) is gathered
 // here; all long-form tab prose is read from the shared HelpTextBundle in the
-// Abstractions assembly, so the Avalonia FloatingHelp window renders the same
-// full text the WinForms FloatingHelp has shipped for years.
+// Abstractions assembly, which since #2091 renders the Docs/Help/ Markdown
+// pages (the one source) in the window's text form.
 
 using System;
 using System.Collections.Generic;
@@ -100,6 +100,7 @@ namespace FracturingFog.Hosting
             new("User Equation", HelpTextBundle.MathUserEquationText),
             new("User Bulb 3D",  HelpTextBundle.MathUserBulbText),
             new("Sandbox",       HelpTextBundle.MathSandboxText),
+            new("Equation language", HelpTextBundle.EquationGrammarText),   // #2091: one copy, linked from User Equation / User Bulb 3D / Sandbox
             new("Mandelbrot Z² (Generated)", HelpTextBundle.MathGeneratedZ2Text),
             new("Magnet 1",      HelpTextBundle.MathMagnetOneText),
             new("Magnet 2",      HelpTextBundle.MathMagnetTwoText),
@@ -218,6 +219,7 @@ namespace FracturingFog.Hosting
                 new("User Equation", HelpTextBundle.MathUserEquationText),
                 new("Sandbox",       HelpTextBundle.MathSandboxText),
                 new("User Bulb 3D",  HelpTextBundle.MathUserBulbText),
+                new("Equation language", HelpTextBundle.EquationGrammarText),   // #2091
             }),
             new("Generated", new HelpSubTab[]
             {
@@ -225,27 +227,9 @@ namespace FracturingFog.Hosting
             }),
         };
 
-        public IReadOnlyList<HelpLink> AboutLinks { get; } = new HelpLink[]
-        {
-            new("Mandelbrot set (Wikipedia)",
-                "https://en.wikipedia.org/wiki/Mandelbrot_set"),
-            new("Benoit Mandelbrot (Wikipedia)",
-                "https://en.wikipedia.org/wiki/Benoit_Mandelbrot"),
-            new("Mandelbulb (skytopia)",
-                "https://www.skytopia.com/project/fractal/2mandelbulb.html"),
-            new("Perturbation theory (K.I. Martin)",
-                "https://www.fractalforums.com/announcements-and-news/superfractalthing-arbitrary-precision-mandelbrot-set-rendering-in-java/"),
-            new("Avalonia UI",
-                "https://avaloniaui.net"),
-            new("Vortice.Windows",
-                "https://github.com/amerkoleci/Vortice.Windows"),
-            new("ffmpeg",
-                "https://ffmpeg.org"),
-            new("ILGPU",
-                "https://www.ilgpu.net"),
-            new("FFV1 (Wikipedia)",
-                "https://en.wikipedia.org/wiki/FFV1"),
-        };
+        // #2091 — the 9 About links live on the About help page (## Links),
+        // with the rest of its text, so the page is their one source.
+        public IReadOnlyList<HelpLink> AboutLinks { get; } = HelpPages.Links("about", "Links");
 
         public string GetSystemInfoText()
         {

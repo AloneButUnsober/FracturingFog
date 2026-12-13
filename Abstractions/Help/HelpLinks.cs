@@ -73,6 +73,21 @@ namespace FracturingFog.Help
             return sb.ToString();
         }
 
+        /// <summary>
+        /// The doc without a leading front-matter block (a first line
+        /// <c>---</c>, <c>key: value</c> lines, a closing <c>---</c>), as the
+        /// Docs/Help pages carry (#2091). Docs without one come back unchanged
+        /// (line endings normalised to LF when a block is removed).
+        /// </summary>
+        public static string StripFrontMatter(string markdown)
+        {
+            string text = markdown.Replace("\r\n", "\n");
+            if (text.Length > 0 && text[0] == '\uFEFF') text = text.Substring(1);
+            if (!text.StartsWith("---\n", StringComparison.Ordinal)) return markdown;
+            int end = text.IndexOf("\n---\n", 3, StringComparison.Ordinal);
+            return end < 0 ? markdown : text.Substring(end + 5).TrimStart('\n');
+        }
+
         /// <summary>One heading or explicit anchor found in a doc.</summary>
         /// <param name="Slug">Anchor id (unique within the doc).</param>
         /// <param name="Title">Heading text, or the id for an <c>&lt;a id&gt;</c>.</param>
