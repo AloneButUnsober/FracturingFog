@@ -96,7 +96,7 @@ The 2D and 3D specs both get a short "same name, different value type" note:
 What it adopts (#1102):
 - **Error span and quick fix:** positioned error spans with the *Did you mean* quick fix (**Ctrl+.**). It already has `ErrorSpanStart/Length`; it gains `SuggestedFix`.
 - **Error colour:** errors stay `#FFCC00` (already the case).
-- **Shared help:** its help panel includes the shared `HelpTextBundle.EquationGrammarText` (#1090), plus a 3D supplement for value kinds, member access, the vector functions, the chain, and `abs` on vectors.
+- **Shared help:** its help panel includes the shared `HelpTextBundle.EquationGrammarText` (#1090; since #2091 it links the one [Equation language](../Help/reference/equation-grammar.md) page instead), plus a 3D supplement for value kinds, member access, the vector functions, the chain, and `abs` on vectors.
 
 ### 4. GPU emit
 

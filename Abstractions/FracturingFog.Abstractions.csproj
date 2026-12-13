@@ -4,6 +4,17 @@
     <ProjectReference Include="..\Equations\FracturingFog.Equations.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!--
+      #2091: the help pages (Docs/Help/**/*.md) are the one source of the
+      in-app help text. Embedded here so HelpPages / HelpTextBundle serve the
+      same words to every host and to the tests. RecursiveDir keeps the page
+      path ("HelpPages/library/2d-escape-time/mandelbrot.md"; HelpPages
+      normalises Windows backslashes).
+    -->
+    <EmbeddedResource Include="..\Docs\Help\**\*.md" LogicalName="HelpPages/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <PropertyGroup>
     <!--
       Tiny shared-contracts library. Holds only the interfaces both the

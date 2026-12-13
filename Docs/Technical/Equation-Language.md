@@ -324,4 +324,4 @@ comments, which are part of the language. User Bulb 3D samples use
 ```` ```bulb ```` / ```` ```bulbs ```` and parse with the bulb language (#1100).
 `DocsEquationSamplesTests` parses
 every tagged sample, and every `--- Title ---` snippet in the in-app help
-(`HelpTextBundle`), with this language.
+(the `Docs/Help/` pages, read through `HelpTextBundle`), with this language.

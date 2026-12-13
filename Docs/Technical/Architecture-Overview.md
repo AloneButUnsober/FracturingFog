@@ -109,7 +109,9 @@ The cross-platform contract assembly. Anything Avalonia / future macOS / Linux s
 Abstractions/
 ├── Help/
 │   ├── IHelpContentProvider.cs       Interface for the Help window's static text + system info
-│   └── HelpTextBundle.cs              The verbatim help text (3000+ lines)
+│   ├── HelpPages.cs                   Loads the embedded Docs/Help/ pages, the one help source (#2091)
+│   ├── HelpPreservation.cs            Ledger hashing: help text is never silently removed (#2091)
+│   └── HelpTextBundle.cs              The Help window's tab texts, rendered from Docs/Help/ pages
 ├── Imaging/
 │   ├── IPaletteExtractionService.cs  Image → 5-stop k-means palette
 │   └── PaletteDTOs.cs                 Neutral DTOs (no System.Drawing)

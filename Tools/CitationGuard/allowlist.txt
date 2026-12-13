@@ -27,5 +27,8 @@ host:apple.com                    # macOS packaging (codesign / notarisation end
 host:developercertificate.org     # DCO legal text linked from the PR template
 host:google.com                   # a search link, not a source (Devaney is credited)
 
+# --- Names: place names that sit before a year ---
+Heights                           # "IBM ... Research Center, Yorktown Heights NY (1958 - 1987)" in the Mandelbrot bio (Docs/Help/history/benoit-mandelbrot.md), a place, not an author
+
 # --- Anchors: documentation about the anchor convention itself ---
 anchor:anchor                     # Docs/Technical/_Index.md "[Author Year](...#anchor)" placeholder

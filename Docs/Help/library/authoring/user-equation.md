@@ -1,0 +1,190 @@
+---
+id: library/authoring/user-equation
+title: User Equation
+aliases: [MathUserEquationText, User Equation]
+category: library/authoring
+contexts: [type.UserEquation]
+related: [Help/reference/equation-grammar.md, User/CalcGen-UserGuide.md]
+types: [UserEquation]
+---
+
+# User Equation
+
+## User Equations — Overview
+
+Type your own escape-time map as an equation; Fracturing Fog
+iterates it per pixel:
+
+```text
+        z = z₀                           (z₀ seed; blank = 0)
+        for n in 0 … MaxIterations:
+            if |z| ≥ Escape r or "Bail if" is true: stop
+            z = <your equation>
+```
+
+The safe interpreter renders every edit live (about two seconds
+after you stop typing).  It has no access to files, the network
+or .NET — equations are safe to share and import.
+
+Open via:  Type → User Equation, then Params.
+
+## CalcGen toggle
+
+Turn on CalcGen to compile the equation to a native calculator:
+
+```text
+  Compile & Load        compile in the background and swap it onto
+                        the live render (SIMD, GPU, deep zoom)
+  Compile + Save        the same, and reload it on the next launch
+  Generate via CalcGen  write Calculators\Generated\{Name}Calculator.cs
+```
+
+The state line reads Not compiled → Compiling… → Compiled (or
+Compile failed).  The report line says what CalcGen accelerates for
+THIS equation: perturbation (deep zoom), series approximation and
+DE / normals — or why it can't compile it.  The z₀ seed and Bail if
+are interpreter-only.  An edit returns the view to the interpreter.
+
+C#-style text (return Complex.Pow(z, 2) + c;) is still accepted and
+translated; Ctrl+. converts it to the equation language.
+
+The equation language (variables, operators, functions and statements) is described once, on the [Equation language](../../reference/equation-grammar.md) page.
+
+## Orbit controls
+
+```text
+  Escape r   bailout radius; 0 = auto (interpreter 32, CalcGen 512)
+  z₀ seed    start value, e.g. c for a Julia-style seed
+  Bail if    stop early when true, e.g. abs(z - prev) < 0.0001
+             (converge: Newton / Magnet / Nova)
+```
+
+## Real 2D Newton basins (Newton Φ)
+
+Fill 'Newton Φ' with a real potential Φ(x, y) and the User Equation
+stops being an escape-time map. The equation box is then ignored.
+Each pixel (x across, y up) runs multivariate Newton-Raphson on
+∇Φ = 0:
+
+```text
+  (x, y) ← (x, y) − H⁻¹ ∇Φ        H = the Hessian of Φ
+```
+
+FF works out ∇Φ and H symbolically from what you type. You never
+write a derivative.
+Very large formulas are refused with the reason in the status
+bar: more than 1000 levels of nesting (group long sums in
+parentheses, or name parts with let) or more than 20000 distinct
+operations once repeated parts are merged. Repeated parts are
+computed once per step, so naming them with let is free.
+A start converges when a step is shorter than 1e-12. It is
+coloured by the root it ends within 1e-6 of. Starts that
+never converge take the interior colour. Iterations cap the Newton
+steps. Newton and billiard themes colour the roots themselves. Any
+other theme uses the Okabe-Ito root colours, darkened by the steps
+taken. This is the same colouring as the Three-Body Lagrange view.
+
+```text
+  Roots   'x, y; x, y; ...', in colour order. Listed roots keep
+          their colours while you pan. Leave it blank and FF finds
+          the roots from a coarse 48 x 27 pass over the frame,
+          sorted by x then y. Those colours can change as the frame
+          moves.
+
+The language is the real one used by User Potential: x, y,
+numbers, + - * / ^, sqrt, exp, log, sin, cos, tan, the hyperbolic
+and inverse functions, pow, abs, min, max and 'let a = ... in ...'.
+Double precision only. Both fields reach the batch as --param
+UserEquationPotential=... and --param UserEquationNewtonRoots=....
+```
+
+The preset 'User Equation - Lagrange Basins (Newton on a
+potential)' rebuilds 'Three-Body - Lagrange Basins'. Its Φ is the
+equal-mass rotating-frame potential, and its roots are L1-L5 in
+Three-Body order. Two simpler fields to try:
+
+```text
+  (x^2 - 1)^2 + y^2               two minima and a saddle
+  x^3 - 3*x*y^2 - 0.5*x           a monkey-saddle family
+```
+
+## Examples — Drop-in Snippets
+
+Each block below is a complete equation — paste it into the editor.
+
+```text
+  --- Mandelbrot ---
+  z*z + c
+
+  --- Julia (constant baked; set z₀ seed = c) ---
+  z*z + (-0.7 + 0.27015*i)
+
+  --- Burning Ship ---
+  fold(z)^2 + c
+
+  --- Tricorn / Mandelbar ---
+  conj(z)^2 + c
+
+  --- Multibrot (any power) ---
+  z^5 + c
+
+  --- Phoenix (uses the previous iterate) ---
+  z*z + c + 0.56667*prev
+
+  --- Newton (z³ − 1; set z₀ seed = c) ---
+  z - (z^3 - 1) / (3*z^2)
+
+  --- Nova (z³ − 1 with c offset; set z₀ seed = 1) ---
+  z - (z^3 - 1) / (3*z^2) + c
+
+  --- Magnet-1 (Lord Kelvin) ---
+  ((z*z + c - 1) / (2*z + c - 2))^2
+
+  --- Exponential map ---
+  exp(z) + c
+
+  --- Sine map (Devaney; set z₀ seed = c) ---
+  c * sin(z)
+
+  --- Lambda map (set z₀ seed = 0.5) ---
+  c * z * (1 - z)
+
+  --- Celtic Mandelbrot ---
+  abs(re(z*z)) + im(z*z)*i + c
+
+  --- Buffalo ---
+  let w = fold(z) in w*w - w + c
+
+  --- Branch on the iterate ---
+  if norm(z) < 1 then z*z + c else z*z - c
+
+  --- Time-varying twist ---
+  var k = 0.005 * n;
+  (cos(k) + sin(k)*i) * z*z + c
+
+  --- Heron step (set z₀ seed = c) ---
+  0.5 * (z + c / z)
+```
+
+## Save / Load
+
+```text
+  Save…    Name + persist.  The CalcGen toggle, Escape r, z₀ seed,
+           Bail if and Colour interior are saved with it.
+  Import…  Add equations from a JSON file (one or many).
+  Delete   Remove the selected saved equation.
+  Combo    Pick a saved equation to load it (and its settings).
+
+Saved equations live in %APPDATA%\FracturingFog\userequations.json.
+Regions refer to them by name, so editing one updates every region.
+```
+
+## Limitations
+
+- The interpreter is double precision — useful to about 1e13. Turn on CalcGen and Compile & Load for deep zoom.
+- CalcGen ignores the z₀ seed and Bail if (#860).
+- An equation whose value is real on some pixels and complex on others can't be compiled; wrap it in re(), im(), abs() or norm().
+
+## See also
+
+- [CalcGen UserGuide](../../../User/CalcGen-UserGuide.md)

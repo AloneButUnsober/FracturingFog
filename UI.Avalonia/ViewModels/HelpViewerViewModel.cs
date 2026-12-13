@@ -123,7 +123,9 @@ public sealed class HelpViewerViewModel : ViewModelBase
     /// </summary>
     public void Load(string docId, string? anchor)
     {
-        string raw = LoadDocResource(docId, out string resolvedId);
+        // #2091: Docs/Help pages start with front matter (id, title, aliases…)
+        // that is data for the help system, not text to show.
+        string raw = HelpLinks.StripFrontMatter(LoadDocResource(docId, out string resolvedId));
         _docId = resolvedId;
 
         // Image refs in markdown resolve against the doc's folder so a User/
