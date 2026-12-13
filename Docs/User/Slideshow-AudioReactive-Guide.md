@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093; moved here from Help/guide/fractured-waves.md in #2226)
+contexts: [form.fractured-waves#7-fractured-waves-reactive-audio, form.slideshow#2-slideshow-form]
+---
+
 # Slideshow + Fractured Waves Reactive Audio Guide
 
 How to use Fracturing Fog's hands-free guided-tour mode, including **Fractured Waves Reactive Audio** — the engine that lands transitions on detected beats. *(Fractured Waves Reactive Audio was previously called "Audio Reactive".)*
@@ -338,7 +343,9 @@ Two-phase workflow when ffmpeg is engaged:
 
 ## 7. Fractured Waves Reactive Audio
 
-The audio-reactive engine replaces fixed-duration timers with a **beat counter** driven by spectral-flux onset detection. Open Fractured Waves from Control Center, or from the Slideshow form → Pacing → **Open Fractured Waves…**
+The audio-reactive engine replaces fixed-duration timers with a **beat counter** driven by spectral-flux onset detection: every N detected beats change the theme, every M beats the region, and the cross-fade scales with the detected BPM. Open Fractured Waves from Control Center, or from the Slideshow form → Pacing → **Open Fractured Waves…**
+
+The form is modeless: leave it open while you start the slideshow, browse the view or change regions. **OK** applies the settings and **Cancel** discards the changes. Driving parameters from the music, audio recipes and headless audio video are in the [Fractured Audio Cookbook](Fractured-Audio-Cookbook.md).
 
 ### Master enable
 
@@ -351,8 +358,8 @@ State persists between launches via `%APPDATA%\FracturingFog\audio-settings.json
 | Source | Description |
 |---|---|
 | System Loopback | Captures whatever is currently playing on the default audio output (Spotify, browser, video player, game). Nothing else to configure. |
-| Audio File | MP3 / WAV / FLAC / OGG / AIFF / WMA. Plays through speakers AND drives the detector — you hear what's being analyzed. |
-| Microphone | Default capture device. Good for live shows / external speakers. |
+| Audio File | MP3 / WAV / FLAC / OGG / AIFF / WMA (**Browse…** picks it). Plays through speakers AND drives the detector — you hear what's being analyzed. Playback ends silently when the file finishes: restart with a new file or switch source. |
+| Microphone | Default capture device. Good for live shows / external speakers. Raise Sensitivity if the mic level is low. |
 | Fractal Synth | Internally generated audio derived from the fractal itself (closed-loop showcase). |
 
 ### Sensitivity

@@ -3,78 +3,39 @@ id: guide/poster
 title: Poster
 aliases: [PosterText, Poster]
 category: guide/capture
-contexts: [form.poster]
+contexts: []
 related: [User/Capture-Guide.md]
 types: []
 ---
-
 # Poster
+
+The Poster form renders a still far larger than the on-screen panel, sized for print. Since #2226
+the facts live in one place, the [Capture guide](../../User/Capture-Guide.md); this page points into it.
 
 ## Poster — Print-Resolution Capture
 
-The Poster button renders a tiled composite image far larger than
-the on-screen panel. Each tile is calculated separately at full
-quality, then stitched into one PNG / TIFF / BMP. Ideal for
-wallpaper, prints, or archive-quality stills.
-
-```text
-Open via:
-  Toolbar Poster button (or Floating Menu → View → Poster).
-  Client dialog → Mode = poster (remote host).
-```
+What the Poster form does and how to open it: [2. Poster](../../User/Capture-Guide.md#2-poster). The Poster form (#2085)
+replaced the old tiled Poster dialog; it renders in one piece, and tiled rendering for very large
+posters is tracked in #191.
 
 ## Dialog options
 
-```text
-  Width / Height    Output pixel size. Capped at 32 768 × 32 768
-                    (server cap; local cap matches). 64-megapixel
-                    soft ceiling.
-  Tile size         Per-tile pixel size. Default 1024. Smaller
-                    tiles = more parallelism, more seam risk;
-                    larger tiles = fewer seams, more memory.
-  Format            .png (default) / .tif / .tiff / .bmp.
-  Output path       File path or folder. Folder → filename is
-                    synthesised from region + theme + timestamp.
-  Tile previews     Live thumbnail strip while tiles render.
-```
+Paper, size, print quality (DPI), framing, watermark and format, plus the memory read-out:
+[Form options](../../User/Capture-Guide.md#form-options).
 
 ## Workflow
 
-```text
-  1. Pick a region (or use the current view).
-  2. Open Poster.
-  3. Set Width / Height (3840×2160 = 4K, 7680×4320 = 8K,
-     15360×8640 = 16K, …).
-  4. Pick tile size — leave default 1024 unless you have a
-     reason.
-  5. Browse to Output path.
-  6. Render. Progress bar shows tile-of-total + ETA.
-```
-
-Cancel at any time — the partial frame buffer is dropped.
+Framing, preview, render and cancel, and **Copy as command** for the same poster headless:
+[Workflow](../../User/Capture-Guide.md#workflow).
 
 ## Remote poster (Client dialog)
 
-```text
-  1. Pick a saved server connection.
-  2. Set Mode = "image" (poster is just a large image to the
-     server protocol).
-  3. Set Width / Height to your poster dimensions.
-  4. Pick fractal / region / theme / quality.
-  5. Output: a local file path on YOUR machine — the server
-     streams the bytes back via TLS.
-```
-
-Larger posters benefit from saved-path return mode (server keeps
-the file on its own disk and replies with the path; read it later
-over file share).
+[Remote poster](../../User/Capture-Guide.md#remote-poster).
 
 ## Notes
 
-- Brightness / Contrast / Adaptive sliders apply to every tile.
-- Watermark text scales with the output resolution.
-- Multi-monitor Span mode is unrelated — Span affects the live window only; Poster always renders at its own configured size.
-- Posters honour the active quality preset's iter scaling. Use Lock Iterations + a manually-set iter count if you want consistency between local screen render and the poster.
+Post-FX and watermark scaling are in [Form options](../../User/Capture-Guide.md#form-options); file formats and sizes in
+[5. Recording Formats](../../User/Capture-Guide.md#5-recording-formats) and [7. Resolution Reference](../../User/Capture-Guide.md#7-resolution-reference).
 
 ## See also
 

@@ -1,6 +1,6 @@
 ---
 # Help.Topic keys that open this guide (#2093, contexts: key or key#section)
-contexts: [cc.capture, cc.make#2a-qr-code-a-fractal-that-scans, form.output-profile#3a-output-profile, form.watermark#9-watermark]
+contexts: [cc.capture, cc.make#2a-qr-code-a-fractal-that-scans, form.output-profile#3a-output-profile, form.watermark#9-watermark, form.poster#2-poster, form.video-zoom#3-video-zoom-single-shot]
 ---
 
 # Capture Guide
@@ -148,6 +148,9 @@ Tiled rendering for very large posters is not built yet (#191).
 | When the shapes differ | Fill (crop) / Show more / Fit with bars | Fill (crop) |
 | Watermark | Default (region + theme) or a saved watermark; the program line always stays | Default |
 | Format | PNG / TIFF / BMP (TIFF: LZW-compressed, the DPI as its resolution, #2211) | PNG |
+
+The Brightness / Contrast / Adaptive post-FX sliders apply to the whole poster, and the watermark text scales
+with the output resolution.
 
 24 × 36 in at 300 DPI is 7200 × 10800 px, 77.8 MP. The read-out shows the pixels, the estimated memory and,
 after a preview, the estimated time. A yellow warning appears if the poster may need more than half the free

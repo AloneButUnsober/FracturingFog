@@ -13,69 +13,16 @@ actions: [control-center]
 
 ## Navigation — Mouse
 
-```text
-  Wheel              Zoom in / out anchored at the cursor.
-  Left-click drag    Pan. While dragging, the renderer runs a Fast
-                     pass; a 300 ms debounce after release fires a
-                     full-quality re-render.
-  Double-click       Center on the clicked point + zoom in one step.
-  Right-click drag   Highlight-to-zoom. Draws a marquee on the canvas;
-                     releasing centers the view on the box and snaps
-                     zoom so the marquee fills the panel. Mid-drag the
-                     status bar shows the live target rectangle.
-  Right-click (3D)   In Mandelbulb / User Bulb 3D, drag rotates the
-                     camera — X = theta, Y = phi (inverted for natural
-                     "tilt up" mapping).
-  Middle-drag (3D)   Highlight-to-zoom for 3D fractals. Same marquee as
-                     the 2D right-drag, on the middle button so right-
-                     drag stays camera rotation. Outline a box, release
-                     to recentre + zoom in; Esc cancels before release.
-```
+Wheel zoom, drag to pan, double-click, right-drag highlight-to-zoom, and the 3D camera drags:
+[Keyboard Shortcuts → Mouse — 2-D](../../User/Keyboard-Shortcuts.md#mouse--2-d) and [Mouse — 3-D](../../User/Keyboard-Shortcuts.md#mouse--3-d), with a walkthrough
+in the [Avalonia user guide → 3. Navigating the Set](../../User/Avalonia-UserGuide.md#3-navigating-the-set).
 
 ## Navigation — Keyboard
 
-```text
-  Commands (any fractal)
-    M       Open the Control Center (the main menu).
-    T       Toggle the Color Theme Editor.
-    R       Reset the view to the default for the current fractal.
-    V       Save the current view as a named region.
-    Esc     Exit borderless multi-monitor Span; stop a running
-            slideshow / video zoom; close a modal sub-dialog.
-
-  UI scale (accessibility)
-    Ctrl++  Increase the global UI scale one step (Ctrl+= also).
-    Ctrl+-  Decrease the global UI scale one step.
-    Ctrl+0  Reset the UI scale to 100%.
-            Works from any window incl. the render window; the
-            fractal surface itself is not scaled, only the UI chrome.
-
-  2-D pan & zoom
-    W / S   Zoom in / out (centred).
-    A / D   Pan left / right.
-    Q / E   Pan up / down.
-    Shift   Hold with a pan key for a precise quarter-step.
-            Shift+W / Shift+S give quarter-step (fine) zoom.
-
-  3-D (Mandelbulb / User Bulb 3D)
-    W / S   Move the camera closer / farther.
-            Shift+W / Shift+S = quarter-step (fine) distance.
-    A D Q E Pan in screen space.
-    Arrows  Orbit the camera (↑↓ = phi, ←→ = theta).
-    PgUp / PgDn   Rotate the key-light azimuth.
-    Home / End    Rotate the key-light elevation.
-
-  Focus behaviour
-    Pan / zoom / camera keys are ignored while a text box (CX, CY,
-    Zoom, Iter, equation editor, …) has keyboard focus. Clicking
-    the render surface restores focus to the canvas — including
-    after a toolbar click — so the canvas accepts keystrokes again
-    without further intervention.
-
-  Slideshow capture
-    All keys (except Esc) are passed to the slideshow VCR transport
-    while the slideshow is running.
-```
+Every key in one place, the [Keyboard Shortcuts](../../User/Keyboard-Shortcuts.md) page: commands
+([Global](../../User/Keyboard-Shortcuts.md#global-any-fractal-any-mode)), [UI scale](../../User/Keyboard-Shortcuts.md#accessibility--ui-scale),
+[2-D](../../User/Keyboard-Shortcuts.md#2-d-navigation-mandelbrot-julia-burning-ship-) and [3-D](../../User/Keyboard-Shortcuts.md#3-d-navigation-mandelbulb-user-bulb-3d)
+navigation, [focus behaviour](../../User/Keyboard-Shortcuts.md#focus-behavior) and the [slideshow VCR](../../User/Keyboard-Shortcuts.md#slideshow-vcr-mouse-only).
 
 ## Toolbar (top of MainWindow)
 
@@ -105,26 +52,9 @@ actions: [control-center]
 
 ## Floating Menu (M)
 
-```text
-  Sections (top → bottom):
-
-  View row 1     Reset · Span · Image · Poster
-  View row 2     Slideshow · Video (toggle) · Close Program
-  Toggles        Status · Grid + Resolution combo
-  Region Nav     Region combo + Save · Delete · Exp… · Imp… +
-                 CX / CY / Quality / Zoom / Iter textboxes + Lock
-                 Iterations checkbox + Go · Flip Y · Copy buttons
-  Color Themes   Theme combo + Exp… · Imp… · Delete · Reload +
-                 Edit Theme…
-  Post-FX        Brightness · Contrast · Adaptive sliders with
-                 per-slider Lock checkbox + Sweep button +
-                 sweep-duration NumericUpDown (seconds)
-  Slideshow      Slideshow Settings…
-  Remote         Server… · Client…
-
-  Span / Video / Adaptive-Sweep button labels flip while their
-  modes are active ("Back" / "Stop" / "Stop Sweep").
-```
+The Floating Menu was retired: **M** opens the Control Center, the main menu. See the
+[Control Center](control-center.md) page; the old layout is recorded in the
+[Avalonia user guide → The Floating Menu layout (retired)](../../User/Avalonia-UserGuide.md#the-floating-menu-layout-retired).
 
 ## Coordinate Panel
 
@@ -147,17 +77,8 @@ actions: [control-center]
 
 ## Post-FX
 
-```text
-  Brightness    −100 … +100  Additive offset. 0 = neutral.
-  Contrast      −100 … +100  Multiplicative gain. 0 = neutral.
-  Adaptive       0 … 100     Histogram equalisation strength.
-                              Surfaces flat detail in deep zooms.
-  Per-slider Lock pins the value when a theme switch would
-  otherwise snap to that theme's authored default.
-  Sweep button animates Adaptive 0 → 100 over the configured
-  duration with a sine ease-in/out, then stops automatically.
-  Re-press to cancel mid-sweep.
-```
+Brightness, Contrast and Adaptive, the per-slider Lock and the Adaptive Sweep:
+[Avalonia user guide → 8. Post-FX](../../User/Avalonia-UserGuide.md#8-post-fx) and [9. Adaptive Sweep](../../User/Avalonia-UserGuide.md#9-adaptive-sweep).
 
 ## Color Themes
 
@@ -264,26 +185,8 @@ actions: [control-center]
 
 ## Persistence
 
-```text
-  All user data lives under %APPDATA%\FracturingFog\:
-
-    regions.json              User-defined coordinate bookmarks
-    colorthemes.json          User-imported / authored themes
-    colorgen.json             ColorGen DSL source library
-    userequations.json        User Equation source library
-    sandboxequations.json     Sandbox DSL source library
-    userbulbs.json            User Bulb 3D source + chain library
-    audio-settings.json       Fractured Waves Reactive Audio config
-    client-connections.json   Sealed (AES-GCM) server connections
-    client-render-presets.json    Client render presets
-    server-config.json        Local server settings
-    server-certs\*.pfx        Self-signed mTLS bundle
-    server-logs\*.log         Server session logs
-    server-work\              Server scratch dir (auto-purged)
-
-  All JSON files are human-readable indented output. Theme + region
-  files round-trip with full DD / QD limb fidelity.
-```
+Where every user file lives under `%APPDATA%\FracturingFog\`:
+[Avalonia user guide → 17. Persistence](../../User/Avalonia-UserGuide.md#17-persistence).
 
 ## See also
 

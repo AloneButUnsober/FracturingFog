@@ -21,7 +21,10 @@ Settings). The binding cards are in two places that edit the same bindings: the
 Fractured Waves form. Each card shows the live signal, the response curve and
 where the output sits, so the effect of a recipe below can be watched as it
 plays (#2084). The **Recipes** chips above the cards apply a whole recipe in one
-click; recipes marked ★ below ship as built-ins (#1434).
+click; recipes marked ★ below ship as built-ins (#1434). **Apply** sets the recipe's
+bindings (and any setting it needs, e.g. Acid Fog Morph), **Undo** puts back what was there,
+and **Save** stores the bindings that are on now as your own recipe. Only recipes that fit the
+current fractal are listed, and built-ins can't be overwritten.
 
 **Contents**
 
@@ -239,3 +242,7 @@ adds or replaces one binding, so any recipe in this cookbook can be written
 out in full. Order: the region's bindings, then `--audio-preset`, then
 `--audio-bind`. An uncompressed WAV needs nothing else; other formats, and
 muxing the music into the video, need ffmpeg.
+
+Each frame reads the file at its own time, with the same attack, release, Rate and Edge as
+live, and the music is muxed into the video. A still (not a video) renders the settings' own
+values.

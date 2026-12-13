@@ -3,103 +3,51 @@ id: guide/regions
 title: Regions
 aliases: [RegionsText, Regions]
 category: guide/using
-contexts: [form.regions]
+contexts: []
 related: [User/Regions-Guide.md]
 types: []
 actions: [regions]
 ---
-
 # Regions
+
+A region is a saved view: centre coordinates at full DD / QD limb precision, zoom, iterations,
+fractal type and an optional preferred colour theme. Since #2226 the facts live in one place, the
+[Regions guide](../../User/Regions-Guide.md); this page points into it, section by section.
 
 ## Regions — Coordinate Bookmarks
 
-A region captures a complete view: center coordinates (with full
-DD / QD limb fidelity), zoom factor, iteration count, fractal type
-tag, and an optional preferred color theme.
+What a region captures and why: [1. Why Regions](../../User/Regions-Guide.md#1-why-regions), with worked examples in
+[A friendly tour](../../User/Regions-Guide.md#a-friendly-tour).
 
 ## Built-in vs User Regions
 
-```text
-  Built-in    A curated tour of classic Mandelbrot landmarks —
-              cardioid valley, period-bulbs, seahorse valley,
-              elephant valley, double-spirals, deep-zoom showpieces.
-              Read-only: applying them works; deleting does not.
-  User        Anything you save via the Floating Menu (Save button
-              or hotkey V). Write-able, delete-able, exportable.
-```
+[2. Built-in vs User Regions](../../User/Regions-Guide.md#2-built-in-vs-user-regions).
 
 ## Saving a region
 
-```text
-  1. Pan / zoom / type to the view you want.
-  2. Press V (or Floating Menu → Region → Save).
-  3. Type a name. If the name already exists the prompt asks to
-     confirm overwrite (built-ins are still protected — the
-     overwrite UI lists only user regions).
-  4. The new region appears in both the toolbar combo and the
-     menu combo.
-```
+[3. Save Workflow](../../User/Regions-Guide.md#3-save-workflow).
 
 ## Applying a region
 
-- Toolbar combo / menu combo — select by name.
-- Slideshow — auto-cycles through regions on the configured interval (Slideshow Settings → Beats per Region).
-- Client dialog — pick a remote-server region by name.
-
-Selection mutates the view state in-place: pan/zoom anchored at
-the saved coordinate, iteration count restored, fractal type
-re-selected if it differs, and the preferred color theme applied
-if one is recorded.
+Toolbar and Control Center lists, the Slideshow and the Client dialog:
+[4. Apply Workflow](../../User/Regions-Guide.md#4-apply-workflow).
 
 ## Export / Import
 
-```text
-  Exp…   Write the user library to JSON (file picker on save).
-  Imp…   Merge a region JSON into your library. Name collisions
-         prompt per-region: Skip / Overwrite / Rename.
-
-Stored at %APPDATA%\FracturingFog\regions.json. Built-in regions
-live in <install>\Resources\Regions\ and are baked into the EXE —
-the on-disk file holds user regions only.
-```
+JSON export and import, name collisions and bundles: [6. Export + Import](../../User/Regions-Guide.md#6-export--import).
 
 ## Sort / filter
 
-Right-click the Region combo on the toolbar or in the Floating
-Menu:
-
-```text
-  Default         Built-ins first, then user regions, original order.
-  By Fractal Type Filter so only regions for the active family
-                  show. "— select region —" is a non-selectable
-                  header injected by the filter.
-```
+[5. Sort + Filter](../../User/Regions-Guide.md#5-sort--filter).
 
 ## Slideshow extreme-region filter
 
-A checkbox in Slideshow Settings decides whether very-deep-zoom
-regions are included in the auto-cycle. Useful when you want a
-calmer rotation that stays at shallower zooms.
+Which regions the Slideshow plays (the **Extreme** quality tick replaced the old *Include extreme
+regions* box): [9. Slideshow Integration](../../User/Regions-Guide.md#9-slideshow-integration).
 
 ## Region JSON schema
 
-Each entry is a single Region object with these fields:
-
-```text
-  name              user-visible name (unique within the file)
-  type              fractal family enum (mirrors FractalType)
-  centerXHi/Lo[3]   center.X DD/QD limbs
-  centerYHi/Lo[3]   center.Y DD/QD limbs
-  zoom              double
-  iterations        int
-  themeName         optional — preferred color theme
-  sandboxName       optional — bound Sandbox equation
-  userEquationName  optional — bound User Equation
-  userBulbName      optional — bound User Bulb 3D source
-  notes             optional — free-form description
-```
-
-JSON is indented (System.Text.Json) — easy to diff and share.
+[7. JSON Schema](../../User/Regions-Guide.md#7-json-schema) and [8. Coordinate Notation](../../User/Regions-Guide.md#8-coordinate-notation-single-value-vs-pipe-limbs).
 
 ## See also
 

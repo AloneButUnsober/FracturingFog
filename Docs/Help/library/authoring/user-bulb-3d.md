@@ -275,6 +275,10 @@ The engine owns the rest: it computes de = min(de, 1/dr) each
 iteration and multiplies the result by DEMultiplier.  You never
 write the min or the multiplier — only the dr growth.
 
+The DE body box follows the source box's code view (colouring,
+completion with dr / de, Shift+Alt+F to format). A DE-body error is
+reported on the status line only; it is not underlined in the box.
+
 ```text
   In scope inside the DE body:
     z          the PRE-step position this iteration (Vec3)
@@ -334,6 +338,10 @@ write the min or the multiplier — only the dr growth.
   preset wires the step, the Example-2 dr body, the four params, and
   the Non-escaping settings together.  Load it, then edit from there.
 ```
+
+Camera note: the User Bulb camera hard-codes world-up +Y, so the
+reference Fragmentarium framing (Up = (0,0,1)) is not literally
+reproducible; the preset sets a sensible default distance instead.
 
 ## Getting a crisp render AND a detailed mesh export
 
