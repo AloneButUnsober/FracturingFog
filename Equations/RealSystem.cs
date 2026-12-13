@@ -19,6 +19,8 @@
 //   hamiltonian H = ...             q' = dH/dp, p' = -dH/dq for q = first half, p = second half
 //   energy = ...                    monitored quantity (default: H, or kinetic + V)
 //   launch x y                      the two pixel axes (default: the first two state variables)
+//   launch x y z                    #2167: a third launch variable, the depth of a launch volume
+//                                   (User System Volume); 2D views set it to the third launch value
 //   init vx = ...                   launch value of another state variable (in order; NaN = no launch)
 //   init px where H = E             solve form: the root of H - E in px nearest 0 with px >= 0
 //                                   (`init px <= 0 where ...` for the other side; no root = no launch)
@@ -115,6 +117,10 @@ namespace FracturingFog.Models
         public RealExpression? Classify { get; }
         public int LaunchA { get; }
         public int LaunchB { get; }
+        /// <summary>#2167 — the third launch variable (<c>launch x y z</c>), or -1 for a 2D launch.</summary>
+        public int LaunchC { get; }
+        /// <summary>#2167 — 2 or 3.</summary>
+        public int LaunchCount => LaunchC >= 0 ? 3 : 2;
         public IReadOnlyList<RealSystemInit> Inits { get; }
         public IReadOnlyList<RealExpression> Forbids { get; }
         public RealExpression? MaxStep { get; }
@@ -158,7 +164,7 @@ namespace FracturingFog.Models
                     p.Wrap($"attractor {a.Name} for", a.For ?? R.Zero), a.Ordinal);
             }).ToArray();
             Classify = p.ClassifyRoot != null ? p.Wrap("classify", p.ClassifyRoot) : null;
-            LaunchA = p.LaunchA; LaunchB = p.LaunchB;
+            LaunchA = p.LaunchA; LaunchB = p.LaunchB; LaunchC = p.LaunchC;
             Inits = p.InitRoots.Select(i => new RealSystemInit(i.Index, p.Wrap("init " + p.State[i.Index], i.Root),
                                                                i.Rhs != null ? p.Wrap("init " + p.State[i.Index] + " where", i.Rhs) : null,
                                                                i.Sign)).ToArray();
@@ -251,7 +257,7 @@ namespace FracturingFog.Models
             private int _kindPos = -1;
             public readonly List<(int Index, RNode Root, RNode? Rhs, int Sign, int Pos)> InitRoots = new();
             public readonly List<RNode> ForbidRoots = new();
-            public int LaunchA = -1, LaunchB = -1;
+            public int LaunchA = -1, LaunchB = -1, LaunchC = -1;
             public RealSystemShorthand Shorthand;
             private RNode? _shorthandRoot;
             public readonly List<string> Warnings = new();
@@ -260,7 +266,7 @@ namespace FracturingFog.Models
             private readonly Dictionary<string, int> _later = new(StringComparer.Ordinal);
             private readonly Dictionary<string, (string Kind, int Pos)> _names = new(StringComparer.Ordinal);
             private int _energyPos = -1, _classifyPos = -1, _maxStepPos = -1, _launchPos = -1, _sectionPos = -1, _shorthandPos = -1;
-            private int _launchAPos, _launchBPos;
+            private int _launchAPos, _launchBPos, _launchCPos;
 
             private readonly List<int> _lineStarts = new() { 0 };
 
@@ -342,7 +348,7 @@ namespace FracturingFog.Models
                 }
                 if (_launchPos < 0) { LaunchA = 0; LaunchB = 1; }
                 foreach (var (index, _, _, _, pos) in InitRoots)
-                    if (index == LaunchA || index == LaunchB)
+                    if (index == LaunchA || index == LaunchB || index == LaunchC)
                         throw Err($"'init {State[index]}' at {At(pos)}: '{State[index]}' is a pixel axis (launch), so the pixel sets it.");
                 if (EnergyRoot == null && _shorthandRoot != null)
                 {
@@ -715,7 +721,15 @@ namespace FracturingFog.Models
                 LaunchB = StateIndex(b, _launchBPos, "launch takes two state variables: launch x y");
                 if (LaunchA == LaunchB) throw Err($"'launch' at {At(headPos)} needs two different state variables.");
                 c.Ws();
-                if (!c.AtEnd) throw Err($"Unexpected '{Text[c.Pos]}' at {At(c.Pos)}: launch takes two state variables (3D launch volumes arrive with #2167).");
+                if (c.Peek == ',') { c.Pos++; c.Ws(); }
+                if (c.AtEnd) return;
+                // #2167 — a third launch variable: the depth of a launch volume.
+                _launchCPos = c.Pos;
+                string z = c.Ident();
+                LaunchC = StateIndex(z, _launchCPos, "launch takes two or three state variables: launch x y z");
+                if (LaunchC == LaunchA || LaunchC == LaunchB) throw Err($"'launch' at {At(headPos)} needs three different state variables.");
+                c.Ws();
+                if (!c.AtEnd) throw Err($"Unexpected '{Text[c.Pos]}' at {At(c.Pos)}: launch takes two or three state variables.");
             }
 
             private void Init(Cursor c, int headPos)

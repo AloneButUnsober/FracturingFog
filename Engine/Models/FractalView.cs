@@ -164,6 +164,7 @@ namespace FracturingFog.Models
             {FractalType.MathPlane, "Math Plane" },
             {FractalType.MathPlane3D, "Math Plane 3D" },
             {FractalType.CosmicWeb, "Cosmic Web" },   // #2021
+            {FractalType.UserSystemVolume, "User System Volume" },   // #2167
             {FractalType.PrecisionField, "Precision Field" },
             {FractalType.Kleinian, "Kleinian" },
             {FractalType.MirrorSpheres, "MirrorSpheres" },

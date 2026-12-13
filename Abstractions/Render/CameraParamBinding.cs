@@ -44,6 +44,7 @@ namespace FracturingFog.Render
                 [FractalType.MirrorSpheres]        = ("MirrorSpheresCameraDistance", "MirrorSpheresCameraTheta", "MirrorSpheresCameraPhi"),
                 [FractalType.MathPlane3D]          = ("MathPlane3DCameraDistance", "MathPlane3DCameraTheta", "MathPlane3DCameraPhi"),   // #1713
                 [FractalType.CosmicWeb]            = ("CosmicWebCameraDistance", "CosmicWebCameraTheta", "CosmicWebCameraPhi"),   // #2021
+                [FractalType.UserSystemVolume]     = ("UserSysVolumeCameraDistance", "UserSysVolumeCameraTheta", "UserSysVolumeCameraPhi"),   // #2167
                 [FractalType.BicomplexMandelbrot]  = ("BicomplexCameraDistance", "BicomplexCameraTheta", "BicomplexCameraPhi"),
                 [FractalType.Coquaternion]         = ("CoquaternionCameraDistance", "CoquaternionCameraTheta", "CoquaternionCameraPhi"),
                 [FractalType.Julibrot]      = ("DualOrbitVolumeCameraDistance", "DualOrbitVolumeCameraTheta", "DualOrbitVolumeCameraPhi"),
@@ -128,14 +129,14 @@ namespace FracturingFog.Render
 
         /// <summary>#2077 — the world up axis of <paramref name="type"/>'s orbit camera.</summary>
         public static CameraUpAxis UpAxisOf(FractalType type)
-            => type is FractalType.MathPlane3D or FractalType.CosmicWeb ? CameraUpAxis.Z : CameraUpAxis.Y;
+            => type is FractalType.MathPlane3D or FractalType.CosmicWeb or FractalType.UserSystemVolume ? CameraUpAxis.Z : CameraUpAxis.Y;
 
         /// <summary>#2077 — the field of view (degrees) <paramref name="type"/> uses
         /// when the pose asks for its own (CameraFovDegrees 0).</summary>
         public static double NativeFovDegrees(FractalType type, FractalParameters? parameters)
             => type switch
             {
-                FractalType.MathPlane3D or FractalType.CosmicWeb => MathPlane3DCamera.VerticalFovDegrees,
+                FractalType.MathPlane3D or FractalType.CosmicWeb or FractalType.UserSystemVolume => MathPlane3DCamera.VerticalFovDegrees,
                 FractalType.UserBulb => parameters?.UserBulbFovDegrees ?? CameraState.DefaultFovDegrees,
                 _ => CameraState.DefaultFovDegrees,
             };
@@ -218,7 +219,7 @@ namespace FracturingFog.Render
 
         // The divisor each renderer applies to the orbit distance (Distance / Zoom).
         private static double ZoomDivisor(FractalType type, double zoom)
-            => type is FractalType.MathPlane3D or FractalType.CosmicWeb ? System.Math.Max(1e-9, zoom) : System.Math.Max(0.05, zoom);
+            => type is FractalType.MathPlane3D or FractalType.CosmicWeb or FractalType.UserSystemVolume ? System.Math.Max(1e-9, zoom) : System.Math.Max(0.05, zoom);
 
         // ── #1049 — Relief 3D oblique camera ──────────────────────────────────
         // A Relief 3D region renders a 2D fractal type as an oblique raymarched

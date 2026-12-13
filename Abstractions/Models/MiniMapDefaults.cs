@@ -35,6 +35,7 @@ public static class MiniMapDefaults
         FractalType.MirrorSpheres => false,
         FractalType.MathPlane3D => false,   // #1713
         FractalType.CosmicWeb => false,   // #2021 a 3D point set, no 2D plane
+        FractalType.UserSystemVolume => false,   // #2167 a 3D launch volume
         FractalType.BicomplexMandelbrot => false,
         FractalType.Coquaternion => false,
         FractalType.Julibrot => false,
@@ -112,6 +113,7 @@ public static class MiniMapDefaults
         FractalType.MirrorSpheres    => new( 0.0,  0.0, 1.0),
         FractalType.MathPlane3D      => new( 0.0,  0.0, 1.0),   // #1713
         FractalType.CosmicWeb        => new( 0.0,  0.0, 1.0),   // #2021 (camera, not plane)
+        FractalType.UserSystemVolume => new( 0.0,  0.0, 1.0),   // #2167 (camera, not plane)
         FractalType.BicomplexMandelbrot => new( 0.0,  0.0, 1.0),
         FractalType.Coquaternion => new( 0.0,  0.0, 1.0),
         FractalType.Julibrot => new( 0.0,  0.0, 1.0),

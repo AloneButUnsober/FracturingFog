@@ -179,13 +179,22 @@ namespace FracturingFog.Models
                 if (names.Distinct(StringComparer.Ordinal).Count() != names.Length) { msg = "'plot' names a variable twice"; return false; }
                 return true;
             }
+            // #2167 — a system with three launch variables: its third one's value (default 0), as the 2D
+            // view's "third launch value".
+            if (use != MathPlaneUserUse.Flow && sys.LaunchC >= 0 && key == sys.State[sys.LaunchC])
+            {
+                if (!MathPlaneScene.TryNum(val, out double lc)) { msg = $"'{key}' (the third launch variable) needs a number"; return false; }
+                canon = MathPlaneScene.Num(lc);
+                return true;
+            }
             bool isSetting = use != MathPlaneUserUse.Flow && Settings.Contains(key);
             bool isFlowKey = use == MathPlaneUserUse.Flow && key is "t" or "density";
             int param = -1;
             for (int k = 0; k < sys.Params.Count; k++) if (sys.Params[k].Name == key) { param = k; break; }
             if (!isSetting && !isFlowKey && param < 0)
             {
-                string keys = use == MathPlaneUserUse.Flow ? "t, density" : "tmax, tol, maxstep, h0, budget, plot";
+                string keys = use == MathPlaneUserUse.Flow ? "t, density" : "tmax, tol, maxstep, h0, budget, plot"
+                              + (sys.LaunchC >= 0 ? ", " + sys.State[sys.LaunchC] + " (the third launch variable)" : "");
                 string ps = sys.Params.Count > 0 ? "a param (" + string.Join(", ", sys.Params.Take(RealSystem.ParamSlots).Select(q => q.Name)) + ") or " : "";
                 msg = $"unknown key '{key}' (expected {ps}{keys})";
                 return false;
@@ -235,6 +244,7 @@ namespace FracturingFog.Models
             string text = TextOf(o, textAt);
             p.UserSysText = text;
             for (int k = 0; k < RealSystem.ParamSlots; k++) p.SetUserSysSlot(k, double.NaN);
+            p.UserSysLaunchC = 0.0;   // #2167 — unless the third launch variable's key sets it
             var sys = Parse(text, out _);
             foreach (var (key, val) in KeysOf(o, textAt))
             {
@@ -249,6 +259,7 @@ namespace FracturingFog.Models
                     case "plot": case "t": case "density": continue;
                 }
                 if (sys == null) continue;
+                if (sys.LaunchC >= 0 && key == sys.State[sys.LaunchC]) { p.UserSysLaunchC = v; continue; }   // #2167
                 for (int k = 0; k < sys.Params.Count && k < RealSystem.ParamSlots; k++)
                     if (sys.Params[k].Name == key) { p.SetUserSysSlot(k, v); break; }
             }
@@ -275,10 +286,12 @@ namespace FracturingFog.Models
             return -1;
         }
 
-        /// <summary>The default axes: the launch pair, then (3D) the next state variable or t.</summary>
+        /// <summary>The default axes: the launch pair, then (3D) the third launch variable (#2167), else the
+        /// next state variable, else t.</summary>
         public static int[] DefaultPlot(RealSystem sys, int dims)
         {
             if (dims == 2) return new[] { sys.LaunchA, sys.LaunchB };
+            if (sys.LaunchC >= 0) return new[] { sys.LaunchA, sys.LaunchB, sys.LaunchC };
             int third = -1;
             for (int k = 0; k < sys.State.Count; k++) if (k != sys.LaunchA && k != sys.LaunchB) { third = k; break; }
             return new[] { sys.LaunchA, sys.LaunchB, third };
@@ -347,6 +360,8 @@ namespace FracturingFog.Models
                 double v = p.GetUserSysSlot(k);
                 keys.Add(sys.Params[k].Name + "=" + N(double.IsFinite(v) ? v : sys.Params[k].Value));
             }
+            // #2167 — the third launch variable's value (the 2D view's slice).
+            if (sys.LaunchC >= 0) keys.Add(sys.State[sys.LaunchC] + "=" + N(double.IsFinite(p.UserSysLaunchC) ? p.UserSysLaunchC : 0.0));
             if (double.IsFinite(p.UserSysMaxTime)) keys.Add("tmax=" + N(p.UserSysMaxTime));
             if (!sys.IsMap)
             {

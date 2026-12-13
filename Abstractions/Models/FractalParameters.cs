@@ -1884,6 +1884,39 @@ namespace FracturingFog.Models
         /// CPU until the software double library (#2163), while live frames may still use fp32 (the host's
         /// live precision). Default Double.</summary>
         public BlackHoleGpuPrecision UserSysGpuPrecision { get; set; } = BlackHoleGpuPrecision.Double;
+        /// <summary>#2167 — a system with three launch variables (<c>launch x y z</c>): the third one's value
+        /// in the 2D User System view (the slice through the launch volume). Default 0.</summary>
+        public double UserSysLaunchC { get; set; }
+
+        // ── User System Volume (#2167) ─────────────────────────────────────
+        /// <summary>#2167 — launch box centre on the first launch variable. Default 0.</summary>
+        public double UserSysVolumeCenterA { get; set; }
+        /// <summary>#2167 — launch box centre on the second launch variable. Default 0.</summary>
+        public double UserSysVolumeCenterB { get; set; }
+        /// <summary>#2167 — launch box centre on the third launch variable. Default 0.</summary>
+        public double UserSysVolumeCenterC { get; set; }
+        /// <summary>#2167 — launch box width on the first launch variable. Default 4.</summary>
+        public double UserSysVolumeSpanA { get; set; } = 4.0;
+        /// <summary>#2167 — launch box width on the second launch variable. Default 4.</summary>
+        public double UserSysVolumeSpanB { get; set; } = 4.0;
+        /// <summary>#2167 — launch box width on the third launch variable. Default 4.</summary>
+        public double UserSysVolumeSpanC { get; set; } = 4.0;
+        /// <summary>#2167 — fate grid cells per side (16..256); one launch per cell. Default 96.</summary>
+        public int UserSysVolumeGrid { get; set; } = 96;
+        /// <summary>#2167 — what the volume draws. Default Boundaries.</summary>
+        public UserSystemVolumeShow UserSysVolumeShow { get; set; } = UserSystemVolumeShow.Boundaries;
+        /// <summary>#2167 — the fate drawn when <see cref="UserSysVolumeShow"/> is OneFate. Default 0.</summary>
+        public int UserSysVolumeFate { get; set; }
+        /// <summary>#2167 — extinction per box side of a drawn cell. Default 40.</summary>
+        public double UserSysVolumeOpacity { get; set; } = 40.0;
+        /// <summary>#2167 — raymarch steps across the box diagonal (8..4096). Default 384.</summary>
+        public int UserSysVolumeSteps { get; set; } = 384;
+        /// <summary>#2167 — orbit camera distance from the box centre, in box sides. Default 2.2.</summary>
+        public double UserSysVolumeCameraDistance { get; set; } = 2.2;
+        /// <summary>#2167 — orbit camera azimuth (radians). Default 0.6.</summary>
+        public double UserSysVolumeCameraTheta { get; set; } = 0.6;
+        /// <summary>#2167 — orbit camera polar angle from +z (radians). Default 1.1.</summary>
+        public double UserSysVolumeCameraPhi { get; set; } = 1.1;
 
         /// <summary>#2161 — slot <paramref name="k"/> (0-7) of <see cref="UserSysP0"/>..<see cref="UserSysP7"/>.</summary>
         public double GetUserSysSlot(int k) => k switch
@@ -3179,6 +3212,17 @@ namespace FracturingFog.Models
                 UserSysInitialStep = UserSysInitialStep,
                 UserSysStepBudget = UserSysStepBudget,
                 UserSysGpuPrecision = UserSysGpuPrecision,
+                UserSysLaunchC = UserSysLaunchC,
+                UserSysVolumeCenterA = UserSysVolumeCenterA, UserSysVolumeCenterB = UserSysVolumeCenterB, UserSysVolumeCenterC = UserSysVolumeCenterC,
+                UserSysVolumeSpanA = UserSysVolumeSpanA, UserSysVolumeSpanB = UserSysVolumeSpanB, UserSysVolumeSpanC = UserSysVolumeSpanC,
+                UserSysVolumeGrid = UserSysVolumeGrid,
+                UserSysVolumeShow = UserSysVolumeShow,
+                UserSysVolumeFate = UserSysVolumeFate,
+                UserSysVolumeOpacity = UserSysVolumeOpacity,
+                UserSysVolumeSteps = UserSysVolumeSteps,
+                UserSysVolumeCameraDistance = UserSysVolumeCameraDistance,
+                UserSysVolumeCameraTheta = UserSysVolumeCameraTheta,
+                UserSysVolumeCameraPhi = UserSysVolumeCameraPhi,
                 MicroLayout = MicroLayout,
                 MicroKappaStars = MicroKappaStars,
                 MicroKappaSmooth = MicroKappaSmooth,

@@ -938,6 +938,18 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? UserSysInitialStep { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? UserSysStepBudget { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? UserSysGpuPrecision { get; set; }   // #2162
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysLaunchC { get; set; }   // #2167
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterA { get; set; }   // #2167
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterB { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterC { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeSpanA { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeSpanB { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeSpanC { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserSysVolumeGrid { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserSysVolumeShow { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserSysVolumeFate { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeOpacity { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserSysVolumeSteps { get; set; }
         // #1948 — microlensing.
         [JsonIgnore(Condition = OmitNull)] public int? MicroLayout { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MicroKappaStars { get; set; }
@@ -1391,6 +1403,7 @@ namespace FracturingFog.Models
             FractalType.MirrorSpheres => (p.MirrorSpheresCameraDistance, p.MirrorSpheresCameraTheta, p.MirrorSpheresCameraPhi),
             FractalType.MathPlane3D => (p.MathPlane3DCameraDistance, p.MathPlane3DCameraTheta, p.MathPlane3DCameraPhi),
             FractalType.CosmicWeb => (p.CosmicWebCameraDistance, p.CosmicWebCameraTheta, p.CosmicWebCameraPhi),   // #2021
+            FractalType.UserSystemVolume => (p.UserSysVolumeCameraDistance, p.UserSysVolumeCameraTheta, p.UserSysVolumeCameraPhi),   // #2167
             FractalType.BicomplexMandelbrot => (p.BicomplexCameraDistance, p.BicomplexCameraTheta, p.BicomplexCameraPhi),
             FractalType.Coquaternion => (p.CoquaternionCameraDistance, p.CoquaternionCameraTheta, p.CoquaternionCameraPhi),
             FractalType.Julibrot => (p.DualOrbitVolumeCameraDistance, p.DualOrbitVolumeCameraTheta, p.DualOrbitVolumeCameraPhi),
@@ -1717,6 +1730,31 @@ namespace FracturingFog.Models
                     UserSysInitialStep = p.UserSysInitialStep,
                     UserSysStepBudget = p.UserSysStepBudget,
                     UserSysGpuPrecision = (int)p.UserSysGpuPrecision,
+                    UserSysLaunchC = p.UserSysLaunchC,   // #2167
+                },
+                // #2167 — User System Volume: the User System keys (GPU precision aside: the volume runs on
+                // the CPU), the launch box, the grid and draw settings; the orbit camera in the Cam3D block.
+                FractalType.UserSystemVolume => new RegionFractalParams
+                {
+                    Cam3DFamily = (int)type,
+                    Cam3DDistance = p.UserSysVolumeCameraDistance,
+                    Cam3DTheta = p.UserSysVolumeCameraTheta,
+                    Cam3DPhi = p.UserSysVolumeCameraPhi,
+                    UserSysText = p.UserSysText ?? "",
+                    UserSysP0 = p.UserSysP0, UserSysP1 = p.UserSysP1, UserSysP2 = p.UserSysP2, UserSysP3 = p.UserSysP3,
+                    UserSysP4 = p.UserSysP4, UserSysP5 = p.UserSysP5, UserSysP6 = p.UserSysP6, UserSysP7 = p.UserSysP7,
+                    UserSysMaxTime = p.UserSysMaxTime,
+                    UserSysTolerance = p.UserSysTolerance,
+                    UserSysMaxStep = p.UserSysMaxStep,
+                    UserSysInitialStep = p.UserSysInitialStep,
+                    UserSysStepBudget = p.UserSysStepBudget,
+                    UserSysVolumeCenterA = p.UserSysVolumeCenterA, UserSysVolumeCenterB = p.UserSysVolumeCenterB, UserSysVolumeCenterC = p.UserSysVolumeCenterC,
+                    UserSysVolumeSpanA = p.UserSysVolumeSpanA, UserSysVolumeSpanB = p.UserSysVolumeSpanB, UserSysVolumeSpanC = p.UserSysVolumeSpanC,
+                    UserSysVolumeGrid = p.UserSysVolumeGrid,
+                    UserSysVolumeShow = (int)p.UserSysVolumeShow,
+                    UserSysVolumeFate = p.UserSysVolumeFate,
+                    UserSysVolumeOpacity = p.UserSysVolumeOpacity,
+                    UserSysVolumeSteps = p.UserSysVolumeSteps,
                 },
                 // #2021 — Cosmic Web: every setting; the orbit camera in the generic Cam3D block.
                 FractalType.CosmicWeb => new RegionFractalParams
@@ -2495,6 +2533,21 @@ namespace FracturingFog.Models
             "attractor left  at -1 0 radius 0.05   // fate 0\n" +
             "attractor right at  1 0 radius 0.05   // fate 1";
 
+        /// <summary>#2167 — the damped double-well Duffing oscillator (Kovacic &amp; Brennan's book as the reference) of <see cref="UserSysDuffingWellsText"/> with
+        /// the damping made a state variable that does not change (delta' = 0) and launched as the third
+        /// axis: each z-slice of the volume is the Duffing Wells basin picture at that damping. The exit rules
+        /// are the two attractor rules written out (|(x, v) - well bottom| &lt; 0.05), since an attractor point
+        /// needs a coordinate for every state variable, delta included.</summary>
+        public const string UserSysDuffingDampingText =
+            "// Damped double-well Duffing oscillator, the damping as a third launch axis: which well, for each damping?\n" +
+            "state x v delta\n" +
+            "x' = v\n" +
+            "v' = -delta*v + x - x^3\n" +
+            "delta' = 0\n" +
+            "launch x v delta\n" +
+            "exit if (x + 1)^2 + v^2 < 0.0025   // fate 0: settles in the left well\n" +
+            "exit if (x - 1)^2 + v^2 < 0.0025   // fate 1: the right well";
+
         /// <summary>#2165 — the driven double-well Duffing oscillator (fractal basin boundaries: Moon &amp; Li
         /// 1985) sampled once per drive period: its four stable period-1 orbits at δ = 0.15, γ = 0.1, ω = 1
         /// (FF's picks) are the four attractor points of the stroboscopic map. FF found the points by
@@ -3095,6 +3148,19 @@ namespace FracturingFog.Models
             if (UserSysInitialStep.HasValue) p.UserSysInitialStep = UserSysInitialStep.Value;
             if (UserSysStepBudget.HasValue) p.UserSysStepBudget = UserSysStepBudget.Value;
             if (UserSysGpuPrecision is { } usgp && Enum.IsDefined(typeof(FracturingFog.BlackHoleGpuPrecision), usgp)) p.UserSysGpuPrecision = (FracturingFog.BlackHoleGpuPrecision)usgp;   // #2162
+            // #2167 — the third launch value and the launch volume.
+            if (UserSysLaunchC.HasValue) p.UserSysLaunchC = UserSysLaunchC.Value;
+            if (UserSysVolumeCenterA.HasValue) p.UserSysVolumeCenterA = UserSysVolumeCenterA.Value;
+            if (UserSysVolumeCenterB.HasValue) p.UserSysVolumeCenterB = UserSysVolumeCenterB.Value;
+            if (UserSysVolumeCenterC.HasValue) p.UserSysVolumeCenterC = UserSysVolumeCenterC.Value;
+            if (UserSysVolumeSpanA.HasValue) p.UserSysVolumeSpanA = UserSysVolumeSpanA.Value;
+            if (UserSysVolumeSpanB.HasValue) p.UserSysVolumeSpanB = UserSysVolumeSpanB.Value;
+            if (UserSysVolumeSpanC.HasValue) p.UserSysVolumeSpanC = UserSysVolumeSpanC.Value;
+            if (UserSysVolumeGrid.HasValue) p.UserSysVolumeGrid = UserSysVolumeGrid.Value;
+            if (UserSysVolumeShow is { } usvs && Enum.IsDefined(typeof(FracturingFog.UserSystemVolumeShow), usvs)) p.UserSysVolumeShow = (FracturingFog.UserSystemVolumeShow)usvs;
+            if (UserSysVolumeFate.HasValue) p.UserSysVolumeFate = UserSysVolumeFate.Value;
+            if (UserSysVolumeOpacity.HasValue) p.UserSysVolumeOpacity = UserSysVolumeOpacity.Value;
+            if (UserSysVolumeSteps.HasValue) p.UserSysVolumeSteps = UserSysVolumeSteps.Value;
             if (MicroLayout is { } vMicroLayout && Enum.IsDefined(typeof(FracturingFog.MicrolensLayout), vMicroLayout)) p.MicroLayout = (FracturingFog.MicrolensLayout)vMicroLayout;
             if (MicroKappaStars.HasValue) p.MicroKappaStars = MicroKappaStars.Value;
             if (MicroKappaSmooth.HasValue) p.MicroKappaSmooth = MicroKappaSmooth.Value;
@@ -3227,6 +3293,9 @@ namespace FracturingFog.Models
                         break;
                     case FractalType.CosmicWeb:   // #2021
                         p.CosmicWebCameraDistance = d; p.CosmicWebCameraTheta = th; p.CosmicWebCameraPhi = ph;
+                        break;
+                    case FractalType.UserSystemVolume:   // #2167
+                        p.UserSysVolumeCameraDistance = d; p.UserSysVolumeCameraTheta = th; p.UserSysVolumeCameraPhi = ph;
                         break;
                     case FractalType.BicomplexMandelbrot:
                         p.BicomplexCameraDistance = d; p.BicomplexCameraTheta = th; p.BicomplexCameraPhi = ph;
@@ -5609,6 +5678,30 @@ namespace FracturingFog.Models
                     UserSysText = RegionFractalParams.UserSysDuffingWellsText,
                     UserSysP0 = 0.15, UserSysP1 = 0, UserSysP2 = 0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
                     UserSysMaxTime = 200.0,
+                },
+            },
+            // #2167 — a launch volume: Duffing Wells stacked over the damping.
+            new()
+            {
+                Name          = "User System Volume - Duffing over Damping",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  1.0,
+                Iterations    =  256,
+                Description   = "The Duffing Wells system with the damping as a third launch axis (up): every horizontal slice is the two-well basin picture at that damping, from 0.05 at the bottom to 0.55 at the top. The surfaces are the boundaries between the two basins; the spiral arms wind tighter as the damping falls. Right-drag to orbit; set Show to One fate to see one well's basin as a solid.",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserSystemVolume,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    Cam3DFamily = (int)FractalType.UserSystemVolume, Cam3DDistance = 2.2, Cam3DTheta = 0.6, Cam3DPhi = 1.1,
+                    UserSysText = RegionFractalParams.UserSysDuffingDampingText,
+                    UserSysP0 = 0, UserSysP1 = 0, UserSysP2 = 0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
+                    UserSysMaxTime = 200.0,
+                    UserSysVolumeCenterA = 0.0, UserSysVolumeCenterB = 0.0, UserSysVolumeCenterC = 0.3,
+                    UserSysVolumeSpanA = 4.0, UserSysVolumeSpanB = 4.0, UserSysVolumeSpanC = 0.5,
+                    UserSysVolumeGrid = 96, UserSysVolumeShow = (int)FracturingFog.UserSystemVolumeShow.Boundaries,
+                    UserSysVolumeOpacity = 40.0, UserSysVolumeSteps = 384,
                 },
             },
             new()

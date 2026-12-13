@@ -189,6 +189,9 @@ public static class FractalAnimatableParamsMap
         FractalType.CosmicWeb
             => _cosmicWebList,
 
+        FractalType.UserSystemVolume
+            => _userSystemVolumeList,
+
         FractalType.BicomplexMandelbrot
             => _bicomplexList,
 
@@ -798,6 +801,22 @@ public static class FractalAnimatableParamsMap
         new("UserSysP6", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 7th declared param."),
         new("UserSysP7", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 8th declared param."),
         new("UserSysMaxTime", AnimatableParamKind.ScalarDouble, Min: 1.0, Max: 100000.0, Notes: "Time limit of every launch."),
+        new("UserSysLaunchC", AnimatableParamKind.ScalarDouble, Min: -1000.0, Max: 1000.0, Notes: "#2167 the third launch variable's value (launch x y z): sweeps the slice through the launch volume."),
+    };
+
+    // #2167 — User System Volume: the params, the time limit, the opacity and the orbit camera.
+    // A param or time-limit key re-traces the whole grid every frame (slow); camera keys only re-march.
+    private static readonly AnimatableParamDescriptor[] _userSystemVolumeList =
+    {
+        new("UserSysP0", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 1st declared param (re-traces the grid)."),
+        new("UserSysP1", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 2nd declared param (re-traces the grid)."),
+        new("UserSysP2", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 3rd declared param (re-traces the grid)."),
+        new("UserSysP3", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 4th declared param (re-traces the grid)."),
+        new("UserSysMaxTime", AnimatableParamKind.ScalarDouble, Min: 1.0, Max: 100000.0, Notes: "Time limit of every launch (re-traces the grid)."),
+        new("UserSysVolumeOpacity", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 1000.0, Notes: "Extinction per box side of a drawn cell."),
+        new("UserSysVolumeCameraDistance", AnimatableParamKind.ScalarDouble, Min: 0.3, Max: 20.0, Notes: "Camera distance from the box centre, in box sides."),
+        new("UserSysVolumeCameraTheta", AnimatableParamKind.ScalarDouble, Min: -System.Math.PI, Max: System.Math.PI, Notes: "Camera azimuth about the z axis."),
+        new("UserSysVolumeCameraPhi", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: System.Math.PI - 0.05, Notes: "Camera polar angle from +z."),
     };
 
     // #1994 — User Potential: the energy, the launch angle and the sector offset.

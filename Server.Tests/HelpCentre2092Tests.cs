@@ -69,7 +69,7 @@ public sealed class HelpCentre2092Tests
         // (2D) and Coquaternion, Julibrot (3D).
         Assert.Contains("2D escape-time (18)", library);
         Assert.Contains("3D + 4D (10)", library);
-        Assert.Contains("Scattering (12)", library);
+        Assert.Contains("Scattering (13)", library);   // #2167 User System Volume
 
         var reference = Nav[4].Children.Select(n => n.Title).ToList();
         Assert.Contains("Keyboard Shortcuts", reference);

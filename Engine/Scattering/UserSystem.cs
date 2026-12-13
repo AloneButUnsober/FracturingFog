@@ -80,6 +80,8 @@ public sealed class UserSystemModel
         Array.Empty<(int, Func<double[], double>, Func<double[], double>?, int)>();
     internal readonly Func<double[], double>[] Forbids = Array.Empty<Func<double[], double>>();
     internal readonly int LaunchA, LaunchB;
+    /// <summary>#2167 — the third launch variable, or -1.</summary>
+    internal readonly int LaunchC = -1;
 
     private UserSystemModel(string error) { Error = error; }
 
@@ -124,7 +126,7 @@ public sealed class UserSystemModel
         MaxStep = sys.MaxStep?.Compile();
         Inits = sys.Inits.Select(i => (i.Index, i.Value.Compile(), i.Target?.Compile(), i.Sign)).ToArray();
         Forbids = sys.Forbids.Select(f => f.Compile()).ToArray();
-        LaunchA = sys.LaunchA; LaunchB = sys.LaunchB;
+        LaunchA = sys.LaunchA; LaunchB = sys.LaunchB; LaunchC = sys.LaunchC;
     }
 
     private static readonly ConcurrentDictionary<string, UserSystemModel> s_cache = new(StringComparer.Ordinal);
@@ -320,6 +322,9 @@ public sealed class UserSystemScene
     public double TimeCap { get; }
     public double StepCap { get; }
     public ScatterSettings Settings { get; }
+    /// <summary>#2167 — the third launch variable's value in a 2D view (<see cref="FractalParameters.UserSysLaunchC"/>);
+    /// unused by a 2D launch. A launch volume passes its own value per cell (<see cref="Trace3"/>).</summary>
+    public double LaunchCValue { get; }
 
     [ThreadStatic] private static double[]? t_vars, t_out;
 
@@ -339,6 +344,7 @@ public sealed class UserSystemScene
         double h0 = double.IsFinite(p.UserSysInitialStep) ? Math.Clamp(p.UserSysInitialStep, 1e-9, 10.0) : 0.05;
         int budget = Math.Clamp(p.UserSysStepBudget, 1000, 100_000_000);
         Settings = new ScatterSettings { RelTol = tol, AbsTol = tol * 1e-3, MaxSteps = budget, InitialStep = h0 };
+        LaunchCValue = double.IsFinite(p.UserSysLaunchC) ? p.UserSysLaunchC : 0.0;
     }
 
     public static UserSystemScene Build(FractalParameters p) => new(p);
@@ -372,12 +378,17 @@ public sealed class UserSystemScene
 
     /// <summary>The launch state at view point (a, b) (length ≥ <see cref="UserSystemModel.Dimension"/>),
     /// or false where the point is not a launch.</summary>
-    public bool LaunchState(double a, double b, Span<double> s)
+    public bool LaunchState(double a, double b, Span<double> s) => LaunchState(a, b, LaunchCValue, s);
+
+    /// <summary>#2167 — the launch state at (a, b, c): c sets the third launch variable (ignored by a
+    /// 2D launch).</summary>
+    public bool LaunchState(double a, double b, double launchC, Span<double> s)
     {
         var m = Model;
         if (m.Error != null) return false;
         var v = Fresh(0.0);
         v[m.LaunchA] = a; v[m.LaunchB] = b;
+        if (m.LaunchC >= 0) v[m.LaunchC] = launchC;
         foreach (var (k, value, target, sign) in m.Inits)
         {
             if (target == null)
@@ -445,7 +456,14 @@ public sealed class UserSystemScene
     }
 
     public UserSystemOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec) where TRec : IPathRecorder
-        => Trace(a, b, s, ref rec, null, 0);
+        => Trace(a, b, LaunchCValue, s, ref rec, null, 0);
+
+    /// <summary>#2167 — one cell of a launch volume: the launch at (a, b, c), traced as a pixel is.</summary>
+    public UserSystemOutcome Trace3(double a, double b, double c, Span<double> s)
+    {
+        var none = default(NoPathRecorder);
+        return Trace(a, b, c, s, ref none, null, 0);
+    }
 
     /// <summary>#2166 — the path of the launch at (a, b) for Math Plane: the launch and every accepted
     /// state as [state..., t] on <paramref name="path"/> (width <see cref="UserSystemModel.N"/> + 1). The
@@ -454,7 +472,7 @@ public sealed class UserSystemScene
     {
         Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
         var none = default(NoPathRecorder);
-        return Trace(a, b, s, ref none, null, 0, path);
+        return Trace(a, b, LaunchCValue, s, ref none, null, 0, path);
     }
 
     /// <summary>#2166 — the right-hand sides of the equations at state <paramref name="s"/> and time
@@ -481,7 +499,7 @@ public sealed class UserSystemScene
         var sink = new List<double[]>();
         Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
         var none = default(NoPathRecorder);
-        outcome = Trace(a, b, s, ref none, sink, Math.Max(1, max));
+        outcome = Trace(a, b, LaunchCValue, s, ref none, sink, Math.Max(1, max));
         return sink;
     }
 
@@ -504,11 +522,11 @@ public sealed class UserSystemScene
         Path = path, PathBuf = path == null ? null : new double[Model.N + 1],
     };
 
-    private UserSystemOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec, List<double[]>? sink, int limit,
+    private UserSystemOutcome Trace<TRec>(double a, double b, double launchC, Span<double> s, ref TRec rec, List<double[]>? sink, int limit,
                                           ScatterPathRecorder? path = null)
         where TRec : IPathRecorder
     {
-        if (!LaunchState(a, b, s)) return new UserSystemOutcome { Valid = false, Gate = -1 };
+        if (!LaunchState(a, b, launchC, s)) return new UserSystemOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
         if (Model.IsMap) return Iterate(s, ref rec, path);
         var sys = NewSystem(s, sink, limit, path);
