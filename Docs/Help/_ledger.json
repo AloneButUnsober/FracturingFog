@@ -1,5 +1,5 @@
 {
- "about": "Preservation ledger for the #2091 migration of HelpTextBundle.cs to Docs/Help. One row per legacy constant section: its new page#anchor and the hashes of its normalised paragraphs (n words, first 16 hex of SHA-256). HelpPreservation2091Tests fails when a target heading is gone or a paragraph is no longer found in its target section. Rewording on purpose: update the row's blocks and say why in its note. Never delete historical or informational text to make the test pass.",
+ "about": "Preservation ledger for the #2091 migration of HelpTextBundle.cs to Docs/Help. One row per legacy constant section: its new page#anchor and the hashes of its normalised paragraphs (n words, first 16 hex of SHA-256). HelpPreservation2091Tests fails when a target heading is gone or a paragraph is no longer found in its target section. Rewording on purpose: update the row's blocks and say why in its note. Never delete historical or informational text to make the test pass. Since #2226 a row may target a user guide (Docs/User, Docs/Technical) when its section was merged into the guide that covers the same topic; such rows are checked against the guide section only, not against the constant's plain text.",
  "source": "Abstractions/Help/HelpTextBundle.cs at main e32dc7e2",
  "rows": [
   {
@@ -111,52 +111,6 @@
   },
   {
    "constant": "FeaturesText",
-   "section": "Navigation — Mouse",
-   "level": 2,
-   "target": "Help/guide/navigation-and-features.md#navigation--mouse",
-   "blocks": [
-    {
-     "n": 135,
-     "h": "a18cc079e8d0c6a2"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "FeaturesText",
-   "section": "Navigation — Keyboard",
-   "level": 2,
-   "target": "Help/guide/navigation-and-features.md#navigation--keyboard",
-   "blocks": [
-    {
-     "n": 53,
-     "h": "aeaca5d84341e04a"
-    },
-    {
-     "n": 47,
-     "h": "6390189e0d0f38ff"
-    },
-    {
-     "n": 43,
-     "h": "27604083db6cbeaf"
-    },
-    {
-     "n": 54,
-     "h": "d5f9ed557c5f1ff1"
-    },
-    {
-     "n": 49,
-     "h": "e5727d23e20e0ea3"
-    },
-    {
-     "n": 18,
-     "h": "628d53aa92f56491"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "FeaturesText",
    "section": "Toolbar (top of MainWindow)",
    "level": 2,
    "target": "Help/guide/navigation-and-features.md#toolbar-top-of-mainwindow",
@@ -170,27 +124,6 @@
   },
   {
    "constant": "FeaturesText",
-   "section": "Floating Menu (M)",
-   "level": 2,
-   "target": "Help/guide/navigation-and-features.md#floating-menu-m",
-   "blocks": [
-    {
-     "n": 4,
-     "h": "f9c4867d2984b389"
-    },
-    {
-     "n": 102,
-     "h": "6d6007d388d0b7c2"
-    },
-    {
-     "n": 19,
-     "h": "c708151b6cae8dde"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "FeaturesText",
    "section": "Coordinate Panel",
    "level": 2,
    "target": "Help/guide/navigation-and-features.md#coordinate-panel",
@@ -198,19 +131,6 @@
     {
      "n": 99,
      "h": "159eb3d00d42c63e"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "FeaturesText",
-   "section": "Post-FX",
-   "level": 2,
-   "target": "Help/guide/navigation-and-features.md#post-fx",
-   "blocks": [
-    {
-     "n": 70,
-     "h": "fee80d35c1cf73c2"
     }
    ],
    "note": ""
@@ -314,22 +234,239 @@
    "constant": "FeaturesText",
    "section": "Persistence",
    "level": 2,
-   "target": "Help/guide/navigation-and-features.md#persistence",
+   "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 6,
-     "h": "d45f59f860a249be"
-    },
-    {
-     "n": 64,
-     "h": "953a93647ff30ba7"
-    },
-    {
-     "n": 19,
-     "h": "79b1f9545d263c68"
+     "n": 1675,
+     "h": "51112d0f6d6630ac"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Persistence",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#17-persistence",
+   "blocks": [
+    {
+     "n": 66,
+     "h": "0cb53707fef140c7"
+    },
+    {
+     "n": 25,
+     "h": "ec5b3aeb0cf15ecd"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Post-FX",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#8-post-fx",
+   "blocks": [
+    {
+     "n": 51,
+     "h": "4d1c8092602af96b"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Post-FX",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#the-toolbar",
+   "blocks": [
+    {
+     "n": 772,
+     "h": "85ea7e9d88178fe8"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Post-FX",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#9-adaptive-sweep",
+   "blocks": [
+    {
+     "n": 24,
+     "h": "32a2eabaec50a68f"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Post-FX",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#finding-minibrots-and-spirals-control-center--discover",
+   "blocks": [
+    {
+     "n": 1111,
+     "h": "0ef9ee3bfc082a0d"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Floating Menu (M)",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#the-toolbar",
+   "blocks": [
+    {
+     "n": 772,
+     "h": "85ea7e9d88178fe8"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Floating Menu (M)",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#params",
+   "blocks": [
+    {
+     "n": 1675,
+     "h": "51112d0f6d6630ac"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Floating Menu (M)",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#the-floating-menu-layout-retired",
+   "blocks": [
+    {
+     "n": 85,
+     "h": "cbcc3db3bfbf299a"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Floating Menu (M)",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#the-control-center-2062",
+   "blocks": [
+    {
+     "n": 437,
+     "h": "083b215c121368ab"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Navigation — Keyboard",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#the-toolbar",
+   "blocks": [
+    {
+     "n": 772,
+     "h": "85ea7e9d88178fe8"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Navigation — Keyboard",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#finding-minibrots-and-spirals-control-center--discover",
+   "blocks": [
+    {
+     "n": 1111,
+     "h": "0ef9ee3bfc082a0d"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Navigation — Keyboard",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#keyboard",
+   "blocks": [
+    {
+     "n": 138,
+     "h": "4c1d16e149cbb461"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Navigation — Keyboard",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#params",
+   "blocks": [
+    {
+     "n": 1675,
+     "h": "51112d0f6d6630ac"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Navigation — Mouse",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#gpu-compute",
+   "blocks": [
+    {
+     "n": 1001,
+     "h": "d4e4b4f972d221b0"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Navigation — Mouse",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#params",
+   "blocks": [
+    {
+     "n": 1675,
+     "h": "51112d0f6d6630ac"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Navigation — Mouse",
+   "level": 2,
+   "target": "User/Keyboard-Shortcuts.md#mouse--2-d",
+   "blocks": [
+    {
+     "n": 181,
+     "h": "1733c850784e9ed5"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+  },
+  {
+   "constant": "FeaturesText",
+   "section": "Navigation — Mouse",
+   "level": 2,
+   "target": "User/Avalonia-UserGuide.md#mouse",
+   "blocks": [
+    {
+     "n": 101,
+     "h": "0cea5152b6685e49"
+    }
+   ],
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
   },
   {
    "constant": "ToolbarText",
@@ -436,740 +573,950 @@
   },
   {
    "constant": "RegionsText",
-   "section": "Regions — Coordinate Bookmarks",
+   "section": "Region JSON schema",
    "level": 2,
-   "target": "Help/guide/regions.md#regions--coordinate-bookmarks",
+   "target": "User/Regions-Guide.md#3-save-workflow",
    "blocks": [
     {
-     "n": 28,
-     "h": "d010cee7bbc395ae"
+     "n": 43,
+     "h": "160297ebf74ec1b8"
     }
    ],
-   "note": ""
-  },
-  {
-   "constant": "RegionsText",
-   "section": "Built-in vs User Regions",
-   "level": 2,
-   "target": "Help/guide/regions.md#built-in-vs-user-regions",
-   "blocks": [
-    {
-     "n": 42,
-     "h": "ee3b9cc17f9621cc"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "RegionsText",
-   "section": "Saving a region",
-   "level": 2,
-   "target": "Help/guide/regions.md#saving-a-region",
-   "blocks": [
-    {
-     "n": 62,
-     "h": "be6722d6c546a24c"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "RegionsText",
-   "section": "Applying a region",
-   "level": 2,
-   "target": "Help/guide/regions.md#applying-a-region",
-   "blocks": [
-    {
-     "n": 33,
-     "h": "cdf6a9607e7578d7"
-    },
-    {
-     "n": 31,
-     "h": "d26381df855f158e"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "RegionsText",
-   "section": "Export / Import",
-   "level": 2,
-   "target": "Help/guide/regions.md#export--import",
-   "blocks": [
-    {
-     "n": 28,
-     "h": "1ca0586b8856e90c"
-    },
-    {
-     "n": 22,
-     "h": "2cce1be9d369be35"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "RegionsText",
-   "section": "Sort / filter",
-   "level": 2,
-   "target": "Help/guide/regions.md#sort--filter",
-   "blocks": [
-    {
-     "n": 12,
-     "h": "5c901be4b0c9f4bb"
-    },
-    {
-     "n": 32,
-     "h": "f7d5b46706eac20b"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "RegionsText",
-   "section": "Slideshow extreme-region filter",
-   "level": 2,
-   "target": "Help/guide/regions.md#slideshow-extreme-region-filter",
-   "blocks": [
-    {
-     "n": 26,
-     "h": "82ec98dc82312abb"
-    }
-   ],
-   "note": ""
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
   },
   {
    "constant": "RegionsText",
    "section": "Region JSON schema",
    "level": 2,
-   "target": "Help/guide/regions.md#region-json-schema",
+   "target": "User/Regions-Guide.md#7-json-schema",
    "blocks": [
     {
-     "n": 10,
-     "h": "1772e2ee9dfc3713"
-    },
-    {
-     "n": 56,
-     "h": "89c25f2d820f533c"
-    },
-    {
-     "n": 10,
-     "h": "515bcc83eac03d10"
+     "n": 133,
+     "h": "37569744099654fa"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
   },
   {
-   "constant": "SlideshowText",
-   "section": "Slideshow + Video",
+   "constant": "RegionsText",
+   "section": "Slideshow extreme-region filter",
    "level": 2,
-   "target": "Help/guide/slideshow-and-video.md#slideshow--video",
+   "target": "User/Regions-Guide.md#10-tips",
    "blocks": [
     {
-     "n": 18,
-     "h": "29d94107519e77eb"
-    },
-    {
-     "n": 29,
-     "h": "f791902810324494"
-    },
-    {
-     "n": 34,
-     "h": "bab5a451b2533c86"
-    },
-    {
-     "n": 11,
-     "h": "e90fc1068c5b83d1"
+     "n": 30,
+     "h": "57c1fd8db1817458"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
   },
   {
-   "constant": "SlideshowText",
-   "section": "Timing",
+   "constant": "RegionsText",
+   "section": "Sort / filter",
    "level": 2,
-   "target": "Help/guide/slideshow-and-video.md#timing",
+   "target": "User/Regions-Guide.md#3-save-workflow",
    "blocks": [
     {
-     "n": 31,
-     "h": "9546a3a30491af7d"
-    },
-    {
-     "n": 19,
-     "h": "057e34a8e2478047"
+     "n": 90,
+     "h": "2c392137dc619715"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
   },
   {
-   "constant": "SlideshowText",
-   "section": "Region filter",
+   "constant": "RegionsText",
+   "section": "Sort / filter",
    "level": 2,
-   "target": "Help/guide/slideshow-and-video.md#region-filter",
-   "blocks": [
-    {
-     "n": 19,
-     "h": "f71f4b845c0afda5"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "SlideshowText",
-   "section": "Watermark",
-   "level": 2,
-   "target": "Help/guide/slideshow-and-video.md#watermark",
-   "blocks": [
-    {
-     "n": 29,
-     "h": "74e5b71fd6a77f80"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "SlideshowText",
-   "section": "Fractured Waves Reactive Audio",
-   "level": 2,
-   "target": "Help/guide/slideshow-and-video.md#fractured-waves-reactive-audio",
-   "blocks": [
-    {
-     "n": 33,
-     "h": "3105469bbe1857ee"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "SlideshowText",
-   "section": "Video Zoom (single shot)",
-   "level": 2,
-   "target": "Help/guide/slideshow-and-video.md#video-zoom-single-shot",
-   "blocks": [
-    {
-     "n": 8,
-     "h": "ad055d5c51c28c64"
-    },
-    {
-     "n": 34,
-     "h": "d49653f04bb408a0"
-    },
-    {
-     "n": 17,
-     "h": "21f97cf586bb06c1"
-    },
-    {
-     "n": 9,
-     "h": "a12973af3166c201"
-    },
-    {
-     "n": 46,
-     "h": "e86d8b379f939e01"
-    },
-    {
-     "n": 6,
-     "h": "c1f3d43e6cb30ddb"
-    },
-    {
-     "n": 14,
-     "h": "008cacee46d73413"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "SlideshowText",
-   "section": "Video Slideshow",
-   "level": 2,
-   "target": "Help/guide/slideshow-and-video.md#video-slideshow",
-   "blocks": [
-    {
-     "n": 41,
-     "h": "b2b4d2dbec14ad9a"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "SlideshowText",
-   "section": "Per-region iteration override",
-   "level": 2,
-   "target": "Help/guide/slideshow-and-video.md#per-region-iteration-override",
+   "target": "User/Regions-Guide.md#a-friendly-tour",
    "blocks": [
     {
      "n": 39,
-     "h": "408d3f793d12b2a7"
+     "h": "b7c93560bea31e16"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Sort / filter",
+   "level": 2,
+   "target": "User/Regions-Guide.md#5-sort--filter",
+   "blocks": [
+    {
+     "n": 34,
+     "h": "a205fd7d902977ed"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Export / Import",
+   "level": 2,
+   "target": "User/Regions-Guide.md#3-save-workflow",
+   "blocks": [
+    {
+     "n": 90,
+     "h": "2c392137dc619715"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Export / Import",
+   "level": 2,
+   "target": "User/Regions-Guide.md#a-friendly-tour",
+   "blocks": [
+    {
+     "n": 50,
+     "h": "02d3ad210e672c83"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Export / Import",
+   "level": 2,
+   "target": "User/Regions-Guide.md#export",
+   "blocks": [
+    {
+     "n": 35,
+     "h": "23f129def774bc0c"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Applying a region",
+   "level": 2,
+   "target": "User/Regions-Guide.md#3-save-workflow",
+   "blocks": [
+    {
+     "n": 90,
+     "h": "2c392137dc619715"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Applying a region",
+   "level": 2,
+   "target": "User/Regions-Guide.md#regions-guide--coordinate-bookmarks",
+   "blocks": [
+    {
+     "n": 30,
+     "h": "689a956f06722563"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Applying a region",
+   "level": 2,
+   "target": "User/Regions-Guide.md#4-apply-workflow",
+   "blocks": [
+    {
+     "n": 90,
+     "h": "89af4f6a5e993f3d"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Saving a region",
+   "level": 2,
+   "target": "User/Regions-Guide.md#3-save-workflow",
+   "blocks": [
+    {
+     "n": 90,
+     "h": "2c392137dc619715"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Built-in vs User Regions",
+   "level": 2,
+   "target": "User/Regions-Guide.md#2-built-in-vs-user-regions",
+   "blocks": [
+    {
+     "n": 35,
+     "h": "4cc10f1a4d5558f8"
+    },
+    {
+     "n": 17,
+     "h": "9fac2a5a535ae5c9"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Built-in vs User Regions",
+   "level": 2,
+   "target": "User/Regions-Guide.md#a-friendly-tour",
+   "blocks": [
+    {
+     "n": 50,
+     "h": "02d3ad210e672c83"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
+  },
+  {
+   "constant": "RegionsText",
+   "section": "Regions — Coordinate Bookmarks",
+   "level": 2,
+   "target": "User/Regions-Guide.md#regions-guide--coordinate-bookmarks",
+   "blocks": [
+    {
+     "n": 30,
+     "h": "689a956f06722563"
+    }
+   ],
+   "note": "#2226: merged into the Regions guide (guide wording; the old extreme-region checkbox is now the Slideshow Quality > Extreme tick); the help page now points here."
   },
   {
    "constant": "SlideshowText",
    "section": "Live TAA tuning during video",
    "level": 2,
-   "target": "Help/guide/slideshow-and-video.md#live-taa-tuning-during-video",
+   "target": "User/Slideshow-AudioReactive-Guide.md#4-single-shot-video-zoom",
    "blocks": [
     {
-     "n": 13,
-     "h": "eb0fad4514a47021"
-    },
-    {
-     "n": 27,
-     "h": "b0b5b7368430f490"
-    },
-    {
-     "n": 11,
-     "h": "c49f23e50d49d9cf"
+     "n": 46,
+     "h": "1d7622f7df47e4a2"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
   },
   {
-   "constant": "PosterText",
-   "section": "Poster — Print-Resolution Capture",
+   "constant": "SlideshowText",
+   "section": "Per-region iteration override",
    "level": 2,
-   "target": "Help/guide/poster.md#poster--print-resolution-capture",
+   "target": "User/Capture-Guide.md#per-region-iter-override",
+   "blocks": [
+    {
+     "n": 39,
+     "h": "2f26cbba6627f342"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Video Slideshow",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#5-video-slideshow-loop",
+   "blocks": [
+    {
+     "n": 14,
+     "h": "72718f82cb193ef7"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Video Zoom (single shot)",
+   "level": 2,
+   "target": "User/Capture-Guide.md#image-slideshow--mp4-headless",
+   "blocks": [
+    {
+     "n": 173,
+     "h": "cba8de4cc08a6ccc"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Video Zoom (single shot)",
+   "level": 2,
+   "target": "User/Capture-Guide.md#3a-output-profile",
+   "blocks": [
+    {
+     "n": 121,
+     "h": "26e8ef4276ca8863"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Video Zoom (single shot)",
+   "level": 2,
+   "target": "User/Capture-Guide.md#worked-example--i-want-a-30-second-zoom-in-video-into-a-deep-region",
+   "blocks": [
+    {
+     "n": 118,
+     "h": "0bd2b153daa459b0"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Video Zoom (single shot)",
+   "level": 2,
+   "target": "User/Capture-Guide.md#5-recording-formats",
+   "blocks": [
+    {
+     "n": 109,
+     "h": "e8b12172673688b7"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Video Zoom (single shot)",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#6-recording",
+   "blocks": [
+    {
+     "n": 86,
+     "h": "2f01efa89e700849"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Fractured Waves Reactive Audio",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#a-friendly-tour",
+   "blocks": [
+    {
+     "n": 66,
+     "h": "3b167256b43c261b"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Fractured Waves Reactive Audio",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#slideshow--fractured-waves-reactive-audio-guide",
+   "blocks": [
+    {
+     "n": 31,
+     "h": "e39619f47675d867"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Fractured Waves Reactive Audio",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#output",
+   "blocks": [
+    {
+     "n": 69,
+     "h": "bde3646c9199bf80"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Watermark",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#2-slideshow-form",
+   "blocks": [
+    {
+     "n": 169,
+     "h": "8db2f61847cc7188"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Watermark",
+   "level": 2,
+   "target": "User/Capture-Guide.md#watermark-on-by-default",
+   "blocks": [
+    {
+     "n": 50,
+     "h": "5761cd97ece0c421"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Region filter",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#what-plays",
+   "blocks": [
+    {
+     "n": 230,
+     "h": "71ac8443fd86e4c6"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Timing",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#scenario-4--live-vj-set-audio-file",
+   "blocks": [
+    {
+     "n": 39,
+     "h": "479cb5eec9bf58db"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Timing",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#7-fractured-waves-reactive-audio",
+   "blocks": [
+    {
+     "n": 52,
+     "h": "c3a84df5b55c454e"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Slideshow + Video",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#a-friendly-tour",
+   "blocks": [
+    {
+     "n": 66,
+     "h": "3b167256b43c261b"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Slideshow + Video",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#3-vcr-transport",
+   "blocks": [
+    {
+     "n": 56,
+     "h": "ed5f185a4b4e7874"
+    },
+    {
+     "n": 25,
+     "h": "b49871d61fd69130"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
+  },
+  {
+   "constant": "SlideshowText",
+   "section": "Slideshow + Video",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#1-basic-slideshow",
    "blocks": [
     {
      "n": 38,
-     "h": "a4af869b476dbb72"
-    },
-    {
-     "n": 20,
-     "h": "ca395e111de8b5ef"
+     "h": "0d8b620211a12b36"
     }
    ],
-   "note": ""
-  },
-  {
-   "constant": "PosterText",
-   "section": "Dialog options",
-   "level": 2,
-   "target": "Help/guide/poster.md#dialog-options",
-   "blocks": [
-    {
-     "n": 77,
-     "h": "d48da1e5b11fb0d9"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "PosterText",
-   "section": "Workflow",
-   "level": 2,
-   "target": "Help/guide/poster.md#workflow",
-   "blocks": [
-    {
-     "n": 53,
-     "h": "fbec2d45d3cfae1b"
-    },
-    {
-     "n": 11,
-     "h": "c3a83d55396594e4"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "PosterText",
-   "section": "Remote poster (Client dialog)",
-   "level": 2,
-   "target": "Help/guide/poster.md#remote-poster-client-dialog",
-   "blocks": [
-    {
-     "n": 57,
-     "h": "be48645fa202662c"
-    },
-    {
-     "n": 26,
-     "h": "1ba36986b5860ac8"
-    }
-   ],
-   "note": ""
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Capture guide (their wording; the old Slideshow Settings tabs, recording menu and 30 s / 7 s legs are superseded by the #2082 form, the #936 Save Recording prompt and the #2083 Video Zoom form); the help page now points here."
   },
   {
    "constant": "PosterText",
    "section": "Notes",
    "level": 2,
-   "target": "Help/guide/poster.md#notes",
+   "target": "User/Capture-Guide.md#worked-example--i-want-a-30-second-zoom-in-video-into-a-deep-region",
    "blocks": [
     {
-     "n": 64,
-     "h": "8791162dd309e34f"
+     "n": 118,
+     "h": "0bd2b153daa459b0"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
   },
   {
-   "constant": "EditorText",
-   "section": "Color Theme Editor",
+   "constant": "PosterText",
+   "section": "Notes",
    "level": 2,
-   "target": "Help/guide/theme-editor.md#color-theme-editor",
+   "target": "User/Capture-Guide.md#image-slideshow--mp4-headless",
+   "blocks": [
+    {
+     "n": 173,
+     "h": "cba8de4cc08a6ccc"
+    }
+   ],
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+  },
+  {
+   "constant": "PosterText",
+   "section": "Notes",
+   "level": 2,
+   "target": "User/Capture-Guide.md#form-options",
+   "blocks": [
+    {
+     "n": 22,
+     "h": "b85fc1140e5e47f5"
+    }
+   ],
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+  },
+  {
+   "constant": "PosterText",
+   "section": "Remote poster (Client dialog)",
+   "level": 2,
+   "target": "User/Capture-Guide.md#remote-poster",
+   "blocks": [
+    {
+     "n": 46,
+     "h": "38e9544723fdbefd"
+    },
+    {
+     "n": 36,
+     "h": "513d2193d1d6e4d1"
+    }
+   ],
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+  },
+  {
+   "constant": "PosterText",
+   "section": "Workflow",
+   "level": 2,
+   "target": "User/Capture-Guide.md#image-slideshow--mp4-headless",
+   "blocks": [
+    {
+     "n": 173,
+     "h": "cba8de4cc08a6ccc"
+    }
+   ],
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+  },
+  {
+   "constant": "PosterText",
+   "section": "Workflow",
+   "level": 2,
+   "target": "User/Capture-Guide.md#worked-example--i-want-a-30-second-zoom-in-video-into-a-deep-region",
+   "blocks": [
+    {
+     "n": 118,
+     "h": "0bd2b153daa459b0"
+    }
+   ],
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+  },
+  {
+   "constant": "PosterText",
+   "section": "Workflow",
+   "level": 2,
+   "target": "User/Capture-Guide.md#workflow",
+   "blocks": [
+    {
+     "n": 105,
+     "h": "9d0b8b827e84b76f"
+    }
+   ],
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+  },
+  {
+   "constant": "PosterText",
+   "section": "Dialog options",
+   "level": 2,
+   "target": "User/Capture-Guide.md#3a-output-profile",
+   "blocks": [
+    {
+     "n": 121,
+     "h": "26e8ef4276ca8863"
+    }
+   ],
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+  },
+  {
+   "constant": "PosterText",
+   "section": "Dialog options",
+   "level": 2,
+   "target": "User/Capture-Guide.md#remote-poster",
+   "blocks": [
+    {
+     "n": 36,
+     "h": "513d2193d1d6e4d1"
+    }
+   ],
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+  },
+  {
+   "constant": "PosterText",
+   "section": "Dialog options",
+   "level": 2,
+   "target": "User/Capture-Guide.md#form-options",
+   "blocks": [
+    {
+     "n": 162,
+     "h": "eb3ef24a9014c804"
+    }
+   ],
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+  },
+  {
+   "constant": "PosterText",
+   "section": "Poster — Print-Resolution Capture",
+   "level": 2,
+   "target": "User/Capture-Guide.md#2-poster",
    "blocks": [
     {
      "n": 47,
-     "h": "5b3fa6baaab4d786"
-    },
-    {
-     "n": 17,
-     "h": "628123da154c0f92"
-    },
-    {
-     "n": 14,
-     "h": "11e5ac64d86081d1"
+     "h": "c33c4a4a551e4f46"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
   },
   {
-   "constant": "EditorText",
-   "section": "Window Layout",
+   "constant": "PosterText",
+   "section": "Poster — Print-Resolution Capture",
    "level": 2,
-   "target": "Help/guide/theme-editor.md#window-layout",
+   "target": "User/Capture-Guide.md#worked-example--i-just-want-a-4k-screenshot-of-seahorse-valley",
    "blocks": [
     {
-     "n": 64,
-     "h": "6898224fe0e4d031"
-    },
-    {
-     "n": 14,
-     "h": "e71aed72842cc22b"
+     "n": 77,
+     "h": "42ac3b60b9654123"
     }
    ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "Theme Kinds",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#theme-kinds",
-   "blocks": [
-    {
-     "n": 82,
-     "h": "a55e8c77dd88ca37"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "Color Stops",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#color-stops",
-   "blocks": [
-    {
-     "n": 51,
-     "h": "4b1b14fbecae314f"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "Randomize (Random Theme Generator)",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#randomize-random-theme-generator",
-   "blocks": [
-    {
-     "n": 45,
-     "h": "a18994f8c1677ae1"
-    },
-    {
-     "n": 72,
-     "h": "6869652fbd9d66e0"
-    },
-    {
-     "n": 75,
-     "h": "bb34d5f4919ee700"
-    },
-    {
-     "n": 53,
-     "h": "9590edb519401695"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "3D Lighting (Phong3D + Pbr3D)",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#3d-lighting-phong3d--pbr3d",
-   "blocks": [
-    {
-     "n": 28,
-     "h": "e2ecc21ddd745829"
-    },
-    {
-     "n": 38,
-     "h": "836f95f986d4f7d4"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "Pbr3D Extras",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#pbr3d-extras",
-   "blocks": [
-    {
-     "n": 50,
-     "h": "0809979c505622b6"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "In-Set Color",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#in-set-color",
-   "blocks": [
-    {
-     "n": 44,
-     "h": "195c3d4b977c14e4"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "Post-FX Defaults",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#post-fx-defaults",
-   "blocks": [
-    {
-     "n": 33,
-     "h": "56b3347b03090e3f"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "Live Preview & Actions",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#live-preview--actions",
-   "blocks": [
-    {
-     "n": 137,
-     "h": "3a618b837477faaf"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "Image Palette Helper",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#image-palette-helper",
-   "blocks": [
-    {
-     "n": 42,
-     "h": "45456972279c8bf7"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "EditorText",
-   "section": "File Format",
-   "level": 2,
-   "target": "Help/guide/theme-editor.md#file-format",
-   "blocks": [
-    {
-     "n": 6,
-     "h": "a025fc86b8838df1"
-    },
-    {
-     "n": 24,
-     "h": "a40d3fa1b00860f6"
-    }
-   ],
-   "note": ""
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
   },
   {
    "constant": "EditorText",
    "section": "See Also",
    "level": 2,
-   "target": "Help/guide/theme-editor.md#see-also",
+   "target": "User/ColorThemeEditor-Guide.md#color-theme-editor--complete-guide",
    "blocks": [
     {
-     "n": 12,
-     "h": "4d1c917abcd961f3"
+     "n": 24,
+     "h": "3d4eb8ad6384c0a4"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
   },
   {
-   "constant": "AudioText",
-   "section": "Fractured Waves Reactive Audio",
+   "constant": "EditorText",
+   "section": "File Format",
    "level": 2,
-   "target": "Help/guide/fractured-waves.md#fractured-waves-reactive-audio-1",
+   "target": "User/ColorThemeEditor-Guide.md#13-live-preview--actions",
    "blocks": [
     {
-     "n": 3,
-     "h": "c555168b37472d10"
+     "n": 164,
+     "h": "e6fe15d85affcf6c"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "File Format",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#15-json-schema",
+   "blocks": [
+    {
+     "n": 18,
+     "h": "608953d190a829e3"
     },
     {
-     "n": 66,
-     "h": "566f1ce17636b934"
+     "n": 9,
+     "h": "484355c6c84ac209"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Image Palette Helper",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#14-image-palette-helper",
+   "blocks": [
+    {
+     "n": 49,
+     "h": "2a6385bde9976bad"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Live Preview & Actions",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#worked-example--make-my-own-sunset-palette-in-two-minutes",
+   "blocks": [
+    {
+     "n": 119,
+     "h": "4c7506c578396618"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Live Preview & Actions",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#14-image-palette-helper",
+   "blocks": [
+    {
+     "n": 49,
+     "h": "2a6385bde9976bad"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Live Preview & Actions",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#2-layout",
+   "blocks": [
+    {
+     "n": 178,
+     "h": "fd9190a22bcd0b59"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Live Preview & Actions",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#13-live-preview--actions",
+   "blocks": [
+    {
+     "n": 164,
+     "h": "e6fe15d85affcf6c"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Post-FX Defaults",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#12-post-fx-defaults",
+   "blocks": [
+    {
+     "n": 36,
+     "h": "3f37278567f3321c"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Post-FX Defaults",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#the-toggle-row",
+   "blocks": [
+    {
+     "n": 291,
+     "h": "34441446e9af1c43"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "In-Set Color",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#11-in-set-color",
+   "blocks": [
+    {
+     "n": 79,
+     "h": "c4880ca18daf4b9a"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Pbr3D Extras",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#10-pbr3d-extras",
+   "blocks": [
+    {
+     "n": 73,
+     "h": "9a970b4f9cf30c51"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "3D Lighting (Phong3D + Pbr3D)",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#lights",
+   "blocks": [
+    {
+     "n": 72,
+     "h": "be27d21dcee40a4c"
     },
     {
-     "n": 12,
-     "h": "299d41cd22e76a88"
-    },
+     "n": 30,
+     "h": "e13e325a681e07be"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "3D Lighting (Phong3D + Pbr3D)",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#8-3d-lighting-phong--pbr",
+   "blocks": [
+    {
+     "n": 47,
+     "h": "b3efaf7f347826e5"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Randomize (Random Theme Generator)",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#6-randomize--random-theme-generator",
+   "blocks": [
+    {
+     "n": 79,
+     "h": "7e01f2c80b34817c"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Randomize (Random Theme Generator)",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#what-gets-randomized",
+   "blocks": [
+    {
+     "n": 156,
+     "h": "9de861f19da185aa"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Randomize (Random Theme Generator)",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#the-toggle-row",
+   "blocks": [
+    {
+     "n": 291,
+     "h": "34441446e9af1c43"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Color Stops",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#5-color-stops",
+   "blocks": [
+    {
+     "n": 157,
+     "h": "d56688f5896e7ccb"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Theme Kinds",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#the-toggle-row",
+   "blocks": [
+    {
+     "n": 291,
+     "h": "34441446e9af1c43"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Theme Kinds",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#4-kind-selector",
+   "blocks": [
+    {
+     "n": 315,
+     "h": "2be5ab4cca202860"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Window Layout",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#2-layout",
+   "blocks": [
+    {
+     "n": 211,
+     "h": "bcf55a4791dd214d"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Window Layout",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#what-gets-randomized",
+   "blocks": [
+    {
+     "n": 156,
+     "h": "9de861f19da185aa"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Color Theme Editor",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#2-layout",
+   "blocks": [
+    {
+     "n": 178,
+     "h": "fd9190a22bcd0b59"
+    }
+   ],
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+  },
+  {
+   "constant": "EditorText",
+   "section": "Color Theme Editor",
+   "level": 2,
+   "target": "User/ColorThemeEditor-Guide.md#1-opening-the-editor",
+   "blocks": [
     {
      "n": 34,
-     "h": "79397515ee90462e"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "AudioText",
-   "section": "Headless (batch)",
-   "level": 2,
-   "target": "Help/guide/fractured-waves.md#headless-batch",
-   "blocks": [
-    {
-     "n": 86,
-     "h": "4b6968aa9b0d5e14"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "AudioText",
-   "section": "Recipes",
-   "level": 2,
-   "target": "Help/guide/fractured-waves.md#recipes",
-   "blocks": [
-    {
-     "n": 64,
-     "h": "ad9b718372c94e50"
+     "h": "f39b3d747bd6ca37"
     },
     {
-     "n": 29,
-     "h": "ff317e12503fa63b"
+     "n": 24,
+     "h": "3f4a2a42967c1be9"
     }
    ],
-   "note": ""
-  },
-  {
-   "constant": "AudioText",
-   "section": "Master Enable",
-   "level": 2,
-   "target": "Help/guide/fractured-waves.md#master-enable",
-   "blocks": [
-    {
-     "n": 46,
-     "h": "f062adbf6693be2a"
-    },
-    {
-     "n": 6,
-     "h": "162d638a0513b48f"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "AudioText",
-   "section": "Source",
-   "level": 2,
-   "target": "Help/guide/fractured-waves.md#source",
-   "blocks": [
-    {
-     "n": 16,
-     "h": "06202610eba2b9fb"
-    },
-    {
-     "n": 35,
-     "h": "831120d143a6b975"
-    },
-    {
-     "n": 62,
-     "h": "0658e0a2471f9410"
-    },
-    {
-     "n": 19,
-     "h": "f0a4e04ea6324ce3"
-    },
-    {
-     "n": 28,
-     "h": "fa51a6958507e38f"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "AudioText",
-   "section": "Sensitivity",
-   "level": 2,
-   "target": "Help/guide/fractured-waves.md#sensitivity",
-   "blocks": [
-    {
-     "n": 6,
-     "h": "ddd7e79fe1bc976a"
-    },
-    {
-     "n": 31,
-     "h": "664cd0af3bc1595d"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "AudioText",
-   "section": "Beats per Theme / Beats per Region",
-   "level": 2,
-   "target": "Help/guide/fractured-waves.md#beats-per-theme--beats-per-region",
-   "blocks": [
-    {
-     "n": 31,
-     "h": "6ea914bcd31bf848"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "AudioText",
-   "section": "Synth BPM / Routing (Fractal Synth source only)",
-   "level": 2,
-   "target": "Help/guide/fractured-waves.md#synth-bpm--routing-fractal-synth-source-only",
-   "blocks": [
-    {
-     "n": 25,
-     "h": "bdc0184c9666d3f1"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "AudioText",
-   "section": "Beat-Detector EQ",
-   "level": 2,
-   "target": "Help/guide/fractured-waves.md#beat-detector-eq",
-   "blocks": [
-    {
-     "n": 22,
-     "h": "cec00e1ade953bd1"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "AudioText",
-   "section": "Fade × beat",
-   "level": 2,
-   "target": "Help/guide/fractured-waves.md#fade--beat",
-   "blocks": [
-    {
-     "n": 22,
-     "h": "c3d045e7202f85a1"
-    }
-   ],
-   "note": ""
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
   },
   {
    "constant": "AudioText",
@@ -1178,11 +1525,266 @@
    "target": "Help/guide/fractured-waves.md#persistence",
    "blocks": [
     {
-     "n": 11,
-     "h": "483192f9c90dd386"
+     "n": 12,
+     "h": "567ed8e2ab5d96a6"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here. (section reworded into pointers)"
+  },
+  {
+   "constant": "AudioText",
+   "section": "Fade × beat",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#fade--beat",
+   "blocks": [
+    {
+     "n": 24,
+     "h": "eb316ba986694524"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Beat-Detector EQ",
+   "level": 2,
+   "target": "User/Fractured-Audio-Cookbook.md#1-signal-character",
+   "blocks": [
+    {
+     "n": 222,
+     "h": "6b13e8e1448299de"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Beat-Detector EQ",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#band-weights-formerly-the-eq",
+   "blocks": [
+    {
+     "n": 19,
+     "h": "1357f51c7fcbb657"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Synth BPM / Routing (Fractal Synth source only)",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#synth-bpm--routing-fractal-synth-only",
+   "blocks": [
+    {
+     "n": 36,
+     "h": "51e213743ad468e9"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Beats per Theme / Beats per Region",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#what-plays",
+   "blocks": [
+    {
+     "n": 230,
+     "h": "71ac8443fd86e4c6"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Beats per Theme / Beats per Region",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#beat-counters",
+   "blocks": [
+    {
+     "n": 16,
+     "h": "0278a2337d2a8cd7"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Sensitivity",
+   "level": 2,
+   "target": "User/Fractured-Audio-Cookbook.md#1-signal-character",
+   "blocks": [
+    {
+     "n": 222,
+     "h": "6b13e8e1448299de"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Sensitivity",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#sensitivity",
+   "blocks": [
+    {
+     "n": 26,
+     "h": "08fdf9b2eef16554"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Source",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#2-slideshow-form",
+   "blocks": [
+    {
+     "n": 169,
+     "h": "8db2f61847cc7188"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Source",
+   "level": 2,
+   "target": "User/Fractured-Audio-Cookbook.md#fractured-audio-cookbook",
+   "blocks": [
+    {
+     "n": 149,
+     "h": "f0b4281c3ee34c70"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Source",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#source",
+   "blocks": [
+    {
+     "n": 114,
+     "h": "239934a7cad8c047"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Master Enable",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#worked-example--record-a-5-minute-audio-reactive-video",
+   "blocks": [
+    {
+     "n": 52,
+     "h": "dad5160a09ff1d1d"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Master Enable",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#master-enable",
+   "blocks": [
+    {
+     "n": 23,
+     "h": "60c731c5fe2f8abf"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Recipes",
+   "level": 2,
+   "target": "User/Fractured-Audio-Cookbook.md#5-pitfalls",
+   "blocks": [
+    {
+     "n": 274,
+     "h": "0fd43cddccc22836"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Recipes",
+   "level": 2,
+   "target": "User/Fractured-Audio-Cookbook.md#fractured-audio-cookbook",
+   "blocks": [
+    {
+     "n": 149,
+     "h": "f0b4281c3ee34c70"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Headless (batch)",
+   "level": 2,
+   "target": "User/Fractured-Audio-Cookbook.md#5-pitfalls",
+   "blocks": [
+    {
+     "n": 274,
+     "h": "0fd43cddccc22836"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Headless (batch)",
+   "level": 2,
+   "target": "User/Fractured-Audio-Cookbook.md#6-headless-batch-video",
+   "blocks": [
+    {
+     "n": 37,
+     "h": "817aaaed700cf8ce"
+    },
+    {
+     "n": 44,
+     "h": "2a181e722801a67d"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Fractured Waves Reactive Audio",
+   "level": 2,
+   "target": "User/Fractured-Audio-Cookbook.md#5-pitfalls",
+   "blocks": [
+    {
+     "n": 274,
+     "h": "0fd43cddccc22836"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
+  },
+  {
+   "constant": "AudioText",
+   "section": "Fractured Waves Reactive Audio",
+   "level": 2,
+   "target": "User/Slideshow-AudioReactive-Guide.md#7-fractured-waves-reactive-audio",
+   "blocks": [
+    {
+     "n": 44,
+     "h": "f7432ccb78cb784f"
+    },
+    {
+     "n": 52,
+     "h": "c3a84df5b55c454e"
+    }
+   ],
+   "note": "#2226: merged into the Slideshow + Fractured Waves guide and the Fractured Audio Cookbook (their wording; the old 12 s / 3 s timer note is superseded by the #2082 pacing); the help page now points here."
   },
   {
    "constant": "BatchText",
@@ -1440,366 +2042,484 @@
   },
   {
    "constant": "ClientServerText",
-   "section": "Fracturing Fog — Client / Server",
+   "section": "8. File locations",
    "level": 2,
-   "target": "Help/guide/client-server.md#fracturing-fog--client--server",
+   "target": "User/ClientServer-UserGuide.md#7-file-locations",
    "blocks": [
     {
-     "n": 17,
-     "h": "b1ee307f797c0f85"
-    },
-    {
-     "n": 15,
-     "h": "bca33686a95fb8c4"
-    },
-    {
-     "n": 27,
-     "h": "08cd230004700bf7"
+     "n": 58,
+     "h": "3cfa49b32dcb967d"
     }
    ],
-   "note": ""
-  },
-  {
-   "constant": "ClientServerText",
-   "section": "1. Starting the server",
-   "level": 2,
-   "target": "Help/guide/client-server.md#1-starting-the-server",
-   "blocks": [
-    {
-     "n": 2,
-     "h": "795f712ed3336c63"
-    },
-    {
-     "n": 11,
-     "h": "b08d34bb0d92e282"
-    },
-    {
-     "n": 15,
-     "h": "3c3bcdbecc07e828"
-    },
-    {
-     "n": 14,
-     "h": "77d3c10874d1863d"
-    },
-    {
-     "n": 4,
-     "h": "3c023689abb4a509"
-    },
-    {
-     "n": 3,
-     "h": "407bdc0c6a4db7d6"
-    },
-    {
-     "n": 64,
-     "h": "21bf2570510a0255"
-    },
-    {
-     "n": 41,
-     "h": "7ad748fcd57a5f61"
-    },
-    {
-     "n": 16,
-     "h": "48b012c271ae48e7"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ClientServerText",
-   "section": "2. Certificate setup",
-   "level": 2,
-   "target": "Help/guide/client-server.md#2-certificate-setup",
-   "blocks": [
-    {
-     "n": 3,
-     "h": "253afe64f0bd818d"
-    },
-    {
-     "n": 34,
-     "h": "c5634a563b21af72"
-    },
-    {
-     "n": 2,
-     "h": "60604409e1fb7c95"
-    },
-    {
-     "n": 40,
-     "h": "db3e96a02bd1606a"
-    },
-    {
-     "n": 4,
-     "h": "ead79b621c4325e4"
-    },
-    {
-     "n": 54,
-     "h": "936be87a6a84cbdf"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ClientServerText",
-   "section": "3. Master password",
-   "level": 2,
-   "target": "Help/guide/client-server.md#3-master-password",
-   "blocks": [
-    {
-     "n": 32,
-     "h": "f1415596aecedf8c"
-    },
-    {
-     "n": 29,
-     "h": "958764cc5bed5d7a"
-    },
-    {
-     "n": 14,
-     "h": "9e551b6a0e3ba400"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ClientServerText",
-   "section": "4. Client dialog",
-   "level": 2,
-   "target": "Help/guide/client-server.md#4-client-dialog",
-   "blocks": [
-    {
-     "n": 22,
-     "h": "6fffac151a0368f1"
-    },
-    {
-     "n": 41,
-     "h": "a7d25207df683ad5"
-    },
-    {
-     "n": 24,
-     "h": "c9bbc7869bb1c6c9"
-    },
-    {
-     "n": 38,
-     "h": "9046735e0f47210d"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ClientServerText",
-   "section": "4a. Rendering a video from the Client dialog",
-   "level": 2,
-   "target": "Help/guide/client-server.md#4a-rendering-a-video-from-the-client-dialog",
-   "blocks": [
-    {
-     "n": 20,
-     "h": "b28f31d3c95e5c7e"
-    },
-    {
-     "n": 159,
-     "h": "f454d215371d3c41"
-    },
-    {
-     "n": 77,
-     "h": "63cb7d5d9c18fd8a"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ClientServerText",
-   "section": "5. Batch / remote batch",
-   "level": 2,
-   "target": "Help/guide/client-server.md#5-batch--remote-batch",
-   "blocks": [
-    {
-     "n": 42,
-     "h": "f53c888ee8dbc778"
-    },
-    {
-     "n": 13,
-     "h": "06dd8d51c5dd4536"
-    },
-    {
-     "n": 18,
-     "h": "70648bff2dd51e1c"
-    },
-    {
-     "n": 32,
-     "h": "3675e7fcee3b3cee"
-    },
-    {
-     "n": 30,
-     "h": "51ca6e4184a274a7"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ClientServerText",
-   "section": "6. Common errors",
-   "level": 2,
-   "target": "Help/guide/client-server.md#6-common-errors",
-   "blocks": [
-    {
-     "n": 105,
-     "h": "77a721609409f1bd"
-    }
-   ],
-   "note": ""
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
   },
   {
    "constant": "ClientServerText",
    "section": "7. Security summary",
    "level": 2,
-   "target": "Help/guide/client-server.md#7-security-summary",
+   "target": "User/ClientServer-UserGuide.md#6-security-notes",
    "blocks": [
     {
-     "n": 87,
-     "h": "14c58fb0cdb4c02c"
+     "n": 173,
+     "h": "3f0c49fa90de2c8b"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
   },
   {
    "constant": "ClientServerText",
-   "section": "8. File locations",
+   "section": "6. Common errors",
    "level": 2,
-   "target": "Help/guide/client-server.md#8-file-locations",
+   "target": "User/Distributed-UserGuide.md#132-common-errors",
    "blocks": [
     {
-     "n": 7,
-     "h": "cbf84e2d2168fc57"
+     "n": 225,
+     "h": "2bffd4f68fb91a3f"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
   },
   {
-   "constant": "ServerAdminText",
-   "section": "Server Admin Dialog",
+   "constant": "ClientServerText",
+   "section": "6. Common errors",
    "level": 2,
-   "target": "Help/guide/server-admin.md#server-admin-dialog",
+   "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 39,
-     "h": "a911aa6cb4f02c20"
-    },
-    {
-     "n": 7,
-     "h": "c652eb3a14211fca"
-    },
-    {
-     "n": 30,
-     "h": "81b06077675fc260"
+     "n": 221,
+     "h": "371f7780d9ec6e64"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
   },
   {
-   "constant": "ServerAdminText",
-   "section": "Sections",
+   "constant": "ClientServerText",
+   "section": "5. Batch / remote batch",
    "level": 2,
-   "target": "Help/guide/server-admin.md#sections",
+   "target": "User/ClientServer-UserGuide.md#fracturingfog-clientserver-user-guide",
    "blocks": [
     {
-     "n": 21,
-     "h": "ad553248058cc829"
-    },
-    {
-     "n": 23,
-     "h": "007add1d76272971"
-    },
-    {
-     "n": 23,
-     "h": "a2cd697995039c70"
-    },
-    {
-     "n": 29,
-     "h": "c3b1e592c1b38a43"
-    },
-    {
-     "n": 18,
-     "h": "4e5ab0c022010ba6"
-    },
-    {
-     "n": 26,
-     "h": "a60704f395d0d052"
-    },
-    {
-     "n": 20,
-     "h": "7c388e6cbf11f2cf"
-    },
-    {
-     "n": 19,
-     "h": "d51e91630014be54"
-    },
-    {
-     "n": 21,
-     "h": "3e030cc1b2cde5c9"
+     "n": 59,
+     "h": "6bae511455274a22"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
   },
   {
-   "constant": "ServerAdminText",
-   "section": "Status-bar indicator",
+   "constant": "ClientServerText",
+   "section": "5. Batch / remote batch",
    "level": 2,
-   "target": "Help/guide/server-admin.md#status-bar-indicator",
+   "target": "User/ClientServer-UserGuide.md#4-batch--remote-batch",
    "blocks": [
     {
-     "n": 15,
-     "h": "1c1be18a5ee44c3b"
+     "n": 62,
+     "h": "99bfa4ba68c03b26"
     },
+    {
+     "n": 45,
+     "h": "69b753f5a390184c"
+    },
+    {
+     "n": 33,
+     "h": "ca387c962efe0ab6"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "4a. Rendering a video from the Client dialog",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#33-render-presets",
+   "blocks": [
+    {
+     "n": 111,
+     "h": "0a153d9e4322772f"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "4a. Rendering a video from the Client dialog",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video-from-the-dialog",
+   "blocks": [
+    {
+     "n": 198,
+     "h": "f7d9e216e40c4e28"
+    },
+    {
+     "n": 99,
+     "h": "4612e658aa6877e7"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "4. Client dialog",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#34-output",
+   "blocks": [
+    {
+     "n": 73,
+     "h": "15d50631833f1323"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "4. Client dialog",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#33-render-presets",
+   "blocks": [
+    {
+     "n": 111,
+     "h": "0a153d9e4322772f"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "4. Client dialog",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video-from-the-dialog",
+   "blocks": [
+    {
+     "n": 198,
+     "h": "f7d9e216e40c4e28"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "4. Client dialog",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#5-error-messages",
+   "blocks": [
+    {
+     "n": 221,
+     "h": "371f7780d9ec6e64"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "3. Master password",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#5-error-messages",
+   "blocks": [
+    {
+     "n": 221,
+     "h": "371f7780d9ec6e64"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "3. Master password",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#31-master-password",
+   "blocks": [
     {
      "n": 35,
-     "h": "f9121d18c30dd719"
+     "h": "3617c7170f4a9ac0"
     },
     {
-     "n": 6,
-     "h": "2acfaf6d948d46d9"
+     "n": 39,
+     "h": "a4d1881daf13a6ae"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
   },
   {
-   "constant": "ServerAdminText",
-   "section": "Self-signed cert bundle",
+   "constant": "ClientServerText",
+   "section": "2. Certificate setup",
    "level": 2,
-   "target": "Help/guide/server-admin.md#self-signed-cert-bundle",
+   "target": "User/ClientServer-UserGuide.md#23-production--shared-deployment",
    "blocks": [
     {
-     "n": 18,
-     "h": "aa58d85ae06e7ff7"
-    },
-    {
-     "n": 23,
-     "h": "d1b8ef4b6c63459f"
-    },
-    {
-     "n": 12,
-     "h": "977f9d043545fa1d"
-    },
-    {
-     "n": 58,
-     "h": "96b005f5546c3c07"
-    },
-    {
-     "n": 6,
-     "h": "4bb2370671e436f6"
+     "n": 57,
+     "h": "43f2f94934cdff64"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "2. Certificate setup",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#6-security-notes",
+   "blocks": [
+    {
+     "n": 173,
+     "h": "3f0c49fa90de2c8b"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "2. Certificate setup",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#22-different-machine",
+   "blocks": [
+    {
+     "n": 85,
+     "h": "3e40199ebb36b52a"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "1. Starting the server",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#22-different-machine",
+   "blocks": [
+    {
+     "n": 85,
+     "h": "3e40199ebb36b52a"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "1. Starting the server",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#13-server-status-from-the-ui",
+   "blocks": [
+    {
+     "n": 103,
+     "h": "57b802f79846b17a"
+    },
+    {
+     "n": 51,
+     "h": "075fc823b703631f"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "1. Starting the server",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#6-security-notes",
+   "blocks": [
+    {
+     "n": 173,
+     "h": "3f0c49fa90de2c8b"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "1. Starting the server",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#5-error-messages",
+   "blocks": [
+    {
+     "n": 221,
+     "h": "371f7780d9ec6e64"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "1. Starting the server",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#12-server-cli-options",
+   "blocks": [
+    {
+     "n": 130,
+     "h": "52efe86dc9bf5d56"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ClientServerText",
+   "section": "Fracturing Fog — Client / Server",
+   "level": 2,
+   "target": "User/ClientServer-UserGuide.md#fracturingfog-clientserver-user-guide",
+   "blocks": [
+    {
+     "n": 35,
+     "h": "f61e4f9e78bf45f3"
+    }
+   ],
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
   },
   {
    "constant": "ServerAdminText",
    "section": "Client dialog",
    "level": 2,
-   "target": "Help/guide/server-admin.md#client-dialog",
+   "target": "User/ServerAdmin-Guide.md#1-overview",
    "blocks": [
     {
-     "n": 21,
-     "h": "b0c52f520323cbdc"
+     "n": 40,
+     "h": "1b74399569f45da8"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ServerAdminText",
+   "section": "Self-signed cert bundle",
+   "level": 2,
+   "target": "User/ServerAdmin-Guide.md#5-self-signed-cert-bundle",
+   "blocks": [
+    {
+     "n": 49,
+     "h": "541f2713e9b108a1"
+    }
+   ],
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ServerAdminText",
+   "section": "Self-signed cert bundle",
+   "level": 2,
+   "target": "User/ServerAdmin-Guide.md#2-first-server-launch",
+   "blocks": [
+    {
+     "n": 50,
+     "h": "cda2a86038b535db"
+    }
+   ],
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ServerAdminText",
+   "section": "Self-signed cert bundle",
+   "level": 2,
+   "target": "User/ServerAdmin-Guide.md#sections",
+   "blocks": [
+    {
+     "n": 43,
+     "h": "4fff8533200d654c"
+    },
+    {
+     "n": 29,
+     "h": "0ff2728d2b8663ad"
+    }
+   ],
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ServerAdminText",
+   "section": "Status-bar indicator",
+   "level": 2,
+   "target": "User/ServerAdmin-Guide.md#2-first-server-launch",
+   "blocks": [
+    {
+     "n": 20,
+     "h": "dc1c1eecadc8e3e1"
+    }
+   ],
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ServerAdminText",
+   "section": "Status-bar indicator",
+   "level": 2,
+   "target": "User/ServerAdmin-Guide.md#14-status-bar-indicator",
+   "blocks": [
+    {
+     "n": 43,
+     "h": "afb44079a700060c"
+    }
+   ],
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ServerAdminText",
+   "section": "Sections",
+   "level": 2,
+   "target": "User/ServerAdmin-Guide.md#sections",
+   "blocks": [
+    {
+     "n": 37,
+     "h": "520890b6c29e7805"
+    },
+    {
+     "n": 43,
+     "h": "4fff8533200d654c"
+    },
+    {
+     "n": 31,
+     "h": "62635e45974d346b"
+    },
+    {
+     "n": 19,
+     "h": "c759c24951b5c8a9"
+    },
+    {
+     "n": 24,
+     "h": "987ea9983fda66dc"
+    },
+    {
+     "n": 29,
+     "h": "0ff2728d2b8663ad"
+    },
+    {
+     "n": 19,
+     "h": "8cdcfd1618106b6d"
+    }
+   ],
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ServerAdminText",
+   "section": "Sections",
+   "level": 2,
+   "target": "User/ServerAdmin-Guide.md#4-cli-flags",
+   "blocks": [
+    {
+     "n": 115,
+     "h": "2aa39160b7a923e4"
+    }
+   ],
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ServerAdminText",
+   "section": "Server Admin Dialog",
+   "level": 2,
+   "target": "User/ServerAdmin-Guide.md#3-server-admin-dialog",
+   "blocks": [
+    {
+     "n": 37,
+     "h": "544f1793322ec474"
+    }
+   ],
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+  },
+  {
+   "constant": "ServerAdminText",
+   "section": "Server Admin Dialog",
+   "level": 2,
+   "target": "User/ServerAdmin-Guide.md#1-overview",
+   "blocks": [
+    {
+     "n": 40,
+     "h": "1b74399569f45da8"
+    },
+    {
+     "n": 27,
+     "h": "79d4c902e46a9b9b"
+    }
+   ],
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
   },
   {
    "constant": "CalcGenText",
@@ -1955,236 +2675,228 @@
   },
   {
    "constant": "ColorGenText",
-   "section": "ColorGen — algorithmic colour theme editor",
+   "section": "Troubleshooting",
    "level": 2,
-   "target": "Help/authoring/colorgen.md#colorgen--algorithmic-colour-theme-editor",
+   "target": "User/ColorGen-UserGuide.md#7-troubleshooting",
    "blocks": [
     {
-     "n": 34,
-     "h": "4408ff43843df925"
-    },
-    {
-     "n": 10,
-     "h": "9e0a01101676fa89"
-    },
-    {
-     "n": 39,
-     "h": "fc9ebbf02b4782ea"
+     "n": 167,
+     "h": "5ac22d03fb9f3eeb"
     }
    ],
-   "note": ""
-  },
-  {
-   "constant": "ColorGenText",
-   "section": "Statements",
-   "level": 2,
-   "target": "Help/authoring/colorgen.md#statements",
-   "blocks": [
-    {
-     "n": 17,
-     "h": "a1d804788ff3e363"
-    },
-    {
-     "n": 9,
-     "h": "046f5cad6954e4fc"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ColorGenText",
-   "section": "Types",
-   "level": 2,
-   "target": "Help/authoring/colorgen.md#types",
-   "blocks": [
-    {
-     "n": 13,
-     "h": "738d7af8a8bfe536"
-    },
-    {
-     "n": 23,
-     "h": "ce4d31d5a887e219"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ColorGenText",
-   "section": "Built-in inputs",
-   "level": 2,
-   "target": "Help/authoring/colorgen.md#built-in-inputs",
-   "blocks": [
-    {
-     "n": 16,
-     "h": "ae80578170ebd7c9"
-    },
-    {
-     "n": 41,
-     "h": "420e3fbe770d1cb0"
-    },
-    {
-     "n": 8,
-     "h": "24edc20366e0199d"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ColorGenText",
-   "section": "Operators (high → low)",
-   "level": 2,
-   "target": "Help/authoring/colorgen.md#operators-high--low",
-   "blocks": [
-    {
-     "n": 41,
-     "h": "b3cd8389bd0081cd"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ColorGenText",
-   "section": "Functions",
-   "level": 2,
-   "target": "Help/authoring/colorgen.md#functions",
-   "blocks": [
-    {
-     "n": 26,
-     "h": "710efc60e1af1560"
-    },
-    {
-     "n": 9,
-     "h": "6b1f1150711b1432"
-    },
-    {
-     "n": 8,
-     "h": "daee8b710f064f09"
-    },
-    {
-     "n": 8,
-     "h": "69bb162bad9c5417"
-    },
-    {
-     "n": 4,
-     "h": "7173141002ae514b"
-    },
-    {
-     "n": 17,
-     "h": "866a83c5e54cb027"
-    },
-    {
-     "n": 30,
-     "h": "2d198f4ce8f65d00"
-    }
-   ],
-   "note": ""
-  },
-  {
-   "constant": "ColorGenText",
-   "section": "Example gallery",
-   "level": 2,
-   "target": "Help/authoring/colorgen.md#example-gallery",
-   "blocks": [
-    {
-     "n": 8,
-     "h": "e50b9ef66ea6ef54"
-    },
-    {
-     "n": 20,
-     "h": "777aee1642181931"
-    },
-    {
-     "n": 35,
-     "h": "b12ef803c10e845a"
-    },
-    {
-     "n": 18,
-     "h": "4385667260933a64"
-    },
-    {
-     "n": 22,
-     "h": "fc553faf7a5eb682"
-    },
-    {
-     "n": 28,
-     "h": "43ffa5271ed376cb"
-    },
-    {
-     "n": 24,
-     "h": "74e53037bacd4843"
-    },
-    {
-     "n": 15,
-     "h": "ef0b4870602adefe"
-    },
-    {
-     "n": 21,
-     "h": "b69e8568f78993f5"
-    },
-    {
-     "n": 22,
-     "h": "2144fc2dd65bd68e"
-    },
-    {
-     "n": 17,
-     "h": "9b31fb588584b83d"
-    },
-    {
-     "n": 24,
-     "h": "aa4c56fb935dd762"
-    },
-    {
-     "n": 37,
-     "h": "e71c07f3dd9cca32"
-    },
-    {
-     "n": 31,
-     "h": "9bf4dd3ee5e0394b"
-    },
-    {
-     "n": 12,
-     "h": "feb36d835a190e57"
-    },
-    {
-     "n": 13,
-     "h": "db56f8d3292e2866"
-    },
-    {
-     "n": 34,
-     "h": "9c420f44c2436fdd"
-    },
-    {
-     "n": 64,
-     "h": "47e1d349a9bd6250"
-    }
-   ],
-   "note": ""
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
   },
   {
    "constant": "ColorGenText",
    "section": "Workflow notes",
    "level": 2,
-   "target": "Help/authoring/colorgen.md#workflow-notes",
+   "target": "User/ColorGen-UserGuide.md#1-quick-start",
    "blocks": [
     {
-     "n": 43,
-     "h": "a921caa108b1300c"
+     "n": 82,
+     "h": "31c82d89a18eaf77"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
   },
   {
    "constant": "ColorGenText",
-   "section": "Troubleshooting",
+   "section": "Workflow notes",
    "level": 2,
-   "target": "Help/authoring/colorgen.md#troubleshooting",
+   "target": "User/ColorGen-UserGuide.md#5-compile--load-vs-generate-via-colorgen",
    "blocks": [
     {
-     "n": 77,
-     "h": "3616fe6ee12b223d"
+     "n": 81,
+     "h": "66f6ad4d15cfa0ae"
     }
    ],
-   "note": ""
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Example gallery",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#327-heatmap",
+   "blocks": [
+    {
+     "n": 23,
+     "h": "b151c60f40595000"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Example gallery",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#36-distance-field-glow",
+   "blocks": [
+    {
+     "n": 26,
+     "h": "761415ccbabc7d3b"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Example gallery",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#329-plasma",
+   "blocks": [
+    {
+     "n": 36,
+     "h": "0bbfcb6ab081ef1c"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Example gallery",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#316-cycling-palette--lighting-hybrid",
+   "blocks": [
+    {
+     "n": 33,
+     "h": "c38a9ed562740ba6"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Example gallery",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#322-dzdc-highlight",
+   "blocks": [
+    {
+     "n": 34,
+     "h": "ca1d235bba8a02d4"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Example gallery",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#315-phong-ish-three-light-blend",
+   "blocks": [
+    {
+     "n": 69,
+     "h": "a880b2f507d0b881"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Functions",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#8-reference-card",
+   "blocks": [
+    {
+     "n": 197,
+     "h": "65f6cb0432b7f012"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Operators (high → low)",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#25-operators-precedence-high--low",
+   "blocks": [
+    {
+     "n": 102,
+     "h": "ac069ac0a44fbdf7"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Built-in inputs",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#8-reference-card",
+   "blocks": [
+    {
+     "n": 197,
+     "h": "65f6cb0432b7f012"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Types",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#22-types",
+   "blocks": [
+    {
+     "n": 30,
+     "h": "65d384273b5fb9a4"
+    },
+    {
+     "n": 28,
+     "h": "2d4e03858e7da986"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "Statements",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#21-statements",
+   "blocks": [
+    {
+     "n": 19,
+     "h": "9b0f8ff5eb318163"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "ColorGen — algorithmic colour theme editor",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#23-inputs-read-only-built-ins",
+   "blocks": [
+    {
+     "n": 211,
+     "h": "4c6b21a29ff963d1"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "ColorGen — algorithmic colour theme editor",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#1-quick-start",
+   "blocks": [
+    {
+     "n": 82,
+     "h": "31c82d89a18eaf77"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
+  },
+  {
+   "constant": "ColorGenText",
+   "section": "ColorGen — algorithmic colour theme editor",
+   "level": 2,
+   "target": "User/ColorGen-UserGuide.md#colorgen--user-guide",
+   "blocks": [
+    {
+     "n": 38,
+     "h": "4a60e72f2ccedbe2"
+    }
+   ],
+   "note": "#2226: merged into the ColorGen user guide (guide wording; the old 'Roslyn-compile' wording is corrected there: Compile & Load is interpreted); the help page now points here."
   },
   {
    "constant": "ColorGenText",
@@ -2193,11 +2905,11 @@
    "target": "Help/authoring/colorgen.md#full-guide",
    "blocks": [
     {
-     "n": 6,
-     "h": "89e0d0e3d39bd080"
+     "n": 18,
+     "h": "6383a756d88d6fdd"
     }
    ],
-   "note": ""
+   "note": "#2226: the section now points to the full guide instead of listing the docs; reworded."
   },
   {
    "constant": "EquationGrammarText",

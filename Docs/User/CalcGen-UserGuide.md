@@ -808,12 +808,7 @@ acosh(z) + c
 
 ### 13.7 Phoenix family (`prev`; Compile & Load)
 
-```equations
-z*z + c + 0.5*prev            // classic Phoenix
-z*z - 0.5*prev + c            // negative feedback
-z^3 + 0.4*prev + c            // cubic Phoenix
-z*z + 0.3*prev - 0.1*prev*prev + c   // two-tap Phoenix
-```
+*Details: [CalcGen → Examples](../Help/authoring/calcgen.md#examples).*
 
 ### 13.8 Component / rounding (domain warps, quantisation)
 

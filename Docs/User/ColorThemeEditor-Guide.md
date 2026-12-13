@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093; moved here from Help/guide/theme-editor.md in #2226)
+contexts: [form.theme-editor]
+---
+
 # Color Theme Editor — Complete Guide
 
 The Color Theme Editor is Fracturing Fog's modeless live-preview palette authoring tool. This guide covers every control, the persistence model, and 20 worked examples.
@@ -99,6 +104,10 @@ Three entry points:
 - Hotkey `T`.
 
 The editor seeds from the currently-selected theme. Cancel-without-Save restores the previously active theme on close — your live preview edits don't pollute the library.
+
+The window is modeless and previews live into the main render. It is bound to
+`ColorThemeEditorViewModel` and works only through the shell's `IColorThemeService` bridge, never
+touching the renderer or the on-disk theme store directly.
 
 ---
 
@@ -203,6 +212,9 @@ The blend between stops follows **Space** (Srgb / OkLab / Hsv), **Curve** (Linea
 Cubic / Step) and **Transfer** (Linear / Sqrt / Cubic / Log / Sine), plus **Strength** and
 **Gamma** — segmented buttons under the bar (the *Blend* section in the compact panel).
 
+**Position** is normalised to [0, 1]: 0 is the start (low iterations), 1 the end. Past the first
+and last stops the colour clamps to them.
+
 **Tip:** for smooth gradients, space stops by perceptual distance, not numeric distance. Two close stops in dark regions look smoother than the same stops evenly placed across the full range.
 
 ---
@@ -266,7 +278,7 @@ Shared parameters between Phong3D and Pbr3D kinds:
 
 | Parameter | Purpose | Typical range |
 |---|---|---:|
-| Steepness | Z-scale on the synthesized normal. Higher = more relief depth. | 0.5 – 4.0 |
+| Steepness | Z-scale on the synthesized normal. Higher = more relief depth; negative = inverted relief. | 0.5 – 4.0 |
 | Ambient | Base illumination before lighting. 0 = pitch-black shadows. | 0.0 – 0.3 |
 
 ### Lights
@@ -370,7 +382,8 @@ Header buttons, with the rest in the header's **⋯** menu (#2068):
 
 ## 14. Image Palette Helper
 
-Sample any PNG / JPG / BMP, get a 5-stop palette via k-means clustering in CIELAB color space, loaded straight into the Color Stops list.
+Sample any PNG / JPG / BMP, get a 5-stop palette via k-means clustering in CIELAB color space, loaded straight into the Color Stops list. It opens from **From Image…** here and from the ColorGen Editor.
+Useful for matching real-world references (an album cover, a photograph, a product shot).
 
 | Control | Purpose |
 |---|---|
@@ -385,6 +398,9 @@ Tip: pick a source image whose mood matches your fractal target. A sunset photo 
 ---
 
 ## 15. JSON Schema
+
+The library is `%APPDATA%\FracturingFog\colorthemes.json`; the shipped seed is
+`<install>\Resources\ColorThemes\colorthemes.json`.
 
 Each entry in `colorthemes.json` is a single `ColorThemeData` object. Field omission follows `WhenWritingNull` — null fields disappear entirely.
 

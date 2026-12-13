@@ -127,7 +127,7 @@ You will:
    `tower-1:47823`.
 3. Copy `ca.pfx` + `cluster-client.pfx` to `laptop`. Open FFClient,
    point it at `tower-1:47823`, submit a render.
-4. On `tower-1`, open the Cluster Dashboard from the Floating Menu and
+4. On `tower-1`, open the Cluster Dashboard (Server admin → **Cluster** group) and
    watch the tiles drain.
 
 The rest of this guide is detail on each of those steps.
@@ -314,8 +314,8 @@ out deliberately.
 1. Copy `ca.pfx` + `admin.pfx` to the operator over a trusted channel.
 2. Have them place both files in their own
    `%APPDATA%\FracturingFog\cluster-certs\`.
-3. From the Avalonia shell on their host, Floating Menu → **Cluster
-   Dashboard…**. The dialog points at `127.0.0.1:47823` by default;
+3. From the Avalonia shell on their host, Control Center → Advanced → Remote Rendering → **Server…** →
+   **Cluster Dashboard…**. The dialog points at `127.0.0.1:47823` by default;
    change the **Host** field to the master's address.
 
 The admin operator's actions are recorded — see §11.
@@ -541,12 +541,14 @@ patched binary (risk #7 in the dev plan).
 
 ## 8. Admin UI Tour
 
-The Avalonia shell's Floating Menu (press `M`) gains four cluster
-entries when an admin cert is configured:
+The cluster windows open from the Server admin dialog (Control Center → Advanced → Remote Rendering →
+**Server…**), whose **Cluster** group has **Cluster Dashboard…** and **Master
+Config…**; both read `%APPDATA%\FracturingFog\cluster-certs\admin.pfx`:
 
 - **Cluster Dashboard…** — workers grid + recent-jobs grid + connection
   status.
-- **Job List…** — full job list with cancel buttons.
+- **Job List…** — full job list with cancel buttons; opens from the
+  dashboard via **All Jobs…**.
 - **Worker Detail…** — opens from the dashboard via the *Open* button
   on a worker row.
 - **Job Detail…** — opens from the dashboard via *Open* on a job row.
@@ -616,7 +618,7 @@ along the top.
 
 ## 9. Master Config Dialog
 
-Open from Floating Menu → **Master Config…**.
+Open from the Server admin dialog (Control Center → Advanced → Remote Rendering → **Server…**) → **Master Config…**.
 
 This dialog is the live-tuning surface for the three cluster knobs that
 need to change without a master restart:
@@ -990,7 +992,7 @@ startup only; edit and restart to apply.
   per-IP rate limiting, payload validators, stale-work sweep, status-
   bar indicator. The cluster master inherits every knob there.
 - [Avalonia User Guide](Avalonia-UserGuide.md) — UX walkthrough of the
-  Floating Menu, Client + Server admin dialogs.
+  Control Center, Client + Server admin dialogs.
 - [Distributed Rendering Development Plan](../Technical/DistributedRendering-DevelopmentPlan.md)
   — design rationale, wire protocol, sharding strategy, risk register.
 - D-6 Session Notes (not published in the repository) — the

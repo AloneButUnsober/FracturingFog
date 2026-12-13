@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093; moved here from Help/guide/client-server.md in #2226)
+contexts: [form.client#3-client-dialog-walkthrough]
+---
+
 # FracturingFog Client/Server User Guide
 
 Render fractals on one machine, drive the render from another. The same
@@ -59,7 +64,7 @@ Imagine your desktop is on `192.168.1.50` and you are on a laptop on the same LA
 **On the laptop:**
 
 5. Move `client.pfx` somewhere private. **Do not put it in source control.**
-6. Open Fracturing Fog (regular UI). Floating Menu → **Client…**
+6. Open Fracturing Fog (regular UI). Control Center → Advanced → Remote Rendering → **Client…**
 7. The dialog asks for a *master password* the first time. Pick one; you will type it once per
    session to unlock saved connections.
 8. Click **Add Connection**. Pick:
@@ -138,7 +143,7 @@ the **Server…** admin dialog in the UI edits the same file.
 When `FracturingFog.exe` starts in UI mode and detects the server already
 running on the configured port, the status bar shows a green `● Server`
 indicator (grey = down, red = error — hover for the last error string).
-Floating Menu → **Server…** opens the admin dialog:
+Control Center → Advanced → Remote Rendering → **Server…** opens the admin dialog:
 
 * uptime / in-flight count / completed count / last error
 * edit max-minutes, allow-override, queue depth (Apply rewrites config)
@@ -209,7 +214,7 @@ connection — it will be sealed under your master password.
 
 ## 3. Client dialog walkthrough
 
-Open: Floating Menu → **Client…**.
+Open: Control Center → Advanced → Remote Rendering → **Client…**.
 
 ### 3.1 Master password
 
@@ -311,7 +316,8 @@ Notes:
 * Inline return streams the file back in 1 MB chunks over the TLS
   socket. Long videos can be hundreds of MB — for multi-GB outputs
   pick **Return mode = saved-path** and fetch the file later (e.g.
-  over a share).
+  over a share). A 60-second 4K lossless render is multi-GB; the
+  `none` preset is usually the right starting point.
 * The end zoom comes from the region. To bypass the region pick, blank
   the Region field and use the Manual coords `zoom` field.
 

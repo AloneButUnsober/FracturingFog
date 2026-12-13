@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093; moved here from Help/guide/regions.md in #2226)
+contexts: [form.regions]
+---
+
 # Regions Guide — Coordinate Bookmarks
 
 A region in Fracturing Fog is a saved view: center coordinates with full DD/QD limb fidelity, zoom factor, iteration count, fractal type, and optional preferred theme + bound saved-equation name.
@@ -145,7 +150,7 @@ Selecting a region in any combo (toolbar OR menu):
 4. Re-applies any bound saved equation (Sandbox / User Equation / User Bulb) by name. If the bound entry has been deleted, the engine falls back to the currently-loaded source — no error.
 5. Triggers a full-quality re-render.
 
-The Slideshow engine uses the same Apply path under the hood — there is no separate ""slideshow region"" type.
+The Slideshow engine uses the same Apply path under the hood — there is no separate ""slideshow region"" type. The Client dialog (remote rendering) also picks a region by name as the render target; see the [Client / Server user guide](ClientServer-UserGuide.md#33-render-presets).
 
 ---
 

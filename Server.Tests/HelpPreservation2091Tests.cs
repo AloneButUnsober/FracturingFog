@@ -228,7 +228,11 @@ public sealed class HelpPreservation2091Tests
         foreach (var prop in typeof(HelpTextBundle).GetProperties(BindingFlags.Public | BindingFlags.Static))
         {
             var index = new HelpPreservation.SectionIndex((string)prop.GetValue(null)!);
-            foreach (var row in rows.Where(r => r.Constant == prop.Name))
+            // #2226: a section merged into the user guide that covers the same
+            // topic is preserved there (its row targets the guide, and
+            // Every_ledger_section_is_still_in_its_target checks it); only rows
+            // still on a Help page belong to the constant's own text.
+            foreach (var row in rows.Where(r => r.Constant == prop.Name && r.Target.StartsWith("Help/", StringComparison.Ordinal)))
                 for (int i = 0; i < row.Blocks.Count; i++)
                     if (!index.Contains(row.Blocks[i].N, row.Blocks[i].H))
                         failures.Add($"{prop.Name} '{row.Section}' paragraph {i + 1}");

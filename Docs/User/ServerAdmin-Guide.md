@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093; moved here from Help/guide/server-admin.md in #2226)
+contexts: [form.server-admin#3-server-admin-dialog]
+---
+
 # Server Admin Guide
 
 Deploying, hardening, and managing the Fracturing Fog headless render server.
@@ -60,7 +65,7 @@ The Avalonia shell's status bar shows a green ● Server pill on the right edge 
 
 ## 3. Server Admin Dialog
 
-Floating Menu → **Server…** opens the admin dialog. The dialog manages **only** the local `--server` process; remote servers must be managed on their own hosts.
+Control Center → Advanced → Remote Rendering → **Server…** opens the admin dialog (or click the status-bar ● Server pill). The dialog manages **only** the local `--server` process; remote servers must be managed on their own hosts.
 
 ### Sections
 
