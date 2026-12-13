@@ -254,7 +254,9 @@ live-only.
 
 ## 5. What it does not do
 
-- No PDEs or fluids (Theoretical-Fractal-RnD §2.12).
+- No PDEs or fluids (Theoretical-Fractal-RnD §2.12). PDEs are revisited as a separate engine with declarative
+  field system text in [Dynamical-Systems-Platform-DesignPlan.md](Dynamical-Systems-Platform-DesignPlan.md)
+  §4.3 / §6.3 (epic #2233); fluids stay parked.
 - No user-written engines: N-body, FFT fields, lattices and ray tracers stay code; the
   language supplies their scalar functions (§2).
 - No user metrics for general relativity; Kerr (#2050) is fixed code.

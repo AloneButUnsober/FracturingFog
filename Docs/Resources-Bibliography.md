@@ -1048,6 +1048,97 @@ implementing, and the "FF use" notes are the planned use, not a claim about the 
 
 <a id="double-slit-fractals"></a>
 
+### Dynamical systems platform
+
+<a id="dynamical-systems-platform"></a>
+
+Sources for the dynamical-systems instrument plan (epic #2233), designed in
+[Dynamical-Systems-Platform-DesignPlan.md](Technical/Dynamical-Systems-Platform-DesignPlan.md).
+Every paper and book below was checked against its Crossref record on 2026-12-13 (title, authors,
+venue, volume, issue, pages, year, DOI); the two software sites were checked to load on the same day.
+None of the papers' texts had been opened yet: each slice reads its sources before implementing, and
+the "FF use" notes are the planned use, not a claim about the paper's content.
+
+**Prior-art tools (plan §3)**
+
+- <a id="rackauckas-nie-2017"></a>**Christopher Rackauckas, Qing Nie.** *DifferentialEquations.jl – A
+  Performant and Feature-Rich Ecosystem for Solving Differential Equations in Julia.* Journal of Open
+  Research Software 5(1), 15, 2017. DOI 10.5334/jors.151. FF use: prior art for ODE/SDE/DDE solver
+  breadth; FF interoperates rather than competes (plan §3).
+- <a id="burns-dedalus-2020"></a>**Keaton J. Burns, Geoffrey M. Vasil, Jeffrey S. Oishi, Daniel Lecoanet,
+  Benjamin P. Brown.** *Dedalus: A flexible framework for numerical simulations with spectral methods.*
+  Physical Review Research 2(2), 023068, 2020. DOI 10.1103/PhysRevResearch.2.023068. FF use: prior art
+  for research PDE frameworks (plan §3, §6.3).
+- <a id="dhooge-matcont-2003"></a>**A. Dhooge, W. Govaerts, Yu. A. Kuznetsov.** *MATCONT.* ACM Transactions on Mathematical Software 29(2),
+  141–164, 2003. DOI 10.1145/779359.779362. (Title as Crossref gives it; any subtitle is not confirmed here.) FF use: prior art for continuation (plan §3, §7.1).
+- <a id="gollygang-ready"></a>**Ready** (GollyGang). Interactive reaction–diffusion and cellular-automata
+  explorer, <https://github.com/GollyGang/ready> (page checked to load 2026-12-13). FF use: prior art
+  for field presets (plan §3, §6.3).
+- <a id="softology-visions-of-chaos"></a>**Visions of Chaos** (Softology). Visual simulation collection,
+  <https://softology.pro/voc.htm> (page checked to load 2026-12-13). FF use: prior art for breadth of
+  visual simulation (plan §3).
+
+**Measurement and integration (plan §5)**
+
+- <a id="benettin-1980"></a>**Giancarlo Benettin, Luigi Galgani, Antonio Giorgilli, Jean-Marie Strelcyn.**
+  *Lyapunov Characteristic Exponents for smooth dynamical systems and for hamiltonian systems; a method
+  for computing all of them. Part 1: Theory.* Meccanica 15(1), 9–20, 1980. DOI 10.1007/BF02128236. FF
+  use: Lyapunov spectrum by re-orthonormalised variational equations (O1).
+- <a id="shadden-lekien-marsden-2005"></a>**Shawn C. Shadden, Francois Lekien, Jerrold E. Marsden.**
+  *Definition and properties of Lagrangian coherent structures from finite-time Lyapunov exponents in
+  two-dimensional aperiodic flows.* Physica D 212(3–4), 271–304, 2005. DOI
+  10.1016/j.physd.2005.10.007. FF use: FTLE fields over the launch plane (O1).
+- <a id="hairer-lubich-wanner-2006"></a>**Ernst Hairer, Christian Lubich, Gerhard Wanner.** *Geometric
+  Numerical Integration.* 2nd ed.,
+  Springer Series in Computational Mathematics, Springer-Verlag, 2006. DOI 10.1007/3-540-30666-8.
+  (Crossref has no author record for this DOI; authors and edition confirmed on the publisher's page
+  2026-12-13. Any subtitle is not confirmed here.) FF use: symplectic integrators
+  for long conservative runs (O2).
+- <a id="higham-sde-2001"></a>**Desmond J. Higham.** *An Algorithmic Introduction to Numerical Simulation
+  of Stochastic Differential Equations.* SIAM Review 43(3), 525–546, 2001. DOI
+  10.1137/S0036144500378302. FF use: Euler–Maruyama and Milstein schemes for `sde` systems (S1).
+
+**Field systems (plan §6.3)**
+
+- <a id="courant-friedrichs-lewy-1928"></a>**R. Courant, K. Friedrichs, H. Lewy.** *Über die partiellen
+  Differenzengleichungen der mathematischen Physik.* Mathematische Annalen 100(1), 32–74, 1928. DOI
+  10.1007/BF01448839. FF use: the CFL step limit of the field engine (F1).
+- <a id="cox-matthews-2002"></a>**S. M. Cox, P. C. Matthews.** *Exponential Time Differencing for Stiff
+  Systems.* Journal of Computational Physics 176(2), 430–455, 2002. DOI 10.1006/jcph.2002.6995. FF use:
+  ETDRK4 time stepping (F3).
+- <a id="kassam-trefethen-2005"></a>**Aly-Khan Kassam, Lloyd N. Trefethen.** *Fourth-Order Time-Stepping
+  for Stiff PDEs.* SIAM Journal on Scientific Computing 26(4), 1214–1233, 2005. DOI
+  10.1137/S1064827502410633. FF use: stable evaluation of the ETDRK4 coefficients (F3);
+  Kuramoto–Sivashinsky preset (F4).
+- <a id="feit-fleck-steiger-1982"></a>**M. D. Feit, J. A. Fleck, A. Steiger.** *Solution of the
+  Schrödinger equation by a spectral method.* Journal of Computational Physics 47(3), 412–433, 1982.
+  DOI 10.1016/0021-9991(82)90091-2. FF use: split-step Fourier for the time-dependent Schrödinger
+  equation (F3, F4).
+- <a id="pearson-1993"></a>**John E. Pearson.** *Complex Patterns in a Simple System.* Science 261(5118),
+  189–192, 1993. DOI 10.1126/science.261.5118.189. FF use: Gray–Scott reaction–diffusion presets (F4).
+- <a id="turing-1952"></a>**Alan Mathison Turing.** *The chemical basis of morphogenesis.* Philosophical
+  Transactions of the Royal Society of London, Series B 237(641), 37–72, 1952. DOI
+  10.1098/rstb.1952.0012. FF use: Turing-pattern presets (F4).
+- <a id="aranson-kramer-2002"></a>**Igor S. Aranson, Lorenz Kramer.** *The world of the complex
+  Ginzburg-Landau equation.* Reviews of Modern Physics 74(1), 99–143, 2002. DOI
+  10.1103/RevModPhys.74.99. FF use: complex Ginzburg–Landau presets (F4).
+
+**Frontier, not filed (plan §7)**
+
+- <a id="kac-1966"></a>**Mark Kac.** *Can One Hear the Shape of a Drum?* The American Mathematical Monthly
+  73(4), 1966. DOI 10.2307/2313748. (Crossref lists start page 1 and no end page; pages not given here.)
+  FF use: motivation for PDEs on fractal domains (§7.2).
+- <a id="lapidus-1991"></a>**Michel L. Lapidus.** *Fractal drum, inverse spectral problems for elliptic
+  operators and a partial resolution of the Weyl-Berry conjecture.* Transactions of the American
+  Mathematical Society 325(2), 465–529, 1991. DOI 10.1090/S0002-9947-1991-0994168-5. FF use: fractal
+  drums (§7.2).
+- <a id="mackey-glass-1977"></a>**Michael C. Mackey, Leon Glass.** *Oscillation and Chaos in Physiological
+  Control Systems.* Science 197(4300), 287–289, 1977. DOI 10.1126/science.267326. FF use: example DDE
+  (§7.3).
+- <a id="strogatz-2000"></a>**Steven H. Strogatz.** *From Kuramoto to Crawford: exploring the onset of
+  synchronization in populations of coupled oscillators.* Physica D 143(1–4), 1–20, 2000. DOI
+  10.1016/S0167-2789(00)00094-4. FF use: coupled oscillator networks (§7.3).
+
 ### Double-slit fractals: interference, fractal optics, multifractal measures
 
 References backing [Technical → Double-Slit Fractals R&D](Technical/DoubleSlit-Fractal-RnD.md)
@@ -2208,6 +2299,11 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- **AUTO (continuation software, E. J. Doedel and co-authors)** — named as prior art in
+  [Dynamical-Systems-Platform-DesignPlan.md](Technical/Dynamical-Systems-Platform-DesignPlan.md) §3 and
+  §7.1. Its standard reference (paper or manual, version, URL) has not been traced or checked, so none is
+  given. Added 2026-12-13.
 
 - **Paper and screen size standards (#2085)** — the Poster form's sizes are credited above to the
   Wikipedia article *Paper size* ([paper sizes](#paper-sizes)). The primary standards are not checked:
