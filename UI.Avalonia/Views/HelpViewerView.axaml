@@ -14,8 +14,10 @@
             Background="#1C1C1C">
         <!-- Padding as inner Margin (see AsciiFxPanelWindow): bottom ScrollViewer
              Padding is not in the scroll extent, so the last block would clip. -->
+        <!-- No horizontal scrolling for the page: text wraps at the window
+             width (docked or not). Wide code blocks scroll on their own. -->
         <ScrollViewer x:Name="Scroller"
-                      HorizontalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
             <!-- A− / A+ scale the page, not the scroll bars. -->
             <LayoutTransformControl x:Name="Zoom">

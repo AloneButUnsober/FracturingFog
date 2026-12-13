@@ -98,6 +98,26 @@ public sealed class HelpContent2094Tests
         Assert.Empty(bad);
     }
 
+    // Smoke test (2026-12-13): with sideways scrolling on the page, the page was
+    // measured at infinite width, so nothing wrapped and docked help was
+    // unreadable. Prose wraps at the window width; only code blocks scroll.
+    [Fact]
+    public void Help_page_wraps_and_only_code_blocks_scroll_sideways()
+    {
+        string view = File.ReadAllText(Path.Combine(ViewsDir, "HelpViewerView.axaml"));
+        var scroller = Regex.Match(view, @"<ScrollViewer\s+x:Name=""Scroller""[^>]*>", RegexOptions.Singleline);
+        Assert.True(scroller.Success);
+        Assert.Contains(@"HorizontalScrollBarVisibility=""Disabled""", scroller.Value);
+
+        string renderer = File.ReadAllText(Path.Combine(RepoRoot(), "UI.Avalonia", "ViewModels", "HelpViewerViewModel.cs"));
+        int start = renderer.IndexOf("private static Control BuildCodeBlock", StringComparison.Ordinal);
+        int end = renderer.IndexOf("private static Control BuildBullet", start, StringComparison.Ordinal);
+        Assert.True(start > 0 && end > start);
+        string code = renderer[start..end];
+        Assert.Contains("new ScrollViewer", code);
+        Assert.Contains("HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto", code);
+    }
+
     [Theory]
     [InlineData("2d-escape-time/tear-drop.md")]
     [InlineData("2d-escape-time/transcendental-julia.md")]

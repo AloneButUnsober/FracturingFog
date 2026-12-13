@@ -955,7 +955,14 @@ internal static class HelpMarkdownRenderer
             BorderThickness = new Thickness(1),
             Padding = new Thickness(10, 6),
             Margin = new Thickness(0, 4, 0, 4),
-            Child = stack,
+            // The page itself does not scroll sideways (prose wraps at the
+            // window width), so a long code line scrolls inside its block.
+            Child = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                Content = stack,
+            },
         };
     }
 
