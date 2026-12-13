@@ -16,8 +16,9 @@ order: 10
 Write a whole dynamical system as a few lines of text and see its
 basins. Each pixel sets two state variables (the launch); FF
 integrates the system from there with the same integrator as the
-scattering families and colours the pixel by its fate: which exit
-rule fired first, or what 'classify' says at the time limit.
+scattering families (or iterates it, for a map) and colours the
+pixel by its fate: which exit or attractor rule fired first, or what
+'classify' says at the time limit.
 Darker means a later exit. Undecided launches use the in-set
 colour, points that are not a launch are dark grey, and a text
 that does not parse turns the frame yellow with the line and
@@ -50,15 +51,37 @@ variables, t (time), the params and the lets above it.
                             nearest 0 with px >= 0; 'init px <= 0
                             where' for the other side)
   forbid if ...             no launch where true
-  exit if COND              fate = this exit's number (0, 1, ...)
+  exit if COND              fate = this rule's number (0, 1, ...;
+                            exit and attractor rules are numbered
+                            together, in the order they are written)
   exit FATE if COND         fate = FATE (a formula; negative keeps
                             going)
+  attractor NAME at X Y ... radius R for T
+                            fate = this rule's number once the state
+                            has stayed within R of the point for time
+                            T ('for T' is optional: without it, on
+                            entry). One coordinate per state variable,
+                            separated by spaces, or by commas when a
+                            coordinate has spaces (at 1 + a, -a).
+                            Exit rules are checked first; the first
+                            attractor (in order) the state is inside
+                            counts, and leaving restarts the clock.
   classify EXPR             at the time limit, fate = EXPR rounded
                             (negative: no fate)
   maxstep = ...             a step-size cap at the current state
-  section every T           read but not used yet: stroboscopic
-                            sampling arrives with #2165 (a warning
-                            says so), as do attractor and map
+  section every T           stroboscopic sampling: attractor rules
+                            are checked only at t = 0, T, 2T, ...
+                            (the integrator lands on each one), so a
+                            periodic motion of a driven system is a
+                            fixed point there. T not a positive
+                            number: the launch is undecided.
+  x -> EXPR                 a discrete map instead of x' = ...: one
+                            line per state variable, all updated
+                            together from the old values. t is the
+                            iteration number, the time limit is the
+                            number of iterations, and maxstep and
+                            section every do not apply. A system is
+                            either a map or differential equations.
 d(f, v) and grad(f, v) are the exact partial derivative of f with
 respect to a variable, so vx' = -d(V, x) is a force from a
 potential. Equations that read t get t carried along (t' = 1).
@@ -88,11 +111,30 @@ Presets:
                                        written as system text
   User System - Three-Body Twin        the three-body Fates view
                                        written as system text
+  User System - Henon Map              a discrete map: the starting
+                                       points that escape, at
+                                       Henon's a = 1.4, b = 0.3
+                                       (Henon 1976)
+  User System - Duffing Wells          a damped double-well Duffing
+                                       oscillator: two attractor
+                                       rules give the well basins
+  User System - Driven Duffing Sections
+                                       the driven Duffing oscillator
+                                       with 'section every': its four
+                                       periodic motions as attractor
+                                       points of the stroboscopic map
+                                       (fractal basin boundaries:
+                                       Moon & Li 1985). The points hold
+                                       for the preset's param values
+                                       (FF's picks; FF found them by
+                                       iterating that map)
 Animation: User System: pendulum forcing.
 ```
 
-GPU: with the GPU allowed (see below) and GPU precision Single,
-the launches are traced on the GPU (D3D11, else Vulkan;
+GPU: maps, attractor rules and 'section every' run on the CPU for
+now (the status bar says which). For the rest: with the GPU allowed
+(see below) and GPU precision Single, the launches are traced on the
+GPU (D3D11, else Vulkan;
 FF_GPU_ODE_BACKEND picks one) in single precision. FF writes the
 system's equations, exits and classify out as GPU code once per
 text, so slider and animation changes to params do not rebuild it.
@@ -124,7 +166,10 @@ printed to stderr. Batch frames are always final (no fp32 live
 frames).
 Sources: Baker & Gollub, Chaotic Dynamics (the pendulum);
 Henon & Heiles 1964 and the three-body family's sources (the
-twins); see Docs/Resources-Bibliography.md.
+twins); Henon 1976 (the Henon map); Kovacic & Brennan, The Duffing
+Equation (the Duffing oscillator); Moon & Li 1985 (driven Duffing
+basins); Guckenheimer & Holmes (Poincare and stroboscopic maps,
+attractors); see Docs/Resources-Bibliography.md.
 ```
 
 ## Sources

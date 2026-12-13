@@ -528,6 +528,43 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   potential Φ(x, y) (User Equation *Newton Φ*, symbolic gradient and Hessian); the map itself is Zotos's,
   the equation-language front end is FF's.
 
+<a id="henon-1976"></a>
+
+- **M. Hénon.** *A two-dimensional mapping with a strange attractor.* Communications in Mathematical
+  Physics 50(1), 69–77, 1976. DOI 10.1007/BF01608556 (Crossref record checked 2026-12-13). The map
+  x → 1 − a x² + y, y → b x at a = 1.4, b = 0.3: the "User System - Henon Map" preset and the
+  direct-iteration check of discrete maps in the User System family (#2165,
+  `RegionFractalParams.UserSysHenonMapText`, `Server.Tests/S2165UserSystemP6Tests.cs`). The paper's text was
+  not opened; the map and the parameter values are the widely reproduced ones.
+
+<a id="kovacic-brennan-duffing-2011"></a>
+
+- **Ivana Kovacic, Michael J. Brennan (eds.).** *The Duffing Equation: Nonlinear Oscillators and their
+  Behaviour.* Wiley, 2011. DOI 10.1002/9780470977859 (Crossref record checked 2026-12-13). The reference
+  for the double-well Duffing oscillator x'' + δx' − x + x³ = γ cos(ωt) of the "User System - Duffing Wells"
+  and "User System - Driven Duffing Sections" presets (#2165); the damping, drive and the four
+  stroboscopic attractor points are FF's own picks and computations. The book's text was not opened.
+  Georg Duffing's 1918 monograph is the equation's origin; its details are under *Citations awaiting
+  verification*.
+
+<a id="moon-li-1985"></a>
+
+- **F. C. Moon, G.-X. Li.** *Fractal Basin Boundaries and Homoclinic Orbits for Periodic Motion in a
+  Two-Well Potential.* Physical Review Letters 55(14), 1439–1442, 1985. DOI 10.1103/PhysRevLett.55.1439
+  (Crossref record checked 2026-12-13). Fractal boundaries between the basins of the periodic motions of
+  the driven double-well Duffing oscillator: the phenomenon the "User System - Driven Duffing Sections"
+  preset shows (#2165). Its parameter values are FF's, not the paper's; the text was not opened.
+
+<a id="guckenheimer-holmes-1983"></a>
+
+- **John Guckenheimer, Philip Holmes.** *Nonlinear Oscillations, Dynamical Systems, and Bifurcations of
+  Vector Fields.* Applied Mathematical Sciences, Springer New York, 1983. DOI 10.1007/978-1-4612-1140-2
+  (Crossref record checked 2026-12-13; series volume not given there, so not given here). A standard text
+  for Poincaré maps, the stroboscopic map of a periodically forced oscillator and attractors: the
+  textbook background of the User System's `section every` and `attractor` statements (#2165,
+  `Engine/Scattering/UserSystem.cs`). FF claims nothing new there; the settle and sampling checks are FF's
+  own. The book's text was not opened.
+
 <a id="baker-gollub-1996"></a>
 
 - **Gregory L. Baker, Jerry P. Gollub.** *Chaotic Dynamics: An Introduction.* 2nd edition, Cambridge
@@ -2299,6 +2336,10 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- **Georg Duffing (1918)** — the origin of the Duffing equation, credited beside
+  [Kovacic & Brennan](#kovacic-brennan-duffing-2011). His monograph is commonly dated 1918; its title, publisher
+  and pages were not checked here, so none are given. Added 2026-12-13 (#2165).
 
 - **AUTO (continuation software, E. J. Doedel and co-authors)** — named as prior art in
   [Dynamical-Systems-Platform-DesignPlan.md](Technical/Dynamical-Systems-Platform-DesignPlan.md) §3 and

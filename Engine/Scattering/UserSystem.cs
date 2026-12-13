@@ -21,6 +21,20 @@
 //     going). At the time limit a classify rule gives the fate (round; negative = none), else the
 //     launch is undecided. With classify the last step is shortened to land on the time limit.
 //
+// #2165 (P6) adds three things on the same family:
+//   • attractor rules: a fate when the state stays within R of a point for a settle time. Exit rules
+//     run first (every step); attractors after them, at every accepted step, or with `section every T`
+//     only at t = 0, T, 2T, ... — MaxStep shortens the step that would pass a section time so the
+//     integrator lands on it, which makes the periodic orbits of a driven flow fixed points of the
+//     sampled (stroboscopic, Poincaré) map. The settle clock runs between checks and restarts when the
+//     state leaves the ball or enters another one first in statement order.
+//   • section samples can be collected (SectionTrace) for tests and the explainers to come (#2166).
+//   • discrete maps (`x -> ...`): no integrator; every iteration evaluates the map lines together
+//     from the old state, then the same fate checks run with t = the iteration number. The time limit
+//     is the number of iterations.
+// Settling onto attractors and stroboscopic sections are textbook (Guckenheimer & Holmes); FF claims
+// nothing new. The checks are FF's own.
+//
 // "Open as user system" (Abstractions/Models/UserSystemConvert.cs) writes the sources of User
 // Potential (#1994) and User Hamiltonian (#1997) as system text; golden tests hold the converted
 // forms to the old renders.
@@ -46,7 +60,9 @@ public sealed class UserSystemModel
     public bool CarriesTime { get; }
     /// <summary>Length of the expression variable vector: N + 1 (t) + params.</summary>
     public int VarCount { get; }
-    /// <summary>Distinct fates the exit rules can give (for colour spacing).</summary>
+    /// <summary>#2165 — a discrete map (x -> ...), traced by iteration, not integration.</summary>
+    public bool IsMap { get; }
+    /// <summary>Distinct fates the exit and attractor rules can give (for colour spacing).</summary>
     public int FateCount { get; }
     public IReadOnlyList<string> Warnings { get; } = Array.Empty<string>();
 
@@ -55,6 +71,10 @@ public sealed class UserSystemModel
     /// <summary>Per exit rule: output index of its condition, of its fate (-1 = the rule's number), and the number.</summary>
     internal readonly (int Cond, int Fate, int Ordinal)[] ExitLayout = Array.Empty<(int, int, int)>();
     internal readonly int ExitOutputs;
+    /// <summary>#2165 — per attractor, outputs [3k] = squared distance, [3k+1] = radius, [3k+2] = settle time.</summary>
+    internal readonly RealSystemFunction? Attractors;
+    internal readonly int[] AttractorFates = Array.Empty<int>();
+    internal readonly Func<double[], double>? SectionEvery;
     internal readonly Func<double[], double>? Classify, Energy, MaxStep;
     internal readonly (int Index, Func<double[], double> Value, Func<double[], double>? Target, int Sign)[] Inits =
         Array.Empty<(int, Func<double[], double>, Func<double[], double>?, int)>();
@@ -67,6 +87,7 @@ public sealed class UserSystemModel
     {
         System = sys;
         N = sys.State.Count;
+        IsMap = sys.IsMap;
         CarriesTime = sys.UsesTime;
         Dimension = sys.IntegratedDimension;
         VarCount = sys.Variables.Count;
@@ -88,8 +109,16 @@ public sealed class UserSystemModel
             ExitLayout = layout;
             ExitOutputs = outs.Count;
         }
+        if (sys.Attractors.Count > 0)
+        {
+            var outs = new List<RealExpression>();
+            foreach (var a in sys.Attractors) { outs.Add(a.DistanceSquared); outs.Add(a.Radius); outs.Add(a.SettleTime); }
+            Attractors = RealSystemFunction.Compile(outs);
+            AttractorFates = sys.Attractors.Select(a => a.Ordinal).ToArray();
+        }
+        SectionEvery = sys.SectionEvery?.Compile();
         bool anyExpression = sys.Exits.Any(e => e.Fate != null) || sys.Classify != null;
-        FateCount = Math.Clamp(Math.Max(sys.Exits.Count, anyExpression ? 4 : 1), 1, RealSystem.MaxFate + 1);
+        FateCount = Math.Clamp(Math.Max(sys.Exits.Count + sys.Attractors.Count, anyExpression ? 4 : 1), 1, RealSystem.MaxFate + 1);
         Classify = sys.Classify?.Compile();
         Energy = sys.Energy?.Compile();
         MaxStep = sys.MaxStep?.Compile();
@@ -131,6 +160,18 @@ public struct UserSystemSystem : IScatteringSystem
     public bool ClipToCap;
     public double Time;
     public int Gate;
+    /// <summary>#2165 — the section period (0: no sections; attractors are checked at every step).</summary>
+    public double SectionPeriod;
+    /// <summary>#2165 — sections taken so far, and the time of the next one (k·period, not accumulated).</summary>
+    public long Sections;
+    public double NextSection;
+    /// <summary>#2165 — the attractor the state is in at the last check (-1: none), and since when.</summary>
+    public int SettleIn;
+    public double SettleSince;
+    /// <summary>#2165 — when set, every section sample is added as [t, state...]; the trace ends (undecided)
+    /// once <see cref="SectionLimit"/> samples are in (0: no limit).</summary>
+    public List<double[]>? SectionSink;
+    public int SectionLimit;
 
     public readonly int Dimension => Model.Dimension;
 
@@ -169,6 +210,48 @@ public struct UserSystemSystem : IScatteringSystem
             }
         }
         for (int k = 0; k < Model.N; k++) if (!double.IsFinite(s[k])) { Gate = -1; return ScatterFate.Undecided; }
+
+        // #2165 — sections and attractors (see the file header).
+        bool check = true;
+        if (SectionPeriod > 0)
+        {
+            check = Time >= NextSection - 1e-9 * Math.Max(1.0, Math.Abs(NextSection));
+            if (check)
+            {
+                Time = NextSection;   // land exactly (MaxStep aimed here)
+                if (!Model.CarriesTime) Vars[Model.N] = Time;
+                Sections++;
+                NextSection = Sections * SectionPeriod;
+            }
+        }
+        if (check && Model.Attractors is { } att)
+        {
+            att.Evaluate(Vars, Out);
+            int inside = -1;
+            for (int k = 0; k < Model.AttractorFates.Length; k++)
+            {
+                double r = Out[3 * k + 1];
+                if (r > 0 && Out[3 * k] <= r * r) { inside = k; break; }   // NaN distance or radius: outside
+            }
+            if (inside != SettleIn) { SettleIn = inside; SettleSince = Time; }
+            if (inside >= 0)
+            {
+                double need = Out[3 * inside + 2];
+                if (!(need > 0) || Time - SettleSince >= need * (1 - 1e-12))
+                {
+                    Gate = Math.Min(Model.AttractorFates[inside], RealSystem.MaxFate);
+                    return ScatterFate.Escaped;
+                }
+            }
+        }
+        if (check && SectionPeriod > 0 && SectionSink is { } sink)
+        {
+            var row = new double[Model.N + 1];
+            row[0] = Model.CarriesTime ? s[Model.N] : Time;
+            for (int k = 0; k < Model.N; k++) row[k + 1] = s[k];
+            sink.Add(row);
+            if (SectionLimit > 0 && sink.Count >= SectionLimit) { Gate = -1; return ScatterFate.Undecided; }
+        }
         return Time >= TimeCap ? ScatterFate.Undecided : ScatterFate.Running;
     }
 
@@ -184,6 +267,11 @@ public struct UserSystemSystem : IScatteringSystem
         if (ClipToCap)
         {
             double rest = TimeCap - Time;
+            if (rest > 0 && rest < h) h = rest;
+        }
+        if (SectionPeriod > 0)
+        {
+            double rest = NextSection - Time;   // #2165: land on the next section time
             if (rest > 0 && rest < h) h = rest;
         }
         return h;
@@ -247,7 +335,7 @@ public sealed class UserSystemScene
 
     private double[] Outs()
     {
-        int need = Math.Max(Model.N, Model.ExitOutputs);
+        int need = Math.Max(Math.Max(Model.N, Model.ExitOutputs), 3 * Model.AttractorFates.Length);
         var o = t_out;
         if (o == null || o.Length < need) t_out = o = new double[Math.Max(need, 32)];
         return o;
@@ -339,14 +427,46 @@ public sealed class UserSystemScene
     }
 
     public UserSystemOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec) where TRec : IPathRecorder
+        => Trace(a, b, s, ref rec, null, 0);
+
+    /// <summary>#2165 — the section samples ([t, state...] at t = 0, T, 2T, ...) of the launch at (a, b),
+    /// up to <paramref name="max"/> of them, the time limit or a fate (empty without <c>section every</c>,
+    /// for a map, or where (a, b) is not a launch).</summary>
+    public List<double[]> SectionTrace(double a, double b, int max, out UserSystemOutcome outcome)
+    {
+        var sink = new List<double[]>();
+        Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
+        var none = default(NoPathRecorder);
+        outcome = Trace(a, b, s, ref none, sink, Math.Max(1, max));
+        return sink;
+    }
+
+    /// <summary>#2165 — the section period at launch state <paramref name="s"/>: 0 without
+    /// <c>section every</c>, NaN when it is not a positive number (the launch is then undecided).</summary>
+    private double SectionPeriodAt(ReadOnlySpan<double> s)
+    {
+        if (Model.SectionEvery is not { } f) return 0.0;
+        var v = Fresh(0.0);
+        for (int k = 0; k < Model.N; k++) v[k] = s[k];
+        double T = f(v);
+        return T > 0 && double.IsFinite(T) ? T : double.NaN;
+    }
+
+    private UserSystemSystem NewSystem(ReadOnlySpan<double> s, List<double[]>? sink, int limit) => new()
+    {
+        Model = Model, Vars = Vars(), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap,
+        ClipToCap = Model.Classify != null, Gate = -1, SettleIn = -1,
+        SectionPeriod = SectionPeriodAt(s), SectionSink = sink, SectionLimit = limit,
+    };
+
+    private UserSystemOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec, List<double[]>? sink, int limit)
+        where TRec : IPathRecorder
     {
         if (!LaunchState(a, b, s)) return new UserSystemOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
-        var sys = new UserSystemSystem
-        {
-            Model = Model, Vars = Vars(), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap,
-            ClipToCap = Model.Classify != null, Gate = -1,
-        };
+        if (Model.IsMap) return Iterate(s, ref rec);
+        var sys = NewSystem(s, sink, limit);
+        if (double.IsNaN(sys.SectionPeriod)) return new UserSystemOutcome { Valid = true, Gate = -1 };
         var first = sys.Classify(s, out _);
         if (first != ScatterFate.Running)
             return new UserSystemOutcome { Valid = true, Gate = first == ScatterFate.Escaped ? sys.Gate : -1 };
@@ -363,6 +483,43 @@ public sealed class UserSystemScene
             classified = true;
         }
         return new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = end.Time, Steps = o.Steps };
+    }
+
+    /// <summary>#2165 — a discrete map: iterate the map lines (all from the old state) up to the time
+    /// limit (= the number of iterations), with the same fate checks after every iteration, t = its number.</summary>
+    private UserSystemOutcome Iterate<TRec>(Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    {
+        int cap = (int)Math.Max(1.0, Math.Floor(TimeCap));
+        var sys = NewSystem(s, null, 0);
+        sys.TimeCap = cap;   // whole iterations
+        var first = sys.Classify(s, out _);
+        if (first != ScatterFate.Running)
+            return new UserSystemOutcome { Valid = true, Gate = first == ScatterFate.Escaped ? sys.Gate : -1 };
+        int n = Model.N;
+        var v = sys.Vars;
+        var o = sys.Out;
+        var fate = ScatterFate.Running;
+        int steps = 0;
+        while (steps < cap)
+        {
+            for (int k = 0; k < n; k++) v[k] = s[k];
+            v[n] = steps;
+            Model.Rates.Evaluate(v, o);
+            for (int k = 0; k < n; k++) s[k] = o[k];
+            steps++;
+            sys.Time = steps;
+            rec.Record(s);
+            fate = sys.Classify(s, out _);
+            if (fate != ScatterFate.Running) break;
+        }
+        int gate = fate == ScatterFate.Escaped ? sys.Gate : -1;
+        bool classified = false;
+        if (fate != ScatterFate.Escaped && steps >= cap && TryClassify(s, sys.Time, out int c))
+        {
+            gate = c;
+            classified = true;
+        }
+        return new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = sys.Time, Steps = steps };
     }
 
     /// <summary>The classify rule's fate for final state <paramref name="s"/> reached after
@@ -387,11 +544,8 @@ public sealed class UserSystemScene
     public bool NeedsIntegration(double a, double b, Span<double> s)
     {
         if (!LaunchState(a, b, s)) return false;
-        var sys = new UserSystemSystem
-        {
-            Model = Model, Vars = Vars(), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap,
-            ClipToCap = Model.Classify != null, Gate = -1,
-        };
+        var sys = NewSystem(s, null, 0);
+        if (double.IsNaN(sys.SectionPeriod)) return false;
         return sys.Classify(s, out _) == ScatterFate.Running;
     }
 }

@@ -6955,12 +6955,12 @@
    "target": "Help/library/scattering/user-system.md#user-system-1",
    "blocks": [
     {
-     "n": 97,
-     "h": "bc3059ee01bc7da0"
+     "n": 105,
+     "h": "97302e6a5e08bf8d"
     },
     {
-     "n": 367,
-     "h": "e11da845c85fbfa7"
+     "n": 533,
+     "h": "c349a8122b572985"
     },
     {
      "n": 35,
@@ -6971,19 +6971,19 @@
      "h": "90bcd278720ad957"
     },
     {
-     "n": 68,
-     "h": "ab84555a24cf609d"
+     "n": 156,
+     "h": "f98179164ff7baa3"
     },
     {
-     "n": 230,
-     "h": "124d9b09d746398a"
+     "n": 250,
+     "h": "5533a92a3db80bc5"
     },
     {
-     "n": 92,
-     "h": "1133e267597d165b"
+     "n": 121,
+     "h": "ec2893407b3db0f0"
     }
    ],
-   "note": ""
+   "note": "#2165: paragraphs 1, 2, 5, 6 and 7 reworded to add attractor rules, section every (now used, no longer 'read but not used yet'), discrete maps, the three new presets, the CPU-only note for the GPU route and the new sources; nothing historical or informational removed."
   },
   {
    "constant": "MathMicrolensingText",

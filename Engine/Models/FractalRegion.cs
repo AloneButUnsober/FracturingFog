@@ -2470,6 +2470,51 @@ namespace FracturingFog.Models
             "launch theta omega\n" +
             "classify mod(round(theta/(2*pi)), 4)   // the well it ends in, by turns (mod 4)";
 
+        /// <summary>#2165 — the Hénon map (Hénon 1976) as a discrete map: each pixel is a starting point,
+        /// coloured by how fast it escapes; the points that never escape (the attractor's basin) are the
+        /// undecided colour. Classic parameters a = 1.4, b = 0.3 (Hénon's).</summary>
+        public const string UserSysHenonMapText =
+            "// The Henon map: which starting points escape? (a discrete map, one iteration per step)\n" +
+            "state x y\n" +
+            "param a = 1.4 [0, 2]\n" +
+            "param b = 0.3 [-1, 1]\n" +
+            "x -> 1 - a*x^2 + y\n" +
+            "y -> b*x\n" +
+            "exit if x^2 + y^2 > 1e6       // escaped (fate 0); bounded orbits stay undecided";
+
+        /// <summary>#2165 — the unforced double-well Duffing oscillator with damping: two attractor
+        /// rules at the well bottoms (±1, 0) give the interleaved spiral basins. The equation is
+        /// Duffing's (Kovacic &amp; Brennan's book as the reference); the damping is FF's pick.</summary>
+        public const string UserSysDuffingWellsText =
+            "// Damped double-well Duffing oscillator: which well does it settle in?\n" +
+            "state x v\n" +
+            "param delta = 0.15 [0, 1]\n" +
+            "x' = v\n" +
+            "v' = -delta*v + x - x^3\n" +
+            "energy = v^2/2 - x^2/2 + x^4/4\n" +
+            "attractor left  at -1 0 radius 0.05   // fate 0\n" +
+            "attractor right at  1 0 radius 0.05   // fate 1";
+
+        /// <summary>#2165 — the driven double-well Duffing oscillator (fractal basin boundaries: Moon &amp; Li
+        /// 1985) sampled once per drive period: its four stable period-1 orbits at δ = 0.15, γ = 0.1, ω = 1
+        /// (FF's picks) are the four attractor points of the stroboscopic map. FF found the points by
+        /// iterating that map to convergence (fixed-point drift below 1e-14); they hold for these param
+        /// values only.</summary>
+        public const string UserSysDrivenDuffingText =
+            "// Driven double-well Duffing oscillator, sampled once per drive period (stroboscopic map)\n" +
+            "state x v\n" +
+            "param delta = 0.15 [0, 1]\n" +
+            "param gamma = 0.1  [0, 0.5]\n" +
+            "param w     = 1    [0.2, 2]\n" +
+            "x' = v\n" +
+            "v' = -delta*v + x - x^3 + gamma*cos(w*t)\n" +
+            "section every 2*pi/w\n" +
+            "// the stable period-1 orbits at delta 0.15, gamma 0.1, w 1 (other values move them)\n" +
+            "attractor right  at  1.099216, 0.018129 radius 0.02 for 2*pi/w   // fate 0\n" +
+            "attractor left   at -0.900028, 0.013354 radius 0.02 for 2*pi/w   // fate 1\n" +
+            "attractor upper  at  0.485660, 0.419185 radius 0.02 for 2*pi/w   // fate 2\n" +
+            "attractor swing  at -0.703792, 0.542968 radius 0.02 for 2*pi/w   // fate 3";
+
         /// <summary>#1994 — the "exit if" rule of the Copenhagen preset: gate 0 / 1 for a crash into the
         /// mass at (-1/2, 0) / (1/2, 0) (radius 0.01, as ThreeBodySystem's default), gate 2 past r = 10.</summary>
         public const string UserPotentialCopenhagenExit =
@@ -5527,6 +5572,61 @@ namespace FracturingFog.Models
                     UserSysText = RegionFractalParams.UserSysThreeBodyText,
                     UserSysP0 = 0.5, UserSysP1 = 3.0, UserSysP2 = 0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
                 }),
+            },
+            // #2165 — a discrete map, attractor rules, and a stroboscopic section.
+            new()
+            {
+                Name          = "User System - Henon Map",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.875,
+                Iterations    =  256,
+                Description   = "The Henon map (Henon 1976) written as a discrete map, x -> 1 - a*x^2 + y and y -> b*x, at Henon's a = 1.4, b = 0.3: each pixel is a starting point, coloured by how soon its orbit escapes; the points that never escape within the iteration limit are the basin of the Henon attractor (the in-set colour).",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserSystemBasins,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserSysText = RegionFractalParams.UserSysHenonMapText,
+                    UserSysP0 = 1.4, UserSysP1 = 0.3, UserSysP2 = 0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
+                    UserSysMaxTime = 200.0,
+                },
+            },
+            new()
+            {
+                Name          = "User System - Duffing Wells",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.7,
+                Iterations    =  256,
+                Description   = "A damped double-well Duffing oscillator with no drive: two attractor rules at the well bottoms (-1, 0) and (1, 0) colour each launch position and speed by the well it settles in; the spiral bands are the two basins. The equation is Duffing's; the damping is FF's pick.",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserSystemBasins,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserSysText = RegionFractalParams.UserSysDuffingWellsText,
+                    UserSysP0 = 0.15, UserSysP1 = 0, UserSysP2 = 0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
+                    UserSysMaxTime = 200.0,
+                },
+            },
+            new()
+            {
+                Name          = "User System - Driven Duffing Sections",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.875,
+                Iterations    =  256,
+                Description   = "The double-well Duffing oscillator driven by gamma*cos(w*t) and sampled once per drive period ('section every'): its four stable periodic motions are fixed points of that stroboscopic map, and four attractor rules colour each launch by the one it settles on. The boundaries between the basins are fractal (Moon & Li 1985). The attractor points hold for the preset's delta = 0.15, gamma = 0.1, w = 1 (FF's picks); other values move them.",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserSystemBasins,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserSysText = RegionFractalParams.UserSysDrivenDuffingText,
+                    UserSysP0 = 0.15, UserSysP1 = 0.1, UserSysP2 = 1.0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
+                    UserSysMaxTime = 400.0,
+                },
             },
             // #1994 — User Potential: Hénon–Heiles written as V (parity), FF's own four-exit
             // potential, and the Copenhagen problem in the rotating frame.

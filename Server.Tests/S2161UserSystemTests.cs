@@ -11,7 +11,7 @@
 //   • t is integrated: x' = cos(t) ends at x0 + sin(T), the last step landing on the time limit;
 //   • system text -> params -> --param -> system text is exact (args and a shell-quoted line), and a
 //     hand-written --param with the text alone takes the text's declared param values;
-//   • the plan's §3.1 driven pendulum renders (with a warning for the P6 'section every' line);
+//   • the plan's §3.1 driven pendulum renders, its 'section every' line now used (#2165) with no warning;
 //   • "Open as user system" of the User Potential / User Hamiltonian defaults renders their fates;
 //   • parse errors name the line and column; presets render live = command line = poster; the
 //     animation's frames equal the stills; masked AA is exact; help names everything.
@@ -225,7 +225,7 @@ public sealed class S2161UserSystemTests
     [InlineData("state x sin\nx' = 1\nsin' = 0", "reserved word or function name")]
     [InlineData("state x y\nhamiltonian H = x^2 + y^2\nx' = 1", "the hamiltonian (line 2) already gives this equation")]
     [InlineData("state x y z\npotential V = x^2", "needs an even number of state variables")]
-    [InlineData("state x y\nx' = 1\ny' = 0\nattractor A at 0 0 radius 1", "arrives with #2165")]
+    [InlineData("state x y\nx' = 1\ny' = 0\nattractor A at 0 0", "needs a radius")]   // #2165 checks: S2165UserSystemP6Tests
     [InlineData("state x y\nx' = 1\ny' = 0\nlaunch x x", "two different state variables")]
     [InlineData("state x y\nx' = 1\ny' = 0\ninit x = 1", "is a pixel axis")]
     [InlineData("state x y\nx' = d(x^2, 3)\ny' = 0", "must be a variable name")]
@@ -280,7 +280,7 @@ public sealed class S2161UserSystemTests
         Assert.Equal(0.1, p.UserSysP0); Assert.Equal(1.2, p.UserSysP1); Assert.Equal(0.67, p.UserSysP2);
         var c = Render(p, 0, 0, 0.557, 48, 27);
         Assert.Null(c.LastError);
-        Assert.Contains("#2165", c.LastPrecisionLabel);
+        Assert.Null(c.LastPrecisionLabel);   // #2165: 'section every' is used, so no warning
         Assert.Contains(c.GateBuffer, g => g == 0);
         Assert.DoesNotContain(c.ColorBuffer, px => px == UserSystemCalculator.ErrorColor);
     }
@@ -554,11 +554,12 @@ public sealed class S2161UserSystemTests
         Assert.Equal(3, vm.UserSysSliders.Count);
         Assert.Equal(1.4, p.UserSysP1);
 
-        // The #2165 note shows as a note, not an error.
-        vm.UserSysText = "state x v\nx' = v\nv' = -x\nsection every 2*pi";
+        // A note shows as a note, not an error (#2165 made 'section every' work, so a params overflow
+        // is the note now).
+        vm.UserSysText = "state x v\n" + string.Concat(Enumerable.Range(0, 9).Select(k => $"param q{k} = 0\n")) + "x' = v\nv' = -x";
         Assert.Equal("", vm.UserSysError);
-        Assert.Contains("#2165", vm.UserSysNotes);
-        Assert.Empty(vm.UserSysSliders);
+        Assert.Contains("keep their declared values", vm.UserSysNotes);
+        Assert.Equal(8, vm.UserSysSliders.Count);
     }
 
     [Fact]
