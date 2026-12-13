@@ -25,7 +25,9 @@ H       Toggle performance HUD   (Shift+H resets its averages)
 X       Toggle Post-FX HUD overlay
 Ctrl+H  Toggle Post-FX HUD overlay (second binding for X)
 P       Open Fractal Parameters dialog
-F1      Open Help window
+F1      Help for what you are on (over the render: the current fractal's page in
+        the Help Centre; press again to close it. In a form: the help drawer)
+Shift+F1  What's this? - outline controls with help; click one (Esc cancels)
 Ctrl+Shift+P  1:1 poster / wallpaper preview window
 Ctrl+Shift+F  Toggle export-aspect frame guide overlay
 

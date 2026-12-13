@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [form.audio-recipes]
+---
+
 # Fractured Audio Cookbook
 
 Recipes for making a fractal move with music, organised by what you want to

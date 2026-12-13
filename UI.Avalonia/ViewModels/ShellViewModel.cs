@@ -3875,8 +3875,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
     private void ShowHelp()
     {
-        // Toggle so the same command (right-click "Help…", F1) flips the
-        // Help Centre on/off rather than only opening it.
+        // Toggle so the same command (right-click "Help…", the toolbar's
+        // Help) flips the Help Centre on/off rather than only opening it.
+        // F1 is contextual since #2093 (ContextHelpService).
         if (IsHelpVisible) { IsHelpVisible = false; return; }
         EnsureHelp();
         IsHelpVisible = true;
@@ -3890,6 +3891,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     public void ShowHelpAt(string docId, string? anchor)
     {
         EnsureHelp().Navigate(docId, anchor);
+        IsHelpVisible = true;
+    }
+
+    /// <summary>#2093: opens the Help Centre (a workspace restoring it).</summary>
+    public void ShowHelpPanel()
+    {
+        EnsureHelp();
         IsHelpVisible = true;
     }
 

@@ -3,8 +3,10 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:views="using:FracturingFog.UI.Avalonia.Views"
         xmlns:help="using:FracturingFog.Help"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.HelpCentreView"
         x:DataType="vm:HelpCentreViewModel"
+        ctl:Help.Topic="help.centre"
         Foreground="White"
         Background="#161616">
 
@@ -32,6 +34,10 @@
              red/green colour-blind: never red or green for state). -->
         <Style Selector="Button.link.active">
             <Setter Property="Foreground" Value="#FFCC00" />
+        </Style>
+        <Style Selector="Button.head.following">
+            <Setter Property="Background" Value="#FFCC00" />
+            <Setter Property="Foreground" Value="#161616" />
         </Style>
         <Style Selector="Button.action">
             <Setter Property="Foreground" Value="#FFCC00" />
@@ -78,6 +84,9 @@
                     </WrapPanel.Styles>
                     <Button Classes="head" Content="{Binding DockLabel}" Command="{Binding ToggleDockCommand}"
                             ToolTip.Tip="Dock beside the main window, or float again" />
+                    <Button Classes="head" Classes.following="{Binding FollowFocus}"
+                            Content="{Binding FollowLabel}" Command="{Binding ToggleFollowCommand}"
+                            ToolTip.Tip="Follow focus: show help for the control you are on in the other windows" />
                     <Button Classes="head" Content="Refresh" Command="{Binding RefreshCommand}"
                             IsVisible="{Binding CanRefresh}"
                             ToolTip.Tip="Build the system report again (after plugging in or switching a GPU)" />
@@ -101,6 +110,30 @@
                              BorderBrush="#FFCC00" />
                     <TextBlock Text="No pages match." FontSize="11" Foreground="#8C8C8C"
                                IsVisible="{Binding NoResults}" Margin="2,2,0,0" />
+                </StackPanel>
+                <!-- #2093: Follow focus — where focus is, the current fractal,
+                     and the controls with help on that form. -->
+                <StackPanel DockPanel.Dock="Top" IsVisible="{Binding ShowFollowing}" Margin="0,6,0,0">
+                    <TextBlock Text="{Binding Following, StringFormat='Following: {0}'}" FontSize="11"
+                               Foreground="#8C8C8C" TextWrapping="Wrap" />
+                    <TextBlock Classes="railHead" Text="FOR THE CURRENT FRACTAL"
+                               IsVisible="{Binding CurrentFractal, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Button Classes="link action" IsVisible="{Binding CurrentFractal, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Command="{Binding OpenRailLinkCommand}" CommandParameter="{Binding CurrentFractal}">
+                        <TextBlock Text="{Binding CurrentFractal.Title}" TextWrapping="Wrap" FontSize="12" />
+                    </Button>
+                    <TextBlock Classes="railHead" Text="ON THIS FORM" IsVisible="{Binding HasFormTopics}" />
+                    <ItemsControl ItemsSource="{Binding FormTopics}" MaxHeight="220">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:HelpRailLink">
+                                <Button Classes="link"
+                                        Command="{Binding $parent[UserControl].((vm:HelpCentreViewModel)DataContext).OpenRailLinkCommand}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding Title, StringFormat='&#x2022; {0}'}" TextWrapping="Wrap" FontSize="12" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
                 <Popup x:Name="SearchPopup"
                        DockPanel.Dock="Top"

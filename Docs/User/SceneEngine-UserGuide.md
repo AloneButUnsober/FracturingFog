@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [form.scene-editor, form.camera-path#the-camera-path-editor, form.zoom-path#zoom-path-mode-2-d-shots, form.scene-render#exporting-a-scene-to-video]
+---
+
 # Scene Engine — User Guide
 
 > **Companion pages:** [User Index](_Index.md) · developer-facing counterpart:

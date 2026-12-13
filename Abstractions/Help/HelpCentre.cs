@@ -25,7 +25,13 @@ namespace FracturingFog.Help
     /// <param name="Title">Front-matter title, else the first <c># heading</c>, else the file name.</param>
     /// <param name="Markdown">The text without its front matter.</param>
     /// <param name="Page">The parsed Help page for a <c>Help/</c> document; null for other docs.</param>
-    public sealed record HelpDoc(string DocId, string Title, string Markdown, HelpPage? Page);
+    public sealed record HelpDoc(string DocId, string Title, string Markdown, HelpPage? Page)
+    {
+        /// <summary>#2093: Help.Topic keys that open this doc (front matter
+        /// <c>contexts:</c>, on any doc; <c>key#anchor</c> opens a section).
+        /// Library pages list <c>type.&lt;FractalType&gt;</c> for their types.</summary>
+        public IReadOnlyList<string> Contexts { get; init; } = Array.Empty<string>();
+    }
 
     /// <summary>Every document the Help Centre can show, by doc id (#2092).</summary>
     public sealed class HelpCorpus
@@ -59,6 +65,7 @@ namespace FracturingFog.Help
                 HelpPage? page = null;
                 string body;
                 string title;
+                IReadOnlyList<string> contexts;
                 if (id.StartsWith("Help/", StringComparison.OrdinalIgnoreCase))
                 {
                     string pageId = id["Help/".Length..^3];
@@ -67,13 +74,17 @@ namespace FracturingFog.Help
                     if (generate != null && page.Generated != null && generate(page) is { Length: > 0 } extra)
                         body = body.TrimEnd('\n', '\r') + "\n\n" + extra;
                     title = page.Title == pageId ? FirstHeading(body) ?? FileTitle(id) : page.Title;
+                    contexts = page.Contexts;
                 }
                 else
                 {
-                    body = HelpLinks.StripFrontMatter(text.Replace("\r\n", "\n"));
+                    // #2093: other docs may carry a small front-matter block
+                    // too, for their Help.Topic keys (contexts:).
+                    var fields = HelpPages.ReadFrontMatter(text, out body);
                     title = FirstHeading(body) ?? FileTitle(id);
+                    contexts = fields.TryGetValue("contexts", out var c) ? HelpPages.ParseList(c) : Array.Empty<string>();
                 }
-                docs[id] = new HelpDoc(id, title, body, page);
+                docs[id] = new HelpDoc(id, title, body, page) { Contexts = contexts };
             }
             return new HelpCorpus(docs);
         }

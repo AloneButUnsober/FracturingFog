@@ -2,6 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="form.control-center"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
 
@@ -113,7 +115,7 @@
         <!-- ── Content: page header + the selected section, built on demand ── -->
         <DockPanel Background="#141414">
             <Border DockPanel.Dock="Top" BorderBrush="#2A2A2A" BorderThickness="0,0,0,1" Padding="24,14">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                     <TextBlock Text="{Binding PageTitle}" FontSize="20" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Text="{Binding PageSubtitle}" Foreground="#9B9B9B" FontSize="13"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -122,6 +124,8 @@
                             Content="⧉ Detach section"
                             Command="{Binding DetachSectionCommand}"
                             ToolTip.Tip="Pop the selected section out into its own window (drag it to a second monitor). It stays in sync with the docked copy." />
+                    <!-- #2093: help on the section showing (its Help.Topic), in the drawer -->
+                    <ctl:HelpButton Grid.Column="3" For="{Binding #SectionHost}" VerticalAlignment="Center" />
                 </Grid>
             </Border>
             <!-- Padding lives on the section (as Margin), NOT on the ScrollViewer:

@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              x:Class="FracturingFog.UI.Avalonia.Views.OutputProfileEditorView"
+             xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+             ctl:Help.Topic="form.output-profile"
              x:DataType="vm:OutputProfileEditorViewModel">
     <!-- #2081 — one saved Output profile for Slideshow, Video Zoom, Scene export
          and Quick Record. Window chrome comes from PanelHostWindow. -->

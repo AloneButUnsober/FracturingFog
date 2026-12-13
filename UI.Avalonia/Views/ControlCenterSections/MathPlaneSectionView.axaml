@@ -3,6 +3,8 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:v="using:FracturingFog.UI.Avalonia.Views"
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.MathPlaneSectionView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="form.math-plane"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
     <!-- ═══ Math Plane ═══ (#1549, epic #1547; Math Studio #2087) — the object editor

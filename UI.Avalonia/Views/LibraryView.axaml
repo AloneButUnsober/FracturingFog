@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              x:Class="FracturingFog.UI.Avalonia.Views.LibraryView"
+             xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+             ctl:Help.Topic="form.library"
              x:DataType="vm:LibraryViewModel"
              Foreground="#DCDCDC"
              DragDrop.AllowDrop="True">
@@ -73,6 +75,8 @@
                             <TextBlock Text="{Binding CountText}" Classes="lbl" VerticalAlignment="Bottom" Margin="0,0,0,2" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                            <!-- #2093: help on the Library, in the drawer -->
+                            <ctl:HelpButton VerticalAlignment="Center" />
                             <ToggleButton Classes="chip" Content="Mine" IsChecked="{Binding OnlyMine}" ToolTip.Tip="Hide built-in items" />
                             <ToggleButton Classes="chip" Content="★" IsChecked="{Binding OnlyFavourites}" ToolTip.Tip="Favourites only" />
                             <ComboBox ItemsSource="{x:Static vm:LibraryViewModel.SortNames}" SelectedItem="{Binding Sort}" MinWidth="130" ToolTip.Tip="Sort (size is approximate: assets share files)" />

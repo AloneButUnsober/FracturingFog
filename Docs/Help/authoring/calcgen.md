@@ -3,7 +3,7 @@ id: authoring/calcgen
 title: CalcGen
 aliases: [CalcGenText, CalcGen]
 category: authoring
-contexts: [form.calcgen, type.UserEquation]
+contexts: [form.calcgen]
 related: [User/CalcGen-UserGuide.md]
 types: [UserEquation]
 ---

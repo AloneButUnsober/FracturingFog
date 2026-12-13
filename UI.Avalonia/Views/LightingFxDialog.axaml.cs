@@ -60,6 +60,9 @@ public sealed partial class LightingFxDialog : UserControl
                     "Reset every Lighting & FX knob to sane defaults. Click once to arm, again to confirm (destructive of your in-session tuning)."),
                 InspectorChrome.Btn("Close", () => OnCloseClick(this, Args()))),
             banner: InspectorChrome.ReliefBanner());
+        // #2093: F1 / Shift+F1 / right-click help for every section and row.
+        inspector.SetHelp(FracturingFog.Inspector.InspectorSchemas.LightingFxHelpTopic,
+                          FracturingFog.Inspector.InspectorSchemas.LightingFxSectionHelp);
         this.FindControl<ContentControl>("InspectorHost")!.Content = inspector;
         // #580 — populate the "My FX preset" recall list whenever this view binds
         // to a params VM (dialog open / region apply refresh).

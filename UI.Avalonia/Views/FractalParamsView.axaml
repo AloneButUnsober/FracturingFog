@@ -5,6 +5,8 @@
         xmlns:v="using:FracturingFog.UI.Avalonia.Views"
         xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.FractalParamsView"
+        c:Help.Topic="type.current"
+        c:Help.TypeSpecific="True"
         x:DataType="vm:FractalParamsViewModel"
         Foreground="White">
 

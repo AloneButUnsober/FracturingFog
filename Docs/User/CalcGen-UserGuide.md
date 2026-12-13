@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [form.cookbook#13-the-cookbook]
+---
+
 # User Equation & the Fracturing Fog DSL — Guide + Cookbook
 
 This is the complete authoring reference for **your own fractal formulas** in

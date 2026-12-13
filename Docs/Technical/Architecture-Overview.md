@@ -110,6 +110,7 @@ Abstractions/
 ├── Help/
 │   ├── IHelpContentProvider.cs       Program name + live system info for the Help Centre
 │   ├── HelpCentre.cs                  Help Centre model: corpus, tree, search, app actions, site URL (#2092)
+│   ├── HelpContext.cs                 Help.Topic key → page#section, F1's order, the drawer's facts (#2093)
 │   ├── HelpPages.cs                   Loads the embedded Docs/Help/ pages, the one help source (#2091)
 │   ├── HelpPreservation.cs            Ledger hashing: help text is never silently removed (#2091)
 │   └── HelpTextBundle.cs              Plain-text forms of the Docs/Help/ pages, by their old names
@@ -164,6 +165,9 @@ UI.Avalonia/
 ├── AvaloniaShell.cs                   IShell impl — surface ready hook, lifecycle
 ├── Controls/
 │   ├── GpuSurfaceControl.cs           NativeControlHost wrapping IGpuSurface
+│   ├── Help.cs                        Help.Topic and friends; Services/ContextHelpService runs F1 / Shift+F1 / right-click (#2093)
+│   ├── HelpButton.cs                  The "?" in a form header (#2093)
+│   ├── WhatsThisOverlay.cs            Shift+F1 "What's this?" outlines (#2093)
 │   ├── MiniMapControl.cs              Inset whole-set mini map
 │   └── SlideshowVcrControl.cs         ◀◀ ◀ ▮▮ ▶ ▶▶ transport row
 ├── Input/
@@ -176,6 +180,7 @@ UI.Avalonia/
 │   ├── FloatingMenuViewModel.cs       Main floating control panel
 │   ├── HelpCentreViewModel.cs         Help Centre: tree, search, rail, dock (#2092)
 │   ├── HelpViewerViewModel.cs         Help Centre content pane: Markdown render, history, anchors
+│   ├── HelpDrawerViewModel.cs         The help drawer beside a form: section, facts, ‹ ›, Pin (#2093)
 │   ├── ColorThemeEditorViewModel.cs   Live-preview theme editor
 │   ├── ColorGenEditorViewModel.cs     Algorithmic DSL editor
 │   ├── FractalParamsViewModel.cs      Per-type params dialog
@@ -197,8 +202,9 @@ UI.Avalonia/
 └── Views/
     ├── MainWindow.axaml + .cs         Top-level shell window
     ├── FloatingMenuView.axaml         Main control panel
-    ├── HelpCentreView.axaml           Help Centre window (F1, every ? button)
+    ├── HelpCentreView.axaml           Help Centre window (toolbar Help, F1 in the main window, Follow focus)
     ├── HelpViewerView.axaml           Its content pane (page + section tracking)
+    ├── HelpDrawerView.axaml + HelpDrawer.cs  The help drawer, tethered beside a form (#2093)
     ├── ColorThemeEditorView.axaml     Live-preview theme editor
     ├── ColorGenEditorView.axaml       Algorithmic DSL editor
     ├── FractalParamsView.axaml        Per-type params

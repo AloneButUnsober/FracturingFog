@@ -4,6 +4,7 @@
              xmlns:v="using:FracturingFog.UI.Avalonia.Views"
              xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              x:Class="FracturingFog.UI.Avalonia.Views.AudioSettingsView"
+             c:Help.Topic="form.fractured-waves"
              x:DataType="vm:AudioSettingsViewModel"
              Foreground="WhiteSmoke">
 

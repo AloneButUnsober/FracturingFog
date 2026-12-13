@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [form.cluster]
+---
+
 # Distributed Rendering User Guide
 
 Spread expensive Mandelbrot renders across a small cluster of machines on

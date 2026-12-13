@@ -3,6 +3,8 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:views="using:FracturingFog.UI.Avalonia.Views"
         x:Class="FracturingFog.UI.Avalonia.Views.ToolbarWindow"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="toolbar"
         x:DataType="vm:ShellViewModel"
         Title="Toolbar"
         Width="900" Height="60"

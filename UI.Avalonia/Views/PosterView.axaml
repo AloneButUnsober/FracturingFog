@@ -3,6 +3,7 @@
              xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              x:Class="FracturingFog.UI.Avalonia.Views.PosterView"
+             c:Help.Topic="form.poster"
              x:DataType="vm:PosterViewModel">
 
     <!-- #2085 — the Poster form (UI redesign board 30): Poster Print and Poster
@@ -50,6 +51,8 @@
                 <TextBlock Text="Poster" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                 <TextBlock Classes="hint" VerticalAlignment="Center"
                            Text="print-size export · Ctrl+Shift+P opens it · the view comes from the render window" />
+                <!-- #2093: help on this form, in the drawer -->
+                <c:HelpButton VerticalAlignment="Center" />
             </StackPanel>
         </Border>
 

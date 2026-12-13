@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [form.billiard-rays]
+---
+
 # Chaotic Billiards and Billiard Rays
 
 Fracturing Fog has two ways to look at the same thing: rays of light bouncing between mirrored disks until

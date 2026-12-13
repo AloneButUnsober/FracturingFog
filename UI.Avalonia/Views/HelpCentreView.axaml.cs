@@ -10,6 +10,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 
+using FracturingFog.UI.Avalonia.Services;
 using FracturingFog.UI.Avalonia.ViewModels;
 
 namespace FracturingFog.UI.Avalonia.Views;
@@ -22,7 +23,7 @@ namespace FracturingFog.UI.Avalonia.Views;
 /// KeyDown in some hosts), Alt+Left / Alt+Right and the mouse's side buttons
 /// walk history.
 /// </summary>
-public sealed partial class HelpCentreView : UserControl
+public sealed partial class HelpCentreView : UserControl, IWorkspacePanelState
 {
     private readonly TextBox? _search;
     private readonly ListBox? _results;
@@ -142,6 +143,34 @@ public sealed partial class HelpCentreView : UserControl
         if (_vm == null || (e.KeyModifiers & KeyModifiers.Alt) == 0) return;
         if (e.Key == Key.Left) { _vm.BackCommand.Execute().Subscribe(); e.Handled = true; }
         else if (e.Key == Key.Right) { _vm.ForwardCommand.Execute().Subscribe(); e.Handled = true; }
+    }
+
+    // ── Workspace (#2093) ────────────────────────────────────────────────
+    // A workspace keeps the Help Centre as a panel: the page it shows, and
+    // whether it is docked and following focus ("docked;follow;Help/x.md#a").
+
+    public string? PanelSection
+    {
+        get
+        {
+            if (_vm == null) return null;
+            return (_vm.IsDocked ? "docked" : "floating") + ";" + (_vm.FollowFocus ? "follow" : "still") + ";" + _vm.CurrentLink;
+        }
+    }
+
+    public double PanelScroll => 0;
+
+    public void RestorePanel(string? section, double scroll)
+    {
+        if (_vm == null || string.IsNullOrEmpty(section)) return;
+        var parts = section.Split(';', 3);
+        if (parts.Length < 3) return;
+        _vm.IsDocked = parts[0] == "docked";
+        _vm.FollowFocus = parts[1] == "follow";
+        string link = parts[2];
+        int hash = link.IndexOf('#');
+        if (link.Length > 0)
+            _vm.Navigate(hash < 0 ? link : link[..hash], hash < 0 ? null : link[(hash + 1)..]);
     }
 
     private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)

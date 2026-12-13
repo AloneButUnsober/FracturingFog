@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [form.math-plane]
+---
+
 # Math Plane: the math behind the fractals
 
 **Math Plane** is a render mode that draws a Cartesian plane. You can place points, vectors and curves on it,

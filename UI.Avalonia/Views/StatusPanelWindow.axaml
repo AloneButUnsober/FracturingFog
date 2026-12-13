@@ -3,6 +3,8 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:views="using:FracturingFog.UI.Avalonia.Views"
         x:Class="FracturingFog.UI.Avalonia.Views.StatusPanelWindow"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="view.mini-windows"
         x:DataType="vm:ShellViewModel"
         Title="Status"
         Width="420" Height="38"

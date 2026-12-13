@@ -3,6 +3,7 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:ctrl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.UserEquationView"
+        ctrl:Help.Topic="form.calcgen"
         x:DataType="vm:UserEquationViewModel"
         Foreground="White">
 

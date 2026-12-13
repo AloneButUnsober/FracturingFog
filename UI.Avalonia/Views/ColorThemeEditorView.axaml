@@ -5,6 +5,7 @@
              xmlns:ctrl="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:conv="using:FracturingFog.UI.Avalonia.Converters"
              x:Class="FracturingFog.UI.Avalonia.Views.ColorThemeEditorView"
+             ctrl:Help.Topic="form.theme-editor"
              x:DataType="vm:ColorThemeEditorViewModel"
              Foreground="#DCDCDC">
 

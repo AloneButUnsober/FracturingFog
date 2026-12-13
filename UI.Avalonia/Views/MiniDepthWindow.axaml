@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ctrl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.MiniDepthWindow"
+        ctrl:Help.Topic="view.mini-windows"
         Title="MiniDepth"
         Width="100" Height="240"
         MinWidth="70" MinHeight="140"

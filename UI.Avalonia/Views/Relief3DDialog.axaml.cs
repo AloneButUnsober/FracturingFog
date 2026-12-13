@@ -40,6 +40,9 @@ public sealed partial class Relief3DDialog : UserControl
                 InspectorChrome.ArmedReset("Relief3DResetLabel", "Relief3DResetArmed", "ResetRelief3DCommand",
                     "Reset the Relief 3D settings to sane defaults (keeps the Enable / Oblique-raymarch toggles). Click once to arm, again to confirm (destructive of your in-session tuning)."),
                 InspectorChrome.Btn("Close", () => OnCloseClick(this, new RoutedEventArgs()))));
+        // #2093: F1 / Shift+F1 / right-click help for every section and row.
+        inspector.SetHelp(FracturingFog.Inspector.InspectorSchemas.Relief3DHelpTopic,
+                          FracturingFog.Inspector.InspectorSchemas.Relief3DSectionHelp);
         this.FindControl<ContentControl>("InspectorHost")!.Content = inspector;
         DataContextChanged += (_, _) => inspector.DataContext = DataContext;
     }

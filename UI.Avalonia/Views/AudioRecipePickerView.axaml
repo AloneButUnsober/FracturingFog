@@ -3,6 +3,8 @@
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              xmlns:au="using:FracturingFog.Audio"
              x:Class="FracturingFog.UI.Avalonia.Views.AudioRecipePickerView"
+             xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+             ctl:Help.Topic="form.audio-recipes"
              x:DataType="vm:AudioRecipePickerViewModel">
     <!-- #1434 — one-click audio recipe presets above the binding matrix. Shared by
          Params ▸ Audio and the Fractured Waves form. #2084: chips instead of a list. -->

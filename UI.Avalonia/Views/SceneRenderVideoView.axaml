@@ -3,6 +3,7 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:controls="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.SceneRenderVideoView"
+        controls:Help.Topic="form.scene-render"
         x:DataType="vm:SceneEditorViewModel"
         Foreground="#DCDCDC">
 

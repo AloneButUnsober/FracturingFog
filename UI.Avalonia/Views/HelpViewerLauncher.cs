@@ -27,6 +27,17 @@ internal static class HelpViewerLauncher
     /// <summary>Opens the shell's Help Centre at (docId, anchor); set by MainWindow.</summary>
     public static Action<string, string?>? Opener { get; set; }
 
+    /// <summary>#2093: F1 in the main window — opens the Help Centre at (docId,
+    /// anchor), or closes it when it is already showing that page (F1 toggled
+    /// the Help window before contextual help); set by MainWindow.</summary>
+    public static Action<string, string?>? Toggler { get; set; }
+
+    public static void Toggle(Window? owner, string docId, string? anchor)
+    {
+        if (Toggler is { } t) t(docId, anchor);
+        else Show(owner, docId, anchor, "Help");
+    }
+
     private static PanelHostWindow? s_host;
     private static HelpCentreViewModel? s_vm;
 

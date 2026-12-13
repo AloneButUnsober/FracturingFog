@@ -37,7 +37,8 @@ ignored while a text box has focus (see [Focus Behavior](#focus-behavior)).
 | `Ctrl + H` | Toggle the **Post-FX HUD** — a second, discoverable binding for the same overlay as `X` (mnemonic: *H = HUD*) |
 | `P` | Open the **Fractal Parameters** dialog |
 | `O` | **Pin** the math overlay's point under the pointer (View → Math overlay must be on; on a 3D view, the point on the fractal's surface) |
-| `F1` | Open the **Help Centre** (press again to close it) |
+| `F1` | Help for what you are on: in the main window, the current fractal's page in the **Help Centre** (press again to close it); in a form, the help drawer for the focused control or the one under the pointer |
+| `Shift + F1` | *What's this?* — outline every control with help; click one to read its help (Esc cancels) |
 | `[` / `]` | **Previous / next colour theme** in the toolbar Theme gallery's filtered list |
 | `Ctrl + K` | **Quick Switch** — find any fractal type, colour theme, region or command (prefixes `t:` `th:` `r:` `>`) |
 | `Shift + [` / `Shift + ]` | **Previous / next fractal type** in the toolbar Type picker's filtered list |
@@ -250,6 +251,17 @@ See [Using Help](../Help/guide/help-centre.md).
 | `Esc` (results open) | Close the results list |
 | `Alt + ←` / `Alt + →` | Back / forward through the pages you opened (also the mouse's side buttons) |
 | `Esc` | Close |
+
+### Contextual help (every window)
+
+See [Help where you are](../Help/guide/help-centre.md#help-where-you-are).
+
+| Key | Action |
+|---|---|
+| `F1` | Help for the focused control, or the one under the pointer (then its section, its form, the current fractal, Help home) |
+| `Shift + F1` | *What's this?*: outline the controls with help; the next click opens help instead of acting |
+| `Esc` | Cancel *What's this?*; close the help drawer |
+| Right-click | **? Help on '…'** at the top of the control's menu |
 
 ### Server Admin / Client dialog
 

@@ -3,6 +3,8 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:cpe="using:FracturingFog.UI.Avalonia.Controls.CameraPathEditor"
         x:Class="FracturingFog.UI.Avalonia.Views.CameraPathEditorWindow"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="form.camera-path"
         x:DataType="vm:CameraPathEditorViewModel"
         Title="{Binding Title}"
         Width="1280" Height="820" MinWidth="900" MinHeight="600"

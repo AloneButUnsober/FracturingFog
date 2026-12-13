@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [form.math-plane-3d]
+---
+
 # Math Plane 3D: the math behind the 3D fractals
 
 **Math Plane 3D** is a render mode that draws space with a z axis. It is the 3D sibling of the

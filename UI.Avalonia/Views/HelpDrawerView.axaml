@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:views="using:FracturingFog.UI.Avalonia.Views"
+        xmlns:help="using:FracturingFog.Help"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        x:Class="FracturingFog.UI.Avalonia.Views.HelpDrawerView"
+        x:DataType="vm:HelpDrawerViewModel"
+        ctl:Help.Topic="help.centre#the-help-drawer"
+        Foreground="White"
+        Background="#161616">
+
+    <!-- #2093: the help drawer beside a form. The whole guide is loaded and
+         scrolled to the section; the facts block says what the control is
+         and how to reach it. Yellow for the "?" and Pin (never red/green). -->
+    <UserControl.Styles>
+        <Style Selector="Button.head">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Background" Value="#262626" />
+            <Setter Property="Foreground" Value="#E0E0E0" />
+        </Style>
+        <Style Selector="Button.pinned">
+            <Setter Property="Foreground" Value="#161616" />
+            <Setter Property="Background" Value="#FFCC00" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="10,8,10,8">
+        <!-- Header: ? title  ‹ › Pin × -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto">
+            <TextBlock Grid.Column="0" Text="?" Foreground="#FFCC00" FontWeight="Bold" FontSize="16"
+                       VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                <Button Classes="head" Content="&#x2039;" Command="{Binding BackCommand}" ToolTip.Tip="Back" />
+                <Button Classes="head" Content="&#x203A;" Command="{Binding ForwardCommand}" ToolTip.Tip="Forward" />
+                <Button Classes="head" Classes.pinned="{Binding IsPinned}" Content="{Binding PinLabel}"
+                        Command="{Binding PinCommand}"
+                        ToolTip.Tip="Pin: follow focus as you move through the form's controls" />
+                <Button Classes="head" Content="&#x2715;" Command="{Binding CloseCommand}" ToolTip.Tip="Close (Esc)" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Breadcrumb}" Foreground="#8C8C8C" FontSize="12"
+                   Margin="0,6,0,6" TextTrimming="CharacterEllipsis" />
+
+        <!-- Facts: control, range / default, batch flag, shortcut -->
+        <Border DockPanel.Dock="Top" Background="#202020" CornerRadius="4" Padding="10,6"
+                Margin="0,0,0,8" IsVisible="{Binding HasFacts}">
+            <ItemsControl ItemsSource="{Binding Facts}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="help:HelpFact">
+                        <Grid ColumnDefinitions="70,*" Margin="0,1">
+                            <TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="#8C8C8C" FontSize="12" />
+                            <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12"
+                                                 FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+            <Button Classes="head" Content="Open full guide" Command="{Binding OpenFullGuideCommand}"
+                    ToolTip.Tip="Open the whole guide, from the top, in the Help Centre" />
+            <Button Classes="head" Content="Open in Help Centre" Command="{Binding OpenInCentreCommand}"
+                    ToolTip.Tip="Open this section in the Help Centre (tree, search, On this page)" />
+        </StackPanel>
+
+        <views:HelpViewerView DataContext="{Binding Content}" />
+    </DockPanel>
+</UserControl>
