@@ -545,6 +545,10 @@ namespace FracturingFog.Batch
         public double? ReliefCameraElevation { get; set; } // -90..90
         public double? ReliefCameraFov { get; set; }       // 1..179
         public double? ReliefCameraZoom { get; set; }      // > 0
+        /// <summary>#2187 — the relief camera's orbit centre (x across, y height, z depth).</summary>
+        public (double X, double Y, double Z)? ReliefCameraTarget { get; set; }
+        /// <summary>#2187 — the relief camera's roll, degrees (positive turns the picture clockwise).</summary>
+        public double? ReliefCameraRoll { get; set; }
         public bool ReliefCameraOrtho { get; set; }
         public double? ReliefFarDetail { get; set; }       // #520 — 0.15..1, 1 = off
         public global::FracturingFog.ReliefHeightMode? ReliefHeightMode { get; set; }  // #1026
@@ -1618,6 +1622,30 @@ namespace FracturingFog.Batch
                         opts.Relief = true;
                         break;
 
+                    case BatchFlags.ReliefCameraTarget:   // #2187
+                    {
+                        if (!Next(args, ref i, a, out string rctv, out error)) return false;
+                        var rct = rctv.Split(',', StringSplitOptions.TrimEntries);
+                        if (rct.Length != 3
+                            || !double.TryParse(rct[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double rcx)
+                            || !double.TryParse(rct[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double rcy)
+                            || !double.TryParse(rct[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double rcz)
+                            || !double.IsFinite(rcx) || !double.IsFinite(rcy) || !double.IsFinite(rcz))
+                        {
+                            error = $"{BatchFlags.ReliefCameraTarget} expects X,Y,Z (x across, y height, z depth; got '{rctv}').";
+                            return false;
+                        }
+                        opts.ReliefCameraTarget = (rcx, rcy, rcz);
+                        opts.Relief = true;
+                        break;
+                    }
+
+                    case BatchFlags.ReliefCameraRoll:   // #2187
+                        if (!NextDouble(args, ref i, a, out double rcrv, out error)) return false;
+                        opts.ReliefCameraRoll = rcrv;
+                        opts.Relief = true;
+                        break;
+
                     case BatchFlags.ReliefFarDetail:
                         if (!NextDouble(args, ref i, a, out double rfd, out error)) return false;
                         opts.ReliefFarDetail = rfd;
@@ -2289,6 +2317,8 @@ namespace FracturingFog.Batch
                 { error = "--relief-camera-fov must be 1..179."; return false; }
             if (opts.ReliefCameraZoom is <= 0)
                 { error = "--relief-camera-zoom must be > 0."; return false; }
+            if (opts.ReliefCameraRoll is < -360 or > 360)
+                { error = "--relief-camera-roll must be -360..360 degrees."; return false; }
             if (opts.ReliefFarDetail is < 0.15 or > 1.0)
                 { error = "--relief-far-detail must be 0.15..1 (1 = off, lower = more far detail)."; return false; }
             // #1026 — the fixed reference / baseline belong to fixed mode; either one

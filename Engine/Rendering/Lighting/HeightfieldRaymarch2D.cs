@@ -376,12 +376,12 @@ public static class HeightfieldRaymarch2D
         {
             double sxo = ndcx * aspect * cam.OrthoHalfV, syo = ndcy * cam.OrthoHalfV;
             return (cam.CamX + cam.RX * sxo + cam.UX * syo + cam.FX * depth,
-                    cam.CamY + cam.UY * syo + cam.FY * depth,
+                    cam.CamY + cam.UY * syo + cam.FY * depth + cam.RY * sxo,   // RY 0 unless rolled (#2187)
                     cam.CamZ + cam.RZ * sxo + cam.UZ * syo + cam.FZ * depth);
         }
         double a = ndcx * aspect * cam.TanHalf, b = ndcy * cam.TanHalf;
         double rdx = cam.FX + cam.RX * a + cam.UX * b;
-        double rdy = cam.FY + cam.UY * b;
+        double rdy = cam.FY + cam.UY * b + cam.RY * a;   // RY 0 unless rolled (#2187)
         double rdz = cam.FZ + cam.RZ * a + cam.UZ * b;
         double il = 1.0 / Math.Sqrt(rdx * rdx + rdy * rdy + rdz * rdz);
         return (cam.CamX + rdx * il * depth, cam.CamY + rdy * il * depth, cam.CamZ + rdz * il * depth);
@@ -706,7 +706,7 @@ public static class HeightfieldRaymarch2D
 
         double camX = cam.CamX, camY = cam.CamY, camZ = cam.CamZ;
         double fX = cam.FX, fY = cam.FY, fZ = cam.FZ;
-        double rX = cam.RX, rY = 0.0, rZ = cam.RZ;       // right vector has rY == 0
+        double rX = cam.RX, rY = cam.RY, rZ = cam.RZ;    // rY is 0 unless the camera rolls (#2187)
         double uX = cam.UX, uY = cam.UY, uZ = cam.UZ;
         double tanHalf = cam.TanHalf;
         bool ortho = cam.Ortho;
@@ -1175,6 +1175,9 @@ public static class HeightfieldRaymarch2D
         public readonly double CamX, CamY, CamZ;
         public readonly double FX, FY, FZ;
         public readonly double RX, RZ;
+        /// <summary>#2187 — the right vector's height component: 0 unless the camera
+        /// rolls (the unrolled right vector is horizontal).</summary>
+        public readonly double RY;
         public readonly double UX, UY, UZ;
         public readonly double TanHalf;
         public readonly bool Ortho;
@@ -1194,9 +1197,10 @@ public static class HeightfieldRaymarch2D
             double uX, double uY, double uZ, double tanHalf,
             bool ortho, double orthoHalfV, double bx, double by, double bz,
             double eps0, double pixelAngle, int maxSteps, bool groundPlane,
-            double floorBx, double floorBz, double coneCapT = 0.0)
+            double floorBx, double floorBz, double coneCapT = 0.0, double rY = 0.0)
         {
             ConeCapT = coneCapT;
+            RY = rY;
             CamX = camX; CamY = camY; CamZ = camZ;
             FX = fX; FY = fY; FZ = fZ; RX = rX; RZ = rZ;
             UX = uX; UY = uY; UZ = uZ; TanHalf = tanHalf;
@@ -1243,15 +1247,23 @@ public static class HeightfieldRaymarch2D
         // byte-identical.
         double framingAspect = Math.Min(aspect, 2.2);
         double extent = 0.5 * Math.Sqrt(framingAspect * framingAspect + 1.0);
-        double zoom = Math.Clamp(p.Relief2DCameraZoom, 0.2, 5.0);
+        // #2187 — a dive may pull in far past the panel's ×5 (the panel still stops
+        // there); the old range is unchanged.
+        double zoom = Math.Clamp(p.Relief2DCameraZoom, 0.2, MaxPoseZoom);
         double foreshorten = Math.Clamp(Math.Sin(el), 0.3, 1.0);
         double radius = extent * foreshorten / (Math.Tan(fov * 0.5) * zoom);
         double tgtY = 0.35 * sy * (double.IsNaN(aimH) ? maxH : aimH);   // aim just above the mean surface
         double camX = radius * Math.Cos(el) * Math.Sin(az);
         double camY = radius * Math.Sin(el);
         double camZ = radius * Math.Cos(el) * Math.Cos(az);
+        // #2187 — orbit a centre on the terrain: the camera and its look-at point move
+        // together by the target offset (0 = the domain centre, the old camera).
+        double ctX = p.Relief2DCameraTargetX, ctY = p.Relief2DCameraTargetY, ctZ = p.Relief2DCameraTargetZ;
+        bool panned = (ctX != 0.0 || ctY != 0.0 || ctZ != 0.0) && double.IsFinite(ctX + ctY + ctZ);
+        if (panned) { camX += ctX; camY += ctY; camZ += ctZ; tgtY += ctY; }
         // forward = normalize(target - cam)
         double fX = -camX, fY = (tgtY - camY), fZ = -camZ;
+        if (panned) { fX = ctX - camX; fZ = ctZ - camZ; }
         double fl = Math.Sqrt(fX * fX + fY * fY + fZ * fZ); fX /= fl; fY /= fl; fZ /= fl;
         double targetDist = fl;   // #1027 — camera → look-at point
         // right = normalize(cross(forward, up=(0,1,0))) = (-fZ, 0, fX). (#129 —
@@ -1262,6 +1274,9 @@ public static class HeightfieldRaymarch2D
         double uX = rY * fZ - rZ * fY;
         double uY = rZ * fX - rX * fZ;
         double uZ = rX * fY - rY * fX;
+        // #2187 — roll about the view direction (the 3D cameras' convention); 0 keeps
+        // the horizontal right vector exactly.
+        FracturingFog.CameraPoseRig.Roll(p.Relief2DCameraRoll, ref rX, ref rY, ref rZ, ref uX, ref uY, ref uZ);
         double tanHalf = Math.Tan(fov * 0.5);
 
         // Orthographic (#132 #2): parallel rays, no perspective stretch. The
@@ -1311,10 +1326,35 @@ public static class HeightfieldRaymarch2D
             maxSteps = Math.Min(4000, maxSteps * 3);
         }
 
+        // #2187 — distance-aware detail (a Dive / Fly-through turns it on): the hit
+        // tolerance follows the camera's distance to the terrain (to its box, or its
+        // height over the base plane inside the box) rather than the orbit radius,
+        // which is the look distance on a fly-through. CameraPoseRig.DetailScale maps
+        // the distance onto [MinDetailScale, 1] against CameraDetailDistance; the step
+        // budget grows to match. Off (the default) = byte-identical. The idea — a
+        // sphere-tracing threshold (Hart, "Sphere tracing", 1996) tied to the view
+        // distance — is the #2077 scene camera's; see Docs/Resources-Bibliography.md,
+        // "Scene camera pose, Dive and Fly-through, distance-aware detail".
+        if (p.CameraAdaptiveDetail)
+        {
+            double ddx = Math.Max(Math.Abs(camX) - bx, 0.0);
+            double ddy = camY > by ? camY - by : (camY < 0.0 ? -camY : 0.0);
+            double ddz = Math.Max(Math.Abs(camZ) - bz, 0.0);
+            double near = Math.Sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
+            if (near == 0.0) near = Math.Max(camY, 0.0);
+            double scale = FracturingFog.CameraPoseRig.DetailScale(p, near);
+            eps0 *= scale;
+            maxSteps = (int)Math.Min(4000, Math.Round(maxSteps / Math.Sqrt(scale)));
+        }
+
         return new ReliefCamera(camX, camY, camZ, fX, fY, fZ, rX, rZ,
             uX, uY, uZ, tanHalf, ortho, orthoHalfV, bx, by, bz,
-            eps0, pixelAngle, maxSteps, groundPlane, floorBx, floorBz, coneCapT);
+            eps0, pixelAngle, maxSteps, groundPlane, floorBx, floorBz, coneCapT, rY);
     }
+
+    /// <summary>#2187 — the largest frame-fill zoom the relief camera takes (a dive's
+    /// end); the Relief 3D panel's slider stops at 5.</summary>
+    public const double MaxPoseZoom = 10000.0;
 
     /// <summary>Bilinear sample of the ARGB albedo buffer at UV in [0,1]
     /// (edge-clamped). Keeps the alpha of the nearest texel.</summary>

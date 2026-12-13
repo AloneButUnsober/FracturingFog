@@ -988,7 +988,15 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     public double Relief2DCameraZoom
     {
         get => _p.Relief2DCameraZoom;
-        set { double v = Clamp(value, 0.2, 5.0); if (_p.Relief2DCameraZoom == v) return; _p.Relief2DCameraZoom = v; this.RaisePropertyChanged(); Fire(); }
+        set
+        {
+            double v = Clamp(value, 0.2, 5.0);
+            if (_p.Relief2DCameraZoom == v) return;
+            // #2187 — a camera dive may hold the zoom past the slider's 5; the slider
+            // coerces to 5 and writes that back, which must not undo the dive.
+            if (v == 5.0 && _p.Relief2DCameraZoom > 5.0) return;
+            _p.Relief2DCameraZoom = v; this.RaisePropertyChanged(); Fire();
+        }
     }
     public bool Relief2DCameraOrthographic
     {

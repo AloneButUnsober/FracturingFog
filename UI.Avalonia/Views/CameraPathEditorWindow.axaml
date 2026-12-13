@@ -38,12 +38,13 @@
             <TextBlock Classes="lbl" Text="Move" Margin="0,0,4,0" />
             <RadioButton Classes="chip" GroupName="cpeMode" Content="Orbit" IsChecked="{Binding ModeOrbit}" />
             <RadioButton Classes="chip" GroupName="cpeMode" Content="Dive" IsChecked="{Binding ModeDive}"
-                         IsEnabled="{Binding CanDiveOrFly}" />
+                         IsEnabled="{Binding CanDive}" />
             <RadioButton Classes="chip" GroupName="cpeMode" Content="Fly-through" IsChecked="{Binding ModeFly}"
-                         IsEnabled="{Binding CanDiveOrFly}" />
+                         IsEnabled="{Binding CanFly}" ToolTip.ShowOnDisabled="True"
+                         ToolTip.Tip="Fly-through. Relief 3D: pick it with the shot's Move combo in the Scene Editor; the editor keeps it." />
             <RadioButton Classes="chip" GroupName="cpeMode" Content="Zoom path" IsEnabled="False"
                          ToolTip.ShowOnDisabled="True"
-                         ToolTip.Tip="Zoom path (a 2D camera track) needs the 2D camera track of #2188; it arrives with #2193." />
+                         ToolTip.Tip="Zoom path is the 2D shots' camera: open it with Edit zoom path… in a 2D shot's Camera (2D) section (or Edit camera path on the timeline)." />
             <Border Width="1" Background="#303040" Margin="10,2" />
             <TextBlock Classes="lbl" Text="Shape" Margin="0,0,4,0" />
             <ItemsControl ItemsSource="{Binding Shapes}">

@@ -474,7 +474,7 @@ public static class ReliefRaymarchGpu
         {
             double sxo = ndcx * aspect * cam.OrthoHalfV, syo = ndcy * cam.OrthoHalfV;
             ox = cam.CamX + cam.RX * sxo + cam.UX * syo;
-            oy = cam.CamY + /* rY==0 */      cam.UY * syo;
+            oy = cam.CamY + cam.RY * sxo + cam.UY * syo;   // RY 0 unless rolled (#2187)
             oz = cam.CamZ + cam.RZ * sxo + cam.UZ * syo;
             rdx = cam.FX; rdy = cam.FY; rdz = cam.FZ;
         }
@@ -483,7 +483,7 @@ public static class ReliefRaymarchGpu
             ox = cam.CamX; oy = cam.CamY; oz = cam.CamZ;
             double a = ndcx * aspect * cam.TanHalf, b = ndcy * cam.TanHalf;
             rdx = cam.FX + cam.RX * a + cam.UX * b;
-            rdy = cam.FY + /* rY==0 */    cam.UY * b;
+            rdy = cam.FY + cam.RY * a + cam.UY * b;
             rdz = cam.FZ + cam.RZ * a + cam.UZ * b;
             double il = 1.0 / Math.Sqrt(rdx * rdx + rdy * rdy + rdz * rdz);
             rdx *= il; rdy *= il; rdz *= il;
@@ -496,7 +496,7 @@ public static class ReliefRaymarchGpu
             {
                 var (nox, noy, noz, nrx, nry, nrz) = CameraDof.ThinLensRay(
                     cam.CamX, cam.CamY, cam.CamZ, rdx, rdy, rdz,
-                    cam.RX, 0.0, cam.RZ, cam.UX, cam.UY, cam.UZ,
+                    cam.RX, cam.RY, cam.RZ, cam.UX, cam.UY, cam.UZ,
                     u.DofFocus, u.DofAperture, lensX, lensY);
                 ox = nox; oy = noy; oz = noz; rdx = nrx; rdy = nry; rdz = nrz;
             }

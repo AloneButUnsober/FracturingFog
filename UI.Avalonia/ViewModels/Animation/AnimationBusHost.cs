@@ -151,7 +151,8 @@ public static class AnimationBusHost
     public static void LoadSceneShot(SceneShot shot, AnimationData? shotAnimation, FractalParameters target,
         IReadOnlyList<SceneGlobalTrack>? globalTracks = null, double globalTimeOffset = 0.0,
         IReadOnlyList<SceneAudioTrack>? audioTracks = null, IAudioModulationSource? audioSource = null,
-        FractalType? liveType = null, double viewZoom = 1.0)
+        FractalType? liveType = null, double viewZoom = 1.0,
+        FracturingFog.ViewState.FractalViewState? view = null)
     {
         if (_bus == null) return;
 
@@ -199,6 +200,15 @@ public static class AnimationBusHost
             };
             _bus.RegisterDynamic(camera);
             includesRaymarched3D = true; // raymarched 3D — drop first under load
+        }
+
+        // #2188 — a 2D shot's camera track moves the live view's centre and zoom (the
+        // deep-zoom engine takes over past double / OD as the view gets there). The
+        // rotation is the export's: the live surface has no view rotation yet.
+        if (view != null && shot.Camera2D is { Keys.Count: > 0 } track2D
+            && !FracturingFog.ViewState.FractalViewState.IsThreeD(cameraType))
+        {
+            _bus.RegisterDynamic(new View2DTrackAnimator(track2D, view) { Loop = true });
         }
 
         // Scene-wide post/look tracks (S8). Cheap (post-process scalars) — the

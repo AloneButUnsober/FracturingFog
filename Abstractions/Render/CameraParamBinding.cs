@@ -178,15 +178,17 @@ namespace FracturingFog.Render
         /// distance-aware detail (<see cref="FractalParameters.CameraAdaptiveDetail"/>)
         /// and undo the view's zoom dolly (<paramref name="viewZoom"/>), so the
         /// camera sits exactly where the keys put it;</item>
-        /// <item>a Relief 3D raymarch drives its oblique camera from the orbit triple
-        /// (its full pose is #2077 slice 2).</item>
+        /// <item>a Relief 3D raymarch drives its oblique camera: a plain orbit track
+        /// writes the orbit triple as before; a pose track (#2187) adds the orbit
+        /// centre, roll and field of view, dives in log space and flies through the
+        /// relief's world (see <see cref="ApplyReliefTrack"/>).</item>
         /// </list>
         /// </summary>
         public static void ApplyTrack(FractalParameters parameters, FractalType type, CameraTrack track, double time, double viewZoom = 1.0)
         {
             ArgumentNullException.ThrowIfNull(parameters);
             ArgumentNullException.ThrowIfNull(track);
-            if (IsReliefCamera(parameters)) { ApplyRelief(parameters, track.Evaluate(time)); return; }
+            if (IsReliefCamera(parameters)) { ApplyReliefTrack(parameters, track, time); return; }
             var state = track.Evaluate(time, UpAxisOf(type), NativeFovDegrees(type, parameters));
             if (!track.UsesPose) { Apply(parameters, type, state); return; }
             bool free = track.Mode != CameraMoveMode.Orbit;
@@ -276,7 +278,10 @@ namespace FracturingFog.Render
             parameters.Relief2DCameraZoom = System.Math.Clamp(1.0 / dist, ReliefMinZoom, ReliefMaxZoom);
         }
 
-        /// <summary>Read the Relief 3D camera as an orbit pose.</summary>
+        /// <summary>Read the Relief 3D camera as a pose: the orbit triple plus (#2187)
+        /// the orbit centre (<see cref="CameraState.TargetX"/> / Y / Z = world x,
+        /// height, depth), roll, and the field of view when it is not the panel's
+        /// default (0 = the camera's own).</summary>
         public static CameraState ReadRelief(FractalParameters parameters)
         {
             ArgumentNullException.ThrowIfNull(parameters);
@@ -284,7 +289,116 @@ namespace FracturingFog.Render
             return new CameraState(
                 1.0 / zoom,
                 parameters.Relief2DCameraAzimuthDeg * (System.Math.PI / 180.0),
-                parameters.Relief2DCameraElevationDeg * (System.Math.PI / 180.0));
+                parameters.Relief2DCameraElevationDeg * (System.Math.PI / 180.0))
+            {
+                TargetX = parameters.Relief2DCameraTargetX,
+                TargetY = parameters.Relief2DCameraTargetY,
+                TargetZ = parameters.Relief2DCameraTargetZ,
+                Roll = parameters.Relief2DCameraRoll,
+                Fov = parameters.Relief2DCameraFovDeg == ReliefDefaultFovDeg ? 0.0 : parameters.Relief2DCameraFovDeg,
+            };
+        }
+
+        // ── #2187 (#2077 slice 2) — the Relief 3D camera's full pose ──────────
+
+        /// <summary>The Relief 3D camera's default field of view (degrees).</summary>
+        public const double ReliefDefaultFovDeg = 50.0;
+        /// <summary>Relief field-of-view limits (degrees) — the renderer's clamp.</summary>
+        public const double ReliefMinFovDeg = 15.0, ReliefMaxFovDeg = 100.0;
+        /// <summary>The largest frame-fill zoom a pose track may reach (a dive's end);
+        /// matches the renderer's <c>HeightfieldRaymarch2D.MaxPoseZoom</c>.</summary>
+        public const double ReliefMaxPoseZoom = 10000.0;
+
+        /// <summary>Write a full pose onto the Relief 3D camera: the orbit triple (zoom
+        /// up to <see cref="ReliefMaxPoseZoom"/>, so a dive can close in), the orbit
+        /// centre, the roll, and the field of view when the pose sets one (0 keeps the
+        /// camera's own).</summary>
+        public static void ApplyReliefPose(FractalParameters parameters, in CameraState state)
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ApplyRelief(parameters, state);
+            double dist = state.Distance > 0 ? state.Distance : 1.0;
+            parameters.Relief2DCameraZoom = System.Math.Clamp(1.0 / dist, ReliefMinZoom, ReliefMaxPoseZoom);
+            parameters.Relief2DCameraTargetX = Finite(state.TargetX);
+            parameters.Relief2DCameraTargetY = Finite(state.TargetY);
+            parameters.Relief2DCameraTargetZ = Finite(state.TargetZ);
+            parameters.Relief2DCameraRoll = Finite(state.Roll);
+            if (state.Fov > 0 && double.IsFinite(state.Fov))
+                parameters.Relief2DCameraFovDeg = System.Math.Clamp(state.Fov, ReliefMinFovDeg, ReliefMaxFovDeg);
+
+            static double Finite(double v) => double.IsFinite(v) ? v : 0.0;
+        }
+
+        /// <summary>
+        /// #2187 — play <paramref name="track"/> on the Relief 3D camera.
+        /// <list type="bullet">
+        /// <item>A plain orbit track writes the orbit triple only (as before #2187).</item>
+        /// <item>A pose track in Orbit or Dive mode blends the relief pose directly
+        /// (Dive: the distance, 1 / zoom, in log space — a constant zoom rate) and
+        /// writes it with <see cref="ApplyReliefPose"/>.</item>
+        /// <item>Fly-through blends camera positions in the relief's world: each key
+        /// becomes a position around its orbit centre at its world radius (the
+        /// renderer's framing distance at a 16:9 window, the elevation's
+        /// foreshortening and the field of view included), the path is evaluated
+        /// there, and the result is turned back into a relief pose.</item>
+        /// <item>Dive and Fly-through turn on distance-aware detail.</item>
+        /// </list>
+        /// </summary>
+        public static void ApplyReliefTrack(FractalParameters parameters, CameraTrack track, double time)
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+            ArgumentNullException.ThrowIfNull(track);
+            if (!track.UsesPose) { ApplyRelief(parameters, track.Evaluate(time)); return; }
+            double native = parameters.Relief2DCameraFovDeg > 0 ? parameters.Relief2DCameraFovDeg : ReliefDefaultFovDeg;
+            ApplyReliefPose(parameters, EvaluateRelief(track, time, native));
+            if (track.Mode != CameraMoveMode.Orbit) parameters.CameraAdaptiveDetail = true;
+        }
+
+        /// <summary>#2187 — the relief pose <paramref name="track"/> plays at
+        /// <paramref name="time"/> (see <see cref="ApplyReliefTrack"/>);
+        /// <paramref name="nativeFovDeg"/> stands in for keys with field of view 0.</summary>
+        public static CameraState EvaluateRelief(CameraTrack track, double time, double nativeFovDeg = ReliefDefaultFovDeg)
+        {
+            ArgumentNullException.ThrowIfNull(track);
+            if (track.Mode != CameraMoveMode.FlyThrough || track.Keys.Count < 2)
+                return track.Evaluate(time, CameraUpAxis.Y, nativeFovDeg);
+            var world = new CameraTrack { Interpolation = track.Interpolation, Mode = track.Mode, Look = track.Look };
+            foreach (var k in track.Keys)
+                world.Keys.Add(new CameraKey { Time = k.Time, Ease = k.Ease, State = ReliefToWorld(k.State, nativeFovDeg) });
+            return ReliefFromWorld(world.Evaluate(time, CameraUpAxis.Y, nativeFovDeg), nativeFovDeg);
+        }
+
+        // The relief renderer frames at extent · foreshorten(el) / (tan(fov / 2) · zoom),
+        // extent = ½·√(a² + 1) on the window aspect a (capped at 2.2); a track knows no
+        // window, so the world radius uses 16:9.
+        private static readonly double ReliefNominalExtent = 0.5 * System.Math.Sqrt((16.0 / 9.0) * (16.0 / 9.0) + 1.0);
+
+        private static double ReliefWorldScale(double elevation, double fovDeg)
+        {
+            double fore = System.Math.Clamp(System.Math.Sin(elevation), 0.3, 1.0);
+            double fov = System.Math.Clamp(fovDeg, ReliefMinFovDeg, ReliefMaxFovDeg) * (System.Math.PI / 180.0);
+            return ReliefNominalExtent * fore / System.Math.Tan(fov * 0.5);
+        }
+
+        /// <summary>#2187 — a relief pose (distance 1 / zoom, θ = azimuth, φ = elevation)
+        /// as a y-up world pose for <see cref="CameraGeometry"/>: the world radius, the
+        /// polar angle π/2 − elevation and the azimuth measured as the geometry measures
+        /// it (π/2 − azimuth). The orbit centre is already in world units.</summary>
+        public static CameraState ReliefToWorld(in CameraState relief, double nativeFovDeg)
+        {
+            double el = System.Math.Clamp(relief.Phi, ReliefMinElevationDeg * System.Math.PI / 180.0, ReliefMaxElevationDeg * System.Math.PI / 180.0);
+            double fov = relief.Fov > 0 ? relief.Fov : nativeFovDeg;
+            double d = (relief.Distance > 0 ? relief.Distance : 1.0) * ReliefWorldScale(el, fov);
+            return relief with { Distance = d, Theta = System.Math.PI / 2 - relief.Theta, Phi = System.Math.PI / 2 - el };
+        }
+
+        /// <summary>#2187 — inverse of <see cref="ReliefToWorld"/>.</summary>
+        public static CameraState ReliefFromWorld(in CameraState world, double nativeFovDeg)
+        {
+            double el = System.Math.PI / 2 - world.Phi;
+            double fov = world.Fov > 0 ? world.Fov : nativeFovDeg;
+            double d = world.Distance / ReliefWorldScale(el, fov);
+            return world with { Distance = d, Theta = System.Math.PI / 2 - world.Theta, Phi = el };
         }
 
         private static ArgumentOutOfRangeException NotSupported(FractalType type)

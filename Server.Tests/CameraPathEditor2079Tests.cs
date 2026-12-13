@@ -222,10 +222,15 @@ public sealed class CameraPathEditor2079Tests
     }
 
     [Fact]
-    public void Relief_shapes_stay_orbits()
+    public void Relief_shapes_orbit_or_dive_never_fly()
     {
+        // #2187 — the relief camera dives; its fly shapes (round a 3-D target) fall
+        // back to an orbit.
         foreach (var shape in Enum.GetValues<CameraPathShape>())
-            Assert.Equal(CameraMoveMode.Orbit, CameraPathEditing.Shape(shape, 5, 1, default, Y, relief: true).Mode);
+        {
+            var mode = CameraPathEditing.Shape(shape, 5, 1, default, Y, relief: true).Mode;
+            Assert.Equal(CameraPathEditing.ModeOf(shape) == CameraMoveMode.Dive ? CameraMoveMode.Dive : CameraMoveMode.Orbit, mode);
+        }
     }
 
     [Fact]
@@ -416,12 +421,19 @@ public sealed class CameraPathEditor2079Tests
     }
 
     [Fact]
-    public void Relief_is_orbit_only()
+    public void Relief_dives_but_does_not_pick_fly_through()
     {
+        // #2187 — Relief 3D dives in the editor; fly-through is set in the Scene Editor.
         var vm = Vm(4, relief: true);
-        Assert.False(vm.CanDiveOrFly);
+        Assert.True(vm.CanDive);
+        Assert.False(vm.CanFly);
         vm.Mode = CameraMoveMode.Dive;
-        Assert.Equal(CameraMoveMode.Orbit, vm.Mode);
+        Assert.Equal(CameraMoveMode.Dive, vm.Mode);
+        Assert.Equal(CameraMoveMode.Dive, vm.Effective.Mode);
+        var (lo, hi) = vm.SideRange;                    // log-distance, not the 0..90° elevation
+        Assert.True(hi < 10 && lo < 0, $"{lo}..{hi}");
+        vm.Mode = CameraMoveMode.FlyThrough;
+        Assert.Equal(CameraMoveMode.Dive, vm.Mode);
         Assert.False(vm.HasEstimator);
         Assert.Null(vm.Silhouette(16, default));
     }

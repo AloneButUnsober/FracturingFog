@@ -937,7 +937,7 @@ current view at print size.
   **Portrait / Landscape** swaps the two sides. **Turn the picture 90°** renders the other way round and turns
   the result clockwise, so a landscape view lies on its side on a portrait sheet (the old Portrait checkbox).
 - **Print quality.** 150 / 300 / 600 / Custom DPI. Paper keeps its size (more DPI = more pixels); a screen size
-  keeps its pixels. The DPI is written into a PNG file (`pHYs`), so a printer scales it to the paper size.
+  keeps its pixels. The DPI is written into a PNG file (`pHYs`) or a TIFF file (XResolution / YResolution, #2211), so a printer scales it to the paper size.
 - **When the shapes differ.** What happens when the paper's shape is not your window's shape:
   - **Fill (crop)** keeps your zoom, so parts of your view may be cut (was *Aspect*).
   - **Show more** keeps your whole view, and extra fractal fills the rest (was *View*).
@@ -950,7 +950,7 @@ current view at print size.
 - **Watermark.** The default (region + theme) or a watermark saved in the Watermark Editor (**Edit…**). The program
   line is always drawn.
 - **Footer.**
-  - **Format**: PNG / TIFF / BMP. TIFF currently writes PNG data, #2211.
+  - **Format**: PNG / TIFF / BMP. TIFF is LZW-compressed and carries the DPI as its resolution (#2211).
   - **Copy as command** opens the Control Center **Command** panel with this poster as a `--batch` image command
     and copies it.
   - **Render poster…** asks where to save and renders at full size. Click **Poster** again while it renders to

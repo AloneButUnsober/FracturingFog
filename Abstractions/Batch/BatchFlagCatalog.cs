@@ -892,8 +892,18 @@ namespace FracturingFog.Batch
                     with { Implies = ReliefOn, Requires = new[] { BatchFlags.ReliefRaymarch } },
                 Dbl(BatchFlags.ReliefCameraFov, Cam, FR, "Camera field of view in degrees.", 1, 179, enforced: true, def: "50")
                     with { Implies = ReliefOn, Requires = new[] { BatchFlags.ReliefRaymarch }, ConflictsWith = new[] { BatchFlags.ReliefCameraOrtho } },
-                Dbl(BatchFlags.ReliefCameraZoom, Cam, FR, "Camera zoom.", 0, null, enforced: true, def: "1")
+                Dbl(BatchFlags.ReliefCameraZoom, Cam, FR, "Camera zoom (frame fill; the panel goes to 5, a dive up to 10000).", 0, null, enforced: true, def: "1")
                     with { MinExclusive = true, Implies = ReliefOn, Requires = new[] { BatchFlags.ReliefRaymarch } },
+                new BatchFlagSpec
+                {
+                    Name = BatchFlags.ReliefCameraTarget, Kind = BatchFlagKind.Vector, Arity = 3, Group = Cam, Modes = FR,
+                    ValueHint = "\"X,Y,Z\"", Example = "0.2,0,-0.1",
+                    Help = "The point the camera orbits and looks at, from the terrain's centre: x across, y height, "
+                           + "z depth (the terrain spans x ±aspect/2, z ±0.5). Default 0,0,0 (#2187).",
+                    Implies = ReliefOn, Requires = new[] { BatchFlags.ReliefRaymarch },
+                },
+                Dbl(BatchFlags.ReliefCameraRoll, Cam, FR, "Camera roll about the view direction, degrees; positive turns the picture clockwise (#2187).", -360, 360, enforced: true, def: "0")
+                    with { Implies = ReliefOn, Requires = new[] { BatchFlags.ReliefRaymarch } },
                 Sw(BatchFlags.ReliefCameraOrtho, Cam, FR, "Orthographic camera (vs perspective).")
                     with { Implies = ReliefOn, Requires = new[] { BatchFlags.ReliefRaymarch },
                            ConflictsWith = new[] { BatchFlags.ReliefCameraFov, BatchFlags.DofAperture, BatchFlags.DofFocus } },

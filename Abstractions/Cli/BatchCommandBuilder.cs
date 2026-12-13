@@ -174,6 +174,10 @@ namespace FracturingFog.Cli
         public double ReliefCameraFov { get; init; } = 50.0;
         public double ReliefCameraZoom { get; init; } = 1.0;
         public bool ReliefCameraOrtho { get; init; }
+        /// <summary>#2187 — orbit centre (x across, y height, z depth); emitted when not 0,0,0.</summary>
+        public (double X, double Y, double Z) ReliefCameraTarget { get; init; }
+        /// <summary>#2187 — roll in radians (FractalParameters.Relief2DCameraRoll); emitted in degrees.</summary>
+        public double ReliefCameraRoll { get; init; }
 
         /// <summary>#520 — far-detail factor (1 = off). Emitted when &lt; 1.</summary>
         public double ReliefFarDetail { get; init; } = 1.0;
@@ -533,6 +537,12 @@ namespace FracturingFog.Cli
                     if (snap.ReliefCameraElevation != 45.0) { parts.Add(BatchFlags.ReliefCameraElevation); parts.Add(Num(snap.ReliefCameraElevation)); }
                     if (snap.ReliefCameraFov != 50.0)       { parts.Add(BatchFlags.ReliefCameraFov);       parts.Add(Num(snap.ReliefCameraFov)); }
                     if (snap.ReliefCameraZoom != 1.0)       { parts.Add(BatchFlags.ReliefCameraZoom);      parts.Add(Num(snap.ReliefCameraZoom)); }
+                    if (snap.ReliefCameraTarget != default)   // #2187
+                    {
+                        parts.Add(BatchFlags.ReliefCameraTarget);
+                        parts.Add(Num(snap.ReliefCameraTarget.X) + "," + Num(snap.ReliefCameraTarget.Y) + "," + Num(snap.ReliefCameraTarget.Z));
+                    }
+                    if (snap.ReliefCameraRoll != 0.0)       { parts.Add(BatchFlags.ReliefCameraRoll);      parts.Add(Num(snap.ReliefCameraRoll * 180.0 / System.Math.PI)); }
 
                     // Depth of field (S3, #389) — emit only when the lens is open.
                     if (snap.ReliefDofAperture > 0.0)

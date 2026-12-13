@@ -272,11 +272,73 @@ The [camera path editor](#camera-path-editor) draws the same check as you edit:
 segments inside the object turn yellow. A drawn Orbit path must stay outside the
 object; a Dive or FlyThrough path may cross it (only the exact centre is refused).
 
+<a id="relief-camera-pose"></a>
+**Relief 3D shots** take the same pose and Move modes (since
+[#2187](https://github.com/AloneButUnsober/FracturingFog/issues/2187)). The row
+reads in the relief camera's own terms:
+
+- **distance** is `1 / frame-fill zoom` (`1` = the auto-fit, `0.5` = zoom 2).
+  The Relief 3D panel's slider stops at zoom 5; a key can go much closer (zoom
+  up to 10 000, distance 0.0001), so a Dive can close in on one ridge.
+- **θ / φ** are the camera's azimuth and elevation, in radians (φ stays
+  between 5° and 89°).
+- **target x / y / z** is the point on the terrain the camera circles and looks
+  at: **x** across the picture, **y** height, **z** depth, from the terrain's
+  centre (the terrain spans x ±aspect/2 and z ±0.5 — about ±0.89 × ±0.5 in a
+  16:9 window). `0, 0, 0` is the old camera.
+- **roll** and **fov°** work as for the 3-D types; `fov° 0` keeps the region's
+  own Camera FOV.
+
+A Relief **Dive** keeps the target and changes the zoom at a constant rate.
+A **FlyThrough** blends the camera's position over the terrain, the framing
+distance at each key's elevation and lens included. Dive and FlyThrough turn on
+distance-aware detail here too: the hit tolerance follows the camera's distance
+to the terrain, so a low pass over a ridge stays sharp. **Check path** is hidden
+for Relief 3D (the height field has no distance estimate), and the path overlay
+is not drawn on a relief view.
+
+---
+
+## Zooming a 2D fractal: the 2D camera track
+
+<a id="2d-camera-track"></a>
+A shot of a **2-D fractal** (Mandelbrot, Julia, Newton, Burning Ship, …) has a
+**Camera (2D)** section instead of the orbit camera (since
+[#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188)). Each key
+is a view:
+
+- **centre** — the real and imaginary parts as decimal text, with as many digits
+  as the depth needs (a key captured at 1e200 carries a few hundred digits);
+- **zoom** — at any depth, typed like `2.5E+40` or `1e500`;
+- **rotation°** — turns the picture; positive turns it clockwise;
+- **ease** — the time easing of the segment that starts at the key.
+
+**Capture view as key** adds a key at the live view's centre and zoom (preview
+the shot, frame it, capture; repeat deeper). **+ Key** repeats the last key one
+second later and ten times closer, for you to edit. **Edit zoom path…** opens the camera path
+editor's [Zoom path mode](#zoom-path-mode): plane and depth views, shapes
+(Straight zoom, Zoom + rotate, Zoom to minibrot), timing and the Julia morph
+import.
+
+Between keys the zoom changes at a **constant rate** (every second covers the
+same zoom ratio, as a Dive), and the centre moves so that the one point both
+keys show at the same place on screen **stays put** while the zoom grows. A
+straight zoom into a key therefore looks like zooming about one spot, not like a
+pan followed by a zoom. Turning keys spiral about that same point. **CatmullRom**
+(the combo) smooths the zoom rate through the keys; **Linear** keeps it constant
+per segment.
+
+The deep-zoom engine takes over by itself as a key's depth needs it (perturbation,
+then arbitrary precision past 1e100), in the live preview and the export alike;
+each key's iteration count is at least what the quality preset gives at its zoom.
+
 > [!NOTE]
-> **Relief 3D** shots keep the azimuth / elevation / zoom camera for now; their
-> target, roll, lens and dive come in [#2187](https://github.com/AloneButUnsober/FracturingFog/issues/2187).
-> A **2D camera track** (deep zoom with rotation for the 2D fractals) is
-> [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188).
+> The **live view** plays the centre and zoom; the **rotation** appears in the
+> export (Export… and `--batch --mode scene`) — the live render surface can't
+> turn its picture yet
+> ([#2223](https://github.com/AloneButUnsober/FracturingFog/issues/2223)). A
+> turned export frame is rendered on a square canvas that covers the turned
+> frame at the same pixel size, then resampled.
 
 ---
 
@@ -284,16 +346,18 @@ object; a Dive or FlyThrough path may cross it (only the exact centre is refused
 
 <a id="camera-path-editor"></a>
 **Edit camera path…** (on the timeline toolbar, or on a 3-D shot's camera row)
-opens the camera path editor for the selected shot. It replaces the older
+opens the camera path editor for the selected shot; on a 2-D shot it opens the
+[Zoom path mode](#zoom-path-mode) (also **Edit zoom path…** in the shot's
+Camera (2D) section). It replaces the older
 *Draw…* dialog, which could only draw a top-down orbit. What you build here
 replaces the shot's camera keys when you press **Apply to shot**; **Cancel** (or
 Esc) leaves them as they were.
 
 **Mode.** The chips along the top pick how the camera moves: **Orbit**, **Dive**
-or **Fly-through** (see the table above). **Zoom path**, a 2-D camera move,
-is greyed out until the 2-D camera track lands
-([#2193](https://github.com/AloneButUnsober/FracturingFog/issues/2193)). Relief 3D
-shots offer Orbit only.
+or **Fly-through** (see the table above). **Zoom path** is the 2-D shots' mode
+([below](#zoom-path-mode)); it is greyed out for a 3-D shot. Relief 3D shots
+offer Orbit and Dive here; pick Fly-through with the shot's Move combo in the
+Scene Editor and the editor keeps it ([Relief 3D camera pose](#relief-camera-pose)).
 
 **Shape presets** replace the keys with a ready-made move around the current
 target, at the keys' current distance:
@@ -362,6 +426,56 @@ the object is a warning; a Dive or Fly-through may cross the surface on purpose.
 > the *live view*. Press the shot's **Preview** (or play the scene to it) before
 > opening the editor. Mirror Spheres, Math Plane 3D and Cosmic Web have no
 > distance estimate: they get the dashed circle and no check.
+
+### Zoom path mode (2-D shots)
+
+<a id="zoom-path-mode"></a>
+For a 2-D shot the editor edits its [2D camera track](#2d-camera-track)
+(since [#2193](https://github.com/AloneButUnsober/FracturingFog/issues/2193)).
+The keys are views: an exact centre, a zoom at any depth and a turn.
+
+- **Plane view** (top left) is the complex plane over a small render of an
+  overview. The blue line is the centre's path; each key is drawn as the frame it
+  shows, at its size and turn (a tick marks the frame's top edge), and the dashed
+  frame is the view at the playhead. Drag a key to move its centre (the move is
+  added exactly, so a deep key keeps its other digits); double-click empty space
+  for a new last key there, ten times closer; the **mouse wheel** zooms the
+  overview about the pointer, and **Fit** frames it on the shallowest key. Deep
+  keys are too small to see until you wheel in on them.
+- **Depth view** (top right) is the zoom on a log scale (deeper is lower) along
+  the shot's time. Drag a key **up or down** to change its zoom, **sideways** to
+  retime it; click or drag elsewhere to move the playhead.
+- **Camera view** (bottom left) renders the frame at the playhead, turn
+  included, at the live view's colours and parameters when the live view shows
+  the shot's fractal (Preview the shot first for its region's look). **Click it
+  to aim** the selected key (or the last) at that point, keeping its zoom.
+- **Timing and destination** (bottom right): **Constant zoom rate** gives each
+  segment time in proportion to the decades it zooms (plus a little for its
+  turn and pan), so a straight zoom plays at one zoom ratio per second; **Ease
+  in/out** eases out of the first key and into the last; **Per key** keeps the
+  keys' own times. **Closed loop** returns to the first key (zoom in, then back
+  out). **Use live view** makes the live view the last key: frame a spot with a
+  **Discover** tool in the Control Center (find a minibrot, a spiral, a
+  Misiurewicz point…), then use it here. **Import Julia morph path** replaces
+  the keys with this session's *Discover ▸ Julia morph* path, from the view
+  before the first layer to the last layer.
+
+**Shapes** replace the keys with a move from the first key to the destination
+(the last key, or the live view when the path doesn't move yet):
+
+| Shape | Move |
+|-------|------|
+| Straight zoom | a constant-rate zoom to the destination |
+| Zoom + rotate | the same, turning the picture a whole turn clockwise on the way |
+| Zoom to minibrot | a straight zoom to the minibrot nearest the destination, framed as the home view frames the whole set (Mandelbrot shots) |
+
+The inspector types a selected key's time, ease, zoom (`1e500` works), turn and
+centre digits. **Key at playhead** adds a key holding the view there.
+
+> [!NOTE]
+> Saving a Julia morph path with a region is
+> [#1438](https://github.com/AloneButUnsober/FracturingFog/issues/1438); until
+> then the import takes the current session's path.
 
 ---
 
@@ -622,7 +736,9 @@ dotnet run --project FracturingFogCLD.csproj -c Release -- `
 | `--keep-frames` | keep the intermediate PNG sequence after encoding |
 
 This is the same engine the GUI export uses, so the output is identical —
-including each camera key's target, roll and lens and the Dive / FlyThrough moves.
+including each camera key's target, roll and lens and the Dive / FlyThrough moves,
+a Relief 3D shot's pose, and a 2-D shot's [2D camera track](#2d-camera-track)
+(centre, zoom and rotation).
 
 A still `--batch` image reproduces a posed camera through the region keys the
 **Command** builder writes: `--param Cam3DTargetX=…` (`Y`, `Z`), `Cam3DRoll`
@@ -719,6 +835,21 @@ default, so older files are unchanged. A dive into a point on the surface:
 }
 ```
 
+A 2-D shot's [2D camera track](#2d-camera-track) is a `"Camera2D"` block (left out
+when the shot has none). The centre is decimal text, the zoom its log10 (`12` =
+zoom 1e12), the rotation in degrees:
+
+```json
+"Camera2D": {
+  "Interpolation": "Linear",
+  "Keys": [
+    { "Time": 0.0,  "CenterX": "-0.75", "CenterY": "0.1", "ZoomLog10": 0.0,  "RotationDeg": 0.0 },
+    { "Time": 15.0, "CenterX": "-0.743643887037158704752191506114774",
+                    "CenterY": "0.131825904205311970493132056385139", "ZoomLog10": 30.0, "RotationDeg": 90.0 }
+  ]
+}
+```
+
 > [!WARNING]
 > Edit `scenes.json` while the app is **closed**, or your changes may be
 > overwritten when the app next saves. Keep a backup copy before large hand
@@ -754,9 +885,9 @@ settings, not the Scene Editor.
 | Symptom | Likely cause & fix |
 |---------|--------------------|
 | Cross-fades look like cuts in preview | Working as intended — export to see them. |
-| No camera path on the preview | The overlay draws only while the render shows the selected shot's 3-D fractal (press **▶** or the shot's **Preview** first), and not for Relief 3D shots. Parts of the path behind the camera are left out. |
+| No camera path on the preview | The overlay draws only while the render shows the selected shot's 3-D fractal (press **▶** or the shot's **Preview** first), and not for Relief 3D shots (their keys still play — see [Relief 3D shots](#relief-camera-pose)). Parts of the path behind the camera are left out. |
 | No waveform on the Audio lane | The file is not a .wav and ffmpeg is not installed (the lane says so). Export still carries the audio when ffmpeg is there. |
-| No camera section on a shot | The shot's fractal type is 2-D (a 2D camera track is [#2188](https://github.com/AloneButUnsober/FracturingFog/issues/2188)). The 3-D types have a camera — Mandelbulb, Mandelbox, KIFS, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, Coquaternion, Julibrot, User Bulb, Mirror Spheres, Math Plane 3D, Cosmic Web — and so does a Relief 3D shot. |
+| No camera section on a shot | Every shot has one: a 2-D type shows **Camera (2D)** (the [2D camera track](#2d-camera-track)). The 3-D types have the orbit camera — Mandelbulb, Mandelbox, KIFS, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, Coquaternion, Julibrot, User Bulb, Mirror Spheres, Math Plane 3D, Cosmic Web — and so does a Relief 3D shot. |
 | A dive goes blurry or solid near the end | Use **Move: Dive** (or FlyThrough) — it turns on distance-aware detail. An Orbit at a tiny distance keeps the normal detail. |
 | Check path says *Not checked* | Preview the shot first (the check reads the live view's distance estimate), or the type has none (Mirror Spheres, Math Plane 3D, Cosmic Web). |
 | Orbit looks like the object spinning in place | Add **φ** (elevation) and **distance** changes to your keys, not just θ. See [Why an orbit can look like a spin](#why-an-orbit-can-look-like-a-spin-and-how-to-fix-it). |

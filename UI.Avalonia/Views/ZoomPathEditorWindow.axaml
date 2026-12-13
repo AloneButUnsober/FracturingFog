@@ -1,0 +1,187 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:cpe="using:FracturingFog.UI.Avalonia.Controls.CameraPathEditor"
+        x:Class="FracturingFog.UI.Avalonia.Views.ZoomPathEditorWindow"
+        x:DataType="vm:ZoomPathEditorViewModel"
+        Title="{Binding Title}"
+        Width="1280" Height="820" MinWidth="900" MinHeight="600"
+        ShowInTaskbar="False"
+        Foreground="#DCDCDC"
+        Background="#141414">
+    <!-- #2193 — the camera path editor's Zoom path mode (a 2D shot's camera track,
+         #2188). Same layout as the 3D modes (CameraPathEditorWindow): plane view |
+         depth view over camera view | timing; inspector on the right. -->
+    <Window.Styles>
+        <Style Selector="TextBlock.lbl">
+            <Setter Property="Foreground" Value="#B4B4B4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.head">
+            <Setter Property="Foreground" Value="#8A8AA0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style Selector="Border.view">
+            <Setter Property="BorderBrush" Value="#303040" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="12">
+        <!-- Mode and shape presets -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6" Margin="0,0,0,10">
+            <TextBlock Classes="lbl" Text="Move" Margin="0,0,4,0" />
+            <RadioButton Classes="chip" GroupName="zpeMode" Content="Orbit" IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                         ToolTip.Tip="Orbit, Dive and Fly-through move a 3D camera (3D fractals and Relief 3D shots)." />
+            <RadioButton Classes="chip" GroupName="zpeMode" Content="Dive" IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                         ToolTip.Tip="Orbit, Dive and Fly-through move a 3D camera (3D fractals and Relief 3D shots)." />
+            <RadioButton Classes="chip" GroupName="zpeMode" Content="Fly-through" IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                         ToolTip.Tip="Orbit, Dive and Fly-through move a 3D camera (3D fractals and Relief 3D shots)." />
+            <RadioButton Classes="chip" GroupName="zpeMode" Content="Zoom path" IsChecked="True"
+                         ToolTip.Tip="A 2D shot's camera track: centre, zoom at any depth and turn" />
+            <Border Width="1" Background="#303040" Margin="10,2" />
+            <TextBlock Classes="lbl" Text="Shape" Margin="0,0,4,0" />
+            <ItemsControl ItemsSource="{Binding Shapes}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ZoomPathShapeItem">
+                        <Button Classes="ffbtn" Content="{Binding Label}"
+                                Command="{Binding $parent[Window].((vm:ZoomPathEditorViewModel)DataContext).ShapeCommand}"
+                                CommandParameter="{Binding Shape}"
+                                ToolTip.Tip="Replace the keys with this shape from the first key to the destination (the last key, or the live view)" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,300" RowDefinitions="*,*" ColumnSpacing="10" RowSpacing="10">
+            <Border Classes="view" Grid.Row="0" Grid.Column="0">
+                <cpe:ZoomPathPlaneView x:Name="PlaneView" />
+            </Border>
+            <Border Classes="view" Grid.Row="0" Grid.Column="1">
+                <cpe:ZoomPathDepthView x:Name="DepthView" />
+            </Border>
+            <Border Classes="view" Grid.Row="1" Grid.Column="0" Background="#0C0C10">
+                <Grid RowDefinitions="*,Auto">
+                    <Image x:Name="CameraImage" Stretch="Uniform" Cursor="Hand" />
+                    <TextBlock Grid.Row="0" Text="{Binding CameraViewHint}" TextWrapping="Wrap" Foreground="#8A8AA0"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"
+                               IsVisible="{Binding !HasCameraView}" />
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="6,2">
+                        <TextBlock Classes="lbl" FontSize="10" Text="{Binding PlayheadText}" />
+                        <TextBlock x:Name="CameraMs" Grid.Column="1" Classes="lbl" FontSize="10" />
+                    </Grid>
+                </Grid>
+            </Border>
+            <Border Classes="view" Grid.Row="1" Grid.Column="1" Padding="10">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="head" Text="Timing" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <RadioButton Classes="chip" GroupName="zpeTiming" Content="Constant zoom rate" IsChecked="{Binding TimingConstant}" />
+                        <RadioButton Classes="chip" GroupName="zpeTiming" Content="Ease in/out" IsChecked="{Binding TimingEase}" />
+                        <RadioButton Classes="chip" GroupName="zpeTiming" Content="Per key" IsChecked="{Binding TimingPerKey}" />
+                        <CheckBox Content="Closed loop" IsChecked="{Binding ClosedLoop}" Margin="10,0,0,0"
+                                  ToolTip.Tip="Return to the first key at the end (zoom in and back out)" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding TimingHint}" TextWrapping="Wrap" Foreground="#A0A0A0" FontSize="12" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <TextBlock Classes="lbl" Text="Playhead" />
+                        <Slider Grid.Column="1" Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding Playhead}" />
+                    </Grid>
+
+                    <TextBlock Classes="head" Text="Destination" Margin="0,6,0,0" />
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                        <Button Classes="ffbtn" Content="Use live view" Command="{Binding UseLiveViewCommand}" IsEnabled="{Binding HasLiveKey}"
+                                ToolTip.ShowOnDisabled="True"
+                                ToolTip.Tip="Make the live view the last key. Find a spot with Control Center ▸ Discover (minibrots, spirals, Misiurewicz points…), then come back. Needs the live view on this shot's fractal." />
+                        <Button Classes="ffbtn" Content="Import Julia morph path" Command="{Binding ImportMorphPathCommand}" IsEnabled="{Binding HasMorphPath}"
+                                ToolTip.ShowOnDisabled="True"
+                                ToolTip.Tip="Replace the keys with this session's Julia morph path (Discover ▸ Julia morph): the view before the first layer, then each layer" />
+                    </WrapPanel>
+                    <TextBlock TextWrapping="Wrap" Foreground="#A0A0A0" FontSize="12"
+                               Text="Or click the camera view to aim the selected key (or the last) at that point." />
+                    <TextBlock TextWrapping="Wrap" Foreground="#A0A0A0" FontSize="12" IsVisible="{Binding !CanMinibrot}"
+                               Text="Zoom to minibrot searches the Mandelbrot set only." />
+                </StackPanel>
+            </Border>
+
+            <!-- Inspector -->
+            <ScrollViewer Grid.Row="0" Grid.RowSpan="2" Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="10">
+                    <StackPanel>
+                        <TextBlock Classes="head" Text="Zoom path" />
+                        <TextBlock Text="{Binding ModeHelp}" TextWrapping="Wrap" Foreground="#A0A0A0" FontSize="12" />
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                        <TextBlock Classes="lbl" Grid.Row="0" Text="Interpolation" />
+                        <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding InterpolationKinds}"
+                                  SelectedItem="{Binding Interpolation}" HorizontalAlignment="Stretch"
+                                  ToolTip.Tip="Linear: a constant zoom rate between keys. CatmullRom: the rate changes smoothly through the keys." />
+
+                        <TextBlock Classes="lbl" Grid.Row="1" Text="Duration (s)" />
+                        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding DurationSeconds}"
+                                       Minimum="0.1" Maximum="3600" Increment="0.5" FormatString="0.##" />
+
+                        <TextBlock Classes="lbl" Grid.Row="2" Text="Keys" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding KeysText}" VerticalAlignment="Center" FontSize="12" />
+
+                        <TextBlock Classes="lbl" Grid.Row="3" Text="Overview" />
+                        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <Button Classes="ffbtn" Content="Fit" Command="{Binding FitOverviewCommand}"
+                                    ToolTip.Tip="Frame the plane view on the shallowest key" />
+                            <Button Classes="ffbtn" Content="Key at playhead" Command="{Binding AddKeyAtPlayheadCommand}"
+                                    ToolTip.Tip="Add a key holding the view at the playhead" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border BorderBrush="#303040" BorderThickness="1" CornerRadius="4" Padding="8"
+                            IsVisible="{Binding HasSelectedKey}">
+                        <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                            <TextBlock Classes="head" Grid.ColumnSpan="2" Text="{Binding SelectedKeyTitle}" />
+                            <TextBlock Classes="lbl" Grid.Row="1" Text="Time (s)" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding KeyTime}" Minimum="0" Maximum="3600" Increment="0.1" FormatString="0.###" />
+                            <TextBlock Classes="lbl" Grid.Row="2" Text="Ease" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding EaseKinds}" SelectedItem="{Binding KeyEase}"
+                                      HorizontalAlignment="Stretch" />
+                            <TextBlock Classes="lbl" Grid.Row="3" Text="Zoom" />
+                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KeyZoomText}" ToolTip.Tip="Any depth: 2.5E+40, 1e500" />
+                            <TextBlock Classes="lbl" Grid.Row="4" Text="Rotation (°)" />
+                            <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding KeyRotationDeg}" Minimum="-100000" Maximum="100000" Increment="5" FormatString="0.##"
+                                           ToolTip.Tip="Positive turns the picture clockwise" />
+                            <TextBlock Classes="lbl" Grid.Row="5" Text="Centre (re)" />
+                            <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding KeyCenterX}" TextWrapping="Wrap" MaxHeight="90" />
+                            <TextBlock Classes="lbl" Grid.Row="6" Text="Centre (im)" />
+                            <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding KeyCenterY}" TextWrapping="Wrap" MaxHeight="90" />
+                            <Button Classes="ffbtn" Grid.Row="7" Grid.Column="1" Content="Delete key" Command="{Binding DeleteKeyCommand}"
+                                    HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel>
+                        <TextBlock Classes="head" Text="Editing" />
+                        <TextBlock TextWrapping="Wrap" Foreground="#A0A0A0" FontSize="12"
+                                   Text="Plane view: drag a key to move its centre; double-click empty space for a new last key there (ten times closer); the wheel zooms the overview; Delete removes the selected key. Depth view: drag a key up or down to change its zoom, sideways to retime it (switches to Per key); click elsewhere to move the playhead." />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Status (warnings in #FFCC00, colour-blind safe) and actions -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+            <TextBlock x:Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button Classes="ffbtn" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Classes="ffbtn primary" Content="Apply to shot" Command="{Binding ApplyCommand}"
+                        IsEnabled="{Binding CanApply}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

@@ -837,6 +837,22 @@ namespace FracturingFog.Models
         /// larger, edges may clip); &lt;1 pulls back (more margin). Default 1.0.</summary>
         public double Relief2DCameraZoom { get; set; } = 1.0;
 
+        // #2187 (#2077 slice 2) — the Relief 3D camera's full pose. The camera orbits
+        // a centre on the terrain instead of the domain centre, rolls about its view
+        // direction, and (with CameraAdaptiveDetail) tightens its hit tolerance by its
+        // distance to the terrain. All 0 = the pre-#2187 camera, byte-identical.
+        /// <summary>Orbit centre offset across the terrain (world x; the domain spans
+        /// ±aspect/2). 0 = the domain centre.</summary>
+        public double Relief2DCameraTargetX { get; set; }
+        /// <summary>Orbit centre offset in height (world y, terrain units), added to the
+        /// camera and its look-at point alike. 0 = the base plane.</summary>
+        public double Relief2DCameraTargetY { get; set; }
+        /// <summary>Orbit centre offset in depth (world z; the domain spans ±0.5).</summary>
+        public double Relief2DCameraTargetZ { get; set; }
+        /// <summary>Roll about the view direction, radians (positive turns the image
+        /// clockwise, as the 3D cameras' <see cref="CameraRoll"/>).</summary>
+        public double Relief2DCameraRoll { get; set; }
+
         // #132 Oblique 3D raymarch fidelity wave.
         /// <summary>Orthographic (parallel) projection instead of perspective.
         /// Removes the perspective stretch that grows with frame-fill/FOV — a
@@ -2922,6 +2938,10 @@ namespace FracturingFog.Models
                 Relief2DRelightDiffuseTint = Relief2DRelightDiffuseTint,
                 Relief2DRelightSpecularTint = Relief2DRelightSpecularTint,
                 Relief2DCameraZoom = Relief2DCameraZoom,
+                Relief2DCameraTargetX = Relief2DCameraTargetX,
+                Relief2DCameraTargetY = Relief2DCameraTargetY,
+                Relief2DCameraTargetZ = Relief2DCameraTargetZ,
+                Relief2DCameraRoll = Relief2DCameraRoll,
                 Relief2DCameraOrthographic = Relief2DCameraOrthographic,
                 Relief2DSupersample = Relief2DSupersample,
                 Relief2DHeightCurve = Relief2DHeightCurve,

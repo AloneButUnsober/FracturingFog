@@ -86,6 +86,7 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
             if (_vm != null)
             {
                 _vm.DrawCameraPathRequested -= OnDrawCameraPath;
+                _vm.EditZoomPathRequested -= OnEditZoomPath;
                 _vm.RenderVideoRequested -= OnRenderVideo;
                 _vm.TimelineChanged -= OnTimelineChanged;
             }
@@ -93,6 +94,7 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
             if (_vm != null)
             {
                 _vm.DrawCameraPathRequested += OnDrawCameraPath;
+                _vm.EditZoomPathRequested += OnEditZoomPath;
                 _vm.RenderVideoRequested += OnRenderVideo;
                 _vm.TimelineChanged += OnTimelineChanged;
             }
@@ -413,6 +415,23 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
         catch (Exception ex)
         {
             Console.Error.WriteLine($"[SceneEditorView] Camera path editor failed: {ex.Message}");
+        }
+    }
+
+    // #2193 — the camera path editor's Zoom path mode (modal) for a 2D shot.
+    private async void OnEditZoomPath(object? sender, SceneShotRowViewModel row)
+    {
+        try
+        {
+            if (_vm == null) return;
+            var vm = new ZoomPathEditorViewModel(_vm.ZoomPathEditorContextFor(row));
+            var win = new ZoomPathEditorWindow { DataContext = vm };
+            await Services.WindowService.ShowDialogAsync(win, TopLevel.GetTopLevel(this) as Window);
+            if (vm.Result != null) row.ReplaceView2DTrack(vm.Result);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[SceneEditorView] Zoom path editor failed: {ex.Message}");
         }
     }
 }

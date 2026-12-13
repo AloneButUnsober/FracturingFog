@@ -138,6 +138,9 @@ namespace FracturingFog.Batch
             if (opts.ReliefCameraFov.HasValue)    fp.Relief2DCameraFovDeg  = opts.ReliefCameraFov.Value;
             if (opts.ReliefCameraZoom.HasValue)   fp.Relief2DCameraZoom    = opts.ReliefCameraZoom.Value;
             if (opts.ReliefCameraOrtho)           fp.Relief2DCameraOrthographic = true;
+            if (opts.ReliefCameraTarget is { } rct)   // #2187
+                (fp.Relief2DCameraTargetX, fp.Relief2DCameraTargetY, fp.Relief2DCameraTargetZ) = rct;
+            if (opts.ReliefCameraRoll.HasValue)   fp.Relief2DCameraRoll = opts.ReliefCameraRoll.Value * Math.PI / 180.0;
             if (opts.ReliefFarDetail.HasValue)    fp.Relief2DFarDetail     = opts.ReliefFarDetail.Value;   // #520
             if (opts.ReliefHeightMode.HasValue)   fp.Relief2DHeightMode    = opts.ReliefHeightMode.Value;  // #1026
             if (opts.ReliefHeightRef.HasValue)    fp.Relief2DHeightRef     = opts.ReliefHeightRef.Value;

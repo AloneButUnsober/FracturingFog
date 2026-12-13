@@ -3148,6 +3148,9 @@ namespace FracturingFog.Hosting
             // #2075: the Generative preset gallery renders its thumbnails off-screen;
             // the Billiards Table diagram draws the engine's scene (disks, gates).
             FractalParamsViewModel.PresetThumbnailProvider = (type, fp, w, h) => s_themeService?.RenderParamsThumbnail(type, fp, w, h);
+            // #2193 — the camera path editor's Zoom path renders (camera view, plane overview).
+            FracturingFog.UI.Avalonia.ViewModels.SceneEditorViewModel.View2DPreviewProvider =
+                (type, pose, w, h) => s_themeService?.RenderView2DPose(type, pose, w, h);
             FractalParamsViewModel.BilliardSceneProvider = fp => global::FracturingFog.BilliardRayInspector.Scene(fp,
                 s_renderHost?.ActiveAltCalculator?.ColorMap ?? s_renderHost?.ColorMap);
             // #2071: Library hooks — Engine owns "used by" and rename-with-references;

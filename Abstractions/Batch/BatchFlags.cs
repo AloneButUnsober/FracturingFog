@@ -227,6 +227,8 @@ namespace FracturingFog.Batch
         public const string ReliefCameraFov       = "--relief-camera-fov";
         public const string ReliefCameraZoom      = "--relief-camera-zoom";
         public const string ReliefCameraOrtho     = "--relief-camera-ortho";
+        public const string ReliefCameraTarget    = "--relief-camera-target";   // #2187
+        public const string ReliefCameraRoll      = "--relief-camera-roll";     // #2187
         public const string ReliefFarDetail       = "--relief-far-detail";
         // #1026 — raymarch height normalisation (peak / robust / fixed).
         public const string ReliefHeightMode      = "--relief-height-mode";
