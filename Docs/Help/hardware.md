@@ -3,7 +3,7 @@ id: hardware
 title: Hardware and system info
 aliases: [Hardware, GetSystemInfoText]
 category: about
-contexts: [help.hardware]
+contexts: []
 related: [User/GPU-Shader-Cache.md, User/Benchmarks-Guide.md]
 types: []
 generated: system-info

@@ -42,7 +42,8 @@ and a form's **?** button give help for the control or form you are on (see
 - **Open in browser** opens the same page on the documentation site, at the same section. The
   site is built by `Tools/DocSiteGen` into `Docs/site`. The Help Centre uses that folder when it
   finds one above the program; set `FF_HELP_SITE` (Control Center → System → **Environment**) to
-  a folder or a web address to use another copy. With neither, the page opens on GitHub.
+  a folder or a web address to use another copy. With neither, the page opens on GitHub. The
+  site has the same pages, groups and section links as the Help Centre.
 - **Copy link** copies the page's path and section (for example
   `Help/library/3d-4d/mandelbox.md#the-two-folds`), ready to paste into a Markdown link in the docs.
 

@@ -128,8 +128,11 @@ contract still overrides everything).
   informational content (the Mandelbrot bio, timelines, historical notes, references,
   About links, math background) is never removed: it may be moved or reformatted, and
   the preservation ledger (`Docs/Help/_ledger`, #2091) is updated with the new location.
-- Run the help checks before committing (links, contexts, preservation; #2095) along
-  with the citation guard.
+- Run the help checks before committing, along with the citation guard (#2095):
+  `dotnet test Server.Tests --filter "FullyQualifiedName~Help|FullyQualifiedName~Doc"`
+  and `dotnet run --project Tools/DocSiteGen -- --check`. CI runs both
+  (`help-checks.yml`). A `Help.Topic` key in the docs that no control uses fails
+  them, as does a key in the UI with no page.
 - If help genuinely can't be written yet, file a GitHub issue and link it from the PR.
 
 Origin: UI redesign pack `Docs/Design/UI-Redesign-2026-11/Project-Rules-Update.md`.

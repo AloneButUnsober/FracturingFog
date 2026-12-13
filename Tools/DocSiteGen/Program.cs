@@ -5,14 +5,20 @@
 //
 // Static site generator for the Fracturing Fog documentation tree.
 //
-//   dotnet run --project Tools/DocSiteGen
+//   dotnet run --project Tools/DocSiteGen            build Docs/site/
+//   dotnet run --project Tools/DocSiteGen -- --check build, then fail on any
+//                                                   broken page link or #anchor
 //
-// Walks Docs/**/*.md (skipping Docs/site/ and Docs/Images/_placeholders/),
-// converts each file via Markdig with the AdvancedExtensions pipeline, and
-// emits Docs/site/<relative-path>.html wrapped in a shared shell that
-// loads KaTeX for inline + block LaTeX (`$...$`, `$$...$$`) and Prism for
-// syntax-highlighted code blocks. The shell also synthesises a sidebar
-// navigation grouped by top-level folder (User / Technical / Images).
+// #2095 (help uplift H6): the site is the in-app Help Centre's tree. It reads
+// the same corpus the app embeds (HelpSiteMap.LoadFolder over Docs/**/*.md,
+// front matter parsed, generated pages filled in), draws the same navigation
+// (HelpNav), uses the same slug function for heading ids (HelpLinks) and
+// writes each page where "Open in browser" looks for it (HelpSiteMap.PagePath),
+// so `doc#anchor` in the app is `<doc>.html#anchor` here.
+//
+// Pages are converted by Markdig with the AdvancedExtensions pipeline and
+// wrapped in a shared shell that loads KaTeX for inline + block LaTeX
+// (`$...$`, `$$...$$`) and Prism for syntax-highlighted code blocks.
 //
 // Output is fully static — drop Docs/site/ on GitHub Pages, an S3 bucket,
 // or open `index.html` directly in a browser with no server required.
@@ -34,9 +40,10 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        bool check = args.Any(a => string.Equals(a, "--check", StringComparison.OrdinalIgnoreCase));
         string root = LocateRepoRoot();
         string docsDir = Path.Combine(root, "Docs");
-        string outDir  = Path.Combine(docsDir, "site");
+        string outDir  = Path.Combine(docsDir, HelpSiteMap.SiteFolder);
 
         if (!Directory.Exists(docsDir))
         {
@@ -55,14 +62,11 @@ internal static class Program
             .UseSoftlineBreakAsHardlineBreak()
             .Build();
 
-        var pages = new List<PageInfo>();
-        foreach (var mdPath in Directory.EnumerateFiles(docsDir, "*.md", SearchOption.AllDirectories))
-        {
-            string rel = Path.GetRelativePath(docsDir, mdPath).Replace('\\', '/');
-            if (rel.StartsWith("site/", StringComparison.OrdinalIgnoreCase)) continue;
-            if (rel.StartsWith("Images/", StringComparison.OrdinalIgnoreCase)) continue;
-            pages.Add(new PageInfo(mdPath, rel));
-        }
+        // #2095: the Help Centre's corpus and tree.
+        var corpus = HelpSiteMap.LoadFolder(docsDir);
+        var nav = HelpNav.Build(corpus);
+        var paths = HelpNav.Paths(nav);
+        var pageIds = corpus.Docs.Select(d => d.DocId).OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
 
         // Mirror Docs/Images/ into Docs/site/Images/ so relative `![](../Images/foo.png)`
         // refs Just Work in the rendered HTML.
@@ -72,31 +76,45 @@ internal static class Program
             MirrorDirectory(imagesSrc, imagesDst,
                             skipPredicate: p => p.Contains("/_placeholders/", StringComparison.OrdinalIgnoreCase));
 
-        string sidebar = BuildSidebar(pages);
-
-        foreach (var page in pages)
+        var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var doc in corpus.Docs)
         {
-            string md = File.ReadAllText(page.SourcePath);
-            string title = ExtractTitle(md, page.RelativePath);
-            string body = RenderWithSharedSlugs(md, pipeline);
-            body = RewriteMdLinksToHtml(body, page.RelativePath, pages);
+            string body = RenderWithSharedSlugs(doc.Markdown, pipeline);
+            body = RewriteMdLinksToHtml(body, doc.DocId, pageIds);
             body = RewriteTocAnchors(body);
-            string html = WrapShell(title, body, sidebar, page.RelativePath, pages);
+            string crumbs = paths.TryGetValue(doc.DocId, out var trail) ? HelpNav.Breadcrumb(trail.Take(trail.Count - 1)) : "";
+            string html = WrapShell(doc.Title, body, nav, doc.DocId, crumbs);
 
-            string outPath = Path.Combine(outDir,
-                Path.ChangeExtension(page.RelativePath.Replace('/', Path.DirectorySeparatorChar), ".html"));
+            string outPath = Path.Combine(outDir, HelpSiteMap.PagePath(doc.DocId).Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
             File.WriteAllText(outPath, html, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            written.Add(Path.GetFullPath(outPath));
         }
+        written.Add(Path.GetFullPath(Path.Combine(outDir, "index.html")));
+
+        // A doc that was moved or deleted must not leave its old page behind
+        // (the site is build output, ignored by git): drop .html pages this
+        // build did not write.
+        int stale = 0;
+        foreach (var old in Directory.EnumerateFiles(outDir, "*.html", SearchOption.AllDirectories))
+            if (!written.Contains(Path.GetFullPath(old))) { File.Delete(old); stale++; }
+        if (stale > 0) Console.WriteLine($"Removed {stale} stale page(s).");
 
         File.WriteAllText(Path.Combine(outDir, "index.html"),
-            BuildLandingPage(pages, sidebar),
+            BuildLandingPage(nav, corpus),
             new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
         File.WriteAllText(Path.Combine(outDir, "site.css"), SiteCss);
 
-        Console.WriteLine($"Wrote {pages.Count} page(s) → {outDir}");
-        return 0;
+        Console.WriteLine($"Wrote {corpus.Docs.Count} page(s) → {outDir}");
+        if (!check) return 0;
+
+        var broken = SiteCheck.BrokenLinks(outDir);
+        foreach (var b in broken) Console.Error.WriteLine("  broken: " + b);
+        Console.WriteLine(broken.Count == 0
+            ? "Check: every page link and #anchor resolves."
+            : $"Check: {broken.Count} broken link(s).");
+        return broken.Count == 0 ? 0 : 1;
     }
 
     private static string LocateRepoRoot()
@@ -126,46 +144,22 @@ internal static class Program
         }
     }
 
-    private static string ExtractTitle(string md, string fallback)
+    private static string RootPrefix(string pagePath)
     {
-        foreach (var line in md.Replace("\r\n", "\n").Split('\n'))
-        {
-            if (line.StartsWith("# ")) return line[2..].Trim();
-        }
-        return Path.GetFileNameWithoutExtension(fallback);
+        int depth = pagePath.Count(c => c == '/');
+        return depth == 0 ? "." : string.Join('/', Enumerable.Repeat("..", depth));
     }
 
-    private static string BuildSidebar(List<PageInfo> pages)
+    private static string Sidebar(IReadOnlyList<HelpNavNode> nav, string? currentDocId, string rootPrefix)
+        => $"<nav class='sidebar'><h2><a href='{rootPrefix}/index.html'>Fracturing Fog Help</a></h2>"
+         + HelpSiteMap.NavHtml(nav, currentDocId, rootPrefix) + "</nav>";
+
+    private static string WrapShell(string title, string body, IReadOnlyList<HelpNavNode> nav, string docId, string crumbs)
     {
-        // Group by the first path segment.
-        var groups = pages
-            .GroupBy(p => p.RelativePath.Contains('/') ? p.RelativePath[..p.RelativePath.IndexOf('/')] : "Root")
-            .OrderBy(g => g.Key switch { "User" => 0, "Technical" => 1, _ => 2 });
-
-        var sb = new StringBuilder();
-        sb.AppendLine("<nav class='sidebar'><h2><a href='{ROOT}/index.html'>Fracturing Fog Docs</a></h2>");
-        foreach (var group in groups)
-        {
-            sb.AppendLine($"<h3>{group.Key}</h3><ul>");
-            foreach (var page in group.OrderBy(p => p.RelativePath))
-            {
-                string href = "{ROOT}/" + Path.ChangeExtension(page.RelativePath, ".html");
-                string label = Path.GetFileNameWithoutExtension(page.RelativePath);
-                sb.AppendLine($"  <li><a href='{href}' data-href='{Path.ChangeExtension(page.RelativePath, ".html")}'>{label}</a></li>");
-            }
-            sb.AppendLine("</ul>");
-        }
-        sb.AppendLine("</nav>");
-        return sb.ToString();
-    }
-
-    private static string WrapShell(string title, string body, string sidebar, string relativePath, List<PageInfo> pages)
-    {
-        // Compute relative path from this page back to the site root.
-        int depth = relativePath.Count(c => c == '/');
-        string rootPrefix = depth == 0 ? "." : string.Join('/', Enumerable.Repeat("..", depth));
-        string sidebarResolved = sidebar.Replace("{ROOT}", rootPrefix);
-
+        string pagePath = HelpSiteMap.PagePath(docId);
+        string rootPrefix = RootPrefix(pagePath);
+        string sidebar = Sidebar(nav, docId, rootPrefix);
+        string crumbHtml = crumbs.Length == 0 ? "" : $"<div class='crumbs'>{HtmlEscape(crumbs)}</div>\n";
         return $@"<!DOCTYPE html>
 <html lang='en'>
 <head>
@@ -177,12 +171,12 @@ internal static class Program
 <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css'>
 </head>
 <body>
-{sidebarResolved}
+{sidebar}
 <main>
-<article>
+{crumbHtml}<article>
 {body}
 </article>
-<footer>Source: <code>Docs/{HtmlEscape(relativePath)}</code></footer>
+<footer>Source: <code>Docs/{HtmlEscape(docId)}</code></footer>
 </main>
 <script src='https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js'></script>
 <script src='https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js'></script>
@@ -201,38 +195,25 @@ internal static class Program
 </html>";
     }
 
-    private static string BuildLandingPage(List<PageInfo> pages, string sidebar)
+    // The landing page: where the Help Centre opens (Home), then the whole tree.
+    private static string BuildLandingPage(IReadOnlyList<HelpNavNode> nav, HelpCorpus corpus)
     {
-        var sidebarResolved = sidebar.Replace("{ROOT}", ".");
-        var groups = pages
-            .GroupBy(p => p.RelativePath.Contains('/') ? p.RelativePath[..p.RelativePath.IndexOf('/')] : "Root")
-            .OrderBy(g => g.Key switch { "User" => 0, "Technical" => 1, _ => 2 });
-
         var sb = new StringBuilder();
-        sb.AppendLine("<h1>Fracturing Fog Documentation</h1>");
-        sb.AppendLine("<p>Real-time high-precision Mandelbrot &amp; friends explorer. Browse the User guides for end-user features or the Technical docs for architecture and contribution notes.</p>");
-        foreach (var group in groups)
-        {
-            sb.AppendLine($"<h2>{group.Key}</h2><ul class='landing-list'>");
-            foreach (var page in group.OrderBy(p => p.RelativePath))
-            {
-                string href = Path.ChangeExtension(page.RelativePath, ".html");
-                string title = Path.GetFileNameWithoutExtension(page.RelativePath);
-                sb.AppendLine($"  <li><a href='{href}'>{HtmlEscape(title)}</a></li>");
-            }
-            sb.AppendLine("</ul>");
-        }
-
+        sb.AppendLine("<h1>Fracturing Fog Help</h1>");
+        sb.AppendLine("<p>The same help as the app's Help Centre (F1): guides by task, the fractal library, history, reference and technical notes.</p>");
+        if (corpus.Find(HelpNav.HomeDocId) is { } home)
+            sb.AppendLine($"<p>Start with <a href='{HelpSiteMap.PagePath(home.DocId)}'>{HtmlEscape(home.Title)}</a>.</p>");
+        sb.AppendLine("<div class='landing-tree'>" + HelpSiteMap.NavHtml(nav, null, ".") + "</div>");
         return $@"<!DOCTYPE html>
 <html lang='en'>
 <head>
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>Fracturing Fog Documentation</title>
+<title>Fracturing Fog Help</title>
 <link rel='stylesheet' href='site.css'>
 </head>
 <body>
-{sidebarResolved}
+{Sidebar(nav, null, ".")}
 <main><article>
 {sb}
 </article></main>
@@ -288,12 +269,11 @@ internal static class Program
         @"href=""(?!https?://|mailto:|#)(?<href>[^""]+)""",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    private static string RewriteMdLinksToHtml(string html, string currentRelative, List<PageInfo> pages)
+    private static string RewriteMdLinksToHtml(string html, string currentRelative, List<string> pageIds)
     {
         string currentDir = currentRelative.Contains('/')
             ? currentRelative[..currentRelative.LastIndexOf('/')]
             : "";
-        var pageIds = pages.Select(p => p.RelativePath).ToList();
         var pageSet = new HashSet<string>(pageIds, StringComparer.OrdinalIgnoreCase);
 
         return RelHrefRegex.Replace(html, m =>
@@ -305,7 +285,7 @@ internal static class Program
                 case HelpLinkKind.Doc:
                 {
                     string anchor = string.IsNullOrEmpty(link.Fragment) ? "" : "#" + link.Fragment;
-                    string target = MakeRelative(currentDir, Path.ChangeExtension(link.Target, ".html"));
+                    string target = MakeRelative(currentDir, HelpSiteMap.PagePath(link.Target));
                     return $"href=\"{target}{anchor}\"";
                 }
                 case HelpLinkKind.RepoFile:
@@ -408,7 +388,6 @@ internal static class Program
         return string.Join('/', parts);
     }
 
-    private sealed record PageInfo(string SourcePath, string RelativePath);
 
     // Single dark-themed stylesheet matching the in-app Help Centre.
     private const string SiteCss = @"
@@ -449,6 +428,10 @@ body {
 .sidebar li { margin: 2px 0; }
 .sidebar a { color: var(--accent); text-decoration: none; font-size: 13px; display: block; padding: 3px 6px; border-radius: 4px; }
 .sidebar a:hover { background: rgba(156,189,255,0.08); }
+.sidebar summary, .landing-tree summary { cursor: pointer; font-size: 13px; color: var(--fg-dim); padding: 3px 0; }
+.nav ul { padding-left: 12px; }
+.sidebar a.current { background: rgba(255,204,0,0.12); color: var(--accent2); }
+.crumbs { color: var(--fg-dim); font-size: 12px; margin-bottom: 4px; }
 main {
   padding: 24px 36px;
   max-width: var(--max-width);

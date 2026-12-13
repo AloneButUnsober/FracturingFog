@@ -102,7 +102,9 @@ there.
   help (`Docs/User/`, `Docs/Help/`, the control's `Help.Topic`) in the same PR.
   Historical and informational help content is never removed — move or
   reformat it and update the preservation ledger. If help can't be written yet,
-  file an issue and link it from the PR. See `CLAUDE.md`.
+  file an issue and link it from the PR. See `CLAUDE.md`. The help checks
+  (#2095) make a missed update visible: run them before the PR (see *Build &
+  test*); CI runs them too (`help-checks.yml`).
 - **ASCII-only** for region/theme/scene names (back-compat aliases handle
   renames).
 
@@ -124,7 +126,19 @@ dotnet test Server.Tests -c Release --filter "Speed=Slow"
 ```
 
 Please make sure the build is green and the **full** suite passes before opening a PR.
-No CI workflow runs the tests, so the local full run is the only test gate.
+Apart from the help checks below, no CI workflow runs the tests, so the local
+full run is the only test gate.
+
+```powershell
+# Help checks (#2095): links and anchors, preservation ledger, Help Centre tree,
+# Help.Topic keys in both directions, content gaps, HTML parity
+dotnet test Server.Tests -c Release --filter "FullyQualifiedName~Help|FullyQualifiedName~Doc"
+# Build the HTML help and fail on any broken page link or #anchor
+dotnet run --project Tools/DocSiteGen -- --check
+```
+
+CI (`help-checks.yml`) runs both on PRs that touch `Docs/`, the help model,
+the UI or DocSiteGen.
 Add tests for new behavior where practical.
 
 **Fast and slow tests (#2125).** About 280 of the ~11,000 tests take over 5 s each

@@ -3,7 +3,7 @@ id: library/overview
 title: Overview
 aliases: [MathOverviewText, Overview]
 category: library
-contexts: [help.math]
+contexts: []
 related: []
 types: []
 ---

@@ -1,0 +1,87 @@
+# Help checks (#2095, help uplift H6 of epic #2089).
+#
+# "Whenever an aspect of the application is altered, update its related help
+# in the same change" (CLAUDE.md / CONTRIBUTING.md). These checks make a missed
+# update visible:
+#   site   - Tools/DocSiteGen builds the HTML help from the same corpus, tree,
+#            slugs and page paths as the in-app Help Centre, then --check fails
+#            on any page link or #anchor that doesn't resolve (case-sensitive,
+#            as a web host is).
+#   tests  - the help test suites: links and anchors (#2090), the preservation
+#            ledger (#2091), the Help Centre tree (#2092), Help.Topic keys and
+#            the coverage report (#2093), content gaps (#2094), and HTML parity
+#            plus docs <-> UI topic keys (#2095).
+# The citation guard (citation-guard.yml) still covers Docs/Help.
+
+name: Help checks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Docs/**'
+      - 'Abstractions/Help/**'
+      - 'Abstractions/Models/FractalTypeCatalog.cs'
+      - 'UI.Avalonia/**'
+      - 'Hosting/**'
+      - 'Server.Tests/Help*'
+      - 'Server.Tests/ContextHelp*'
+      - 'Tools/DocSiteGen/**'
+      - '.github/workflows/help-checks.yml'
+  pull_request:
+    paths:
+      - 'Docs/**'
+      - 'Abstractions/Help/**'
+      - 'Abstractions/Models/FractalTypeCatalog.cs'
+      - 'UI.Avalonia/**'
+      - 'Hosting/**'
+      - 'Server.Tests/Help*'
+      - 'Server.Tests/ContextHelp*'
+      - 'Tools/DocSiteGen/**'
+      - '.github/workflows/help-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build the HTML help and check every link
+        run: dotnet run --project Tools/DocSiteGen -c Release -- --check
+
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build tests
+        run: dotnet build Server.Tests/FracturingFog.Server.Tests.csproj -c Release
+
+      - name: Help test suites
+        run: >-
+          dotnet test Server.Tests/FracturingFog.Server.Tests.csproj -c Release --no-build
+          --blame-hang-timeout 5m
+          --filter "FullyQualifiedName~HelpLinks2090Tests|FullyQualifiedName~HelpPreservation2091Tests|FullyQualifiedName~HelpCentre2092Tests|FullyQualifiedName~ContextHelp2093Tests|FullyQualifiedName~HelpContent2094Tests|FullyQualifiedName~HelpChecks2095Tests|FullyQualifiedName~DocsEquationSamplesTests"

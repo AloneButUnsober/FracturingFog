@@ -3,7 +3,7 @@ id: about
 title: About Fracturing Fog
 aliases: [AboutText, About Fracturing Fog]
 category: about
-contexts: [help.about]
+contexts: []
 related: [User/Avalonia-UserGuide.md]
 types: []
 ---
