@@ -262,6 +262,9 @@ namespace FracturingFog.Cli
                 Risk: EnvVarRisk.Danger, Warning: "allow-all lets externally loaded files compile and run C#."),
 
             // ── Diagnostics ─────────────────────────────────────────────────────
+            new("FF_HELP_SITE", EnvVarKind.Text, EnvVarGroup.Diagnostics,
+                "Where the Help Centre's Open in browser looks for the documentation site: a folder (Docs/site as Tools/DocSiteGen builds it) or a web address. Unset = a Docs/site folder above the program, else the page on GitHub.",
+                "unset", "#2092", RequiresRestart: false),
             new("FF_GPU_PERTURB_DEBUG", EnvVarKind.Toggle, EnvVarGroup.Diagnostics,
                 "Log why each deep frame did or did not take the GPU perturbation path (%TEMP%/ff_gpu_perturb_86.log).",
                 "off", "#86", Developer: true),

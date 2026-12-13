@@ -39,8 +39,8 @@ A second request reuses the open window and adds a step to its history.
 
 - **Open in browser** opens the same page on the documentation site, at the same section. The
   site is built by `Tools/DocSiteGen` into `Docs/site`. The Help Centre uses that folder when it
-  finds one above the program; set `FF_HELP_SITE` to a folder or a web address to use another
-  copy. With neither, the page opens on GitHub.
+  finds one above the program; set `FF_HELP_SITE` (Control Center → System → **Environment**) to
+  a folder or a web address to use another copy. With neither, the page opens on GitHub.
 - **Copy link** copies the page's path and section (for example
   `Help/library/3d-4d/mandelbox.md#the-two-folds`), ready to paste into a Markdown link in the docs.
 
