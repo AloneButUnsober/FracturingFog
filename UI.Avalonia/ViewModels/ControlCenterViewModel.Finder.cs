@@ -88,6 +88,17 @@ public sealed partial class ControlCenterViewModel
 
     public bool HasMorphSteps => _morphSteps.Count > 0;
 
+    // #2193 — the morph path as views (the view before the first step, then each layer),
+    // for the camera path editor's Julia morph import.
+    private readonly System.Collections.Generic.List<FracturingFog.Abstractions.Animation.View2DKey> _morphKeys = new();
+
+    /// <summary>#2193 — the session's morph path as 2D camera keys: the view before the
+    /// first step, then each layer (empty when there are no steps).</summary>
+    public System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Animation.View2DKey> MorphPathKeys
+        => _morphSteps.Count > 0 && _morphKeys.Count == _morphSteps.Count + 1
+            ? _morphKeys.ConvertAll(k => k.Clone())
+            : System.Array.Empty<FracturingFog.Abstractions.Animation.View2DKey>();
+
     private string _angleText = "";
     private string _angleInfo = "e.g. .(001)  .0(01)  .01(10)  1/7";
 
@@ -767,7 +778,13 @@ public sealed partial class ControlCenterViewModel
             FinderStatus = $"The period-{period} minibrot there is not deeper than this view — click further out in the pattern.";
             return;
         }
+        if (_morphSteps.Count == 0)
+        {
+            _morphKeys.Clear();
+            _morphKeys.Add(FracturingFog.Abstractions.Animation.View2DTrack.KeyFromView(Shell.Main.ViewState, 0.0));   // #2193
+        }
         string note = ApplyPlan(step.Plan);
+        _morphKeys.Add(FracturingFog.Abstractions.Animation.View2DTrack.KeyFromView(Shell.Main.ViewState, 0.0));   // #2193
         string z = FracturingFog.ViewState.ZoomLog.Format(step.Plan.Zoom, step.Plan.ZoomLog10, 4);
         _morphSteps.Add(($"{_morphSteps.Count + 1}. period {period} → zoom {z}", step.Plan.PreferredIterations));
         MorphPathText = MorphPathLines();
@@ -780,6 +797,7 @@ public sealed partial class ControlCenterViewModel
         if (_morphSteps.Count == 0) return;
         if (!Shell.GoBack()) return;
         _morphSteps.RemoveAt(_morphSteps.Count - 1);
+        if (_morphKeys.Count > 1) _morphKeys.RemoveAt(_morphKeys.Count - 1);   // #2193
         MorphPathText = MorphPathLines();
         // Back cleared the first-render hint; the layer we returned to needs
         // its own iteration count to stay resolved.

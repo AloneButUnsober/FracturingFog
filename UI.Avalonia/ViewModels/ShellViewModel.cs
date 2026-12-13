@@ -2903,6 +2903,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                        && FracturingFog.Render.CameraParamBinding.Supports(type)
                     ? FracturingFog.Render.CameraParamBinding.ReadPose(p, type) : null;   // #2077 — the whole pose
             };
+            // #2193 — the Zoom path editor imports the session's Julia morph path.
+            vm.MorphPathKeys = () => ControlCenter?.MorphPathKeys;
             // #2188 — "Capture view as key" on a 2D shot: the live centre (exact) and zoom.
             vm.CaptureLiveView2D = type =>
                 Main.ViewState.FractalType == type

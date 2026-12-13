@@ -2236,6 +2236,14 @@ entry above completed or corrected.
   rendering a turned frame on a square canvas the size of its diagonal and resampling it bilinearly
   (render-then-rotate); (3) the constant-rate log-zoom and phantom-key Catmull-Rom ends already listed
   for #2077 above. Added 2026-12-12.
+  #2193 (the camera path editor's Zoom path mode, `Abstractions/Animation/ZoomPathEditing.cs`) adds no
+  new source: Zoom to minibrot reuses `NucleusFinder` (interesting-location finder, credited above), and
+  its constant-zoom-rate timing gives each segment time in proportion to an ad-hoc cost (decades zoomed +
+  turns + log10(1 + pan in screen widths)); it is not an optimal zoom-and-pan path. Related prior art on
+  optimal zoom-and-pan paths, which FF does not implement: J. J. van Wijk and W. A. A. Nuij, "Smooth and
+  efficient zooming and panning", IEEE Symposium on Information Visualization (InfoVis), 2003 — authors,
+  title, venue and year written from memory and not yet checked against the paper; no pages or DOI are
+  given for that reason.
 
 - **Ramer 1972 / Douglas & Peucker 1973 (#2079)** — authors, titles, journals and years as
   listed under *Polyline simplification* above; the volume, issue and page numbers of both papers

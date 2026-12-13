@@ -359,6 +359,8 @@
                                                             ToolTip.Tip="Add a key at the live view's centre and zoom (preview the shot and frame it first)" />
                                                     <Button Classes="pill" Content="+ Key" Command="{Binding AddView2DKeyCommand}"
                                                             ToolTip.Tip="Add a key one second after the last, ten times closer" />
+                                                    <Button Classes="pill" Content="Edit zoom path…" Command="{Binding EditZoomPathCommand}"
+                                                            ToolTip.Tip="Open the camera path editor's Zoom path mode: plane and depth views, shapes (Straight zoom, Zoom + rotate, Zoom to minibrot), timing, Julia morph import" />
                                                 </WrapPanel>
                                                 <ItemsControl ItemsSource="{Binding Camera2DKeys}">
                                                     <ItemsControl.ItemTemplate>

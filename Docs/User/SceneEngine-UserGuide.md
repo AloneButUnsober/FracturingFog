@@ -315,7 +315,10 @@ is a view:
 
 **Capture view as key** adds a key at the live view's centre and zoom (preview
 the shot, frame it, capture; repeat deeper). **+ Key** repeats the last key one
-second later and ten times closer, for you to edit.
+second later and ten times closer, for you to edit. **Edit zoom path…** opens the camera path
+editor's [Zoom path mode](#zoom-path-mode): plane and depth views, shapes
+(Straight zoom, Zoom + rotate, Zoom to minibrot), timing and the Julia morph
+import.
 
 Between keys the zoom changes at a **constant rate** (every second covers the
 same zoom ratio, as a Dive), and the centre moves so that the one point both
@@ -343,16 +346,18 @@ each key's iteration count is at least what the quality preset gives at its zoom
 
 <a id="camera-path-editor"></a>
 **Edit camera path…** (on the timeline toolbar, or on a 3-D shot's camera row)
-opens the camera path editor for the selected shot. It replaces the older
+opens the camera path editor for the selected shot; on a 2-D shot it opens the
+[Zoom path mode](#zoom-path-mode) (also **Edit zoom path…** in the shot's
+Camera (2D) section). It replaces the older
 *Draw…* dialog, which could only draw a top-down orbit. What you build here
 replaces the shot's camera keys when you press **Apply to shot**; **Cancel** (or
 Esc) leaves them as they were.
 
 **Mode.** The chips along the top pick how the camera moves: **Orbit**, **Dive**
-or **Fly-through** (see the table above). **Zoom path**, a 2-D camera move,
-is greyed out until the 2-D camera track lands
-([#2193](https://github.com/AloneButUnsober/FracturingFog/issues/2193)). Relief 3D
-shots offer Orbit only.
+or **Fly-through** (see the table above). **Zoom path** is the 2-D shots' mode
+([below](#zoom-path-mode)); it is greyed out for a 3-D shot. Relief 3D shots
+offer Orbit and Dive here; pick Fly-through with the shot's Move combo in the
+Scene Editor and the editor keeps it ([Relief 3D camera pose](#relief-camera-pose)).
 
 **Shape presets** replace the keys with a ready-made move around the current
 target, at the keys' current distance:
@@ -421,6 +426,56 @@ the object is a warning; a Dive or Fly-through may cross the surface on purpose.
 > the *live view*. Press the shot's **Preview** (or play the scene to it) before
 > opening the editor. Mirror Spheres, Math Plane 3D and Cosmic Web have no
 > distance estimate: they get the dashed circle and no check.
+
+### Zoom path mode (2-D shots)
+
+<a id="zoom-path-mode"></a>
+For a 2-D shot the editor edits its [2D camera track](#2d-camera-track)
+(since [#2193](https://github.com/AloneButUnsober/FracturingFog/issues/2193)).
+The keys are views: an exact centre, a zoom at any depth and a turn.
+
+- **Plane view** (top left) is the complex plane over a small render of an
+  overview. The blue line is the centre's path; each key is drawn as the frame it
+  shows, at its size and turn (a tick marks the frame's top edge), and the dashed
+  frame is the view at the playhead. Drag a key to move its centre (the move is
+  added exactly, so a deep key keeps its other digits); double-click empty space
+  for a new last key there, ten times closer; the **mouse wheel** zooms the
+  overview about the pointer, and **Fit** frames it on the shallowest key. Deep
+  keys are too small to see until you wheel in on them.
+- **Depth view** (top right) is the zoom on a log scale (deeper is lower) along
+  the shot's time. Drag a key **up or down** to change its zoom, **sideways** to
+  retime it; click or drag elsewhere to move the playhead.
+- **Camera view** (bottom left) renders the frame at the playhead, turn
+  included, at the live view's colours and parameters when the live view shows
+  the shot's fractal (Preview the shot first for its region's look). **Click it
+  to aim** the selected key (or the last) at that point, keeping its zoom.
+- **Timing and destination** (bottom right): **Constant zoom rate** gives each
+  segment time in proportion to the decades it zooms (plus a little for its
+  turn and pan), so a straight zoom plays at one zoom ratio per second; **Ease
+  in/out** eases out of the first key and into the last; **Per key** keeps the
+  keys' own times. **Closed loop** returns to the first key (zoom in, then back
+  out). **Use live view** makes the live view the last key: frame a spot with a
+  **Discover** tool in the Control Center (find a minibrot, a spiral, a
+  Misiurewicz point…), then use it here. **Import Julia morph path** replaces
+  the keys with this session's *Discover ▸ Julia morph* path, from the view
+  before the first layer to the last layer.
+
+**Shapes** replace the keys with a move from the first key to the destination
+(the last key, or the live view when the path doesn't move yet):
+
+| Shape | Move |
+|-------|------|
+| Straight zoom | a constant-rate zoom to the destination |
+| Zoom + rotate | the same, turning the picture a whole turn clockwise on the way |
+| Zoom to minibrot | a straight zoom to the minibrot nearest the destination, framed as the home view frames the whole set (Mandelbrot shots) |
+
+The inspector types a selected key's time, ease, zoom (`1e500` works), turn and
+centre digits. **Key at playhead** adds a key holding the view there.
+
+> [!NOTE]
+> Saving a Julia morph path with a region is
+> [#1438](https://github.com/AloneButUnsober/FracturingFog/issues/1438); until
+> then the import takes the current session's path.
 
 ---
 

@@ -247,7 +247,7 @@ namespace FracturingFog.Abstractions.Animation
 
         // (re, im) · 10^lg as doubles: the BigFloat scaled by the power of two nearest
         // below, the rest folded into a double factor in [1, 2).
-        private static (double Re, double Im) Scaled(BigFloat re, BigFloat im, double lg)
+        internal static (double Re, double Im) Scaled(BigFloat re, BigFloat im, double lg)
         {
             double l2 = lg * Log2Of10;
             double k = SysMath.Floor(l2);

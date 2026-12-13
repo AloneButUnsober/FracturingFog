@@ -4,8 +4,8 @@
 // ViewModels/CameraPathEditorViewModel.cs
 //
 // #2079 — the camera path editor (design board 23), replacing the #1056 draw
-// dialog. State for: the move mode (Orbit / Dive / Fly-through; Zoom path waits
-// for the 2D camera track, #2188), the keys (editable in the top view, the side
+// dialog. State for: the move mode (Orbit / Dive / Fly-through; the fourth mode,
+// Zoom path, is ZoomPathEditorViewModel for a 2D shot's track, #2193), the keys (editable in the top view, the side
 // view and the timing strip; drawn strokes are fitted with CameraPathFit), shape
 // presets, timing (constant speed / ease in-out / per key), the closed loop, the
 // look-at target (origin or picked on the camera view), the object's silhouette

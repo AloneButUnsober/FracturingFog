@@ -1568,6 +1568,58 @@ namespace FracturingFog.Hosting
             }
         }
 
+        /// <summary>
+        /// #2193: renders a 2D camera track pose off-screen for the camera path editor's
+        /// Zoom path mode (camera view and plane overview). The live view's parameters and
+        /// colour map when it shows <paramref name="type"/> (else the type's defaults); the
+        /// exact centre past log zoom 100 and the log zoom past double, as the scene export
+        /// hands them (#2188); a turned pose renders the square canvas and resamples it
+        /// (View2DRotation), as the export does. Quality: the first tier deep enough.
+        /// </summary>
+        public uint[]? RenderView2DPose(FractalType type, View2DPose pose, int width, int height)
+        {
+            if (width <= 0 || height <= 0 || _renderHost == null) return null;
+            try
+            {
+                var vs = _renderHost.ViewState;
+                bool same = vs.FractalType == type;
+                var map = _renderHost.ActiveAltCalculator?.ColorMap ?? _renderHost.ColorMap;
+                if (map == null) return null;
+                var p = same ? vs.FractalParameters?.Clone() ?? new FractalParameters() : new FractalParameters();
+                p.Relief2DEnabled = false;   // a 2D track shot is a flat render
+                bool rotated = pose.IsRotated;
+                int d = rotated ? FracturingFog.Imaging.View2DRotation.CanvasSize(width, height) : 0;
+                int rw = rotated ? d : width, rh = rotated ? d : height;
+                double l = rotated ? pose.ZoomLog10 + FracturingFog.Imaging.View2DRotation.CanvasZoomLog10(width, height, d) : pose.ZoomLog10;
+                double zoom = FracturingFog.ViewState.ZoomLog.FromLog10(l);
+                var quality = FracturingFog.Abstractions.Explore.MinibrotJump.QualityFor(QualityPreset.Standard, zoom);
+                var od = pose.Centre.ToDeep();
+                var req = new FracturingFog.Imaging.PosterRequest
+                {
+                    Width = rw, Height = rh,
+                    CenterX = od.Re.X0, CenterXLo = od.Re.X1, CenterX2 = od.Re.X2, CenterX3 = od.Re.X3,
+                    CenterX4 = od.Re.X4, CenterX5 = od.Re.X5, CenterX6 = od.Re.X6, CenterX7 = od.Re.X7,
+                    CenterY = od.Im.X0, CenterYLo = od.Im.X1, CenterY2 = od.Im.X2, CenterY3 = od.Im.X3,
+                    CenterY4 = od.Im.X4, CenterY5 = od.Im.X5, CenterY6 = od.Im.X6, CenterY7 = od.Im.X7,
+                    Zoom = zoom,
+                    CenterExact = l > View2DPose.ExactCentreZoomLog10 ? pose.Centre : null,
+                    ZoomLog10 = FracturingFog.ViewState.ZoomLog.BeyondDouble(l) ? l : double.NaN,
+                    MaxIterations = quality.ComputeIterationsLog10(l),
+                    FractalType = type,
+                    ColorMap = map,
+                    Quality = quality,
+                    FractalParameters = p,
+                };
+                var px = FracturingFog.Imaging.PosterRenderer.RenderToPixels(req, System.Threading.CancellationToken.None, out int ow, out int oh);
+                if (px == null || ow != rw || oh != rh) return null;
+                return rotated ? FracturingFog.Imaging.View2DRotation.Resample(px, d, width, height, pose.RotationDeg) : px;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         // #434 — resolve a region by exact name across the main + slideshow libs.
         /// <inheritdoc/>
         public int RescueRegionIterations(string regionName)

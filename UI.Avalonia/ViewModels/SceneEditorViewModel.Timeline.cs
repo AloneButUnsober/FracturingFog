@@ -261,6 +261,7 @@ public sealed partial class SceneEditorViewModel
         EditCameraPathCommand = ReactiveCommand.Create(() =>
         {
             if (SelectedShot is { Supports3DCamera: true } row) DrawCameraPathRequested?.Invoke(this, row);
+            else if (SelectedShot is { Supports2DCamera: true } row2) EditZoomPathRequested?.Invoke(this, row2);   // #2193
         });
         CaptureViewAsKeyCommand = ReactiveCommand.Create(() => { if (SelectedShot is { } row) CaptureCameraKey(row); });
         RemoveSelectedKeyCommand = ReactiveCommand.Create(RemoveSelectedKey);

@@ -276,7 +276,8 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         Action<SceneShotRowViewModel>? onCaptureCameraKey = null,
         Action<SceneShotRowViewModel>? onDrawCameraPath = null,
         Action<SceneShotRowViewModel>? onCheckCameraPath = null,
-        Action<SceneShotRowViewModel>? onCaptureView2DKey = null)
+        Action<SceneShotRowViewModel>? onCaptureView2DKey = null,
+        Action<SceneShotRowViewModel>? onEditZoomPath = null)
     {
         _onChanged = onChanged;
         _source = source ?? throw new ArgumentNullException(nameof(source));
@@ -299,6 +300,7 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         Camera2DKeys = new ObservableCollection<View2DKeyRowViewModel>();   // #2188
         CaptureView2DKeyCommand = ReactiveCommand.Create(() => onCaptureView2DKey?.Invoke(this));
         AddView2DKeyCommand = ReactiveCommand.Create(AddView2DKey);
+        EditZoomPathCommand = ReactiveCommand.Create(() => onEditZoomPath?.Invoke(this));   // #2193
 
         RegionMenu = BuildRegionMenu;
         LightingMenu = BuildLightingMenu;
@@ -838,6 +840,20 @@ public sealed class SceneShotRowViewModel : ReactiveObject
 
     public ReactiveCommand<Unit, Unit> CaptureView2DKeyCommand { get; }
     public ReactiveCommand<Unit, Unit> AddView2DKeyCommand { get; }
+
+    /// <summary>#2193 — open the camera path editor in Zoom path mode for this shot.</summary>
+    public ReactiveCommand<Unit, Unit> EditZoomPathCommand { get; }
+
+    /// <summary>#2193 — replace the 2D keys with the Zoom path editor's track.</summary>
+    public void ReplaceView2DTrack(View2DTrack track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        Camera2DKeys.Clear();
+        _camera2DInterpolation = track.Interpolation;
+        this.RaisePropertyChanged(nameof(Camera2DInterpolation));
+        foreach (var k in track.Keys) AddView2DKeyRow(k.Clone());
+        _onChanged();
+    }
 
     /// <summary>#2188 — append a captured key one second after the last (or at 0).</summary>
     public void AddCapturedView2DKey(View2DKey key)
@@ -1521,12 +1537,42 @@ public sealed partial class SceneEditorViewModel : ViewModelBase
         => new(_pickers, AvailableFractalTypes, TransitionKinds,
                FieldChanged, RemoveShot, MoveShotUp, MoveShotDown, PreviewShot,
                e => EditAssetRequested?.Invoke(this, e), CaptureCameraKey,
-               row => DrawCameraPathRequested?.Invoke(this, row), CheckCameraPath, CaptureView2DKey);
+               row => DrawCameraPathRequested?.Invoke(this, row), CheckCameraPath, CaptureView2DKey,
+               row => EditZoomPathRequested?.Invoke(this, row));
 
     /// <summary>#1056 / #2079 — a shot's "Edit camera path…" button; the view opens
     /// the camera path editor and applies the result via
     /// <see cref="SceneShotRowViewModel.ReplaceCameraTrack"/>.</summary>
     public event EventHandler<SceneShotRowViewModel>? DrawCameraPathRequested;
+
+    /// <summary>#2193 — a 2D shot asks for the camera path editor's Zoom path mode.</summary>
+    public event EventHandler<SceneShotRowViewModel>? EditZoomPathRequested;
+
+    /// <summary>#2193 — the Zoom path editor's renderer: (type, pose, width, height) →
+    /// ARGB pixels of the turned frame. Set by the host bootstrap.</summary>
+    public static Func<FractalType, View2DPose, int, int, uint[]?>? View2DPreviewProvider { get; set; }
+
+    /// <summary>#2193 — the session's Julia morph path as keys (the shell reads the
+    /// Control Center's Finder).</summary>
+    public Func<IReadOnlyList<View2DKey>?>? MorphPathKeys { get; set; }
+
+    /// <summary>#2193 — what the Zoom path editor needs for <paramref name="row"/>: its
+    /// keys, the live view as a key (the destination), the morph path and the renderer.</summary>
+    public ZoomPathEditorContext ZoomPathEditorContextFor(SceneShotRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var type = row.FractalType;
+        var render = View2DPreviewProvider;
+        return new ZoomPathEditorContext
+        {
+            Type = type,
+            DurationSeconds = row.DurationSeconds,
+            Track = row.BuildView2DTrack(),
+            LiveKey = CaptureLiveView2D?.Invoke(type),
+            MorphPath = MorphPathKeys?.Invoke(),
+            Render = render == null ? null : (pose, w, h) => render(type, pose, w, h),
+        };
+    }
 
     /// <summary>#1049 — reads the live view's camera for a shot's "Capture" key:
     /// (shot fractal type, shot is Relief 3D) → the live pose, or null when the
@@ -1615,6 +1661,7 @@ public sealed partial class SceneEditorViewModel : ViewModelBase
 
     private void CaptureCameraKey(SceneShotRowViewModel row)
     {
+        if (row.Supports2DCamera) { CaptureView2DKey(row); return; }   // #2193 — the timeline's Capture on a 2D shot
         var state = CaptureLiveCamera?.Invoke(row.FractalType, row.IsRelief3D);
         if (state is { } st)
         {
