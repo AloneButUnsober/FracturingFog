@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Nova]
 related: []
 types: [Nova]
+order: 8
 ---
 
 # Nova

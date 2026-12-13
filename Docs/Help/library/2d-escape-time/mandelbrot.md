@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Mandelbrot]
 related: []
 types: [Mandelbrot]
+order: 1
 ---
 
 # Mandelbrot

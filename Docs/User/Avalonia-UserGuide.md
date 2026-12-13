@@ -2,7 +2,7 @@
 
 **Version 0.6.x · Windows x64 · .NET 10 · Direct3D 11/12 · Avalonia 12**
 
-A complete tour of every feature exposed by the Avalonia shell — toolbar, floating menu, modeless editors, slideshow, capture, remote rendering. Companion to the in-app Help window (Help button or `?` in the Floating Menu).
+A complete tour of every feature exposed by the Avalonia shell — toolbar, floating menu, modeless editors, slideshow, capture, remote rendering. Companion to the in-app Help Centre (`F1`, the toolbar **Help** button, or a form's `?` button).
 
 > Companion pages: [User Index](_Index.md) · [Capture Guide](Capture-Guide.md) · [Regions Guide](Regions-Guide.md) · [Color Theme Editor Guide](ColorThemeEditor-Guide.md) · [Slideshow Guide](Slideshow-AudioReactive-Guide.md) · [CalcGen Guide](CalcGen-UserGuide.md) · [User Bulb 3D Guide](UserBulb-Guide.md) · [ColorGen Guide](ColorGen-UserGuide.md) · [Client/Server Guide](ClientServer-UserGuide.md) · [Keyboard Shortcuts](Keyboard-Shortcuts.md)
 
@@ -139,18 +139,26 @@ Both the toolbar and status bar can be hidden via the Floating Menu (`Status` ch
 - **Region combo (toolbar OR menu):** right-click → `Default` or `By Fractal Type` filter. Picking one replaces the follow-the-type default until **All types** is toggled again.
 - **Theme combo (Floating Menu / Control Center):** right-click → `Default` / `All A–Z` / per-kind filter (Cycling / Phong3D / PBR3D / …). The toolbar's Theme gallery has kind chips and the compatibility toggle instead.
 
-### The Help viewer (`?` buttons)
+### The Help Centre (`F1` and `?` buttons)
 
-The `?` button on a dialog opens the in-app Help viewer on the matching guide. The
-**whole guide** loads and the viewer scrolls to the relevant section, which flashes
-yellow for a moment; the path above the page shows `guide → section`. The guide's own
-table-of-contents links scroll within the page.
+`F1`, the toolbar **Help** button and the `?` button on a dialog all open the **Help
+Centre**: one window with every help page, guide, technical note and the release notes
+(#2092; full tour in [Using Help](../Help/guide/help-centre.md)). A `?` opens it on the
+matching guide: the **whole guide** loads and scrolls to the relevant section, which
+flashes yellow for a moment. The guide's own table-of-contents links scroll within the
+page.
 
-- **One viewer per dialog.** A second `?` from the same dialog reuses its open viewer
-  instead of stacking another window.
+- **One window.** A second request reuses the open Help Centre instead of stacking
+  another window.
+- **Tree and search.** The tree on the left groups every page (Start here, Guides by
+  task, Fractal library, History & people, Reference, Technical, Release notes, About &
+  hardware). `Ctrl+F` searches page titles, headings and older page names.
+- **Right-hand column.** *On this page* follows the section you are reading; *In the
+  app* switches to the page's fractal or opens a form; *Related* lists linked pages.
 - **Back / Forward / Home** buttons (also `Alt+←` / `Alt+→` and the mouse's back /
-  forward buttons) walk the pages you have visited; **Home** returns to the page the
-  viewer opened on.
+  forward buttons) walk the pages you have visited; **Home** opens the About page.
+- **Open in browser**, **Copy link**, **A− / A+** (text size) and **Dock** (a narrow
+  panel on the main window's right-hand side) are in the header.
 - **Links:** links to other guides open in the viewer (a guide that lives in the other
   `User/` / `Technical/` folder is still found); web links, links to source files
   (`.cs` and so on) and repository files outside `Docs/` (such as `FEATURES.md`) open
@@ -993,7 +1001,7 @@ Built-ins:
 | Tricorn Generated | All 5 paths | CalcGen Tricorn |
 | Burning Ship Generated | All 5 paths | CalcGen Burning Ship |
 
-See the Help window's **Mathematics** tab for per-family math + history; the in-app docs cover Mandelbrot / Julia / Burning Ship / Tricorn / Multibrot / Phoenix / Newton / Nova / Buddhabrot / IFS / L-System / Attractor / Mandelbulb / User Equation / User Bulb / Sandbox / Mandelbrot Z² Generated.
+See the Help Centre's **Fractal library** for per-family math + history; the in-app docs cover Mandelbrot / Julia / Burning Ship / Tricorn / Multibrot / Phoenix / Newton / Nova / Buddhabrot / IFS / L-System / Attractor / Mandelbulb / User Equation / User Bulb / Sandbox / Mandelbrot Z² Generated.
 
 ### Reference renders
 
@@ -1028,7 +1036,7 @@ The User Equation modal has **one equation box** and a **CalcGen** toggle (#1089
 - **Paste LaTeX… / Paste MathML…** — convert clipboard math into an equation. With **Tidy brackets** ticked (the default, remembered), redundant brackets are dropped from the import, e.g. `((z^2)) + (c)` becomes `z^2 + c`; a bracket goes only when the equation's meaning is unchanged (#1419).
 - **CalcGen** toggle — on: **Compile & Load**, **Compile + Save** and **Generate via CalcGen** appear, with the compile state (*Not compiled* → *Compiling…* → *Compiled* / *Compile failed*; the compile runs in the background) and a line saying what CalcGen will and won't accelerate. The toggle is saved with the equation and restored when you select it.
 
-The header row (Saved combo / Save / Import / Delete / Promote) applies to the equation. The `?` button opens the in-app Help viewer at the editor section; **CalcGen Help** opens the full CalcGen User Guide.
+The header row (Saved combo / Save / Import / Delete / Promote) applies to the equation. The `?` button opens the Help Centre at the editor section; **CalcGen Help** opens the full CalcGen User Guide.
 
 ```equations
 z*z + c                                  // classic Mandelbrot

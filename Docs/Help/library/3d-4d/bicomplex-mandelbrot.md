@@ -6,6 +6,7 @@ category: library/3d-4d
 contexts: [type.BicomplexMandelbrot]
 related: []
 types: [BicomplexMandelbrot]
+order: 6
 ---
 
 # Bicomplex Mandelbrot

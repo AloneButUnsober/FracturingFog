@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.ThreeBodyBasins]
 related: []
 types: [ThreeBodyBasins]
+order: 3
 ---
 
 # Three-Body Basins

@@ -6,6 +6,7 @@ category: library/3d-4d
 contexts: [type.Kleinian]
 related: []
 types: [Kleinian]
+order: 7
 ---
 
 # Kleinian

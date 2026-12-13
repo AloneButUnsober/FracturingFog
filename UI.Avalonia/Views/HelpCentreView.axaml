@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:views="using:FracturingFog.UI.Avalonia.Views"
+        xmlns:help="using:FracturingFog.Help"
+        x:Class="FracturingFog.UI.Avalonia.Views.HelpCentreView"
+        x:DataType="vm:HelpCentreViewModel"
+        Foreground="White"
+        Background="#161616">
+
+    <!-- #2092: the Help Centre — tree + search on the left, the page in the
+         middle, "On this page" / "In the app" / "Related" on the right. -->
+    <UserControl.Styles>
+        <Style Selector="Button.head">
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Background" Value="#262626" />
+            <Setter Property="Foreground" Value="#E0E0E0" />
+        </Style>
+        <Style Selector="Button.link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="2,2" />
+            <Setter Property="Foreground" Value="#C8C8C8" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#262626" />
+        </Style>
+        <!-- Active section and app actions use the app's yellow (the user is
+             red/green colour-blind: never red or green for state). -->
+        <Style Selector="Button.link.active">
+            <Setter Property="Foreground" Value="#FFCC00" />
+        </Style>
+        <Style Selector="Button.action">
+            <Setter Property="Foreground" Value="#FFCC00" />
+        </Style>
+        <Style Selector="TextBlock.railHead">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#8C8C8C" />
+            <Setter Property="Margin" Value="0,12,0,4" />
+        </Style>
+        <Style Selector="TextBlock.group">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#B4B4B4" />
+        </Style>
+        <Style Selector="TreeViewItem" x:DataType="vm:HelpNavItemViewModel">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="MinHeight" Value="24" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*">
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#1C1C1C" BorderBrush="#303030" BorderThickness="0,0,0,1" Padding="8,6">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Classes="head" Content="&#x2039;" Command="{Binding BackCommand}"
+                            ToolTip.Tip="Back (Alt+Left)" />
+                    <Button Classes="head" Content="&#x203A;" Command="{Binding ForwardCommand}"
+                            ToolTip.Tip="Forward (Alt+Right)" />
+                    <Button Classes="head" Content="Home" Command="{Binding HomeCommand}"
+                            ToolTip.Tip="Open the About page" />
+                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="10,0,0,0" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                    <Button Classes="head" Content="Refresh" Command="{Binding RefreshCommand}"
+                            IsVisible="{Binding CanRefresh}"
+                            ToolTip.Tip="Build the system report again (after plugging in or switching a GPU)" />
+                    <Button Classes="head" Content="Open in browser (HTML)" Command="{Binding OpenInBrowserCommand}"
+                            ToolTip.Tip="Open this page, at this section, on the documentation site (Docs/site, FF_HELP_SITE, or GitHub)" />
+                    <Button Classes="head" Content="Copy link" Command="{Binding CopyLinkCommand}"
+                            ToolTip.Tip="Copy this page and section as a path under Docs/ (e.g. Help/about.md#links)" />
+                    <Button Classes="head" Content="A&#x2212;" Command="{Binding SmallerTextCommand}" ToolTip.Tip="Smaller text" />
+                    <Button Classes="head" Content="A+" Command="{Binding LargerTextCommand}" ToolTip.Tip="Larger text" />
+                    <Button Classes="head" Content="{Binding DockLabel}" Command="{Binding ToggleDockCommand}"
+                            ToolTip.Tip="Dock to the right of the main window, or float again" />
+                </StackPanel>
+                <Border />
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="270,*,230">
+            <!-- Left: search + tree -->
+            <DockPanel Grid.Column="0" Margin="8,8,4,8">
+                <StackPanel DockPanel.Dock="Top" Spacing="2">
+                    <TextBox x:Name="SearchBox"
+                             Text="{Binding SearchText}"
+                             Watermark="Search help   (Ctrl+F)"
+                             BorderBrush="#FFCC00" />
+                    <TextBlock Text="No pages match." FontSize="11" Foreground="#8C8C8C"
+                               IsVisible="{Binding NoResults}" Margin="2,2,0,0" />
+                </StackPanel>
+                <Popup x:Name="SearchPopup"
+                       DockPanel.Dock="Top"
+                       PlacementTarget="{Binding #SearchBox}"
+                       Placement="Bottom"
+                       IsOpen="{Binding IsSearchOpen, Mode=TwoWay}"
+                       IsLightDismissEnabled="True"
+                       MinWidth="420">
+                    <Border Background="#202020" BorderBrush="#505050" BorderThickness="1" MaxHeight="440">
+                        <ListBox x:Name="ResultsList"
+                                 ItemsSource="{Binding SearchResults}"
+                                 SelectedItem="{Binding SelectedResult, Mode=TwoWay}"
+                                 Background="Transparent">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="help:HelpSearchHit">
+                                    <StackPanel Spacing="0">
+                                        <TextBlock Text="{Binding Title}" Foreground="#F0F0F0" />
+                                        <TextBlock Text="{Binding Breadcrumb}" FontSize="11" Foreground="#8C8C8C" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                </Popup>
+                <TreeView x:Name="NavTree"
+                          Margin="0,8,0,0"
+                          ItemsSource="{Binding Nav}"
+                          SelectedItem="{Binding SelectedNav, Mode=TwoWay}"
+                          Background="Transparent">
+                    <TreeView.ItemTemplate>
+                        <TreeDataTemplate DataType="vm:HelpNavItemViewModel" ItemsSource="{Binding Children}">
+                            <TextBlock Text="{Binding Label}" Classes.group="{Binding IsGroup}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </TreeDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </DockPanel>
+
+            <!-- Middle: breadcrumb + page -->
+            <DockPanel Grid.Column="1" Margin="4,8,4,8">
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Breadcrumb}" Foreground="#8C8C8C"
+                           FontSize="12" Margin="2,0,0,6" TextTrimming="CharacterEllipsis" />
+                <views:HelpViewerView x:Name="Page" DataContext="{Binding Content}" />
+            </DockPanel>
+
+            <!-- Right: On this page / In the app / Related -->
+            <ScrollViewer Grid.Column="2" Margin="4,8,8,8" IsVisible="{Binding ShowRail}"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <TextBlock Classes="railHead" Text="ON THIS PAGE" IsVisible="{Binding HasToc}" Margin="0,0,0,4" />
+                    <ItemsControl ItemsSource="{Binding Toc}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:HelpTocItemViewModel">
+                                <Button Classes="link" Classes.active="{Binding IsActive}"
+                                        Margin="{Binding Indent}"
+                                        Command="{Binding $parent[UserControl].((vm:HelpCentreViewModel)DataContext).OpenTocCommand}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontSize="12" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Classes="railHead" Text="IN THE APP" IsVisible="{Binding HasAppActions}" />
+                    <ItemsControl ItemsSource="{Binding AppActions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="help:HelpAppAction">
+                                <Button Classes="link action"
+                                        Command="{Binding $parent[UserControl].((vm:HelpCentreViewModel)DataContext).RunActionCommand}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding Label, StringFormat='&#x25B8; {0}'}" TextWrapping="Wrap" FontSize="12" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Classes="railHead" Text="RELATED" IsVisible="{Binding HasRelated}" />
+                    <ItemsControl ItemsSource="{Binding Related}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:HelpRailLink">
+                                <Button Classes="link"
+                                        Command="{Binding $parent[UserControl].((vm:HelpCentreViewModel)DataContext).OpenRailLinkCommand}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontSize="12" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -6,6 +6,7 @@ category: library/double-slit
 contexts: [type.SlitCascade]
 related: [User/DoubleSlit-Guide.md]
 types: [SlitCascade]
+order: 2
 ---
 
 # Slit Cascade

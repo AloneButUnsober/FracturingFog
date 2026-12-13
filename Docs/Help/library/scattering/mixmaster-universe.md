@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.MixmasterBasins]
 related: []
 types: [MixmasterBasins]
+order: 6
 ---
 
 # Mixmaster Universe

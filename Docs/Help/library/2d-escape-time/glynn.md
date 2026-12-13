@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Glynn]
 related: []
 types: [Glynn]
+order: 11
 ---
 
 # Glynn

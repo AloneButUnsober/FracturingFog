@@ -6,6 +6,7 @@ category: library/3d-4d
 contexts: [type.Kifs]
 related: []
 types: [Kifs]
+order: 3
 ---
 
 # KIFS

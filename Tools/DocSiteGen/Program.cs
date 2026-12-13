@@ -410,7 +410,7 @@ internal static class Program
 
     private sealed record PageInfo(string SourcePath, string RelativePath);
 
-    // Single dark-themed stylesheet matching the in-app FloatingHelp viewer.
+    // Single dark-themed stylesheet matching the in-app Help Centre.
     private const string SiteCss = @"
 :root {
   --bg: #161616;

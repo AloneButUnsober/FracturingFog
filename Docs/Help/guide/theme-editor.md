@@ -6,6 +6,7 @@ category: guide/colour
 contexts: [form.theme-editor]
 related: [User/ColorThemeEditor-Guide.md]
 types: []
+actions: [theme-editor]
 ---
 
 # Theme Editor

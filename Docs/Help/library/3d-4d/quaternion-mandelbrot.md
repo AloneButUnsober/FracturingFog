@@ -6,6 +6,7 @@ category: library/3d-4d
 contexts: [type.QuaternionMandelbrot]
 related: []
 types: [QuaternionMandelbrot]
+order: 5
 ---
 
 # Quaternion Mandelbrot

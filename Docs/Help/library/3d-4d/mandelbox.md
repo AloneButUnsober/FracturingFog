@@ -6,6 +6,7 @@ category: library/3d-4d
 contexts: [type.Mandelbox]
 related: []
 types: [Mandelbox]
+order: 2
 ---
 
 # Mandelbox

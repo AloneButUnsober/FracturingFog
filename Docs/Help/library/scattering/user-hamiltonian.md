@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.UserHamiltonianBasins]
 related: []
 types: [UserHamiltonianBasins]
+order: 9
 ---
 
 # User Hamiltonian

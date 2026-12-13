@@ -6,6 +6,7 @@ category: library/3d-4d
 contexts: [type.QuaternionJulia]
 related: []
 types: [QuaternionJulia]
+order: 4
 ---
 
 # Quaternion Julia

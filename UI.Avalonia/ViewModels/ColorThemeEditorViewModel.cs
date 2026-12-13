@@ -24,7 +24,7 @@
 //                                                  toolbar + FloatingMenu combos.
 //   • ThemeSavedToLibrary(string)                → MainForm rebuilds combos,
 //                                                  selects the saved name.
-//   • HelpRequested                              → MainForm shows FloatingHelp.
+//   • HelpRequested                              → shell opens the Help Centre.
 //   • MessageRequested(ThemeMessageEventArgs)         → host shows MessageBox.
 //   • SaveFileRequested(ThemeSaveFileEventArgs)       → host opens SaveFileDialog,
 //                                                  writes Content to chosen path,

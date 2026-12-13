@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Multibrot]
 related: []
 types: [Multibrot]
+order: 5
 ---
 
 # Multibrot

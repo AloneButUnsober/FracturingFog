@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Tricorn]
 related: []
 types: [Tricorn]
+order: 4
 ---
 
 # Tricorn

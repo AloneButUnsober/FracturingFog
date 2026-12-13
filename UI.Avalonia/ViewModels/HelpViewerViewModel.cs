@@ -20,12 +20,12 @@ using ReactiveUI;
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
 /// <summary>
-/// Tiny markdown viewer VM. Loads a documentation file from Avalonia
-/// resources (embedded `Docs/**/*.md`), renders the WHOLE doc with the
-/// lightweight inline renderer, and scrolls to the requested anchor (#2090 —
-/// it used to slice the doc to one section, which broke the doc's own TOC
-/// links). Keeps Back / Forward / Home history so one viewer window per owner
-/// can be reused for every help request.
+/// Tiny markdown viewer VM — the content pane of the Help Centre (#2092).
+/// Loads a documentation file from Avalonia resources (embedded
+/// `Docs/**/*.md`), or from the Help Centre's corpus when it supplies one,
+/// renders the WHOLE doc with the lightweight inline renderer, and scrolls to
+/// the requested anchor (#2090 — it used to slice the doc to one section,
+/// which broke the doc's own TOC links). Keeps Back / Forward / Home history.
 ///
 /// Link meaning (anchors, cross-doc, out-of-tree / source-file links, the
 /// User/ ↔ Technical/ fallback) and heading slugs come from
@@ -47,9 +47,10 @@ public sealed class HelpViewerViewModel : ViewModelBase
     private Location _current;
     private readonly Location _home;
 
-    public HelpViewerViewModel(string docId, string? anchor, string title)
+    public HelpViewerViewModel(string docId, string? anchor, string title, Func<string, string?>? docSource = null)
     {
         _title = title;
+        _docSource = docSource;
         CloseCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke());
         BackCommand = ReactiveCommand.Create(GoBack, this.WhenAnyValue(x => x.CanGoBack));
         ForwardCommand = ReactiveCommand.Create(GoForward, this.WhenAnyValue(x => x.CanGoForward));
@@ -104,6 +105,38 @@ public sealed class HelpViewerViewModel : ViewModelBase
 
     private void GoHome() => Navigate(_home.DocId, _home.Anchor);
 
+    /// <summary>Re-renders the current doc in place (no history step) — the
+    /// Help Centre's Refresh on a live page such as Hardware.</summary>
+    public void Reload() => Load(_current.DocId, _current.Anchor);
+
+    // #2092: the Help Centre's documents (front matter stripped, live text
+    // appended); null → this viewer reads the embedded resource itself.
+    private readonly Func<string, string?>? _docSource;
+
+    /// <summary>Doc on show (path under <c>Docs/</c>), after the User/ ↔ Technical/ fallback.</summary>
+    public string CurrentDocId => _docId;
+
+    /// <summary>Anchor the current doc was opened at (null = top).</summary>
+    public string? CurrentAnchor => _current.Anchor;
+
+    /// <summary>Raised after every load (navigation, history step, refresh).</summary>
+    public event Action? Navigated;
+
+    /// <summary>Raised for an <c>app:</c> link (#2092): the action key.</summary>
+    public event Action<string>? AppActionRequested;
+
+    /// <summary>Heading / <c>&lt;a id&gt;</c> controls in document order, for the
+    /// view's "On this page" scroll tracking.</summary>
+    public IReadOnlyList<(string Slug, Control Control)> AnchorControls => _anchorOrder;
+    private readonly List<(string Slug, Control Control)> _anchorOrder = new();
+
+    /// <summary>Scrolls to a section of the current doc (an "On this page" click).</summary>
+    public void ScrollToAnchor(string slug)
+    {
+        if (_anchors.TryGetValue(slug, out var ctl))
+            ScrollToRequested?.Invoke(new ScrollRequest(ctl, Highlight: true));
+    }
+
     private bool _canGoBack;
     public bool CanGoBack { get => _canGoBack; private set => this.RaiseAndSetIfChanged(ref _canGoBack, value); }
 
@@ -125,7 +158,9 @@ public sealed class HelpViewerViewModel : ViewModelBase
     {
         // #2091: Docs/Help pages start with front matter (id, title, aliases…)
         // that is data for the help system, not text to show.
-        string raw = HelpLinks.StripFrontMatter(LoadDocResource(docId, out string resolvedId));
+        string resolvedId = ResolveDocId(docId);
+        string raw = _docSource?.Invoke(resolvedId)
+                     ?? HelpLinks.StripFrontMatter(LoadDocResource(resolvedId, out resolvedId));
         _docId = resolvedId;
 
         // Image refs in markdown resolve against the doc's folder so a User/
@@ -144,14 +179,15 @@ public sealed class HelpViewerViewModel : ViewModelBase
 
         Blocks.Clear();
         _anchors.Clear();
+        _anchorOrder.Clear();
         foreach (var ctl in HelpMarkdownRenderer.Render(raw, Resolver, OnLinkActivated))
         {
             Blocks.Add(ctl);
             // Heading / `<a id>` controls carry their slug in Tag so `#anchor`
             // (TOC) links can scroll to them. The renderer de-duplicates slugs
             // the same way HelpLinks.ExtractAnchors does.
-            if (ctl.Tag is string slug && slug.Length > 0)
-                _anchors.TryAdd(slug, ctl);
+            if (ctl.Tag is string slug && slug.Length > 0 && _anchors.TryAdd(slug, ctl))
+                _anchorOrder.Add((slug, ctl));
         }
 
         var target = HelpLinks.FindAnchor(HelpLinks.ExtractAnchors(raw), anchor);
@@ -159,8 +195,13 @@ public sealed class HelpViewerViewModel : ViewModelBase
         HeadingPath = target == null || target.Level == 0
             ? resolvedId
             : $"{resolvedId}  →  {target.Title}";
+        Markdown = raw;
         ScrollToCurrentAnchor();
+        Navigated?.Invoke();
     }
+
+    /// <summary>The Markdown on show (front matter stripped).</summary>
+    public string Markdown { get; private set; } = string.Empty;
 
     private string? _currentAnchorSlug;
 
@@ -199,6 +240,11 @@ public sealed class HelpViewerViewModel : ViewModelBase
     /// </summary>
     private void OnLinkActivated(string href)
     {
+        if (HelpAppActions.FromHref(href) is { } action)
+        {
+            AppActionRequested?.Invoke(action);
+            return;
+        }
         var link = HelpLinks.Resolve(_docId, href, DocExists, AllDocIds);
         switch (link.Kind)
         {
@@ -218,7 +264,7 @@ public sealed class HelpViewerViewModel : ViewModelBase
         }
     }
 
-    private static void OpenExternal(string url)
+    internal static void OpenExternal(string url)
     {
         try
         {
@@ -270,6 +316,29 @@ public sealed class HelpViewerViewModel : ViewModelBase
             }
             return s_docIds = set;
         }
+    }
+
+    /// <summary>Every embedded doc id (path inside `Docs/`).</summary>
+    internal static IReadOnlyCollection<string> EmbeddedDocIds => AllDocIds;
+
+    /// <summary>Reads an embedded doc's raw text (front matter included); null if missing.</summary>
+    internal static string? ReadEmbedded(string docId)
+    {
+        try
+        {
+            using var stream = AssetLoader.Open(new Uri(ResourceRoot + docId));
+            using var sr = new StreamReader(stream);
+            return sr.ReadToEnd();
+        }
+        catch { return null; }
+    }
+
+    // The User/ ↔ Technical/ (bare file name) fallback of LoadDocResource, as an id.
+    private static string ResolveDocId(string docId)
+    {
+        string id = docId.Replace('\\', '/');
+        if (!DocExists(id) && HelpLinks.FindByFileName(id, AllDocIds) is string fb) return fb;
+        return id;
     }
 
     private static bool DocExists(string docId)

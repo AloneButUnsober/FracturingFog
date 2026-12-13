@@ -108,10 +108,11 @@ The cross-platform contract assembly. Anything Avalonia / future macOS / Linux s
 ```
 Abstractions/
 ├── Help/
-│   ├── IHelpContentProvider.cs       Interface for the Help window's static text + system info
+│   ├── IHelpContentProvider.cs       Program name + live system info for the Help Centre
+│   ├── HelpCentre.cs                  Help Centre model: corpus, tree, search, app actions, site URL (#2092)
 │   ├── HelpPages.cs                   Loads the embedded Docs/Help/ pages, the one help source (#2091)
 │   ├── HelpPreservation.cs            Ledger hashing: help text is never silently removed (#2091)
-│   └── HelpTextBundle.cs              The Help window's tab texts, rendered from Docs/Help/ pages
+│   └── HelpTextBundle.cs              Plain-text forms of the Docs/Help/ pages, by their old names
 ├── Imaging/
 │   ├── IPaletteExtractionService.cs  Image → 5-stop k-means palette
 │   └── PaletteDTOs.cs                 Neutral DTOs (no System.Drawing)
@@ -173,7 +174,8 @@ UI.Avalonia/
 │   ├── ShellViewModel.cs              Top-level composition VM
 │   ├── MainViewModel.cs               Thin facade over IFractalRenderHost + input
 │   ├── FloatingMenuViewModel.cs       Main floating control panel
-│   ├── FloatingHelpViewModel.cs       Help window VM (reads IHelpContentProvider)
+│   ├── HelpCentreViewModel.cs         Help Centre: tree, search, rail, dock (#2092)
+│   ├── HelpViewerViewModel.cs         Help Centre content pane: Markdown render, history, anchors
 │   ├── ColorThemeEditorViewModel.cs   Live-preview theme editor
 │   ├── ColorGenEditorViewModel.cs     Algorithmic DSL editor
 │   ├── FractalParamsViewModel.cs      Per-type params dialog
@@ -195,7 +197,8 @@ UI.Avalonia/
 └── Views/
     ├── MainWindow.axaml + .cs         Top-level shell window
     ├── FloatingMenuView.axaml         Main control panel
-    ├── FloatingHelpView.axaml         Help tabs
+    ├── HelpCentreView.axaml           Help Centre window (F1, every ? button)
+    ├── HelpViewerView.axaml           Its content pane (page + section tracking)
     ├── ColorThemeEditorView.axaml     Live-preview theme editor
     ├── ColorGenEditorView.axaml       Algorithmic DSL editor
     ├── FractalParamsView.axaml        Per-type params
@@ -213,7 +216,7 @@ UI.Avalonia/
 
 **Style:** ReactiveUI for property change notification + `ReactiveCommand` for commands. View → ViewModel binding via x:DataType. No code-behind beyond window-chrome + parent-VM event wiring.
 
-**Native HWND child gotcha:** the Direct3D swap-chain is a `NativeControlHost` wrapping a Win32 HWND. On Windows the OS composites that HWND on top of all Avalonia content regardless of XAML Z-order — so any overlay above the render surface must be a separate top-level window (MiniMap, FloatingMenu, FloatingHelp, ColorThemeEditor, …). The slideshow VCR row sits in its own layout band (Grid.Row=2) instead of overlaying the render, for the same reason.
+**Native HWND child gotcha:** the Direct3D swap-chain is a `NativeControlHost` wrapping a Win32 HWND. On Windows the OS composites that HWND on top of all Avalonia content regardless of XAML Z-order — so any overlay above the render surface must be a separate top-level window (MiniMap, FloatingMenu, Help Centre, ColorThemeEditor, …). The slideshow VCR row sits in its own layout band (Grid.Row=2) instead of overlaying the render, for the same reason.
 
 **Grid + watermark** are CPU-composited into the BGRA buffer by FractalRenderHost before swap-chain upload — that's how they appear over the render surface despite the HWND occlusion rule.
 

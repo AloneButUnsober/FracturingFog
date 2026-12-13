@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Magnet2]
 related: []
 types: [Magnet2]
+order: 10
 ---
 
 # Magnet 2

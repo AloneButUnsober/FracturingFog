@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.MicrolensingMap]
 related: []
 types: [MicrolensingMap]
+order: 11
 ---
 
 # Microlensing Map

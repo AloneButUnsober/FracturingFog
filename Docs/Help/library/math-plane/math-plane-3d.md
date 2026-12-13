@@ -6,6 +6,7 @@ category: library/math-plane
 contexts: [type.MathPlane3D]
 related: [User/MathPlane3D-Guide.md]
 types: [MathPlane3D]
+order: 2
 ---
 
 # Math Plane 3D

@@ -6,6 +6,7 @@ category: library/histogram
 contexts: [type.BuddhaBrot, type.Nebulabrot, type.AntiBuddhabrot, type.AntiNebulabrot]
 related: []
 types: [BuddhaBrot, Nebulabrot, AntiBuddhabrot, AntiNebulabrot]
+order: 1
 ---
 
 # Buddhabrot

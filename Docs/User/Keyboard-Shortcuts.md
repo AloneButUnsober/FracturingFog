@@ -37,7 +37,7 @@ ignored while a text box has focus (see [Focus Behavior](#focus-behavior)).
 | `Ctrl + H` | Toggle the **Post-FX HUD** — a second, discoverable binding for the same overlay as `X` (mnemonic: *H = HUD*) |
 | `P` | Open the **Fractal Parameters** dialog |
 | `O` | **Pin** the math overlay's point under the pointer (View → Math overlay must be on; on a 3D view, the point on the fractal's surface) |
-| `F1` | Open the **Help** window |
+| `F1` | Open the **Help Centre** (press again to close it) |
 | `[` / `]` | **Previous / next colour theme** in the toolbar Theme gallery's filtered list |
 | `Ctrl + K` | **Quick Switch** — find any fractal type, colour theme, region or command (prefixes `t:` `th:` `r:` `>`) |
 | `Shift + [` / `Shift + ]` | **Previous / next fractal type** in the toolbar Type picker's filtered list |
@@ -239,10 +239,16 @@ while you type in the editor; they never edit the equation.
 | `Esc` | Close the pop-out / detached section window (does not exit the program) |
 | `Enter` (inside the Explore section's CX/CY/Zoom/Iter fields) | Apply (same as the **Go** button) |
 
-### Floating Help
+### Help Centre
+
+See [Using Help](../Help/guide/help-centre.md).
 
 | Key | Action |
 |---|---|
+| `Ctrl + F` | Search every help page, guide and note |
+| `↓` / `↑`, `Enter` (in the search box) | Move through the results, open one |
+| `Esc` (results open) | Close the results list |
+| `Alt + ←` / `Alt + →` | Back / forward through the pages you opened (also the mouse's side buttons) |
 | `Esc` | Close |
 
 ### Server Admin / Client dialog

@@ -19,7 +19,7 @@ editor. Start here:
 
 → **[User Documentation Index](User/_Index.md)**
 
-The in-app help (the Help window, the fractal library and the reference
+The in-app help (the Help Centre, the fractal library and the reference
 pages) lives in **[Help pages](Help/_Index.md)**, one page per topic.
 
 Highlights (full menu on the index page):
