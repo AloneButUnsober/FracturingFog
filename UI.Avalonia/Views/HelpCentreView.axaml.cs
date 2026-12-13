@@ -92,7 +92,7 @@ public sealed partial class HelpCentreView : UserControl
     private void ApplyDockLayout()
     {
         if (_body == null || _vm == null) return;
-        _body.ColumnDefinitions[0].Width = new GridLength(_vm.IsDocked ? 200 : 270);
+        _body.ColumnDefinitions[0].Width = new GridLength(_vm.IsDocked ? 190 : 270);
         _body.ColumnDefinitions[2].Width = new GridLength(_vm.IsDocked ? 0 : 230);
     }
 

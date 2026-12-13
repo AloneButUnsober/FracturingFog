@@ -360,8 +360,12 @@ public sealed class HelpCentreViewModel : ViewModelBase
             this.RaiseAndSetIfChanged(ref _isDocked, value);
             this.RaisePropertyChanged(nameof(DockLabel));
             this.RaisePropertyChanged(nameof(ShowRail));
+            this.RaisePropertyChanged(nameof(BrowserLabel));
         }
     }
+
+    /// <summary>Shorter while docked, so the header fits a narrow panel.</summary>
+    public string BrowserLabel => IsDocked ? "Browser" : "Open in browser (HTML)";
 
     public string DockLabel => IsDocked ? "Undock" : "Dock";
     /// <summary>The right-hand column is hidden while docked (narrow panel).</summary>

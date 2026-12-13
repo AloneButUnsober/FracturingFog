@@ -2210,7 +2210,7 @@ public sealed partial class MainWindow : Window
                     new HelpCentreView(),
                     new PanelHostOptions(
                         "Help (F1)",
-                        Width: 1180, Height: 780, MinWidth: 460, MinHeight: 420,
+                        Width: 1180, Height: 780, MinWidth: 340, MinHeight: 420,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterScreen,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))

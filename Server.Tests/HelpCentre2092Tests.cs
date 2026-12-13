@@ -238,4 +238,29 @@ public sealed class HelpCentre2092Tests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Fact]
+    public void Dock_goes_beside_the_main_window_not_over_it()
+    {
+        var work = new HelpRect(0, 0, 2560, 1400);
+        // Room on the right: flush against the main window's right edge, full height.
+        var right = HelpDockPlacement.Place(new HelpRect(100, 50, 1600, 900), work, 640, 360);
+        Assert.Equal(HelpDockSide.Right, right.Side);
+        Assert.Equal(new HelpRect(1700, 50, 640, 900), right.Rect);
+        // Less room than wanted but enough: shrinks to fit the screen.
+        var tight = HelpDockPlacement.Place(new HelpRect(100, 50, 2000, 900), work, 640, 360);
+        Assert.Equal(new HelpRect(2100, 50, 460, 900), tight.Rect);
+        // No room on the right: the left side instead.
+        var left = HelpDockPlacement.Place(new HelpRect(900, 0, 1660, 1400), work, 640, 360);
+        Assert.Equal(HelpDockSide.Left, left.Side);
+        Assert.Equal(new HelpRect(260, 0, 640, 1400), left.Rect);
+        // Main window fills the screen: only then over its right edge.
+        var over = HelpDockPlacement.Place(work, work, 640, 360);
+        Assert.Equal(HelpDockSide.Over, over.Side);
+        Assert.Equal(new HelpRect(1920, 0, 640, 1400), over.Rect);
+        // Height stays on the screen.
+        var clipped = HelpDockPlacement.Place(new HelpRect(100, -20, 1000, 1500), work, 640, 360);
+        Assert.Equal(0, clipped.Rect.Y);
+        Assert.Equal(1400, clipped.Rect.Height);
+    }
 }

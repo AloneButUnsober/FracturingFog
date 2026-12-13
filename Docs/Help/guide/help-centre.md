@@ -46,9 +46,12 @@ A second request reuses the open window and adds a step to its history.
 
 ## Docking
 
-**Dock** fixes the Help Centre to the right-hand side of the main window, as a narrow panel with
-a slimmer tree and no right-hand column; it follows the main window when that moves or changes
-size. **Undock** puts it back where it was, at the size it was.
+**Dock** turns the Help Centre into a full-height panel beside the main window: against its right
+edge, or its left edge when the screen has no room on the right. It has a slimmer tree, no
+right-hand column, and its header buttons wrap onto a second row; it follows the main window when
+that moves or changes size. If you drag the docked panel, it keeps that place relative to the main
+window. Only when the main window fills the screen does the panel sit over the render's right
+edge. **Undock** puts it back where it was, at the size it was.
 
 ## See also
 

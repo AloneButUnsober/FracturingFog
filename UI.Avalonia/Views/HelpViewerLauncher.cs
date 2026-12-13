@@ -50,7 +50,7 @@ internal static class HelpViewerLauncher
             new HelpCentreView { DataContext = vm },
             new PanelHostOptions(
                 "Help (F1)",
-                Width: 1180, Height: 760, MinWidth: 460, MinHeight: 360,
+                Width: 1180, Height: 760, MinWidth: 340, MinHeight: 360,
                 SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                 StartupLocation: WindowStartupLocation.CenterOwner,
                 Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))));

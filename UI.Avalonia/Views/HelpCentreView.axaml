@@ -55,8 +55,11 @@
     <Grid RowDefinitions="Auto,*">
         <!-- Header -->
         <Border Grid.Row="0" Background="#1C1C1C" BorderBrush="#303030" BorderThickness="0,0,0,1" Padding="8,6">
-            <DockPanel LastChildFill="True">
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <!-- Narrow (docked) windows wrap the right-hand buttons onto more
+                 rows instead of pushing them off the edge; Dock / Undock comes
+                 first so it is always on screen. -->
+            <Grid ColumnDefinitions="Auto,*">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
                     <Button Classes="head" Content="&#x2039;" Command="{Binding BackCommand}"
                             ToolTip.Tip="Back (Alt+Left)" />
                     <Button Classes="head" Content="&#x203A;" Command="{Binding ForwardCommand}"
@@ -64,23 +67,28 @@
                     <Button Classes="head" Content="Home" Command="{Binding HomeCommand}"
                             ToolTip.Tip="Open the About page" />
                     <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
+                               IsVisible="{Binding ShowRail}"
                                VerticalAlignment="Center" Margin="10,0,0,0" />
                 </StackPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="8,0,0,0">
+                    <WrapPanel.Styles>
+                        <Style Selector="WrapPanel > Button">
+                            <Setter Property="Margin" Value="4,0,0,4" />
+                        </Style>
+                    </WrapPanel.Styles>
+                    <Button Classes="head" Content="{Binding DockLabel}" Command="{Binding ToggleDockCommand}"
+                            ToolTip.Tip="Dock beside the main window, or float again" />
                     <Button Classes="head" Content="Refresh" Command="{Binding RefreshCommand}"
                             IsVisible="{Binding CanRefresh}"
                             ToolTip.Tip="Build the system report again (after plugging in or switching a GPU)" />
-                    <Button Classes="head" Content="Open in browser (HTML)" Command="{Binding OpenInBrowserCommand}"
+                    <Button Classes="head" Content="{Binding BrowserLabel}" Command="{Binding OpenInBrowserCommand}"
                             ToolTip.Tip="Open this page, at this section, on the documentation site (Docs/site, FF_HELP_SITE, or GitHub)" />
                     <Button Classes="head" Content="Copy link" Command="{Binding CopyLinkCommand}"
                             ToolTip.Tip="Copy this page and section as a path under Docs/ (e.g. Help/about.md#links)" />
                     <Button Classes="head" Content="A&#x2212;" Command="{Binding SmallerTextCommand}" ToolTip.Tip="Smaller text" />
                     <Button Classes="head" Content="A+" Command="{Binding LargerTextCommand}" ToolTip.Tip="Larger text" />
-                    <Button Classes="head" Content="{Binding DockLabel}" Command="{Binding ToggleDockCommand}"
-                            ToolTip.Tip="Dock to the right of the main window, or float again" />
-                </StackPanel>
-                <Border />
-            </DockPanel>
+                </WrapPanel>
+            </Grid>
         </Border>
 
         <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="270,*,230">

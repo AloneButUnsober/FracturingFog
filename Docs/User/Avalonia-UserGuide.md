@@ -157,8 +157,8 @@ page.
   app* switches to the page's fractal or opens a form; *Related* lists linked pages.
 - **Back / Forward / Home** buttons (also `Alt+←` / `Alt+→` and the mouse's back /
   forward buttons) walk the pages you have visited; **Home** opens the About page.
-- **Open in browser**, **Copy link**, **A− / A+** (text size) and **Dock** (a narrow
-  panel on the main window's right-hand side) are in the header.
+- **Open in browser**, **Copy link**, **A− / A+** (text size) and **Dock** (a panel
+  beside the main window, right or left, that follows it) are in the header.
 - **Links:** links to other guides open in the viewer (a guide that lives in the other
   `User/` / `Technical/` folder is still found); web links, links to source files
   (`.cs` and so on) and repository files outside `Docs/` (such as `FEATURES.md`) open
