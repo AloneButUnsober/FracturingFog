@@ -137,11 +137,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
             Array.Fill(GateBuffer, ForbiddenGate);
             return;
         }
-        var billiardMap = ColorMap as IBilliardColorMap;
-        ColorMap.MaxIterations = MaxIterations;
-        uint undecided = ColorMap.InSetColor | 0xFF000000u;
-        double logCap = Math.Log(1.0 + scene.TimeCap);
-        int gateCount = scene.Model.FateCount;
+        var colourOf = ColourFn(ColorMap, MaxIterations, scene);
 
         int width = Width, height = Height;
         double cx = CenterX, cy = CenterY, zoom = Zoom;
@@ -157,16 +153,8 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
                 return;
             }
             GateBuffer[idx] = (sbyte)o.Gate;
-            double logT = Math.Log(1.0 + o.Time);
-            SmoothBuffer[idx] = (float)logT;
-            // Fates from classify all land on the time limit: full brightness, not the darkest shade.
-            float pl = o.Classified ? 0f : (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
-            if (billiardMap != null)
-                ColorBuffer[idx] = unchecked((uint)billiardMap.MapBilliard(o.Gate, gateCount, 0, MaxTurnsShade, pl)) | 0xFF000000u;
-            else if (o.Gate < 0)
-                ColorBuffer[idx] = undecided;
-            else
-                ColorBuffer[idx] = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), 1f - 0.75f * pl)) | 0xFF000000u;
+            SmoothBuffer[idx] = (float)Math.Log(1.0 + o.Time);
+            ColorBuffer[idx] = colourOf(o);
         }
         void Pixel(int idx)
         {
@@ -193,6 +181,28 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
     }
 
     private delegate void StoreFn(int idx, in UserSystemOutcome o);
+
+    /// <summary>#2167 — the colour of one outcome (shared with the launch volume, so its cells and this
+    /// render's pixels agree): one colour per fate, darker for later exits; classify fates at full
+    /// brightness (they all end at the time limit); undecided the in-set colour; not a launch dark grey.</summary>
+    public static Func<UserSystemOutcome, uint> ColourFn(IColorMap colorMap, int maxIterations, UserSystemScene scene)
+    {
+        var billiardMap = colorMap as IBilliardColorMap;
+        colorMap.MaxIterations = maxIterations;
+        uint undecided = colorMap.InSetColor | 0xFF000000u;
+        double logCap = Math.Log(1.0 + scene.TimeCap);
+        int gateCount = scene.Model.FateCount;
+        return o =>
+        {
+            if (!o.Valid) return ForbiddenColor;
+            double logT = Math.Log(1.0 + o.Time);
+            float pl = o.Classified ? 0f : (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
+            if (billiardMap != null)
+                return unchecked((uint)billiardMap.MapBilliard(o.Gate, gateCount, 0, MaxTurnsShade, pl)) | 0xFF000000u;
+            if (o.Gate < 0) return undecided;
+            return unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), 1f - 0.75f * pl)) | 0xFF000000u;
+        };
+    }
 
     /// <summary>#2162 — run the frame on the GPU when the route allows; sets the route either way.</summary>
     private bool TryGpu(FractalParameters p, UserSystemScene scene, int width, int height, double cx, double cy, double zoom,

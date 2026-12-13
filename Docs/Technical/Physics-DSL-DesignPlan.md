@@ -461,6 +461,45 @@ pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 an
   (three systems, param and t keys, a swapped launch pair) and cover the view; a map path equals the
   map iterated by hand; an oscillator path equals cos t; scene, `--param` and poster renders agree.
 
+### 8.5 P8 as built (#2167)
+
+- **`launch x y z`** names a third launch variable (`RealSystem.LaunchC`; `init` on it is an
+  error, as on the other two). In the 2D User System view the pixel sets the first two and
+  `UserSysLaunchC` (Launch tab "Third launch", animatable) sets the third, so the 2D picture is one
+  slice of the launch volume.
+- **A new type, User System Volume** (`FractalType.UserSystemVolume`), not a mode of User System:
+  it follows the other orbit-camera types (camera, input, region recall). It shares the system
+  text, slots and integrator settings with User System, so switching type keeps the system. The
+  launch box is a centre and a width per launch variable (`UserSysVolumeCenterA/B/C`,
+  `UserSysVolumeSpanA/B/C`); `UserSysVolumeGrid` cells per side (16..256), one launch per cell.
+- **Cells are pixels.** `Engine/Scattering/UserSystemFateVolume.cs` traces cell (i, j, k) with
+  `UserSystemScene.Trace3`, the 2D trace with the third launch value, at the 2D view's own pixel-
+  centre arithmetic (`centre + (i + 0.5 - G/2) * width / G`), so a slice equals the 2D render at that
+  third value fate for fate (bit-identical launches, checked exactly). Colours come from the 2D
+  render's shared `UserSystemCalculator.ColourFn`.
+- **Two launch variables stack over the first param**: the plan did not cover this. Without it the
+  default system (the pendulum) gives no volume. The up axis sets param slot 0, one scene per slice,
+  so a slice is the 2D render at that param value (checked exactly too). Neither a third launch
+  variable nor a param: a yellow frame and the reason.
+- **Drawing** reuses the Cosmic Web volume raymarch (#2024: camera, slab clip, fixed step,
+  emission-absorption, early stop) with three changes for categorical fates: clamped (not periodic)
+  sampling, colours premultiplied by coverage, and gradient shading (Levoy 1988) with a light at the
+  eye. Show: Boundaries (decided cells with a face neighbour of another fate, the default), Fates,
+  OneFate. The grid is cached; orbiting and Show / opacity only re-march.
+- **CPU only.** The trace and the raymarch run on the CPU; GPU routes are #2253. The #2048 follow-up
+  "3D launch-space basins" is covered here for user systems. A built-in family can be written as
+  system text (the User Potential / User Hamiltonian "Open as user system", the P1 twins) to get its
+  volume.
+- **Math Plane paths** of a three-variable system take the third value as a key named after the
+  variable (`delta=0.3`); J writes it, and `orbit3` draws the three launch variables by default. The
+  plan's `orbit3 ... A B C` is this key.
+- **Checks** (`Server.Tests/S2167UserSystemVolumeTests.cs`): z-slices equal the 2D render exactly
+  (three-variable launch and the first-param stacking); the "Duffing over Damping" volume (damping a
+  state, exit rules) agrees with the Duffing Wells preset (damping a param, attractor rules) on at
+  least 98% of the cells decided in both; the Boundaries / Fates / OneFate cells match their
+  definitions recomputed in the test; sent paths end in the pixel fate with the third value carried;
+  live, `--param` and poster renders agree.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

@@ -122,6 +122,7 @@ namespace FracturingFog.Input
                     FractalType.MirrorSpheres   => ViewState.FractalParameters.MirrorSpheresCameraTheta,
                     FractalType.MathPlane3D     => ViewState.FractalParameters.MathPlane3DCameraTheta,   // #1713
                     FractalType.CosmicWeb       => ViewState.FractalParameters.CosmicWebCameraTheta,   // #2021
+                    FractalType.UserSystemVolume => ViewState.FractalParameters.UserSysVolumeCameraTheta,   // #2167
                     FractalType.BicomplexMandelbrot => ViewState.FractalParameters.BicomplexCameraTheta,
                     FractalType.Coquaternion    => ViewState.FractalParameters.CoquaternionCameraTheta,
                     FractalType.Julibrot => ViewState.FractalParameters.DualOrbitVolumeCameraTheta,
@@ -138,6 +139,7 @@ namespace FracturingFog.Input
                     FractalType.MirrorSpheres   => ViewState.FractalParameters.MirrorSpheresCameraPhi,
                     FractalType.MathPlane3D     => ViewState.FractalParameters.MathPlane3DCameraPhi,   // #1713
                     FractalType.CosmicWeb       => ViewState.FractalParameters.CosmicWebCameraPhi,   // #2021
+                    FractalType.UserSystemVolume => ViewState.FractalParameters.UserSysVolumeCameraPhi,   // #2167
                     FractalType.BicomplexMandelbrot => ViewState.FractalParameters.BicomplexCameraPhi,
                     FractalType.Coquaternion    => ViewState.FractalParameters.CoquaternionCameraPhi,
                     FractalType.Julibrot => ViewState.FractalParameters.DualOrbitVolumeCameraPhi,
@@ -259,6 +261,10 @@ namespace FracturingFog.Input
                     case FractalType.CosmicWeb:   // #2021
                         ViewState.FractalParameters.CosmicWebCameraTheta = newTheta;
                         ViewState.FractalParameters.CosmicWebCameraPhi = newPhi;
+                        break;
+                    case FractalType.UserSystemVolume:   // #2167
+                        ViewState.FractalParameters.UserSysVolumeCameraTheta = newTheta;
+                        ViewState.FractalParameters.UserSysVolumeCameraPhi = newPhi;
                         break;
                     case FractalType.BicomplexMandelbrot:
                         ViewState.FractalParameters.BicomplexCameraTheta = newTheta;
@@ -685,6 +691,9 @@ namespace FracturingFog.Input
             else if (ViewState.FractalType == FractalType.CosmicWeb)   // #2021
                 ViewState.FractalParameters.CosmicWebCameraDistance = Math.Clamp(
                     ViewState.FractalParameters.CosmicWebCameraDistance + delta, 0.3, 50.0);
+            else if (ViewState.FractalType == FractalType.UserSystemVolume)   // #2167
+                ViewState.FractalParameters.UserSysVolumeCameraDistance = Math.Clamp(
+                    ViewState.FractalParameters.UserSysVolumeCameraDistance + delta, 0.3, 50.0);
             else if (ViewState.FractalType == FractalType.MathPlane3D)   // #1713
                 ViewState.FractalParameters.MathPlane3DCameraDistance = Math.Clamp(
                     ViewState.FractalParameters.MathPlane3DCameraDistance + delta, 0.5, 500.0);
@@ -721,6 +730,8 @@ namespace FracturingFog.Input
                 ViewState.FractalParameters.MirrorSpheresCameraTheta = NormalizeAngle(ViewState.FractalParameters.MirrorSpheresCameraTheta + delta);
             else if (ViewState.FractalType == FractalType.CosmicWeb)   // #2021
                 ViewState.FractalParameters.CosmicWebCameraTheta = NormalizeAngle(ViewState.FractalParameters.CosmicWebCameraTheta + delta);
+            else if (ViewState.FractalType == FractalType.UserSystemVolume)   // #2167
+                ViewState.FractalParameters.UserSysVolumeCameraTheta = NormalizeAngle(ViewState.FractalParameters.UserSysVolumeCameraTheta + delta);
             else if (ViewState.FractalType == FractalType.MathPlane3D)   // #1713
                 ViewState.FractalParameters.MathPlane3DCameraTheta = NormalizeAngle(ViewState.FractalParameters.MathPlane3DCameraTheta + delta);
             else if (ViewState.FractalType == FractalType.BicomplexMandelbrot)
@@ -764,6 +775,9 @@ namespace FracturingFog.Input
             else if (ViewState.FractalType == FractalType.CosmicWeb)   // #2021
                 ViewState.FractalParameters.CosmicWebCameraPhi = Math.Clamp(
                     ViewState.FractalParameters.CosmicWebCameraPhi + delta, phiMin, phiMax);
+            else if (ViewState.FractalType == FractalType.UserSystemVolume)   // #2167
+                ViewState.FractalParameters.UserSysVolumeCameraPhi = Math.Clamp(
+                    ViewState.FractalParameters.UserSysVolumeCameraPhi + delta, phiMin, phiMax);
             else if (ViewState.FractalType == FractalType.MathPlane3D)   // #1713
                 ViewState.FractalParameters.MathPlane3DCameraPhi = Math.Clamp(
                     ViewState.FractalParameters.MathPlane3DCameraPhi + delta, phiMin, phiMax);

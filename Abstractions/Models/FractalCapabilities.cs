@@ -127,6 +127,7 @@ namespace FracturingFog.Models
             // #1713 — a mesh renderer, but the same orbit camera contract: zoom is a dolly.
             FractalType.MathPlane3D => FractalMotionClass.Raymarch3D,
             FractalType.CosmicWeb => FractalMotionClass.Raymarch3D,   // #2021 orbit camera, CPU point splat
+            FractalType.UserSystemVolume => FractalMotionClass.Raymarch3D,   // #2167 orbit camera, fate volume
             FractalType.BicomplexMandelbrot => FractalMotionClass.Raymarch3D,
             FractalType.Coquaternion => FractalMotionClass.Raymarch3D,
             FractalType.Julibrot => FractalMotionClass.Raymarch3D,

@@ -164,6 +164,14 @@ user in Math Plane 3D) and, for two state variables, the flow
 (flow NAME "SYSTEM": streamlines of the vector field). See the Math
 Plane page.
 
+Three launch variables (#2167): `launch x y z` names a third one.
+The pixel sets the first two; Third launch (Launch tab, batch key
+UserSysLaunchC, animatable) sets the third, so the picture is one
+slice through the launch volume. The User System Volume type draws
+the whole volume in 3D: each of its slices is this picture at that
+height. A Math Plane path of such a system takes the third value as
+a key named after the variable (z=0.3 in the example; J writes it).
+
 ```text
 Batch: the text and every slot and setting are --param keys, e.g.
   --param "UserSysText=@pendulum.txt" --param UserSysP1=1.4

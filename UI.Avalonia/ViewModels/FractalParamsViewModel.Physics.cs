@@ -23,16 +23,16 @@ public sealed partial class FractalParamsViewModel
     /// <summary>System: the physics and the energy level (mass ratio, field, formulas, E / C).</summary>
     public bool BasSystemTab => IsHenonHeilesBasins || IsThreeBodyBasins || IsMagnetisedBlackHole
         || IsSpinningBinaryBasins || IsUserSystemBasins || IsUserHamiltonianBasins || IsUserPotentialBasins
-        || IsBlackHoleRingOrbits;
+        || IsBlackHoleRingOrbits || IsUserSystemVolume;
 
     /// <summary>Launch: how a pixel becomes an initial state (direction, angle, axes, speeds).</summary>
     public bool BasLaunchTab => (IsHenonHeilesBasins && HhIsPlane) || (IsThreeBodyBasins && TbIsFates)
         || IsMagnetisedBlackHole || IsSpinningBinaryBasins || IsMixmasterBasins || IsUserHamiltonianBasins
-        || IsUserPotentialBasins || IsBlackHoleRingOrbits;
+        || IsUserPotentialBasins || IsBlackHoleRingOrbits || UserSysThirdLaunchRow || IsUserSystemVolume;
 
     /// <summary>View: what the pixel shows and how it is coloured.</summary>
     public bool BasViewTab => IsHenonHeilesBasins || IsThreeBodyBasins || IsMagnetisedBlackHole
-        || IsSpinningBinaryBasins || IsMixmasterBasins || IsBlackHoleRingOrbits;
+        || IsSpinningBinaryBasins || IsMixmasterBasins || IsBlackHoleRingOrbits || IsUserSystemVolume;
 
     /// <summary>Integration: tolerance, time / step limits, radii, GPU precision, AA.</summary>
     public bool BasIntegrationTab => Template == ParamsTemplate.PhysicsBasins;

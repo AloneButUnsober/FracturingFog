@@ -142,7 +142,7 @@ public static class VolumeRaymarch
         return (0xFF000000u | pr << 16 | pg << 8 | pb, depth);
     }
 
-    private static bool Slab(float o, float d, ref float t0, ref float t1)
+    internal static bool Slab(float o, float d, ref float t0, ref float t1)
     {
         if (MathF.Abs(d) < 1e-12f) return o >= -0.5f && o <= 0.5f;
         float a = (-0.5f - o) / d, bb = (0.5f - o) / d;

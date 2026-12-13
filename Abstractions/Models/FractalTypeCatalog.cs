@@ -144,6 +144,7 @@ namespace FracturingFog.Models
             E(FractalType.UserHamiltonianBasins, "User Hamiltonian (H(q, p))", Basin, "Escape basins of your own Hamiltonian.", "custom hamiltonian basins"),
             E(FractalType.UserSystemBasins,      "User System (system text)", Basin, "Basins of your own dynamical system: equations, launch and fates.", "custom system ode physics pendulum basins"),
             E(FractalType.MicrolensingMap,       "Microlensing Map (caustics)", Grav, "Gravitational microlensing magnification and caustics.", "microlensing caustics magnification"),
+            E(FractalType.UserSystemVolume,      "User System Volume (3D launch)", Basin, "Basins of your own system over three launch variables, raymarched in 3D.", "custom system ode physics basins 3d volume launch"),
             E(FractalType.CosmicWeb,             "Cosmic Web (Soneira-Peebles)", Grav, "Clustered 3D point set of galaxies.", "galaxies clustering 3d"),
             E(FractalType.SlitCascade,           "Slit Cascade (Double-Slit Diffraction)", Wave, "Diffraction through cascaded slits.", "double slit diffraction interference"),
             E(FractalType.TalbotCarpet,          "Talbot Carpet (Quantum Carpet)", Wave, "Near-field self-imaging pattern behind a grating.", "talbot quantum carpet grating"),

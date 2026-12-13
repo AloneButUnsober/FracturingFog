@@ -544,6 +544,8 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   for the double-well Duffing oscillator x'' + δx' − x + x³ = γ cos(ωt) of the "User System - Duffing Wells"
   and "User System - Driven Duffing Sections" presets (#2165); the damping, drive and the four
   stroboscopic attractor points are FF's own picks and computations. The book's text was not opened.
+  #2167: also the "User System Volume - Duffing over Damping" preset (the same oscillator with the
+  damping as a launch axis; the box is FF's pick).
   Georg Duffing's 1918 monograph is the equation's origin; its details are under *Citations awaiting
   verification*.
 
@@ -921,6 +923,19 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   and its HLSL twin) uses that standard emission-absorption model; FF's choices (fixed world steps,
   extinction and emission tied to the mapped log density with separate gains, the early stop, the
   depth at half transmittance) are its own, and no detail of the paper is claimed.
+  #2167: the User System Volume (`Engine/Scattering/UserSystemFateVolume.cs`) raymarches its fate grid
+  with the same model and the same camera and compositing code; the clamped sampling, the colours
+  premultiplied by coverage and the gradient shading are FF's choices (shading after Levoy 1988, below).
+
+<a id="levoy-1988"></a>
+
+- **Marc Levoy.** *Display of surfaces from volume data.* IEEE Computer Graphics and Applications 8 (3),
+  29-37, May 1988. DOI [10.1109/38.511](https://doi.org/10.1109/38.511) (Crossref, checked 2026-12-13;
+  the paper was not read). Credited for shading samples of a volume by the local gradient as a surface
+  normal, so that surfaces inside the volume look lit. The User System Volume (#2167,
+  `Engine/Scattering/UserSystemFateVolume.cs`) shades each sample by the gradient of its drawn-cell
+  coverage with a light at the eye (ambient 0.3 plus 0.7 |n . d|); those values and the head light are
+  FF's, and no detail of the paper is claimed.
 
 <a id="ambjorn-jurkiewicz-loll-2005"></a>
 

@@ -80,8 +80,8 @@
                           ToolTip.Tip="Gravitational-wave losses. Off: Levin's conservative system. Whether the chaos survives with it on is the published dispute (see Help)." />
             </Grid>
 
-            <!-- #2161 — User System (system text, Physics DSL P1). -->
-            <StackPanel IsVisible="{Binding IsUserSystemBasins}" Spacing="2">
+            <!-- #2161 — User System (system text, Physics DSL P1); #2167 also User System Volume. -->
+            <StackPanel IsVisible="{Binding IsUserSystemFamily}" Spacing="2">
                 <TextBlock Text="System text:" FontWeight="Bold" />
                 <TextBox Text="{Binding UserSysText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                          AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="140" MaxHeight="420"
@@ -112,6 +112,12 @@
                   RowDefinitions="Auto">
                 <TextBlock Grid.Row="0" Grid.Column="1"
                            Text="Colour: one colour per fate (exit rule or classify), darker for later exits. Dark grey: not a launch. Yellow frame: the text did not parse (line and column above and in the status bar)."
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+            </Grid>
+            <Grid IsVisible="{Binding IsUserSystemVolume}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="1"
+                           Text="A launch volume: with launch x y z the third launch variable points up; with two launch variables the first param does (each slice is the 2D picture at that param value). Each cell of the grid is one launch, coloured as the 2D User System colours its pixel. Right-drag to orbit. Yellow frame: the text did not parse, or it has neither a third launch variable nor a param."
                            TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
             </Grid>
 
@@ -205,6 +211,37 @@
         </StackPanel>
 
         <StackPanel x:Name="LaunchPage" Spacing="6">
+
+            <!-- #2167 — User System: the third launch variable's value in the 2D view. -->
+            <Grid IsVisible="{Binding UserSysThirdLaunchRow}" ColumnDefinitions="160,*" RowDefinitions="Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding UserSysThirdLaunchLabel}" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="-1000000000000" Maximum="1000000000000" Increment="0.05" FormatString="0.##########"
+                               Value="{Binding UserSysLaunchC, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="The system names three launch variables; the pixel sets two, this sets the third. The picture is the slice of the User System Volume at this value (batch key UserSysLaunchC; animatable)." />
+            </Grid>
+
+            <!-- #2167 — User System Volume: the launch box and the grid. -->
+            <Grid IsVisible="{Binding IsUserSystemVolume}" ColumnDefinitions="160,*,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding UserSysLaunchALabel}" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="-1000000000000" Maximum="1000000000000" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding UserSysVolumeCenterA, Mode=TwoWay}" Margin="0,2,4,2" ToolTip.Tip="Centre of the launch box on the first launch variable (left to right)." />
+                <NumericUpDown Grid.Row="0" Grid.Column="2" Minimum="0.000000001" Maximum="1000000000000" Increment="0.25" FormatString="0.##########"
+                               Value="{Binding UserSysVolumeSpanA, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Width of the launch box on the first launch variable." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding UserSysLaunchBLabel}" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="-1000000000000" Maximum="1000000000000" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding UserSysVolumeCenterB, Mode=TwoWay}" Margin="0,2,4,2" ToolTip.Tip="Centre of the launch box on the second launch variable (back to front)." />
+                <NumericUpDown Grid.Row="1" Grid.Column="2" Minimum="0.000000001" Maximum="1000000000000" Increment="0.25" FormatString="0.##########"
+                               Value="{Binding UserSysVolumeSpanB, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Width of the launch box on the second launch variable." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding UserSysLaunchCLabel}" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="-1000000000000" Maximum="1000000000000" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding UserSysVolumeCenterC, Mode=TwoWay}" Margin="0,2,4,2" ToolTip.Tip="Centre of the launch box on the third launch variable (up)." />
+                <NumericUpDown Grid.Row="2" Grid.Column="2" Minimum="0.000000001" Maximum="1000000000000" Increment="0.25" FormatString="0.##########"
+                               Value="{Binding UserSysVolumeSpanC, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Height of the launch box on the third launch variable." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Grid (cells per side):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Minimum="16" Maximum="256" Increment="16" FormatString="0"
+                               Value="{Binding UserSysVolumeGrid, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="One launch per cell: 96 is 884,736 launches (a 1080p 2D frame is about 2 million pixels). The grid is traced once; orbiting and the draw settings only re-march." />
+            </Grid>
 
             <!-- #1942 — Hénon-Heiles exit basins. -->
             <Grid IsVisible="{Binding IsHenonHeilesBasins}" ColumnDefinitions="160,*"
@@ -329,6 +366,32 @@
         </StackPanel>
 
         <StackPanel x:Name="ViewPage" Spacing="6">
+
+            <!-- #2167 — User System Volume: what is drawn and the orbit camera. -->
+            <Grid IsVisible="{Binding IsUserSystemVolume}" ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Show:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding UserSysVolumeShows}"
+                          SelectedItem="{Binding UserSysVolumeShow, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Boundaries: the cells next to a cell of another fate (the basin boundary surfaces). Fates: every decided cell (the outside of the box). OneFate: one fate's basin as a solid." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Fate:" VerticalAlignment="Center" IsVisible="{Binding UserSysVolumeIsOneFate}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="15" Increment="1" FormatString="0" IsVisible="{Binding UserSysVolumeIsOneFate}"
+                               Value="{Binding UserSysVolumeFate, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="The fate drawn: exit and attractor rules are numbered 0, 1, ... in statement order." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Opacity:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="1000" Increment="5" FormatString="0.##########"
+                               Value="{Binding UserSysVolumeOpacity, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Extinction per box side of a drawn cell: low values see through the surfaces, high values make them solid." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Raymarch steps:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" Minimum="8" Maximum="4096" Increment="64" FormatString="0"
+                               Value="{Binding UserSysVolumeSteps, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Samples along the box diagonal; about four per cell is enough." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Camera distance:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1" Minimum="0.3" Maximum="50" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding UserSysVolumeCameraDistance, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="From the box centre, in box sides (the mouse wheel zooms)." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Camera azimuth:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="5" Grid.Column="1" Minimum="-3.1416" Maximum="3.1416" Increment="0.05" FormatString="0.####"
+                               Value="{Binding UserSysVolumeCameraTheta, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Radians about the up axis (right-drag left and right)." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Camera polar angle:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="6" Grid.Column="1" Minimum="0.05" Maximum="3.09" Increment="0.05" FormatString="0.####"
+                               Value="{Binding UserSysVolumeCameraPhi, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Radians from straight above (right-drag up and down)." />
+            </Grid>
 
             <!-- #1942 — Hénon-Heiles exit basins. -->
             <Grid IsVisible="{Binding IsHenonHeilesBasins}" ColumnDefinitions="160,*"
@@ -556,8 +619,8 @@
                           ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-run only the pixels that differ from a neighbour. Also used by export and --batch." />
             </Grid>
 
-            <!-- #2161 — User System (system text, Physics DSL P1). -->
-            <Grid IsVisible="{Binding IsUserSystemBasins}" ColumnDefinitions="160,*"
+            <!-- #2161 — User System (system text, Physics DSL P1); #2167 also User System Volume (no AA or GPU rows). -->
+            <Grid IsVisible="{Binding IsUserSystemFamily}" ColumnDefinitions="160,*"
                   RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Time limit:" VerticalAlignment="Center" />
                 <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0.001" Maximum="100000" Increment="50" FormatString="0.##########"
@@ -575,12 +638,12 @@
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Step budget:" VerticalAlignment="Center" />
                 <NumericUpDown Grid.Row="4" Grid.Column="1" Minimum="1000" Maximum="100000000" Increment="10000" FormatString="0"
                                Value="{Binding UserSysStepBudget, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Most steps per launch; a launch that runs out is undecided." />
-                <CheckBox Grid.Row="5" Grid.Column="1" Content="Adaptive anti-aliasing"
+                <CheckBox Grid.Row="5" Grid.Column="1" Content="Adaptive anti-aliasing" IsVisible="{Binding IsUserSystemBasins}"
                           IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-run only the pixels that differ from a neighbour. Also used by export and --batch." />
                 <!-- #2162 — GPU route (opt-in, single precision only until #2163). -->
-                <TextBlock Grid.Row="6" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}"
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" IsVisible="{Binding IsUserSystemBasins}" />
+                <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}" IsVisible="{Binding IsUserSystemBasins}"
                           SelectedItem="{Binding UserSysGpuPrecision, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="On the GPU when it is allowed: GPU compute (Ctrl+G) in the live view; GPU render (Lighting &amp; FX) for exports and --batch. Single traces on the GPU in fp32 (the tolerance is floored at 2e-5, so basin edges can move). Double keeps the final frames on the CPU until the GPU has a double-precision route (#2163); live frames (dragging, animation) still use fp32 on the GPU unless Control Center &gt; Advanced &gt; Physics live precision is Double. The status bar shows [GPU fp32], [GPU fp32 live] or why the CPU ran." />
             </Grid>

@@ -1335,6 +1335,11 @@ namespace FracturingFog
         /// integrator. <c>UserSystemCalculator</c>. Tunables: <c>UserSysText</c>, the param slots
         /// <c>UserSysP0</c>..<c>UserSysP7</c> and the <c>UserSys*</c> integrator keys.</summary>
         UserSystemBasins,
+        /// <summary>#2167 (Physics DSL P8) — User System Volume: the fates of a user system with three
+        /// launch variables (<c>launch x y z</c>) on a 3D grid over a launch box, raymarched with the
+        /// orbit camera (the Cosmic Web volume renderer's camera and compositing, #2024).
+        /// <c>UserSystemVolumeCalculator</c>. Tunables: the User System keys plus <c>UserSysVolume*</c>.</summary>
+        UserSystemVolume,
     }
 
     /// <summary>Hole layout of <see cref="FractalType.BlackHoleShadow"/> (#1923).
@@ -1473,6 +1478,10 @@ namespace FracturingFog
 
     /// <summary>#2024 — how the Cosmic Web points are drawn: a point splat, or a raymarched CIC density volume.</summary>
     public enum CosmicWebRender { Splat, Volume }
+
+    /// <summary>#2167 — what a <see cref="FractalType.UserSystemVolume"/> draws: the boundaries between basins
+    /// (cells with a neighbour of another fate), every decided fate, or one fate's basin.</summary>
+    public enum UserSystemVolumeShow { Boundaries, Fates, OneFate }
 
     /// <summary>Launch space of <see cref="FractalType.UserPotentialBasins"/> (#1994), as
     /// <see cref="HenonHeilesView"/>: Plane (pixel = position) or Section (pixel = (y, vy) on x = 0).</summary>
@@ -1652,6 +1661,7 @@ namespace FracturingFog
             FractalType.UserPotentialBasins => FractalCapabilities.None,
             FractalType.UserHamiltonianBasins => FractalCapabilities.None,
             FractalType.UserSystemBasins => FractalCapabilities.None,   // #2161 categorical fates
+            FractalType.UserSystemVolume => FractalCapabilities.None,   // #2167 categorical fates in 3D
             FractalType.MicrolensingMap => FractalCapabilities.None,
             // #2021 — Cosmic Web: a log-density point splat; no normals / DE / orbit data.
             FractalType.CosmicWeb => FractalCapabilities.None,
