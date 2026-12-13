@@ -151,6 +151,63 @@ public sealed class HelpChecks2095Tests
         Assert.Contains("built live in the app", sys.Markdown);
     }
 
+    // ── Callouts: one box per quote, as the HTML shows it ──────────────────
+
+    [Fact]
+    public void A_multi_line_note_is_one_quote_with_one_paragraph()
+    {
+        // Smoke test (2026-12-13): the viewer drew each `>` line of this note
+        // (Keyboard Shortcuts, UI scale) as its own "Note" box.
+        var lines = new[]
+        {
+            "Intro.",
+            "> [!NOTE]",
+            "> These work from **any** window, including the main render window, so you can",
+            "> resize the dialogs without first clicking into one.",
+            "",
+            "After.",
+        };
+        var q = HelpQuote.Read(lines, 1, out int end);
+        Assert.Equal(4, end);
+        Assert.Equal("NOTE", q.Kind);
+        Assert.Equal(new[] { "These work from **any** window, including the main render window, so you can resize the dialogs without first clicking into one." }, q.Paragraphs);
+    }
+
+    [Fact]
+    public void Bare_quote_lines_split_paragraphs_and_list_items_keep_their_lines()
+    {
+        var lines = new[] { "> [!TIP] First line", "> continues.", ">", "> - one", "> - two", "> Last." };
+        var q = HelpQuote.Read(lines, 0, out int end);
+        Assert.Equal(lines.Length, end);
+        Assert.Equal("TIP", q.Kind);
+        Assert.Equal(new[] { "First line continues.", "\u2022 one", "\u2022 two", "Last." }, q.Paragraphs);
+
+        var plain = HelpQuote.Read(new[] { "> Just a quote", "> on two lines" }, 0, out _);
+        Assert.Null(plain.Kind);
+        Assert.Single(plain.Paragraphs);
+        Assert.False(HelpQuote.IsQuoteLine(">= 3 is prose"));
+    }
+
+    [Fact]
+    public void Every_callout_in_the_docs_reads_as_one_quote_with_text()
+    {
+        var bad = new List<string>();
+        foreach (var doc in s_corpus.Value.Docs)
+        {
+            var lines = doc.Markdown.Replace("\r\n", "\n").Split('\n');
+            bool fence = false;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].TrimStart().StartsWith("```", StringComparison.Ordinal)) { fence = !fence; continue; }
+                if (fence || !HelpQuote.IsQuoteLine(lines[i])) continue;
+                var q = HelpQuote.Read(lines, i, out int end);
+                if (q.Kind != null && q.Paragraphs.Count == 0) bad.Add($"{doc.DocId}:{i + 1} empty [!{q.Kind}]");
+                i = end - 1;
+            }
+        }
+        Assert.Empty(bad);
+    }
+
     // ── CI ────────────────────────────────────────────────────────────────
 
     [Fact]
