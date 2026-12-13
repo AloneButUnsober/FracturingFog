@@ -27,7 +27,17 @@
 //   exit FATE if COND               fate = floor(FATE) when COND is true (negative: keep going)
 //   classify EXPR                   at the time limit: fate = round(EXPR) (negative: no fate)
 //   maxstep = EXPR                  step-size cap at the current state
-//   section every EXPR              read; stroboscopic sampling arrives with #2165 (a warning says so)
+//   section every EXPR              stroboscopic sampling (#2165): attractors are checked only at
+//                                   t = 0, T, 2T, ... (the integrator lands on each), so periodic
+//                                   orbits of a driven flow settle as fixed points of the sampled map
+//   attractor NAME at X Y ... radius R [for T]
+//                                   a fate (#2165): numbered with the exit rules, in statement order,
+//                                   when the state stays within R of the point (one coordinate per
+//                                   state variable; commas when a coordinate has spaces) for time T
+//                                   (default 0: on entry)
+//   x -> EXPR                       a DISCRETE MAP (#2165) instead of x' = ...: every state variable
+//                                   gets one line, all updated together; t is the iteration number
+//                                   and the time limit is the number of iterations
 //
 // Variables in every expression: the state, t, the params, and the lets above. `d(f, v)` and
 // `grad(f, v)` are the symbolic partial derivative of f with respect to a variable, taken at parse
@@ -51,8 +61,16 @@ namespace FracturingFog.Models
     public sealed record RealSystemParam(string Name, double Value, double Min, double Max);
 
     /// <summary>#2161 — one <c>exit</c> rule: the condition, and the fate expression (null = the
-    /// rule's own number).</summary>
+    /// rule's own number). #2165: <see cref="Ordinal"/> counts the exit and attractor rules together,
+    /// in statement order.</summary>
     public sealed record RealSystemExit(RealExpression Condition, RealExpression? Fate, int Ordinal);
+
+    /// <summary>#2165 — one <c>attractor NAME at X Y ... radius R [for T]</c>: the point (one
+    /// coordinate per state variable), the squared distance of the state from it, the radius and the
+    /// settle time (0 when no <c>for</c> is given). Its fate is <see cref="Ordinal"/>, counted with the
+    /// exit rules in statement order.</summary>
+    public sealed record RealSystemAttractor(string Name, IReadOnlyList<RealExpression> At, RealExpression DistanceSquared,
+                                             RealExpression Radius, RealExpression SettleTime, int Ordinal);
 
     /// <summary>#2161 — one <c>init</c>: a launch value (<see cref="Value"/>), or, for the solve form
     /// <c>init v where L = R</c>, the root of L − R in v nearest 0 on the side of <see cref="Sign"/>
@@ -85,10 +103,15 @@ namespace FracturingFog.Models
         public IReadOnlyList<string> LetNames { get; }
         /// <summary>The right-hand side of each state variable's equation.</summary>
         public IReadOnlyList<RealExpression> Rates { get; }
-        /// <summary>True when an equation reads <c>t</c> (the integrator then carries t as a state).</summary>
+        /// <summary>True when an equation reads <c>t</c> (the integrator then carries t as a state).
+        /// Always false for a map: its t is the iteration number, not integrated.</summary>
         public bool UsesTime { get; }
         public RealExpression? Energy { get; }
         public IReadOnlyList<RealSystemExit> Exits { get; }
+        /// <summary>#2165 — the attractor rules, in statement order.</summary>
+        public IReadOnlyList<RealSystemAttractor> Attractors { get; }
+        /// <summary>#2165 — true for a discrete map (<c>x -> ...</c>), false for differential equations.</summary>
+        public bool IsMap { get; }
         public RealExpression? Classify { get; }
         public int LaunchA { get; }
         public int LaunchB { get; }
@@ -116,9 +139,24 @@ namespace FracturingFog.Models
             var rates = new RealExpression[p.State.Count];
             for (int i = 0; i < rates.Length; i++) rates[i] = p.Wrap(p.State[i] + "'", p.Rates[i]!);
             Rates = rates;
-            UsesTime = rates.Any(r => r.Uses(TimeIndex));
+            IsMap = p.IsMap;
+            UsesTime = !IsMap && rates.Any(r => r.Uses(TimeIndex));
             Energy = p.EnergyRoot != null ? p.Wrap("energy", p.EnergyRoot) : null;
-            Exits = p.ExitRoots.Select((e, k) => new RealSystemExit(p.Wrap("exit", e.Cond), e.Fate != null ? p.Wrap("exit fate", e.Fate) : null, k)).ToArray();
+            Exits = p.ExitRoots.Select(e => new RealSystemExit(p.Wrap("exit", e.Cond), e.Fate != null ? p.Wrap("exit fate", e.Fate) : null, e.Ordinal)).ToArray();
+            Attractors = p.AttractorRoots.Select(a =>
+            {
+                // |state - point|^2, built here so the engine compiles one expression per attractor.
+                RNode d2 = R.Zero;
+                for (int i = 0; i < a.At.Length; i++)
+                {
+                    var diff = R.Sub(new RVar(i), a.At[i]);
+                    d2 = R.Add(d2, R.Mul(diff, diff));
+                }
+                return new RealSystemAttractor(a.Name,
+                    a.At.Select((c, i) => p.Wrap($"attractor {a.Name} {p.State[i]}", c)).ToArray(),
+                    p.Wrap($"attractor {a.Name}", d2), p.Wrap($"attractor {a.Name} radius", a.Radius),
+                    p.Wrap($"attractor {a.Name} for", a.For ?? R.Zero), a.Ordinal);
+            }).ToArray();
             Classify = p.ClassifyRoot != null ? p.Wrap("classify", p.ClassifyRoot) : null;
             LaunchA = p.LaunchA; LaunchB = p.LaunchB;
             Inits = p.InitRoots.Select(i => new RealSystemInit(i.Index, p.Wrap("init " + p.State[i.Index], i.Root),
@@ -143,7 +181,7 @@ namespace FracturingFog.Models
                 if (system.IntegratedDimension > MaxDimension)
                 {
                     system = null;
-                    error = $"The system has {p.State.Count} state variables" + (p.UsesTimeCheck() ? " and its equations read t (carried as one more)" : "") +
+                    error = $"The system has {p.State.Count} state variables" + (!p.IsMap && p.UsesTimeCheck() ? " and its equations read t (carried as one more)" : "") +
                             $"; the integrator takes at most {MaxDimension}.";
                     return false;
                 }
@@ -176,13 +214,13 @@ namespace FracturingFog.Models
         {
             "state", "param", "let", "energy", "exit", "classify", "launch", "init", "forbid", "maxstep",
             "section", "every", "potential", "hamiltonian", "attractor", "map", "if", "then", "else", "in",
-            "return", "var", "double", "t", "pi", "e", "i", "d", "grad",
+            "return", "var", "double", "t", "pi", "e", "i", "d", "grad", "radius", "for",
         };
 
         private static readonly string[] StatementWords =
         {
             "state", "param", "let", "energy", "exit", "classify", "launch", "init", "forbid", "maxstep",
-            "section", "potential", "hamiltonian",
+            "section", "potential", "hamiltonian", "attractor",
         };
 
         private sealed class SystemTextException : Exception
@@ -204,7 +242,13 @@ namespace FracturingFog.Models
             private int[] _rateLine = Array.Empty<int>();
             private bool[] _rateGenerated = Array.Empty<bool>();
             public RNode? EnergyRoot, ClassifyRoot, MaxStepRoot, SectionRoot;
-            public readonly List<(RNode Cond, RNode? Fate)> ExitRoots = new();
+            public readonly List<(RNode Cond, RNode? Fate, int Ordinal)> ExitRoots = new();
+            public readonly List<(string Name, RNode[] At, RNode Radius, RNode? For, int Ordinal)> AttractorRoots = new();
+            /// <summary>#2165 — exit and attractor rules so far (their fate numbers, in statement order).</summary>
+            private int _rules;
+            /// <summary>#2165 — set by the first equation: a map (->) or differential equations (').</summary>
+            public bool IsMap;
+            private int _kindPos = -1;
             public readonly List<(int Index, RNode Root, RNode? Rhs, int Sign, int Pos)> InitRoots = new();
             public readonly List<RNode> ForbidRoots = new();
             public int LaunchA = -1, LaunchB = -1;
@@ -287,7 +331,15 @@ namespace FracturingFog.Models
                 // Final checks.
                 for (int i = 0; i < State.Count; i++)
                     if (Rates[i] == null)
-                        throw Err($"No equation for '{State[i]}' (declared at {At(_statePos[i])}). Add: {State[i]}' = ...");
+                        throw Err($"No equation for '{State[i]}' (declared at {At(_statePos[i])}). Add: " +
+                                  (IsMap ? $"{State[i]} -> ..." : $"{State[i]}' = ..."));
+                if (IsMap)
+                {
+                    if (_maxStepPos >= 0)
+                        throw Err($"'maxstep' at {At(_maxStepPos)} caps the integrator's step; a map has no step size (it takes one iteration at a time).");
+                    if (_sectionPos >= 0)
+                        throw Err($"'section every' at {At(_sectionPos)} samples a flow at fixed times; a map is already sampled once per iteration.");
+                }
                 if (_launchPos < 0) { LaunchA = 0; LaunchB = 1; }
                 foreach (var (index, _, _, _, pos) in InitRoots)
                     if (index == LaunchA || index == LaunchB)
@@ -307,8 +359,6 @@ namespace FracturingFog.Models
                 if (Params.Count > ParamSlots)
                     Warnings.Add($"Only the first {ParamSlots} params have sliders and slots; " +
                                  string.Join(", ", Params.Skip(ParamSlots).Select(q => q.Name)) + " keep their declared values.");
-                if (SectionRoot != null)
-                    Warnings.Add($"'section every' at {At(_sectionPos)} is read but not used yet: stroboscopic sampling arrives with #2165.");
             }
 
             // ── Statement splitting: outside brackets and comments a newline ends a statement, and so
@@ -325,7 +375,7 @@ namespace FracturingFog.Models
                 int st = i;
                 while (i < s.Length && (char.IsLetterOrDigit(s[i]) || s[i] == '_')) i++;
                 string word = s[st..i];
-                if (Array.IndexOf(StatementWords, word) >= 0 || word is "attractor" or "map") return true;
+                if (Array.IndexOf(StatementWords, word) >= 0 || word is "map") return true;
                 while (i < s.Length && (s[i] == ' ' || s[i] == '\t')) i++;
                 return i < s.Length && (s[i] == '\'' || (s[i] == '-' && i + 1 < s.Length && s[i + 1] == '>'));
             }
@@ -475,8 +525,7 @@ namespace FracturingFog.Models
                     throw Err($"Expected a statement at {At(headPos)} (state, param, let, NAME' = ..., energy, launch, init, exit, ...).");
                 c.Ws();
                 if (c.Peek == '\'') { Equation(c, head, headPos); return; }
-                if (c.Peek == '-' && c.PeekAt(1) == '>')
-                    throw Err($"'{head} -> ...' at {At(headPos)} declares a discrete map; maps arrive with #2165.");
+                if (c.Peek == '-' && c.PeekAt(1) == '>') { MapLine(c, head, headPos); return; }
                 switch (head)
                 {
                     case "state":
@@ -513,10 +562,10 @@ namespace FracturingFog.Models
                         if (c.Ident() != "every") throw Err($"Expected 'every' after 'section' at {At(c.Pos)}: section every PERIOD");
                         SectionRoot = Rest(c, "a period after 'section every'");
                         return;
-                    case "attractor":
-                        throw Err($"'attractor' at {At(headPos)}: settle detection arrives with #2165. Use 'classify' at the time limit for now.");
+                    case "attractor": Attractor(c, headPos); return;
                     case "map":
-                        throw Err($"'map' at {At(headPos)}: discrete maps arrive with #2165.");
+                        throw Err($"'map' at {At(headPos)}: a discrete map is written one line per state variable, NAME -> NEW VALUE " +
+                                  "(for example x -> 1 - a*x^2 + y).");
                 }
                 if (State.Contains(head) || _names.ContainsKey(head))
                 {
@@ -525,7 +574,8 @@ namespace FracturingFog.Models
                     throw Err($"Expected ' after '{head}' at {At(c.Pos)}: an equation is written {head}' = ...");
                 }
                 throw Err($"Unknown statement '{head}' at {At(headPos)}.{EquationSyntax.DidYouMean(head, StatementWords)} " +
-                          "Statements: state, param, let, NAME' = ..., potential, hamiltonian, energy, launch, init, forbid if, exit if, classify, maxstep.");
+                          "Statements: state, param, let, NAME' = ..., NAME -> ..., potential, hamiltonian, energy, launch, init, forbid if, " +
+                          "exit if, attractor, classify, maxstep, section every.");
             }
 
             private void Once(ref int seen, int pos, string what)
@@ -548,9 +598,31 @@ namespace FracturingFog.Models
                 throw Err($"'{name}' at {At(pos)} is not a state variable ({context}).{EquationSyntax.DidYouMean(name, State)}");
             }
 
+            /// <summary>#2165 — the first equation decides: differential equations (') or a map (->).</summary>
+            private void Kind(bool map, string label, int pos)
+            {
+                if (_kindPos < 0) { IsMap = map; _kindPos = pos; return; }
+                if (IsMap == map) return;
+                throw Err($"'{label}' at {At(pos)} mixes a discrete map with differential equations " +
+                          $"(line {LineOf(_kindPos)} uses {(IsMap ? "->" : "'")}); a system is one or the other.");
+            }
+
+            /// <summary>#2165 — <c>x -> EXPR</c>: the map's new value of x (all lines update together).</summary>
+            private void MapLine(Cursor c, string name, int namePos)
+            {
+                int k = StateIndex(name, namePos, "declare it with 'state'");
+                Kind(true, name + " ->", namePos);
+                c.Pos += 2;   // ->
+                var rhs = Rest(c, $"the new value of {name} after '->'");
+                if (Rates[k] != null)
+                    throw Err($"{name} -> at {At(namePos)}: '{name}' already has a map line (line {_rateLine[k]}).");
+                Rates[k] = rhs; _rateLine[k] = LineOf(namePos);
+            }
+
             private void Equation(Cursor c, string name, int namePos)
             {
                 int k = StateIndex(name, namePos, "declare it with 'state'");
+                Kind(false, name + "'", namePos);
                 c.Pos++;   // '
                 c.Ws();
                 bool add = false;
@@ -589,6 +661,7 @@ namespace FracturingFog.Models
                 string word = kind == RealSystemShorthand.Potential ? "potential" : "hamiltonian";
                 if (_shorthandPos >= 0) throw Err($"'{word}' at {At(headPos)}: a system takes one potential or hamiltonian (first at {At(_shorthandPos)}).");
                 _shorthandPos = headPos;
+                Kind(false, word, headPos);
                 int n = State.Count;
                 if (n % 2 != 0)
                     throw Err($"'{word}' at {At(headPos)} needs an even number of state variables: " +
@@ -689,7 +762,7 @@ namespace FracturingFog.Models
                 int save = c.Pos;
                 if (c.Ident() == "if")
                 {
-                    ExitRoots.Add((Rest(c, "a condition after 'exit if'"), null));
+                    ExitRoots.Add((Rest(c, "a condition after 'exit if'"), null, _rules++));
                     return;
                 }
                 c.Pos = save;
@@ -697,7 +770,59 @@ namespace FracturingFog.Models
                 if (ifPos < 0) throw Err($"Expected 'if' in the exit rule at {At(save)}: exit if CONDITION, or exit FATE if CONDITION.");
                 var fate = Expr(save, ifPos, "a fate before 'if'");
                 var cond = Expr(ifPos + 2, c.End, "a condition after 'if'");
-                ExitRoots.Add((cond, fate));
+                ExitRoots.Add((cond, fate, _rules++));
+            }
+
+            /// <summary>#2165 — <c>attractor NAME at X Y ... radius R [for T]</c>.</summary>
+            private void Attractor(Cursor c, int headPos)
+            {
+                c.Ws();
+                int namePos = c.Pos;
+                string name = c.Ident();
+                if (name.Length == 0)
+                    throw Err($"Expected a name after 'attractor' at {At(namePos)}: attractor NAME at X Y ... radius R");
+                CheckNewName(name, namePos, "attractor");
+                c.Ws();
+                int atPos = c.Pos;
+                if (c.Ident() != "at")
+                    throw Err($"Expected 'at' after attractor '{name}' at {At(atPos)}: attractor {name} at X Y ... radius R");
+                int radiusPos = c.FindTopLevelWord("radius");
+                if (radiusPos < 0)
+                    throw Err($"Attractor '{name}' at {At(headPos)} needs a radius: attractor {name} at X Y ... radius R");
+                var at = Coordinates(c.Pos, radiusPos, name);
+                if (at.Length != State.Count)
+                    throw Err($"Attractor '{name}' at {At(headPos)} gives {at.Length} coordinate{(at.Length == 1 ? "" : "s")}; the state has {State.Count} " +
+                              $"({string.Join(", ", State)}). Give one per state variable, separated by spaces or commas " +
+                              "(commas when a coordinate has spaces in it).");
+                var rc = new Cursor(Text, radiusPos + "radius".Length, c.End);
+                int forPos = rc.FindTopLevelWord("for");
+                var radius = Expr(radiusPos + "radius".Length, forPos >= 0 ? forPos : c.End, $"a radius for attractor '{name}'");
+                RNode? dwell = forPos >= 0 ? Expr(forPos + "for".Length, c.End, $"a settle time after 'for' (attractor '{name}')") : null;
+                AttractorRoots.Add((name, at, radius, dwell, _rules++));
+            }
+
+            /// <summary>#2165 — the attractor's coordinates between <paramref name="from"/> and
+            /// <paramref name="to"/>: split at top-level commas when there are any, else at spaces.</summary>
+            private RNode[] Coordinates(int from, int to, string name)
+            {
+                var parts = new List<(int, int)>();
+                bool commas = new Cursor(Text, from, to).FindTopLevel(',') >= 0;
+                int depth = 0, start = -1;
+                for (int i = from; i <= to; i++)
+                {
+                    char ch = i < to ? Text[i] : ',';
+                    if (ch is '(' or '[') depth++;
+                    else if (ch is ')' or ']') { if (depth > 0) depth--; }
+                    bool sep = i == to || (depth == 0 && (commas ? ch == ',' : char.IsWhiteSpace(ch)));
+                    if (sep)
+                    {
+                        if (start >= 0) { parts.Add((start, i)); start = -1; }
+                        else if (commas && i < to) throw Err($"Attractor '{name}': an empty coordinate at {At(i)}.");
+                    }
+                    else if (start < 0 && !char.IsWhiteSpace(ch)) start = i;
+                }
+                if (parts.Count == 0) throw Err($"Attractor '{name}' needs a point after 'at' at {At(from)}: attractor {name} at X Y ... radius R");
+                return parts.Select((p, k) => Expr(p.Item1, p.Item2, $"coordinate {k + 1} of attractor '{name}'")).ToArray();
             }
         }
 

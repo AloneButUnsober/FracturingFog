@@ -58,6 +58,10 @@ public static class UserSystemGpu
     private static Info Build(UserSystemModel m)
     {
         if (m.Error != null || m.System is not { } sys) return new Info(null, null, m.Error ?? "the system text does not parse", 0);
+        // #2165 — maps, attractor rules and sections run on the CPU for now (GPU: #2249).
+        if (sys.IsMap) return new Info(null, null, "a discrete map (x -> ...) is iterated on the CPU for now", 0);
+        if (sys.Attractors.Count > 0) return new Info(null, null, "attractor rules (settle detection) run on the CPU for now", 0);
+        if (sys.SectionEvery != null) return new Info(null, null, "'section every' (stroboscopic sampling) runs on the CPU for now", 0);
         try
         {
             string body = Emit(m, sys, out int distinct);

@@ -315,8 +315,8 @@ Filed under epic #2159; each issue carries a `Recommended effort` line (CLAUDE.m
   bisected solve, as User Hamiltonian's energy solve), `forbid if`, `exit FATE if`,
   `maxstep = EXPR` and `vx' += …` (adds a force to an earlier or generated equation).
   Errors give the system text's own line and column; a `let` used above its line says so.
-  `section every` is read with a warning; `attractor` and `map` are errors that point to
-  P6 #2165. At most 16 state variables (one less when the equations read `t`, which is
+  `section every` was read with a warning and `attractor` / `map` were errors pointing to
+  P6 #2165 (all three now work, §8.3). At most 16 state variables (one less when the equations read `t`, which is
   then carried as a state variable so every Runge–Kutta stage sees its own time); fates
   0–15.
 - **Params are variables, not constants**: sliders, animation and audio change them
@@ -402,6 +402,34 @@ pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 an
 - **Batch**: `UserSysGpuPrecision` is a region-snapshot key (`--param
   UserSysGpuPrecision=Single`); GPU render comes with `--lighting-preset`, as for the other
   ODE families.
+
+### 8.3 P6 as built (#2165)
+
+- **`attractor NAME at X Y ... radius R [for T]`**: one coordinate per state variable (spaces, or
+  commas when a coordinate has spaces), each a formula in the params and lets. Exit and attractor
+  rules share fate numbers in statement order (exits alone keep P1's numbering). Exits are checked
+  first at every step; then the first attractor, in order, whose ball holds the state. The settle
+  clock runs between checks and restarts when the state leaves or another ball comes first; no `for`
+  (or a value that is not positive) settles on entry. `radius`, `for` are now reserved names.
+- **`section every T`**: T is evaluated at the launch (not a positive number: undecided). The step
+  cap shortens the step that would pass k·T, so the integrator lands on every section time; attractors
+  are then checked only there, which turns a driven system's periodic orbits into settle points of the
+  stroboscopic map. Exits still run every step; `classify` still runs at the time limit.
+  `UserSystemScene.SectionTrace` returns the samples [t, state…] for tests and the P7 explainers
+  (#2166). The P1 warning is gone.
+- **Maps** (`x -> EXPR`): all lines update together from the old state; `t` is the iteration number
+  and the time limit is the number of iterations (whole iterations). `maxstep` and `section every` are
+  errors with a map; a system is either a map or differential equations (mixing is an error that names
+  both lines). Same launch, init, forbid, exit, attractor and classify machinery; no integrator.
+- **GPU**: maps, attractors and sections are refused by the GPU route with a reason in the status
+  bar (CPU for now; the GPU form is #2249).
+- **Presets**: Henon Map (Hénon 1976), Duffing Wells (two attractors), Driven Duffing Sections
+  (section + four stroboscopic attractor points, computed by FF for δ = 0.15, γ = 0.1, ω = 1).
+- **Checks** (`Server.Tests/S2165UserSystemP6Tests.cs`): the Hénon map's escape region equals a plain
+  direct-iteration loop off its boundary; the Duffing well basins equal a fixed-step RK4 reference off
+  their boundary; section samples sit at k·T by the integrated t and match RK4 states there; each
+  driven-Duffing attractor point is a fixed point of an RK4 stroboscopic map and settles after one
+  period; settle timing, pass-through, shared numbering and a map's t follow their definitions.
 
 ## 9. Prior art and credit
 
