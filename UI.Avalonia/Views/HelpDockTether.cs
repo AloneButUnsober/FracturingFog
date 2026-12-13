@@ -12,7 +12,8 @@
 // edge. A drag of the docked panel is kept as an offset from that place
 // (the next move of the main window doesn't snap it back). Disposing it
 // (Undock) puts the window back where and how big it was. MiniWindowTether
-// does the same for the corner mini windows. The placement rule is
+// does the same for the corner mini windows. #2093: the help drawer uses
+// it too (narrower, nothing to restore). The placement rule is
 // HelpDockPlacement (Abstractions, tested).
 
 using System;
@@ -39,11 +40,19 @@ internal sealed class HelpDockTether : IDisposable
     private PixelPoint _lastApplied;
     private bool _hasApplied;
     private PixelPoint _userOffset;
+    private readonly double _width;
+    private readonly double _minWidth;
+    private readonly bool _restore;
 
-    public HelpDockTether(Window main, Window help)
+    /// <param name="width">Width asked for (DIPs); <see cref="DockedWidth"/> by default.</param>
+    /// <param name="restore">Put the window back where and how big it was on Dispose (Undock).</param>
+    public HelpDockTether(Window main, Window help, double width = DockedWidth, double minWidth = MinDockedWidth, bool restore = true)
     {
         _main = main;
         _help = help;
+        _width = width;
+        _minWidth = minWidth;
+        _restore = restore;
         _floatPos = help.Position;
         _floatW = help.Width;
         _floatH = help.Height;
@@ -81,13 +90,13 @@ internal sealed class HelpDockTether : IDisposable
         double helpChromeH = Math.Max(0, (_help.FrameSize?.Height ?? _help.Height) - _help.ClientSize.Height);
         var mainRect = new HelpRect(_main.Position.X, _main.Position.Y,
             (int)Math.Round(mainFrame.Width * scale), (int)Math.Round(mainFrame.Height * scale));
-        int pad = (int)Math.Round(DockedWidth * scale);
+        int pad = (int)Math.Round(_width * scale);
         var wa = _main.Screens.ScreenFromWindow(_main)?.WorkingArea;
         var work = wa is { } r
             ? new HelpRect(r.X, r.Y, r.Width, r.Height)
             : new HelpRect(mainRect.X - pad, mainRect.Y, mainRect.Width + 2 * pad, mainRect.Height);
 
-        var p = HelpDockPlacement.Place(mainRect, work, pad, (int)Math.Round(MinDockedWidth * scale));
+        var p = HelpDockPlacement.Place(mainRect, work, pad, (int)Math.Round(_minWidth * scale));
         Side = p.Side;
         _help.Width = Math.Max(_help.MinWidth, p.Rect.Width / scale - helpChromeW);
         _help.Height = Math.Max(_help.MinHeight, p.Rect.Height / scale - helpChromeH);
@@ -103,6 +112,7 @@ internal sealed class HelpDockTether : IDisposable
         _help.PositionChanged -= OnHelpMoved;
         _boundsSub.Dispose();
         _stateSub.Dispose();
+        if (!_restore) return;
         _help.Width = _floatW;
         _help.Height = _floatH;
         _help.Position = _floatPos;

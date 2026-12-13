@@ -2,6 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.HomeSectionView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="cc.home"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
     <!-- ═══ Home ═══ (#2063), laid out like design board 9 (#2112): Now showing

@@ -2,6 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.LookSectionView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="cc.look"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
     <!-- ═══ Look ═══ (#2065) — the theme card, the Relief 3D and Lighting & FX inspectors, and Post-FX. Post-FX block moved verbatim from the old Color & Light section. -->

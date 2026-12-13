@@ -3,6 +3,8 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:cpe="using:FracturingFog.UI.Avalonia.Controls.CameraPathEditor"
         x:Class="FracturingFog.UI.Avalonia.Views.ZoomPathEditorWindow"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="form.zoom-path"
         x:DataType="vm:ZoomPathEditorViewModel"
         Title="{Binding Title}"
         Width="1280" Height="820" MinWidth="900" MinHeight="600"

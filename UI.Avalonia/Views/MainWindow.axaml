@@ -7,6 +7,8 @@
         xmlns:views="using:FracturingFog.UI.Avalonia.Views"
         mc:Ignorable="d"
         x:Class="FracturingFog.UI.Avalonia.Views.MainWindow"
+        ctrl:Help.Topic="type.current"
+        ctrl:Help.TypeSpecific="True"
         x:DataType="vm:ShellViewModel"
         Title="{Binding WindowTitle}"
         Width="1280" Height="800"

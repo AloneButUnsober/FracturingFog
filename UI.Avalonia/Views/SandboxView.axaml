@@ -3,6 +3,7 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:ctrl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.SandboxView"
+        ctrl:Help.Topic="form.sandbox"
         x:DataType="vm:SandboxViewModel"
         Foreground="White">
 

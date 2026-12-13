@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [cc.capture, form.output-profile#3a-output-profile, form.watermark#9-watermark]
+---
+
 # Capture Guide
 
 Screenshots, posters, QR codes, videos, and PNG sequences from Fracturing Fog.

@@ -5,6 +5,8 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         mc:Ignorable="d"
         x:Class="FracturingFog.UI.Avalonia.Views.ClusterDashboardView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="form.cluster"
         x:DataType="vm:ClusterDashboardViewModel">
 
     <UserControl.Styles>

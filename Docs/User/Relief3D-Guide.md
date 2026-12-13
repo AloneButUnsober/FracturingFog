@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [form.relief-3d]
+---
+
 # Relief 3D — User Guide & Reference
 
 Relief 3D turns a flat 2D fractal into terrain. It reads the fractal's own data

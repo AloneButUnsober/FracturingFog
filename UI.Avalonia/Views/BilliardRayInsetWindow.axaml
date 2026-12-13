@@ -3,6 +3,7 @@
         xmlns:ctrl="using:FracturingFog.UI.Avalonia.Controls"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         x:Class="FracturingFog.UI.Avalonia.Views.BilliardRayInsetWindow"
+        ctrl:Help.Topic="form.billiard-rays"
         Title="Ray paths"
         Width="300" Height="380"
         MinWidth="180" MinHeight="220"

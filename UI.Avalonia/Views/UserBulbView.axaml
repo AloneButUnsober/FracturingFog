@@ -4,6 +4,7 @@
              xmlns:ctrl="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:m="using:FracturingFog.Models"
              x:Class="FracturingFog.UI.Avalonia.Views.UserBulbView"
+             ctrl:Help.Topic="form.user-bulb"
              x:DataType="vm:UserBulbViewModel"
              Foreground="#DCDCDC">
 

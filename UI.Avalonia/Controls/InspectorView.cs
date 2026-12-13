@@ -219,6 +219,59 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         }, global::Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
+    // ── Contextual help (#2093) ─────────────────────────────────────────────
+
+    private string? _helpTopic;
+    private IReadOnlyDictionary<string, string>? _sectionHelp;
+
+    /// <summary>
+    /// The form's Help.Topic and its section → guide heading map
+    /// (<see cref="InspectorSchemas.SectionTopic"/>). Each section and every
+    /// row in it then carries "form#heading", so F1, Shift+F1 and right-click
+    /// open the guide there with the row's name, range and default.
+    /// </summary>
+    public void SetHelp(string formTopic, IReadOnlyDictionary<string, string>? sectionHelp)
+    {
+        _helpTopic = formTopic;
+        _sectionHelp = sectionHelp;
+        Controls.Help.SetTopic(this, formTopic);
+        Rebuild();
+    }
+
+    private string? SectionTopic(InspectorSection s)
+        => _helpTopic == null ? null : InspectorSchemas.SectionTopic(_helpTopic, _sectionHelp, s.Key);
+
+    // Topic, name and default on a row's parts (the label and the editor
+    // carry it too, so their tooltips end with "F1 · More help").
+    private void TagRowHelp(InspectorSection s, InspectorRow r, params Control?[] parts)
+    {
+        if (SectionTopic(s) is not { } topic) return;
+        string? dflt = null;
+        if (r.HasValue && r.Prop != null && _defaultVm != null)
+        {
+            try { dflt = DefaultText(Read(_defaultVm, r.Prop), r); } catch { }
+        }
+        foreach (var c in parts)
+        {
+            if (c == null) continue;
+            Controls.Help.SetTopic(c, topic);
+            Controls.Help.SetLabel(c, r.Label);
+            if (dflt != null) Controls.Help.SetDefault(c, dflt);
+        }
+    }
+
+    private static string? DefaultText(object? v, InspectorRow r) => v switch
+    {
+        null => null,
+        bool b => b ? "on" : "off",
+        double d => (d * (r.Scale ?? 1)).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + (r.Unit ?? ""),
+        float f => ((double)f * (r.Scale ?? 1)).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + (r.Unit ?? ""),
+        int i => i.ToString(System.Globalization.CultureInfo.InvariantCulture) + (r.Unit ?? ""),
+        decimal m => ((double)m * (r.Scale ?? 1)).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + (r.Unit ?? ""),
+        string str => str.Length == 0 ? null : str,
+        _ => v.ToString(),
+    };
+
     // ── Compact layout (#2066) ──────────────────────────────────────────────
 
     /// <summary>True while the narrow (workspace panel) layout is showing.</summary>
@@ -569,7 +622,9 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
                 if (rows.Count == 0) continue;
                 hits += rows.Count;
                 panel.Children.Add(SectionHead(s, clickable: true));
-                panel.Children.Add(RowsWrap(s, rows));
+                var found = RowsWrap(s, rows);
+                if (SectionTopic(s) is { } st) Controls.Help.SetTopic(found, st);
+                panel.Children.Add(found);
             }
             if (hits == 0)
                 panel.Children.Add(new TextBlock { Text = $"No setting matches “{q}”.", Foreground = Dim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(40) });
@@ -578,6 +633,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         {
             var s = _current;
             var rows = s.Rows.ToList();
+            if (SectionTopic(s) is { } st) Controls.Help.SetTopic(panel, st);
             if (!_compact) panel.Children.Add(SectionHead(s, clickable: false));
             else if (!string.IsNullOrEmpty(s.Note) && s.Cards.Count == 0) panel.Children.Add(NoteText(s.Note));
             if (s.Cards.Count > 0) panel.Children.Add(CardsBlock(s, rows));
@@ -624,6 +680,13 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         reset.Click += (_, _) => { foreach (var r in s.Rows) ResetRow(r); };
         Grid.SetColumn(reset, 3);
         g.Children.Add(reset);
+        // #2093: "?" — this section of the form's guide, in the drawer.
+        if (_helpTopic != null)
+        {
+            var help = new HelpButton { VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(help, 2);
+            g.Children.Add(help);
+        }
         return g;
     }
 
@@ -923,6 +986,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         if (r.EnabledWhen != null) { BindCondition(editor, IsEnabledProperty, r.EnabledWhen); if (value != null) BindCondition(value, IsEnabledProperty, r.EnabledWhen); }
         if (s.SwitchProp != null && r.Prop != s.SwitchProp) BindCondition(grid, IsEnabledProperty, s.SwitchProp);
 
+        TagRowHelp(s, r, grid, label, editor, value);
         Track(r, label, reset, value);
         return grid;
     }

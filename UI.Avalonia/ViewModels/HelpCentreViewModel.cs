@@ -83,6 +83,17 @@ public sealed class HelpCentreViewModel : ViewModelBase
         return (corpus, nav, HelpSearchIndex.Build(corpus, nav));
     }
 
+    private static readonly Lazy<HelpContextMap> s_contextMap = new(() => HelpContextMap.Build(s_model.Value.Corpus));
+
+    /// <summary>#2093: every doc the help can show (shared by the Help Centre and the drawer).</summary>
+    public static HelpCorpus Corpus => s_model.Value.Corpus;
+
+    /// <summary>#2093: Help.Topic key → page and section, from the docs' front matter.</summary>
+    public static HelpContextMap ContextMap => s_contextMap.Value;
+
+    /// <summary>#2093: a doc's text for a viewer (front matter stripped), or null.</summary>
+    public static string? CorpusText(string docId) => s_model.Value.Corpus.Find(docId)?.Markdown;
+
     // Text sizes the A− / A+ buttons step through; kept for the session.
     private static readonly double[] Scales = { 0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.6 };
     private static int s_scaleIndex = 2;
@@ -120,6 +131,7 @@ public sealed class HelpCentreViewModel : ViewModelBase
         RunActionCommand = ReactiveCommand.Create<HelpAppAction>(a => AppActionRequested?.Invoke(a.Key));
         OpenRailLinkCommand = ReactiveCommand.Create<HelpRailLink>(l => Navigate(l.DocId, l.Anchor));
         OpenTocCommand = ReactiveCommand.Create<HelpTocItemViewModel>(t => Content.ScrollToAnchor(t.Slug));
+        ToggleFollowCommand = ReactiveCommand.Create(() => { FollowFocus = !FollowFocus; });
 
         OnNavigated();
         if (docId != null) Navigate(docId, anchor);
@@ -370,6 +382,63 @@ public sealed class HelpCentreViewModel : ViewModelBase
     public string DockLabel => IsDocked ? "Undock" : "Dock";
     /// <summary>The right-hand column is hidden while docked (narrow panel).</summary>
     public bool ShowRail => !IsDocked;
+
+    // ── Follow focus (#2093) ─────────────────────────────────────────────
+
+    public ReactiveCommand<Unit, Unit> ToggleFollowCommand { get; }
+
+    private bool _followFocus;
+    /// <summary>
+    /// The Help Centre as a workspace panel: while on, it shows help for
+    /// whatever control has focus in the other windows, plus "For the current
+    /// fractal" and "On this form" lists.
+    /// </summary>
+    public bool FollowFocus
+    {
+        get => _followFocus;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _followFocus, value);
+            this.RaisePropertyChanged(nameof(FollowLabel));
+            this.RaisePropertyChanged(nameof(ShowFollowing));
+        }
+    }
+
+    public string FollowLabel => FollowFocus ? "Following" : "Follow focus";
+
+    private string _following = string.Empty;
+    /// <summary>"Relief 3D › Shadow softness": where focus is.</summary>
+    public string Following { get => _following; private set => this.RaiseAndSetIfChanged(ref _following, value); }
+
+    private HelpRailLink? _currentFractal;
+    /// <summary>The active fractal type's library page.</summary>
+    public HelpRailLink? CurrentFractal { get => _currentFractal; private set => this.RaiseAndSetIfChanged(ref _currentFractal, value); }
+
+    /// <summary>Controls and sections with help on the focused form.</summary>
+    public ObservableCollection<HelpRailLink> FormTopics { get; } = new();
+
+    public bool ShowFollowing => FollowFocus && Following.Length > 0;
+
+    /// <summary>
+    /// Focus moved (ContextHelpService.FocusChanged): with Follow focus on,
+    /// open that control's help and refresh the two lists.
+    /// </summary>
+    public void ApplyFocus(string formTitle, HelpTarget target, string label,
+                           IReadOnlyList<HelpRailLink> formTopics, HelpTarget? fractal)
+    {
+        if (!FollowFocus) return;
+        Following = string.IsNullOrEmpty(formTitle) ? label : formTitle + " › " + label;
+        this.RaisePropertyChanged(nameof(ShowFollowing));
+        CurrentFractal = fractal == null ? null : new HelpRailLink(fractal.Title, fractal.DocId, fractal.Anchor);
+        FormTopics.Clear();
+        foreach (var t in formTopics) FormTopics.Add(t);
+        this.RaisePropertyChanged(nameof(HasFormTopics));
+        bool same = string.Equals(Content.CurrentDocId, target.DocId, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(Content.CurrentAnchor, target.Anchor, StringComparison.OrdinalIgnoreCase);
+        if (!same) Navigate(target.DocId, target.Anchor);
+    }
+
+    public bool HasFormTopics => FormTopics.Count > 0;
 
     /// <summary>Raised with the text Copy link puts on the clipboard.</summary>
     public event Action<string>? CopyRequested;

@@ -3,6 +3,8 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:m="using:FracturingFog.Models"
         x:Class="FracturingFog.UI.Avalonia.Views.WatermarkEditorView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="form.watermark"
         x:DataType="vm:WatermarkEditorViewModel"
         Foreground="#DCDCDC">
 

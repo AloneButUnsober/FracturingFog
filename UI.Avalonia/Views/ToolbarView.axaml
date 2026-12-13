@@ -3,6 +3,7 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.ToolbarView"
+        ctl:Help.Topic="toolbar"
         x:DataType="vm:ShellViewModel">
     <!-- Render-window toolbar content, shared by the docked strip (MainWindow)
          and the floating standalone panel (#514). Styles are scoped here so they
@@ -313,7 +314,7 @@
             <Button x:Name="HelpCluster" Classes="toolbar" Content="?"
                     ctl:ToolbarOverflowPanel.Priority="10"
                     Command="{Binding ShowHelpCommand}"
-                    ToolTip.Tip="Help menu… (F1)"/>
+                    ToolTip.Tip="Open the Help Centre. F1 gives help for what you are on; Shift+F1 outlines everything that has help."/>
 
             <Button x:Name="OverflowButton" Classes="toolbar" Content="…"
                     ctl:ToolbarOverflowPanel.IsOverflowButton="True"

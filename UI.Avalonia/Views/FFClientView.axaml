@@ -5,6 +5,8 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         mc:Ignorable="d"
         x:Class="FracturingFog.UI.Avalonia.Views.FFClientView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="form.client"
         x:DataType="vm:FFClientViewModel">
 
     <!-- Chrome (title/720x780/#171717 bg) lives on the PanelHostWindow built

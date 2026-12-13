@@ -15,7 +15,7 @@ id: library/2d-escape-time/mandelbrot      path under Docs/Help, without .md
 title: Mandelbrot                          also the page's "# Title" line
 aliases: [MathMandelbrotText, Mandelbrot]  older names that still find the page
 category: library/2d-escape-time           where the page sits in the help tree
-contexts: [type.Mandelbrot]                Help.Topic keys that open it (wired by #2093)
+contexts: [type.Mandelbrot]                Help.Topic keys that open it (#2093)
 related: [User/MathPlane-Guide.md]         related docs, as paths under Docs/
 types: [Mandelbrot]                        FractalType values the page covers
 order: 1                                   place in its Help Centre group (#2092)
@@ -28,6 +28,13 @@ generated: system-info                     live text the Help Centre adds on ope
   and "Open its Params" in the Help Centre; `actions` adds forms by key (`relief-3d`, `lighting-fx`,
   `theme-editor`, `colorgen-editor`, `scene-editor`, `regions`, `assets`, `control-center`,
   `ascii-fx`; see `HelpAppActions` in `Abstractions/Help/HelpCentre.cs`).
+- `contexts` (#2093) lists the `Help.Topic` keys that open the page. Any doc under `Docs/` may
+  carry it, in a small front-matter block of its own (the User guides do). `key#heading` opens a
+  section (`form.animation-editor#the-animation-editor-2080`); a control may also name a section
+  itself (`Help.Topic="form.relief-3d#shadows"`). `type.current` on a form means "the current
+  fractal's page". Each key belongs to one doc, and every `Help.Topic` in the views must open a
+  real page and section: `ContextHelp2093Tests` checks both, and its coverage report lists forms,
+  sections and inputs that still have no topic.
 - The Help Centre tree (#2092) places a page by its `category`; other docs are placed by the tables
   in `HelpNav`. A new guide that no table names shows under **Guides by task → More guides** until
   it is given a place, and `HelpCentre2092Tests` fails until then.

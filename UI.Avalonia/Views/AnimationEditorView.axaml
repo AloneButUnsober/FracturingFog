@@ -6,6 +6,7 @@
         xmlns:controls="using:FracturingFog.UI.Avalonia.Controls"
         xmlns:ae="using:FracturingFog.UI.Avalonia.Controls.AnimationEditor"
         x:Class="FracturingFog.UI.Avalonia.Views.AnimationEditorView"
+        controls:Help.Topic="form.animation-editor"
         x:DataType="vm:AnimationEditorViewModel"
         Foreground="#DCDCDC">
 
@@ -97,6 +98,8 @@
                               ToolTip.Tip="Also play this animation on another fractal type (only parameters every target has can be added)" />
                 </StackPanel>
                 <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8">
+                    <!-- #2093: help on this form, in the drawer -->
+                    <controls:HelpButton VerticalAlignment="Center" />
                     <CheckBox Content="Live preview" IsChecked="{Binding LivePreview}" />
                     <Button Classes="ffbtn" Content="Revert" Command="{Binding RevertCommand}" />
                     <Button Classes="ffbtn go" Content="Save" Command="{Binding SaveCommand}" />

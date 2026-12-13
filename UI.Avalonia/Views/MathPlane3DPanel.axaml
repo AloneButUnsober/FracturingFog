@@ -5,6 +5,7 @@
              xmlns:v="using:FracturingFog.UI.Avalonia.Views"
              xmlns:models="using:FracturingFog.Models"
              x:Class="FracturingFog.UI.Avalonia.Views.MathPlane3DPanel"
+             c:Help.Topic="form.math-plane-3d"
              x:DataType="vm:MathPlane3DSectionViewModel"
              Foreground="#DCDCDC">
 
@@ -64,6 +65,8 @@
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <TextBlock Text="Math Plane 3D" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding SceneTitle}" Foreground="#B4B4B4" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="220" />
+                <!-- #2093: help on Math Plane 3D, in the drawer -->
+                <c:HelpButton VerticalAlignment="Center" />
             </StackPanel>
             <Button Grid.Column="1" Classes="action" Content="Save" Command="{Binding SaveSceneCommand}"
                     ToolTip.Tip="Save this scene to My scenes (under the scene's name; a demo's name gets ' (mine)')" />

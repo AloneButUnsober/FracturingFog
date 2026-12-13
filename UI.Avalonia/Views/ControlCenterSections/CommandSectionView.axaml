@@ -2,6 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.CommandSectionView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="form.command"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
     <!-- ═══ Command ═══ CLI Command Builder (#994), redesigned in #2086 (UI redesign
@@ -151,6 +153,8 @@
         <StackPanel x:Name="HeaderPart" Grid.Row="0" Grid.ColumnSpan="3" Spacing="6" Margin="0,0,0,10">
             <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="6">
                 <TextBlock Text="Command" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <!-- #2093: help on the Command panel, in the drawer -->
+                <ctl:HelpButton VerticalAlignment="Center" />
                 <Border Classes="segbar" IsEnabled="{Binding !IsRemote}"
                         ToolTip.Tip="Batch mode. Options that do not apply to the chosen mode are hidden (and kept, not lost).">
                     <ItemsControl ItemsSource="{Binding ModeItems}">

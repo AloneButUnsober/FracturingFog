@@ -3,6 +3,7 @@
         xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         x:Class="FracturingFog.UI.Avalonia.Views.SlideshowSettingsView"
+        c:Help.Topic="form.slideshow"
         x:DataType="vm:SlideshowSettingsViewModel">
 
     <!--

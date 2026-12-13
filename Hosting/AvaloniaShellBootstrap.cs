@@ -2836,6 +2836,10 @@ namespace FracturingFog.Hosting
                 // #2088 — Math Studio 3D (flag-backed; MainWindow.SyncMathStudio3D shows it).
                 reg(global::FracturingFog.Models.WindowRole.MathStudio3D,
                     () => { if (s_shell != null) s_shell.IsMathStudio3DVisible = true; });
+                // #2093 — the Help Centre as a workspace panel; its docked /
+                // Follow focus state comes back through IWorkspacePanelState.
+                reg(global::FracturingFog.Models.WindowRole.HelpCentre,
+                    () => s_shell?.ShowHelpPanel());
                 reg(global::FracturingFog.Models.WindowRole.ColorGenEditor,
                     () => OpenColorGenEditor());
 

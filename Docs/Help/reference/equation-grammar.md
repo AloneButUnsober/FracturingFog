@@ -3,7 +3,7 @@ id: reference/equation-grammar
 title: Equation language
 aliases: [EquationGrammarText, Equation language]
 category: reference
-contexts: [equation.grammar, type.UserEquation, type.Sandbox]
+contexts: [equation.grammar]
 related: [Technical/Equation-Language.md, User/CalcGen-UserGuide.md]
 types: [UserEquation, Sandbox]
 ---

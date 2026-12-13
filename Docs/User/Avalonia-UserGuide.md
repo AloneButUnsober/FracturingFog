@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [form.control-center#the-control-center-2062, cc.home#the-control-center-2062, cc.navigate#the-control-center-2062, cc.look#the-control-center-2062, cc.make#the-control-center-2062, cc.library#the-control-center-2062, cc.windows#the-control-center-2062, cc.advanced#the-control-center-2062, cc.environment#the-control-center-2062, cc.discover#finding-minibrots-and-spirals-control-center--discover, form.animation-editor#the-animation-editor-2080, form.library#library, form.quick-switch#the-toolbar, form.theme-picker#6-color-themes, form.post-fx#8-post-fx, form.sandbox#sandbox]
+---
+
 # Fracturing Fog — Avalonia User Guide
 
 **Version 0.6.x · Windows x64 · .NET 10 · Direct3D 11/12 · Avalonia 12**
@@ -141,12 +146,17 @@ Both the toolbar and status bar can be hidden via the Floating Menu (`Status` ch
 
 ### The Help Centre (`F1` and `?` buttons)
 
-`F1`, the toolbar **Help** button and the `?` button on a dialog all open the **Help
-Centre**: one window with every help page, guide, technical note and the release notes
-(#2092; full tour in [Using Help](../Help/guide/help-centre.md)). A `?` opens it on the
-matching guide: the **whole guide** loads and scrolls to the relevant section, which
-flashes yellow for a moment. The guide's own table-of-contents links scroll within the
-page.
+The toolbar **Help** button opens the **Help Centre**: one window with every help page,
+guide, technical note and the release notes (#2092; full tour in
+[Using Help](../Help/guide/help-centre.md)). Help also knows where you are (#2093): `F1`
+shows help for the focused control or the one under the pointer (over the render, the
+current fractal's page), `Shift+F1` outlines every control with help so you can click one,
+and right-click adds **? Help on '…'** to a control's menu. In a form, that help opens in a
+**drawer** beside the form, with the control's range, default, batch flag and shortcut; a
+form's `?` button opens the drawer on that form's guide (see
+[Help where you are](../Help/guide/help-centre.md#help-where-you-are)). The **whole guide**
+loads and scrolls to the relevant section, which flashes yellow for a moment. The guide's
+own table-of-contents links scroll within the page.
 
 - **One window.** A second request reuses the open Help Centre instead of stacking
   another window.
@@ -157,8 +167,9 @@ page.
   app* switches to the page's fractal or opens a form; *Related* lists linked pages.
 - **Back / Forward / Home** buttons (also `Alt+←` / `Alt+→` and the mouse's back /
   forward buttons) walk the pages you have visited; **Home** opens the About page.
-- **Open in browser**, **Copy link**, **A− / A+** (text size) and **Dock** (a panel
-  beside the main window, right or left, that follows it) are in the header.
+- **Open in browser**, **Copy link**, **A− / A+** (text size), **Dock** (a panel
+  beside the main window, right or left, that follows it) and **Follow focus** (show help
+  for the control you are on in the other windows) are in the header.
 - **Links:** links to other guides open in the viewer (a guide that lives in the other
   `User/` / `Technical/` folder is still found); web links, links to source files
   (`.cs` and so on) and repository files outside `Docs/` (such as `FEATURES.md`) open

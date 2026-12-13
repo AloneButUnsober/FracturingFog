@@ -3,6 +3,7 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:ctrl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.MiniMapWindow"
+        ctrl:Help.Topic="view.mini-windows"
         x:DataType="vm:MiniMapViewModel"
         Title="MiniMap"
         Width="228" Height="200"

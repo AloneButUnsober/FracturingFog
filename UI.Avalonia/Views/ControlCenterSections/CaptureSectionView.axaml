@@ -3,6 +3,7 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.CaptureSectionView"
+        c:Help.Topic="cc.capture"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
     <!-- ═══ Capture ═══ (#2065) — sub-tabs Still · Record · Slideshow · Text art · Watermark. QR moved to Make. Blocks moved verbatim from the old Capture section. -->

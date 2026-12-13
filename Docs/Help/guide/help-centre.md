@@ -10,9 +10,11 @@ types: []
 
 # Using Help
 
-**F1**, **Help…** on the render window's right-click menu, and the **?** button on a form all open
-the Help Centre: one window for every help page, user guide, technical note and the release notes.
-A second request reuses the open window and adds a step to its history.
+**Help…** on the render window's right-click menu and the toolbar's **Help** button open the Help
+Centre: one window for every help page, user guide, technical note and the release notes. A second
+request reuses the open window and adds a step to its history. **F1**, **Shift+F1**, right-click
+and a form's **?** button give help for the control or form you are on (see
+[Help where you are](#help-where-you-are) below).
 
 ## Finding a page
 
@@ -52,6 +54,51 @@ right-hand column, and its header buttons wrap onto a second row; it follows the
 that moves or changes size. If you drag the docked panel, it keeps that place relative to the main
 window. Only when the main window fills the screen does the panel sit over the render's right
 edge. **Undock** puts it back where it was, at the size it was.
+
+## Help where you are
+
+Help knows which control, section and form you are on (#2093).
+
+- **F1** shows help for the control that has focus, or the one under the pointer. When that
+  control has no help of its own, F1 uses its section, then its form; on a form about the current
+  fractal (Params, Control Center → **This fractal**) it then opens that fractal's page in the
+  library. It never ends on an empty page: with nothing else, it opens Help home. In the main
+  window, F1 over the render opens the current fractal's page in the Help Centre, and F1 again
+  closes it.
+- **Shift+F1** is *What's this?*: every control with help gets a dotted yellow outline and the
+  pointer becomes a question mark. Click one to read its help instead of using it. Esc, or a click
+  outside the outlines, cancels.
+- **Right-click** a control with help: its menu starts with **? Help on '…'** (F1), and its own
+  items (reset, animate, bind to audio and so on) stay below. A control or form background with
+  help but no menu of its own gets a menu with just that item.
+- **?** in a form's header opens help on that form. In Relief 3D and Lighting & FX each section
+  has its own **?**. In the Control Center the **?** beside **Detach section** opens help on the
+  section showing.
+- A tooltip on a control with help ends with **F1 · More help**.
+
+### The help drawer
+
+In a form, help opens in the **drawer**: a narrow window beside the form (inside the form's right
+edge when the form is too wide for the screen), which follows the form as it moves. The drawer
+loads the whole guide and scrolls to the section, so the guide's links work. Above the text, a
+small table says what the control is: its name, its range and default where known, the batch flag
+that sets the same value, and its shortcut.
+
+- **Open full guide** opens the guide from the top in the Help Centre; **Open in Help Centre**
+  opens it at the same section.
+- **‹ ›** step back and forward through what the drawer has shown.
+- **Pin** keeps the drawer following focus: tab through the form's controls and it shows help for
+  each one.
+- **×** or Esc closes it. It also closes with its form.
+
+### Follow focus
+
+**Follow focus** in the Help Centre's header turns it into a help panel for the other windows:
+while it is on, the Help Centre shows help for whatever control has focus in them. Above the tree
+it shows where focus is, **For the current fractal** (the current fractal's library page) and
+**On this form** (the controls and sections with help on that form). Docked beside the main
+window, it makes a help column you can keep open while you work. A workspace remembers the Help
+Centre with the rest of the windows: where it was, docked or not, Follow focus, and the page.
 
 ## See also
 

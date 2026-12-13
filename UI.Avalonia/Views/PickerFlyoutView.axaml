@@ -3,6 +3,8 @@
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         xmlns:p="using:FracturingFog.Pickers"
         x:Class="FracturingFog.UI.Avalonia.Views.PickerFlyoutView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="form.quick-switch"
         x:DataType="vm:PickerViewModel"
         Width="980" Height="620"
         FontSize="14"

@@ -95,6 +95,9 @@ namespace FracturingFog.Models
 
         // #2088 — the Math Studio 3D window (Math Plane 3D with the render docked).
         MathStudio3D = 37,
+
+        // #2093 — the Help Centre as a workspace panel (docked / Follow focus).
+        HelpCentre = 38,
     }
 
     /// <summary>Render-window mode. Mirrors the Standard/Mini/Toy/Span shapes the

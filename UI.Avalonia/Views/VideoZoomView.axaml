@@ -3,6 +3,7 @@
              xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              x:Class="FracturingFog.UI.Avalonia.Views.VideoZoomView"
+             c:Help.Topic="form.video-zoom"
              x:DataType="vm:VideoZoomViewModel">
 
     <!-- #2083 — Video Zoom "From → To" form (UI redesign board 27). Window

@@ -613,7 +613,7 @@ public sealed partial class MainWindow : Window
             // Overlay / dialog toggles. Active in every fractal type so the
             // shortcuts work consistently regardless of selected mode.
             //   G  = Grid           K  = Watermark    H = Perf HUD (Shift+H = reset)
-            //   P  = Params dialog  F1 = Help window  X = Post-FX HUD overlay
+            //   P  = Params dialog                    X = Post-FX HUD overlay
             //   O  = pin the math overlay's point under the pointer (#1748)
             //   J  = send the launch under the pointer to Math Plane (#2000; scattering views)
             switch (e.Key)
@@ -644,10 +644,8 @@ public sealed partial class MainWindow : Window
                 case Key.J:   // #2000 — no-op (unhandled) outside the scattering trajectory families
                     if (_shell.SendPathToMathPlane()) e.Handled = true;
                     return;
-                case Key.F1:
-                    _shell.ShowHelpCommand.Execute().Subscribe();
-                    e.Handled = true;
-                    return;
+                // F1 (#2093) is contextual help, handled for every window by
+                // ContextHelpService on KeyUp.
                 // F9 = instant record start / stop (#945) — the conventional
                 // capture key; records the render window exactly as shown.
                 case Key.F9:
@@ -729,6 +727,25 @@ public sealed partial class MainWindow : Window
             shell.ShowHelpAt(docId, anchor);
             _helpWin?.Activate();
         };
+        // #2093: contextual help (F1 / Shift+F1 / right-click in every window).
+        // F1 here opens help for the control under focus or the pointer — over
+        // the render, the active fractal's library page — and closes the Help
+        // Centre when it is already showing that page.
+        HelpViewerLauncher.Toggler = (docId, anchor) =>
+        {
+            if (shell.IsHelpVisible && shell.Help is { } h
+                && string.Equals(h.Content.CurrentDocId, docId, StringComparison.OrdinalIgnoreCase))
+            {
+                shell.IsHelpVisible = false;
+                return;
+            }
+            shell.ShowHelpAt(docId, anchor);
+            _helpWin?.Activate();
+        };
+        ContextHelpService.CurrentFractalType = () => shell.Main.SelectedFractalType.ToString();
+        ContextHelpService.Install();
+        ContextHelpService.FocusChanged -= OnHelpFocusChanged;
+        ContextHelpService.FocusChanged += OnHelpFocusChanged;
 
         _sponge ??= this.FindControl<Border>("InputSponge");
         if (_sponge != null)
@@ -805,6 +822,9 @@ public sealed partial class MainWindow : Window
             DragDrop.RemoveDropHandler(_sponge, OnAssetDrop);
         }
         HelpViewerLauncher.Opener = null;
+        HelpViewerLauncher.Toggler = null;
+        ContextHelpService.CurrentFractalType = null;
+        ContextHelpService.FocusChanged -= OnHelpFocusChanged;
         _shell = null;
     }
 
@@ -2223,6 +2243,10 @@ public sealed partial class MainWindow : Window
                     ev.Cancel = true;
                     if (_shell != null) _shell.IsHelpVisible = false;
                 };
+                // #2093: a workspace saves and restores the Help Centre (its
+                // place, docked, Follow focus) like the other panels.
+                FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
+                    FracturingFog.Models.WindowRole.HelpCentre, _helpWin);
             }
             else if (_helpWin.DataContext != _shell.Help)
             {
@@ -2239,6 +2263,18 @@ public sealed partial class MainWindow : Window
         {
             _helpWin?.Hide();
         }
+    }
+
+    // #2093: the Help Centre's Follow focus — help for the control that has
+    // focus in the other windows, plus "For the current fractal" and "On this
+    // form".
+    private void OnHelpFocusChanged(HelpContextInfo info)
+    {
+        if (_shell?.Help is not { FollowFocus: true } help || !_shell.IsHelpVisible) return;
+        var map = ContextHelpService.Map;
+        help.ApplyFocus(info.FormTitle, info.Target, info.Label,
+                        ContextHelpService.FormTopics(info.Top),
+                        map.TypePage(_shell.Main.SelectedFractalType.ToString()));
     }
 
     private void HookHelp(HelpCentreViewModel vm)

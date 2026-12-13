@@ -164,6 +164,7 @@ namespace FracturingFog.Help
             int end = text.IndexOf("\n---\n", 3, StringComparison.Ordinal);
             foreach (var line in text[4..end].Split('\n'))
             {
+                if (line.TrimStart().StartsWith('#')) continue;   // YAML comment (#2093)
                 int colon = line.IndexOf(':');
                 if (colon <= 0) continue;
                 fields[line[..colon].Trim()] = line[(colon + 1)..].Trim();
