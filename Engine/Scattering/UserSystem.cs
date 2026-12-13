@@ -172,8 +172,22 @@ public struct UserSystemSystem : IScatteringSystem
     /// once <see cref="SectionLimit"/> samples are in (0: no limit).</summary>
     public List<double[]>? SectionSink;
     public int SectionLimit;
+    /// <summary>#2166 — when set, the launch and every accepted state are recorded as [state..., t]
+    /// (t the integrated time, or the iteration number for a map): the Math Plane path.</summary>
+    public ScatterPathRecorder? Path;
+    public double[]? PathBuf;
 
     public readonly int Dimension => Model.Dimension;
+
+    /// <summary>#2166 — record <paramref name="s"/> and the current time on <see cref="Path"/>.</summary>
+    public readonly void RecordPath(ReadOnlySpan<double> s)
+    {
+        if (Path == null || PathBuf == null) return;
+        int n = Model.N;
+        for (int k = 0; k < n; k++) PathBuf[k] = s[k];
+        PathBuf[n] = Model.CarriesTime ? s[n] : Time;
+        Path.Record(PathBuf);
+    }
 
     private readonly void Load(ReadOnlySpan<double> s)
     {
@@ -277,7 +291,11 @@ public struct UserSystemSystem : IScatteringSystem
         return h;
     }
 
-    public void Observe(ReadOnlySpan<double> s, double h) => Time += h;
+    public void Observe(ReadOnlySpan<double> s, double h)
+    {
+        Time += h;
+        if (Path != null) RecordPath(s);
+    }
 }
 
 /// <summary>#2161 — one launch's outcome.</summary>
@@ -429,6 +447,32 @@ public sealed class UserSystemScene
     public UserSystemOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec) where TRec : IPathRecorder
         => Trace(a, b, s, ref rec, null, 0);
 
+    /// <summary>#2166 — the path of the launch at (a, b) for Math Plane: the launch and every accepted
+    /// state as [state..., t] on <paramref name="path"/> (width <see cref="UserSystemModel.N"/> + 1). The
+    /// same trace as the render's (the same launch, steps, checks and fate).</summary>
+    public UserSystemOutcome TracePath(double a, double b, ScatterPathRecorder path)
+    {
+        Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
+        var none = default(NoPathRecorder);
+        return Trace(a, b, s, ref none, null, 0, path);
+    }
+
+    /// <summary>#2166 — the right-hand sides of the equations at state <paramref name="s"/> and time
+    /// <paramref name="t"/> (a map: the next state), for the flow statement. False when the system
+    /// has an error or a value is not a number.</summary>
+    public bool Rates(ReadOnlySpan<double> s, double t, Span<double> ds)
+    {
+        if (Model.Error != null || Model.Rates == null) return false;
+        var v = Fresh(t);
+        int n = Model.N;
+        for (int k = 0; k < n; k++) v[k] = s[k];
+        var o = Outs();
+        Model.Rates.Evaluate(v, o);
+        bool ok = true;
+        for (int k = 0; k < n; k++) { ds[k] = o[k]; ok &= double.IsFinite(o[k]); }
+        return ok;
+    }
+
     /// <summary>#2165 — the section samples ([t, state...] at t = 0, T, 2T, ...) of the launch at (a, b),
     /// up to <paramref name="max"/> of them, the time limit or a fate (empty without <c>section every</c>,
     /// for a map, or where (a, b) is not a launch).</summary>
@@ -452,20 +496,23 @@ public sealed class UserSystemScene
         return T > 0 && double.IsFinite(T) ? T : double.NaN;
     }
 
-    private UserSystemSystem NewSystem(ReadOnlySpan<double> s, List<double[]>? sink, int limit) => new()
+    private UserSystemSystem NewSystem(ReadOnlySpan<double> s, List<double[]>? sink, int limit, ScatterPathRecorder? path = null) => new()
     {
         Model = Model, Vars = Vars(), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap,
         ClipToCap = Model.Classify != null, Gate = -1, SettleIn = -1,
         SectionPeriod = SectionPeriodAt(s), SectionSink = sink, SectionLimit = limit,
+        Path = path, PathBuf = path == null ? null : new double[Model.N + 1],
     };
 
-    private UserSystemOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec, List<double[]>? sink, int limit)
+    private UserSystemOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec, List<double[]>? sink, int limit,
+                                          ScatterPathRecorder? path = null)
         where TRec : IPathRecorder
     {
         if (!LaunchState(a, b, s)) return new UserSystemOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
-        if (Model.IsMap) return Iterate(s, ref rec);
-        var sys = NewSystem(s, sink, limit);
+        if (Model.IsMap) return Iterate(s, ref rec, path);
+        var sys = NewSystem(s, sink, limit, path);
+        sys.RecordPath(s);
         if (double.IsNaN(sys.SectionPeriod)) return new UserSystemOutcome { Valid = true, Gate = -1 };
         var first = sys.Classify(s, out _);
         if (first != ScatterFate.Running)
@@ -487,11 +534,12 @@ public sealed class UserSystemScene
 
     /// <summary>#2165 — a discrete map: iterate the map lines (all from the old state) up to the time
     /// limit (= the number of iterations), with the same fate checks after every iteration, t = its number.</summary>
-    private UserSystemOutcome Iterate<TRec>(Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    private UserSystemOutcome Iterate<TRec>(Span<double> s, ref TRec rec, ScatterPathRecorder? path = null) where TRec : IPathRecorder
     {
         int cap = (int)Math.Max(1.0, Math.Floor(TimeCap));
-        var sys = NewSystem(s, null, 0);
+        var sys = NewSystem(s, null, 0, path);
         sys.TimeCap = cap;   // whole iterations
+        sys.RecordPath(s);
         var first = sys.Classify(s, out _);
         if (first != ScatterFate.Running)
             return new UserSystemOutcome { Valid = true, Gate = first == ScatterFate.Escaped ? sys.Gate : -1 };
@@ -509,6 +557,7 @@ public sealed class UserSystemScene
             steps++;
             sys.Time = steps;
             rec.Record(s);
+            sys.RecordPath(s);
             fate = sys.Classify(s, out _);
             if (fate != ScatterFate.Running) break;
         }

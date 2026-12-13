@@ -431,6 +431,36 @@ pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 an
   driven-Duffing attractor point is a fixed point of an RK4 stroboscopic map and settles after one
   period; settle timing, pass-through, shared numbering and a map's t follow their definitions.
 
+### 8.4 P7 as built (#2166)
+
+- **The system travels in the statement.** `"SYSTEM"` is the whole system text, not a name: there
+  is no system store until P5 (#2164), and a self-contained scene keeps `--param MathPlaneScene=...`
+  reproducing it. Inside the quotes `\n`, `\\` and `\q` are a line break, a backslash and a quote, so
+  the scene stays one line; real line breaks are read too. Shared code:
+  `Abstractions/Models/MathPlaneUserSystem.cs`.
+- **`trajectory NAME user "SYSTEM" A B [KEY=VALUE ...]`**: A B in the system's launch pair; keys are
+  the first 8 params (the slotted ones), `tmax tol maxstep h0 budget` (a map: `tmax` only) and
+  `plot=U,V` (state variables or t; default the launch pair). Traced by
+  `UserSystemScene.TracePath`, the render's own trace with a recorder of [state..., t], so the path
+  ends in the pixel's fate. A map's iterations are drawn as dots.
+- **`orbit3 NAME user "SYSTEM" A B`** (Math Plane 3D): the plan's `A B C` became `A B` because a user
+  system launches from two coordinates until P8 (#2167) adds launch volumes. Default axes: the launch
+  pair, then the next state variable, or t for a two-variable system.
+- **`flow NAME "SYSTEM" [PARAM=..] [t=..] [density=N]`**: streamlines of a two-variable ODE in its
+  launch plane (`Engine/Scattering/UserSystemFlow.cs`): grid seeds at spacing dsep = short side /
+  N, RK4 on the normalised field, a line stops near another one (an occupancy grid; the idea of
+  Jobard & Lefer 1997, simplified), on closing a cycle, at a zero of the field or off the view. Arrow
+  heads point along the flow.
+- **Send (J)** works on User System views: the scene gets the text, every slot and setting, over the
+  new `UserSystem` Math Plane backdrop (the family's own basin render, dimmed), in the same camera.
+- **Scripts**: `move` and `draw` work on user paths as on the other families (a path drawn outside its
+  launch plane cannot be moved); `flow` takes show / hide only. Video export already plays the script.
+- **Checks** (`Server.Tests/S2166UserSystemP7Tests.cs`): sent paths end in the GateBuffer fate of
+  their pixel (default pendulum, Duffing Wells attractors, the Hénon map, the damped pendulum's
+  classify, Driven Duffing sections); streamlines run within 2.6° of a field written out by hand
+  (three systems, param and t keys, a swapped launch pair) and cover the view; a map path equals the
+  map iterated by hand; an oscillator path equals cos t; scene, `--param` and poster renders agree.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

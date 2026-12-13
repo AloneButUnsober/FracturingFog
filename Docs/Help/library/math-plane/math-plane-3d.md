@@ -119,6 +119,17 @@ cannot carry (a custom hole list, a user lens) are left out and the
 status bar names them.
 ```
 
+```text
+User systems (#2166):
+  orbit3 NAME user "SYSTEM" A B [PARAM= tmax= tol= maxstep= h0=
+                                 budget= plot=U,V,W]
+a User System launch, its whole text in the quotes (as Math
+Plane's trajectory NAME user): A B in its launch pair, drawn in
+three state variables or t. Default axes: the launch pair, then the
+next state variable, or t for a system of two (the launch's path
+against time).
+```
+
 Batch: every setting is a --param (MathPlane3DScene=@file keeps
 the quotes from cmd / PowerShell); --math-plane-3d-mesh PATH
 also writes the mesh. Sources: Docs/Resources-Bibliography.md.

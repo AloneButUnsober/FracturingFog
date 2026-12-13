@@ -155,6 +155,15 @@ Physics live precision is Double; the still view then settles in
 double on the CPU, and the status bar shows [GPU fp32 live: card] on
 the fp32 frames.
 
+Math Plane (#2166): point at a launch and press J to send its path
+to Math Plane, drawn over this family's basins (the UserSystem
+backdrop) in the same camera; it ends in the fate the pixel shows.
+Press J again to add more paths. Scene text draws any launch
+(trajectory NAME user "SYSTEM" A B), its path in 3D (orbit3 NAME
+user in Math Plane 3D) and, for two state variables, the flow
+(flow NAME "SYSTEM": streamlines of the vector field). See the Math
+Plane page.
+
 ```text
 Batch: the text and every slot and setting are --param keys, e.g.
   --param "UserSysText=@pendulum.txt" --param UserSysP1=1.4

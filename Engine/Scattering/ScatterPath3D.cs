@@ -68,6 +68,23 @@ public static class ScatterPath3DTracer
 
     public static ScatterPath3D? Trace(MathPlaneObject o, out string? error, int maxStates = ScatterPathRecorder.DefaultMaxStates)
     {
+        if (MathPlane3DScene.PathTypeOf(o) == FractalType.UserSystemBasins)
+        {
+            // #2166 — orbit3 NAME user "SYSTEM" A B: the launch's path in its plot axes.
+            error = null;
+            var u = UserPathTracer.Trace(o, 1, maxStates);
+            if (u.Error != null) { error = $"{o.Name}: the system: {u.Error}"; return null; }
+            var plot = MathPlaneUserSystem.PlotIndices(o, 1, 3);
+            var upts = new List<(double X, double Y, double Z)>(u.Rec.Count);
+            for (int i = 0; i < u.Rec.Count; i++)
+            {
+                var q = (u.Column(i, plot[0]), u.Column(i, plot[1]), u.Column(i, plot[2]));
+                if (double.IsFinite(q.Item1) && double.IsFinite(q.Item2) && double.IsFinite(q.Item3)) upts.Add(q);
+            }
+            return new ScatterPath3D { Type = FractalType.UserSystemBasins, Launched = u.Outcome.Valid,
+                                       Gate = u.Outcome.Valid ? u.Outcome.Gate : -1, Fate = u.Fate, Points = upts,
+                                       Pieces = new() { upts }, States = u.Rec, Parameters = u.Parameters };
+        }
         if (!TryParameters(o, out var type, out var p, out error)) return null;
         double a = o.Coords.Count > 0 ? o.Coords[0] : 0, b = o.Coords.Count > 1 ? o.Coords[1] : 0;
         switch (type)

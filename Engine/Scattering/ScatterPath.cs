@@ -71,7 +71,7 @@ public sealed class ScatterPathRecorder : IPathRecorder
 
     public ScatterPathRecorder(int width, int maxStates = DefaultMaxStates)
     {
-        Width = Math.Clamp(width, 1, ScatteringIntegrator.MaxDimension);
+        Width = Math.Clamp(width, 1, ScatteringIntegrator.MaxDimension + 1);   // #2166: a user path adds t
         MaxStates = Math.Max(16, maxStates);
         _last = new double[Width];
     }
@@ -128,6 +128,8 @@ public sealed class ScatterPath
     public double Time { get; init; }
     /// <summary>The recorded raw states (family state vectors), launch first.</summary>
     public ScatterPathRecorder? States { get; init; }
+    /// <summary>#2166 — a discrete map's iterations: drawn as dots, not joined.</summary>
+    public bool Discrete { get; init; }
 }
 
 /// <summary>#1993 — traces a <see cref="MathPlaneObjectKind.Trajectory"/> object with its family's
@@ -139,6 +141,16 @@ public static class ScatterPathTracer
         var p = new FractalParameters();
         MathPlaneTrajectory.Apply(o, p);
         double a = o.Coords.Count > 0 ? o.Coords[0] : 0, b = o.Coords.Count > 1 ? o.Coords[1] : 0;
+        if (MathPlaneTrajectory.FamilyOf(o) == MathPlaneTrajectoryFamily.User)
+        {
+            // #2166 — a User System launch, drawn in its plot plane (default: the launch plane).
+            var u = UserPathTracer.Trace(o, 1, maxStates);
+            var plot = MathPlaneUserSystem.PlotIndices(o, 1, 2);
+            var pts = new List<(double X, double Y)>(u.Rec.Count);
+            for (int i = 0; i < u.Rec.Count; i++) pts.Add((u.Column(i, plot[0]), u.Column(i, plot[1])));
+            return new ScatterPath { Points = pts, Launched = u.Outcome.Valid, Gate = u.Outcome.Valid ? u.Outcome.Gate : -1,
+                                     Fate = u.Fate, Time = u.Outcome.Time, States = u.Rec, Discrete = u.Discrete };
+        }
         var rec = new ScatterPathRecorder(4, maxStates);
         Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
         switch (MathPlaneTrajectory.FamilyOf(o))
@@ -198,4 +210,58 @@ public static class ScatterPathTracer
     }
 
     private static string Short(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+/// <summary>#2166 — traces a User System path object (Math Plane 2D <c>trajectory ... user</c>, 3D
+/// <c>orbit3 ... user</c>) with <see cref="UserSystemScene"/>: the render's launch, steps, checks and
+/// fate. The recorded states are [state..., t].</summary>
+public static class UserPathTracer
+{
+    public sealed class Result
+    {
+        public required ScatterPathRecorder Rec { get; init; }
+        public required UserSystemOutcome Outcome { get; init; }
+        public required string Fate { get; init; }
+        public required int N { get; init; }
+        public bool Discrete { get; init; }
+        public required FractalParameters Parameters { get; init; }
+        /// <summary>Error text when the system does not build (the path is then empty).</summary>
+        public string? Error { get; init; }
+
+        /// <summary>State variable <paramref name="k"/> of record <paramref name="i"/>; k &lt; 0 is t.</summary>
+        public double Column(int i, int k) => Rec[i, k < 0 || k >= N ? N : k];
+    }
+
+    /// <summary>Trace object <paramref name="o"/>, whose system text is Sources[<paramref name="textAt"/>].</summary>
+    public static Result Trace(MathPlaneObject o, int textAt, int maxStates = ScatterPathRecorder.DefaultMaxStates)
+    {
+        var p = new FractalParameters();
+        MathPlaneUserSystem.Apply(o, textAt, p);
+        var scene = UserSystemScene.Build(p);
+        int n = Math.Max(1, scene.Model.N);
+        var rec = new ScatterPathRecorder(n + 1, maxStates);
+        if (scene.Model.Error is { } err)
+            return new Result { Rec = rec, Outcome = new UserSystemOutcome { Valid = false, Gate = -1 }, Fate = "system error: " + err,
+                                N = n, Parameters = p, Error = err };
+        double a = o.Coords.Count > 0 ? o.Coords[0] : 0, b = o.Coords.Count > 1 ? o.Coords[1] : 0;
+        var r = scene.TracePath(a, b, rec);
+        rec.Finish();
+        return new Result { Rec = rec, Outcome = r, Fate = FateText(scene, r), N = n, Discrete = scene.Model.IsMap, Parameters = p };
+    }
+
+    /// <summary>A short fate read-out: "settles at left (fate 1)", "fate 2 (exit at t = 13.4)",
+    /// "no fate by t = 200", "no launch here".</summary>
+    public static string FateText(UserSystemScene scene, UserSystemOutcome r)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        bool map = scene.Model.IsMap;
+        string when = map ? "iteration " + r.Time.ToString("0", inv) : "t = " + r.Time.ToString("0.###", inv);
+        if (!r.Valid) return "no launch here";
+        if (r.Gate < 0) return map ? $"no fate after {r.Time.ToString("0", inv)} iterations" : $"no fate by {when}";
+        if (r.Classified) return $"fate {r.Gate} (classified at {when})";
+        if (scene.Model.System is { } sys)
+            foreach (var at in sys.Attractors)
+                if (at.Ordinal == r.Gate) return $"settles at {at.Name} (fate {r.Gate}, {when})";
+        return $"fate {r.Gate} ({when})";
+    }
 }

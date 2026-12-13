@@ -101,6 +101,29 @@ Try the Path: demos (with the energy level V = E, the zero-velocity
 curve 2 Omega = C, the saddles and L1-L5 as curves and points).
 ```
 
+```text
+User systems (#2166): the same for a User System, its whole text in
+the quotes (\n is a line break, \\ a backslash, \q a quote; real
+line breaks between the quotes work too):
+  trajectory NAME user "SYSTEM" A B [PARAM= tmax= tol= maxstep=
+                                     h0= budget= plot=U,V]
+  flow NAME "SYSTEM" [PARAM= t= density=N]
+A B is the launch point, in the system's launch pair. PARAM= sets
+one of its first 8 params; others keep their declared values, and
+settings left out take the User System defaults (a map takes only
+tmax, its number of iterations). plot= draws two state variables
+or t (default: the launch pair; a path drawn in another plane
+cannot be dragged or moved). A map's iterations are drawn as dots.
+flow draws streamlines of a system of two state variables in its
+launch plane, each with an arrow the way the system moves: the
+field at time t (default 0), about N lines across the view's short
+side (4-60, default 20), spaced after Jobard & Lefer's evenly
+spaced streamlines. The UserSystem backdrop draws the User System's
+own basins; on a User System view, point at a launch and press J to
+send its path there. draw NAME reveals a user path as it runs;
+move NAME X Y moves its launch.
+```
+
 View -> Math overlay draws the axes and the orbit of the pointer
 (press O in the render window to pin the point under the pointer)
 or a pinned point on Mandelbrot and Julia views. On 3D views

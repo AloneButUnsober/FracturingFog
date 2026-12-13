@@ -207,6 +207,7 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
                 },
                 MathPlaneObjectKind.Region => nums.Length == 0,
                 MathPlaneObjectKind.Trajectory => nums.Length == 2,   // #1993 — the launch point
+                MathPlaneObjectKind.Flow => nums.Length == 0,         // #2166 — no coordinates
                 _ => nums.Length >= 4 && nums.Length % 2 == 0,
             };
             if (!ok) { EditError = o.Kind is MathPlaneObjectKind.Curve or MathPlaneObjectKind.Region ? DomainHint(o) : CoordsHint(o.Kind); return; }
@@ -693,7 +694,9 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
             case MathPlaneObjectKind.Region:
                 return $"{o.Name}: {CurveFormula(o)}";
             case MathPlaneObjectKind.Trajectory:
-                return $"{o.Name}: {MathPlaneTrajectory.Token(MathPlaneTrajectory.FamilyOf(o))} from ({Num(o.Coords[0])}, {Num(o.Coords[1])})";
+                return $"{o.Name}: {TrajectoryFamilyText(o)} from ({Num(o.Coords[0])}, {Num(o.Coords[1])})";
+            case MathPlaneObjectKind.Flow:
+                return $"{o.Name}: flow of {MathPlaneUserSystem.Summary(MathPlaneUserSystem.TextOf(o, 0))}";
             default:
                 return $"{o.Name}: {o.PointCount} points";
         }
@@ -710,10 +713,28 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
             MathPlaneObjectKind.Segment => $"segment {o.Name} ({Num(o.Coords[0])}, {Num(o.Coords[1])}) to ({Num(o.Coords[2])}, {Num(o.Coords[3])})",
             MathPlaneObjectKind.Curve => $"curve {o.Name}: {CurveFormula(o)}",
             MathPlaneObjectKind.Region => $"region {o.Name}: {CurveFormula(o)}",
-            MathPlaneObjectKind.Trajectory => $"trajectory {o.Name}: {MathPlaneTrajectory.BodyText(o)}",
+            MathPlaneObjectKind.Trajectory => $"trajectory {o.Name}: {TrajectoryText(o)}",
+            MathPlaneObjectKind.Flow => $"flow {o.Name}: {MathPlaneUserSystem.Summary(MathPlaneUserSystem.TextOf(o, 0))}",
             _ => $"polyline {o.Name} ({o.PointCount} points)",
         };
         return o.Visible ? body : body + "  [hidden]";
+    }
+
+    /// <summary>#2166 — a trajectory's family for read-outs: a user path names its system's summary
+    /// rather than its whole text.</summary>
+    public static string TrajectoryFamilyText(MathPlaneObject o)
+        => MathPlaneTrajectory.FamilyOf(o) == MathPlaneTrajectoryFamily.User
+            ? MathPlaneUserSystem.Summary(MathPlaneUserSystem.TextOf(o, 1))
+            : MathPlaneTrajectory.Token(MathPlaneTrajectory.FamilyOf(o));
+
+    /// <summary>#2166 — a trajectory's body for read-outs (a user path: summary, launch, keys).</summary>
+    public static string TrajectoryText(MathPlaneObject o)
+    {
+        if (MathPlaneTrajectory.FamilyOf(o) != MathPlaneTrajectoryFamily.User) return MathPlaneTrajectory.BodyText(o);
+        var parts = new System.Collections.Generic.List<string> { "user", "[" + MathPlaneUserSystem.Summary(MathPlaneUserSystem.TextOf(o, 1)) + "]" };
+        foreach (var v in o.Coords) parts.Add(Num(v));
+        for (int k = 2; k < o.Expressions.Count; k++) parts.Add(o.Expressions[k]);
+        return string.Join(" ", parts);
     }
 
     /// <summary>#1550 — a curve as a formula: y = sin(x), (x, y) = (cos(t), sin(t)), r = 1 + cos(theta).</summary>
@@ -744,6 +765,7 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
         MathPlaneObjectKind.Vector => "A vector takes dx dy, or dx dy x0 y0 (drawn from x0, y0).",
         MathPlaneObjectKind.Segment => "A segment takes x1 y1 x2 y2.",
         MathPlaneObjectKind.Trajectory => "A trajectory takes its launch point: two numbers.",
+        MathPlaneObjectKind.Flow => "A flow has no coordinates: it fills the view (edit its keys in the scene text).",
         _ => "A polyline takes two or more x y points.",
     };
 

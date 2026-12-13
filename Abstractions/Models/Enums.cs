@@ -156,7 +156,8 @@ namespace FracturingFog
     /// the three-body view as set, the magnetised hole's Meridional view), so trajectory paths
     /// (#1993) sit on the basins they belong to.</summary>
     public enum MathPlaneBackdrop { None, Mandelbrot, Julia, BurningShip, Tricorn, Multibrot, Phoenix, Magnet1, Magnet2, Glynn, Spider,
-                                    HenonHeiles, ThreeBody, MagnetisedBlackHole }
+                                    HenonHeiles, ThreeBody, MagnetisedBlackHole,
+                                    /* #2166 — the User System's basins (FractalParameters' UserSys*) */ UserSystem }
 
     /// <summary>#1552 — how <c>MathPlaneT</c> runs the map from the identity (t = 0) to
     /// the matrix (t = 1). <see cref="Linear"/>: (1 - t) I + t M, the usual grid morph.

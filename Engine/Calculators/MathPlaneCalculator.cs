@@ -162,6 +162,22 @@ public sealed class MathPlaneCalculator : IFractalCalculator
         }
     }
 
+    /// <summary>#2166 — the streamlines of flow objects, by object, for the view they were built for.</summary>
+    private readonly System.Collections.Generic.Dictionary<MathPlaneObject, (MathPlaneViewBox View, FracturingFog.Scattering.UserSystemFlowLines Lines)> _flows = new();
+
+    /// <summary>#2166 — the streamlines of flow object <paramref name="o"/> over <paramref name="view"/> (cached per view).</summary>
+    public FracturingFog.Scattering.UserSystemFlowLines FlowOf(MathPlaneObject o, MathPlaneViewBox view)
+    {
+        lock (_flows)
+        {
+            if (_flows.TryGetValue(o, out var hit) && hit.View == view) return hit.Lines;
+            var lines = FracturingFog.Scattering.UserSystemFlow.Build(o, view.XMin, view.YMin, view.XMax, view.YMax);
+            if (_flows.Count >= 32) _flows.Clear();
+            _flows[o] = (view, lines);
+            return lines;
+        }
+    }
+
     public MathPlaneCalculator(int width, int height) => Resize(width, height);
 
     public void Resize(int width, int height)
@@ -573,11 +589,26 @@ public sealed class MathPlaneCalculator : IFractalCalculator
                     stroke.StrokeWidth = 2f * ui;
                     var pts = new System.Collections.Generic.List<(double X, double Y)>(path.Points);
                     var lines = new System.Collections.Generic.List<System.Collections.Generic.List<(double X, double Y)>> { pts };
-                    if (drawn < 1) lines = TruncateLines(lines, drawn);
+                    if (drawn < 1)
+                        lines = path.Discrete
+                            ? new() { pts.GetRange(0, Math.Clamp((int)Math.Ceiling(pts.Count * drawn), 0, pts.Count)) }
+                            : TruncateLines(lines, drawn);
                     SKPoint? end = null, lastOnScreen = null;
                     foreach (var poly in lines)
                     {
                         if (poly.Count == 0) continue;
+                        if (path.Discrete)
+                        {
+                            // #2166 — a map's iterations are separate points: dots, not a line.
+                            foreach (var q in poly) canvas.DrawCircle(P(q.X, q.Y), 1.8f * ui, fill);
+                            end = P(poly[^1].X, poly[^1].Y);
+                            for (int i = poly.Count - 1; i >= 0; i--)
+                            {
+                                var q = P(poly[i].X, poly[i].Y);
+                                if (q.X >= 0 && q.X < w && q.Y >= 0 && q.Y < h) { lastOnScreen = q; break; }
+                            }
+                            continue;
+                        }
                         using var sk = new SKPath();
                         sk.MoveTo(P(poly[0].X, poly[0].Y));
                         for (int i = 1; i < poly.Count; i++) sk.LineTo(P(poly[i].X, poly[i].Y));
@@ -614,6 +645,40 @@ public sealed class MathPlaneCalculator : IFractalCalculator
                         canvas.DrawText(text, x + ui, baseline + ui, font, halo);
                         canvas.DrawText(text, x, baseline, font, fill);
                     }
+                    break;
+                }
+                case MathPlaneObjectKind.Flow:
+                {
+                    // #2166 — streamlines of a User System's field, each with an arrow head at its
+                    // middle pointing the way the system moves.
+                    var flow = FlowOf(o, view);
+                    stroke.StrokeWidth = 1.3f * ui;
+                    SKPoint? labelAt = null;
+                    int longest = 0;
+                    using var head = new SKPath();
+                    foreach (var line in flow.Lines)
+                    {
+                        if (line.Count < 2) continue;
+                        using var sk = new SKPath();
+                        sk.MoveTo(P(line[0].X, line[0].Y));
+                        for (int i = 1; i < line.Count; i++) sk.LineTo(P(line[i].X, line[i].Y));
+                        canvas.DrawPath(sk, stroke);
+                        int m = Math.Max(1, line.Count / 2);
+                        SKPoint a = P(line[m - 1].X, line[m - 1].Y), b = P(line[m].X, line[m].Y);
+                        float dx = b.X - a.X, dy = b.Y - a.Y, len = MathF.Sqrt(dx * dx + dy * dy);
+                        if (len > 1e-3f)
+                        {
+                            dx /= len; dy /= len;
+                            float s = 5.5f * ui;
+                            head.MoveTo(b.X + dx * s, b.Y + dy * s);
+                            head.LineTo(b.X - dx * s - dy * s * 0.6f, b.Y - dy * s + dx * s * 0.6f);
+                            head.LineTo(b.X - dx * s + dy * s * 0.6f, b.Y - dy * s - dx * s * 0.6f);
+                            head.Close();
+                        }
+                        if (line.Count > longest) { longest = line.Count; labelAt = b; }
+                    }
+                    canvas.DrawPath(head, fill);
+                    if (labelAt is { } la) Label(o, la);
                     break;
                 }
                 case MathPlaneObjectKind.Polyline when drawn < 1:
@@ -903,12 +968,14 @@ public sealed class MathPlaneCalculator : IFractalCalculator
     /// <summary>#2000 — the scattering family's own calculator for <paramref name="type"/>, or null.</summary>
     private IFractalCalculator? ScatterBackdrop(FractalType type, int w, int h)
     {
-        if (type is not (FractalType.HenonHeilesBasins or FractalType.ThreeBodyBasins or FractalType.MagnetisedBlackHole)) return null;
+        if (type is not (FractalType.HenonHeilesBasins or FractalType.ThreeBodyBasins or FractalType.MagnetisedBlackHole
+                         or FractalType.UserSystemBasins)) return null;
         if (_scatterBackdrop is { } c && c.Width == w && c.Height == h && BackdropTypeOf(c) == type) return c;
         _scatterBackdrop = type switch
         {
             FractalType.HenonHeilesBasins => new HenonHeilesCalculator(w, h),
             FractalType.ThreeBodyBasins => new ThreeBodyCalculator(w, h),
+            FractalType.UserSystemBasins => new UserSystemCalculator(w, h),   // #2166
             _ => new MagnetisedBlackHoleCalculator(w, h),
         };
         return _scatterBackdrop;
@@ -919,6 +986,7 @@ public sealed class MathPlaneCalculator : IFractalCalculator
         HenonHeilesCalculator => FractalType.HenonHeilesBasins,
         ThreeBodyCalculator => FractalType.ThreeBodyBasins,
         MagnetisedBlackHoleCalculator => FractalType.MagnetisedBlackHole,
+        UserSystemCalculator => FractalType.UserSystemBasins,
         _ => null,
     };
 
@@ -959,6 +1027,7 @@ public sealed class MathPlaneCalculator : IFractalCalculator
             case HenonHeilesCalculator hh: hh.FractalParameters = bp; break;
             case ThreeBodyCalculator tb: tb.FractalParameters = bp; break;
             case MagnetisedBlackHoleCalculator mb: mb.FractalParameters = bp; break;
+            case UserSystemCalculator us: us.FractalParameters = bp; break;
         }
         calc.ColorMap = ColorMap;
         calc.MaxIterations = MaxIterations;

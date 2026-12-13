@@ -16,6 +16,9 @@
 //                                   [escape=..] [tmax=..] [tol=..]                                [options]
 //   trajectory NAME magbh       A B [ANGLE|kick] [b=..] [E=..] [l=..] [branch=1|-1] [escape=..]
 //                                   [tmax=..] [tol=..]                                            [options]
+//   trajectory NAME user "SYSTEM" A B [PARAM=..] [tmax=..] [tol=..] [maxstep=..] [h0=..]
+//                                   [budget=..] [plot=U,V]                                        [options]
+//                (#2166: a User System, its text in the quotes; see MathPlaneUserSystem.cs)
 //
 // A B are the family's own launch coordinates, as its fractal view reads them:
 //   henonheiles  plane launch (x, y), speed from E, direction tangential (anticlockwise),
@@ -41,7 +44,7 @@ using System.Linq;
 namespace FracturingFog.Models
 {
     /// <summary>#1993 — families the <c>trajectory</c> statement can draw.</summary>
-    public enum MathPlaneTrajectoryFamily { HenonHeiles, ThreeBody, MagnetisedBlackHole }
+    public enum MathPlaneTrajectoryFamily { HenonHeiles, ThreeBody, MagnetisedBlackHole, User }
 
     /// <summary>#1993 — the trajectory statement's families, launch rules and keys (see file header).</summary>
     public static class MathPlaneTrajectory
@@ -53,6 +56,7 @@ namespace FracturingFog.Models
         {
             MathPlaneTrajectoryFamily.HenonHeiles => "henonheiles",
             MathPlaneTrajectoryFamily.ThreeBody => "threebody",
+            MathPlaneTrajectoryFamily.User => MathPlaneUserSystem.Token,
             _ => "magbh",
         };
 
@@ -63,6 +67,7 @@ namespace FracturingFog.Models
                 case "henonheiles": f = MathPlaneTrajectoryFamily.HenonHeiles; return true;
                 case "threebody": f = MathPlaneTrajectoryFamily.ThreeBody; return true;
                 case "magbh": f = MathPlaneTrajectoryFamily.MagnetisedBlackHole; return true;
+                case MathPlaneUserSystem.Token: f = MathPlaneTrajectoryFamily.User; return true;
                 default: f = default; return false;
             }
         }
@@ -72,6 +77,7 @@ namespace FracturingFog.Models
         {
             MathPlaneTrajectoryFamily.HenonHeiles => FractalType.HenonHeilesBasins,
             MathPlaneTrajectoryFamily.ThreeBody => FractalType.ThreeBodyBasins,
+            MathPlaneTrajectoryFamily.User => FractalType.UserSystemBasins,
             _ => FractalType.MagnetisedBlackHole,
         };
 
@@ -80,6 +86,7 @@ namespace FracturingFog.Models
         {
             MathPlaneTrajectoryFamily.HenonHeiles => new[] { "tangential", "radial", "section" },
             MathPlaneTrajectoryFamily.ThreeBody => new[] { "prograde", "retrograde", "radial" },
+            MathPlaneTrajectoryFamily.User => Array.Empty<string>(),
             _ => new[] { "kick" },
         };
 
@@ -96,6 +103,7 @@ namespace FracturingFog.Models
         {
             MathPlaneTrajectoryFamily.HenonHeiles => new[] { "E", "tmax", "tol" },
             MathPlaneTrajectoryFamily.ThreeBody => new[] { "mu", "C", "crash", "escape", "tmax", "tol" },
+            MathPlaneTrajectoryFamily.User => Array.Empty<string>(),   // the system's own (MathPlaneUserSystem)
             _ => new[] { "b", "E", "l", "branch", "escape", "tmax", "tol" },
         };
 
@@ -112,12 +120,19 @@ namespace FracturingFog.Models
             {
                 badTok = Math.Min(start, toks.Count - 1);
                 msg = start < toks.Count
-                    ? $"unknown trajectory family '{toks[start].Text}' (expected henonheiles, threebody or magbh)"
-                    : "'trajectory' needs a family: henonheiles, threebody or magbh";
+                    ? $"unknown trajectory family '{toks[start].Text}' (expected henonheiles, threebody, magbh or user)"
+                    : "'trajectory' needs a family: henonheiles, threebody, magbh or user";
                 return false;
             }
             sources.Add(Token(fam));
             int i = start + 1;
+            if (fam == MathPlaneTrajectoryFamily.User)
+            {
+                // #2166 — user "SYSTEM" A B [KEY=VALUE ...]
+                bool ok = MathPlaneUserSystem.TryParseBody(toks, ref i, MathPlaneUserUse.Path2D, out coords, sources, out badTok, out msg);
+                next = i;
+                return ok;
+            }
             if (i + 1 >= toks.Count || !MathPlaneScene.TryNum(toks[i].Text, out double a) || !MathPlaneScene.TryNum(toks[i + 1].Text, out double b))
             {
                 badTok = Math.Min(i, toks.Count - 1);
@@ -197,11 +212,19 @@ namespace FracturingFog.Models
         /// path starts there and the start can be dragged). False for the Hénon–Heiles section
         /// launch (y, py) and the magnetised-hole kick launch (rho0, E).</summary>
         public static bool LaunchIsPosition(MathPlaneObject o)
-            => LaunchOf(o) is not ("section" or "kick");
+        {
+            if (FamilyOf(o) != MathPlaneTrajectoryFamily.User) return LaunchOf(o) is not ("section" or "kick");
+            // #2166 — a user path starts at its launch point when it is drawn in the launch plane.
+            var sys = MathPlaneUserSystem.Parse(MathPlaneUserSystem.TextOf(o, 1), out _);
+            var plot = MathPlaneUserSystem.PlotIndices(o, 1, 2);
+            return sys != null && plot[0] == sys.LaunchA && plot[1] == sys.LaunchB;
+        }
 
         /// <summary>Text after the name: family, launch point, launch, keys.</summary>
         public static string BodyText(MathPlaneObject o)
         {
+            if (FamilyOf(o) == MathPlaneTrajectoryFamily.User)
+                return MathPlaneUserSystem.Token + " " + MathPlaneUserSystem.BodyText(o, 1, withCoords: true);
             var parts = new List<string> { o.Expressions.Count > 0 ? o.Expressions[0] : "henonheiles" };
             foreach (var v in o.Coords) parts.Add(MathPlaneScene.Num(v));
             for (int k = 1; k < o.Expressions.Count; k++) parts.Add(o.Expressions[k]);
@@ -214,6 +237,7 @@ namespace FracturingFog.Models
         public static void Apply(MathPlaneObject o, FractalParameters p)
         {
             var fam = FamilyOf(o);
+            if (fam == MathPlaneTrajectoryFamily.User) { MathPlaneUserSystem.Apply(o, 1, p); return; }
             string launch = LaunchOf(o);
             bool angle = double.TryParse(launch, NumberStyles.Float, Inv, out double deg);
             switch (fam)
@@ -318,6 +342,15 @@ namespace FracturingFog.Models
                                   "tol=" + N(p.MagBhTolerance) };
                     break;
                 }
+                case FractalType.UserSystemBasins:
+                {
+                    // #2166 — the system text and every param and setting, so the path is the
+                    // launch the basin render traced.
+                    if (MathPlaneUserSystem.KeysFrom(p) is not { } keys) return null;
+                    src = new() { MathPlaneUserSystem.Token, p.UserSysText ?? "" };
+                    src.AddRange(keys);
+                    break;
+                }
                 default:
                     return null;
             }
@@ -333,6 +366,7 @@ namespace FracturingFog.Models
             FractalType.HenonHeilesBasins => MathPlaneBackdrop.HenonHeiles,
             FractalType.ThreeBodyBasins => MathPlaneBackdrop.ThreeBody,
             FractalType.MagnetisedBlackHole => MathPlaneBackdrop.MagnetisedBlackHole,
+            FractalType.UserSystemBasins => MathPlaneBackdrop.UserSystem,   // #2166
             _ => MathPlaneBackdrop.None,
         };
 

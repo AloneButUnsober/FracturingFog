@@ -166,7 +166,8 @@ public sealed partial class MathPlaneSectionViewModel
         MathPlaneObjectKind.Segment => $"({Num(o.Coords[0])}, {Num(o.Coords[1])}) → ({Num(o.Coords[2])}, {Num(o.Coords[3])})",
         MathPlaneObjectKind.Polyline => $"{o.PointCount} points",
         MathPlaneObjectKind.Curve or MathPlaneObjectKind.Region => string.Join(", ", o.Expressions),
-        MathPlaneObjectKind.Trajectory => MathPlaneTrajectory.BodyText(o),
+        MathPlaneObjectKind.Trajectory => MathPlaneSectionViewModel.TrajectoryText(o),
+        MathPlaneObjectKind.Flow => MathPlaneUserSystem.Summary(MathPlaneUserSystem.TextOf(o, 0)),
         _ => "",
     };
 
