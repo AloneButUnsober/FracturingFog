@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Julia]
 related: []
 types: [Julia]
+order: 2
 ---
 
 # Julia

@@ -6,6 +6,7 @@ category: library/histogram
 contexts: [type.Logistic]
 related: []
 types: [Logistic]
+order: 2
 ---
 
 # Logistic

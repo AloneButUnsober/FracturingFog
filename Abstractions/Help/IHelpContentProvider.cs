@@ -3,12 +3,12 @@
 
 // Abstractions/Help/IHelpContentProvider.cs
 //
-// Bridge between the Avalonia FloatingHelp VM and the host's help-text
-// builders. The legacy WinForms FloatingHelp.cs hard-codes ~2,500 lines of
-// verbatim help text inside C# string literals plus live DXGI / D3D11
-// enumeration for the Hardware tab. To avoid copying all of that into
-// UI.Avalonia, the host implements this provider and reuses its existing
-// builders; the VM stays a thin renderer of tab text + links.
+// Bridge between the help UI and the host. Born as the Avalonia port of the
+// WinForms FloatingHelp window's tab texts; since #2091 the words live in
+// Docs/Help/ Markdown pages, and since #2092 the Help Centre reads those
+// pages directly. What the Help Centre still takes from here is the program
+// name and the live system report (DXGI / D3D11 / CPU / memory) on its
+// Hardware page; the tab-text properties remain for older callers.
 
 using System.Collections.Generic;
 
@@ -20,9 +20,9 @@ namespace FracturingFog.Help
     /// <summary>
     /// Wave 5.4 — Math help two-level grouping. A group bundles a family of
     /// related sub-tabs (e.g. all 2D escape-time families) under one outer
-    /// tab so the strip stops wrapping past ~30 entries. The FloatingHelpView
-    /// renders an outer TabControl over groups and an inner TabControl over
-    /// each group's sub-tabs.
+    /// tab so the strip stops wrapping past ~30 entries. (The old FloatingHelp
+    /// window drew these as nested tabs; the Help Centre's Fractal library
+    /// tree, #2092, follows the same groups and order from page front matter.)
     /// </summary>
     public sealed record HelpSubTabGroup(string Title, IReadOnlyList<HelpSubTab> SubTabs);
 
@@ -30,8 +30,8 @@ namespace FracturingFog.Help
     public sealed record HelpLink(string Label, string Url);
 
     /// <summary>
-    /// Host-provided content for every tab of the FloatingHelp window. The
-    /// VM reads these properties at construction time and re-reads
+    /// Host-provided help content (program name, the legacy tab texts and the
+    /// live system report). The Help Centre re-reads
     /// <see cref="GetSystemInfoText"/> when the user hits Refresh.
     /// </summary>
     public interface IHelpContentProvider

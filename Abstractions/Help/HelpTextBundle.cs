@@ -3,7 +3,8 @@
 
 // Abstractions/Help/HelpTextBundle.cs
 //
-// The FloatingHelp window's tab texts, by their long-standing names. Since
+// The old FloatingHelp window's tab texts, by their long-standing names
+// (that window was replaced by the Help Centre in #2092). Since
 // #2091 (help uplift H2, epic #2089) the words live in the Markdown pages
 // under Docs/Help/ — the one source — and each property here renders its page
 // back into the window's monospace text form (HelpPages.PlainText). Edit the

@@ -6,7 +6,7 @@
 // #2091 (help uplift H2, epic #2089) — the help pages under Docs/Help/ are the
 // one source of the in-app help text. They are embedded in this assembly
 // (FracturingFog.Abstractions.csproj, resource names "HelpPages/<path>.md")
-// so every host, the tests and the legacy FloatingHelp window read the same
+// so every host, the tests and HelpTextBundle read the same
 // words; the Avalonia help viewer reads the same files from its own
 // Docs/**/*.md resources.
 //
@@ -20,9 +20,12 @@
 //   contexts: [type.Mandelbrot]                (Help.Topic keys, wired by H4 #2093)
 //   related: [User/MathPlane-Guide.md]         (paths under Docs/)
 //   types: [Mandelbrot]                        (FractalType values)
+//   order: 1                                   (#2092: place in its Help Centre group)
+//   actions: [relief-3d]                       (#2092: extra "In the app" actions)
+//   generated: system-info                     (#2092: live content appended on open)
 //   ---
 //
-// HelpTextBundle keeps its old property names for the FloatingHelp window and
+// HelpTextBundle keeps its old property names (the FloatingHelp window's) for
 // existing callers; each one is PlainText(page) — the page rendered back into
 // the window's monospace text form (ToPlainText).
 
@@ -51,6 +54,19 @@ namespace FracturingFog.Help
     {
         /// <summary>Doc id for the help viewer / HelpLinks (path under <c>Docs/</c>).</summary>
         public string DocId => "Help/" + Id + ".md";
+
+        /// <summary>#2092: place inside its Help Centre group (front matter
+        /// <c>order:</c>; pages without one sort after, by title).</summary>
+        public int Order { get; init; } = HelpPages.NoOrder;
+
+        /// <summary>#2092: extra "In the app" actions (front matter
+        /// <c>actions:</c>, keys from <see cref="HelpAppActions"/>).</summary>
+        public IReadOnlyList<string> Actions { get; init; } = Array.Empty<string>();
+
+        /// <summary>#2092: live content the Help Centre appends when the page
+        /// opens (front matter <c>generated:</c> — <c>system-info</c>,
+        /// <c>batch-flags</c>); null for an ordinary page.</summary>
+        public string? Generated { get; init; }
     }
 
     /// <summary>Loads and renders the embedded <c>Docs/Help/</c> pages (#2091).</summary>
@@ -77,7 +93,7 @@ namespace FracturingFog.Help
         public static HelpPage Get(string id)
             => Find(id) ?? throw new InvalidOperationException($"Help page '{id}' is not embedded (Docs/Help/{id}.md).");
 
-        /// <summary>The page as the legacy FloatingHelp window's monospace text.</summary>
+        /// <summary>The page as the old FloatingHelp window's monospace text.</summary>
         public static string PlainText(string id) => ToPlainText(Get(id).Markdown);
 
         /// <summary>
@@ -122,8 +138,16 @@ namespace FracturingFog.Help
                 List("contexts"),
                 List("related"),
                 List("types"),
-                body);
+                body)
+            {
+                Order = fields.TryGetValue("order", out var o) && int.TryParse(o, out int n) ? n : NoOrder,
+                Actions = List("actions"),
+                Generated = fields.TryGetValue("generated", out var g) && g.Length > 0 ? g : null,
+            };
         }
+
+        /// <summary>Order of a page with no <c>order:</c> field.</summary>
+        public const int NoOrder = int.MaxValue;
 
         /// <summary>
         /// Front-matter fields (<c>key: value</c> lines between a first-line
@@ -174,7 +198,7 @@ namespace FracturingFog.Help
             return pages;
         }
 
-        // ── Plain-text rendering (the legacy FloatingHelp window) ──────────
+        // ── Plain-text rendering (the old FloatingHelp window's form) ───────
 
         /// <summary>Width the plain-text form wraps list items at.</summary>
         public const int PlainWrap = 70;

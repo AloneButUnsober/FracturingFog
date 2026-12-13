@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.SpinningBinaryBasins]
 related: []
 types: [SpinningBinaryBasins]
+order: 5
 ---
 
 # Spinning Binaries

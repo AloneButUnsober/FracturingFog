@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Halley]
 related: []
 types: [Halley]
+order: 12
 ---
 
 # Halley

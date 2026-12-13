@@ -5,33 +5,20 @@
         x:DataType="vm:HelpViewerViewModel"
         Foreground="White">
 
-    <Grid Margin="12" RowDefinitions="Auto,*,Auto">
-        <!-- #2090: one viewer per owner, so help requests and in-doc links
-             build a history the reader can walk. -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="True">
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4" Margin="0,0,10,0">
-                <Button Content="&#x2039; Back" Command="{Binding BackCommand}" Padding="8,2"
-                        ToolTip.Tip="Back (Alt+Left)" />
-                <Button Content="Forward &#x203A;" Command="{Binding ForwardCommand}" Padding="8,2"
-                        ToolTip.Tip="Forward (Alt+Right)" />
-                <Button Content="Home" Command="{Binding HomeCommand}" Padding="8,2"
-                        ToolTip.Tip="Back to the page this help window was opened on" />
-            </StackPanel>
-            <TextBlock Text="{Binding HeadingPath}"
-                       Foreground="#B4B4B4"
-                       FontSize="12"
-                       VerticalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" />
-        </DockPanel>
-        <Border Grid.Row="1"
-                BorderBrush="#505050"
-                BorderThickness="1"
-                Background="#1C1C1C">
-            <!-- Padding as inner Margin (see AsciiFxPanelWindow): bottom ScrollViewer
-                 Padding is not in the scroll extent, so the last block would clip. -->
-            <ScrollViewer x:Name="Scroller"
-                          HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Auto">
+    <!-- #2092: the Help Centre's content pane. The header (history, title,
+         browser, dock) and the tree / right-hand column live in
+         HelpCentreView; this control renders the page and reports which
+         section is being read. -->
+    <Border BorderBrush="#505050"
+            BorderThickness="1"
+            Background="#1C1C1C">
+        <!-- Padding as inner Margin (see AsciiFxPanelWindow): bottom ScrollViewer
+             Padding is not in the scroll extent, so the last block would clip. -->
+        <ScrollViewer x:Name="Scroller"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto">
+            <!-- A− / A+ scale the page, not the scroll bars. -->
+            <LayoutTransformControl x:Name="Zoom">
                 <!--
                   Content is a StackPanel of styled TextBlocks emitted by
                   HelpMarkdownRenderer. Avoids a third-party markdown lib
@@ -44,14 +31,8 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
-            </ScrollViewer>
-        </Border>
-        <Button Grid.Row="2"
-                Content="Close"
-                Command="{Binding CloseCommand}"
-                HorizontalAlignment="Right"
-                Margin="0,8,0,0"
-                Padding="14,4" />
-    </Grid>
+            </LayoutTransformControl>
+        </ScrollViewer>
+    </Border>
 
 </UserControl>

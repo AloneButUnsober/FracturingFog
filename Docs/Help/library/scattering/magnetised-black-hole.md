@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.MagnetisedBlackHole]
 related: []
 types: [MagnetisedBlackHole]
+order: 4
 ---
 
 # Magnetised Black Hole

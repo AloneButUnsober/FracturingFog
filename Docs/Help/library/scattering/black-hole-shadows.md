@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.BlackHoleShadow]
 related: []
 types: [BlackHoleShadow]
+order: 1
 ---
 
 # Black Hole Shadows

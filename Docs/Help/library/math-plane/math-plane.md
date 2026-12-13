@@ -6,6 +6,7 @@ category: library/math-plane
 contexts: [type.MathPlane]
 related: [User/MathPlane-Guide.md]
 types: [MathPlane]
+order: 1
 ---
 
 # Math Plane

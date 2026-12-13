@@ -6,6 +6,7 @@ category: guide/using
 contexts: [form.regions]
 related: [User/Regions-Guide.md]
 types: []
+actions: [regions]
 ---
 
 # Regions

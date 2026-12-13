@@ -6,6 +6,7 @@ category: library/procedural
 contexts: [type.LSystem]
 related: []
 types: [LSystem]
+order: 2
 ---
 
 # L-System

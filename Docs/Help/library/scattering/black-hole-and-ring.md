@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.BlackHoleRingOrbits]
 related: []
 types: [BlackHoleRingOrbits]
+order: 7
 ---
 
 # Black Hole + Ring

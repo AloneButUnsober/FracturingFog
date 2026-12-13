@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.HenonHeilesBasins]
 related: []
 types: [HenonHeilesBasins]
+order: 2
 ---
 
 # Henon-Heiles Basins

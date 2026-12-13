@@ -6,6 +6,7 @@ category: library/scattering
 contexts: [type.UserPotentialBasins]
 related: []
 types: [UserPotentialBasins]
+order: 8
 ---
 
 # User Potential

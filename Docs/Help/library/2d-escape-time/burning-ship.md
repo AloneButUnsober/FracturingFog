@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.BurningShip]
 related: []
 types: [BurningShip]
+order: 3
 ---
 
 # Burning Ship

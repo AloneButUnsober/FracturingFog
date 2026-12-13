@@ -6,6 +6,7 @@ category: library/authoring
 contexts: [type.UserEquation]
 related: [Help/reference/equation-grammar.md, User/CalcGen-UserGuide.md]
 types: [UserEquation]
+order: 1
 ---
 
 # User Equation

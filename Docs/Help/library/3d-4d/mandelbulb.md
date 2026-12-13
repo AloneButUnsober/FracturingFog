@@ -6,6 +6,7 @@ category: library/3d-4d
 contexts: [type.Mandelbulb]
 related: []
 types: [Mandelbulb]
+order: 1
 ---
 
 # Mandelbulb

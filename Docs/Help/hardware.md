@@ -11,9 +11,9 @@ generated: system-info
 
 # Hardware and system info
 
-This page is a live report, not fixed text. The Help window's **Hardware** tab builds it each time it
-opens, from what the app finds on this machine (`IHelpContentProvider.GetSystemInfoText`). Press
-**Refresh** after plugging in or switching a GPU to build it again.
+This page is a live report, not fixed text. The Help Centre builds it each time the page opens, from
+what the app finds on this machine (`IHelpContentProvider.GetSystemInfoText`), and shows it under
+**This computer** below. Press **Refresh** after plugging in or switching a GPU to build it again.
 
 The report has these sections:
 

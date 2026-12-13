@@ -8,7 +8,7 @@
 //
 //   • MainViewModel              — state + render-host orchestration
 //   • FloatingMenuViewModel      — main floating control panel
-//   • Lazy dialog VMs            — ColorThemeEditor, FloatingHelp,
+//   • Lazy dialog VMs            — ColorThemeEditor, Help Centre,
 //                                   FractalParams, UserEquation, UserBulb,
 //                                   ImagePalette, Sandbox, AudioSettings,
 //                                   SlideshowSettings
@@ -21,8 +21,8 @@
 //   • IFractalInputController     — input controller mutating the view state
 //   • IColorThemeService          — bridge to ColorPalette + UserColorThemeLibrary
 //   • IPaletteExtractionService   — bridge to BitmapSampler + KMeans / etc.
-//   • IHelpContentProvider        — bridge to FloatingHelp's static text +
-//                                    DXGI / D3D11 enumeration
+//   • IHelpContentProvider        — program name + live system info for
+//                                    the Help Centre's Hardware page
 //
 // The ShellViewModel never touches System.Drawing or Vortice directly;
 // it talks only to the interfaces above + the child VMs.
@@ -1300,8 +1300,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         private set => this.RaiseAndSetIfChanged(ref _colorThemeEditor, value);
     }
 
-    private FloatingHelpViewModel? _help;
-    public FloatingHelpViewModel? Help
+    // #2092: the Help Centre (one window for every help page and guide).
+    private HelpCentreViewModel? _help;
+    public HelpCentreViewModel? Help
     {
         get => _help;
         private set => this.RaiseAndSetIfChanged(ref _help, value);
@@ -3875,16 +3876,63 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     private void ShowHelp()
     {
         // Toggle so the same command (right-click "Help…", F1) flips the
-        // floating help window on/off rather than only opening it.
+        // Help Centre on/off rather than only opening it.
         if (IsHelpVisible) { IsHelpVisible = false; return; }
-        if (Help == null)
-        {
-            var vm = new FloatingHelpViewModel(_helpProvider);
-            vm.LinkRequested += (_, url) => LinkRequested?.Invoke(this, url);
-            vm.CloseRequested += (_, _) => IsHelpVisible = false;
-            Help = vm;
-        }
+        EnsureHelp();
         IsHelpVisible = true;
+    }
+
+    /// <summary>
+    /// #2092: opens the Help Centre at a page and section — a form's <c>?</c>
+    /// button and the editors' help links (via <c>HelpViewerLauncher</c>). A
+    /// second request reuses the window and adds a history step.
+    /// </summary>
+    public void ShowHelpAt(string docId, string? anchor)
+    {
+        EnsureHelp().Navigate(docId, anchor);
+        IsHelpVisible = true;
+    }
+
+    private HelpCentreViewModel EnsureHelp()
+    {
+        if (Help != null) return Help;
+        var vm = new HelpCentreViewModel(_helpProvider);
+        vm.CloseRequested += () => IsHelpVisible = false;
+        vm.AppActionRequested += key => RunHelpAction(key);
+        Help = vm;
+        return vm;
+    }
+
+    /// <summary>
+    /// #2092: runs a Help Centre "In the app" action (keys from
+    /// <see cref="HelpAppActions"/>): <c>type/X</c> switches fractal, the rest
+    /// open their form. Returns false for a key this shell doesn't know.
+    /// </summary>
+    public bool RunHelpAction(string key)
+    {
+        if (key.StartsWith(HelpAppActions.TypePrefix, StringComparison.Ordinal))
+        {
+            if (!Enum.TryParse<FractalType>(key[HelpAppActions.TypePrefix.Length..], ignoreCase: true, out var type)) return false;
+            Main.SelectedFractalType = type;
+            return true;
+        }
+        ReactiveCommand<Unit, Unit>? cmd = key.ToLowerInvariant() switch
+        {
+            HelpAppActions.Params => ShowFractalParamsCommand,
+            "relief-3d" => ShowRelief3DCommand,
+            "lighting-fx" => ShowLightingFxCommand,
+            "theme-editor" => ShowColorThemeEditorCommand,
+            "colorgen-editor" => ShowColorGenEditorCommand,
+            "scene-editor" => ShowSceneEditorCommand,
+            "regions" => ShowRegionEditorCommand,
+            "assets" => ShowAssetManagerCommand,
+            "control-center" => ShowControlCenterCommand,
+            "ascii-fx" => ShowAsciiFxPanelCommand,
+            _ => null,
+        };
+        if (cmd == null) return false;
+        cmd.Execute().Subscribe();
+        return true;
     }
 
     /// <summary>Re-pull theme names from the service into the menu combo.
@@ -3951,8 +3999,6 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// Save/Discard/Cancel prompt and signals the args' completion.</summary>
     public event EventHandler<UnsavedChangesPromptEventArgs>? UnsavedChangesPromptRequested;
 
-    /// <summary>Help VM wants the host to open a URL in the system browser.</summary>
-    public event EventHandler<string>? LinkRequested;
 
     /// <summary>FloatingMenu's "Close Program" was clicked. Host shuts the
     /// application down via the appropriate Avalonia lifetime API.</summary>

@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Newton]
 related: []
 types: [Newton]
+order: 7
 ---
 
 # Newton

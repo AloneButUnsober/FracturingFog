@@ -6,6 +6,7 @@ category: library/double-slit
 contexts: [type.TalbotCarpet]
 related: [User/DoubleSlit-Guide.md]
 types: [TalbotCarpet]
+order: 3
 ---
 
 # Talbot Carpet

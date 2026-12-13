@@ -1,8 +1,8 @@
 # Help pages
 
 The in-app help text, one Markdown page per topic. These pages are the **one source** of the help the
-app shows (#2091, part of the help uplift epic #2089): the help viewer opens them, the old Help window
-(F1) shows them in its text form through `HelpTextBundle`, and the documentation site builds them.
+app shows (#2091, part of the help uplift epic #2089): the Help Centre (F1, #2092) shows them,
+`HelpTextBundle` renders them as plain text for older callers, and the documentation site builds them.
 
 ## Editing a page
 
@@ -18,9 +18,19 @@ category: library/2d-escape-time           where the page sits in the help tree
 contexts: [type.Mandelbrot]                Help.Topic keys that open it (wired by #2093)
 related: [User/MathPlane-Guide.md]         related docs, as paths under Docs/
 types: [Mandelbrot]                        FractalType values the page covers
+order: 1                                   place in its Help Centre group (#2092)
+actions: [theme-editor]                    extra "In the app" buttons (#2092)
+generated: system-info                     live text the Help Centre adds on open (#2092)
 ---
 ```
 
+- `order`, `actions` and `generated` are optional. A page with `types` already offers "Switch to …"
+  and "Open its Params" in the Help Centre; `actions` adds forms by key (`relief-3d`, `lighting-fx`,
+  `theme-editor`, `colorgen-editor`, `scene-editor`, `regions`, `assets`, `control-center`,
+  `ascii-fx`; see `HelpAppActions` in `Abstractions/Help/HelpCentre.cs`).
+- The Help Centre tree (#2092) places a page by its `category`; other docs are placed by the tables
+  in `HelpNav`. A new guide that no table names shows under **Guides by task → More guides** until
+  it is given a place, and `HelpCentre2092Tests` fails until then.
 - Headings become anchors (`#historical-timeline`), the same slugs in the viewer and on the site.
 - Aligned columns, formulas and code stay in ```` ```text ```` blocks so nothing re-flows them.
 - Pages that state formulas or history link their sources in `Resources-Bibliography.md` (the
@@ -50,6 +60,7 @@ Don't re-run it: it would overwrite the pages.
 ### Using the app
 
 - [Navigation and features](guide/navigation-and-features.md)
+- [Using Help](guide/help-centre.md)
 - [Regions](guide/regions.md)
 - [Toolbar](guide/toolbar.md)
 
@@ -83,6 +94,7 @@ Don't re-run it: it would overwrite the pages.
 ### Reference
 
 - [Equation language](reference/equation-grammar.md)
+- [Batch flags](reference/batch-flags.md) (generated from the flag catalog)
 
 ### Contributors
 

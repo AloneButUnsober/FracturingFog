@@ -5,7 +5,6 @@ using System;
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -15,9 +14,10 @@ using FracturingFog.UI.Avalonia.ViewModels;
 namespace FracturingFog.UI.Avalonia.Views;
 
 /// <summary>
-/// Markdown-backed contextual Help viewer. Hybrid-shell: a UserControl hosted
-/// modeless by <see cref="HelpViewerLauncher"/>, which owns the window chrome
-/// and wires the VM's <c>CloseRequested</c> to the host window's close.
+/// The Help Centre's content pane (#2092): renders a page, scrolls to the
+/// requested section and flashes it, scales the text (A− / A+), and reports
+/// the section at the top of the view so "On this page" can follow along.
+/// <see cref="HelpCentreView"/> hosts it; history keys live there.
 /// </summary>
 public sealed partial class HelpViewerView : UserControl
 {
@@ -26,19 +26,33 @@ public sealed partial class HelpViewerView : UserControl
     private static readonly IBrush FlashBrush = new SolidColorBrush(Color.Parse("#4A4410"));
 
     private HelpViewerViewModel? _hooked;
-    private ScrollViewer? _scroller;
+    private readonly ScrollViewer? _scroller;
+    private readonly LayoutTransformControl? _zoom;
     private Control? _flashed;
     private IBrush? _flashedOriginal;
     private DispatcherTimer? _flashTimer;
+    private string? _lastActive;
+    // A requested scroll is in flight: don't let the scroll it causes
+    // overwrite the section it was asked to show.
+    private bool _scrollingTo;
 
     public HelpViewerView()
     {
         AvaloniaXamlLoader.Load(this);
         _scroller = this.FindControl<ScrollViewer>("Scroller");
+        _zoom = this.FindControl<LayoutTransformControl>("Zoom");
+        if (_scroller != null) _scroller.ScrollChanged += (_, _) => ReportActiveSection();
         DataContextChanged += OnDataContextChanged;
         AttachedToVisualTree += (_, _) => ConsumePending();
-        AddHandler(KeyUpEvent, OnKeyUp, handledEventsToo: false);
-        AddHandler(PointerReleasedEvent, OnPointerReleased, handledEventsToo: true);
+    }
+
+    /// <summary>Section (anchor slug) at the top of the view; null at the very top.</summary>
+    public event Action<string?>? ActiveSectionChanged;
+
+    /// <summary>Scales the page text (1 = normal).</summary>
+    public void SetTextScale(double scale)
+    {
+        if (_zoom != null) _zoom.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
@@ -55,21 +69,6 @@ public sealed partial class HelpViewerView : UserControl
             OnScrollToRequested(req);
     }
 
-    // Alt+Left / Alt+Right and the mouse's back / forward buttons walk history.
-    private void OnKeyUp(object? sender, KeyEventArgs e)
-    {
-        if (_hooked == null || (e.KeyModifiers & KeyModifiers.Alt) == 0) return;
-        if (e.Key == Key.Left) { _hooked.BackCommand.Execute().Subscribe(); e.Handled = true; }
-        else if (e.Key == Key.Right) { _hooked.ForwardCommand.Execute().Subscribe(); e.Handled = true; }
-    }
-
-    private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (_hooked == null) return;
-        if (e.InitialPressMouseButton == MouseButton.XButton1) _hooked.BackCommand.Execute().Subscribe();
-        else if (e.InitialPressMouseButton == MouseButton.XButton2) _hooked.ForwardCommand.Execute().Subscribe();
-    }
-
     // A TOC / cross-doc link or a help request resolved to a heading: put it
     // at the top of the viewport and flash it briefly. Posted to the
     // dispatcher so a freshly-loaded doc has completed layout first.
@@ -77,15 +76,46 @@ public sealed partial class HelpViewerView : UserControl
     {
         if (VisualRoot == null) return; // ConsumePending runs once attached.
         if (_hooked != null && ReferenceEquals(_hooked.PendingScroll, req)) _hooked.PendingScroll = null;
+        _scrollingTo = true;
         Dispatcher.UIThread.Post(() =>
         {
             var target = req.Target;
             if (_scroller?.Content is Visual content && target.TranslatePoint(new Point(0, 0), content) is Point p)
-                _scroller.Offset = new Vector(0, Math.Max(0, p.Y - 6));
+                _scroller.Offset = new Vector(_scroller.Offset.X, Math.Max(0, p.Y - 6));
             else
                 target.BringIntoView();
             if (req.Highlight) Flash(target);
+            Dispatcher.UIThread.Post(() =>
+            {
+                _scrollingTo = false;
+                string? slug = req.Highlight && target.Tag is string s ? s : null;
+                // The last sections of a page can't reach the top: name the one asked for.
+                if (slug != null) Report(slug); else ReportActiveSection();
+            }, DispatcherPriority.Background);
         }, DispatcherPriority.Background);
+    }
+
+    // The last heading at or above the top edge of the view is the section
+    // being read.
+    private void ReportActiveSection()
+    {
+        if (_scrollingTo || _hooked == null || _scroller?.Content is not Visual content) return;
+        double top = _scroller.Offset.Y + 12;
+        string? active = null;
+        foreach (var (slug, ctl) in _hooked.AnchorControls)
+        {
+            if (ctl.TranslatePoint(new Point(0, 0), content) is not Point p) continue;
+            if (p.Y > top) break;
+            active = slug;
+        }
+        Report(active);
+    }
+
+    private void Report(string? slug)
+    {
+        if (slug == _lastActive) return;
+        _lastActive = slug;
+        ActiveSectionChanged?.Invoke(slug);
     }
 
     private void Flash(Control target)

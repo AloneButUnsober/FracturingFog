@@ -6,6 +6,7 @@ category: library/double-slit
 contexts: [double-slit]
 related: [User/DoubleSlit-Guide.md]
 types: []
+order: 1
 ---
 
 # Path interference

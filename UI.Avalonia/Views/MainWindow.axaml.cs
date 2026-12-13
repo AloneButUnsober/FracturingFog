@@ -14,7 +14,7 @@
 //     sponge sits above the NativeControlHost because native HWND
 //     children do not forward pointer events back into Avalonia.
 //   • Manage three modeless child windows (FloatingMenu /
-//     ColorThemeEditor / FloatingHelp) by tracking ShellViewModel's
+//     ColorThemeEditor / Help Centre) by tracking ShellViewModel's
 //     IsXxxVisible flags. Clicking the OS close button cancels the
 //     close and flips the flag false so the next Show works.
 
@@ -52,6 +52,8 @@ public sealed partial class MainWindow : Window
     private PanelHostWindow? _regionEditorWin;
     private PanelHostWindow? _assetManagerWin;
     private PanelHostWindow? _helpWin;
+    private HelpDockTether? _helpDock;                 // #2092: Help Centre docked
+    private HelpCentreViewModel? _helpHooked;
     private PanelHostWindow? _ffClientWin;
     private PanelHostWindow? _serverAdminWin;
     private PanelHostWindow? _clusterDashboardWin;
@@ -721,6 +723,12 @@ public sealed partial class MainWindow : Window
     private void AttachShell(ShellViewModel shell)
     {
         _shell = shell;
+        // #2092: every form's "?" opens this shell's Help Centre.
+        HelpViewerLauncher.Opener = (docId, anchor) =>
+        {
+            shell.ShowHelpAt(docId, anchor);
+            _helpWin?.Activate();
+        };
 
         _sponge ??= this.FindControl<Border>("InputSponge");
         if (_sponge != null)
@@ -796,6 +804,7 @@ public sealed partial class MainWindow : Window
             DragDrop.RemoveDragOverHandler(_sponge, OnAssetDragOver);
             DragDrop.RemoveDropHandler(_sponge, OnAssetDrop);
         }
+        HelpViewerLauncher.Opener = null;
         _shell = null;
     }
 
@@ -2196,11 +2205,12 @@ public sealed partial class MainWindow : Window
         {
             if (_helpWin == null)
             {
+                // #2092: the Help Centre (tree, search, page, "On this page").
                 _helpWin = new PanelHostWindow(
-                    new FloatingHelpView(),
+                    new HelpCentreView(),
                     new PanelHostOptions(
-                        "Help",
-                        Width: 720, Height: 780, MinWidth: 520, MinHeight: 420,
+                        "Help (F1)",
+                        Width: 1180, Height: 780, MinWidth: 340, MinHeight: 420,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterScreen,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
@@ -2218,11 +2228,43 @@ public sealed partial class MainWindow : Window
             {
                 _helpWin.DataContext = _shell.Help;
             }
-            if (!_helpWin.IsVisible) _helpWin.Show(this);
+            HookHelp(_shell.Help);
+            if (!_helpWin.IsVisible)
+            {
+                _helpWin.Show(this);
+                _helpDock?.Apply();
+            }
         }
         else
         {
             _helpWin?.Hide();
+        }
+    }
+
+    private void HookHelp(HelpCentreViewModel vm)
+    {
+        if (ReferenceEquals(_helpHooked, vm)) return;
+        if (_helpHooked != null) _helpHooked.PropertyChanged -= OnHelpPropertyChanged;
+        _helpHooked = vm;
+        vm.PropertyChanged += OnHelpPropertyChanged;
+        SyncHelpDock();
+    }
+
+    private void OnHelpPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(HelpCentreViewModel.IsDocked)) SyncHelpDock();
+    }
+
+    // Dock: the Help Centre follows the main window's right edge; Undock
+    // restores its floating place and size.
+    private void SyncHelpDock()
+    {
+        bool docked = _helpHooked?.IsDocked == true && _helpWin != null;
+        if (docked && _helpDock == null) _helpDock = new HelpDockTether(this, _helpWin!);
+        else if (!docked && _helpDock != null)
+        {
+            _helpDock.Dispose();
+            _helpDock = null;
         }
     }
 

@@ -6,6 +6,7 @@ category: library/authoring
 contexts: [type.UserBulb]
 related: [Help/reference/equation-grammar.md, User/UserBulb-Guide.md]
 types: [UserBulb]
+order: 3
 ---
 
 # User Bulb 3D

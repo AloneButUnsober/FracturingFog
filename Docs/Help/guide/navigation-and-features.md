@@ -6,6 +6,7 @@ category: guide/using
 contexts: [help.features, view.navigation]
 related: [User/Avalonia-UserGuide.md, User/Keyboard-Shortcuts.md]
 types: []
+actions: [control-center]
 ---
 
 # Navigation and features

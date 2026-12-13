@@ -7,7 +7,8 @@
 // + version, DXGI adapters, D3D11 feature level, CPU / OS / memory) is gathered
 // here; all long-form tab prose is read from the shared HelpTextBundle in the
 // Abstractions assembly, which since #2091 renders the Docs/Help/ Markdown
-// pages (the one source) in the window's text form.
+// pages (the one source) in their plain-text form. The Help Centre (#2092)
+// reads the pages itself and takes only the name and system report here.
 
 using System;
 using System.Collections.Generic;
@@ -79,8 +80,8 @@ namespace FracturingFog.Hosting
 
         // Wave 5.4 — two-level grouping. The flat list below stays in the
         // historical (WinForms) order for back-compat consumers. The grouped
-        // view (MathSubTabGroups) clusters by family and is what the Avalonia
-        // FloatingHelp window renders.
+        // view (MathSubTabGroups) clusters by family (the Help Centre's library
+        // tree, #2092, follows the same groups from page front matter).
         public IReadOnlyList<HelpSubTab> MathSubTabs { get; } = new HelpSubTab[]
         {
             new("Overview",      HelpTextBundle.MathOverviewText),

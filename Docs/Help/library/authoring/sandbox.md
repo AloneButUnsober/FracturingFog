@@ -6,6 +6,7 @@ category: library/authoring
 contexts: [type.Sandbox]
 related: [Help/reference/equation-grammar.md]
 types: [Sandbox]
+order: 2
 ---
 
 # Sandbox

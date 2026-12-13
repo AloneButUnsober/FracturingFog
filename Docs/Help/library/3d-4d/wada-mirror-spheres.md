@@ -6,6 +6,7 @@ category: library/3d-4d
 contexts: [type.MirrorSpheres]
 related: []
 types: [MirrorSpheres]
+order: 8
 ---
 
 # Wada Mirror Spheres

@@ -729,7 +729,7 @@ namespace FracturingFog.Hosting
             // Stamp program name + version onto the render host so the watermark
             // overlay (FractalOverlayCompositor) renders "Fracturing Fog v0.6.1
             // 2026" instead of "Fracturing Fog v? 2026". Source: assembly
-            // version via HostHelpContentProvider — same value FloatingHelp uses.
+            // version via HostHelpContentProvider — same value the Help Centre shows.
             s_renderHost.ProgramName = helpProvider.ProgramName;
             s_renderHost.ProgramVersion = helpProvider.ProgramVersion;
 
@@ -1152,24 +1152,6 @@ namespace FracturingFog.Hosting
                     // stale, old-map buffer, so editor edits only showed after
                     // the next pan/zoom.
                     s_renderHost.ApplyColorMap(map);
-                }
-            };
-
-            // Open URLs in the user's default browser.
-            shell.LinkRequested += (_, url) =>
-            {
-                if (string.IsNullOrWhiteSpace(url)) return;
-                try
-                {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = url,
-                        UseShellExecute = true,
-                    });
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"[AvaloniaShellBootstrap] Failed to open URL: {ex.Message}");
                 }
             };
 

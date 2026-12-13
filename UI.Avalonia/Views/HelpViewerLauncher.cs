@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
-using System.Runtime.CompilerServices;
+using System;
 
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -12,66 +12,52 @@ using FracturingFog.UI.Avalonia.ViewModels;
 namespace FracturingFog.UI.Avalonia.Views;
 
 /// <summary>
-/// Phase D shared launcher for the markdown-backed contextual Help viewer.
-/// Each dialog's `?` button raises a (docId, anchor, title) request; the
-/// view code-behind calls <see cref="Show(Window?, string, string?, string)"/>
-/// so we don't repeat the HelpViewerView + host wiring across every dialog.
-/// Modeless — opens above the dialog without blocking it. Hybrid-shell: the
-/// viewer is a UserControl wrapped in a <see cref="PanelHostWindow"/> here.
+/// Opens contextual help. Each dialog's <c>?</c> button raises a (docId,
+/// anchor, title) request and its code-behind calls
+/// <see cref="Show(Window?, string, string?, string)"/>.
 ///
-/// #2090: one viewer window per owner. A second help request from the same
-/// dialog navigates the open viewer (adding a Back entry) and brings it to
-/// the front, instead of stacking another window.
+/// #2092: every request goes to the one Help Centre. The main window sets
+/// <see cref="Opener"/> when the shell attaches, so a request opens (or
+/// reuses) the Help Centre at that page and section and adds a history step.
+/// Without a main window (a tool run on its own) the launcher keeps a Help
+/// Centre window of its own.
 /// </summary>
 internal static class HelpViewerLauncher
 {
-    private sealed class Open
-    {
-        public required PanelHostWindow Host { get; init; }
-        public required HelpViewerViewModel Vm { get; init; }
-    }
+    /// <summary>Opens the shell's Help Centre at (docId, anchor); set by MainWindow.</summary>
+    public static Action<string, string?>? Opener { get; set; }
 
-    // Keyed weakly by owner so a closed dialog doesn't stay alive through us.
-    private static readonly ConditionalWeakTable<Window, Open> s_byOwner = new();
-    private static Open? s_ownerless;
+    private static PanelHostWindow? s_host;
+    private static HelpCentreViewModel? s_vm;
 
     public static void Show(Window? owner, string docId, string? anchor, string title)
     {
-        Open? existing = null;
-        if (owner != null) s_byOwner.TryGetValue(owner, out existing);
-        else existing = s_ownerless;
-        if (existing != null)
+        if (Opener is { } open)
         {
-            existing.Vm.Navigate(docId, anchor, string.IsNullOrEmpty(title) ? null : title);
-            if (!string.IsNullOrEmpty(title)) existing.Host.Title = title;
-            existing.Host.Activate();
+            open(docId, anchor);
             return;
         }
 
-        var vm = new HelpViewerViewModel(docId, anchor, title);
+        if (s_host != null && s_vm != null)
+        {
+            s_vm.Navigate(docId, anchor);
+            s_host.Activate();
+            return;
+        }
+
+        var vm = new HelpCentreViewModel(content: null, docId, anchor);
         var host = new PanelHostWindow(
-            new HelpViewerView { DataContext = vm },
+            new HelpCentreView { DataContext = vm },
             new PanelHostOptions(
-                string.IsNullOrEmpty(vm.Title) ? "Help" : vm.Title,
-                Width: 820, Height: 640, MinWidth: 480, MinHeight: 320,
+                "Help (F1)",
+                Width: 1180, Height: 760, MinWidth: 340, MinHeight: 360,
                 SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                 StartupLocation: WindowStartupLocation.CenterOwner,
-                Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))));
-        // VM's Close button (parameterless Action) closes the host window.
+                Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))));
         vm.CloseRequested += () => host.Close();
-
-        var entry = new Open { Host = host, Vm = vm };
-        if (owner != null) s_byOwner.AddOrUpdate(owner, entry);
-        else s_ownerless = entry;
-        host.Closed += (_, _) =>
-        {
-            if (owner != null)
-            {
-                if (s_byOwner.TryGetValue(owner, out var cur) && ReferenceEquals(cur, entry)) s_byOwner.Remove(owner);
-            }
-            else if (ReferenceEquals(s_ownerless, entry)) s_ownerless = null;
-        };
-
+        s_host = host;
+        s_vm = vm;
+        host.Closed += (_, _) => { s_host = null; s_vm = null; };
         if (owner != null) host.Show(owner);
         else host.Show();
     }

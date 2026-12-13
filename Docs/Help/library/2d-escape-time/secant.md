@@ -6,6 +6,7 @@ category: library/2d-escape-time
 contexts: [type.Secant]
 related: []
 types: [Secant]
+order: 13
 ---
 
 # Secant

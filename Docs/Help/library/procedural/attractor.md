@@ -6,6 +6,7 @@ category: library/procedural
 contexts: [type.StrangeAttractor]
 related: []
 types: [StrangeAttractor]
+order: 3
 ---
 
 # Attractor

@@ -6,6 +6,7 @@ category: authoring
 contexts: [form.colorgen]
 related: [User/ColorGen-UserGuide.md]
 types: []
+actions: [colorgen-editor]
 ---
 
 # ColorGen
