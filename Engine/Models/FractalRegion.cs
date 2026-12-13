@@ -2538,6 +2538,7 @@ namespace FracturingFog.Models
             FracturingFog.MathPlaneBackdrop.HenonHeiles => FractalType.HenonHeilesBasins,
             FracturingFog.MathPlaneBackdrop.ThreeBody => FractalType.ThreeBodyBasins,
             FracturingFog.MathPlaneBackdrop.MagnetisedBlackHole => FractalType.MagnetisedBlackHole,
+            FracturingFog.MathPlaneBackdrop.UserSystem => FractalType.UserSystemBasins,   // #2166
             _ => null,
         };
 

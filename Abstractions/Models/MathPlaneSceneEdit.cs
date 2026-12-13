@@ -77,6 +77,7 @@ namespace FracturingFog.Models
             MathPlaneObjectKind.Segment => 2,
             MathPlaneObjectKind.Curve => 0,   // a curve is edited by its expression
             MathPlaneObjectKind.Region => 0,
+            MathPlaneObjectKind.Flow => 0,   // #2166 — drawn over the whole view
             // #1993 — the launch point, when it is a position in the plane.
             MathPlaneObjectKind.Trajectory => MathPlaneTrajectory.LaunchIsPosition(o) ? 1 : 0,
             _ => o.PointCount,
@@ -247,6 +248,7 @@ namespace FracturingFog.Models
                 MathPlaneObjectKind.Curve => Letters("fghkqr"),
                 MathPlaneObjectKind.Region => Letters("RSTUW"),
                 MathPlaneObjectKind.Trajectory => Numbered("path"),
+                MathPlaneObjectKind.Flow => Numbered("flow"),
                 _ => Numbered("p"),
             };
             return candidates.First(n => !used.Contains(n));

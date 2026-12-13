@@ -562,8 +562,19 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   (Crossref record checked 2026-12-13; series volume not given there, so not given here). A standard text
   for Poincaré maps, the stroboscopic map of a periodically forced oscillator and attractors: the
   textbook background of the User System's `section every` and `attractor` statements (#2165,
-  `Engine/Scattering/UserSystem.cs`). FF claims nothing new there; the settle and sampling checks are FF's
+  `Engine/Scattering/UserSystem.cs`), and of the phase portraits the Math Plane `flow` statement draws
+  (#2166, `Engine/Scattering/UserSystemFlow.cs`). FF claims nothing new there; the settle and sampling checks are FF's
   own. The book's text was not opened.
+
+<a id="jobard-lefer-1997"></a>
+
+- **Bruno Jobard, Wilfrid Lefer.** *Creating Evenly-Spaced Streamlines of Arbitrary Density.* In
+  Visualization in Scientific Computing '97 (Eurographics), Springer Vienna, 1997, pp. 43–55. DOI
+  10.1007/978-3-7091-6876-9_5 (Crossref record checked 2026-12-13). The idea behind the spacing of the
+  Math Plane `flow` statement's streamlines (#2166, `Engine/Scattering/UserSystemFlow.cs`): seeds at a
+  set separation, and a line stops where it comes too close to one already drawn. FF's version is
+  simpler than the paper's (an occupancy grid instead of its distance test, seeds from a fixed grid
+  rather than beside existing lines). The paper's text was not opened.
 
 <a id="baker-gollub-1996"></a>
 

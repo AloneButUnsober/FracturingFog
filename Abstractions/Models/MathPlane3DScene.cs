@@ -56,6 +56,10 @@
 //                                                               (beta+, beta-, Omega) for view point (A, B)
 // KEY=VALUE are the family's own --param keys (as `fractal` / `orbit`), checked by the Engine.
 // Stored as kind Trajectory: Sources = the FractalType name, then KEY=VALUE; Coords = A B.
+//   orbit3   NAME user "SYSTEM" A B [KEY=VALUE ...] [options]   #2166: a User System launch (A B in its
+//                                                               launch pair), drawn in plot=U,V,W (default:
+//                                                               the launch pair, then the next state variable
+//                                                               or t). Keys: MathPlaneUserSystem.cs.
 //
 // #2217 adds a script, the 2D script's step / with lines with 3D actions (MathPlane3DScript.cs):
 //   step DURATION [ease none|in|out|inout] ACTION ...   with [DURATION] [ease ...] ACTION ...
@@ -245,7 +249,12 @@ namespace FracturingFog.Models
         };
 
         /// <summary>#1996 — the orbit3 family token of <paramref name="t"/> ("spinbinary" / "mixmaster").</summary>
-        public static string PathToken(FractalType t) => t == FractalType.SpinningBinaryBasins ? "spinbinary" : "mixmaster";
+        public static string PathToken(FractalType t) => t switch
+        {
+            FractalType.SpinningBinaryBasins => "spinbinary",
+            FractalType.UserSystemBasins => MathPlaneUserSystem.Token,   // #2166
+            _ => "mixmaster",
+        };
 
         /// <summary>#1996 — the type a path object draws (Sources[0]).</summary>
         public static FractalType PathTypeOf(MathPlaneObject o)
@@ -289,8 +298,13 @@ namespace FracturingFog.Models
             var sb = type == FractalType.BlackHoleShadow
                 ? new StringBuilder("geodesic ").Append(o.Name)
                 : new StringBuilder("orbit3 ").Append(o.Name).Append(' ').Append(PathToken(type));
-            for (int i = 0; i < 2 && i < o.Coords.Count; i++) sb.Append(' ').Append(MathPlaneScene.Num(o.Coords[i]));
-            for (int k = 1; k < o.Expressions.Count; k++) sb.Append(' ').Append(o.Expressions[k]);
+            if (type == FractalType.UserSystemBasins)
+                sb.Append(' ').Append(MathPlaneUserSystem.BodyText(o, 1, withCoords: true));   // #2166
+            else
+            {
+                for (int i = 0; i < 2 && i < o.Coords.Count; i++) sb.Append(' ').Append(MathPlaneScene.Num(o.Coords[i]));
+                for (int k = 1; k < o.Expressions.Count; k++) sb.Append(' ').Append(o.Expressions[k]);
+            }
             uint a = o.Color >> 24;
             sb.Append(" #").Append((o.Color & 0xFFFFFF).ToString("X6", Inv));
             if (a != 0xFF) sb.Append(a.ToString("X2", Inv));
@@ -314,7 +328,19 @@ namespace FracturingFog.Models
                 string fam = i < toks.Count ? toks[i].Text.ToLowerInvariant() : "";
                 if (fam == "spinbinary") type = FractalType.SpinningBinaryBasins;
                 else if (fam == "mixmaster") type = FractalType.MixmasterBasins;
-                else { badTok = Math.Min(i, toks.Count - 1); msg = "'orbit3' needs a family: spinbinary or mixmaster"; return false; }
+                else if (fam == MathPlaneUserSystem.Token)
+                {
+                    // #2166 — orbit3 NAME user "SYSTEM" A B [KEY=VALUE ...] [options]
+                    i++;
+                    var usrc = new List<string> { FractalType.UserSystemBasins.ToString() };
+                    if (!MathPlaneUserSystem.TryParseBody(toks, ref i, MathPlaneUserUse.Path3D, out var ucoords, usrc, out badTok, out msg))
+                        return false;
+                    if (!TryOptions(toks, i, index, allowMesh: false, out uint ucolor, out bool uvisible, out bool ulabel, out _, out badTok, out msg))
+                        return false;
+                    obj = new MathPlaneObject(MathPlaneObjectKind.Trajectory, toks[1].Text, ucoords, ucolor, uvisible, ulabel, Sources: usrc);
+                    return true;
+                }
+                else { badTok = Math.Min(i, toks.Count - 1); msg = "'orbit3' needs a family: spinbinary, mixmaster or user"; return false; }
                 i++;
             }
             var coords = new List<double>();

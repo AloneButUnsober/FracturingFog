@@ -216,7 +216,7 @@ namespace FracturingFog.Models
                 foreach (var n in s.Names)
                 {
                     if (!byName.TryGetValue(n, out var o)) return (i, $"no object called '{n}'");
-                    if (s.Action == MathPlaneStepAction.Move && o.Kind is MathPlaneObjectKind.Curve or MathPlaneObjectKind.Region)
+                    if (s.Action == MathPlaneStepAction.Move && o.Kind is MathPlaneObjectKind.Curve or MathPlaneObjectKind.Region or MathPlaneObjectKind.Flow)
                         return (i, $"'move' takes a point, vector, segment or polyline; '{n}' is a {o.Kind.ToString().ToLowerInvariant()}");
                     // #1993 — moving a trajectory moves its launch point (the path is traced again).
                     if (s.Action == MathPlaneStepAction.Move && o.Kind == MathPlaneObjectKind.Trajectory && !MathPlaneTrajectory.LaunchIsPosition(o))

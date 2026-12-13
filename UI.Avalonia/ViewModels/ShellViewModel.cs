@@ -1194,7 +1194,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     public Func<FractalType, FracturingFog.Models.FractalParameters, IReadOnlyList<KeyValuePair<string, string>>>? FamilyParamsSerializer { get; set; }
 
     /// <summary>#2000 — the J key: send the launch under the pointer on a Hénon–Heiles, three-body or
-    /// magnetised-black-hole view to Math Plane as a trajectory over that family's basins. Returns
+    /// magnetised-black-hole or (#2166) User System view to Math Plane as a trajectory over that family's basins. Returns
     /// false (key not used) on other views.</summary>
     public bool SendPathToMathPlane()
     {
@@ -1220,7 +1220,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         var send = FracturingFog.Models.MathPlaneTrajectory.Send(type, vs.FractalParameters, a, b, vs.CenterX, vs.CenterY, vs.Zoom);
         if (send == null)
         {
-            Main.SetStatus("The Lagrange view is Newton's method, not motion: switch to Fates to send a path.");
+            Main.SetStatus(type == FractalType.UserSystemBasins
+                ? "The system text has an error: fix it before sending a path."
+                : "The Lagrange view is Newton's method, not motion: switch to Fates to send a path.");
             return true;
         }
         MathPlane.ApplySend(send);

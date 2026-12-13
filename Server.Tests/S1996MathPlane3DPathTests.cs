@@ -49,7 +49,7 @@ public sealed class S1996MathPlane3DPathTests
 
     [Theory]
     [InlineData("geodesic g 1", "launch point")]
-    [InlineData("orbit3 b kepler 1 2", "spinbinary or mixmaster")]
+    [InlineData("orbit3 b kepler 1 2", "spinbinary, mixmaster or user")]
     [InlineData("orbit3 b spinbinary 1 2 SpinBinChi1=0.9 SpinBinChi1=0.8", "given twice")]
     [InlineData("geodesic g 1 2 Cam3DDistance=5", "view setting")]
     public void Bad_Statements_Say_Why(string text, string fragment)
