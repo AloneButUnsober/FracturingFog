@@ -158,7 +158,7 @@
                 </Grid>
                 <TextBlock Text="{Binding DemoIdea}" TextWrapping="Wrap" Foreground="#B4B4B4" />
 
-                <Expander Header="Manage my scenes" HorizontalAlignment="Stretch">
+                <Expander c:Help.Topic="form.math-plane-3d#my-scenes" Header="Manage my scenes" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <ComboBox ItemsSource="{Binding MyScenes}" SelectedItem="{Binding SelectedMyScene}" Width="220"

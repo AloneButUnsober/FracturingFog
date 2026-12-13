@@ -29,7 +29,7 @@
         <!-- The Math Plane editors used to be top-level sections (with their own
              "Switch to…" button); they now appear below when their type is
              active, so offer the switch here otherwise. -->
-        <Border Classes="group" IsVisible="{Binding !IsMathPlaneFamily}">
+        <Border Classes="group" IsVisible="{Binding !IsMathPlaneFamily}" ctl:Help.Topic="cc.this-fractal" ctl:Help.Label="Math Plane">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Math Plane" />
                 <TextBlock Text="Interactive 2D and 3D math scenes (plots, vectors, transforms). Their editors appear here once one is the current type."
@@ -41,7 +41,7 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="group" IsVisible="{Binding Shell.Main.IsAcidFogType}">
+        <Border Classes="group" IsVisible="{Binding Shell.Main.IsAcidFogType}" ctl:Help.Topic="cc.this-fractal" ctl:Help.Label="Acid Fog auto-VJ">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Acid Fog auto-VJ" />
                 <StackPanel Orientation="Horizontal" Spacing="6">

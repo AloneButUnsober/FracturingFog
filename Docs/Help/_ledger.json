@@ -13,15 +13,15 @@
      "h": "bdefa7b78ffc10ac"
     },
     {
-     "n": 34,
-     "h": "f93efa01376eb63b"
+     "n": 35,
+     "h": "f59eab617fabd5ec"
     },
     {
      "n": 215,
      "h": "3a2ca9a11994c300"
     }
    ],
-   "note": ""
+   "note": "#2094: \"20+ fractal families\" now reads the built-in type count (72, FractalTypeCatalog); HelpContent2094Tests keeps it in step."
   },
   {
    "constant": "BioText",

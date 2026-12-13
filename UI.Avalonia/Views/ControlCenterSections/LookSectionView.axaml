@@ -14,7 +14,7 @@
         </Style>
     </UserControl.Styles>
     <WrapPanel Classes="cards" Orientation="Horizontal">
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.look#colour-theme" ctl:Help.Label="Colour theme">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Colour theme" />
                 <Border Height="26" CornerRadius="3" Background="{Binding Shell.ThemeGallery.CurrentSwatch}" />
@@ -40,7 +40,7 @@
                 </StackPanel>
             </StackPanel>
         </Border>
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.look#relief-3d" ctl:Help.Label="Relief 3D">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Relief 3D" />
                 <TextBlock Text="Raised relief, cast shadows and the oblique 3D raymarch for 2D fractals; mesh export."
@@ -54,7 +54,7 @@
                           ToolTip.Tip="GPU sphere-trace for Relief 3D (Ctrl+Shift+G). On (default) = GPU with full ShadingPipeline FX parity. Off = CPU sphere-trace (the parity oracle). Inert unless Relief 3D raymarch mode is active." />
             </StackPanel>
         </Border>
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.look#lighting--fx" ctl:Help.Label="Lighting &amp; FX">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Lighting &amp; FX" />
                 <TextBlock Text="Lights, shadows, AO, fog, materials, tone map, lens, stereo and the OIDN denoiser for 3D and relief renders."
@@ -65,7 +65,7 @@
                           ToolTip.Tip="Lock lighting — ignore theme presets: when checked, theme selection won't overwrite the active Lighting &amp; FX block (lights, AO, fog, tonemap, etc.)." />
             </StackPanel>
         </Border>
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.look#post-fx" ctl:Help.Label="Post-FX">
             <StackPanel Spacing="4">
                 <TextBlock Classes="section" Text="Post-FX" />
                 <Grid ColumnDefinitions="100,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0" ColumnSpacing="4">

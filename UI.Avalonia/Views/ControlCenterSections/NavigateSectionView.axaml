@@ -30,7 +30,7 @@
     </UserControl.Styles>
 
     <WrapPanel Classes="cards" Orientation="Horizontal">
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.navigate#location" ctl:Help.Label="Location">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Location" />
                 <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
@@ -64,7 +64,7 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.navigate#regions" ctl:Help.Label="Regions">
             <DockPanel LastChildFill="True">
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,6">
                     <TextBlock Classes="section" Text="Regions" VerticalAlignment="Center" />

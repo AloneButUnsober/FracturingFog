@@ -37,7 +37,7 @@
     <StackPanel Spacing="4">
         <Grid x:Name="TopRow" ColumnDefinitions="*,Auto" ColumnSpacing="14">
             <!-- Now showing -->
-            <Border Classes="group">
+            <Border Classes="group" ctl:Help.Topic="cc.home#now-showing" ctl:Help.Label="Now showing">
                 <StackPanel Spacing="10">
                     <TextBlock Classes="section" Text="Now showing" />
                     <Grid ColumnDefinitions="82,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
@@ -76,7 +76,7 @@
             </Border>
 
             <!-- Workspace -->
-            <Border x:Name="WorkspaceCard" Grid.Column="1" Classes="group" Width="340">
+            <Border x:Name="WorkspaceCard" Grid.Column="1" Classes="group" Width="340" ctl:Help.Topic="cc.home#workspace" ctl:Help.Label="Workspace">
                 <StackPanel Spacing="10">
                     <TextBlock Classes="section" Text="Workspace" />
                     <ComboBox ItemsSource="{Binding Workspaces}" SelectedItem="{Binding SelectedWorkspace}"

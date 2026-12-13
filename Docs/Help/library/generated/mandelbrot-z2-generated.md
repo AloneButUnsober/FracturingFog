@@ -3,9 +3,9 @@ id: library/generated/mandelbrot-z2-generated
 title: Mandelbrot Z² (Generated)
 aliases: [MathGeneratedZ2Text, Mandelbrot Z² (Generated)]
 category: library/generated
-contexts: [type.GeneratedMandelbrotZ2, type.GeneratedMandelbrotZ3, type.GeneratedMandelbrotZ4, type.GeneratedMandelbrotZ5]
+contexts: [type.GeneratedMandelbrotZ2, type.GeneratedMandelbrotZ3, type.GeneratedMandelbrotZ4, type.GeneratedMandelbrotZ5, type.GeneratedTricorn, type.GeneratedBurningShip]
 related: []
-types: [GeneratedMandelbrotZ2, GeneratedMandelbrotZ3, GeneratedMandelbrotZ4, GeneratedMandelbrotZ5]
+types: [GeneratedMandelbrotZ2, GeneratedMandelbrotZ3, GeneratedMandelbrotZ4, GeneratedMandelbrotZ5, GeneratedTricorn, GeneratedBurningShip]
 ---
 
 # Mandelbrot Z² (Generated)
@@ -25,6 +25,13 @@ the source string
 
 This tab documents what the generator produces and how to drive it.
 For the math of the Mandelbrot set itself, see the Mandelbrot tab.
+
+The other generated types work the same way from their own one-line
+sources: **Mandelbrot Z³, Z⁴, Z⁵** (z³ + c and up), **Tricorn
+(Generated)** (`conj(z)*conj(z) + c`, see [Tricorn](../2d-escape-time/tricorn.md))
+and **Burning Ship (Generated)** (`fold(z)*fold(z) + c`, absolute values before squaring, see
+[Burning Ship](../2d-escape-time/burning-ship.md)). Each draws the same set as
+its hand-written sibling.
 
 ## Why a generator?
 

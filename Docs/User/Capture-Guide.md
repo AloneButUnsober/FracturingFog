@@ -1,6 +1,6 @@
 ---
 # Help.Topic keys that open this guide (#2093, contexts: key or key#section)
-contexts: [cc.capture, form.output-profile#3a-output-profile, form.watermark#9-watermark]
+contexts: [cc.capture, cc.make#2a-qr-code-a-fractal-that-scans, form.output-profile#3a-output-profile, form.watermark#9-watermark]
 ---
 
 # Capture Guide

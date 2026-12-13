@@ -1,0 +1,56 @@
+---
+id: library/billiards/billiard-rays
+title: Billiard Rays
+aliases: [Billiard Rays]
+category: library/billiards
+contexts: [type.BilliardRays]
+related: [User/Billiard-Guide.md, Help/library/billiards/chaotic-billiard.md]
+types: [BilliardRays]
+order: 2
+---
+
+# Billiard Rays
+## Overview
+
+The chaotic billiard seen from above. Where [Chaotic Billiard](chaotic-billiard.md)
+makes each pixel one whole ray, Billiard Rays draws the rays themselves: a sweep
+sends many rays into the same mirror layout, each path is traced, and every
+segment adds its length in each pixel to a density grid. The log density is the
+brightness; disks are drawn on top. See the [Billiard guide](../../../User/Billiard-Guide.md)
+for a tour.
+
+Rays don't interact, so a still image doesn't depend on their order, and the
+picture is the same live, in batch and in export whatever the thread count.
+
+## Modes
+
+- **Paths** (default): the density of the rays.
+- **Crossings**: where each ray crosses the rays drawn just before it (and,
+  separately, itself), with a value per crossing: difference in bounces, angle or
+  path length. **Both** draws crossings over paths.
+- **Divergence**: each ray against its neighbour in the sweep; also over paths.
+- **Escaped**: colour by where rays leave.
+
+**Colour source** sets the hue: density, exit gate, bounces, path length, entry or
+exit angle, gate distance, or self-intersection.
+
+## Parameters
+
+```text
+  BilliardRaysSweep          How the rays are launched (default b sweep).
+  BilliardRaysCount          Default 20 000.
+  BilliardRaysAngle, BilliardRaysAngleCount, BilliardRaysSpread
+  BilliardRaysSourceX / Y    Source point.
+  BilliardRaysMinBounces     Skip rays with fewer bounces. Default 2.
+  BilliardRaysMode, BilliardRaysColorSource
+  BilliardRaysCrossingWindow Rays compared per crossing.   Default 100.
+  BilliardRaysProgress       Draw this fraction of the sweep (for animation).
+  BilliardRaysShowDisks      Default on.
+```
+
+The mirror layout comes from the Chaotic Billiard parameters.
+
+## Sources
+
+- [Ott & Tél; Sweet, Ott & Yorke](../../../Resources-Bibliography.md#sweet-ott-yorke-1999)
+- [Paul Bourke, *Wada basins*](../../../Resources-Bibliography.md#bourke-wada)
