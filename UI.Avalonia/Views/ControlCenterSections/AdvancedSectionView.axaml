@@ -8,7 +8,7 @@
         Foreground="#DCDCDC">
     <!-- ═══ Advanced ═══ (extracted from ControlCenterView for detach/pop-out) -->
     <StackPanel Spacing="0">
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.advanced#remote-rendering" ctl:Help.Label="Remote Rendering">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Remote Rendering" />
                 <UniformGrid Columns="2">
@@ -18,7 +18,7 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.advanced#gpu--performance" ctl:Help.Label="GPU / Performance">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="GPU / Performance" />
                 <CheckBox Content="GPU compute"
@@ -67,7 +67,7 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.advanced#system" ctl:Help.Label="System">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="System" />
                 <Button Classes="action slideshow" Content="App Settings…"     Command="{Binding Menu.AppSettingsCommand}"     HorizontalAlignment="Stretch" ToolTip.Tip="Application settings" />
@@ -80,7 +80,7 @@
         </Border>
 
         <!-- Moved from Explore (#2064): the deep-zoom accelerator bypasses. -->
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.advanced#diagnostics-deep-zoom" ctl:Help.Label="Diagnostics: deep zoom">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Diagnostics: deep zoom" />
                 <StackPanel Orientation="Horizontal" Spacing="14">

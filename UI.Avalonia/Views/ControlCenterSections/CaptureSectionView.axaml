@@ -16,7 +16,7 @@
     <TabControl>
         <TabItem Header="Still">
             <WrapPanel Classes="cards" Orientation="Horizontal" Margin="0,8,0,0">
-        <Border Classes="group">
+        <Border Classes="group" c:Help.Topic="cc.capture#1-screenshot-image-button" c:Help.Label="Stills &amp; Video">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Stills &amp; Video" />
                 <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
@@ -43,7 +43,7 @@
         </TabItem>
         <TabItem Header="Record">
             <WrapPanel Classes="cards" Orientation="Horizontal" Margin="0,8,0,0">
-        <Border Classes="group">
+        <Border Classes="group" c:Help.Topic="cc.capture#quick-record-settings" c:Help.Label="Quick Record">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Quick Record" />
                 <Button Classes="action video" MinWidth="96" HorizontalAlignment="Left"
@@ -59,7 +59,7 @@
         </TabItem>
         <TabItem Header="Slideshow">
             <WrapPanel Classes="cards" Orientation="Horizontal" Margin="0,8,0,0">
-        <Border Classes="group">
+        <Border Classes="group" c:Help.Topic="cc.capture#4-video-slideshow-continuous-loop" c:Help.Label="Slideshow">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Slideshow" />
                 <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="4">                    
@@ -88,7 +88,7 @@
         </TabItem>
         <TabItem Header="Text art">
             <WrapPanel Classes="cards" Orientation="Horizontal" Margin="0,8,0,0">
-        <Border Classes="group">
+        <Border Classes="group" c:Help.Topic="form.ascii-fx" c:Help.Label="Text art">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Text art" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -104,7 +104,7 @@
         </TabItem>
         <TabItem Header="Watermark">
             <WrapPanel Classes="cards" Orientation="Horizontal" Margin="0,8,0,0">
-        <Border Classes="group">
+        <Border Classes="group" c:Help.Topic="form.watermark" c:Help.Label="Watermark">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Watermark" />
                 <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="6">

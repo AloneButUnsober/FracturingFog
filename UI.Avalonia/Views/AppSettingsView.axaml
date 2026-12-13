@@ -3,6 +3,7 @@
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
              x:Class="FracturingFog.UI.Avalonia.Views.AppSettingsView"
+             ctl:Help.Topic="form.app-settings"
              x:DataType="vm:AppSettingsViewModel">
 
     <!-- Window chrome (title/size/background) now supplied by PanelHostWindow

@@ -14,7 +14,7 @@ Fracturing Fog — real-time high-precision Mandelbrot & friends explorer.
 
 Built for deep zoom: double → double-double (DD) → quad-double (QD)
 auto-promotion with perturbation, series approximation, and bilinear
-approximation past zoom 1e25. 20+ fractal families share the same
+approximation past zoom 1e25. 72 built-in fractal types share the same
 view-state, color pipeline, and capture suite.
 
 ```text

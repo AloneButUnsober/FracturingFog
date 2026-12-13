@@ -1,6 +1,6 @@
 ---
 # Help.Topic keys that open this guide (#2093, contexts: key or key#section)
-contexts: [form.control-center#the-control-center-2062, cc.home#the-control-center-2062, cc.navigate#the-control-center-2062, cc.look#the-control-center-2062, cc.make#the-control-center-2062, cc.library#the-control-center-2062, cc.windows#the-control-center-2062, cc.advanced#the-control-center-2062, cc.environment#the-control-center-2062, cc.discover#finding-minibrots-and-spirals-control-center--discover, form.animation-editor#the-animation-editor-2080, form.library#library, form.quick-switch#the-toolbar, form.theme-picker#6-color-themes, form.post-fx#8-post-fx, form.sandbox#sandbox]
+contexts: [form.control-center#the-control-center-2062, cc.discover#finding-minibrots-and-spirals-control-center--discover, form.animation-editor#the-animation-editor-2080, form.library#library, form.quick-switch#the-toolbar, form.theme-picker#6-color-themes, form.post-fx#8-post-fx, form.sandbox#sandbox]
 ---
 
 # Fracturing Fog — Avalonia User Guide

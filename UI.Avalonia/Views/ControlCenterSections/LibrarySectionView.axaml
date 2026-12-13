@@ -14,7 +14,7 @@
         </Style>
     </UserControl.Styles>
     <WrapPanel Classes="cards" Orientation="Horizontal">
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.library#regions" ctl:Help.Label="Regions">
             <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="section" Text="Regions" />
@@ -24,7 +24,7 @@
                 <Button Classes="action help" Content="Region Editor…" Command="{Binding Shell.ShowRegionEditorCommand}" HorizontalAlignment="Left" ToolTip.Tip="Edit the selected region's metadata" />
             </StackPanel>
         </Border>
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.library#themes" ctl:Help.Label="Themes">
             <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="section" Text="Themes" />
@@ -34,7 +34,7 @@
                 <Button Classes="action help" Content="Theme Editor…" Command="{Binding Menu.EditThemeCommand}" HorizontalAlignment="Left" ToolTip.Tip="Open the Color Theme Editor" />
             </StackPanel>
         </Border>
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.library#colorgen" ctl:Help.Label="ColorGen">
             <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="section" Text="ColorGen" />
@@ -44,7 +44,7 @@
                 <Button Classes="action help" Content="ColorGen Editor…" Command="{Binding Shell.ShowColorGenEditorCommand}" HorizontalAlignment="Left" ToolTip.Tip="Open the ColorGen palette editor" />
             </StackPanel>
         </Border>
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.library#scenes" ctl:Help.Label="Scenes">
             <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="section" Text="Scenes" />
@@ -54,7 +54,7 @@
                 <Button Classes="action help" Content="Scene Editor…" Command="{Binding Menu.EditSceneCommand}" HorizontalAlignment="Left" ToolTip.Tip="Open the Scene Editor" />
             </StackPanel>
         </Border>
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.library#animations" ctl:Help.Label="Animations">
             <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="section" Text="Animations" />
@@ -64,7 +64,7 @@
                 <Button Classes="action help" Content="Animation Editor…" Command="{Binding Menu.EditAnimationCommand}" HorizontalAlignment="Left" ToolTip.Tip="Open the Animation Editor" />
             </StackPanel>
         </Border>
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.library#all-assets" ctl:Help.Label="All assets">
             <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="section" Text="All assets" />
@@ -74,7 +74,7 @@
                 <Button Classes="action help" Content="Open Library…" Command="{Binding Shell.ShowAssetManagerCommand}" HorizontalAlignment="Left" ToolTip.Tip="Everything you've saved, by kind (replaces the Asset Manager)" />
             </StackPanel>
         </Border>
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.library#workspaces" ctl:Help.Label="Workspaces">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Workspaces" />
                 <TextBlock Text="Save the window arrangement (render window mode/size/monitor + open tool windows) as a recallable preset."

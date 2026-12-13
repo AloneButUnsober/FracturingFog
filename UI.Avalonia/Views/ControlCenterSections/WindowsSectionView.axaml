@@ -27,7 +27,7 @@
     </UserControl.Styles>
 
     <WrapPanel Classes="cards" Orientation="Horizontal">
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.windows#tool-windows" ctl:Help.Label="Tool windows">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Tool windows" />
                 <TextBlock Text="Lit = open. Click to open or close." Foreground="#9B9B9B" FontSize="11" />
@@ -62,7 +62,7 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.windows#render-window" ctl:Help.Label="Render window">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Render window" />
                 <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="6">
@@ -84,7 +84,7 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.windows#overlays" ctl:Help.Label="Overlays">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Overlays" />
                 <StackPanel Orientation="Horizontal" Spacing="14">
@@ -125,7 +125,7 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.windows#ui--text-scale" ctl:Help.Label="UI &amp; text scale">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="UI &amp; text scale" />
                 <!-- Global UI scale (#809 / S4 #813). Scales all dialogs + windows

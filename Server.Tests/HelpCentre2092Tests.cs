@@ -65,8 +65,10 @@ public sealed class HelpCentre2092Tests
 
         var library = Nav[2].Children.Select(n => n.Label).ToList();
         Assert.Equal("Overview", library[0]);
-        Assert.Contains("2D escape-time (14)", library);
-        Assert.Contains("3D + 4D (8)", library);
+        // #2094 added Tear Drop, Transcendental Julia, Precision Field, Julibrot Pair
+        // (2D) and Coquaternion, Julibrot (3D).
+        Assert.Contains("2D escape-time (18)", library);
+        Assert.Contains("3D + 4D (10)", library);
         Assert.Contains("Scattering (12)", library);
 
         var reference = Nav[4].Children.Select(n => n.Title).ToList();
@@ -118,7 +120,9 @@ public sealed class HelpCentre2092Tests
         var lib = Nav.Single(n => n.Title == HelpNav.FractalLibrary);
         var escape = lib.Children.Single(n => n.Title == "2D escape-time").Children.Select(n => n.Title).ToList();
         Assert.Equal(new[] { "Mandelbrot", "Julia", "Burning Ship", "Tricorn", "Multibrot", "Phoenix", "Newton", "Nova",
-                             "Magnet 1", "Magnet 2", "Glynn", "Halley", "Secant", "Spider" }, escape);
+                             "Magnet 1", "Magnet 2", "Glynn", "Halley", "Secant", "Spider",
+                             // #2094: the types that had no page, after the old help's order.
+                             "Tear Drop", "Transcendental Julia", "Precision Field", "Julibrot Pair" }, escape);
         var threeD = lib.Children.Single(n => n.Title == "3D + 4D").Children.Select(n => n.Title).ToList();
         Assert.Equal("Mandelbulb", threeD[0]);
         Assert.Equal("Mandelbox", threeD[1]);

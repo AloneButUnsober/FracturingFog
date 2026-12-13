@@ -1,7 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.BigButtonsView"
+        ctl:Help.Topic="form.big-buttons"
         x:DataType="vm:BigButtonsViewModel"
         Foreground="White">
 

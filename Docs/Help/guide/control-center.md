@@ -1,0 +1,201 @@
+---
+id: guide/control-center
+title: Control Center sections
+aliases: [Control Center sections]
+category: guide/using
+contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.advanced#advanced, cc.environment#environment, cc.this-fractal#this-fractal]
+related: [User/Avalonia-UserGuide.md, User/Capture-Guide.md, Help/guide/batch-cli.md]
+types: []
+---
+
+# Control Center sections
+
+The Control Center is the main menu (toolbar **Menu**, the **M** key, or right-click on
+the render). Its sidebar groups the sections below. Each section is a set of cards; the
+**?** beside **Detach section** opens help on the section showing, and **F1** on a card
+opens its part of this page. The tour of the Control Center as a whole is in the
+[user guide](../../User/Avalonia-UserGuide.md#the-control-center-2062).
+
+## Home
+
+### Now showing
+
+The current fractal type, region and colour theme, each with **Change…** to search for
+another (Quick Switch: `t:` types, `r:` regions, `th:` themes), plus the zoom, iteration
+count and quality.
+
+### Workspace
+
+Saved window layouts. **Recall** restores the chosen one; **Save…** stores the current
+arrangement of windows under a name. The Library section manages them.
+
+Below the cards: **Quick actions** (Surprise me, Zoom to minibrot, Save region, Image,
+Record, Slideshow) and **Recent places**, the views you visited last.
+
+## Navigate
+
+### Location
+
+The view's centre (**CX**, **CY**), **Zoom** and **Iterations**; edit them and press
+Enter or **Go**. **Lock** keeps the iteration count while you pan and zoom. **Pipe
+notation** shows and copies the centre as exact limbs (`Hi|Lo|…`) for deep zooms; paste
+accepts either form. **Flip Y** turns the imaginary axis over. **Copy** puts the location
+on the clipboard, and **Import .kfr…** opens a Kalles Fraktaler location.
+
+### Regions
+
+The saved places for this fractal type (**All types** lists every region). Pick one to go
+there. **Edit region metadata…**, **Export regions…**, **Import regions…** and **Delete**
+manage them; see [Regions](regions.md).
+
+## Discover
+
+Tools that find interesting places: zoom to a minibrot, snap to a spiral, Julia morph,
+period detection, external angles, critical points and Auto-explore. They are described
+in the [user guide](../../User/Avalonia-UserGuide.md#finding-minibrots-and-spirals-control-center--discover).
+
+## This fractal
+
+Changes with the current type. **Fractal Params…** opens the type's own form and
+**Change type…** picks another. **Math Plane** switches to the Math Plane in 2D or 3D. For
+Acid Fog, the **auto-VJ** card holds each pattern while the palette cycles, then moves on
+(**Lock** freezes the pattern, **Beat** follows the music, **Next ▸** skips). F1 here
+opens the current fractal's page in the library.
+
+## Look
+
+### Colour theme
+
+The active colour theme. **Browse themes…** searches them all, **Edit…** opens the Colour
+Theme Editor, and the menu beside it imports, exports, reloads and deletes user themes.
+**Save Lighting → Theme** stores the current Lighting & FX settings with the selected user
+theme. See [Theme editor](theme-editor.md).
+
+### Relief 3D
+
+**Open Relief 3D…** opens the Relief 3D inspector, which turns a 2D fractal into lit
+terrain. **GPU relief raymarch** (Ctrl+Shift+G) renders it on the graphics card; off uses
+the CPU. Guide: [Relief 3D](../../User/Relief3D-Guide.md).
+
+### Lighting & FX
+
+**Open Lighting & FX…** opens the lights, shadows, ambient occlusion, fog and tone-mapping
+inspector. **Lock Lighting & FX** keeps those settings when you pick another theme. Guide:
+[Lights](../../User/Lights-Guide.md).
+
+### Post-FX
+
+Image adjustments after colouring: **Brightness**, **Contrast**, **Adaptive** contrast and
+**Gamma** (each with a lock that keeps it when the region changes), **Deband** (an
+ordered dither that smooths gradient banding) and **Alpha preview** (shows translucent
+theme colours over a checkerboard; saved images keep their alpha). **Loop** sweeps
+Adaptive over a set time (Forward, Reverse or Ping-Pong). The same controls float over the
+render in the Post-FX HUD (**X**).
+
+## Make
+
+The fractal QR code: a scannable QR code drawn into the fractal, with 3D bevel, Relief 3D
+extrusion and a 3D-printable tile. Guide:
+[QR code](../../User/Capture-Guide.md#2a-qr-code-a-fractal-that-scans).
+
+## Capture
+
+Stills and video, quick recording, the slideshow, text art and the watermark. Guide:
+[Capture](../../User/Capture-Guide.md).
+
+## Command
+
+Builds a headless `--batch` command from the live view, checks it, and runs it locally or
+on a render server. Guide: [Batch and the command line](batch-cli.md).
+
+## Library
+
+### Regions
+
+Saved places: centre, zoom, type, theme and look. **Region Editor…** edits them.
+
+### Themes
+
+**Theme Editor…** edits colour themes.
+
+### ColorGen
+
+Algorithmic palettes written in the ColorGen language; **ColorGen Editor…** opens the
+editor.
+
+### Scenes
+
+Shot lists with camera paths, timing and audio; **Scene Editor…** opens the
+[Scene Engine](../../User/SceneEngine-UserGuide.md).
+
+### Animations
+
+Parameter animations attached to regions; **Animation Editor…** edits them.
+
+### All assets
+
+**Open Library…** opens the Library window, which lists every saved asset.
+
+### Workspaces
+
+Saved window layouts: **Save**, **Recall**, **Delete**, **Import** and **Export**.
+
+## Windows
+
+### Tool windows
+
+Buttons that open and close the floating windows (lit = open): Mini Map, Mini Depth, the
+Post-FX HUD, the Status Panel, the Toolbar Panel, Ray Paths (the Chaotic Billiard inset),
+Lighting & FX, and Big Buttons, the three-button screen for children.
+
+### Render window
+
+**Reset** returns to the default view. **Span** stretches the window across every
+monitor, **Mini Mode** shrinks it to a drag handle, and **Toy Mode** hides the toolbar and
+status bar for a clean canvas. **Size** sets exact dimensions, and **Keep render window on
+top** keeps it above other programs.
+
+### Overlays
+
+**Status**, the coordinate **Grid** (with labels in fixed or scientific form) and the
+**Math overlay**, which draws the orbit of the point under the pointer (**Follow pointer**
+off keeps it on the pinned point; **Pin last point** pins it).
+
+### UI & text scale
+
+**A−**, **A+** and reset change the size of every window and dialog (Ctrl+−, Ctrl+=,
+Ctrl+0).
+
+## Advanced
+
+### Remote Rendering
+
+**Server…** manages the local render server; **Client…** connects to a remote one. See
+[Server admin](server-admin.md) and [Client and server](client-server.md).
+
+### GPU / Performance
+
+Switches for GPU compute, the precision of live physics renders and GPU deep zoom; the
+deep-zoom route measured for this computer (**Re-run calibration** measures again,
+**Reset** forgets it); the frame-time target for **dynamic preview resolution**; temporal
+3D lighting; and the distance-field cache used while moving a 3D camera.
+
+### System
+
+**App Settings…** (see [Other windows](other-windows.md#app-settings)), **FFmpeg…**
+(install or update the video encoder), **Denoiser (Intel OIDN)…**, **AppData
+Location…** (where Fracturing Fog keeps its data), **Help…** and **Close Program**.
+
+### Diagnostics: deep zoom
+
+Switches that turn off one deep-zoom acceleration at a time (BLA and series
+approximation, series approximation, DD-BLA, rebasing), to compare against the slower
+exact path. For testing; leave them off.
+
+## Environment
+
+### Environment switches
+
+The `FF_*` environment settings Fracturing Fog reads, with their current values. Change
+one, then **Save**; **Revert** drops unsaved edits and **Reset all to default** clears them.
+**Show developer switches** also lists the probe, test and diagnostic ones.

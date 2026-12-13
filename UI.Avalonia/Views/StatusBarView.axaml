@@ -1,7 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.StatusBarView"
+        ctl:Help.Topic="toolbar#status-bar-bottom"
         x:DataType="vm:ShellViewModel">
     <!-- Status-bar content, shared by the docked strip (MainWindow) and the
          floating standalone panel (#499). Binds against the inherited

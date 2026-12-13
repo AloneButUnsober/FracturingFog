@@ -43,6 +43,21 @@ Geometric rewrite    L-System
 3D distance estimate Mandelbulb
 ```
 
+## The whole library
+
+Every built-in type has a page (#2094). The groups follow the Help Centre tree:
+
+- **2D escape-time:** [Mandelbrot](2d-escape-time/mandelbrot.md), [Julia](2d-escape-time/julia.md), [Burning Ship](2d-escape-time/burning-ship.md), [Tricorn](2d-escape-time/tricorn.md), [Multibrot](2d-escape-time/multibrot.md), [Phoenix](2d-escape-time/phoenix.md), [Newton](2d-escape-time/newton.md), [Nova](2d-escape-time/nova.md), [Magnet 1](2d-escape-time/magnet-1.md), [Magnet 2](2d-escape-time/magnet-2.md), [Glynn](2d-escape-time/glynn.md), [Halley](2d-escape-time/halley.md), [Secant](2d-escape-time/secant.md), [Spider](2d-escape-time/spider.md), [Tear Drop](2d-escape-time/tear-drop.md), [Transcendental Julia](2d-escape-time/transcendental-julia.md), [Precision Field](2d-escape-time/precision-field.md), [Julibrot Pair](2d-escape-time/julibrot-pair.md)
+- **Histogram:** [Buddhabrot](histogram/buddhabrot.md), [Logistic](histogram/logistic.md), [Lyapunov](histogram/lyapunov.md), [Dual Buddhabrot](histogram/dual-buddhabrot.md)
+- **Procedural:** [IFS](procedural/ifs.md), [L-System](procedural/l-system.md), [Attractor](procedural/attractor.md), [Plasma](procedural/plasma.md), [Flame](procedural/flame.md), [Apollonian](procedural/apollonian.md), [DLA](procedural/dla.md), [Acid Fog](procedural/acid-fog.md), [Random Tiling](procedural/random-tiling.md), [Indra's Pearls](procedural/indras-pearls.md)
+- **3D + 4D:** [Mandelbulb](3d-4d/mandelbulb.md), [Mandelbox](3d-4d/mandelbox.md), [KIFS](3d-4d/kifs.md), [Quaternion Julia](3d-4d/quaternion-julia.md), [Quaternion Mandelbrot](3d-4d/quaternion-mandelbrot.md), [Bicomplex Mandelbrot](3d-4d/bicomplex-mandelbrot.md), [Kleinian](3d-4d/kleinian.md), [Wada Mirror Spheres](3d-4d/wada-mirror-spheres.md), [Coquaternion](3d-4d/coquaternion.md), [Julibrot](3d-4d/julibrot.md)
+- **Scattering:** [Black Hole Shadows](scattering/black-hole-shadows.md), [Henon-Heiles Basins](scattering/henon-heiles-basins.md), [Three-Body Basins](scattering/three-body-basins.md), [Magnetised Black Hole](scattering/magnetised-black-hole.md), [Spinning Binaries](scattering/spinning-binaries.md), [Mixmaster Universe](scattering/mixmaster-universe.md), [Black Hole + Ring](scattering/black-hole-and-ring.md), [User Potential](scattering/user-potential.md), [User Hamiltonian](scattering/user-hamiltonian.md), [User System](scattering/user-system.md), [Microlensing Map](scattering/microlensing-map.md), [Cosmic Web](scattering/cosmic-web.md)
+- **Billiards:** [Chaotic Billiard](billiards/chaotic-billiard.md), [Billiard Rays](billiards/billiard-rays.md)
+- **Double slit:** [Path interference](double-slit/path-interference.md), [Slit Cascade](double-slit/slit-cascade.md), [Talbot Carpet](double-slit/talbot-carpet.md)
+- **Math Plane:** [Math Plane](math-plane/math-plane.md), [Math Plane 3D](math-plane/math-plane-3d.md)
+- **Authoring your own:** [User Equation](authoring/user-equation.md), [Sandbox](authoring/sandbox.md), [User Bulb 3D](authoring/user-bulb-3d.md)
+- **Generated:** [Mandelbrot Z² (Generated)](generated/mandelbrot-z2-generated.md)
+
 ## Common Render Pipeline
 
 For escape-time families the renderer:

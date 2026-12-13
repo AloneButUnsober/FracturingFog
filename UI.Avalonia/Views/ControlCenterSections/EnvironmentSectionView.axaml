@@ -28,7 +28,7 @@
     </UserControl.Styles>
 
     <StackPanel Spacing="0" DataContext="{Binding Environment}" x:DataType="vm:EnvironmentPanelViewModel">
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.environment#environment-switches" ctl:Help.Label="Environment switches">
             <StackPanel Spacing="6" Width="560" HorizontalAlignment="Left">
                 <TextBlock Classes="section" Text="Environment switches" />
                 <TextBlock Text="FF_* switches change render routes, GPU paths and diagnostics. Saved values apply the next time Fracturing Fog starts; a value set outside FF (shell, shortcut) wins. Checkboxes: blank = default, ticked = on, cleared = off."

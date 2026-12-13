@@ -14,7 +14,7 @@
         </Style>
     </UserControl.Styles>
     <WrapPanel Classes="cards" Orientation="Horizontal">
-        <Border Classes="group">
+        <Border Classes="group" ctl:Help.Topic="cc.make#controls" ctl:Help.Label="QR Code">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="QR Code" />
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Width="420" HorizontalAlignment="Left">
