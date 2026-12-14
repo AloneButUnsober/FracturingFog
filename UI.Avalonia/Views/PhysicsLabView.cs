@@ -6,9 +6,9 @@
 // The Physics Lab window, laid out by its own width (DockedRenderFrame decides the mode, #2067):
 //
 //   Docked    header across the top; code (banner, editor, Problems, status) | the live render
-//             mirror | Symbols
-//   Floating  "Render: own window · Snap beside me · Dock here", the header, then code | Symbols
-//   Compact   the header and Symbols, with "✎ Edit…" for the code (and "‹ Symbols" back)
+//             mirror | Inspector · Symbols (#2257: the shared User System sections | the symbols)
+//   Floating  "Render: own window · Snap beside me · Dock here", the header, then code | Inspector · Symbols
+//   Compact   the header and Inspector · Symbols, with "✎ Edit…" for the code (and "‹ Inspector" back)
 //
 // When the live type is not a User System type the Lab shows its Start view (board 46): try an
 // example, write your own, or convert the User Potential / User Hamiltonian on screen.
@@ -62,6 +62,19 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
     private readonly Control _header;
     private readonly Control _codePane;
     private readonly ScrollViewer _symbolsScroll;
+    // #2257 — the right column: Inspector (the shared User System sections) | Symbols.
+    private readonly ScrollViewer _inspectorScroll;
+    private readonly UserSystemSectionsView _sections = new() { Margin = new Thickness(10, 8) };
+    private readonly TextBlock _noSections = new()
+    {
+        Text = "Open or write a system to see its params, launch, outcomes, colouring and integrator.",
+        Margin = new Thickness(12, 10), TextWrapping = TextWrapping.Wrap,
+    };
+    private readonly ContentControl _rightBody = new();
+    private readonly DockPanel _rightPane = new() { LastChildFill = true };
+    private readonly ToggleButton _tabInspector = new() { Content = "Inspector", Padding = new Thickness(10, 3) };
+    private readonly ToggleButton _tabSymbols = new() { Content = "Symbols", Padding = new Thickness(10, 3) };
+    private bool _showSymbols;
     private readonly StackPanel _symbols = new() { Spacing = 10, Margin = new Thickness(12, 10) };
     private readonly Control _start;
     private readonly TextBlock _banner = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
@@ -81,6 +94,13 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         _header = BuildHeader();
         _codePane = BuildCodePane();
         _symbolsScroll = new ScrollViewer { Content = _symbols, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        _sections.Bind(DataContextProperty, new AvBinding(nameof(PhysicsLabViewModel.Sections)));
+        _inspectorScroll = new ScrollViewer
+        {
+            Content = new StackPanel { Children = { _noSections, _sections } },
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
+        BuildRightPane();
         _start = BuildStart();
         Content = _host;
 
@@ -107,6 +127,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         RefreshBanner();
         RefreshSymbols();
         OnProblemsChanged(null, null!);
+        SyncSectionsVisibility();
         RebuildLayout();
     }
 
@@ -129,7 +150,41 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
             case nameof(PhysicsLabViewModel.IsStart):
                 RebuildLayout();
                 break;
+            case nameof(PhysicsLabViewModel.Sections):
+                SyncSectionsVisibility();
+                break;
         }
+    }
+
+    // ── #2257 — the right column ──
+    private void BuildRightPane()
+    {
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(10, 6, 10, 2) };
+        ToolTip.SetTip(_tabInspector, "Params, Launch, Outcomes, Colouring and Integrator: the same sections as the Params form");
+        ToolTip.SetTip(_tabSymbols, "What FF will integrate: the symbols, the equations and the Jacobian");
+        _tabInspector.Click += (_, _) => { _showSymbols = false; SyncRightPane(); };
+        _tabSymbols.Click += (_, _) => { _showSymbols = true; SyncRightPane(); };
+        tabs.Children.Add(_tabInspector);
+        tabs.Children.Add(_tabSymbols);
+        DockPanel.SetDock(tabs, Dock.Top);
+        _rightPane.Children.Add(tabs);
+        _rightPane.Children.Add(_rightBody);
+        SyncRightPane();
+        SyncSectionsVisibility();
+    }
+
+    private void SyncRightPane()
+    {
+        _tabInspector.IsChecked = !_showSymbols;
+        _tabSymbols.IsChecked = _showSymbols;
+        _rightBody.Content = _showSymbols ? _symbolsScroll : _inspectorScroll;
+    }
+
+    private void SyncSectionsVisibility()
+    {
+        bool has = _vm?.Sections != null;
+        _sections.IsVisible = has;
+        _noSections.IsVisible = !has;
     }
 
     private void RefreshBanner()
@@ -187,7 +242,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
 
     private void DetachAll()
     {
-        foreach (var c in new[] { _header, _codePane, _symbolsScroll, _start })
+        foreach (var c in new[] { _header, _codePane, _rightPane, _start })
             Detach(c);
         if (_frame != null) Detach(_frame.Mirror);
     }
@@ -214,7 +269,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
             Grid.SetColumn(m, 1);
             grid.Children.Add(m);
         }
-        var right = new Border { Child = _symbolsScroll, BorderBrush = Rule, BorderThickness = new Thickness(1, 0, 0, 0) };
+        var right = new Border { Child = _rightPane, BorderBrush = Rule, BorderThickness = new Thickness(1, 0, 0, 0) };
         Grid.SetColumn(right, 2);
         grid.Children.Add(right);
         return grid;
@@ -224,7 +279,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{SymbolsWidth - 20}") };
         grid.Children.Add(_codePane);
-        var right = new Border { Child = _symbolsScroll, BorderBrush = Rule, BorderThickness = new Thickness(1, 0, 0, 0) };
+        var right = new Border { Child = _rightPane, BorderBrush = Rule, BorderThickness = new Thickness(1, 0, 0, 0) };
         Grid.SetColumn(right, 1);
         grid.Children.Add(right);
         return grid;
@@ -236,14 +291,14 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         var link = new Button
         {
             Classes = { "action", "neutral" }, Margin = new Thickness(12, 4),
-            Content = _compactShowsCode ? "‹ Symbols" : "✎ Edit…",
+            Content = _compactShowsCode ? "‹ Inspector" : "✎ Edit…",
             HorizontalAlignment = HorizontalAlignment.Left,
         };
-        ToolTip.SetTip(link, _compactShowsCode ? "Back to the symbols" : "Show the system text (widen the window to see both)");
+        ToolTip.SetTip(link, _compactShowsCode ? "Back to the inspector and symbols" : "Show the system text (widen the window to see both)");
         link.Click += (_, _) => { _compactShowsCode = !_compactShowsCode; RebuildLayout(); };
         DockPanel.SetDock(link, Dock.Top);
         root.Children.Add(link);
-        root.Children.Add(_compactShowsCode ? _codePane : _symbolsScroll);
+        root.Children.Add(_compactShowsCode ? _codePane : _rightPane);
         return root;
     }
 

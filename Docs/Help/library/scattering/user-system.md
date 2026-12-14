@@ -19,8 +19,9 @@ integrates the system from there with the same integrator as the
 scattering families (or iterates it, for a map) and colours the
 pixel by its fate: which exit or attractor rule fired first, or what
 'classify' says at the time limit.
-Darker means a later exit. Undecided launches use the in-set
-colour, points that are not a launch are dark grey, and a text
+Darker means a later exit (Shade by time sets how much). Undecided
+launches use the no-fate colour (#2A2A2A unless set; before #2257 the
+in-set colour), points that are not a launch are dark grey, and a text
 that does not parse turns the frame yellow with the line and
 column in the status bar.
 
@@ -182,6 +183,47 @@ with line, column and a suggested fix, Apply (Ctrl+Enter) or
 Auto-apply, the equations FF integrates with the shorthand expanded,
 and the Jacobian. While the text has an error the render keeps the
 last good system. See the Physics Lab page.
+
+Inspector sections (#2257): the panel and the Physics Lab's
+Inspector show the same five sections. Params: a slider per declared
+param, with ∿ (animate it in the Animation Editor) and ♪ (bind it to
+audio); a system with more than eight params keeps the extras at
+their declared values and says so in yellow (edit them in the text).
+Launch: the two pixel axes, picked from the state variables (picking
+one rewrites the launch line and comments out its init line), the
+view's range on each, the other variables' launch values, the time
+limit and the section period. Outcomes: one row per fate, named after
+its rule (attractor, exit or classify), with its colour and its share
+of the last frame's launches, plus the no-fate row; click a swatch for
+the colour-blind-safe palette, a hex value or Default. Colouring: what
+the colour shows (below). Integrator: Dormand-Prince 5(4) with its
+tolerance (1e-6, 1e-8, 1e-10 or a custom value), largest and first
+step, step budget, GPU precision and adaptive AA. Each section names
+its --param keys.
+
+```text
+Colouring (#2257):
+  Fate           the fate's colour, darker for a later fate by
+                 Shade by time (0 = flat, 1 = up to black)
+  Time to fate   ln(1 + t) through the colour theme (Palette scale)
+  Steps          ln(1 + integrator steps) through the theme
+  Energy drift   |E_end - E_0| / |E_0| from the system's energy
+                 line, on a log scale from 1e-16 (dark) to 1:
+                 how well the integrator kept a conserved energy,
+                 or how much a damped system lost. Without an
+                 energy line it shows the no-fate colour
+  FTLE, FLI, MEGNO  shown, not yet available (#2149)
+The default fate colours are design board 43's seven, chosen to stay
+apart (min CIE76 distance 25) under protan, deutan and tritan
+simulation (Machado, Oliveira & Fernandes 2009); a colour theme
+chosen in Colour still overrides them. The launch volume uses the
+same colours.
+Batch keys: UserSysFateColors (comma-separated hex per fate,
+empty = default, e.g. "#4881F2,,#8C4D81"), UserSysNoFateColor,
+UserSysColourBy (Fate, TimeToFate, Steps, EnergyDrift),
+UserSysShadeByTime (0..1, animatable), UserSysChannelScale
+(0.01..100, animatable).
+```
 
 Three launch variables (#2167): `launch x y z` names a third one.
 The pixel sets the first two; Third launch (Launch tab, batch key

@@ -482,6 +482,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     {
         StopJuliaAnimate(restore: true);
         StopLSystemSweep();
+        UnhookUserSystemSections();   // #2257
     }
 
     public FractalType FractalType { get; }

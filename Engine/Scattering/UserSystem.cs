@@ -311,6 +311,11 @@ public readonly struct UserSystemOutcome
     public bool Classified { get; init; }
     public double Time { get; init; }
     public int Steps { get; init; }
+    /// <summary>#2257 — true when the system declares an energy, so <see cref="EnergyDrift"/> is measured.</summary>
+    public bool HasDrift { get; init; }
+    /// <summary>#2257 — the relative change of the declared energy from launch to outcome,
+    /// |E_end − E_0| / max(|E_0|, 1e-12) (NaN when the end energy is not a number).</summary>
+    public double EnergyDrift { get; init; }
 }
 
 /// <summary>#2161 — one User System scene, built from <see cref="FractalParameters"/>.</summary>
@@ -325,6 +330,13 @@ public sealed class UserSystemScene
     /// <summary>#2167 — the third launch variable's value in a 2D view (<see cref="FractalParameters.UserSysLaunchC"/>);
     /// unused by a 2D launch. A launch volume passes its own value per cell (<see cref="Trace3"/>).</summary>
     public double LaunchCValue { get; }
+    /// <summary>#2257 — the colouring: per-fate overrides (<c>UserSysFateColors</c>), the no-fate colour,
+    /// what the colour shows, the fate shading by time and the channel scale.</summary>
+    public uint?[] FateColours { get; }
+    public uint NoFateColour { get; }
+    public UserSystemColourBy ColourBy { get; }
+    public double ShadeByTime { get; }
+    public double ChannelScale { get; }
 
     [ThreadStatic] private static double[]? t_vars, t_out;
 
@@ -345,6 +357,11 @@ public sealed class UserSystemScene
         int budget = Math.Clamp(p.UserSysStepBudget, 1000, 100_000_000);
         Settings = new ScatterSettings { RelTol = tol, AbsTol = tol * 1e-3, MaxSteps = budget, InitialStep = h0 };
         LaunchCValue = double.IsFinite(p.UserSysLaunchC) ? p.UserSysLaunchC : 0.0;
+        FateColours = UserSystemFatePalette.ParseList(p.UserSysFateColors);
+        NoFateColour = UserSystemFatePalette.NoFateFor(p.UserSysNoFateColor);
+        ColourBy = Enum.IsDefined(p.UserSysColourBy) ? p.UserSysColourBy : UserSystemColourBy.Fate;
+        ShadeByTime = double.IsFinite(p.UserSysShadeByTime) ? Math.Clamp(p.UserSysShadeByTime, 0.0, 1.0) : 0.75;
+        ChannelScale = double.IsFinite(p.UserSysChannelScale) ? Math.Clamp(p.UserSysChannelScale, 0.01, 100.0) : 1.0;
     }
 
     public static UserSystemScene Build(FractalParameters p) => new(p);
@@ -527,14 +544,16 @@ public sealed class UserSystemScene
         where TRec : IPathRecorder
     {
         if (!LaunchState(a, b, launchC, s)) return new UserSystemOutcome { Valid = false, Gate = -1 };
+        // #2257 — the declared energy at launch, for the energy-drift colouring.
+        double e0 = Model.Energy != null ? EnergyAt(s, 0.0) : double.NaN;
         rec.Record(s);
-        if (Model.IsMap) return Iterate(s, ref rec, path);
+        if (Model.IsMap) return WithDrift(Iterate(s, ref rec, path), e0, s);
         var sys = NewSystem(s, sink, limit, path);
         sys.RecordPath(s);
-        if (double.IsNaN(sys.SectionPeriod)) return new UserSystemOutcome { Valid = true, Gate = -1 };
+        if (double.IsNaN(sys.SectionPeriod)) return WithDrift(new UserSystemOutcome { Valid = true, Gate = -1 }, e0, s);
         var first = sys.Classify(s, out _);
         if (first != ScatterFate.Running)
-            return new UserSystemOutcome { Valid = true, Gate = first == ScatterFate.Escaped ? sys.Gate : -1 };
+            return WithDrift(new UserSystemOutcome { Valid = true, Gate = first == ScatterFate.Escaped ? sys.Gate : -1 }, e0, s);
         var wrapped = new RecordingSystem<UserSystemSystem, TRec>(sys, rec);
         var settings = Settings;
         var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
@@ -547,8 +566,21 @@ public sealed class UserSystemScene
             gate = c;
             classified = true;
         }
-        return new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = end.Time, Steps = o.Steps };
+        return WithDrift(new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = end.Time, Steps = o.Steps }, e0, s);
     }
+
+    /// <summary>#2257 — <paramref name="o"/> with the energy drift from <paramref name="e0"/> (the launch's
+    /// energy; NaN: no energy declared) to the energy of <paramref name="s"/> at the outcome's time.</summary>
+    public UserSystemOutcome WithDrift(UserSystemOutcome o, double e0, ReadOnlySpan<double> s)
+    {
+        if (double.IsNaN(e0) && Model.Energy == null) return o;
+        double e1 = EnergyAt(s, o.Time);
+        return o with { HasDrift = true, EnergyDrift = RelativeDrift(e0, e1) };
+    }
+
+    /// <summary>#2257 — |e1 − e0| / max(|e0|, 1e-12); NaN when either is not a number.</summary>
+    public static double RelativeDrift(double e0, double e1)
+        => double.IsFinite(e0) && double.IsFinite(e1) ? Math.Abs(e1 - e0) / Math.Max(Math.Abs(e0), 1e-12) : double.NaN;
 
     /// <summary>#2165 — a discrete map: iterate the map lines (all from the old state) up to the time
     /// limit (= the number of iterations), with the same fate checks after every iteration, t = its number.</summary>

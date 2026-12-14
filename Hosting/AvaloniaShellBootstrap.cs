@@ -2842,6 +2842,9 @@ namespace FracturingFog.Hosting
                 // #2256 — the Physics Lab (flag-backed; MainWindow.SyncPhysicsLab shows it).
                 reg(global::FracturingFog.Models.WindowRole.PhysicsLab,
                     () => s_shell?.OpenPhysicsLab());
+                // #2257 — the Lab's inspector sections bind a Params view model over the live view.
+                if (s_shell != null)
+                    s_shell.UserSystemParamsFactory = () => s_renderHost == null ? null : NewParamsViewModel(s_renderHost.ViewState);
                 // #2093 — the Help Centre as a workspace panel; its docked /
                 // Follow focus state comes back through IWorkspacePanelState.
                 reg(global::FracturingFog.Models.WindowRole.HelpCentre,
@@ -4038,7 +4041,25 @@ namespace FracturingFog.Hosting
             // until the dialog appears to freeze. Forwarding
             // FrameCompleted lets the VM emit the next render only
             // after the previous one finishes.
-            EventHandler<RenderFrameInfo> onFrame = (_, _) => vm.NotifyRenderCompleted();
+            // #2257 — the User System sections' Launch rows show the view's ranges on the two launch axes.
+            RenderFrameInfo? lastFrame = null;
+            vm.UserSysViewRangeProvider = () =>
+            {
+                if (lastFrame is not { } f || f.Width <= 0 || f.Height <= 0) return null;
+                var (a0, b0) = global::FracturingFog.UserSystemCalculator.PlaneAt(0, f.Height, f.Width, f.Height, f.CenterX, f.CenterY, f.Zoom);
+                var (a1, b1) = global::FracturingFog.UserSystemCalculator.PlaneAt(f.Width, 0, f.Width, f.Height, f.CenterX, f.CenterY, f.Zoom);
+                return (Math.Min(a0, a1), Math.Max(a0, a1), Math.Min(b0, b1), Math.Max(b0, b1));
+            };
+            vm.UserSysAnimateRequested += _ => Dispatcher.UIThread.Post(() => s_shell?.ShowAnimationEditor());
+            EventHandler<RenderFrameInfo> onFrame = (_, info) =>
+            {
+                vm.NotifyRenderCompleted();
+                if (vm.IsUserSystemFamily)
+                {
+                    lastFrame = info;
+                    Dispatcher.UIThread.Post(vm.RefreshUserSysView);
+                }
+            };
             var host = s_renderHost!;
             host.FrameCompleted += onFrame;
             vm.OpenAsPanelRequested += (_, _) =>

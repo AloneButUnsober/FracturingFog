@@ -1616,7 +1616,9 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   [Citations awaiting verification](#citations-awaiting-verification)).
 - **Garry T. Krollman.** *CIELAB and CIECAM02 conversions* — referenced by the from-image palette
   k-means sampler. Practical formulae from
-  <https://www.brucelindbloom.com/index.html?Eqn_RGB_to_XYZ.html>.
+  <https://www.brucelindbloom.com/index.html?Eqn_RGB_to_XYZ.html>. #2257: the same sRGB → XYZ (D65)
+  → CIELAB formulae, and the CIE76 ΔE, are recomputed in `S2257PhysicsLabSectionsTests` to check
+  the User System fate palette.
 - **Björn Ottosson.** *A perceptual color space for image processing* (Oklab), 2020.
   <https://bottosson.github.io/posts/oklab/>. OkLab distance in palette extraction. Also the space of the
   colour-blind-safe phase wheel (a = 0 path; dual-orbit domain view #1120, the *Phase Wheel (Blue-Amber)*
@@ -1634,7 +1636,10 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   simulation.
   Physics Lab design boards (#2164, `Docs/Design/Physics-Lab/README.md`): the severity-1.0 matrices
   were used at design time to check the proposed default fate palette (minimum ΔE76 under protan,
-  deutan and tritan simulation); FF ships the palette, not a new simulator.
+  deutan and tritan simulation); FF ships the palette, not a new simulator. #2257 (P5c) ships that
+  palette as the User System fate colours (`Abstractions/Models/UserSystemColours.cs`), and
+  `Server.Tests/S2257PhysicsLabSectionsTests.cs` checks it through FF's existing `CvdSimulation`
+  (these matrices): minimum ΔE76 ≥ 25 under each simulation.
 - **Xiaodi Hou, Liqing Zhang.** *Saliency detection: a spectral residual approach.* CVPR 2007.
   PaletteBuilder's saliency map.
 - **D. Sculley.** *Web-scale k-means clustering.* WWW 2010. Mini-batch k-means palette extraction.

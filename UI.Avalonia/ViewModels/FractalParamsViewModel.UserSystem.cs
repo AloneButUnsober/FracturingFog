@@ -63,6 +63,7 @@ public sealed partial class FractalParamsViewModel
         UpdateUserSysDiagnostics();
         RebuildUserSysSliders();
         RefreshUserSysSystems();
+        LoadUserSystemSections();   // #2257
     }
 
     /// <summary>The system text (default: the driven pendulum). A new param layout (a name
@@ -81,6 +82,7 @@ public sealed partial class FractalParamsViewModel
                 _p.ResetUserSysSlots(k => !hadOld || NameAt(before, k) != NameAt(after, k));
             UpdateUserSysDiagnostics();
             RebuildUserSysSliders();
+            RebuildUserSysSections();   // #2257
             SyncUserSysPicked();
             Fire();
         }
@@ -132,7 +134,7 @@ public sealed partial class FractalParamsViewModel
     public bool UserSysHasParams => UserSysSliders.Count > 0;
 
     public double UserSysMaxTime { get => _usMaxTime; set { Set(ref _usMaxTime, Clamp(value, 1e-3, 1e5)); _p.UserSysMaxTime = _usMaxTime; Fire(); } }
-    public double UserSysTolerance { get => _usTol; set { Set(ref _usTol, Clamp(value, 1e-13, 1e-3)); _p.UserSysTolerance = _usTol; Fire(); } }
+    public double UserSysTolerance { get => _usTol; set { Set(ref _usTol, Clamp(value, 1e-13, 1e-3)); _p.UserSysTolerance = _usTol; this.RaisePropertyChanged(nameof(UserSysToleranceChoice)); Fire(); } }
     public double UserSysMaxStep { get => _usMaxStep; set { Set(ref _usMaxStep, Clamp(value, 1e-6, 10.0)); _p.UserSysMaxStep = _usMaxStep; Fire(); } }
     public double UserSysInitialStep { get => _usInitialStep; set { Set(ref _usInitialStep, Clamp(value, 1e-9, 10.0)); _p.UserSysInitialStep = _usInitialStep; Fire(); } }
     public int UserSysStepBudget { get => _usBudget; set { Set(ref _usBudget, Math.Clamp(value, 1000, 100_000_000)); _p.UserSysStepBudget = _usBudget; Fire(); } }

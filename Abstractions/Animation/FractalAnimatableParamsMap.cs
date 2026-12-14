@@ -802,6 +802,8 @@ public static class FractalAnimatableParamsMap
         new("UserSysP7", AnimatableParamKind.ScalarDouble, Min: -100.0, Max: 100.0, Notes: "The system's 8th declared param."),
         new("UserSysMaxTime", AnimatableParamKind.ScalarDouble, Min: 1.0, Max: 100000.0, Notes: "Time limit of every launch."),
         new("UserSysLaunchC", AnimatableParamKind.ScalarDouble, Min: -1000.0, Max: 1000.0, Notes: "#2167 the third launch variable's value (launch x y z): sweeps the slice through the launch volume."),
+        new("UserSysShadeByTime", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 1.0, Notes: "#2257 Fate colouring: how much darker the latest outcomes are."),
+        new("UserSysChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.01, Max: 100.0, Notes: "#2257 palette scale of the Time / Steps / Energy drift colourings (cycles the palette)."),
     };
 
     // #2167 — User System Volume: the params, the time limit, the opacity and the orbit camera.
