@@ -29,6 +29,7 @@ namespace FracturingFog.Assets
             new SceneAssetSource(),
             new WorkspaceAssetSource(),
             new LightingFxAssetSource(),
+            new UserSystemAssetSource(),   // #2255
         };
     }
 }

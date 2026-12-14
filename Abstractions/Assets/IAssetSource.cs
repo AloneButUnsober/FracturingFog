@@ -34,6 +34,8 @@ namespace FracturingFog.Abstractions.Assets
         Scene = 8,
         Workspace = 9,
         LightingFx = 10,
+        /// <summary>#2255 — saved user systems (Physics Lab), plus the built-in examples.</summary>
+        UserSystem = 11,
     }
 
     /// <summary>One row in the Asset Manager's middle list. <paramref name="SizeOnDisk"/>
@@ -52,7 +54,8 @@ namespace FracturingFog.Abstractions.Assets
     /// the two is set. <paramref name="ReadOnly"/> flags assets that ship with
     /// the app rather than the user's library — surfaced (not user-deletable /
     /// exportable the same way; e.g. built-in colour themes are C# classes with
-    /// no JSON entry to remove or serialize).</summary>
+    /// no JSON entry to remove or serialize). <paramref name="Group"/> (#2255) is an optional
+    /// heading within the kind (Systems: Pendulums, Oscillators, …); the Library lists by it.</summary>
     public sealed record AssetDescriptor(
         string Name,
         AssetKind Kind,
@@ -61,7 +64,8 @@ namespace FracturingFog.Abstractions.Assets
         byte[]? ThumbnailBytes,
         bool ReadOnly = false,
         Func<byte[]?>? ThumbnailFactory = null,
-        DateTime? UpdatedAt = null);
+        DateTime? UpdatedAt = null,
+        string? Group = null);
 
     /// <summary>Outcome of importing one asset entry from a bundle (A3 import).</summary>
     public enum AssetImportStatus

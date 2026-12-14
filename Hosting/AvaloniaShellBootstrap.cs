@@ -752,6 +752,9 @@ namespace FracturingFog.Hosting
             // persisted as DSL; untranslatable ones are left editable.
             try { FracturingFog.UserEquationDslMigration.Run(UserEquationStore.Instance); } catch { }
             try { SandboxEquationStore.Instance.Load(); }  catch { }
+            // #2255 — saved user systems, and the built-in examples (from the preset regions loaded above).
+            try { global::FracturingFog.Scattering.UserSystemExamples.Register(); } catch { }
+            try { global::FracturingFog.Models.UserSystemStore.Instance.Load(); } catch { }
             FracturingFog.Models.BulbLanguageMigration.Register();   // #1100 — before the first bulb load
             try { UserBulbStore.Instance.Load(); }         catch { }
             // #27 / #211 — convert saved C# Vec3/Quat bulbs to the safe DSL once
@@ -3964,6 +3967,14 @@ namespace FracturingFog.Hosting
                 vsx.CenterX = cx; vsx.CenterY = cy; vsx.Zoom = zoom;
                 s_renderHost.Trigger();
             });
+            // #2255 — the User System panel's system picker opens through the shell (as Library ›
+            // Systems › Open); Save stores the live view with the system.
+            vm.UserSysOpenRequested += name => Dispatcher.UIThread.Post(() => s_shell?.OpenUserSystem(name));
+            vm.UserSysViewProvider = () =>
+            {
+                var vsx = s_renderHost?.ViewState;
+                return vsx == null ? (0.0, 0.0, 1.0) : (vsx.CenterX, vsx.CenterY, vsx.Zoom);
+            };
 
             // #135 — drop-colour eyedropper (shared wiring).
             WireDropColorEyedropper(vm);

@@ -256,6 +256,49 @@ namespace FracturingFog.Assets
         }
     }
 
+    /// <summary>#2255 — saved user systems, after the built-in examples (read-only, in their groups).
+    /// A built-in exports as a copy (CopiedFrom set), so Duplicate makes "… (copy)" in My systems.</summary>
+    public sealed class UserSystemAssetSource : IAssetSource
+    {
+        public AssetKind Kind => AssetKind.UserSystem;
+        public string DisplayName => "Systems";
+
+        public IEnumerable<AssetDescriptor> Enumerate()
+        {
+            FracturingFog.Scattering.UserSystemExamples.Register();
+            foreach (var e in UserSystemStore.BuiltIns)
+                yield return new AssetDescriptor(e.Name, Kind, null, AssetSizing.Bytes(e), null, ReadOnly: true, Group: e.Group);
+            foreach (var e in UserSystemStore.Instance.Systems)
+                yield return AssetSizing.Stamp(new AssetDescriptor(e.Name, Kind, null, AssetSizing.Bytes(e), null, Group: e.Group));
+        }
+
+        public bool Delete(string name) => UserSystemStore.Instance.Remove(name);
+
+        public string? ExportJson(string name)
+        {
+            FracturingFog.Scattering.UserSystemExamples.Register();
+            if (UserSystemStore.Instance.GetSaved(name) is { } saved) return AssetSizing.Json(saved);
+            if (UserSystemStore.GetBuiltIn(name) is not { } b) return null;
+            var copy = b.CopyAs(b.Name);
+            copy.CopiedFrom = b.Name;
+            return AssetSizing.Json(copy);
+        }
+
+        public AssetImportResult ImportJson(string json, bool overwrite)
+        {
+            FracturingFog.Scattering.UserSystemExamples.Register();
+            var e = AssetSizing.Parse<UserSystemEntry>(json);
+            if (e == null || string.IsNullOrWhiteSpace(e.Name) || string.IsNullOrWhiteSpace(e.Source)
+                || UserSystemStore.IsBuiltInName(e.Name)) return AssetImportResult.Fail;
+            var store = UserSystemStore.Instance;
+            bool exists = store.GetSaved(e.Name) != null;
+            if (exists && !overwrite) return new AssetImportResult(AssetImportStatus.SkippedExists, e.Name.Trim());
+            return store.SaveSystem(e) is { } saved
+                ? new AssetImportResult(exists ? AssetImportStatus.Replaced : AssetImportStatus.Added, saved.Name)
+                : AssetImportResult.Fail;
+        }
+    }
+
     public sealed class UserBulbAssetSource : IAssetSource
     {
         public AssetKind Kind => AssetKind.UserBulb;

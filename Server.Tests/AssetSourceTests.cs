@@ -33,11 +33,11 @@ namespace FracturingFog.Server.Tests;
 public sealed class AssetSourceTests
 {
     [Fact]
-    public void Registry_exposes_eleven_sources_in_type_tree_order()
+    public void Registry_exposes_twelve_sources_in_type_tree_order()
     {
         var sources = AssetSourceRegistry.All();
 
-        Assert.Equal(11, sources.Count);
+        Assert.Equal(12, sources.Count);   // #2255: Systems
 
         // Order matches the AssetKind enum / left-pane type tree.
         var expected = new[]
@@ -45,7 +45,7 @@ public sealed class AssetSourceTests
             AssetKind.Region, AssetKind.ColorTheme, AssetKind.Animation,
             AssetKind.UserEquation, AssetKind.SandboxEquation, AssetKind.UserBulb,
             AssetKind.SlideshowConfig, AssetKind.Watermark, AssetKind.Scene,
-            AssetKind.Workspace, AssetKind.LightingFx,
+            AssetKind.Workspace, AssetKind.LightingFx, AssetKind.UserSystem,
         };
         Assert.Equal(expected, sources.Select(s => s.Kind).ToArray());
 

@@ -500,6 +500,32 @@ pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 an
   definitions recomputed in the test; sent paths end in the pixel fate with the third value carried;
   live, `--param` and poster renders agree.
 
+### 8.6 P5 split, and P5a as built (#2255)
+
+P5 #2164 was split (user's decision, 2026-12-13) into P5a #2255 (store, Library, Save), P5b #2256
+(the Physics Lab window), P5c #2257 (shared inspector sections, fate colours) and P5d #2258
+(badges and diagnostics). Decided at the split: fate colours live per region as a `--param` key
+(`UserSysFateColors`, P5c); the board-43 palette becomes the default fate palette; a system with
+more than eight params keeps the extras at their declared values.
+
+- **A system is its text plus its settings.** `Abstractions/Models/UserSystemStore.cs`: name,
+  text, group, "illustrative", a note, the type (User System or User System Volume), the view, and
+  every `UserSys*` setting of `FractalParameters` by property name (found by reflection, so a later
+  setting is saved without changing the store). `usersystems.json`, read with `TolerantJsonList`.
+- **The built-in examples are the shipped presets** (`Engine/Scattering/UserSystemExamples.cs`):
+  eight User System regions, named and grouped (Pendulums, Oscillators, Maps, Celestial), captured
+  from the region so an example opens as its preset. No new system: every example and its credit
+  is the preset's. Flows has no example yet (the double gyre is not shipped).
+- **Library > Systems** (`AssetKind.UserSystem`): examples read-only in their groups (a new
+  optional `AssetDescriptor.Group`), then My systems; Open, Duplicate (an example's copy goes to My
+  systems with `CopiedFrom`), Export, Import (bundles read through `ImportedJson`), Delete.
+- **The Params form**: a System picker (matches the text to a saved system or an example) and
+  Save as, which refuses an example's name and text that does not parse.
+- **Checks** (`Server.Tests/S2255UserSystemStoreTests.cs`): every example parses and carries every
+  setting of its preset; a saved copy re-read from the file renders the preset's fates pixel for
+  pixel; a corrupt neighbour entry is skipped and kept; a damaged UTF-16 file imports through the
+  safeguard; the Library lists groups in order with My systems last; the form's picker and Save.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in
