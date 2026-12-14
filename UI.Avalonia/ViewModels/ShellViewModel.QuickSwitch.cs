@@ -30,7 +30,7 @@ public sealed partial class ShellViewModel
 {
     private PickerViewModel? _quickSwitch;
 
-    internal const string QsTypes = "Types", QsThemes = "Themes", QsRegions = "Regions", QsCommands = "Commands";
+    internal const string QsTypes = "Types", QsThemes = "Themes", QsRegions = "Regions", QsSystems = "Systems", QsCommands = "Commands";
 
     /// <summary>Quick Switch picker (#2059). Entries are rebuilt on every open
     /// (<see cref="RefreshQuickSwitch"/>) so new themes / regions show up.</summary>
@@ -45,9 +45,10 @@ public sealed partial class ShellViewModel
                 new PickerChip("type", "Types"),
                 new PickerChip("theme", "Themes"),
                 new PickerChip("region", "Regions"),
+                new PickerChip("system", "Systems"),   // #2256
                 new PickerChip("command", "Commands"),
             },
-            new[] { QsTypes, QsThemes, QsRegions, QsCommands },
+            new[] { QsTypes, QsThemes, QsRegions, QsSystems, QsCommands },
             g => g == QsTypes ? "Fractal types" : g,
             PickerStateStore.Shared)
         {
@@ -64,6 +65,7 @@ public sealed partial class ShellViewModel
                 QsTypes => "#6FA8FF",
                 QsThemes => "#C8C864",
                 QsRegions => "#9EE0A0",
+                QsSystems => "#E0A86F",
                 _ => "#B4B4B4",
             },
             Badge = e => e.Group switch
@@ -71,11 +73,12 @@ public sealed partial class ShellViewModel
                 QsTypes => "type",
                 QsThemes => "theme",
                 QsRegions => "region",
+                QsSystems => "system",
                 _ => "command",
             },
             Prefixes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                ["t:"] = "type", ["th:"] = "theme", ["r:"] = "region", [">"] = "command",
+                ["t:"] = "type", ["th:"] = "theme", ["r:"] = "region", ["sy:"] = "system", [">"] = "command",
             },
         };
         qs.Chosen += RunQuickSwitch;
@@ -120,6 +123,13 @@ public sealed partial class ShellViewModel
                 new[] { "region" }, new RegionPick(r)));
         }
 
+        // #2256 — physics systems (examples and saved) open in the Physics Lab.
+        foreach (var sys in UserSystemStore.Instance.All)
+            entries.Add(new PickerEntry("qs:system:" + sys.Name, sys.Name,
+                $"System · {sys.Group}" + (UserSystemStore.IsBuiltInName(sys.Name) ? " · example" : ""), QsSystems,
+                (sys.Name + " " + sys.Group + " system physics lab").ToLowerInvariant(),
+                new[] { "system" }, new SystemPick(sys.Name)));
+
         foreach (var (key, title, hint, cmd) in QuickCommands())
             entries.Add(new PickerEntry("qs:cmd:" + key, title, hint, QsCommands,
                 (title + " " + hint + " command").ToLowerInvariant(), new[] { "command" }, cmd));
@@ -129,6 +139,7 @@ public sealed partial class ShellViewModel
 
     private sealed record ThemePick(string Name);
     private sealed record RegionPick(string Name);
+    private sealed record SystemPick(string Name);
 
     private static QuickCommand Cmd(ICommand c) => new(() => { if (c.CanExecute(null)) c.Execute(null); }, () => c.CanExecute(null));
 
@@ -146,6 +157,7 @@ public sealed partial class ShellViewModel
         yield return ("theme-editor", "Color Theme Editor…", "Command · toolbar Edit (theme)", Cmd(ShowColorThemeEditorCommand));
         yield return ("control-center", "Control Center", "Command · M", Cmd(ShowControlCenterCommand));
         yield return ("help", "Help", "Command · F1", Cmd(ShowHelpCommand));
+        yield return ("physics-lab", "Physics Lab…", "Command · write and edit physics systems", Cmd(ShowPhysicsLabCommand));   // #2256
         yield return ("minibrot", "Explore ▸ Zoom to minibrot", "Command · Control Center Explore", new QuickCommand(() => RunExplore(cc => cc.ZoomToMinibrotCommand)));
         yield return ("spiral", "Explore ▸ Snap to spiral", "Command · Control Center Explore", new QuickCommand(() => RunExplore(cc => cc.SnapToSpiralCommand)));
         yield return ("period", "Explore ▸ Detect period", "Command · Control Center Explore", new QuickCommand(() => RunExplore(cc => cc.DetectPeriodCommand)));
@@ -172,6 +184,9 @@ public sealed partial class ShellViewModel
                 break;
             case RegionPick r:
                 FloatingMenu.SelectedRegion = r.Name;
+                break;
+            case SystemPick s:
+                OpenUserSystemInLab(s.Name);
                 break;
             case QuickCommand c:
                 if (c.CanRun == null || c.CanRun()) c.Run();

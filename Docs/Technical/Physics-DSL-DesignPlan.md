@@ -526,6 +526,37 @@ more than eight params keeps the extras at their declared values.
   pixel; a corrupt neighbour entry is skipped and kept; a damaged UTF-16 file imports through the
   safeguard; the Library lists groups in order with My systems last; the form's picker and Save.
 
+### 8.7 P5b as built (#2256): the Physics Lab window
+
+- **Window** (`UI.Avalonia/Views/PhysicsLabView.cs`, an `IDockedRenderClient` in a
+  `DockedRenderFrame`): docked = code | render mirror | Symbols; floating = Snap / Dock strip then
+  code | Symbols; compact = Symbols with "✎ Edit…" for the code. Off a User System type it shows the
+  board-46 Start view (try an example, write your own from a six-line template, convert the User
+  Potential / User Hamiltonian on screen). `WindowRole.PhysicsLab` (39) for workspaces.
+- **Editor**: the shared `DslCodeEditor` with a new `DslLanguage.System` / `DslDialect.System`
+  (statement keywords, the real functions of `RealExpression`, t / pi / e, the `'` `->` `+=`
+  operators); Format is off for it. `PhysicsLabViewModel`: validation 1200 ms after typing, the
+  Problems strip (line:column from the parser message, the did-you-mean through
+  `EquationErrorSpan`, Apply fix Ctrl+.), Apply (Ctrl+Enter) and Auto-apply. Apply writes
+  `UserSysText` and resets the param slots whose name changed (the Params form's rule); a text that
+  does not parse is never applied, so the render keeps the last good system behind a yellow banner.
+- **Symbols** (`Equations/RealSystemSymbols.cs`): state, params, lets, fates in fate order,
+  monitors; "What FF will integrate" prints `Rates` (shorthand and lets already expanded by the
+  parser) through `Equations/RealExpressionText.cs`, a name-aware printer with minimal brackets;
+  typeset with the shared math renderer when it reads the text, plain text otherwise. The Jacobian
+  is `Rates[i].Derivative(j)` (the same rules as `d(f, v)`), up to 16 × 16, zero cells dimmed, plus
+  the non-zero list.
+- **Entry points**: Params form "✎ Open Physics Lab", Control Center Home "Edit system…", Library
+  Systems (main action "Open in Physics Lab"), Quick Switch (a Systems group, `sy:`, and the
+  "Physics Lab…" command), the Help page's action. Inspect hand-off: after J sends a User System path,
+  Math Studio shows "← Back to Physics Lab"; it or Alt+← (Math Studio or the render) restores the
+  system's type and view and opens the Lab.
+- **Checks** (`Server.Tests/S2256PhysicsLabTests.cs`): Lab text renders the same pixels as the same
+  text through the Command builder and `--param`; a broken text never changes the parameters or
+  the render; every Jacobian cell of every example matches a central finite difference; printed
+  equations parse back to the same values; Save from the Lab round-trips through the store and the
+  Command builder; the grammar, the Start view and the wiring.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

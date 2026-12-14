@@ -136,7 +136,11 @@ namespace FracturingFog.Models
         /// <summary>All built-in functions of <paramref name="dialect"/>, keyed
         /// case-insensitively (calls are matched that way).</summary>
         public static IReadOnlyDictionary<string, DslSignature> For(DslDialect dialect)
-            => dialect == DslDialect.Bulb3D ? MapBulb : Map2D;
+            => dialect == DslDialect.Bulb3D ? MapBulb : dialect == DslDialect.System ? MapSystem : Map2D;
+
+        /// <summary>#2256 — the system text's functions: the real ones of the 2D list.</summary>
+        private static readonly IReadOnlyDictionary<string, DslSignature> MapSystem =
+            Complex2D.Where(s => RealExpression.IsFunctionName(s.Name)).ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
 
         public static DslSignature? Find(DslDialect dialect, string name)
             => For(dialect).TryGetValue(name, out var s) ? s : null;

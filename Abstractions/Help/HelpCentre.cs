@@ -510,6 +510,7 @@ namespace FracturingFog.Help
             ["assets"] = "Open the Asset Manager",
             ["control-center"] = "Open the Control Center",
             ["ascii-fx"] = "Open the ASCII FX panel",
+            ["physics-lab"] = "Open the Physics Lab",   // #2256
         };
 
         /// <summary>The actions a page offers, in order: switch, Params, then its own.</summary>

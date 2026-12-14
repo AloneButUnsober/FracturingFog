@@ -264,6 +264,15 @@ public sealed partial class FractalParamsViewModel
         return saved;
     }
 
+    // ── #2256 "✎ Open Physics Lab" ──────────────────────────────────────────────────────────────
+    private ReactiveCommand<Unit, Unit>? _openPhysicsLabCmd;
+
+    /// <summary>#2256 — the form's "✎ Open Physics Lab": the host opens the Lab on the live system.</summary>
+    public event Action? PhysicsLabRequested;
+
+    public ReactiveCommand<Unit, Unit> OpenPhysicsLabCommand =>
+        _openPhysicsLabCmd ??= ReactiveCommand.Create(() => PhysicsLabRequested?.Invoke());
+
     // ── "Open as user system" (User Potential / User Hamiltonian panels) ─────────────────────────
     private ReactiveCommand<Unit, Unit>? _openAsUserSystemCmd;
 

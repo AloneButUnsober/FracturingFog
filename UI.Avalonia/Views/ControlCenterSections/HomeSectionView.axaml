@@ -46,6 +46,10 @@
                             <TextBlock Text="{Binding Shell.Main.TypePicker.CurrentTitle}" FontWeight="SemiBold" Foreground="#FFFFFF" />
                             <TextBlock Text="·" Foreground="#9B9B9B" />
                             <TextBlock Text="{Binding Shell.Main.TypePicker.CurrentGroupLabel}" Foreground="#7FB8FF" />
+                            <!-- #2256 — a User System view: its text in the Physics Lab. -->
+                            <Button Classes="ffbtn" Content="Edit system…" Command="{Binding Shell.ShowPhysicsLabCommand}"
+                                    IsVisible="{Binding Shell.IsUserSystemType}" Margin="6,0,0,0"
+                                    ToolTip.Tip="Open the Physics Lab on this system's text" />
                         </StackPanel>
                         <Button Grid.Column="2" Classes="ffbtn" Content="Change…" Command="{Binding BrowseTypesCommand}"
                                 ToolTip.Tip="Search fractal types (Quick Switch, t:)" />

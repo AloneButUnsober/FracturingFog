@@ -98,6 +98,9 @@ namespace FracturingFog.Models
 
         // #2093 — the Help Centre as a workspace panel (docked / Follow focus).
         HelpCentre = 38,
+
+        // #2256 — the Physics Lab window (user-system text with the render docked).
+        PhysicsLab = 39,
     }
 
     /// <summary>Render-window mode. Mirrors the Standard/Mini/Toy/Span shapes the

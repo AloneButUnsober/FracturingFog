@@ -247,6 +247,7 @@ namespace FracturingFog.UI.Avalonia.Services
                 case WindowRole.AnimationEditor:  shell.IsAnimationEditorVisible = false; return;
                 case WindowRole.MathStudio:       shell.IsMathStudioVisible = false; return;   // #2087
                 case WindowRole.MathStudio3D:     shell.IsMathStudio3DVisible = false; return;   // #2088
+                case WindowRole.PhysicsLab:       shell.IsPhysicsLabVisible = false; return;     // #2256
                 case WindowRole.HelpCentre:       shell.IsHelpVisible = false; return;           // #2093
                 case WindowRole.StatusPanel:      shell.IsStatusPanelVisible = false; return;
                 case WindowRole.ToolbarPanel:     shell.IsToolbarPanelVisible = false; return;

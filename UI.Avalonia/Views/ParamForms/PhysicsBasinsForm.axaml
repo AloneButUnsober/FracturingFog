@@ -101,7 +101,12 @@
                     <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding UserSysSaveStatus}" TextWrapping="Wrap" FontSize="11"
                                IsVisible="{Binding UserSysSaveStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </Grid>
-                <TextBlock Text="System text:" FontWeight="Bold" />
+                <DockPanel>
+                    <!-- #2256 — the full editor: highlighting, completion, Problems, Symbols, Jacobian. -->
+                    <Button DockPanel.Dock="Right" Content="✎ Open Physics Lab" Command="{Binding OpenPhysicsLabCommand}"
+                            ToolTip.Tip="Edit this system in the Physics Lab: highlighting and completion, problems with fixes, the equations FF integrates and the Jacobian. The render keeps the last good system while the text has errors." />
+                    <TextBlock Text="System text:" FontWeight="Bold" VerticalAlignment="Center" />
+                </DockPanel>
                 <TextBox Text="{Binding UserSysText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                          AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="140" MaxHeight="420"
                          FontFamily="Consolas,Menlo,monospace" Margin="0,2"

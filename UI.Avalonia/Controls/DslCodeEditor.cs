@@ -31,6 +31,9 @@ namespace FracturingFog.UI.Avalonia.Controls
         Sandbox,
         /// <summary>User Bulb 3D step / DE-body DSL.</summary>
         Bulb,
+        /// <summary>#2256 — the user-system text (Physics Lab). Format is off: the formatter
+        /// knows the expression languages, not the system statements.</summary>
+        System,
     }
 
     /// <summary>
@@ -463,6 +466,7 @@ namespace FracturingFog.UI.Avalonia.Controls
             else if (change.Property == LanguageProperty)
             {
                 _highlighter.Dialect = DialectOf(Language);
+                _formatButton.IsVisible = _parensButton.IsVisible = IsCodeView && Language != DslLanguage.System;
                 _code.TextArea.TextView.Redraw();
             }
             else if (change.Property == IsCodeViewProperty)
@@ -498,8 +502,12 @@ namespace FracturingFog.UI.Avalonia.Controls
 
         /// <summary>User Equation and Sandbox both run on the Sandbox 2D
         /// interpreter, so they share its dialect.</summary>
-        public static DslDialect DialectOf(DslLanguage language)
-            => language == DslLanguage.Bulb ? DslDialect.Bulb3D : DslDialect.Complex2D;
+        public static DslDialect DialectOf(DslLanguage language) => language switch
+        {
+            DslLanguage.Bulb => DslDialect.Bulb3D,
+            DslLanguage.System => DslDialect.System,
+            _ => DslDialect.Complex2D,
+        };
 
         private void OnPrefsChanged(string key)
         {
@@ -517,8 +525,8 @@ namespace FracturingFog.UI.Avalonia.Controls
             bool hadFocus = IsKeyboardFocusWithin;
             if (!code) { _completion?.Close(); _insight?.Close(); }
             _toggle.IsChecked = code;
-            _formatButton.IsVisible = code;
-            _parensButton.IsVisible = code;
+            _formatButton.IsVisible = code && Language != DslLanguage.System;
+            _parensButton.IsVisible = code && Language != DslLanguage.System;
             if (code)
             {
                 int caret = Math.Clamp(_plain.CaretIndex, 0, _code.Document.TextLength);
@@ -592,7 +600,7 @@ namespace FracturingFog.UI.Avalonia.Controls
         /// refused) in a short-lived tooltip.</summary>
         private void RunFormat(bool minimiseParens)
         {
-            if (!IsCodeView) return;
+            if (!IsCodeView || Language == DslLanguage.System) return;
             _completion?.Close();
             _insight?.Close();
             var dialect = DialectOf(Language);

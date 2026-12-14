@@ -176,6 +176,13 @@ systems are listed in Library > Systems, which opens, duplicates,
 exports, imports and deletes them; they are kept in
 usersystems.json in the data folder.
 
+Physics Lab (#2256): ✎ Open Physics Lab, beside System text, edits
+the system in its own window: highlighting and completion, problems
+with line, column and a suggested fix, Apply (Ctrl+Enter) or
+Auto-apply, the equations FF integrates with the shorthand expanded,
+and the Jacobian. While the text has an error the render keeps the
+last good system. See the Physics Lab page.
+
 Three launch variables (#2167): `launch x y z` names a third one.
 The pixel sets the first two; Third launch (Launch tab, batch key
 UserSysLaunchC, animatable) sets the third, so the picture is one

@@ -65,6 +65,14 @@ namespace FracturingFog.Models
 
         private static readonly string[] Members = { "x", "y", "z", "w" };
 
+        /// <summary>#2256 — the system text's built-in names.</summary>
+        private static readonly Dictionary<string, string> VarsSystem = new(StringComparer.Ordinal)
+        {
+            ["t"] = "Time (the iteration number in a map).",
+            ["pi"] = "π.",
+            ["e"] = "Euler's number.",
+        };
+
         /// <summary>The word ending at <paramref name="caret"/>, or null where
         /// completion makes no sense (inside a comment or a number, or a
         /// member position in a dialect without members).</summary>
@@ -109,14 +117,25 @@ namespace FracturingFog.Models
             else
             {
                 bool bulb = dialect == DslDialect.Bulb3D;
+                bool sys = dialect == DslDialect.System;   // #2256
                 foreach (var s in DslSignatures.For(dialect).Values.OrderBy(s => s.Name, StringComparer.Ordinal))
                     all.Add(new DslCompletionItem(s.Name, DslCompletionKind.Function, $"{s.Display} — {s.Doc}"));
-                foreach (var k in bulb ? KeywordsBulb : Keywords2D)
-                    all.Add(new DslCompletionItem(k, DslCompletionKind.Keyword, "Keyword."));
-                foreach (var ty in bulb ? BulbVocabulary.TypeKeywords.OrderBy(x => x, StringComparer.Ordinal) : (IEnumerable<string>)Types2D)
-                    all.Add(new DslCompletionItem(ty, DslCompletionKind.Type, "Declaration type."));
-                foreach (var (v, doc) in bulb ? VarsBulb : Vars2D)
-                    all.Add(new DslCompletionItem(v, DslCompletionKind.Variable, doc));
+                if (sys)
+                {
+                    foreach (var k in DslTokenizer.KeywordsSystem.OrderBy(x => x, StringComparer.Ordinal))
+                        all.Add(new DslCompletionItem(k, DslCompletionKind.Keyword, "Statement keyword."));
+                    foreach (var (v, doc) in VarsSystem)
+                        all.Add(new DslCompletionItem(v, DslCompletionKind.Variable, doc));
+                }
+                else
+                {
+                    foreach (var k in bulb ? KeywordsBulb : Keywords2D)
+                        all.Add(new DslCompletionItem(k, DslCompletionKind.Keyword, "Keyword."));
+                    foreach (var ty in bulb ? BulbVocabulary.TypeKeywords.OrderBy(x => x, StringComparer.Ordinal) : (IEnumerable<string>)Types2D)
+                        all.Add(new DslCompletionItem(ty, DslCompletionKind.Type, "Declaration type."));
+                    foreach (var (v, doc) in bulb ? VarsBulb : Vars2D)
+                        all.Add(new DslCompletionItem(v, DslCompletionKind.Variable, doc));
+                }
 
                 // Names already in the source (locals) and from the host (params,
                 // chain outputs); the word being typed is not offered to itself.
@@ -178,7 +197,7 @@ namespace FracturingFog.Models
         public static string? DocFor(string name, DslDialect dialect)
         {
             if (DslSignatures.Find(dialect, name) is { } s) return $"{s.Display} — {s.Doc}";
-            var vars = dialect == DslDialect.Bulb3D ? VarsBulb : Vars2D;
+            var vars = dialect == DslDialect.Bulb3D ? VarsBulb : dialect == DslDialect.System ? VarsSystem : Vars2D;
             return vars.TryGetValue(name, out var d) ? $"{name} — {d}" : null;
         }
     }

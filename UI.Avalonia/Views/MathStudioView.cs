@@ -169,6 +169,7 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
             t.Bind(ToggleButton.IsCheckedProperty, new global::Avalonia.Data.Binding(prop) { Mode = global::Avalonia.Data.BindingMode.TwoWay });
             row.Children.Add(t);
         }
+        row.Children.Insert(0, BackToLabChip());
         var fit = new Button { Classes = { "pill" }, Content = "Fit scene" };
         ToolTip.SetTip(fit, "Centre and zoom the view on every visible object");
         fit.Click += (_, _) => _vm?.FitScene();
@@ -191,10 +192,23 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
         dock.Click += (_, _) => _frame?.Dock();
         strip.Children.Add(snap);
         strip.Children.Add(dock);
+        strip.Children.Add(BackToLabChip());
         DockPanel.SetDock(strip, Dock.Top);
         root.Children.Add(strip);
         root.Children.Add(_panelScroll);
         return root;
+    }
+
+    /// <summary>#2256 — "← Back to Physics Lab" while the scene holds a path J sent from a user
+    /// system (Alt+← does the same): the system's type and view again, and the Lab.</summary>
+    private Control BackToLabChip()
+    {
+        var b = new Button { Classes = { "pill" } };
+        b.Bind(ContentProperty, new global::Avalonia.Data.Binding(nameof(MathPlaneSectionViewModel.ReturnLabel)));
+        b.Bind(IsVisibleProperty, new global::Avalonia.Data.Binding(nameof(MathPlaneSectionViewModel.HasReturn)));
+        ToolTip.SetTip(b, "Back to the system this path came from, and the Physics Lab (Alt+←)");
+        b.Click += (_, _) => _vm?.RequestReturn();
+        return b;
     }
 
     private Control BuildCompact()
@@ -212,7 +226,11 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (_vm == null || TextHasKeyboard(e)) return;
-        if (e.Key == Key.Z && e.KeyModifiers == KeyModifiers.Control)
+        if (e.Key == Key.Left && e.KeyModifiers == KeyModifiers.Alt)   // #2256 — back to the Physics Lab
+        {
+            if (_vm.RequestReturn()) e.Handled = true;
+        }
+        else if (e.Key == Key.Z && e.KeyModifiers == KeyModifiers.Control)
         {
             if (_vm.UndoOpen()) e.Handled = true;
         }

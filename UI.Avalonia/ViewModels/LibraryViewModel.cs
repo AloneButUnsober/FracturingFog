@@ -407,7 +407,7 @@ public sealed class LibraryViewModel : ViewModelBase
         AssetKind.UserEquation => "Open in User Equation",
         AssetKind.SandboxEquation => "Open in Sandbox",
         AssetKind.UserBulb => "Open in User Bulb",
-        AssetKind.UserSystem => "Open as User System",
+        AssetKind.UserSystem => "Open in Physics Lab",
         _ => "Open",
     };
 

@@ -15,6 +15,9 @@
 //   Bulb3D    — the User Bulb step / DE-body language, including the C#-style
 //               forms UserBulbSourcePreprocessor accepts (`new Vec3(…)`,
 //               `Math.Sqrt(…)`, `Vec3.Dot(…)`, `.X`).
+//   System    — #2256: the user-system text (RealSystem): statement keywords, the
+//               real functions plus d / grad, t / pi / e, and the `'`, `->` and
+//               `+=` operators of `x' = …`, `x -> …` and `x' += …`.
 //
 // Word lists come from the parsers' own tables (SandboxExpression,
 // BulbVocabulary), so the highlighter cannot drift from the language.
@@ -28,6 +31,8 @@ namespace FracturingFog.Models
     {
         Complex2D,
         Bulb3D,
+        /// <summary>#2256 — the user-system text (Equations/RealSystem.cs).</summary>
+        System,
     }
 
     public enum DslTokenKind
@@ -86,6 +91,27 @@ namespace FracturingFog.Models
         private static readonly HashSet<string> BuiltinsBulb =
             new(BulbVocabulary.BuiltInIdentifiers, StringComparer.Ordinal);
 
+        /// <summary>#2256 — the statement keywords of the system text (RealSystem's header).</summary>
+        public static readonly HashSet<string> KeywordsSystem = new(StringComparer.Ordinal)
+        {
+            "state", "param", "let", "in", "if", "then", "else", "potential", "hamiltonian", "energy", "launch",
+            "init", "where", "forbid", "exit", "classify", "maxstep", "section", "every", "attractor", "at",
+            "radius", "for",
+        };
+
+        /// <summary>#2256 — the system text's built-in names (t is time, or the iteration of a map).</summary>
+        public static readonly HashSet<string> BuiltinsSystem = new(StringComparer.Ordinal) { "t", "pi", "e" };
+
+        private static readonly HashSet<string> FunctionsSystem = BuildSystemFunctions();
+
+        private static HashSet<string> BuildSystemFunctions()
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "d", "grad" };
+            foreach (var f in SandboxExpression.FunctionNames)
+                if (RealExpression.IsFunctionName(f)) set.Add(f);
+            return set;
+        }
+
         private static readonly string[] TwoCharOps = { "==", "!=", "<=", ">=", "&&", "||" };
 
         /// <summary>Tokenize <paramref name="text"/>. Whitespace is skipped; every
@@ -95,6 +121,7 @@ namespace FracturingFog.Models
             var tokens = new List<DslToken>();
             if (string.IsNullOrEmpty(text)) return tokens;
             bool bulb = dialect == DslDialect.Bulb3D;
+            bool sys = dialect == DslDialect.System;
             int i = 0, n = text.Length;
             while (i < n)
             {
@@ -144,7 +171,7 @@ namespace FracturingFog.Models
                     int start = i;
                     while (i < n && (char.IsLetterOrDigit(text[i]) || text[i] == '_')) i++;
                     string word = text.Substring(start, i - start);
-                    tokens.Add(new DslToken(Classify(word, text, tokens, start, i, bulb), start, i - start));
+                    tokens.Add(new DslToken(sys ? ClassifySystem(word, text, i) : Classify(word, text, tokens, start, i, bulb), start, i - start));
                     continue;
                 }
 
@@ -156,6 +183,18 @@ namespace FracturingFog.Models
                         continue;
                 }
 
+                if (sys && i + 1 < n && (text.Substring(i, 2) is "->" or "+="))
+                {
+                    tokens.Add(new DslToken(DslTokenKind.Operator, i, 2));
+                    i += 2;
+                    continue;
+                }
+                if (sys && ch == '\'')
+                {
+                    tokens.Add(new DslToken(DslTokenKind.Operator, i, 1));
+                    i++;
+                    continue;
+                }
                 if (i + 1 < n && Array.IndexOf(TwoCharOps, text.Substring(i, 2)) >= 0)
                 {
                     tokens.Add(new DslToken(DslTokenKind.Operator, i, 2));
@@ -194,6 +233,14 @@ namespace FracturingFog.Models
                 return DslTokenKind.Type;
             if (call && (bulb ? FunctionsBulb : Functions2D).Contains(word)) return DslTokenKind.Function;
             if ((bulb ? BuiltinsBulb : Builtins2D).Contains(word)) return DslTokenKind.Variable;
+            return DslTokenKind.Identifier;
+        }
+
+        private static DslTokenKind ClassifySystem(string word, string text, int end)
+        {
+            if (KeywordsSystem.Contains(word)) return DslTokenKind.Keyword;
+            if (NextNonSpace(text, end) == '(' && FunctionsSystem.Contains(word)) return DslTokenKind.Function;
+            if (BuiltinsSystem.Contains(word)) return DslTokenKind.Variable;
             return DslTokenKind.Identifier;
         }
 

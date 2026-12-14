@@ -64,6 +64,27 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
     }
     private MathPlaneHandle? _drag;
     private bool _loadingSelection;
+    private string? _returnLabel;
+
+    /// <summary>#2256 — "← Back to Physics Lab" after J sent a User System path (null: no chip).</summary>
+    public string? ReturnLabel
+    {
+        get => _returnLabel;
+        set { this.RaiseAndSetIfChanged(ref _returnLabel, value); this.RaisePropertyChanged(nameof(HasReturn)); }
+    }
+
+    public bool HasReturn => _returnLabel != null;
+
+    /// <summary>#2256 — the chip or Alt+← in Math Studio: the shell restores the system and the Lab.</summary>
+    public event Action? ReturnRequested;
+
+    /// <summary>True when a return was there to take.</summary>
+    public bool RequestReturn()
+    {
+        if (_returnLabel == null) return false;
+        ReturnRequested?.Invoke();
+        return true;
+    }
 
     /// <param name="view">The live view state (scene text, centre, zoom, type).</param>
     /// <param name="trigger">Re-render after an edit.</param>

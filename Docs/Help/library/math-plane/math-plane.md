@@ -26,7 +26,9 @@ script strip; a dragged handle's value floats by the pointer.
 Narrow: the tools and script strip move above the tabs; under
 560 px the tabs become a < section > switcher. The scene text
 is under ... -> Edit scene text. Keys: Esc = Select tool, Delete
-removes, Ctrl+Z undoes the last open.
+removes, Ctrl+Z undoes the last open. After J sent a path from a
+User System view, "← Back to Physics Lab" (or Alt+←) returns to
+the system's view and opens the Physics Lab (#2256).
 
 Start: Blank plane, Open my scene, Import..., and the demos
 grouped by topic (Complex numbers, Orbits and periods, Cobwebs,
