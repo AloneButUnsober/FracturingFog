@@ -303,7 +303,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         ToolTip.SetTip(save, "Save over this saved system; an example or an unsaved text is saved under the name beside Save as");
         row.Children.Add(save);
 
-        var name = new TextBox { Width = 170, Margin = gap, Watermark = "Name" };
+        var name = new TextBox { Width = 170, Margin = gap, PlaceholderText = "Name" };
         name.Bind(TextBox.TextProperty, new AvBinding(nameof(PhysicsLabViewModel.SaveName)) { Mode = AvBindingMode.TwoWay });
         row.Children.Add(name);
         var saveAs = new Button { Classes = { "action", "neutral" }, Content = "Save as", Margin = gap };
