@@ -244,7 +244,7 @@ public sealed class S2255UserSystemStoreTests
         Assert.All(items.Take(items.Count - 1), i => Assert.True(i.IsBuiltIn));
         Assert.False(items[^1].IsBuiltIn);
         Assert.StartsWith("Pendulums · built-in", items[0].Subtitle);
-        Assert.Equal("Open as User System", LibraryViewModel.PrimaryLabelFor(AssetKind.UserSystem));
+        Assert.Equal("Open in Physics Lab", LibraryViewModel.PrimaryLabelFor(AssetKind.UserSystem));   // #2256
         Assert.Contains("state", LibraryViewModel.SourcePreview(new UserSystemAssetSource().ExportJson(items[0].Name)));
 
         // Searching a group name finds its systems; Duplicate copies a built-in into My systems.

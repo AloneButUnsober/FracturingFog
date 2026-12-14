@@ -145,11 +145,18 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             () => Main.SelectedFractalType = FractalType.MathPlane3D);
         input.EditHandler = new FracturingFog.Input.PointerEditHandlerChain(MathPlane, MathPlane3D);
         MathPlane.StudioRequested += () => IsMathStudioVisible = true;   // #2087
+        MathPlane.ReturnRequested += () => ReturnToPhysicsLab();   // #2256
         MathPlane3D.StudioRequested += () => IsMathStudio3DVisible = true;   // #2088
         renderHost.FrameCompleted += (_, _) => Dispatcher.UIThread.Post(() => { MathPlane.Refresh(); MathPlane3D.Refresh(); });
         Main.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(MainViewModel.SelectedFractalType)) { MathPlane.Refresh(); MathPlane3D.Refresh(); }
+            if (e.PropertyName == nameof(MainViewModel.SelectedFractalType))
+            {
+                MathPlane.Refresh(); MathPlane3D.Refresh();
+                // #2256 — Back to Physics Lab lasts while Math Plane (or the system) is showing.
+                if (_labReturn is { } lr && Main.SelectedFractalType != FractalType.MathPlane && Main.SelectedFractalType != lr.Type) ClearLabReturn();
+                this.RaisePropertyChanged(nameof(IsUserSystemType));
+            }
         };
 
         // Animation Roadmap Phase 3b — app-scoped animation bus for
@@ -1217,6 +1224,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 + (s3.Dropped.Count > 0 ? $" (not carried: {string.Join(", ", s3.Dropped)})" : "") + ".");
             return true;
         }
+        double fromCx = vs.CenterX, fromCy = vs.CenterY, fromZoom = vs.Zoom;
         var send = FracturingFog.Models.MathPlaneTrajectory.Send(type, vs.FractalParameters, a, b, vs.CenterX, vs.CenterY, vs.Zoom);
         if (send == null)
         {
@@ -1225,7 +1233,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 : "The Lagrange view is Newton's method, not motion: switch to Fates to send a path.");
             return true;
         }
+        bool fromSystem = Main.SelectedFractalType is FractalType.UserSystemBasins or FractalType.UserSystemVolume;
         MathPlane.ApplySend(send);
+        if (fromSystem) NoteLabReturn(type, fromCx, fromCy, fromZoom);   // #2256
         Main.SetStatus(send.Appended
             ? $"Added {send.Name} to the Math Plane scene."
             : $"Math Plane: {send.Name} over the {Main.SelectedFractalType} backdrop (J on the family adds more).");
@@ -1386,7 +1396,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 Main.SetThemeName(name);
                 break;
             case FracturingFog.Abstractions.Assets.AssetKind.UserSystem:
-                OpenUserSystem(name);   // #2255
+                OpenUserSystemInLab(name);   // #2255 / #2256: the system renders and the Lab opens on it
                 break;
             default:
                 // Workspaces recall, presets / slideshows open on the item, scenes and
@@ -3569,8 +3579,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 break;
 
             case FracturingFog.Abstractions.Assets.AssetKind.UserSystem:
-                // #2255 — no editor window until the Physics Lab (P5b #2256): open it as a render.
-                OpenUserSystem(name);
+                // #2256 — the Physics Lab is the system editor.
+                OpenUserSystemInLab(name);
                 break;
 
             case FracturingFog.Abstractions.Assets.AssetKind.Workspace:
@@ -3978,6 +3988,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             "assets" => ShowAssetManagerCommand,
             "control-center" => ShowControlCenterCommand,
             "ascii-fx" => ShowAsciiFxPanelCommand,
+            "physics-lab" => ShowPhysicsLabCommand,   // #2256
             _ => null,
         };
         if (cmd == null) return false;

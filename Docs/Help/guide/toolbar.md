@@ -64,6 +64,9 @@ or one of the modeless dialogs.
                    th: themes, r: regions, > commands. Up / Down,
                    Enter runs, Esc closes.
 
+  Systems          Quick Switch also finds physics systems (#2256,
+                   prefix sy:); they open in the Physics Lab.
+
   Sub-bar          The ASCII controls show on a second row only while
                    Terminal or Split is on; the Acid Fog auto-VJ group
                    only while the type is Acid Fog.

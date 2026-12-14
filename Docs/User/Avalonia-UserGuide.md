@@ -139,6 +139,8 @@ Both the toolbar and status bar can be hidden via the Floating Menu (`Status` ch
 - **Contextual sub-bar** — the ASCII controls (Ramp: FX, Hue, CRT, Breathe, Beat, FX preset, watermark style, FX…, ● REC) appear on a second row only while Terminal or Split is on, and the Acid Fog auto-VJ group (Auto-VJ, Lock, Beat, Next ▸) only while the type is Acid Fog.
 - **Narrow windows** — when the window is too narrow for the whole row, the least-used items (Help, Warp / Pulse, Quality, Params, the Edit buttons) move into a **…** menu at the end of the row, so the pickers keep their room.
 
+Quick Switch also lists physics systems (#2256: the built-in examples and your saved ones; prefix `sy:`), which open in the Physics Lab, and the command *Physics Lab…*.
+
 ### Right-click sort menus
 
 - **Region combo (toolbar OR menu):** right-click → `Default` or `By Fractal Type` filter. Picking one replaces the follow-the-type default until **All types** is toggled again.
@@ -620,8 +622,8 @@ Everything you've saved is grouped by kind on the left: **Places** (Regions, Wor
 **Looks** (Colour themes, Lighting & FX presets, Watermarks) · **Motion** (Animations, Scenes,
 Slideshows) · **Code** (User equations, Sandbox equations, User bulbs, Systems), each with its count.
 **Systems** (#2255) lists the built-in User System examples by group (Pendulums, Oscillators, Maps,
-Celestial) and then your saved systems (My systems); its main action is *Open as User System*, and
-**Duplicate** on an example makes an editable copy.
+Celestial) and then your saved systems (My systems); its main action is *Open in Physics Lab* (#2256:
+the system renders and the Lab opens on it), and **Duplicate** on an example makes an editable copy.
 
 - **Browsers.** Regions, themes and watermarks open as a grid of pictures, workspaces, presets,
   animations, scenes and slideshows as a list, and equations / bulbs as code cards showing the

@@ -2839,6 +2839,9 @@ namespace FracturingFog.Hosting
                 // #2088 — Math Studio 3D (flag-backed; MainWindow.SyncMathStudio3D shows it).
                 reg(global::FracturingFog.Models.WindowRole.MathStudio3D,
                     () => { if (s_shell != null) s_shell.IsMathStudio3DVisible = true; });
+                // #2256 — the Physics Lab (flag-backed; MainWindow.SyncPhysicsLab shows it).
+                reg(global::FracturingFog.Models.WindowRole.PhysicsLab,
+                    () => s_shell?.OpenPhysicsLab());
                 // #2093 — the Help Centre as a workspace panel; its docked /
                 // Follow focus state comes back through IWorkspacePanelState.
                 reg(global::FracturingFog.Models.WindowRole.HelpCentre,
@@ -3970,6 +3973,8 @@ namespace FracturingFog.Hosting
             // #2255 — the User System panel's system picker opens through the shell (as Library ›
             // Systems › Open); Save stores the live view with the system.
             vm.UserSysOpenRequested += name => Dispatcher.UIThread.Post(() => s_shell?.OpenUserSystem(name));
+            // #2256 — "✎ Open Physics Lab" on the form.
+            vm.PhysicsLabRequested += () => Dispatcher.UIThread.Post(() => s_shell?.OpenPhysicsLab());
             vm.UserSysViewProvider = () =>
             {
                 var vsx = s_renderHost?.ViewState;

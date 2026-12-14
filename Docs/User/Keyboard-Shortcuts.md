@@ -40,7 +40,7 @@ ignored while a text box has focus (see [Focus Behavior](#focus-behavior)).
 | `F1` | Help for what you are on: in the main window, the current fractal's page in the **Help Centre** (press again to close it); in a form, the help drawer for the focused control or the one under the pointer |
 | `Shift + F1` | *What's this?* — outline every control with help; click one to read its help (Esc cancels) |
 | `[` / `]` | **Previous / next colour theme** in the toolbar Theme gallery's filtered list |
-| `Ctrl + K` | **Quick Switch** — find any fractal type, colour theme, region or command (prefixes `t:` `th:` `r:` `>`) |
+| `Ctrl + K` | **Quick Switch** — find any fractal type, colour theme, region, physics system or command (prefixes `t:` `th:` `r:` `sy:` `>`) |
 | `Shift + [` / `Shift + ]` | **Previous / next fractal type** in the toolbar Type picker's filtered list |
 
 ---
@@ -232,6 +232,16 @@ ordinary text-box keys.
 
 The UI-scale keys `Ctrl+=` / `Ctrl+-` / `Ctrl+0` keep scaling the interface
 while you type in the editor; they never edit the equation.
+
+### Physics Lab (#2256)
+
+See [Physics Lab](../Help/authoring/physics-lab.md). The code box also takes the completion keys above.
+
+| Key | Action |
+|---|---|
+| `Ctrl+Enter` | **Apply**: render the system text (only when it compiles) |
+| `Ctrl+.` | **Apply fix**: put the problem's suggestion in place |
+| `Alt + ←` (Math Studio or the render, after **J** sent a User System path) | Back to the system's view and the Physics Lab |
 
 ### Control Center (main menu)
 

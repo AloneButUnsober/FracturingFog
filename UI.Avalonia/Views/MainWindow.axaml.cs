@@ -48,6 +48,7 @@ public sealed partial class MainWindow : Window
     private PanelHostWindow? _animationEditorWin;
     private PanelHostWindow? _sceneEditorWin;
     private PanelHostWindow? _mathStudioWin;   // #2087
+    private PanelHostWindow? _physicsLabWin;   // #2256
     private PanelHostWindow? _mathStudio3DWin;   // #2088
     private PanelHostWindow? _regionEditorWin;
     private PanelHostWindow? _assetManagerWin;
@@ -571,6 +572,13 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // #2256 Alt+← — after J sent a User System path to Math Plane: back to the system and the Lab.
+        if (e.Key == Key.Left && e.KeyModifiers == KeyModifiers.Alt && _shell.ReturnToPhysicsLab())
+        {
+            e.Handled = true;
+            return;
+        }
+
         // #2059 Ctrl+K — Quick Switch (types, themes, regions, commands).
         if (e.Key == Key.K && e.KeyModifiers == KeyModifiers.Control)
         {
@@ -960,6 +968,9 @@ public sealed partial class MainWindow : Window
                 break;
             case nameof(ShellViewModel.IsMathStudio3DVisible):   // #2088
                 SyncMathStudio3D();
+                break;
+            case nameof(ShellViewModel.IsPhysicsLabVisible):   // #2256
+                SyncPhysicsLab();
                 break;
             case nameof(ShellViewModel.IsRegionEditorVisible):
             case nameof(ShellViewModel.RegionEditor):
@@ -2034,6 +2045,49 @@ public sealed partial class MainWindow : Window
         else
         {
             _mathStudioWin?.Hide();
+        }
+    }
+
+    // #2256 — the Physics Lab: the user-system text with the render docked between the code and
+    // Symbols (DockedRenderFrame, #2067). DataContext is the shell's PhysicsLabViewModel over the
+    // live parameters, so the Params form, the Command builder and --batch see what it applies.
+    private void SyncPhysicsLab()
+    {
+        if (_shell == null) return;
+        if (_shell.IsPhysicsLabVisible)
+        {
+            if (_physicsLabWin == null)
+            {
+                _physicsLabWin = new PanelHostWindow(
+                    new FracturingFog.UI.Avalonia.Controls.DockedRenderFrame(
+                        new PhysicsLabView(), "PhysicsLab",
+                        _shell.Main.RenderHost, _shell.Main.Input, () => this),
+                    new PanelHostOptions(
+                        "Physics Lab",
+                        Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
+                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        StartupLocation: WindowStartupLocation.CenterOwner,
+                        Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
+                {
+                    DataContext = _shell.PhysicsLab,
+                };
+                _physicsLabWin.Closing += (_, ev) =>
+                {
+                    if (_shuttingDown) return;
+                    ev.Cancel = true;
+                    if (_shell != null) _shell.IsPhysicsLabVisible = false;
+                };
+                // Coming back to the Lab picks up a text changed in the Params form meanwhile.
+                _physicsLabWin.Activated += (_, _) => _shell?.PhysicsLab.SyncFromParams();
+                FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
+                    FracturingFog.Models.WindowRole.PhysicsLab, _physicsLabWin);
+            }
+            if (!_physicsLabWin.IsVisible) _physicsLabWin.Show(this);
+            else _physicsLabWin.Activate();
+        }
+        else
+        {
+            _physicsLabWin?.Hide();
         }
     }
 
