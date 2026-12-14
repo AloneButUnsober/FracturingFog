@@ -116,12 +116,19 @@ public sealed class UserSystemSectionsView : UserControl
         return t;
     }
 
-    private static NumericUpDown Number(string path, double min, double max, double step, string format)
+    // The theme's spinner buttons take ~90 px, so a spinner field needs room for its text beside them
+    // (smoke test on #2269: an 84 px field showed only its buttons). A number next to a slider or a
+    // picker drops the spinner (the shared Inspector's rule); the slider, the wheel and arrow keys step it.
+    private const double SpinnerMinWidth = 170, BareNumberWidth = 76;
+
+    private static NumericUpDown Number(string path, double min, double max, double step, string format, bool spinner = true)
     {
         var n = new NumericUpDown
         {
             Minimum = (decimal)min, Maximum = (decimal)max, Increment = (decimal)step, FormatString = format,
-            HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 1),
+            ShowButtonSpinner = spinner, MinWidth = spinner ? SpinnerMinWidth : 0,
+            HorizontalAlignment = spinner ? HorizontalAlignment.Left : HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1),
         };
         n.Bind(NumericUpDown.ValueProperty, new AvBinding(path) { Mode = AvBindingMode.TwoWay });
         return n;
@@ -207,14 +214,15 @@ public sealed class UserSystemSectionsView : UserControl
     private Control LaunchSection()
     {
         var stack = new StackPanel { Spacing = 2 };
-        stack.Children.Add(AxisRow("X axis ↔", nameof(FractalParamsViewModel.UserSysLaunchAxisA), nameof(FractalParamsViewModel.UserSysAxisRangeA)));
-        stack.Children.Add(AxisRow("Y axis ↕", nameof(FractalParamsViewModel.UserSysLaunchAxisB), nameof(FractalParamsViewModel.UserSysAxisRangeB)));
+        stack.Children.Add(AxisRow("X axis ↔", nameof(FractalParamsViewModel.UserSysLaunchAxisA), nameof(FractalParamsViewModel.UserSysAxisRangeA),
+            (vm, name) => vm.UserSysLaunchAxisA = name, vm => vm.UserSysLaunchAxisA));
+        stack.Children.Add(AxisRow("Y axis ↕", nameof(FractalParamsViewModel.UserSysLaunchAxisB), nameof(FractalParamsViewModel.UserSysAxisRangeB),
+            (vm, name) => vm.UserSysLaunchAxisB = name, vm => vm.UserSysLaunchAxisB));
         stack.Children.Add(Row("Others", Bound(nameof(FractalParamsViewModel.UserSysOthersText), mono: true),
             "The other state variables' launch values: their init lines (0 without one). Edit them in the text."));
         var span = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         span.Children.Add(new TextBlock { Text = "0  …", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
         var tmax = Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, "0.##########");
-        tmax.Width = 120;
         span.Children.Add(tmax);
         span.Children.Add(new TextBlock { Text = "t units", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
         stack.Children.Add(Row("Time span", span, "A launch with no fate by the end of the time span is classified (classify) or has no fate yet. Same as Integrator › Max time."));
@@ -224,12 +232,27 @@ public sealed class UserSystemSectionsView : UserControl
         return stack;
     }
 
-    private static Control AxisRow(string label, string axisPath, string rangePath)
+    // The pick is shown one way from the view model and written back after the ComboBox's own selection
+    // change has finished: the write rewrites the launch line, which re-raises this axis, the other one
+    // and the item list, and doing that inside a two-way binding write left the pickers stuck (smoke test
+    // on #2269: no pick took).
+    private static Control AxisRow(string label, string axisPath, string rangePath,
+        Action<FractalParamsViewModel, string> set, Func<FractalParamsViewModel, string> get)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("110,*") };
         var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 1, 8, 1) };
         combo.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysStateNames)));
-        combo.Bind(SelectingItemsControl.SelectedItemProperty, new AvBinding(axisPath) { Mode = AvBindingMode.TwoWay });
+        combo.Bind(SelectingItemsControl.SelectedItemProperty, new AvBinding(axisPath) { Mode = AvBindingMode.OneWay });
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (combo.DataContext is not FractalParamsViewModel vm || combo.SelectedItem is not string name) return;
+            if (name == get(vm)) return;   // the view model's own update
+            global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                set(vm, name);
+                if (combo.SelectedItem as string != get(vm)) combo.SelectedItem = get(vm);   // a refused pick shows the axis again
+            });
+        };
         g.Children.Add(combo);
         var range = Bound(rangePath, mono: true);
         Grid.SetColumn(range, 1); g.Children.Add(range);
@@ -331,8 +354,8 @@ public sealed class UserSystemSectionsView : UserControl
         stack.Children.Add(_colourings);
         var shade = new Slider { Minimum = 0, Maximum = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
         shade.Bind(RangeBase.ValueProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysShadeByTime)) { Mode = AvBindingMode.TwoWay });
-        var shadeNum = Number(nameof(FractalParamsViewModel.UserSysShadeByTime), 0, 1, 0.05, "0.00");
-        var shadeRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,84") };
+        var shadeNum = Number(nameof(FractalParamsViewModel.UserSysShadeByTime), 0, 1, 0.05, "0.00", spinner: false);
+        var shadeRow = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{BareNumberWidth}") };
         shadeRow.Children.Add(shade);
         Grid.SetColumn(shadeNum, 1); shadeRow.Children.Add(shadeNum);
         var shadeLine = Row("Shade by time", shadeRow, "Fate colouring: how much darker the latest outcomes are (0 = flat fate colours).");
@@ -388,12 +411,12 @@ public sealed class UserSystemSectionsView : UserControl
         method.Children.Add(new TextBlock { Text = "(symplectic — later)", Foreground = Grey, VerticalAlignment = VerticalAlignment.Center });
         stack.Children.Add(Row("Method", method, "Adaptive Dormand–Prince 5(4) (Dormand & Prince 1980). Symplectic integrators for Hamiltonian systems are planned (#2235)."));
 
-        var tol = new Grid { ColumnDefinitions = new ColumnDefinitions("*,110") };
+        var tol = new Grid { ColumnDefinitions = new ColumnDefinitions("*,130") };   // fits 0.0000000001
         var seg = new SegChoice { Margin = new Thickness(0, 0, 6, 0) };
         seg.Bind(SegChoice.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysTolerancePresets)));
         seg.Bind(SegChoice.SelectedItemProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysToleranceChoice)) { Mode = AvBindingMode.TwoWay });
         tol.Children.Add(seg);
-        var tolNum = Number(nameof(FractalParamsViewModel.UserSysTolerance), 1e-13, 1e-3, 1e-9, "0.#############");
+        var tolNum = Number(nameof(FractalParamsViewModel.UserSysTolerance), 1e-13, 1e-3, 1e-9, "0.#############", spinner: false);
         Grid.SetColumn(tolNum, 1); tol.Children.Add(tolNum);
         stack.Children.Add(Row("Tolerance", tol, "Relative tolerance per step (absolute = 1e-3 × relative). Pick a preset or type a value."));
         stack.Children.Add(Row("Max step", Number(nameof(FractalParamsViewModel.UserSysMaxStep), 1e-6, 10, 0.05, "0.##########"),

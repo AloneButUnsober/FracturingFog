@@ -377,6 +377,35 @@ public sealed class S2257PhysicsLabSectionsTests
         Assert.Equal("state x v\nlaunch v x\n", FractalParamsViewModel.WithLaunchLine("state x v\n", new[] { "v", "x", "" }).Replace("\r\n", "\n"));
     }
 
+    // Smoke-test report on #2269: a three-variable launch, swapping the third variable onto a screen axis.
+    private const string DrivenSt1 =
+        "state theta omega st1\nparam gamma = 0.5  [0, 1]\nparam F     = 1.35 [0, 3]\nparam w     = 0.67 [0, 3]\n"
+        + "let   s = sin(theta)\ntheta' = omega\nomega' = -gamma*omega - s + F*cos(w*t)\nst1' = gamma*-omega -s + F*cos(w*t)\n"
+        + "energy = omega^2/2 - cos(theta) + st1\nlaunch theta omega st1\nexit if theta > 20*pi     // fate 0\n"
+        + "exit if theta < -20*pi    // fate 1\nexit if st1 > 20*e";
+
+    [Fact]
+    public void A_Three_Variable_Launch_Can_Put_Any_Variable_On_Either_Axis()
+    {
+        var p = new FractalParameters { UserSysText = DrivenSt1 };
+        p.ResetUserSysSlots();
+        var vm = Vm(p);
+        try
+        {
+            Assert.Equal(new[] { "theta", "omega", "st1" }, vm.UserSysStateNames.ToArray());
+            Assert.Equal("theta", vm.UserSysLaunchAxisA);
+            vm.UserSysLaunchAxisA = "st1";
+            Assert.Contains("launch st1 omega theta", p.UserSysText);
+            Assert.Equal("st1", vm.UserSysLaunchAxisA);
+            Assert.True(RealSystem.TryParse(p.UserSysText, out _, out var err), err);
+            vm.UserSysLaunchAxisB = "theta";
+            Assert.Contains("launch st1 theta omega", p.UserSysText);
+            Assert.Equal("theta", vm.UserSysLaunchAxisB);
+            Assert.Equal("st1", vm.UserSysLaunchAxisA);
+        }
+        finally { vm.StopAnimations(); }
+    }
+
     // ── Batch parity ──
 
     [Fact]

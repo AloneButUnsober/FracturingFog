@@ -88,7 +88,10 @@ public sealed partial class FractalParamsViewModel
     private void RebuildUserSysSections()
     {
         if (!RealSystem.TryParse(_usText, out var sys, out _) || sys == null) return;
-        _usStateNames = sys.State.ToArray();
+        // The axis pickers' item list: replaced only when the names change (a new list resets a
+        // ComboBox's selection mid-pick; smoke test on #2269).
+        bool namesChanged = !_usStateNames.SequenceEqual(sys.State);
+        if (namesChanged) _usStateNames = sys.State.ToArray();
         _usHasEnergy = sys.Energy != null;
 
         // Params past the eighth.
@@ -133,7 +136,8 @@ public sealed partial class FractalParamsViewModel
         foreach (var r in rows) UserSysFates.Add(r);
         UpdateUserSysShares();
 
-        foreach (var n in new[] { nameof(UserSysStateNames), nameof(UserSysLaunchAxisA), nameof(UserSysLaunchAxisB),
+        if (namesChanged) this.RaisePropertyChanged(nameof(UserSysStateNames));
+        foreach (var n in new[] { nameof(UserSysLaunchAxisA), nameof(UserSysLaunchAxisB),
                                   nameof(UserSysOthersText), nameof(UserSysSectionText), nameof(UserSysFrozenNote),
                                   nameof(UserSysHasFrozen), nameof(UserSysHasEnergy), nameof(UserSysAxisRangeA), nameof(UserSysAxisRangeB) })
             this.RaisePropertyChanged(n);
