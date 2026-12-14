@@ -1385,6 +1385,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             case FracturingFog.Abstractions.Assets.AssetKind.ColorTheme:
                 Main.SetThemeName(name);
                 break;
+            case FracturingFog.Abstractions.Assets.AssetKind.UserSystem:
+                OpenUserSystem(name);   // #2255
+                break;
             default:
                 // Workspaces recall, presets / slideshows open on the item, scenes and
                 // code open their editors: the same routes as "Open in editor".
@@ -2615,6 +2618,38 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>#2255 — open a saved system or a built-in example. A built-in jumps to the preset
+    /// region it comes from (the same picture); a saved system writes its text and settings onto the
+    /// live parameters, switches to its type (User System or User System Volume) and restores the view
+    /// it was saved in. Open param editors re-read, as after a region jump. False when no system has
+    /// that name.</summary>
+    public bool OpenUserSystem(string? name)
+    {
+        var e = FracturingFog.Models.UserSystemStore.Instance.Get(name);
+        if (e == null) return false;
+        if (e.RegionName is { Length: > 0 } region)
+        {
+            JumpToRegion(region);
+            FloatingMenu.SetRegionSilent(region);
+            return true;
+        }
+        RecordNavChange();
+        var vs = Main.ViewState;
+        var type = e.FractalType;
+        bool typeChanged = vs.FractalType != type;
+        vs.FractalType = type;
+        e.ApplyTo(vs.FractalParameters);
+        if (e.CenterX is double cx && e.CenterY is double cy && e.Zoom is double z && double.IsFinite(cx + cy + z) && z > 0)
+        {
+            vs.CenterX = cx; vs.CenterY = cy; vs.Zoom = z;
+        }
+        else if (typeChanged) vs.SnapToFractalDefault(type);
+        Main.SetFractalTypeSilent(type);
+        Main.RenderHost.Trigger();
+        RegionApplied?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
     /// <summary>Raised after a successful region jump has mutated the live
     /// FractalParameters, so the host can refresh any open param-editor windows
     /// (#493).</summary>
@@ -3531,6 +3566,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
             case FracturingFog.Abstractions.Assets.AssetKind.Scene:
                 ShowSceneEditor(name);
+                break;
+
+            case FracturingFog.Abstractions.Assets.AssetKind.UserSystem:
+                // #2255 — no editor window until the Physics Lab (P5b #2256): open it as a render.
+                OpenUserSystem(name);
                 break;
 
             case FracturingFog.Abstractions.Assets.AssetKind.Workspace:

@@ -82,6 +82,25 @@
 
             <!-- #2161 — User System (system text, Physics DSL P1); #2167 also User System Volume. -->
             <StackPanel IsVisible="{Binding IsUserSystemFamily}" Spacing="2">
+                <!-- #2255 — pick a built-in example or a saved system; Save stores this one (Library › Systems). -->
+                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="System:" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
+                              ItemsSource="{Binding UserSysSystems}" SelectedItem="{Binding UserSysPicked, Mode=TwoWay}"
+                              PlaceholderText="(unsaved)"
+                              ToolTip.Tip="Open a built-in example (its preset view) or one of your saved systems. Built-in examples are read-only: edit one and save it under a new name." />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding UserSysPickedNote}" TextWrapping="Wrap"
+                               FontSize="11" Opacity="0.7" Margin="0,0,0,2" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Save as:" VerticalAlignment="Center" />
+                    <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto" Margin="0,2">
+                        <TextBox Grid.Column="0" Text="{Binding UserSysSaveName, Mode=TwoWay}"
+                                 ToolTip.Tip="The name to save this system under. Saving over one of your systems replaces it; a built-in's name is refused." />
+                        <Button Grid.Column="1" Content="Save" Command="{Binding UserSysSaveCommand}" Margin="4,0,0,0"
+                                ToolTip.Tip="Save the system text with its params, integrator settings and the view (Library › Systems)." />
+                    </Grid>
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding UserSysSaveStatus}" TextWrapping="Wrap" FontSize="11"
+                               IsVisible="{Binding UserSysSaveStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </Grid>
                 <TextBlock Text="System text:" FontWeight="Bold" />
                 <TextBox Text="{Binding UserSysText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                          AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="140" MaxHeight="420"

@@ -74,7 +74,7 @@ public sealed class LibraryItem : ViewModelBase
     public AssetDescriptor Descriptor => Row.Descriptor;
     public string Name => Row.Name;
     public bool IsBuiltIn => Descriptor.ReadOnly;
-    public string Subtitle => (IsBuiltIn ? "built-in" : "mine") + (Descriptor.UpdatedAt is { } u ? " · " + u.ToLocalTime().ToString("yyyy-MM-dd") : "");
+    public string Subtitle => (Descriptor.Group is { } g ? g + " · " : "") + (IsBuiltIn ? "built-in" : "mine") + (Descriptor.UpdatedAt is { } u ? " · " + u.ToLocalTime().ToString("yyyy-MM-dd") : "");
     public global::Avalonia.Media.Imaging.Bitmap? Thumbnail => Row.Thumbnail;
     public bool HasThumbnail => Row.HasThumbnail;
 
@@ -141,6 +141,7 @@ public sealed class LibraryViewModel : ViewModelBase
         (AssetKind.UserEquation, "User equations", "Code", "ƒ", "2D equations"),
         (AssetKind.SandboxEquation, "Sandbox equations", "Code", "{}", "sandbox sources"),
         (AssetKind.UserBulb, "User bulbs", "Code", "◆", "3D bulb sources"),
+        (AssetKind.UserSystem, "Systems", "Code", "∿", "physics systems: built-in examples and yours"),   // #2255
     };
 
     public AssetKind? OnlyKind { get; }
@@ -177,7 +178,7 @@ public sealed class LibraryViewModel : ViewModelBase
     public static LibraryLayout DefaultLayout(AssetKind k) => k switch
     {
         AssetKind.Region or AssetKind.ColorTheme or AssetKind.Watermark => LibraryLayout.Grid,
-        AssetKind.UserEquation or AssetKind.SandboxEquation or AssetKind.UserBulb => LibraryLayout.Code,
+        AssetKind.UserEquation or AssetKind.SandboxEquation or AssetKind.UserBulb or AssetKind.UserSystem => LibraryLayout.Code,
         _ => LibraryLayout.List,
     };
 
@@ -247,18 +248,21 @@ public sealed class LibraryViewModel : ViewModelBase
             try { ds = k.Source.Enumerate().ToList(); } catch { continue; }
             foreach (var d in ds)
             {
-                if (q.Length > 0 && d.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (q.Length > 0 && d.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0
+                    && (d.Group == null || d.Group.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0)) continue;
                 bool fav = favs.Contains(LibraryFavourites.Key(d.Kind, d.Name));
                 if (_onlyMine && d.ReadOnly) continue;
                 if (_onlyFavourites && !fav) continue;
                 _all.Add(new LibraryItem(new AssetRowViewModel(d), k, fav));
             }
         }
+        _groupOrder = null;
         IEnumerable<LibraryItem> sorted = _sort switch
         {
             "Updated" => _all.OrderByDescending(i => i.Descriptor.UpdatedAt ?? DateTime.MinValue).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase),
             "Size (approx.)" => _all.OrderByDescending(i => i.Descriptor.SizeOnDisk).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase),
-            _ => _all.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase),
+            // #2255 — a kind with groups (Systems) lists group by group, in the source's order.
+            _ => _all.OrderBy(i => GroupRank(i)).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase),
         };
         Items.Clear();
         foreach (var i in sorted) Items.Add(i);
@@ -267,6 +271,23 @@ public sealed class LibraryViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(IsEmpty));
         this.RaisePropertyChanged(nameof(CountText));
     }
+
+    /// <summary>#2255 — position of an item's group in the order its source lists groups (0 for
+    /// kinds without groups, so they sort by name alone).</summary>
+    private int GroupRank(LibraryItem i)
+    {
+        if (i.Descriptor.Group is not { } g) return 0;
+        _groupOrder ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (!_groupOrder.TryGetValue(g, out int r))
+        {
+            r = _all.Where(x => x.Descriptor.Group != null).Select(x => x.Descriptor.Group!)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                    .FindIndex(x => x.Equals(g, StringComparison.OrdinalIgnoreCase));
+            _groupOrder[g] = r;
+        }
+        return r;
+    }
+    private Dictionary<string, int>? _groupOrder;
 
     private void BuildRows()
     {
@@ -362,6 +383,7 @@ public sealed class LibraryViewModel : ViewModelBase
         AssetKind.UserEquation => "User equations",
         AssetKind.SandboxEquation => "Sandbox equations",
         AssetKind.UserBulb => "User bulbs",
+        AssetKind.UserSystem => "Systems",
         AssetKind.SlideshowConfig => "Slideshow presets",
         AssetKind.Watermark => "Watermarks",
         AssetKind.Scene => "Scene library",
@@ -385,6 +407,7 @@ public sealed class LibraryViewModel : ViewModelBase
         AssetKind.UserEquation => "Open in User Equation",
         AssetKind.SandboxEquation => "Open in Sandbox",
         AssetKind.UserBulb => "Open in User Bulb",
+        AssetKind.UserSystem => "Open as User System",
         _ => "Open",
     };
 

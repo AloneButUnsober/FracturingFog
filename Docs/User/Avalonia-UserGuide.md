@@ -618,7 +618,10 @@ open their own editors instead.
 The **Library** (#2071; Control Center ▸ Library ▸ *Open Library…*) replaces the Asset Manager.
 Everything you've saved is grouped by kind on the left: **Places** (Regions, Workspaces) ·
 **Looks** (Colour themes, Lighting & FX presets, Watermarks) · **Motion** (Animations, Scenes,
-Slideshows) · **Code** (User equations, Sandbox equations, User bulbs), each with its count.
+Slideshows) · **Code** (User equations, Sandbox equations, User bulbs, Systems), each with its count.
+**Systems** (#2255) lists the built-in User System examples by group (Pendulums, Oscillators, Maps,
+Celestial) and then your saved systems (My systems); its main action is *Open as User System*, and
+**Duplicate** on an example makes an editable copy.
 
 - **Browsers.** Regions, themes and watermarks open as a grid of pictures, workspaces, presets,
   animations, scenes and slideshows as a list, and equations / bulbs as code cards showing the

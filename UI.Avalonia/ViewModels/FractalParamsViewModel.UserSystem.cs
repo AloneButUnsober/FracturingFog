@@ -7,7 +7,8 @@
 // (the first eight are the slots UserSysP0..P7; name and range come from the text), the integrator
 // settings, and "Open as user system" for the User Potential / User Hamiltonian panels. #2167: the
 // third launch value (a system with `launch x y z`, 2D view) and the User System Volume's launch box,
-// grid, draw and camera settings. The parse
+// grid, draw and camera settings. #2255: the system picker (built-in examples and saved systems,
+// Models/UserSystemStore.cs) and Save. The parse
 // error shown here is the panel's early warning; the calculator checks the same text
 // (Engine/Scattering/UserSystem.cs) and paints the frame yellow when it does not parse.
 
@@ -61,6 +62,7 @@ public sealed partial class FractalParamsViewModel
         _usvDist = _p.UserSysVolumeCameraDistance; _usvTheta = _p.UserSysVolumeCameraTheta; _usvPhi = _p.UserSysVolumeCameraPhi;
         UpdateUserSysDiagnostics();
         RebuildUserSysSliders();
+        RefreshUserSysSystems();
     }
 
     /// <summary>The system text (default: the driven pendulum). A new param layout (a name
@@ -79,6 +81,7 @@ public sealed partial class FractalParamsViewModel
                 _p.ResetUserSysSlots(k => !hadOld || NameAt(before, k) != NameAt(after, k));
             UpdateUserSysDiagnostics();
             RebuildUserSysSliders();
+            SyncUserSysPicked();
             Fire();
         }
     }
@@ -167,6 +170,100 @@ public sealed partial class FractalParamsViewModel
     public double UserSysVolumeCameraTheta { get => _usvTheta; set { Set(ref _usvTheta, Clamp(value, -Math.PI, Math.PI)); _p.UserSysVolumeCameraTheta = _usvTheta; Fire(); } }
     public double UserSysVolumeCameraPhi { get => _usvPhi; set { Set(ref _usvPhi, Clamp(value, 0.05, Math.PI - 0.05)); _p.UserSysVolumeCameraPhi = _usvPhi; Fire(); } }
 
+    // ── #2255 — the system picker and Save ───────────────────────────────────────────────────────
+
+    /// <summary>The built-in examples (in their groups) and the saved systems.</summary>
+    public ObservableCollection<UserSysPickItem> UserSysSystems { get; } = new();
+
+    private UserSysPickItem? _usPicked;
+    private bool _usPickSilent;
+    private string _usSaveName = "", _usSaveStatus = "";
+
+    /// <summary>Raised with a system's name when one is picked; the host opens it (text, settings,
+    /// type and view, or the built-in's preset region) through the shell.</summary>
+    public event Action<string>? UserSysOpenRequested;
+
+    /// <summary>Set by the host: the live view (centre and zoom) saved with a system.</summary>
+    public Func<(double CenterX, double CenterY, double Zoom)>? UserSysViewProvider { get; set; }
+
+    /// <summary>The system whose text is in the panel (null when the text is not a saved system or
+    /// an example: "unsaved").</summary>
+    public UserSysPickItem? UserSysPicked
+    {
+        get => _usPicked;
+        set
+        {
+            if (ReferenceEquals(_usPicked, value)) return;
+            this.RaiseAndSetIfChanged(ref _usPicked, value);
+            this.RaisePropertyChanged(nameof(UserSysPickedNote));
+            if (!_usPickSilent && value != null) UserSysOpenRequested?.Invoke(value.Name);
+        }
+    }
+
+    /// <summary>"Unsaved" when the text matches no saved system or example, else the example's note.</summary>
+    public string UserSysPickedNote => _usPicked == null ? "Unsaved: not a saved system or a built-in example."
+        : _usPicked.IsBuiltIn ? "Built-in example (read-only): " + (_usPicked.Note ?? "") : "Saved system.";
+
+    /// <summary>The name Save stores the panel's system under.</summary>
+    public string UserSysSaveName { get => _usSaveName; set => Set(ref _usSaveName, value ?? ""); }
+
+    /// <summary>The result of the last Save (or why it was refused).</summary>
+    public string UserSysSaveStatus { get => _usSaveStatus; private set => Set(ref _usSaveStatus, value); }
+
+    private ReactiveCommand<Unit, Unit>? _usSaveCmd;
+    public ReactiveCommand<Unit, Unit> UserSysSaveCommand => _usSaveCmd ??= ReactiveCommand.Create(() => { SaveUserSystem(); });
+
+    /// <summary>Re-list the systems (after a load or a save) and select the one in the panel.</summary>
+    public void RefreshUserSysSystems()
+    {
+        _usPickSilent = true;
+        try
+        {
+            UserSysSystems.Clear();
+            foreach (var e in UserSystemStore.Instance.All)
+                UserSysSystems.Add(new UserSysPickItem(e.Name, e.Group, UserSystemStore.IsBuiltInName(e.Name) && UserSystemStore.Instance.GetSaved(e.Name) == null, e.Note));
+        }
+        finally { _usPickSilent = false; }
+        SyncUserSysPicked();
+    }
+
+    /// <summary>Select the system the text belongs to, without opening it; seed the Save name
+    /// (a built-in suggests "… (copy)").</summary>
+    private void SyncUserSysPicked()
+    {
+        var match = UserSystemStore.Instance.FindBySource(_usText);
+        _usPickSilent = true;
+        try { UserSysPicked = match == null ? null : UserSysSystems.FirstOrDefault(i => i.Name.Equals(match.Name, StringComparison.OrdinalIgnoreCase)); }
+        finally { _usPickSilent = false; }
+        if (match != null)
+            UserSysSaveName = UserSystemStore.IsBuiltInName(match.Name) ? AssetNamesCopy(match.Name) : match.Name;
+        else if (_usSaveName.Length == 0 || UserSystemStore.IsBuiltInName(_usSaveName))
+            UserSysSaveName = "My system";
+    }
+
+    private static string AssetNamesCopy(string name) =>
+        FracturingFog.Abstractions.Assets.AssetNames.CopyName(name, UserSystemStore.Instance.All.Select(e => e.Name));
+
+    /// <summary>Save the panel's system (text, every UserSys* setting, the type and the view) under
+    /// <see cref="UserSysSaveName"/>. Refused for a blank name, a built-in's name, or text that does
+    /// not parse. Replaces a saved system of the same name. Returns the saved entry.</summary>
+    public UserSystemEntry? SaveUserSystem()
+    {
+        string name = _usSaveName.Trim();
+        if (UserSystemStore.NameProblem(name) is { } problem) { UserSysSaveStatus = problem; return null; }
+        if (!RealSystem.TryParse(_usText, out _, out var err)) { UserSysSaveStatus = "Fix the system text first: " + err; return null; }
+        var view = UserSysViewProvider?.Invoke();
+        var from = UserSystemStore.Instance.FindBySource(_usText);
+        var e = UserSystemEntry.Capture(name, FractalType, _p, view?.CenterX, view?.CenterY, view?.Zoom);
+        e.CopiedFrom = from != null && UserSystemStore.IsBuiltInName(from.Name) ? from.Name : UserSystemStore.Instance.GetSaved(name)?.CopiedFrom;
+        bool replaced = UserSystemStore.Instance.GetSaved(name) != null;
+        var saved = UserSystemStore.Instance.SaveSystem(e);
+        if (saved == null) { UserSysSaveStatus = "Not saved."; return null; }
+        UserSysSaveStatus = replaced ? $"Saved over “{saved.Name}”." : $"Saved as “{saved.Name}” (Library › Systems).";
+        RefreshUserSysSystems();
+        return saved;
+    }
+
     // ── "Open as user system" (User Potential / User Hamiltonian panels) ─────────────────────────
     private ReactiveCommand<Unit, Unit>? _openAsUserSystemCmd;
 
@@ -194,6 +291,13 @@ public sealed partial class FractalParamsViewModel
         LoadUserSystem();
         OpenAsUserSystemRequested?.Invoke();
     }
+}
+
+/// <summary>#2255 — one entry of the User System panel's system picker.</summary>
+public sealed record UserSysPickItem(string Name, string Group, bool IsBuiltIn, string? Note)
+{
+    public string Display => $"{Group} › {Name}";
+    public override string ToString() => Display;
 }
 
 /// <summary>#2161 — one param slider of the User System panel (name and range from the text).</summary>

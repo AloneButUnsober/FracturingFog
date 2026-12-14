@@ -164,6 +164,18 @@ user in Math Plane 3D) and, for two state variables, the flow
 (flow NAME "SYSTEM": streamlines of the vector field). See the Math
 Plane page.
 
+Examples and saved systems (#2255): System, at the top of the panel,
+lists the built-in examples by group (Pendulums, Oscillators, Maps,
+Celestial: the shipped User System presets) and your saved systems
+(My systems). Picking one opens it: an example opens its preset, a
+saved system brings back its text, params, integrator settings,
+type and view. Save as stores the panel's system under a name, with
+everything above. Built-in examples are read-only: change one and
+save it under a new name (the panel suggests "... (copy)"). Saved
+systems are listed in Library > Systems, which opens, duplicates,
+exports, imports and deletes them; they are kept in
+usersystems.json in the data folder.
+
 Three launch variables (#2167): `launch x y z` names a third one.
 The pixel sets the first two; Third launch (Launch tab, batch key
 UserSysLaunchC, animatable) sets the third, so the picture is one
