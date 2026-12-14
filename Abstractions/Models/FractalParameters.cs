@@ -1887,6 +1887,22 @@ namespace FracturingFog.Models
         /// <summary>#2167 — a system with three launch variables (<c>launch x y z</c>): the third one's value
         /// in the 2D User System view (the slice through the launch volume). Default 0.</summary>
         public double UserSysLaunchC { get; set; }
+        /// <summary>#2257 — the fate colours, comma-separated <c>#RRGGBB</c> in fate order (exit, attractor
+        /// and classify rules numbered 0, 1, … in text order); an empty or invalid entry keeps that fate's
+        /// default (<see cref="UserSystemFatePalette.Default"/>). Empty (default) = the default palette.
+        /// A categorical colour theme still overrides it.</summary>
+        public string UserSysFateColors { get; set; } = "";
+        /// <summary>#2257 — the colour of launches with no fate yet (undecided at the time or step limit),
+        /// <c>#RRGGBB</c>; empty (default) = <see cref="UserSystemFatePalette.NoFate"/> (#2A2A2A).</summary>
+        public string UserSysNoFateColor { get; set; } = "";
+        /// <summary>#2257 — what the colour shows: the fate, time to fate, steps or energy drift. Default Fate.</summary>
+        public UserSystemColourBy UserSysColourBy { get; set; } = UserSystemColourBy.Fate;
+        /// <summary>#2257 — Fate colouring: how much darker the latest outcomes are (0 = flat fate
+        /// colours, 1 = black at the time limit). Default 0.75 (the shading before #2257).</summary>
+        public double UserSysShadeByTime { get; set; } = 0.75;
+        /// <summary>#2257 — palette units per unit of the Time / Steps / Energy drift channel, times 24.
+        /// Default 1 (0.01–100).</summary>
+        public double UserSysChannelScale { get; set; } = 1.0;
 
         // ── User System Volume (#2167) ─────────────────────────────────────
         /// <summary>#2167 — launch box centre on the first launch variable. Default 0.</summary>
@@ -3213,6 +3229,11 @@ namespace FracturingFog.Models
                 UserSysStepBudget = UserSysStepBudget,
                 UserSysGpuPrecision = UserSysGpuPrecision,
                 UserSysLaunchC = UserSysLaunchC,
+                UserSysFateColors = UserSysFateColors,
+                UserSysNoFateColor = UserSysNoFateColor,
+                UserSysColourBy = UserSysColourBy,
+                UserSysShadeByTime = UserSysShadeByTime,
+                UserSysChannelScale = UserSysChannelScale,
                 UserSysVolumeCenterA = UserSysVolumeCenterA, UserSysVolumeCenterB = UserSysVolumeCenterB, UserSysVolumeCenterC = UserSysVolumeCenterC,
                 UserSysVolumeSpanA = UserSysVolumeSpanA, UserSysVolumeSpanB = UserSysVolumeSpanB, UserSysVolumeSpanC = UserSysVolumeSpanC,
                 UserSysVolumeGrid = UserSysVolumeGrid,

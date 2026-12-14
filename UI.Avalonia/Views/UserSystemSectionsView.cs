@@ -1,0 +1,422 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Bradley Brown
+
+// UserSystemSectionsView.cs (#2257, Physics Lab P5c — epic #2159)
+//
+// The shared User System inspector sections of design board 42, one control in two hosts: the
+// User System Params form (PhysicsBasinsForm) and the Physics Lab's inspector. DataContext is a
+// FractalParamsViewModel (FractalParamsViewModel.UserSystemSections.cs); every control binds to a
+// FractalParameters key, shown grey under each heading as its --param mapping (batch parity: no
+// control here is live-only).
+//
+// Sections: Params · Launch · Outcomes · Colouring · Integrator. Changed values follow the house
+// rule: yellow #FFCC00 for warnings and highlights, never red / green (the user is colour-blind).
+
+using System;
+using System.ComponentModel;
+using System.Linq;
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Layout;
+using Avalonia.Media;
+
+using FracturingFog.Models;
+using FracturingFog.UI.Avalonia.Controls;
+using FracturingFog.UI.Avalonia.ViewModels;
+
+using AvBinding = Avalonia.Data.Binding;
+using AvBindingMode = Avalonia.Data.BindingMode;
+
+namespace FracturingFog.UI.Avalonia.Views;
+
+/// <summary>#2257 — the User System inspector sections (board 42), shared by the Params form and the Physics Lab.</summary>
+public sealed class UserSystemSectionsView : UserControl
+{
+    private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#9B9B9B"));
+    private static readonly IBrush Grey = new SolidColorBrush(Color.Parse("#6F6F6F"));
+    private static readonly IBrush Card = new SolidColorBrush(Color.Parse("#1F1F1F"));
+    private static readonly IBrush Rule = new SolidColorBrush(Color.Parse("#2E2E2E"));
+    private static readonly IBrush Warn = new SolidColorBrush(Color.Parse("#FFCC00"));
+    private static readonly IBrush WarnBack = new SolidColorBrush(Color.Parse("#2A2610"));
+    private static readonly FontFamily Mono = new("Consolas,Menlo,monospace");
+
+    /// <summary>Label column width.</summary>
+    public const double LabelWidth = 104;
+
+    private readonly StackPanel _colourings = new() { Spacing = 2 };
+    private FractalParamsViewModel? _vm;
+
+    public UserSystemSectionsView()
+    {
+        var root = new StackPanel { Spacing = 8 };
+        root.Children.Add(Section("Params", "--param UserSysP0…P7", ParamsSection()));
+        root.Children.Add(Section("Launch", "--param UserSysText (launch / init) · UserSysMaxTime", LaunchSection()));
+        root.Children.Add(Section("Outcomes", "--param UserSysFateColors=#4881F2,… · UserSysNoFateColor", OutcomesSection()));
+        root.Children.Add(Section("Colouring", "--param UserSysColourBy · UserSysShadeByTime · UserSysChannelScale", ColouringSection()));
+        root.Children.Add(Section("Integrator", "--param UserSysTolerance · UserSysMaxStep · UserSysMaxTime · UserSysStepBudget", IntegratorSection()));
+        Content = root;
+        DataContextChanged += (_, _) => Attach(DataContext as FractalParamsViewModel);
+    }
+
+    private void Attach(FractalParamsViewModel? vm)
+    {
+        if (_vm != null) _vm.PropertyChanged -= OnVmChanged;
+        _vm = vm;
+        if (_vm != null) _vm.PropertyChanged += OnVmChanged;
+        SyncColourings();
+    }
+
+    private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(FractalParamsViewModel.UserSysColourBy) or nameof(FractalParamsViewModel.UserSysHasEnergy))
+            SyncColourings();
+    }
+
+    // ── Shell ───────────────────────────────────────────────────────────────────────────────────
+
+    private static Control Section(string title, string batch, Control body)
+    {
+        var head = new StackPanel { Spacing = 0 };
+        head.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 14, Foreground = Brushes.White });
+        head.Children.Add(new TextBlock { Text = batch, FontFamily = Mono, FontSize = 10.5, Foreground = Grey, TextWrapping = TextWrapping.Wrap });
+        var stack = new StackPanel { Spacing = 6 };
+        stack.Children.Add(head);
+        stack.Children.Add(body);
+        return new Border
+        {
+            Background = Card, BorderBrush = Rule, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(10, 8), Child = stack,
+        };
+    }
+
+    private static Grid Row(string label, Control value, string? tip = null)
+    {
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*"), Margin = new Thickness(0, 1) };
+        var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.Gainsboro };
+        g.Children.Add(l);
+        Grid.SetColumn(value, 1);
+        g.Children.Add(value);
+        if (tip != null) { ToolTip.SetTip(l, tip); ToolTip.SetTip(value, tip); }
+        return g;
+    }
+
+    private static TextBlock Note(string text) => new()
+    {
+        Text = text, Foreground = Dim, FontSize = 11, TextWrapping = TextWrapping.Wrap,
+    };
+
+    private static TextBlock Bound(string path, bool mono = false, IBrush? brush = null)
+    {
+        var t = new TextBlock { Foreground = brush ?? Dim, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        if (mono) t.FontFamily = Mono;
+        t.Bind(TextBlock.TextProperty, new AvBinding(path));
+        return t;
+    }
+
+    private static NumericUpDown Number(string path, double min, double max, double step, string format)
+    {
+        var n = new NumericUpDown
+        {
+            Minimum = (decimal)min, Maximum = (decimal)max, Increment = (decimal)step, FormatString = format,
+            HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 1),
+        };
+        n.Bind(NumericUpDown.ValueProperty, new AvBinding(path) { Mode = AvBindingMode.TwoWay });
+        return n;
+    }
+
+    // ── Params ──────────────────────────────────────────────────────────────────────────────────
+
+    private Control ParamsSection()
+    {
+        var stack = new StackPanel { Spacing = 4 };
+        var sliders = new ItemsControl { ItemTemplate = new FuncDataTemplate<UserSysSlotRow>((r, _) => SlotRow(r), true) };
+        sliders.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysSliders)));
+        stack.Children.Add(sliders);
+        var none = Note("No param lines: add `param NAME = value [lo, hi]` to the text to get a slider.");
+        none.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysHasParams)) { Converter = global::Avalonia.Data.Converters.BoolConverters.Not });
+        stack.Children.Add(none);
+
+        var frozenText = new TextBlock { Foreground = Warn, TextWrapping = TextWrapping.Wrap, FontSize = 12 };
+        frozenText.Bind(TextBlock.TextProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysFrozenNote)));
+        var frozenBox = new Border
+        {
+            BorderBrush = Warn, BorderThickness = new Thickness(1), Background = WarnBack, CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(8, 6), Child = frozenText,
+        };
+        var frozenPanel = new StackPanel { Spacing = 4 };
+        frozenPanel.Children.Add(frozenBox);
+        var frozen = new ItemsControl
+        {
+            ItemTemplate = new FuncDataTemplate<UserSysFrozenParam>((p, _) =>
+            {
+                var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*,Auto") };
+                g.Children.Add(new TextBlock { Text = p?.Name ?? "", Foreground = Brushes.Gainsboro });
+                var mid = new TextBlock { Text = "fixed · from text", Foreground = Dim, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetColumn(mid, 1); g.Children.Add(mid);
+                var v = new TextBlock { Text = p?.Value ?? "", FontFamily = Mono, Foreground = Dim };
+                Grid.SetColumn(v, 2); g.Children.Add(v);
+                return g;
+            }, true),
+        };
+        frozen.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysFrozen)));
+        frozenPanel.Children.Add(frozen);
+        frozenPanel.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysHasFrozen)));
+        stack.Children.Add(frozenPanel);
+        stack.Children.Add(Note("From the text's param lines · ∿ animate · ♪ bind to audio. The first eight params get the UserSysP0–P7 slots."));
+        return stack;
+    }
+
+    private Control SlotRow(UserSysSlotRow? r)
+    {
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*,84,Auto,Auto"), Margin = new Thickness(0, 1) };
+        if (r == null) return g;
+        var name = new TextBlock { Text = r.Name, VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.Gainsboro };
+        ToolTip.SetTip(name, $"{r.SlotKey} · range {r.Min:G6} … {r.Max:G6} from the param line");
+        g.Children.Add(name);
+        var slider = new Slider { Minimum = r.Min, Maximum = r.Max, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        slider.Bind(RangeBase.ValueProperty, new AvBinding(nameof(UserSysSlotRow.Value)) { Mode = AvBindingMode.TwoWay });
+        Grid.SetColumn(slider, 1); g.Children.Add(slider);
+        var num = new NumericUpDown { Increment = (decimal)r.Increment, FormatString = "0.######", ShowButtonSpinner = false };
+        num.Bind(NumericUpDown.ValueProperty, new AvBinding(nameof(UserSysSlotRow.Value)) { Mode = AvBindingMode.TwoWay });
+        Grid.SetColumn(num, 2); g.Children.Add(num);
+
+        var anim = new Button { Content = "∿", Padding = new Thickness(6, 0), Margin = new Thickness(4, 0, 0, 0), Background = Brushes.Transparent };
+        ToolTip.SetTip(anim, $"Animate {r.Name} ({r.SlotKey}) in the Animation Editor.");
+        anim.Click += (_, _) => _vm?.RequestUserSysAnimate(r.SlotKey);
+        Grid.SetColumn(anim, 3); g.Children.Add(anim);
+
+        var audio = new Button { Content = "♪", Padding = new Thickness(6, 0), Background = Brushes.Transparent };
+        ToolTip.SetTip(audio, $"Bind {r.Name} ({r.SlotKey}) to live audio.");
+        audio.Click += (_, _) =>
+        {
+            var row = _vm?.UserSysAudioRow(r.SlotKey);
+            Control body = row == null
+                ? new TextBlock { Text = "Audio drive is not available for this slot.", Foreground = Dim }
+                : new AudioBindingEditor { DataContext = row.Editor, Width = 380 };
+            new Flyout { Content = body, Placement = PlacementMode.BottomEdgeAlignedRight }.ShowAt(audio);
+        };
+        Grid.SetColumn(audio, 4); g.Children.Add(audio);
+        return g;
+    }
+
+    // ── Launch ──────────────────────────────────────────────────────────────────────────────────
+
+    private Control LaunchSection()
+    {
+        var stack = new StackPanel { Spacing = 2 };
+        stack.Children.Add(AxisRow("X axis ↔", nameof(FractalParamsViewModel.UserSysLaunchAxisA), nameof(FractalParamsViewModel.UserSysAxisRangeA)));
+        stack.Children.Add(AxisRow("Y axis ↕", nameof(FractalParamsViewModel.UserSysLaunchAxisB), nameof(FractalParamsViewModel.UserSysAxisRangeB)));
+        stack.Children.Add(Row("Others", Bound(nameof(FractalParamsViewModel.UserSysOthersText), mono: true),
+            "The other state variables' launch values: their init lines (0 without one). Edit them in the text."));
+        var span = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        span.Children.Add(new TextBlock { Text = "0  …", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
+        var tmax = Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, "0.##########");
+        tmax.Width = 120;
+        span.Children.Add(tmax);
+        span.Children.Add(new TextBlock { Text = "t units", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
+        stack.Children.Add(Row("Time span", span, "A launch with no fate by the end of the time span is classified (classify) or has no fate yet. Same as Integrator › Max time."));
+        stack.Children.Add(Row("Section every", Bound(nameof(FractalParamsViewModel.UserSysSectionText), mono: true),
+            "From the text's section every line (driven systems: strobe the state once per period)."));
+        stack.Children.Add(Note("Axis ranges are the view: pan / zoom the render to change them. Picking an axis rewrites the text's launch line."));
+        return stack;
+    }
+
+    private static Control AxisRow(string label, string axisPath, string rangePath)
+    {
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("110,*") };
+        var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 1, 8, 1) };
+        combo.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysStateNames)));
+        combo.Bind(SelectingItemsControl.SelectedItemProperty, new AvBinding(axisPath) { Mode = AvBindingMode.TwoWay });
+        g.Children.Add(combo);
+        var range = Bound(rangePath, mono: true);
+        Grid.SetColumn(range, 1); g.Children.Add(range);
+        return Row(label, g, "The state variable along this screen axis (the text's launch line).");
+    }
+
+    // ── Outcomes ────────────────────────────────────────────────────────────────────────────────
+
+    private Control OutcomesSection()
+    {
+        var stack = new StackPanel { Spacing = 4 };
+        var rows = new ItemsControl { ItemTemplate = new FuncDataTemplate<UserSysFateRow>((r, _) => FateRow(r), true) };
+        rows.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysFates)));
+        stack.Children.Add(rows);
+        var foot = new DockPanel();
+        var reset = new Button { Content = "Reset colours", FontSize = 11, Padding = new Thickness(8, 2) };
+        reset.Bind(Button.CommandProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysResetColoursCommand)));
+        ToolTip.SetTip(reset, "Every fate back to the default palette (board 43), no fate yet back to #2A2A2A.");
+        DockPanel.SetDock(reset, Dock.Right);
+        foot.Children.Add(reset);
+        foot.Children.Add(Note("Rows come from exit if / attractor / classify, numbered in text order. % = share of the launches in the last frame. A categorical colour theme overrides these colours."));
+        stack.Children.Add(foot);
+        return stack;
+    }
+
+    private Control FateRow(UserSysFateRow? r)
+    {
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,80,*,Auto"), Margin = new Thickness(0, 1) };
+        if (r == null) return g;
+        var swatch = new Button
+        {
+            Width = 22, Height = 22, Padding = new Thickness(0), Margin = new Thickness(0, 0, 8, 0),
+            BorderBrush = Rule, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3),
+        };
+        void Paint()
+        {
+            swatch.Background = new SolidColorBrush(Color.FromUInt32(r.Colour));
+            swatch.BorderBrush = r.IsCustom ? Warn : Rule;   // a changed colour is marked yellow
+        }
+        Paint();
+        r.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(UserSysFateRow.Colour) or nameof(UserSysFateRow.IsCustom)) Paint(); };
+        ToolTip.SetTip(swatch, "Colour of " + r.Name + ": pick from the safe palette or type #RRGGBB.");
+        swatch.Click += (_, _) => ColourFlyout(r).ShowAt(swatch);
+        g.Children.Add(swatch);
+
+        var name = new TextBlock { Text = r.Name, FontFamily = Mono, Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        Grid.SetColumn(name, 1); g.Children.Add(name);
+        var rule = new TextBlock { Text = r.Rule, FontFamily = Mono, FontSize = 11, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        ToolTip.SetTip(rule, r.Rule);
+        Grid.SetColumn(rule, 2); g.Children.Add(rule);
+        var share = new TextBlock { FontFamily = Mono, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        share.Bind(TextBlock.TextProperty, new AvBinding(nameof(UserSysFateRow.ShareText)));
+        Grid.SetColumn(share, 3); g.Children.Add(share);
+        return g;
+    }
+
+    private Flyout ColourFlyout(UserSysFateRow r)
+    {
+        var flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        var stack = new StackPanel { Spacing = 6, Width = 250 };
+        stack.Children.Add(new TextBlock { Text = "Colour · " + r.Name, FontWeight = FontWeight.SemiBold });
+        var wrap = new WrapPanel();
+        foreach (var hex in _vm?.UserSysSafePalette ?? Array.Empty<string>())
+        {
+            var b = new Button
+            {
+                Width = 24, Height = 24, Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(0),
+                Background = new SolidColorBrush(Color.Parse(hex)), BorderBrush = Rule, BorderThickness = new Thickness(1),
+            };
+            ToolTip.SetTip(b, hex);
+            string h = hex;
+            b.Click += (_, _) => { r.SetColour(h); flyout.Hide(); };
+            wrap.Children.Add(b);
+        }
+        stack.Children.Add(wrap);
+        var hexBox = new TextBox { Text = r.Hex, FontFamily = Mono, PlaceholderText = "#RRGGBB" };
+        var bad = new TextBlock { Text = "Not a colour: use #RRGGBB.", Foreground = Warn, FontSize = 11, IsVisible = false };
+        hexBox.KeyDown += (_, e) =>
+        {
+            if (e.Key != global::Avalonia.Input.Key.Enter) return;
+            if (UserSystemFatePalette.ParseColour(hexBox.Text) == null) { bad.IsVisible = true; return; }
+            r.SetColour(hexBox.Text);
+            flyout.Hide();
+        };
+        stack.Children.Add(hexBox);
+        stack.Children.Add(bad);
+        var def = new Button { Content = "Default", FontSize = 11 };
+        def.Click += (_, _) => { r.SetColour(null); flyout.Hide(); };
+        stack.Children.Add(new DockPanel { Children = { def, Note("safe palette · #hex + Enter") } });
+        flyout.Content = stack;
+        return flyout;
+    }
+
+    // ── Colouring ───────────────────────────────────────────────────────────────────────────────
+
+    private Control ColouringSection()
+    {
+        var stack = new StackPanel { Spacing = 4 };
+        stack.Children.Add(_colourings);
+        var shade = new Slider { Minimum = 0, Maximum = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+        shade.Bind(RangeBase.ValueProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysShadeByTime)) { Mode = AvBindingMode.TwoWay });
+        var shadeNum = Number(nameof(FractalParamsViewModel.UserSysShadeByTime), 0, 1, 0.05, "0.00");
+        var shadeRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,84") };
+        shadeRow.Children.Add(shade);
+        Grid.SetColumn(shadeNum, 1); shadeRow.Children.Add(shadeNum);
+        var shadeLine = Row("Shade by time", shadeRow, "Fate colouring: how much darker the latest outcomes are (0 = flat fate colours).");
+        shadeLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsFate)));
+        stack.Children.Add(shadeLine);
+        var scaleLine = Row("Palette scale", Number(nameof(FractalParamsViewModel.UserSysChannelScale), 0.01, 100, 0.1, "0.###"),
+            "Palette units per unit of the channel (× 24): higher values cycle the active palette faster.");
+        scaleLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
+        stack.Children.Add(scaleLine);
+        stack.Children.Add(Note("Time to fate, Steps and Energy drift use the active colour theme. FTLE / FLI / MEGNO add the variational equations (#2149)."));
+        return stack;
+    }
+
+    private void SyncColourings()
+    {
+        _colourings.Children.Clear();
+        var vm = _vm;
+        foreach (var c in FractalParamsViewModel.UserSysColourings)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("120,*") };
+            var radio = new RadioButton
+            {
+                Content = c.Label, GroupName = "usColour" + GetHashCode(), IsEnabled = c.Enabled,
+                IsChecked = vm != null && c.By == vm.UserSysColourBy,
+            };
+            var by = c.By;
+            radio.IsCheckedChanged += (_, _) => { if (radio.IsChecked == true && by is { } b && _vm != null) _vm.UserSysColourBy = b; };
+            g.Children.Add(radio);
+            var desc = new TextBlock { Text = c.Description, Foreground = c.Enabled ? Dim : Grey, FontSize = 11, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(desc, 1); g.Children.Add(desc);
+            _colourings.Children.Add(g);
+        }
+        if (vm != null && vm.UserSysColourBy == UserSystemColourBy.EnergyDrift && !vm.UserSysHasEnergy)
+            _colourings.Children.Add(new TextBlock
+            {
+                Text = "This system declares no energy (add an energy line), so every launch shows the no-fate colour.",
+                Foreground = Warn, FontSize = 11, TextWrapping = TextWrapping.Wrap,
+            });
+    }
+
+    // ── Integrator ──────────────────────────────────────────────────────────────────────────────
+
+    private Control IntegratorSection()
+    {
+        var stack = new StackPanel { Spacing = 2 };
+        var method = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        method.Children.Add(new Border
+        {
+            Background = new SolidColorBrush(Color.Parse("#3A3A1E")), BorderBrush = Warn, BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 2),
+            Child = new TextBlock { Text = "Dormand–Prince 5(4)", Foreground = Warn },
+        });
+        method.Children.Add(new TextBlock { Text = "(symplectic — later)", Foreground = Grey, VerticalAlignment = VerticalAlignment.Center });
+        stack.Children.Add(Row("Method", method, "Adaptive Dormand–Prince 5(4) (Dormand & Prince 1980). Symplectic integrators for Hamiltonian systems are planned (#2235)."));
+
+        var tol = new Grid { ColumnDefinitions = new ColumnDefinitions("*,110") };
+        var seg = new SegChoice { Margin = new Thickness(0, 0, 6, 0) };
+        seg.Bind(SegChoice.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysTolerancePresets)));
+        seg.Bind(SegChoice.SelectedItemProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysToleranceChoice)) { Mode = AvBindingMode.TwoWay });
+        tol.Children.Add(seg);
+        var tolNum = Number(nameof(FractalParamsViewModel.UserSysTolerance), 1e-13, 1e-3, 1e-9, "0.#############");
+        Grid.SetColumn(tolNum, 1); tol.Children.Add(tolNum);
+        stack.Children.Add(Row("Tolerance", tol, "Relative tolerance per step (absolute = 1e-3 × relative). Pick a preset or type a value."));
+        stack.Children.Add(Row("Max step", Number(nameof(FractalParamsViewModel.UserSysMaxStep), 1e-6, 10, 0.05, "0.##########"),
+            "Largest integrator step (a maxstep line in the text can lower it further)."));
+        stack.Children.Add(Row("Max time", Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, "0.##########"),
+            "Same as Launch › Time span end."));
+        stack.Children.Add(Row("First step", Number(nameof(FractalParamsViewModel.UserSysInitialStep), 1e-9, 10, 0.01, "0.##########"),
+            "First trial step of each launch."));
+        stack.Children.Add(Row("Step cap", Number(nameof(FractalParamsViewModel.UserSysStepBudget), 1000, 100000000, 10000, "0"),
+            "Most steps per launch; a launch that hits it gets \"no fate yet\"."));
+        var gpu = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 1) };
+        gpu.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.BlackHoleGpuPrecisions)));
+        gpu.Bind(SelectingItemsControl.SelectedItemProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysGpuPrecision)) { Mode = AvBindingMode.TwoWay });
+        var gpuRow = Row("GPU precision", gpu,
+            "Single traces on the GPU in fp32 (tolerance floored at 2e-5, so basin edges can move); Double keeps final frames on the CPU until #2163. Live frames may still use fp32.");
+        gpuRow.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.IsUserSystemBasins)));
+        stack.Children.Add(gpuRow);
+        var aa = new CheckBox { Content = "Adaptive anti-aliasing" };
+        aa.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(FractalParamsViewModel.AdaptiveAa)) { Mode = AvBindingMode.TwoWay });
+        ToolTip.SetTip(aa, "With the High / Ultra / Extreme quality presets, re-run only the pixels that differ from a neighbour. Also used by export and --batch.");
+        var aaRow = Row("", aa);
+        aaRow.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.IsUserSystemBasins)));
+        stack.Children.Add(aaRow);
+        return stack;
+    }
+}

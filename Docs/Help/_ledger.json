@@ -6955,8 +6955,8 @@
    "target": "Help/library/scattering/user-system.md#user-system-1",
    "blocks": [
     {
-     "n": 105,
-     "h": "97302e6a5e08bf8d"
+     "n": 119,
+     "h": "d458c7dc79f24cf6"
     },
     {
      "n": 533,
@@ -6983,7 +6983,7 @@
      "h": "ec2893407b3db0f0"
     }
    ],
-   "note": "#2165: paragraphs 1, 2, 5, 6 and 7 reworded to add attractor rules, section every (now used, no longer 'read but not used yet'), discrete maps, the three new presets, the CPU-only note for the GPU route and the new sources; nothing historical or informational removed."
+   "note": "#2165: paragraphs 1, 2, 5, 6 and 7 reworded to add attractor rules, section every (now used, no longer 'read but not used yet'), discrete maps, the three new presets, the CPU-only note for the GPU route and the new sources; nothing historical or informational removed. #2257: paragraph 1 reworded: undecided launches now use the no-fate colour (#2A2A2A unless set), the old in-set colour rule kept as history in the sentence, and Shade by time named; nothing removed."
   },
   {
    "constant": "MathMicrolensingText",

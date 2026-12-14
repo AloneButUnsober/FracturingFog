@@ -34,8 +34,9 @@ public sealed partial class FractalParamsViewModel
     public bool BasViewTab => IsHenonHeilesBasins || IsThreeBodyBasins || IsMagnetisedBlackHole
         || IsSpinningBinaryBasins || IsMixmasterBasins || IsBlackHoleRingOrbits || IsUserSystemVolume;
 
-    /// <summary>Integration: tolerance, time / step limits, radii, GPU precision, AA.</summary>
-    public bool BasIntegrationTab => Template == ParamsTemplate.PhysicsBasins;
+    /// <summary>Integration: tolerance, time / step limits, radii, GPU precision, AA. #2257: not for the User
+    /// System types, whose integrator settings are the shared sections' Integrator card (System tab).</summary>
+    public bool BasIntegrationTab => Template == ParamsTemplate.PhysicsBasins && !IsUserSystemFamily;
 
     // ── Physics · Gravity optics: Scene · Camera · Sky / render · Integration · Colour ─
 

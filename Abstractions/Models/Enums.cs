@@ -1483,6 +1483,14 @@ namespace FracturingFog
     /// (cells with a neighbour of another fate), every decided fate, or one fate's basin.</summary>
     public enum UserSystemVolumeShow { Boundaries, Fates, OneFate }
 
+    /// <summary>#2257 — what a User System pixel's colour shows (Physics Lab › Colouring). <see cref="Fate"/>:
+    /// the fate's colour (<c>UserSysFateColors</c>, else the default fate palette), darker for later
+    /// outcomes by <c>UserSysShadeByTime</c>. <see cref="TimeToFate"/> / <see cref="Steps"/> /
+    /// <see cref="EnergyDrift"/>: the active palette on ln(1 + t), ln(1 + steps) or 16 + log10(relative
+    /// drift of the declared energy), times 24 × <c>UserSysChannelScale</c> palette units. FTLE / FLI /
+    /// MEGNO follow with #2149. Append only.</summary>
+    public enum UserSystemColourBy { Fate, TimeToFate, Steps, EnergyDrift }
+
     /// <summary>Launch space of <see cref="FractalType.UserPotentialBasins"/> (#1994), as
     /// <see cref="HenonHeilesView"/>: Plane (pixel = position) or Section (pixel = (y, vy) on x = 0).</summary>
     public enum UserPotentialView { Plane, Section }

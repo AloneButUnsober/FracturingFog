@@ -557,6 +557,44 @@ more than eight params keeps the extras at their declared values.
   equations parse back to the same values; Save from the Lab round-trips through the store and the
   Command builder; the grammar, the Start view and the wiring.
 
+### 8.8 P5c as built (#2257): shared inspector sections and fate colours
+
+- **One control, two hosts**: `UI.Avalonia/Views/UserSystemSectionsView.cs` (Params, Launch,
+  Outcomes, Colouring, Integrator, each card captioned with its `--param` keys) over
+  `FractalParamsViewModel.UserSystemSections.cs`. The User System Params form hosts it in place of
+  its old slider list and integrator grid; the Physics Lab's right column gained an Inspector tab
+  whose sections come from `ShellViewModel.UserSystemParamsFactory` (the bootstrap builds a params
+  VM on the live view, so both hosts write the same `FractalParameters`).
+- **Params**: the first eight declared params are slots (`UserSysP0..P7`) with ∿ (Animation Editor)
+  and ♪ (the audio binding editor); more than eight freezes the rest at their declared values with
+  a yellow note (decision on #2164). **Launch**: axis pickers rewrite the `launch` line (and comment
+  out an `init` of a variable that becomes an axis, which the parser rejects); the view range comes
+  from `UserSystemCalculator.PlaneAt` on the last frame.
+- **Fate colours**: `UserSysFateColors` (comma-separated hex per fate, empty entry = default),
+  `UserSysNoFateColor`; default palette `UserSystemFatePalette.Default` = design board 43's seven
+  (`Abstractions/Models/UserSystemColours.cs`), no-fate #2A2A2A. A colour theme picked in Colour
+  (an `IBilliardColorMap`) still overrides them. Undecided launches moved from the theme's in-set
+  colour to the no-fate colour. Shares: the calculator publishes per-fate counts of each finished
+  frame (`UserSystemFateShares`, an Abstractions event because the UI does not reference Engine);
+  the Outcomes rows sample it at 4 Hz.
+- **Colourings** (`UserSysColourBy`): Fate (shaded by `UserSysShadeByTime`), TimeToFate
+  ln(1 + t), Steps ln(1 + steps), EnergyDrift: `|E(end) − E(0)| / max(|E(0)|, 1e-12)` from the
+  system's `energy` line, mapped as 16 + log10(drift) clamped to [0, 16]; channel values go
+  through the theme at `PaletteColour(v · 24 · UserSysChannelScale)`, the black-hole families'
+  scale. The drift is measured on both routes (the GPU route re-evaluates the energy on the host
+  from the launch state and `Final`). FTLE / FLI / MEGNO are listed disabled pending #2149; the
+  other colouring ideas are C1-C8 (#2261-#2268).
+- **Batch**: all five keys are in the `RegionFractalParams` snapshot of both user-system types, so
+  they are `--param` keys, saved with regions and with saved systems (`UserSystemEntry` captures
+  every `UserSys*` property); no fidelity gap.
+- **Checks** (`Server.Tests/S2257PhysicsLabSectionsTests.cs`): per-pixel fate colours equal the
+  typed hex against the gate buffer; the default is board 43; shade by time is the stated
+  darkening; min CIE76 ΔE ≥ 25 between the palette's entries (and no-fate) under protan, deutan
+  and tritan simulation (Machado et al. 2009, CIELAB recomputed in the test; measured 29.4-32.9);
+  energy drift equals the formula evaluated in the test and stays < 1e-5 for the undamped Duffing;
+  shares equal a direct count; the command-line round trip keeps every key and the pixels; the
+  VM's rows, colour editing, frozen params, launch-axis rewrite and the wiring.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

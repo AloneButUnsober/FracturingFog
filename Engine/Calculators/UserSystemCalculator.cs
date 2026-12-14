@@ -164,7 +164,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
         }
 
         // #2162 / #2197 — the GPU route (fp32): see the file header.
-        if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, Store, Pixel, ct)) return;
+        if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, Store, Pixel, ct)) { PublishShares(scene); return; }
         if (ct.IsCancellationRequested) return;
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
@@ -178,31 +178,69 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
                 Pixel(idx);
             }
         });
+        if (!ct.IsCancellationRequested) PublishShares(scene);
     }
+
+    /// <summary>#2257 — the frame's fate shares for the Outcomes legend (counted over the whole gate
+    /// buffer, so an adaptive-AA pass that traced only some pixels still counts every pixel).</summary>
+    private void PublishShares(UserSystemScene scene)
+        => UserSystemFateShares.Publish(GateBuffer, scene.Model.FateCount);
 
     private delegate void StoreFn(int idx, in UserSystemOutcome o);
 
     /// <summary>#2167 — the colour of one outcome (shared with the launch volume, so its cells and this
-    /// render's pixels agree): one colour per fate, darker for later exits; classify fates at full
-    /// brightness (they all end at the time limit); undecided the in-set colour; not a launch dark grey.</summary>
+    /// render's pixels agree). #2257: by the scene's colouring (<see cref="UserSystemScene.ColourBy"/>).
+    /// Fate: the fate's colour (<c>UserSysFateColors</c>, else the default fate palette of design board 43),
+    /// darker for later outcomes by <see cref="UserSystemScene.ShadeByTime"/>; classify fates at full
+    /// brightness (they all end at the time limit). Time to fate / Steps / Energy drift: the active palette
+    /// on the channel (<see cref="ChannelValue"/>). No fate: <c>UserSysNoFateColor</c> (#2A2A2A); not a
+    /// launch: dark grey. A categorical (billiard) colour theme overrides the fate colours.</summary>
     public static Func<UserSystemOutcome, uint> ColourFn(IColorMap colorMap, int maxIterations, UserSystemScene scene)
     {
         var billiardMap = colorMap as IBilliardColorMap;
         colorMap.MaxIterations = maxIterations;
-        uint undecided = colorMap.InSetColor | 0xFF000000u;
+        uint noFate = scene.NoFateColour | 0xFF000000u;
         double logCap = Math.Log(1.0 + scene.TimeCap);
         int gateCount = scene.Model.FateCount;
+        var by = scene.ColourBy;
+        float shade = (float)scene.ShadeByTime;
+        var overrides = scene.FateColours;
+        double scale = BlackHoleShadowCalculator.ChannelPaletteScale * scene.ChannelScale;
         return o =>
         {
             if (!o.Valid) return ForbiddenColor;
+            if (by != UserSystemColourBy.Fate)
+            {
+                if (o.Gate < 0 && billiardMap == null) return noFate;
+                double v = ChannelValue(by, o);
+                if (!double.IsFinite(v)) return noFate;
+                return BlackHoleShadowCalculator.PaletteColour(colorMap, v * scale);
+            }
             double logT = Math.Log(1.0 + o.Time);
             float pl = o.Classified ? 0f : (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
             if (billiardMap != null)
                 return unchecked((uint)billiardMap.MapBilliard(o.Gate, gateCount, 0, MaxTurnsShade, pl)) | 0xFF000000u;
-            if (o.Gate < 0) return undecided;
-            return unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), 1f - 0.75f * pl)) | 0xFF000000u;
+            if (o.Gate < 0) return noFate;
+            int rgb = unchecked((int)UserSystemFatePalette.ColourFor(o.Gate, overrides));
+            return unchecked((uint)BilliardColorHelper.Shade(rgb, 1f - shade * pl)) | 0xFF000000u;
         };
     }
+
+    /// <summary>#2257 — the raw channel of a colouring (before the palette scale): ln(1 + t),
+    /// ln(1 + steps), or 16 + log10(relative energy drift) clamped at 0 (a drift of 1e-16 or less is 0, a
+    /// drift of 1 is 16); NaN for an outcome without a declared energy in the drift colouring.</summary>
+    public static double ChannelValue(UserSystemColourBy by, in UserSystemOutcome o) => by switch
+    {
+        UserSystemColourBy.TimeToFate => Math.Log(1.0 + Math.Max(0.0, o.Time)),
+        UserSystemColourBy.Steps => Math.Log(1.0 + Math.Max(0, o.Steps)),
+        UserSystemColourBy.EnergyDrift => !o.HasDrift ? double.NaN
+            : double.IsNaN(o.EnergyDrift) ? DriftDecades
+            : Math.Clamp(DriftDecades + Math.Log10(Math.Max(o.EnergyDrift, 1e-300)), 0.0, DriftDecades),
+        _ => 0.0,
+    };
+
+    /// <summary>#2257 — decades of relative energy drift the Energy drift colouring spans (1e-16 … 1).</summary>
+    public const double DriftDecades = 16.0;
 
     /// <summary>#2162 — run the frame on the GPU when the route allows; sets the route either way.</summary>
     private bool TryGpu(FractalParameters p, UserSystemScene scene, int width, int height, double cx, double cy, double zoom,
@@ -235,7 +273,11 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
                 var (a, b) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
                 return scene.NeedsIntegration(a, b, st);
             },
-            (idx, r, i) => store(idx, UserSystemGpu.OutcomeOf(scene, r, i)),
+            (idx, r, i) =>
+            {
+                var (a, b) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+                store(idx, UserSystemGpu.OutcomeOf(scene, r, i, a, b));   // #2257: with the energy drift
+            },
             idx => pixel(idx),
             ct);
         if (gpu.Cancelled) return false;   // #2214: a cancelled frame keeps the last route (the caller stops)

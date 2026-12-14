@@ -209,6 +209,20 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
         return new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = r.T[i], Steps = r.Steps[i] };
     }
 
+    /// <summary>#2257 — as <see cref="OutcomeOf(UserSystemScene, OdeResult, int)"/>, plus the energy drift
+    /// for a system that declares an energy: the launch at view point (<paramref name="a"/>, <paramref name="b"/>)
+    /// gives the start energy, the GPU's final state the end energy.</summary>
+    public static UserSystemOutcome OutcomeOf(UserSystemScene scene, OdeResult r, int i, double a, double b)
+    {
+        var o = OutcomeOf(scene, r, i);
+        if (scene.Model.Energy == null) return o;
+        int dim = scene.Model.Dimension;
+        Span<double> s = stackalloc double[Math.Max(dim, ScatteringIntegrator.MaxDimension)];
+        double e0 = scene.LaunchState(a, b, s) ? scene.EnergyAt(s, 0.0) : double.NaN;
+        for (int k = 0; k < dim; k++) s[k] = r.Final[i * dim + k];
+        return scene.WithDrift(o, e0, s);
+    }
+
     /// <summary>A failed compile of this family on a backend, remembered so the frame does not
     /// recompile it every time (null: none).</summary>
     public static string? KnownFailure(string familyKey, string backend)

@@ -277,13 +277,62 @@ public sealed class PhysicsLabViewModel : ViewModelBase
     /// Also refreshes the Start view for the live type.</summary>
     public void SyncFromParams()
     {
+        FollowLiveText();
+        _pendingOpen = false;
+        TypeChanged();
+    }
+
+    private void FollowLiveText()
+    {
         string live = _p.UserSysText ?? "";
         bool changed = UserSystemEntry.Normalise(live) != UserSystemEntry.Normalise(_appliedText);
         if (_pendingOpen || (changed && !IsDirty)) ReloadFromParams();
         else if (changed) { _appliedText = live; RaiseDirty(); }
-        _pendingOpen = false;
-        TypeChanged();
     }
+
+    // ── #2257 — the inspector sections (shared with the User System Params form) ───────────────
+
+    private FractalParamsViewModel? _sections;
+    private Action? _sectionsDetach;
+    private FractalType _sectionsType;
+
+    /// <summary>Set by the host: a Params view model over the live view, and its detach (null: none).</summary>
+    public Func<(FractalParamsViewModel Vm, Action Detach)?>? SectionsFactory { get; set; }
+
+    /// <summary>The inspector sections' view model (null on the Start view or before the host set the factory).</summary>
+    public FractalParamsViewModel? Sections => _sections;
+
+    /// <summary>Follow the live type and settings: build the sections for a User System type (again when
+    /// the type changed), re-read them otherwise, drop them on the Start view.</summary>
+    public void RefreshSections()
+    {
+        var t = CurrentType();
+        if (t is not (FractalType.UserSystemBasins or FractalType.UserSystemVolume)) { DropSections(); return; }
+        if (_sections != null && _sectionsType == t) { _sections.ReloadUserSystem(); return; }
+        DropSections();
+        if (SectionsFactory?.Invoke() is not { } made) return;
+        _sections = made.Vm;
+        _sectionsDetach = made.Detach;
+        _sectionsType = t;
+        _sections.ParamChanged += OnSectionsChanged;
+        this.RaisePropertyChanged(nameof(Sections));
+    }
+
+    /// <summary>Release the inspector sections (the Lab was hidden): their params view model stops
+    /// following frames; showing the Lab again builds them anew.</summary>
+    public void DropSections()
+    {
+        if (_sections == null) return;
+        _sections.ParamChanged -= OnSectionsChanged;
+        _sectionsDetach?.Invoke();
+        _sections = null;
+        _sectionsDetach = null;
+        this.RaisePropertyChanged(nameof(Sections));
+    }
+
+    // A section changed a setting: a launch-axis pick rewrites the text, which the editor follows
+    // (unless it has unapplied edits). The sections themselves are not rebuilt (a slider keeps its drag).
+    private void OnSectionsChanged() => FollowLiveText();
 
     private void RaiseDirty()
     {
@@ -386,6 +435,7 @@ public sealed class PhysicsLabViewModel : ViewModelBase
     {
         this.RaisePropertyChanged(nameof(IsStart));
         this.RaisePropertyChanged(nameof(CanConvert));
+        RefreshSections();   // #2257
     }
 
     private void TryExample()

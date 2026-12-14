@@ -939,6 +939,11 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public int? UserSysStepBudget { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? UserSysGpuPrecision { get; set; }   // #2162
         [JsonIgnore(Condition = OmitNull)] public double? UserSysLaunchC { get; set; }   // #2167
+        [JsonIgnore(Condition = OmitNull)] public string? UserSysFateColors { get; set; }   // #2257
+        [JsonIgnore(Condition = OmitNull)] public string? UserSysNoFateColor { get; set; }   // #2257
+        [JsonIgnore(Condition = OmitNull)] public int? UserSysColourBy { get; set; }   // #2257
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysShadeByTime { get; set; }   // #2257
+        [JsonIgnore(Condition = OmitNull)] public double? UserSysChannelScale { get; set; }   // #2257
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterA { get; set; }   // #2167
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterB { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterC { get; set; }
@@ -1731,6 +1736,11 @@ namespace FracturingFog.Models
                     UserSysStepBudget = p.UserSysStepBudget,
                     UserSysGpuPrecision = (int)p.UserSysGpuPrecision,
                     UserSysLaunchC = p.UserSysLaunchC,   // #2167
+                    UserSysFateColors = p.UserSysFateColors ?? "",   // #2257
+                    UserSysNoFateColor = p.UserSysNoFateColor ?? "",
+                    UserSysColourBy = (int)p.UserSysColourBy,
+                    UserSysShadeByTime = p.UserSysShadeByTime,
+                    UserSysChannelScale = p.UserSysChannelScale,
                 },
                 // #2167 — User System Volume: the User System keys (GPU precision aside: the volume runs on
                 // the CPU), the launch box, the grid and draw settings; the orbit camera in the Cam3D block.
@@ -1755,6 +1765,11 @@ namespace FracturingFog.Models
                     UserSysVolumeFate = p.UserSysVolumeFate,
                     UserSysVolumeOpacity = p.UserSysVolumeOpacity,
                     UserSysVolumeSteps = p.UserSysVolumeSteps,
+                    UserSysFateColors = p.UserSysFateColors ?? "",   // #2257: the volume colours fates as the 2D view
+                    UserSysNoFateColor = p.UserSysNoFateColor ?? "",
+                    UserSysColourBy = (int)p.UserSysColourBy,
+                    UserSysShadeByTime = p.UserSysShadeByTime,
+                    UserSysChannelScale = p.UserSysChannelScale,
                 },
                 // #2021 — Cosmic Web: every setting; the orbit camera in the generic Cam3D block.
                 FractalType.CosmicWeb => new RegionFractalParams
@@ -3150,6 +3165,12 @@ namespace FracturingFog.Models
             if (UserSysGpuPrecision is { } usgp && Enum.IsDefined(typeof(FracturingFog.BlackHoleGpuPrecision), usgp)) p.UserSysGpuPrecision = (FracturingFog.BlackHoleGpuPrecision)usgp;   // #2162
             // #2167 — the third launch value and the launch volume.
             if (UserSysLaunchC.HasValue) p.UserSysLaunchC = UserSysLaunchC.Value;
+            // #2257 — the colouring.
+            if (UserSysFateColors != null) p.UserSysFateColors = UserSysFateColors;
+            if (UserSysNoFateColor != null) p.UserSysNoFateColor = UserSysNoFateColor;
+            if (UserSysColourBy is { } uscb && Enum.IsDefined(typeof(FracturingFog.UserSystemColourBy), uscb)) p.UserSysColourBy = (FracturingFog.UserSystemColourBy)uscb;
+            if (UserSysShadeByTime.HasValue) p.UserSysShadeByTime = UserSysShadeByTime.Value;
+            if (UserSysChannelScale.HasValue) p.UserSysChannelScale = UserSysChannelScale.Value;
             if (UserSysVolumeCenterA.HasValue) p.UserSysVolumeCenterA = UserSysVolumeCenterA.Value;
             if (UserSysVolumeCenterB.HasValue) p.UserSysVolumeCenterB = UserSysVolumeCenterB.Value;
             if (UserSysVolumeCenterC.HasValue) p.UserSysVolumeCenterC = UserSysVolumeCenterC.Value;

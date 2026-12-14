@@ -25,6 +25,10 @@ public sealed partial class ShellViewModel
     private ReactiveCommand<Unit, Unit>? _showPhysicsLabCmd;
     private (FractalType Type, double Cx, double Cy, double Zoom)? _labReturn;
 
+    /// <summary>#2257 — set by the host: a Params view model over the live view (and its detach), for the
+    /// Lab's inspector sections.</summary>
+    public Func<(FractalParamsViewModel Vm, Action Detach)?>? UserSystemParamsFactory { get; set; }
+
     /// <summary>The Lab's view model (built on first use).</summary>
     public PhysicsLabViewModel PhysicsLab => _physicsLab ??= CreatePhysicsLab();
 
@@ -32,7 +36,11 @@ public sealed partial class ShellViewModel
     public bool IsPhysicsLabVisible
     {
         get => _isPhysicsLabVisible;
-        set => this.RaiseAndSetIfChanged(ref _isPhysicsLabVisible, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _isPhysicsLabVisible, value);
+            if (!value) _physicsLab?.DropSections();   // #2257 — no frame subscription while hidden
+        }
     }
 
     /// <summary>The live type is a User System type (Control Center Home shows "Edit system…").</summary>
@@ -61,6 +69,7 @@ public sealed partial class ShellViewModel
         var lab = new PhysicsLabViewModel(() => Main.ViewState.FractalParameters, () => Main.SelectedFractalType)
         {
             ViewProvider = () => (Main.ViewState.CenterX, Main.ViewState.CenterY, Main.ViewState.Zoom),
+            SectionsFactory = () => UserSystemParamsFactory?.Invoke(),   // #2257
         };
         lab.Applied += () =>
         {

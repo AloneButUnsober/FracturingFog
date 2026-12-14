@@ -26,11 +26,12 @@ by name; sy: lists systems only) or Help.
 Its layout follows the window's width, as Math Studio's does:
 
 ```text
-  Wide      header across the top; the code | the live render | Symbols
+  Wide      header across the top; the code | the live render |
+            Inspector / Symbols
   Medium    "Render: own window · Snap beside me · Dock here", the
-            header, then the code | Symbols
-  Narrow    the header and Symbols; ✎ Edit… shows the code (‹ Symbols
-            goes back)
+            header, then the code | Inspector / Symbols
+  Narrow    the header and Inspector / Symbols; ✎ Edit… shows the
+            code (‹ Inspector goes back; before #2257 ‹ Symbols)
 ```
 
 ## Writing and applying
@@ -59,6 +60,20 @@ type and view, and are listed in Library > Systems.
 
 Everything the Lab applies is a UserSys* setting, so the Command
 builder and --batch reproduce it (--param UserSysText=...).
+
+## Inspector (#2257)
+
+The right-hand panel has two tabs, Inspector and Symbols. The
+Inspector shows the same five sections as the User System Params
+form, bound to the same view: Params (sliders, ∿ animate, ♪ audio),
+Launch (the pixel axes, their range in the view, the other variables'
+launch values), Outcomes (each fate's colour and share of the last
+frame), Colouring (fate, time to fate, steps or energy drift) and
+Integrator. A change there renders at once, like the form; a launch
+axis change rewrites the launch line in the code box too. The
+sections are described on the User System page. On a view that is
+not a User System the Inspector says so and the Symbols tab still
+works.
 
 ## Symbols
 

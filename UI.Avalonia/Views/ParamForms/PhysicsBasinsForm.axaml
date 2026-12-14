@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:v="using:FracturingFog.UI.Avalonia.Views"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.PhysicsBasinsForm"
              x:DataType="vm:FractalParamsViewModel">
 
@@ -110,27 +111,15 @@
                 <TextBox Text="{Binding UserSysText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                          AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="140" MaxHeight="420"
                          FontFamily="Consolas,Menlo,monospace" Margin="0,2"
-                         Watermark="state, param, let, x' = ..., potential, hamiltonian, launch, init, exit if, classify"
+                         PlaceholderText="state, param, let, x' = ..., potential, hamiltonian, launch, init, exit if, classify"
                          ToolTip.Tip="The whole system: state, param NAME = v [lo, hi], let, x' = ..., potential V = ..., hamiltonian H = ..., energy, launch, init, forbid if, exit [FATE] if, classify, maxstep. d(f, v) is an exact derivative. Press Tab or click away to apply; see Help (User System)." />
                 <TextBlock Text="{Binding UserSysError}" Foreground="#FFCC00" TextWrapping="Wrap"
                            IsVisible="{Binding UserSysError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,2" />
                 <TextBlock Text="{Binding UserSysNotes}" TextWrapping="Wrap" FontSize="11" Opacity="0.7"
                            IsVisible="{Binding UserSysNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,2" />
-                <TextBlock Text="Params:" FontWeight="Bold" Margin="0,4,0,0" IsVisible="{Binding UserSysHasParams}" />
-                <ItemsControl ItemsSource="{Binding UserSysSliders}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:UserSysSlotRow">
-                            <Grid ColumnDefinitions="160,*,120" Margin="0,1">
-                                <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" />
-                                <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}"
-                                        Value="{Binding Value, Mode=TwoWay}" Margin="0,0,6,0"
-                                        ToolTip.Tip="The range comes from the param line [lo, hi]. Animation and audio drive this slot without recompiling." />
-                                <NumericUpDown Grid.Column="2" Increment="{Binding Increment}" FormatString="0.##########"
-                                               Value="{Binding Value, Mode=TwoWay}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- #2257 — the shared inspector sections (board 42): Params, Launch, Outcomes, Colouring,
+                     Integrator; the same control is the Physics Lab's inspector. -->
+                <v:UserSystemSectionsView Margin="0,6,0,0" />
             </StackPanel>
             <Grid IsVisible="{Binding IsUserSystemBasins}" ColumnDefinitions="160,*"
                   RowDefinitions="Auto">
@@ -643,34 +632,7 @@
                           ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-run only the pixels that differ from a neighbour. Also used by export and --batch." />
             </Grid>
 
-            <!-- #2161 — User System (system text, Physics DSL P1); #2167 also User System Volume (no AA or GPU rows). -->
-            <Grid IsVisible="{Binding IsUserSystemFamily}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Time limit:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0.001" Maximum="100000" Increment="50" FormatString="0.##########"
-                               Value="{Binding UserSysMaxTime, Mode=TwoWay}" Margin="0,2"
-                               ToolTip.Tip="A launch with no exit by this time is undecided (interior colour), or takes its classify fate." />
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0.0000000000001" Maximum="0.001" Increment="0.000000001" FormatString="0.#############"
-                               Value="{Binding UserSysTolerance, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Integrator relative tolerance per step." />
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="Max step:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0.000001" Maximum="10" Increment="0.05" FormatString="0.##########"
-                               Value="{Binding UserSysMaxStep, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Largest integrator step (a maxstep line can lower it further)." />
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="First step:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="3" Grid.Column="1" Minimum="0.000000001" Maximum="10" Increment="0.01" FormatString="0.##########"
-                               Value="{Binding UserSysInitialStep, Mode=TwoWay}" Margin="0,2" />
-                <TextBlock Grid.Row="4" Grid.Column="0" Text="Step budget:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="4" Grid.Column="1" Minimum="1000" Maximum="100000000" Increment="10000" FormatString="0"
-                               Value="{Binding UserSysStepBudget, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Most steps per launch; a launch that runs out is undecided." />
-                <CheckBox Grid.Row="5" Grid.Column="1" Content="Adaptive anti-aliasing" IsVisible="{Binding IsUserSystemBasins}"
-                          IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-run only the pixels that differ from a neighbour. Also used by export and --batch." />
-                <!-- #2162 — GPU route (opt-in, single precision only until #2163). -->
-                <TextBlock Grid.Row="6" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" IsVisible="{Binding IsUserSystemBasins}" />
-                <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}" IsVisible="{Binding IsUserSystemBasins}"
-                          SelectedItem="{Binding UserSysGpuPrecision, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="On the GPU when it is allowed: GPU compute (Ctrl+G) in the live view; GPU render (Lighting &amp; FX) for exports and --batch. Single traces on the GPU in fp32 (the tolerance is floored at 2e-5, so basin edges can move). Double keeps the final frames on the CPU until the GPU has a double-precision route (#2163); live frames (dragging, animation) still use fp32 on the GPU unless Control Center &gt; Advanced &gt; Physics live precision is Double. The status bar shows [GPU fp32], [GPU fp32 live] or why the CPU ran." />
-            </Grid>
+            <!-- #2161 / #2167 — the User System integrator rows moved into the shared sections' Integrator (#2257). -->
 
             <!-- #1997 — User Hamiltonian. -->
             <Grid IsVisible="{Binding IsUserHamiltonianBasins}" ColumnDefinitions="160,*"
