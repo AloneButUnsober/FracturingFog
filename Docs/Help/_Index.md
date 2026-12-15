@@ -97,10 +97,12 @@ Don't re-run it: it would overwrite the pages.
 
 - [CalcGen](authoring/calcgen.md)
 - [ColorGen](authoring/colorgen.md)
+- [Physics Lab](authoring/physics-lab.md): sections [Params](authoring/physics-lab/params.md), [Launch](authoring/physics-lab/launch.md), [Outcomes](authoring/physics-lab/outcomes.md), [Colouring](authoring/physics-lab/colouring.md), [Integrator](authoring/physics-lab/integrator.md)
 
 ### Reference
 
 - [Equation language](reference/equation-grammar.md)
+- [System language](reference/system-language.md) (User System text; samples checked by a test)
 - [Batch flags](reference/batch-flags.md) (generated from the flag catalog)
 
 ### Contributors

@@ -628,6 +628,25 @@ more than eight params keeps the extras at their declared values.
   from a setup built to trigger it (fake GPU kernel for device and parity probe); quick look; the Lab's
   over-budget refusal; provenance; wiring.
 
+### 8.10 P10 as built (#2168): help
+
+- **Language reference**: `Docs/Help/reference/system-language.md` (context `physics.language`, F1 in the
+  Lab's code box): every statement with a whole-system sample in a ```` ```system ```` block.
+  `DocsSystemSamplesTests` parses each block and compiles it through the engine (`UserSystemModel.For`), as
+  `DocsEquationSamplesTests` does for equations, and checks that the page's samples use every statement.
+  Samples from published models link their bibliography entries; the driven Duffing sample is the preset's
+  own text.
+- **A page per Inspector section**: `Docs/Help/authoring/physics-lab/{params,launch,outcomes,colouring,
+  integrator}.md`, contexts `physics.section.*`, set on each section card (shared by the Lab and the Params
+  form). The Lab's other panes (Problems, Inspector, Symbols, badges) open their sections of
+  `authoring/physics-lab.md`.
+- **Badge honesty notes**: "What the badges do not tell you" on the Lab page (route of the last frame only;
+  the model test's sample box and what Driven / Physics simulation do not mean; drift compared end to start
+  only).
+- **Checks**: `S2168PhysicsHelpTests` resolves every Help.Topic set in C# across `UI.Avalonia` (the #2093
+  check reads `.axaml` only), maps each Lab topic to its page and keeps the honesty notes. Ledger: the
+  User System row's note records the new reference page (no migrated text changed).
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

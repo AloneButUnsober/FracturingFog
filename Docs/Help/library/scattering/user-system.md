@@ -25,6 +25,10 @@ in-set colour), points that are not a launch are dark grey, and a text
 that does not parse turns the frame yellow with the line and
 column in the status bar.
 
+The full language reference, with a pasteable sample for every
+statement, is the System language page (#2168); the summary below
+is kept for this page.
+
 ```text
 The system text: one statement per line ('//' and '/* */'
 comments; ';' also separates statements). Every right-hand side is
