@@ -35,7 +35,7 @@ namespace FracturingFog.UI.Avalonia.ViewModels;
 /// <summary>#2258 — why a User System frame took its route.</summary>
 public enum UserSysRouteReason
 {
-    OnGpu, NotRequested, ComputeOff, NoDevice, ParityProbe, EmitterRefusal, Fp64CpuOnly,
+    OnGpu, NotRequested, ComputeOff, NoDevice, ParityProbe, EmitterRefusal,
     NodeBudget, TextError, CompileFailed, CpuForced, Cancelled, Other,
 }
 
@@ -57,7 +57,6 @@ public sealed record UserSysRouteBadge(string Label, UserSysRouteReason Reason, 
                 "no GPU backend" => (UserSysRouteReason.NoDevice, "no GPU device"),
                 "CPU faster" => (UserSysRouteReason.ParityProbe, "parity probe: the CPU measured faster"),
                 "system not on GPU" => (UserSysRouteReason.EmitterRefusal, "the GPU emitter refuses this system"),
-                "fp64 not on GPU yet" => (UserSysRouteReason.Fp64CpuOnly, "fp64 runs on the CPU (#2163)"),
                 "node budget" => (UserSysRouteReason.NodeBudget, "past the node budget"),
                 "system text error" => (UserSysRouteReason.TextError, "the system text has an error"),
                 "GPU compile failed" => (UserSysRouteReason.CompileFailed, "the GPU shader did not compile"),

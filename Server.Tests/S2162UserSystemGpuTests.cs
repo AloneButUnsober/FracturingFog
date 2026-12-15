@@ -95,7 +95,7 @@ public sealed class S2162UserSystemGpuTests
     public void Emitter_Writes_Small_Integer_Powers_As_Products_And_Shares_Subexpressions()
     {
         Assert.Equal("o = (v[0] * v[0]);\n", EmitOne("x^2", out _));
-        Assert.Equal("o = ((REAL)1 / (v[0] * v[0] * v[0]));\n", EmitOne("x^-3", out _));
+        Assert.Equal("o = R_div((REAL)1, (v[0] * v[0] * v[0]));\n", EmitOne("x^-3", out _));   // #2163: no bare / on a REAL
         Assert.Equal("REAL t0 = (v[0] + v[1]);\no = (t0 * t0);\n", EmitOne("(x + y)^2", out _));
         Assert.Equal("o = US_pow(v[0], RL(2.5));\n", EmitOne("x^2.5", out _));
         Assert.Equal("o = US_pow(v[0], (REAL)5);\n", EmitOne("pow(x, 5)", out _));
@@ -202,10 +202,23 @@ public sealed class S2162UserSystemGpuTests
     // ── Pointwise: emitted HLSL vs the CPU delegate (Vulkan) ────────────────────────────────
 
     [Fact]
-    public void Emitted_Hlsl_Matches_The_Cpu_Delegate_Pointwise_When_Present()
+    public void Emitted_Hlsl_Matches_The_Cpu_Delegate_Pointwise_When_Present() => Pointwise(single: true);
+
+    /// <summary>#2163 — the same in fp64: the software double library's functions, held to
+    /// <see cref="Fp64PointwiseTolerance"/>, on states and params at full double precision.</summary>
+    [Fact]
+    public void Emitted_Hlsl_Matches_The_Cpu_Delegate_Pointwise_In_Fp64_When_Present() => Pointwise(single: false);
+
+    /// <summary>#2163 — the fp64 pointwise tolerance, relative to max(1, |cpu|): each library function
+    /// is within 4 ulps of .NET Math (S2163), so a rate composed of them is many decades inside it.</summary>
+    public const double Fp64PointwiseTolerance = 1e-12;
+
+    private void Pointwise(bool single)
     {
         using var k = Vulkan();
         if (k == null) return;   // no Vulkan device
+        if (!single && !k.SupportsDouble) return;
+        double tol = single ? PointwiseTolerance : Fp64PointwiseTolerance;
         var systems = Presets.Select(n => (n, PresetParams(n, out _).UserSysText)).ToList();
         systems.Add(("every function", EveryFunctionText));
         var rng = new Random(2162);
@@ -215,14 +228,14 @@ public sealed class S2162UserSystemGpuTests
             Assert.Null(m.Error);
             var sys = m.System!;
             int dim = m.Dimension, n = m.N;
-            var pv = sys.Params.Select(q => (double)(float)q.Value).ToArray();
+            var pv = sys.Params.Select(q => single ? (double)(float)q.Value : q.Value).ToArray();
             foreach (double t in new[] { 3.25, 250.0 })   // inside and past the time limit (200)
             {
                 const int count = 4096;
                 const double timeCap = 200.0, stepCap = 0.25;
                 var states = new double[count * dim];
-                for (int i = 0; i < states.Length; i++) states[i] = (float)(rng.NextDouble() * 6.0 - 3.0);
-                var g = UserSystemGpu.Probe(k, m, states, count, pv, t, timeCap, stepCap, TestContext.Current.CancellationToken);
+                for (int i = 0; i < states.Length; i++) { double v = rng.NextDouble() * 6.0 - 3.0; states[i] = single ? (float)v : v; }
+                var g = UserSystemGpu.Probe(k, m, states, count, pv, t, timeCap, stepCap, TestContext.Current.CancellationToken, single);
                 Assert.True(g != null, k.LastError);
 
                 var cpu = new UserSystemSystem
@@ -245,7 +258,7 @@ public sealed class S2162UserSystemGpuTests
                         if (!double.IsFinite(c) || !double.IsFinite(gq)) { if (double.IsFinite(c) != double.IsFinite(gq)) off = true; continue; }
                         finite++;
                         double e = Math.Abs(gq - c) / Math.Max(1.0, Math.Abs(c));
-                        if (e > PointwiseTolerance) off = true; else worst = Math.Max(worst, e);
+                        if (e > tol) off = true; else worst = Math.Max(worst, e);
                     }
                     if (off) rateOff++;
 
@@ -261,9 +274,9 @@ public sealed class S2162UserSystemGpuTests
 
                     double hc = cpu.MaxStep(s), hg = g[i].MaxStep;
                     double he = Math.Abs(hg - hc) / Math.Max(1.0, Math.Abs(hc));
-                    if (he > PointwiseTolerance) stepOff++; else worstStep = Math.Max(worstStep, he);
+                    if (he > tol) stepOff++; else worstStep = Math.Max(worstStep, he);
                 }
-                _out.WriteLine($"{name} t={t}: {finite} finite rates, worst {worst:E2} (rates), {worstStep:E2} (step cap); off: {rateOff} rates, {fateOff} fates, {stepOff} step caps of {count}");
+                _out.WriteLine($"{(single ? "fp32" : "fp64")} {name} t={t}: {finite} finite rates, worst {worst:E2} (rates), {worstStep:E2} (step cap); off: {rateOff} rates, {fateOff} fates, {stepOff} step caps of {count}");
                 Assert.True(finite > count, $"{name}: too few finite rates ({finite})");
                 Assert.True(rateOff <= count / 1000, $"{name} t={t}: {rateOff} states off in the rates");
                 Assert.True(fateOff <= count / 1000, $"{name} t={t}: {fateOff} states off in the exit fate");
@@ -272,13 +285,21 @@ public sealed class S2162UserSystemGpuTests
         }
     }
 
-    // ── Fates on the golden twins and the presets (Vulkan, fp32 vs CPU fp64) ────────────────
+    // ── Fates on the golden twins and the presets (Vulkan, fp32 / fp64 vs CPU fp64) ─────────
 
     [Fact]
-    public void Gpu_Fp32_Fates_Meet_The_Pass_Rule_On_The_Twins_And_Presets_When_Present()
+    public void Gpu_Fp32_Fates_Meet_The_Pass_Rule_On_The_Twins_And_Presets_When_Present() => Fates(single: true);
+
+    /// <summary>#2163 — fp64 on the GPU (the software double library) against the #2049 pass rule:
+    /// interior pixels that differ at most max(1 in 10,000, twice the CPU's own floor at x(1+1e-12)).</summary>
+    [Fact]
+    public void Gpu_Fp64_Fates_Meet_The_Pass_Rule_On_The_Twins_And_Presets_When_Present() => Fates(single: false);
+
+    private void Fates(bool single)
     {
         using var k = Vulkan();
         if (k == null) return;
+        if (!single && !k.SupportsDouble) return;
         const int w = 96, h = 64;
         foreach (var name in Presets)
         {
@@ -314,12 +335,12 @@ public sealed class S2162UserSystemGpuTests
                 cpuTol[i] = Code(sceneTol.Trace(a, b, s));
                 cpuSelf[i] = Code(sceneSelf.Trace(a, b, s));
             });
-            var job = UserSystemGpu.Job(scene, out var refusal);
+            var job = UserSystemGpu.Job(scene, single, out var refusal);
             Assert.True(job != null, refusal);
             var r = k.Trace(new OdeJob
             {
                 Family = job!.Family, FamilyParams = job.FamilyParams, RelTol = job.RelTol, AbsTol = job.AbsTol,
-                InitialStep = job.InitialStep, MaxSteps = job.MaxSteps, Count = items.Count, Single = true,
+                InitialStep = job.InitialStep, MaxSteps = job.MaxSteps, Count = items.Count, Single = single,
                 Launches = (first, n, dst) =>
                 {
                     var s = new double[16];
@@ -353,9 +374,9 @@ public sealed class S2162UserSystemGpuTests
                 if (cpuSelf[i] != cpu[i]) floorSelf++;
                 if (gpu[i] != cpuTol[i]) gpuVsTol++;
             }
-            int floor = Math.Max(floorTol, floorSelf);
+            int floor = single ? Math.Max(floorTol, floorSelf) : floorSelf;   // fp64 runs the requested tolerance
             int allowed = Math.Max(interior / 10_000, 2 * floor);
-            _out.WriteLine($"{name}: {items.Count} traced, {interior} interior; GPU fp32 differs {gpuIn} interior / {gpuEdge} edge; " +
+            _out.WriteLine($"{name}: {items.Count} traced, {interior} interior; GPU {(single ? "fp32" : "fp64")} differs {gpuIn} interior / {gpuEdge} edge; " +
                            $"CPU floor {floorTol} (fp32 tolerance) / {floorSelf} (x(1+1e-12)); allowed {allowed}; GPU vs CPU at the fp32 tolerance {gpuVsTol}");
             Assert.True(interior > 300, $"{name}: {interior} interior pixels");
             Assert.True(gpuIn <= allowed, $"{name}: {gpuIn} interior pixels differ (allowed {allowed})");
@@ -460,11 +481,10 @@ public sealed class S2162UserSystemGpuTests
             Assert.Equal(GpuRouteState.NotRequested, reference.LastGpuRoute.State);
             Assert.Null(reference.LastGpuRoute.StatusTag);
 
-            // Precision Double: CPU, and why (#2163).
+            // Precision Double asks for the fp64 route since #2163: here there is no backend.
             var dbl = Render(GpuOn(name, BlackHoleGpuPrecision.Double, out _), region);
             Assert.Equal(GpuRouteState.CpuFallback, dbl.LastGpuRoute.State);
-            Assert.Equal("[CPU: fp64 not on GPU yet]", dbl.LastGpuRoute.StatusTag);
-            Assert.Contains("#2163", dbl.LastGpuRoute.Detail);
+            Assert.Equal("no GPU backend", dbl.LastGpuRoute.Reason);
             Assert.Equal(reference.ColorBuffer, dbl.ColorBuffer);
 
             // Single but no backend on this machine.
@@ -489,7 +509,7 @@ public sealed class S2162UserSystemGpuTests
             Assert.Equal("no GPU backend", prev.LastGpuRoute.Reason);
 
             // A compile that failed before is remembered: straight to the CPU, with the compiler's words.
-            var job = UserSystemGpu.Job(UserSystemScene.Build(PresetParams(name, out _)), out _)!;
+            var job = UserSystemGpu.Job(UserSystemScene.Build(PresetParams(name, out _)), true, out _)!;
             UserSystemGpu.RememberFailure(job.Family.Key, OdeTraceBackends.Selection.ToString(), "test: HLSL compile failed — X3000");
             var failed = Render(GpuOn(name, BlackHoleGpuPrecision.Single, out _), region);
             Assert.Equal("GPU compile failed", failed.LastGpuRoute.Reason);

@@ -1612,6 +1612,8 @@ namespace FracturingFog.Models
         public double MagBhMaxTime { get; set; } = 1000.0;
         /// <summary>#1944 — integrator relative tolerance per step. Default 1e-9.</summary>
         public double MagBhTolerance { get; set; } = 1e-9;
+        /// <summary>#2163 — GPU trace precision of final frames (when the GPU is allowed: OdeGpuRoute.Gate, #2197). Default Double.</summary>
+        public BlackHoleGpuPrecision MagBhGpuPrecision { get; set; } = BlackHoleGpuPrecision.Double;
 
         // ── Spinning compact binaries (#1945) ────────────────────────────
         /// <summary>#1945 — mass ratio m2/m1 (≤ 1). Default 1/3 (Levin 2000's conservative basin figure).</summary>
@@ -1880,9 +1882,9 @@ namespace FracturingFog.Models
         /// <summary>#2161 — accepted-step budget per launch (undecided past it). Default 200000.</summary>
         public int UserSysStepBudget { get; set; } = 200000;
         /// <summary>#2162 — GPU precision when the GPU is allowed (OdeGpuRoute.Gate, #2197): Single traces on the GPU in fp32
-        /// (the tolerance is floored at 2e-5, so basin edges can move); Double keeps final frames on the
-        /// CPU until the software double library (#2163), while live frames may still use fp32 (the host's
-        /// live precision). Default Double.</summary>
+        /// (the tolerance is floored at 2e-5, so basin edges can move); Double traces in fp64 on a GPU with
+        /// doubles (#2163, the software double library for the functions), while live frames may still use
+        /// fp32 (the host's live precision). Default Double.</summary>
         public BlackHoleGpuPrecision UserSysGpuPrecision { get; set; } = BlackHoleGpuPrecision.Double;
         /// <summary>#2167 — a system with three launch variables (<c>launch x y z</c>): the third one's value
         /// in the 2D User System view (the slice through the launch volume). Default 0.</summary>
@@ -3157,6 +3159,7 @@ namespace FracturingFog.Models
                 MagBhEscapeHeight = MagBhEscapeHeight,
                 MagBhMaxTime = MagBhMaxTime,
                 MagBhTolerance = MagBhTolerance,
+                MagBhGpuPrecision = MagBhGpuPrecision,
                 SpinBinMassRatio = SpinBinMassRatio,
                 SpinBinChi1 = SpinBinChi1,
                 SpinBinChi2 = SpinBinChi2,

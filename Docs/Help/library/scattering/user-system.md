@@ -137,18 +137,23 @@ Animation: User System: pendulum forcing.
 ```
 
 GPU: maps, attractor rules and 'section every' run on the CPU for
-now (the status bar says which). For the rest: with the GPU allowed
-(see below) and GPU precision Single, the launches are traced on the
-GPU (D3D11, else Vulkan;
-FF_GPU_ODE_BACKEND picks one) in single precision. FF writes the
-system's equations, exits and classify out as GPU code once per
-text, so slider and animation changes to params do not rebuild it.
-Pixels inside a basin get the CPU's fate; edge pixels can move,
-because single precision runs with the tolerance raised to at
-least 2e-5. The status bar shows [GPU fp32: card] when the GPU ran, or
-[CPU: reason] when it did not: precision Double (no double GPU
-route yet, #2163), GPU compute off, no GPU backend, a system text
-error, or a GPU shader that did not compile. Auto measures the
+now (the status bar says which). For the rest, with the GPU allowed
+(see below), the launches are traced on the GPU (D3D11, else Vulkan;
+FF_GPU_ODE_BACKEND picks one). FF writes the system's equations,
+exits and classify out as GPU code once per text, so slider and
+animation changes to params do not rebuild it. GPU precision Double
+(the default) traces in double precision (fp64), at the tolerance
+you set, on a card with double support; sin, exp, pow and the other
+functions run as software double code ported from Sun's FDLIBM
+library (#2163; before it, Double always ran on the CPU), within a
+few units in the last place of the CPU's. Single traces in
+fp32: faster on most cards, but pixels on a basin edge can move,
+because single precision runs with the tolerance raised to at least
+2e-5. The status bar shows [GPU: card] (fp64) or [GPU fp32: card]
+when the GPU ran, or [CPU: reason] when it did not: GPU compute off,
+no GPU backend (none, or none with double support for Double), CPU
+faster (see Auto below), a system text error, or a GPU shader that
+did not compile. Auto measures the
 first GPU frame against the CPU and keeps the faster;
 FF_GPU_USER_SYSTEM (else FF_GPU_ODE) set to gpu or cpu forces one.
 In the live view the GPU is used when GPU compute is on (Ctrl+G).
@@ -157,8 +162,8 @@ with GPU render on (Lighting & FX), and never with --gpu off.
 With precision Double, live frames (dragging, zooming, animation)
 still trace in fp32 on the GPU unless Control Center > Advanced >
 Physics live precision is Double; the still view then settles in
-double on the CPU, and the status bar shows [GPU fp32 live: card] on
-the fp32 frames.
+double (on the GPU, or the CPU), and the status bar shows
+[GPU fp32 live: card] on the fp32 frames.
 
 Math Plane (#2166): point at a launch and press J to send its path
 to Math Plane, drawn over this family's basins (the UserSystem

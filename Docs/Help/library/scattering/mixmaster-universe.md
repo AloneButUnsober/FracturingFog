@@ -78,6 +78,27 @@ Bound animations:
 Mixmaster: exit threshold
 Mixmaster: volume sweep
 
+### On the GPU
+
+With the GPU allowed the universes run on the GPU (D3D11, else
+Vulkan) with the same integrator, Kasner exit test and constraint
+correction every 32 steps (#2163). Always in double precision:
+the scale factors e^(2 ln a) span almost the whole double range, far
+past single precision, so there is no Single setting and live frames
+trace in double too. The exponentials run as software double code
+ported from Sun's FDLIBM library, since graphics cards have no
+double exp. Pixels inside a basin get the CPU's fate; a few boundary
+pixels can differ, as the CPU's own do when its tolerance moves by
+an ulp. A card without double support stays on the CPU.
+
+In the live view the GPU is used when GPU compute is on (Ctrl+G).
+Exports, posters and --batch use it only with GPU render on
+(Lighting & FX), and never with --gpu off. FF_GPU_ODE picks gpu /
+cpu / auto (auto measures the first GPU frame and keeps the
+faster).
+The status bar shows [GPU: card] when the GPU ran and
+[CPU: reason] when it did not.
+
 ### Batch
 
 ```text

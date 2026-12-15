@@ -181,6 +181,34 @@ headers.
     stage at shared step boundaries and 3 "stage bits" in place of the log16 length rule
     above stage 0) are in `Docs/Technical/Period-Synchronised-LA-DesignPlan.md` §2.6–2.7.
 
+- **FDLIBM 5.3** (Freely Distributable LIBM, Sun Microsystems) — software double
+  elementary functions for the GPU ODE kernels.
+  - **Upstream:** <https://www.netlib.org/fdlibm/> (FDLIBM version 5.3), read
+    2026-12-15: `e_exp.c`, `e_log.c`, `e_pow.c`, `k_sin.c`, `k_cos.c`, `s_sin.c`,
+    `s_cos.c`, `e_rem_pio2.c`, `k_rem_pio2.c`, `s_atan.c`, `e_atan2.c`.
+  - **Copyright holder and licence:** Sun Microsystems, Inc. (Copyright 1993 for the
+    SunSoft files, 2004 for `e_exp.c` and `e_pow.c`). Notice, preserved verbatim in the
+    file header as the licence asks:
+
+    > Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+    >
+    > Developed at SunSoft, a Sun Microsystems, Inc. business.
+    > Permission to use, copy, modify, and distribute this
+    > software is freely granted, provided that this notice
+    > is preserved.
+
+    (`e_exp.c` and `e_pow.c`: "Copyright (C) 2004 by Sun Microsystems, Inc. All rights
+    reserved." with the same permission sentence.)
+  - **`Rendering.D3D/SoftDoubleSource.cs`** (#2163, Physics DSL P4): HLSL ports of
+    `__ieee754_exp`, `__ieee754_log`, `__ieee754_pow`, `__kernel_sin`, `__kernel_cos`,
+    `sin`, `cos`, `__ieee754_rem_pio2`, `__kernel_rem_pio2`, `atan` and
+    `__ieee754_atan2` (same constants, branches and order of operations), compiled by FXC
+    (D3D11) and DXC (Vulkan, linked into `Rendering.Vulkan`).
+  - **Changes from upstream:** listed in the file header (word access by bit casts,
+    the divide and int ↔ double conversions in software, special results built from bits,
+    no floating-point flags, one shared reduction for sin and cos, `pow(±1, y)` as .NET's
+    `Math.Pow`). Bibliography: `Docs/Resources-Bibliography.md#fdlibm`.
+
 ---
 
 ## 4. External binaries (not compiled in)

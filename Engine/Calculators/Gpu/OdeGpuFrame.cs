@@ -68,7 +68,7 @@ public static class OdeGpuFrame
         var livePrecision = frame.LivePrecision;
         if (mode == OdeGpuRoute.Mode.Cpu)
             return new Outcome(false, GpuRoute.Cpu("CPU forced", $"{envName} selects the CPU trace"), null, null);
-        bool single = RunSingle(t.Single, live, livePrecision);
+        bool single = !t.DoubleOnly && RunSingle(t.Single, live, livePrecision);
         bool approximate = single && !t.Single;
         var kernel = OdeTraceBackends.KernelFor(OdeTraceBackends.Selection, needDouble: !single);
         if (kernel == null)
@@ -141,6 +141,8 @@ public static class OdeGpuFrame
     }
 }
 
-/// <summary>#2049 — the per-frame job settings of a family (everything but the items).</summary>
+/// <summary>#2049 — the per-frame job settings of a family (everything but the items).
+/// #2163: <paramref name="DoubleOnly"/> — the family has no fp32 form (Mixmaster: its velocities
+/// fall past the float range), so a live frame never trades its double for fp32.</summary>
 public sealed record OdeJobTemplate(OdeFamily Family, double[] FamilyParams, double RelTol, double AbsTol,
-    double InitialStep, int MaxSteps, bool Single);
+    double InitialStep, int MaxSteps, bool Single, bool DoubleOnly = false);

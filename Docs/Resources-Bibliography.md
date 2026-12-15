@@ -601,7 +601,8 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
 - **R. M. Wald.** *Black hole in a uniform magnetic field.* Physical Review D 10, 1680–1685, 1974.
   DOI 10.1103/PhysRevD.10.1680. The test-field solution (Killing vector as vector potential) used by
   #1944. Issue 6 and pages checked against the Crossref record 2026-11-21. `MagnetisedBlackHole` uses it
-  in Schwarzschild, A = (B/2) ξ_(φ) (`Engine/Scattering/MagnetisedBlackHole.cs`).
+  in Schwarzschild, A = (B/2) ξ_(φ) (`Engine/Scattering/MagnetisedBlackHole.cs`), and its GPU twin
+  `Engine/Scattering/MagnetisedBhGpu.cs` (#2163) the same equations in HLSL.
 
 <a id="bautista-vega-2021"></a>
 
@@ -618,6 +619,7 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   setting (FF default 100, theirs 1000). FF adds the interactive / batch explorer and the Meridional view.
   Also used by the Math Plane `trajectory magbh` statement (#1993, the same scene code with the path
   recorded, drawn in the meridional (R, z) plane) and its "Path: charged particle near a black hole" demo.
+  #2163 traces the same equations and exits on the GPU (`Engine/Scattering/MagnetisedBhGpu.cs`).
 
 <a id="al-zahrani-2014"></a>
 
@@ -701,7 +703,8 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   2026-09-15: <https://dlmf.nist.gov/19.2> (definitions, eq. 19.2.8), <https://dlmf.nist.gov/19.4>
   (derivatives, eq. 19.4.1), <https://dlmf.nist.gov/19.8> (Gauss's arithmetic-geometric mean, eqs. 19.8.1,
   19.8.2, 19.8.5, 19.8.6). `BlackHoleRingOrbits` (#1947) computes the complete elliptic integrals K and E of
-  the Bach–Weyl ring by the AGM and dK/dk from 19.4.1 (`Engine/Scattering/BlackHoleRing.cs`).
+  the Bach–Weyl ring by the AGM and dK/dk from 19.4.1 (`Engine/Scattering/BlackHoleRing.cs`); the GPU twin
+  `Engine/Scattering/BlackHoleRingGpu.cs` (#2163) runs the same AGM and derivative in HLSL.
 
 - **Comments on Levin 2000** — S. A. Hughes and N. J. Cornish, arXiv:gr-qc/0101024 and
   arXiv:gr-qc/0101041. One argues matched filtering is less affected than claimed; the other that with
@@ -733,6 +736,8 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   before ¼ in the constraint from the PRL's eq. 2; FF uses the sign its equations of motion conserve.
   #1996 draws Mixmaster paths in Math Plane 3D (`orbit3 ... mixmaster`) in the same eqs. 70–72 variables,
   (β+, β−, Ω) (`Engine/Scattering/ScatterPath3D.cs`).
+  #2163 traces the same equations, exit test and constraint correction on the GPU in double
+  (`Engine/Scattering/MixmasterGpu.cs`).
   Not stated in the parts read: the integration direction and the Kasner-detection threshold (FF's own).
 
 <a id="mixmaster-chaos-2000"></a>
@@ -757,6 +762,8 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   from the ar5iv rendering, did not reproduce its own gradient (eq. 2) away from the ring (≈ 2e-6 against
   2e-7 at ρ = 5, z = 0) though it did near it; FF integrates that part instead and has not resolved whether
   the difference is a transcription or rendering loss.
+  #2163 runs the Fates view's geodesic equations (16–17, with λ carried along) on the GPU,
+  `Engine/Scattering/BlackHoleRingGpu.cs`; the Poincaré section stays on the CPU.
 
 <a id="semerak-sukova-2012"></a>
 
@@ -1455,8 +1462,17 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   pipeline. Also the double-double black hole trace (`Engine/Scattering/MajumdarPapapetrouDD.cs`,
   #1927), which adds a DD square root (one Newton step from the double root; FF's own, not
   taken from the QD library).
-- **T. J. Dekker.** *A floating-point technique for extending the available precision.* Numerische
+- <a id="dekker-1971"></a>**T. J. Dekker.** *A floating-point technique for extending the available precision.* Numerische
   Mathematik 18, 1971. The splitting constant and exact two-product behind DD / QD (`GpuQD.cs`).
+  Also the software double divide of the GPU ODE kernels, `SD_Div` in `Rendering.D3D/SoftDoubleSource.cs`
+  (#2163): shader model 5.0 has no double divide, so the quotient from a refined reciprocal is corrected
+  once by the remainder a − q·b, with q·b formed exactly by Dekker's splitting and product.
+- <a id="sterbenz-lemma"></a>**Sterbenz's lemma** — Wikipedia contributors. *Sterbenz lemma.* Wikipedia,
+  revision oldid=1379635490, <https://en.wikipedia.org/wiki/Sterbenz_lemma>, read 2026-12-15: if y/2 ≤ x ≤ 2y
+  for floating-point x and y, then x − y is a floating-point number, so the subtraction is exact. The article
+  credits it to **Pat H. Sterbenz**, *Floating-Point Computation*, Prentice-Hall, 1974 (Theorem 4.3.1 and
+  Corollary, p. 138, as the article gives them; the book itself was not read). `SD_Div` (#2163) relies on it:
+  a and the exact product q·b are within a few ulps of each other, so a − q·b loses nothing.
 - <a id="ieee-754"></a>**IEEE.** *IEEE Standard for Floating-Point Arithmetic*, IEEE Std 754-2019. The rounding rule
   `BigFloat` applies at P bits (round to nearest, ties to even; #1830, epic #1428).
 - <a id="knuth-taocp-2"></a>**Donald E. Knuth.** *The Art of Computer Programming, Vol. 2: Seminumerical Algorithms*, 3rd
@@ -1738,10 +1754,31 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   10.1016/0771-050X(80)90013-3. The RK5(4) pair (tableau and embedded error estimate) of the shared
   scattering integrator, `Engine/Scattering/ScatteringIntegrator.cs` (#1923), and of its GPU twin for
   the ODE families, `Rendering.D3D/OdeKernelSource.cs` (#2049, D3D11 / Vulkan; Hénon-Heiles first).
+  #2163 adds a second form of the same step to that kernel (`FAM_STAGE_LOOP`): the seven stages run in a
+  loop over the tableau, stored as the bits of the C# constants, so a family's derivative is written into
+  the shader once instead of seven times. It integrates as the unrolled step does (S2163 tests); it keeps
+  FXC's compile time and kernel size manageable for families whose derivative calls the software double
+  library.
 - <a id="hairer-norsett-wanner-1993"></a>**Ernst Hairer, Syvert P. Nørsett, Gerhard Wanner.** *Solving
   Ordinary Differential Equations I: Nonstiff Problems.* 2nd revised ed., Springer Series in
   Computational Mathematics 8, 1993. DOI 10.1007/978-3-540-78862-1. Error-per-step step-size control
-  (factor 0.9·err^(−1/5), clamped) used by the same integrator (#1923) and its GPU twin (#2049).
+  (factor 0.9·err^(−1/5), clamped) used by the same integrator (#1923) and its GPU twin (#2049). In
+  double on the GPU, err^(−1/5) is the software double `pow` for Mixmaster (#2163, whose errors span the
+  full double range), the template's fast power otherwise.
+- <a id="fdlibm"></a>**FDLIBM 5.3 (Freely Distributable LIBM)** — Sun Microsystems, Inc. (developed at
+  SunSoft). <https://www.netlib.org/fdlibm/> (readme: "Announcing FDLIBM Version 5.3"), sources read on netlib
+  2026-12-15: e_exp.c, e_log.c, e_pow.c (Copyright 2004 Sun Microsystems), k_sin.c, k_cos.c, s_sin.c, s_cos.c,
+  e_rem_pio2.c, k_rem_pio2.c, s_atan.c, e_atan2.c (Copyright 1993 Sun Microsystems). Licence: "Permission to
+  use, copy, modify, and distribute this software is freely granted, provided that this notice is preserved"
+  (see `THIRD-PARTY-NOTICES.md`). `Rendering.D3D/SoftDoubleSource.cs` (#2163, Physics DSL P4) ports exp, log,
+  pow, sin, cos (with the full argument reduction by π/2 of e_rem_pio2.c and k_rem_pio2.c), atan and atan2 to
+  HLSL in double for the GPU ODE kernels (D3D11 FXC and Vulkan DXC): shader model 5.0 has double add and
+  multiply but no double transcendentals. Same constants (from their hex forms), branches and order of
+  operations; FF's changes are listed in the file header. tan, asin, acos, sqrt, floor, ceil, trunc and the
+  divide are FF's, built from these kernels and from [Dekker](#dekker-1971) / [Sterbenz](#sterbenz-lemma) (the
+  divide). Bounds against .NET `Math` are measured by `S2163SoftDoubleTests` and `--odegpuprobe functions`.
+  The special values of `pow(±1, y)` follow .NET's `Math.Pow` documentation
+  (<https://learn.microsoft.com/dotnet/api/system.math.pow>, Remarks table, read 2026-12-15), not FDLIBM 5.3.
 - <a id="dlmf-inverse-hyperbolic"></a>**NIST Digital Library of Mathematical Functions**, §4.37 (Inverse
   Hyperbolic Functions), §4.37(iv) "Logarithmic Forms": <https://dlmf.nist.gov/4.37>. Eq. 4.37.16
   (arcsinh z = ln((z²+1)^½ + z)) and eq. 4.37.19 (arccosh z = ln(±(z²−1)^½ + z)), checked on the page

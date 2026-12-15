@@ -435,7 +435,7 @@ public sealed class UserSystemSectionsView : UserControl
         gpu.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.BlackHoleGpuPrecisions)));
         gpu.Bind(SelectingItemsControl.SelectedItemProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysGpuPrecision)) { Mode = AvBindingMode.TwoWay });
         var gpuRow = Row("GPU precision", gpu,
-            "Single traces on the GPU in fp32 (tolerance floored at 2e-5, so basin edges can move); Double keeps final frames on the CPU until #2163. Live frames may still use fp32.");
+            "On the GPU when it is allowed. Double traces in fp64 at the tolerance you set (a card with double support; slower than fp32 on most cards). Single traces in fp32 (tolerance floored at 2e-5, so basin edges can move). Live frames may still use fp32: Control Center > Advanced > Physics live precision.");
         gpuRow.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.IsUserSystemBasins)));
         stack.Children.Add(gpuRow);
         var aa = new CheckBox { Content = "Adaptive anti-aliasing" };

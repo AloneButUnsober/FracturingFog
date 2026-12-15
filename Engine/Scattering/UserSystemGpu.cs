@@ -5,7 +5,9 @@
 //
 // A compiled system text (UserSystem.cs, #2161) as an OdeFamily for the GPU ODE template
 // (Rendering.D3D/OdeKernelSource, #2049): the rates, exit rules and step cap are emitted as HLSL
-// by Equations/RealExpressionHlsl.cs, single precision (fp32) only. Everything else stays on the
+// by Equations/RealExpressionHlsl.cs, in single precision (fp32) or, since #2163, double (fp64,
+// the functions from the software double library, Rendering.D3D/SoftDoubleSource.cs; one text,
+// compiled as each). Everything else stays on the
 // host, exactly as the CPU route computes it: the launch (inits, the bisected solve, forbid
 // rules), the first check at the launch (OdeGpuFrame's trivial pixels), and the classify rule at
 // the time limit (from the final state the kernel returns).
@@ -120,8 +122,8 @@ public static class UserSystemGpu
             distinct = Math.Max(distinct, dx);
             foreach (var (cond, fate, ordinal) in layout)
             {
-                string g = fate < 0 ? $"(REAL){ordinal}" : $"floor(ue{fate})";
-                sb.Append($"    if (US_true(ue{cond})) {{ REAL g = {g}; if (g >= (REAL)0 && Finite(g)) {{ body = (int)min(g, (REAL){RealSystem.MaxFate}); return 2; }} }}\n");
+                string g = fate < 0 ? $"(REAL){ordinal}" : $"R_floor(ue{fate})";
+                sb.Append($"    if (US_true(ue{cond})) {{ REAL g = {g}; if (g >= (REAL)0 && Finite(g)) {{ body = (int)(float)min(g, (REAL){RealSystem.MaxFate}); return 2; }} }}\n");
             }
         }
         sb.Append($"    [unroll] for (int i = 0; i < {n}; i++) if (!Finite(y[i])) return 3;\n");
@@ -163,8 +165,8 @@ void FamInit(REAL y[DIM], inout REAL ch[NCH])
     [unroll] for (int i = 0; i < DIM; i++) ch[i] = dy[i];
     int b;
     int f = UsClassify(y, FP({{ParamBase + paramCount}}), b);
-    ch[DIM] = (REAL)f;
-    ch[DIM + 1] = (REAL)b;
+    ch[DIM] = (REAL)(float)f;
+    ch[DIM + 1] = (REAL)(float)b;
     ch[DIM + 2] = FamMaxStepT(y, FP({{ParamBase + paramCount}}));
 }
 void FamObserve(REAL y[DIM], REAL h, inout REAL ch[NCH]) { }
@@ -181,14 +183,15 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
         return p;
     }
 
-    /// <summary>The frame job of <paramref name="scene"/> (single precision), or null with the refusal.</summary>
-    public static OdeJobTemplate? Job(UserSystemScene scene, out string? refusal)
+    /// <summary>The frame job of <paramref name="scene"/> in fp32 (<paramref name="single"/>) or fp64,
+    /// or null with the refusal.</summary>
+    public static OdeJobTemplate? Job(UserSystemScene scene, bool single, out string? refusal)
     {
         var info = For(scene.Model);
         refusal = info.Refusal;
         if (info.Family == null) return null;
         var s = scene.Settings;
-        return new OdeJobTemplate(info.Family, FamilyParams(scene), s.RelTol, s.AbsTol, s.InitialStep, s.MaxSteps, Single: true);
+        return new OdeJobTemplate(info.Family, FamilyParams(scene), s.RelTol, s.AbsTol, s.InitialStep, s.MaxSteps, Single: single);
     }
 
     /// <summary>Item <paramref name="i"/> of a GPU result as the CPU's outcome: the exit rule's fate,
@@ -241,10 +244,11 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
 
     /// <summary>#2162 — evaluate the emitted functions on <paramref name="states"/> (Dimension each)
     /// with <paramref name="paramValues"/>, at time <paramref name="t"/>, on <paramref name="kernel"/>
-    /// (single precision): the pointwise check against the CPU delegate, before any integration.
-    /// Null on failure (kernel.LastError says why) or when the system has no GPU form.</summary>
+    /// in fp32, or fp64 when <paramref name="single"/> is false (#2163): the pointwise check against
+    /// the CPU delegate, before any integration. Null on failure (kernel.LastError says why) or when
+    /// the system has no GPU form.</summary>
     public static ProbeValue[]? Probe(IOdeTraceKernel kernel, UserSystemModel m, double[] states, int count,
-        double[] paramValues, double t, double timeCap, double stepCap, CancellationToken ct = default)
+        double[] paramValues, double t, double timeCap, double stepCap, CancellationToken ct = default, bool single = true)
     {
         var info = For(m);
         if (info.ProbeFamily is not { } fam) return null;
@@ -255,7 +259,7 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
         fp[^1] = t;
         var r = kernel.Trace(new OdeJob
         {
-            Family = fam, FamilyParams = fp, Count = count, Single = true, MaxSteps = 1, InitialStep = 1e-6,
+            Family = fam, FamilyParams = fp, Count = count, Single = single, MaxSteps = 1, InitialStep = 1e-6,
             Launches = (first, n, dst) => Array.Copy(states, first * dim, dst, 0, n * dim),
         }, ct);
         if (r == null) return null;

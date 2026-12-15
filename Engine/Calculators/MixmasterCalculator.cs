@@ -15,6 +15,12 @@
 // Colouring: categorical (0 a, 1 b, 2 c collapsing) through IBilliardColorMap or Okabe-Ito per axis,
 // shaded by log τ to exit. SmoothBuffer = log(1 + τ). Adaptive AA: each pixel is computed from its own
 // coordinate, so the mask is exact.
+//
+// #2163 — GPU: the universes run on the GPU ODE template (Scattering/MixmasterGpu.cs, fp64 through the
+// software double library, with the template's segment restarts for the constraint projection) via the
+// shared OdeGpuFrame, as the #2049 families do; FF_GPU_ODE forces GPU / CPU and the live view follows GPU
+// compute (Ctrl+G, #2197). Double only: the velocities leave the float range, so live frames stay fp64
+// and a GPU without doubles leaves the frame on the CPU.
 
 using System;
 using System.Threading;
@@ -27,8 +33,19 @@ using FracturingFog.Scattering;
 namespace FracturingFog;
 
 public sealed class MixmasterCalculator : IFractalCalculator, IHeightFieldSource,
-    FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator
+    FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
+    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
+    // #2163 — the GPU route (shared ODE frame) and the live-frame contract (#2197), as SpinningBinaryCalculator.
+    public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
+    public string? LastGpuBackend { get; private set; }
+    public FracturingFog.Calculators.Gpu.OdeGpuRoute.Measurement? LastGpuMeasurement { get; private set; }
+    public bool LiveFrame { get; set; }
+    public LivePrecision LivePrecision { get; set; }
+    /// <summary>Always false: the family runs in double only (MixmasterGpu).</summary>
+    public bool LastFrameApproximate { get; private set; }
+    public bool? GpuComputeAllowed { get; set; }
+
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
     /// <summary>Always true: no pass reads neighbouring pixels.</summary>
@@ -94,36 +111,62 @@ public sealed class MixmasterCalculator : IFractalCalculator, IHeightFieldSource
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
 
+        void Store(int idx, in MixmasterOutcome o)
+        {
+            if (!o.Valid)
+            {
+                GateBuffer[idx] = InvalidGate;
+                SmoothBuffer[idx] = 0f;
+                ColorBuffer[idx] = InvalidColor;
+                return;
+            }
+            GateBuffer[idx] = (sbyte)o.Gate;
+            double v = Math.Log(1.0 + o.Time);
+            SmoothBuffer[idx] = (float)v;
+            double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
+            uint col;
+            if (billiardMap != null)
+                col = unchecked((uint)billiardMap.MapBilliard(o.Gate, MixmasterSystem.GateCount, (int)Math.Round(t * ShadeCap), ShadeCap, (float)t)) | 0xFF000000u;
+            else if (o.Gate < 0)
+                col = none;
+            else
+                col = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), (float)(1.0 - 0.6 * t))) | 0xFF000000u;
+            ColorBuffer[idx] = col;
+        }
+        void Pixel(int idx, Span<double> s)
+        {
+            var (px, py) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+            Store(idx, scene.Trace(px, py, s));
+        }
+
+        // #2163 — the GPU route (double only); pixels with no launch stay on the CPU.
+        var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
+            FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE", MixmasterGpu.Job(scene),
+            width, height, mask,
+            (idx, st) =>
+            {
+                var (px, py) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+                return scene.LaunchState(px, py, st);
+            },
+            (idx, res, i) => Store(idx, MixmasterGpu.OutcomeOf(res, i)),
+            idx => { Span<double> s = stackalloc double[MixmasterGpu.StateSize]; Pixel(idx, s); },
+            ct);
+        if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
+        LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
+        LastFrameApproximate = gpu.Approximate;
+        if (gpu.OnGpu || ct.IsCancellationRequested) return;
+
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
             if (ct.IsCancellationRequested) return;
-            Span<double> s = stackalloc double[6];
+            Span<double> s = stackalloc double[MixmasterGpu.StateSize];
             int row = y * width;
             for (int x = 0; x < width; x++)
             {
                 int idx = row + x;
                 if (mask != null && mask[idx] == 0) continue;
-                var (px, py) = PlaneAt(x + 0.5, y + 0.5, width, height, cx, cy, zoom);
-                var o = scene.Trace(px, py, s);
-                if (!o.Valid)
-                {
-                    GateBuffer[idx] = InvalidGate;
-                    SmoothBuffer[idx] = 0f;
-                    ColorBuffer[idx] = InvalidColor;
-                    continue;
-                }
-                GateBuffer[idx] = (sbyte)o.Gate;
-                double v = Math.Log(1.0 + o.Time);
-                SmoothBuffer[idx] = (float)v;
-                double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
-                uint col;
-                if (billiardMap != null)
-                    col = unchecked((uint)billiardMap.MapBilliard(o.Gate, MixmasterSystem.GateCount, (int)Math.Round(t * ShadeCap), ShadeCap, (float)t)) | 0xFF000000u;
-                else if (o.Gate < 0)
-                    col = none;
-                else
-                    col = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), (float)(1.0 - 0.6 * t))) | 0xFF000000u;
-                ColorBuffer[idx] = col;
+                if (ct.IsCancellationRequested) return;
+                Pixel(idx, s);
             }
         });
     }
@@ -140,7 +183,10 @@ public sealed class MixmasterCalculator : IFractalCalculator, IHeightFieldSource
         _preview.FractalParameters = FractalParameters;
         _preview.CenterX = CenterX; _preview.CenterY = CenterY; _preview.Zoom = Zoom;
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
+        _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
+        LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);
         return true;
     }

@@ -25,8 +25,9 @@ How the system is stepped forward in time.
   Step cap       the most steps per launch; a launch that hits it
                  has no fate yet (the Drift badge counts them)
   GPU precision  Single traces on the GPU in fp32 (tolerance floored
-                 at 2e-5, so basin edges can move); Double keeps
-                 final frames on the CPU until #2163
+                 at 2e-5, so basin edges can move); Double traces
+                 in fp64 on a GPU with double support, at the
+                 requested tolerance (#2163)
   Adaptive anti-aliasing
                  with the High / Ultra / Extreme quality presets,
                  re-run only the pixels that differ from a neighbour

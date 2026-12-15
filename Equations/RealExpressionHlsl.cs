@@ -17,13 +17,15 @@
 //     exponent gives a signed result, any other is not a number); round rounds halves to even
 //     (Math.Round); mod is a − b floor(a / b); clamp orders its bounds; comparisons give 1 or 0;
 //     && / || / ! / ?: treat any non-zero value as true, as the delegate does.
-//   • Every function goes through a helper of the prelude (US_sin, US_pow, ...), written in REAL.
-//     The prelude here is single precision (fp32): HLSL has float intrinsics for every function
-//     but asinh / acosh / atanh, which use the logarithmic forms of NIST DLMF §4.37(iv)
-//     (eqs. 4.37.16 and 4.37.19; see Docs/Resources-Bibliography.md#dlmf-inverse-hyperbolic).
-//     sinh / cosh / tanh are written out from exp so FXC and DXC agree (tanh from exp(−2|x|),
-//     which cannot overflow). The double route needs software transcendentals in HLSL and waits
-//     on Physics DSL P4 (#2163); the prelude stops a double build with a clear #error.
+//   • Every function goes through a helper of the prelude (US_sin, US_pow, ...), written in REAL
+//     over the template's R_* names: HLSL intrinsics in single precision (fp32), the software
+//     double library of #2163 (Rendering.D3D/SoftDoubleSource.cs, FDLIBM ports) in double.
+//     asinh / acosh / atanh use the logarithmic forms of NIST DLMF §4.37(iv) (eqs. 4.37.16 and
+//     4.37.19; see Docs/Resources-Bibliography.md#dlmf-inverse-hyperbolic). sinh / cosh / tanh are
+//     written out from exp so FXC and DXC agree (tanh from exp(−2|x|), which cannot overflow);
+//     near 0 these compositions keep an absolute, not a relative, error of about one ulp of 1.
+//     Division is R_div (cs_5_0 has no double divide), so the text is the same in both precisions.
+//     In double, pow is the FDLIBM port itself, which already has Math.Pow's special cases.
 //   • Literals: integers below 2^24 as (REAL)n, exact in both precisions; others through the
 //     template's RL() macro at full "R" precision; NaN / ±Infinity / −0 by bits.
 //
@@ -42,61 +44,74 @@ namespace FracturingFog.Models
         /// <summary>A chain nested deeper than this is cut into locals.</summary>
         public const int MaxInlineDepth = 24;
 
-        /// <summary>The helpers the emitted code calls, single precision (fp32). Insert once per
-        /// shader, after the template's REAL / RL / Finite definitions.</summary>
+        /// <summary>The helpers the emitted code calls, in either precision: the template's R_*
+        /// names are the HLSL intrinsics in float and the software double library (#2163) in
+        /// double. Insert once per shader, after the template's REAL / RL / Finite definitions.</summary>
         public static string Prelude { get; } = """
 #if DBL
-#error User System double-precision GPU tracing needs the software double library (Physics DSL P4, #2163)
-#endif
+#define US_NAN SD_NAN
+#define US_INF SD_INF
+#define RLX(d, f) d
+#else
 #define US_NAN asfloat(0x7FC00000u)
 #define US_INF asfloat(0x7F800000u)
 #define RLX(d, f) f
-REAL US_sin(REAL a) { return sin(a); }
-REAL US_cos(REAL a) { return cos(a); }
-REAL US_tan(REAL a) { return tan(a); }
-REAL US_sinh(REAL a) { return (exp(a) - exp(-a)) * (REAL)0.5; }
-REAL US_cosh(REAL a) { return (exp(a) + exp(-a)) * (REAL)0.5; }
-REAL US_tanh(REAL a) { REAL e = exp((REAL)(-2) * abs(a)); REAL r = ((REAL)1 - e) / ((REAL)1 + e); return a < (REAL)0 ? -r : r; }
-REAL US_exp(REAL a) { return exp(a); }
-REAL US_log(REAL a) { return log(a); }
-REAL US_sqrt(REAL a) { return sqrt(a); }
+#endif
+REAL US_sin(REAL a) { return R_sin(a); }
+REAL US_cos(REAL a) { return R_cos(a); }
+REAL US_tan(REAL a) { return R_tan(a); }
+REAL US_sinh(REAL a) { return (R_exp(a) - R_exp(-a)) * (REAL)0.5; }
+REAL US_cosh(REAL a) { return (R_exp(a) + R_exp(-a)) * (REAL)0.5; }
+REAL US_tanh(REAL a) { REAL e = R_exp((REAL)(-2) * abs(a)); REAL r = R_div((REAL)1 - e, (REAL)1 + e); return a < (REAL)0 ? -r : r; }
+REAL US_exp(REAL a) { return R_exp(a); }
+REAL US_log(REAL a) { return R_log(a); }
+REAL US_sqrt(REAL a) { return R_sqrt(a); }
 REAL US_abs(REAL a) { return abs(a); }
-REAL US_asin(REAL a) { return asin(a); }
-REAL US_acos(REAL a) { return acos(a); }
-REAL US_atan(REAL a) { return atan(a); }
+REAL US_asin(REAL a) { return R_asin(a); }
+REAL US_acos(REAL a) { return R_acos(a); }
+REAL US_atan(REAL a) { return R_atan(a); }
 // DLMF 4.37.16, by odd symmetry so a large negative argument does not cancel.
-REAL US_asinh(REAL a) { REAL x = abs(a); REAL r = log(x + sqrt(x * x + (REAL)1)); return a < (REAL)0 ? -r : r; }
+REAL US_asinh(REAL a) { REAL x = abs(a); REAL r = R_log(x + R_sqrt(x * x + (REAL)1)); return a < (REAL)0 ? -r : r; }
 // DLMF 4.37.19 (a >= 1; not a number below), with (a - 1)(a + 1) so a near 1 keeps its digits.
-REAL US_acosh(REAL a) { return log(a + sqrt((a - (REAL)1) * (a + (REAL)1))); }
+REAL US_acosh(REAL a) { return R_log(a + R_sqrt((a - (REAL)1) * (a + (REAL)1))); }
 // DLMF §4.37(iv), the logarithmic form of arctanh (|a| < 1).
-REAL US_atanh(REAL a) { return (REAL)0.5 * log(((REAL)1 + a) / ((REAL)1 - a)); }
-REAL US_floor(REAL a) { return floor(a); }
-REAL US_ceil(REAL a) { return ceil(a); }
-REAL US_trunc(REAL a) { return trunc(a); }
+REAL US_atanh(REAL a) { return (REAL)0.5 * R_log(R_div((REAL)1 + a, (REAL)1 - a)); }
+REAL US_floor(REAL a) { return R_floor(a); }
+REAL US_ceil(REAL a) { return R_ceil(a); }
+REAL US_trunc(REAL a) { return R_trunc(a); }
+#if DBL
+REAL US_sign(REAL a) { return a > (REAL)0 ? (REAL)1 : (a < (REAL)0 ? (REAL)(-1) : (REAL)0); }
+#else
 REAL US_sign(REAL a) { return (REAL)sign(a); }
-REAL US_fract(REAL a) { return a - floor(a); }
+#endif
+REAL US_fract(REAL a) { return a - R_floor(a); }
 // Math.Round: halves to even.
 REAL US_round(REAL a)
 {
-    REAL f = floor(a);
+    REAL f = R_floor(a);
     REAL d = a - f;
     if (d > (REAL)0.5) return f + (REAL)1;
     if (d < (REAL)0.5) return f;
-    return f * (REAL)0.5 == floor(f * (REAL)0.5) ? f : f + (REAL)1;
+    return f * (REAL)0.5 == R_floor(f * (REAL)0.5) ? f : f + (REAL)1;
 }
+#if DBL
+// The FDLIBM port already has Math.Pow's special cases (a negative base, ±0, ±∞; #2163).
+REAL US_pow(REAL a, REAL b) { return R_pow(a, b); }
+#else
 // Math.Pow's sign rule: a negative base with an integer exponent gives a signed result, else not a number.
 REAL US_pow(REAL a, REAL b)
 {
     if (b == (REAL)0) return (REAL)1;
-    REAL m = pow(abs(a), b);
+    REAL m = R_pow(abs(a), b);
     if (!(a < (REAL)0)) return m;
-    if (floor(b) != b) return US_NAN;
-    return floor(b * (REAL)0.5) != b * (REAL)0.5 ? -m : m;
+    if (R_floor(b) != b) return US_NAN;
+    return R_floor(b * (REAL)0.5) != b * (REAL)0.5 ? -m : m;
 }
-REAL US_atan2(REAL y, REAL x) { return atan2(y, x); }
+#endif
+REAL US_atan2(REAL y, REAL x) { return R_atan2(y, x); }
 REAL US_min(REAL a, REAL b) { return min(a, b); }
 REAL US_max(REAL a, REAL b) { return max(a, b); }
-REAL US_mod(REAL a, REAL b) { return a - b * floor(a / b); }
+REAL US_mod(REAL a, REAL b) { return a - b * R_floor(R_div(a, b)); }
 REAL US_clamp(REAL a, REAL b, REAL c) { REAL lo = min(b, c); REAL hi = max(b, c); return a < lo ? lo : (a > hi ? hi : a); }
 // A condition is true when it is non-zero and a number (the exit rules' test).
 bool US_true(REAL v) { return v != (REAL)0 && (Finite(v) || abs(v) > (REAL)0); }
@@ -245,7 +260,8 @@ bool US_true(REAL v) { return v != (REAL)0 && (Finite(v) || abs(v) > (REAL)0); }
                         int d = Math.Max(da, dc) + 1;
                         return b.Op switch
                         {
-                            "+" or "-" or "*" or "/" => ("(" + a + " " + b.Op + " " + c + ")", d),
+                            "+" or "-" or "*" => ("(" + a + " " + b.Op + " " + c + ")", d),
+                            "/" => ("R_div(" + a + ", " + c + ")", d),
                             "<" or ">" or "<=" or ">=" or "==" or "!=" => ("(" + a + " " + b.Op + " " + c + " ? (REAL)1 : (REAL)0)", d),
                             "&&" or "||" => ("(" + a + " != (REAL)0 " + b.Op + " " + c + " != (REAL)0 ? (REAL)1 : (REAL)0)", d),
                             _ => throw new InvalidOperationException("Unknown operator " + b.Op),
@@ -289,7 +305,7 @@ bool US_true(REAL v) { return v != (REAL)0 && (Finite(v) || abs(v) > (REAL)0); }
                     var sb = new StringBuilder(x);
                     for (int i = 1; i < n; i++) sb.Append(" * ").Append(x);
                     string prod = "(" + sb + ")";
-                    return (c.Value < 0 ? "((REAL)1 / " + prod + ")" : prod, 1);
+                    return (c.Value < 0 ? "R_div((REAL)1, " + prod + ")" : prod, 1);
                 }
                 var (ta, da, _) = Of(a);
                 var (tb, db, _) = Of(b);

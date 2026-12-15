@@ -301,8 +301,8 @@ public sealed class S2197LivePrecisionTests
             Check("three-body", new ThreeBodyCalculator(W, H) { FractalParameters = new FractalParameters(), ColorMap = new HsvPalette() }, true);
             Check("spinning binaries", new SpinningBinaryCalculator(W, H) { FractalParameters = new FractalParameters(), ColorMap = new HsvPalette() }, true);
 
-            // User System: fp32 only on the GPU until #2163, so with precision Double the final frame
-            // traces on the CPU (and says why), while live frames use fp32.
+            // User System: since #2163 precision Double traces in fp64 on the GPU too, so it follows
+            // the same rule (live fp32, settle frame fp64).
             var region = FractalRegionLibrary.Instance.BuiltIns.Single(r => r.Name == "User System - Driven Pendulum");
             var up = new FractalParameters();
             region.Params!.ApplyTo(up);
@@ -310,8 +310,8 @@ public sealed class S2197LivePrecisionTests
             {
                 FractalParameters = up, ColorMap = new HsvPalette(), CenterX = region.CenterX, CenterY = region.CenterY, Zoom = region.Zoom,
             };
-            Check("user system", us, finalOnGpu: false);
-            Assert.Equal("[CPU: fp64 not on GPU yet]", us.LastGpuRoute.StatusTag);
+            Check("user system", us, finalOnGpu: true);
+            Assert.Equal(GpuRouteState.Gpu, us.LastGpuRoute.State);
         }));
     }
 
