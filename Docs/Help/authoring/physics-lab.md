@@ -3,7 +3,7 @@ id: authoring/physics-lab
 title: Physics Lab
 aliases: [Physics Lab, System editor]
 category: authoring
-contexts: [form.physics-lab]
+contexts: [form.physics-lab, physics.badges#badges-and-render-states-2258]
 related: [Technical/Physics-DSL-DesignPlan.md]
 types: [UserSystemBasins]
 actions: [physics-lab]
@@ -74,6 +74,55 @@ axis change rewrites the launch line in the code box too. The
 sections are described on the User System page. On a view that is
 not a User System the Inspector says so and the Symbols tab still
 works.
+
+## Badges and render states (#2258)
+
+Under the header, and in the status bar under the render on a User
+System view, three badges say how far to trust the picture. Click one
+for the reason and a link here.
+
+```text
+  Route   GPU fp32, GPU fp64 or CPU, and why the last frame took that
+          route: on the GPU; GPU compute off; no GPU device; parity
+          probe (Auto measured the CPU faster for this system and frame
+          size); the GPU emitter refuses this system (maps, attractor
+          rules and 'section every' run on the CPU for now); fp64 runs
+          on the CPU (#2163); past the node budget; a system text
+          error; the GPU shader did not compile; CPU forced
+          (FF_GPU_USER_SYSTEM); or cancelled (the frame stopped early,
+          and the route shown is the one before it).
+  Model   Conservative, Dissipative or Driven, worked out from the
+          text: an equation that reads t is Driven; with an energy line,
+          dE/dt = 0 everywhere is Conservative and dE/dt <= 0 is
+          Dissipative; otherwise the divergence of the equations
+          (Liouville's theorem: phase-space volume kept when it is 0,
+          shrinking when it is negative) decides, and for a map its
+          Jacobian determinant (|det J| = 1 keeps area, < 1 shrinks it).
+          The checks are numeric, at 64 fixed sample states (params at
+          their declared values), so the badge is a guide, not a proof;
+          a system that fits none says Unclassified. Built-in examples
+          add "Physics simulation" or "Illustrative" (a toy model, set
+          by the example's author).
+  Drift   With an energy line: the median and largest relative energy
+          drift |E_end - E_0| / |E_0| of the last frame's launches,
+          the mean steps per launch and the launches that used the whole
+          step budget. For a conservative model it is a trust readout:
+          yellow when the median is over 1000 x the tolerance (lower the
+          tolerance or the largest step). For a dissipative or driven
+          model it is "not a check": the energy is meant to change.
+```
+
+Slow render: a frame still running after 1.5 s shows its progress
+(rows done, or the elapsed time on the GPU) with Cancel, which keeps
+the last finished frame, and Quick look ¼, which renders one frame at
+a quarter of the size (a sixteenth of the launches) to look before
+paying for the full one; Render full goes back.
+
+Node budget: a system past the 20,000 distinct operations per part
+of the compiler's node budget never reaches the render. Problems lists
+each part (the equations together, the exit rules, the attractor
+rules, energy, classify, ...) with its count and each equation's own
+count, so you can see what to name with let or split.
 
 ## Symbols
 

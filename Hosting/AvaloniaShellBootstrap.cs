@@ -2845,6 +2845,9 @@ namespace FracturingFog.Hosting
                 // #2257 — the Lab's inspector sections bind a Params view model over the live view.
                 if (s_shell != null)
                     s_shell.UserSystemParamsFactory = () => s_renderHost == null ? null : NewParamsViewModel(s_renderHost.ViewState);
+                // #2258 — the badges' slow-render Cancel stops the frame in flight.
+                if (s_shell != null)
+                    s_shell.PhysicsBadges.CancelRender = () => s_renderHost?.CancelRender();
                 // #2093 — the Help Centre as a workspace panel; its docked /
                 // Follow focus state comes back through IWorkspacePanelState.
                 reg(global::FracturingFog.Models.WindowRole.HelpCentre,

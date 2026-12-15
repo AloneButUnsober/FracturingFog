@@ -595,6 +595,39 @@ more than eight params keeps the extras at their declared values.
   shares equal a direct count; the command-line round trip keeps every key and the pixels; the
   VM's rows, colour editing, frozen params, launch-axis rewrite and the wiring.
 
+### 8.9 P5d as built (#2258): badges, drift readout, slow-render and node-budget states
+
+- **Where**: `UI.Avalonia/Views/PhysicsBadgeStrip.cs` over `UserSystemBadgesViewModel` (one per shell),
+  in the status bar (`StatusBarView.axaml`) and the Physics Lab's header (with the states). Not on the
+  render itself: the render surface is a native window that covers Avalonia overlays (MainWindow's own
+  note), so `FractalOverlayControl` is not hosted there; the status bar band is the corner that shows.
+- **Frame report** (`Abstractions/Models/UserSystemFrameReport.cs`): the calculator keeps per-pixel drift
+  and steps buffers and publishes, per frame (and for a cancelled one), the route, median / max relative
+  energy drift, mean / max steps, launches at the step cap, cancelled / quick-look flags and the error.
+  `UserSystemRenderProgress` (rows done, elapsed, on GPU) feeds the slow-render state;
+  `UserSystemQuickLook` is a one-shot request for a frame at a quarter of the size.
+- **Route badge**: GPU fp32 / fp64 / CPU from `GpuRoute`; reasons mapped from the calculator's and
+  `OdeGpuFrame`'s labels (compute off, no device, parity probe "CPU faster", emitter refusal, fp64
+  CPU-only, node budget (new: an over-budget model now reports "node budget" with the breakdown, not
+  "system text error"), text error, compile failed, CPU forced, cancelled).
+- **Model badge** (`Equations/RealSystemModelClass.cs`): Driven if an equation reads t; else dE/dt
+  (energy line) at 64 fixed sample states: 0 → Conservative, ≤ 0 → Dissipative; else the divergence
+  (Liouville) or, for maps, |det J|. Constant states (rate 0, e.g. the damping of a launch volume) are
+  sampled positive. Provenance "Physics simulation" / "Illustrative" from the example table (#2255).
+- **Drift readout**: "not a check" for dissipative and driven models; yellow for a conservative one whose
+  median drift is over 1000 × `UserSysTolerance`.
+- **Node budget** (`RealSystemBudget`): distinct operations per compiled group (equations, exit rules,
+  attractor rules, energy, classify, section every, max step) and per equation; the Lab refuses an
+  over-budget text with that breakdown, the renderer's error carries it too.
+- **Batch**: read-only readouts; nothing render-affecting was added (Quick look is a live one-shot), so
+  no new keys. The route reason already reaches `--batch`'s stderr note.
+- **Checks** (`Server.Tests/S2258PhysicsBadgesTests.cs`): the model badge against a hand-classified table
+  of the eight built-in examples plus textbook systems (harmonic oscillator, Lorenz, the standard map, a
+  saddle, a sign-changing divergence); the drift readout against drift recomputed from traced end states
+  with the energy formula written in the test (damped and undamped); step-cap counts; each route reason
+  from a setup built to trigger it (fake GPU kernel for device and parity probe); quick look; the Lab's
+  over-budget refusal; provenance; wiring.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

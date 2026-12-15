@@ -386,7 +386,14 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         var status = new TextBlock { Foreground = Dim, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         status.Bind(TextBlock.TextProperty, new AvBinding(nameof(PhysicsLabViewModel.Status)));
         row.Children.Add(status);
-        return new Border { Child = row, BorderBrush = Rule, BorderThickness = new Thickness(0, 0, 0, 1) };
+
+        // #2258 — Route / Model / Drift badges, the slow-render state and the node-budget refusal.
+        var badges = new PhysicsBadgeStrip { ShowStates = true, Margin = new Thickness(12, 0, 12, 6) };
+        badges.Bind(DataContextProperty, new AvBinding(nameof(PhysicsLabViewModel.Badges)));
+        var stack = new StackPanel();
+        stack.Children.Add(row);
+        stack.Children.Add(badges);
+        return new Border { Child = stack, BorderBrush = Rule, BorderThickness = new Thickness(0, 0, 0, 1) };
     }
 
     // ── Code: banner, editor, Problems, status ──

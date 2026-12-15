@@ -29,6 +29,16 @@ public sealed partial class ShellViewModel
     /// Lab's inspector sections.</summary>
     public Func<(FractalParamsViewModel Vm, Action Detach)?>? UserSystemParamsFactory { get; set; }
 
+    private UserSystemBadgesViewModel? _physicsBadges;
+
+    /// <summary>#2258 — the Route / Model / Drift badges of the live User System view (status bar and
+    /// the Lab's header); the host sets its CancelRender / Rerender.</summary>
+    public UserSystemBadgesViewModel PhysicsBadges => _physicsBadges ??= new UserSystemBadgesViewModel(
+        () => Main.ViewState.FractalParameters, () => Main.SelectedFractalType)
+    {
+        Rerender = () => Main.RenderHost.Trigger(),
+    };
+
     /// <summary>The Lab's view model (built on first use).</summary>
     public PhysicsLabViewModel PhysicsLab => _physicsLab ??= CreatePhysicsLab();
 
@@ -70,6 +80,7 @@ public sealed partial class ShellViewModel
         {
             ViewProvider = () => (Main.ViewState.CenterX, Main.ViewState.CenterY, Main.ViewState.Zoom),
             SectionsFactory = () => UserSystemParamsFactory?.Invoke(),   // #2257
+            Badges = PhysicsBadges,                                        // #2258
         };
         lab.Applied += () =>
         {

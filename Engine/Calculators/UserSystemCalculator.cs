@@ -79,6 +79,14 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
     /// <summary>Per-pixel fate: 0..15, -1 undecided, <see cref="ForbiddenGate"/> where the point is
     /// not a launch.</summary>
     public sbyte[] GateBuffer { get; private set; } = Array.Empty<sbyte>();
+    /// <summary>#2258 — per pixel: the launch's relative energy drift (NaN without one) and its steps (-1 = not a launch).</summary>
+    public float[] DriftBuffer { get; private set; } = Array.Empty<float>();
+    public int[] StepsBuffer { get; private set; } = Array.Empty<int>();
+    /// <summary>#2258 — this calculator's last frame report (also published to <see cref="UserSystemFrameReport.Published"/>).</summary>
+    public UserSystemFrameReport? LastReport { get; private set; }
+    /// <summary>#2258 — set on the quick-look twin so its report says so.</summary>
+    private bool _quickLookFrame;
+    private UserSystemCalculator? _quickLook;
     public const sbyte ForbiddenGate = -2;
 
     public double CenterX { get; set; } = 0.0;
@@ -113,6 +121,8 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
         ColorBuffer = new uint[width * height];
         SmoothBuffer = new float[width * height];
         GateBuffer = new sbyte[width * height];
+        DriftBuffer = new float[width * height];
+        StepsBuffer = new int[width * height];
     }
 
     public static (double A, double B) PlaneAt(double x, double y, double width, double height,
@@ -121,9 +131,11 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
 
     public void Calculate(CancellationToken ct = default)
     {
+        if (!_quickLookFrame && UserSystemQuickLook.Take()) { RenderQuickLook(ct); return; }   // #2258
         if (LowResPreview && RenderPreview(ct)) return;
         var p = FractalParameters;
         var scene = UserSystemScene.Build(p);
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
         LastError = scene.Model.Error;
         LastPrecisionLabel = LastError ?? (scene.Model.Warnings.Count > 0 ? scene.Model.Warnings[0] : null);
         LastGpuBackend = null;
@@ -135,6 +147,11 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
             Array.Fill(ColorBuffer, ErrorColor);
             Array.Fill(SmoothBuffer, 0f);
             Array.Fill(GateBuffer, ForbiddenGate);
+            Array.Fill(DriftBuffer, float.NaN);
+            Array.Fill(StepsBuffer, -1);
+            if (scene.Model.OverBudget)   // #2258: its own route reason, with the breakdown as the detail
+                LastGpuRoute = GpuRoute.Cpu("node budget", LastError);
+            PublishReport(scene, started, cancelled: false);
             return;
         }
         var colourOf = ColourFn(ColorMap, MaxIterations, scene);
@@ -150,9 +167,13 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
                 GateBuffer[idx] = ForbiddenGate;
                 SmoothBuffer[idx] = 0f;
                 ColorBuffer[idx] = ForbiddenColor;
+                DriftBuffer[idx] = float.NaN;
+                StepsBuffer[idx] = -1;
                 return;
             }
             GateBuffer[idx] = (sbyte)o.Gate;
+            DriftBuffer[idx] = o.HasDrift ? (float)o.EnergyDrift : float.NaN;
+            StepsBuffer[idx] = o.Steps;
             SmoothBuffer[idx] = (float)Math.Log(1.0 + o.Time);
             ColorBuffer[idx] = colourOf(o);
         }
@@ -163,22 +184,91 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
             Store(idx, scene.Trace(a, b, s));
         }
 
-        // #2162 / #2197 — the GPU route (fp32): see the file header.
-        if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, Store, Pixel, ct)) { PublishShares(scene); return; }
-        if (ct.IsCancellationRequested) return;
-
-        Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
+        UserSystemRenderProgress.Begin(height);   // #2258 — the slow-render state
+        try
         {
-            if (ct.IsCancellationRequested) return;
-            int row = y * width;
-            for (int x = 0; x < width; x++)
+            // #2162 / #2197 — the GPU route (fp32): see the file header.
+            if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, Store, Pixel, ct))
             {
-                int idx = row + x;
-                if (mask != null && mask[idx] == 0) continue;
-                Pixel(idx);
+                PublishShares(scene);
+                PublishReport(scene, started, cancelled: false);
+                return;
             }
-        });
-        if (!ct.IsCancellationRequested) PublishShares(scene);
+            if (ct.IsCancellationRequested) { PublishReport(scene, started, cancelled: true); return; }
+            UserSystemRenderProgress.SetOnGpu(false);
+
+            Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
+            {
+                if (ct.IsCancellationRequested) return;
+                int row = y * width;
+                for (int x = 0; x < width; x++)
+                {
+                    int idx = row + x;
+                    if (mask != null && mask[idx] == 0) continue;
+                    Pixel(idx);
+                }
+                UserSystemRenderProgress.RowDone();
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            PublishReport(scene, started, cancelled: true);
+            throw;
+        }
+        finally { UserSystemRenderProgress.End(); }
+        bool cut = ct.IsCancellationRequested;
+        if (!cut) PublishShares(scene);
+        PublishReport(scene, started, cancelled: cut);
+    }
+
+    /// <summary>#2258 — the frame's route and the Drift readout's statistics, over every launch in the
+    /// buffers (an adaptive-AA pass that traced only some pixels still reports the whole frame).</summary>
+    private void PublishReport(UserSystemScene scene, long started, bool cancelled)
+    {
+        long launches = 0, atCap = 0, stepSum = 0;
+        int stepMax = 0, budget = scene.Settings.MaxSteps;
+        double driftMax = double.NaN;
+        var drifts = new System.Collections.Generic.List<double>();
+        var gates = GateBuffer;
+        for (int i = 0; i < gates.Length; i++)
+        {
+            int steps = StepsBuffer[i];
+            if (gates[i] == ForbiddenGate || steps < 0) continue;
+            launches++;
+            stepSum += steps;
+            if (steps > stepMax) stepMax = steps;
+            if (gates[i] < 0 && steps >= budget) atCap++;
+            float d = DriftBuffer[i];
+            if (!float.IsNaN(d))
+            {
+                drifts.Add(d);
+                if (!(driftMax >= d)) driftMax = d;
+            }
+        }
+        UserSystemFrameReport.Publish(LastReport = new UserSystemFrameReport(
+            LastGpuRoute, launches, drifts.Count, UserSystemFrameReport.Median(drifts), driftMax,
+            launches == 0 ? 0 : (double)stepSum / launches, stepMax, atCap, budget,
+            cancelled, _quickLookFrame, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, LastError));
+    }
+
+    /// <summary>#2258 — one frame at a quarter of the size (<see cref="UserSystemQuickLook"/>), nearest-upscaled.</summary>
+    private void RenderQuickLook(CancellationToken ct)
+    {
+        var dims = FracturingFog.Rendering.LowResPreview.ComputeDims(Width, Height, UserSystemQuickLook.Scale);
+        if (_quickLook == null || _quickLook.Width != dims.Width || _quickLook.Height != dims.Height)
+            _quickLook = new UserSystemCalculator(dims.Width, dims.Height) { _quickLookFrame = true };
+        _quickLook.FractalParameters = FractalParameters;
+        _quickLook.CenterX = CenterX; _quickLook.CenterY = CenterY; _quickLook.Zoom = Zoom;
+        _quickLook.MaxIterations = MaxIterations; _quickLook.ColorMap = ColorMap; _quickLook.Quality = Quality;
+        _quickLook.LiveFrame = LiveFrame; _quickLook.LivePrecision = LivePrecision; _quickLook.GpuComputeAllowed = GpuComputeAllowed;
+        _quickLook.Calculate(ct);
+        LastFrameApproximate = true;
+        LastError = _quickLook.LastError;
+        LastPrecisionLabel = "quick look: a quarter of the size";
+        LastGpuRoute = _quickLook.LastGpuRoute;
+        LastGpuBackend = _quickLook.LastGpuBackend;
+        LastReport = _quickLook.LastReport;
+        FracturingFog.Rendering.LowResPreview.UpscaleNearest(_quickLook.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);
     }
 
     /// <summary>#2257 — the frame's fate shares for the Outcomes legend (counted over the whole gate
@@ -266,6 +356,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
             LastGpuRoute = GpuRoute.Cpu("GPU compile failed", failed);
             return false;
         }
+        UserSystemRenderProgress.SetOnGpu(true);   // #2258: no row fraction while the GPU traces
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, fx, GpuSelection, "FF_GPU_USER_SYSTEM",
             job, width, height, mask,
             (idx, st) =>

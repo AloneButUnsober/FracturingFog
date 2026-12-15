@@ -566,7 +566,10 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   textbook background of the User System's `section every` and `attractor` statements (#2165,
   `Engine/Scattering/UserSystem.cs`), and of the phase portraits the Math Plane `flow` statement draws
   (#2166, `Engine/Scattering/UserSystemFlow.cs`). FF claims nothing new there; the settle and sampling checks are FF's
-  own. The book's text was not opened.
+  own. The book's text was not opened. #2258: textbook background, too, for the Physics Lab's Model badge
+  (`Equations/RealSystemModelClass.cs`): conservative and dissipative flows told apart by the divergence of the
+  vector field (Liouville's theorem, under *Citations awaiting verification*) or the sign of dE/dt; the
+  numeric sampling test is FF's own.
 
 <a id="jobard-lefer-1997"></a>
 
@@ -2371,6 +2374,15 @@ entry above completed or corrected.
 - **Georg Duffing (1918)** — the origin of the Duffing equation, credited beside
   [Kovacic & Brennan](#kovacic-brennan-duffing-2011). His monograph is commonly dated 1918; its title, publisher
   and pages were not checked here, so none are given. Added 2026-12-13 (#2165).
+
+- **Liouville's theorem (Joseph Liouville, 1838)** — phase-space volume is kept by a divergence-free flow,
+  and shrinks where the divergence of the vector field is negative; with a map's Jacobian determinant in
+  place of the divergence for discrete maps. The Physics Lab's Model badge (#2258,
+  `Equations/RealSystemModelClass.cs`) uses it to call a system without an energy line conservative or
+  dissipative. Commonly attributed to Liouville's 1838 note in the Journal de Mathématiques Pures et
+  Appliquées; its title, volume and pages were not checked here, so none are given. A standard textbook
+  result (see [Guckenheimer & Holmes](#guckenheimer-holmes-1983) for the background FF already credits).
+  Added 2026-12-14 (#2258).
 
 - **AUTO (continuation software, E. J. Doedel and co-authors)** — named as prior art in
   [Dynamical-Systems-Platform-DesignPlan.md](Technical/Dynamical-Systems-Platform-DesignPlan.md) §3 and
