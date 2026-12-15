@@ -7,9 +7,11 @@
 // compiled by FXC (cs_5_0) on a device this kernel owns (hardware, or WARP for the probe). The packed
 // field (cells + smoothed coverage) is uploaded once per field instance and kept, so camera moves only
 // re-march. The Cosmic Web volume kernel's structure (#2024), with its TDR safety (the #1318 / #1481 /
-// #1972 pattern): the frame is marched in bands of pixels, each its own Dispatch followed by an event
-// query the host waits on; the band size is steered toward ~100 ms from the measured time of the last
-// band, and the longest band is reported (LongestPassMs).
+// #1972 pattern): the frame is marched in bands, each its own Dispatch followed by an event query the
+// host waits on. A band is a run of 64-pixel tiles spread over the whole frame (the shader's TileStride
+// order), so it costs the frame's average per pixel; its size is steered toward ~100 ms from the time of
+// the band that ran (UserSystemVolumeKernelSource.NextBand), and the longest band is reported
+// (LongestPassMs).
 
 using System;
 using System.Runtime.InteropServices;
@@ -27,7 +29,7 @@ namespace FracturingFog.Rendering;
 public sealed class UserSystemVolumeD3D11Kernel : IUserSystemVolumeKernel
 {
     [StructLayout(LayoutKind.Sequential)]
-    private struct Ints { public uint Width, Height, Grid, Steps, Background, BandStart, BandEnd, Pad0; }
+    private struct Ints { public uint Width, Height, Grid, Steps, Background, BandStart, BandEnd, TileStride; }
 
     private readonly ID3D11Device _device;
     private readonly ID3D11DeviceContext _ctx;
@@ -122,12 +124,14 @@ public sealed class UserSystemVolumeD3D11Kernel : IUserSystemVolumeKernel
                 _ctx.CSSetUnorderedAccessView(1, depUav);
                 _ctx.CSSetConstantBuffer(0, _intsBuf);
                 LongestPassMs = 0;
+                int threads = UserSystemVolumeKernelSource.Tiles(total) * UserSystemVolumeKernelSource.GroupSize;
+                uint stride = UserSystemVolumeKernelSource.TileStride(UserSystemVolumeKernelSource.Tiles(total));
                 int start = 0;
-                while (start < total)
+                while (start < threads)
                 {
                     if (ct.IsCancellationRequested) break;
-                    int end = Math.Min(total, start + _bandPixels);
-                    WriteInts(p, (uint)start, (uint)end);
+                    int end = Math.Min(threads, start + _bandPixels);
+                    WriteInts(p, (uint)start, (uint)end, stride);
                     long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                     _ctx.Dispatch((uint)((end - start + UserSystemVolumeKernelSource.GroupSize - 1) / UserSystemVolumeKernelSource.GroupSize), 1, 1);
                     _ctx.End(_done);
@@ -139,8 +143,7 @@ public sealed class UserSystemVolumeD3D11Kernel : IUserSystemVolumeKernel
                     }
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                     LongestPassMs = Math.Max(LongestPassMs, ms);
-                    double scale = ms > 0.01 ? Math.Clamp(BandTargetMs / ms, 0.25, 4.0) : 4.0;
-                    _bandPixels = (int)Math.Clamp(_bandPixels * scale, 256, UserSystemVolumeKernelSource.MaxBandPixels);
+                    _bandPixels = UserSystemVolumeKernelSource.NextBand(end - start, ms, BandTargetMs);
                     start = end;
                 }
                 _ctx.CSSetUnorderedAccessView(0, null);
@@ -172,12 +175,12 @@ public sealed class UserSystemVolumeD3D11Kernel : IUserSystemVolumeKernel
         }
     }
 
-    private unsafe void WriteInts(in CosmicWebVolumeParams p, uint start, uint end)
+    private unsafe void WriteInts(in CosmicWebVolumeParams p, uint start, uint end, uint stride)
     {
         var v = new Ints
         {
             Width = (uint)p.Width, Height = (uint)p.Height, Grid = (uint)p.Grid, Steps = (uint)p.Steps,
-            Background = p.Background, BandStart = start, BandEnd = end,
+            Background = p.Background, BandStart = start, BandEnd = end, TileStride = stride,
         };
         var m = _ctx.Map(_intsBuf, 0, MapMode.WriteDiscard, MapFlags.None);
         *(Ints*)m.DataPointer = v;

@@ -666,7 +666,12 @@ more than eight params keeps the extras at their declared values.
   `UserSystemFateVolume.Pixel` (clamped trilinear in the same order, premultiplied colour, gradient
   shading on the smoothed coverage, the Cosmic Web volume's compositing constants), compiled by FXC
   (`UserSystemVolumeD3D11Kernel`) and DXC (`UserSystemVolumeVulkanKernel`, the file linked into
-  Rendering.Vulkan); bands of pixels steered to ~100 ms each, as the Cosmic Web volume kernels (#2024).
+  Rendering.Vulkan). Bands for TDR safety, as the Cosmic Web volume kernels (#2024), with two changes
+  after the GT 710 run showed one band per frame: a band is a run of 64-pixel tiles spread over the whole
+  frame (tile t -> t * TileStride mod Tiles, a prime stride), so a band costs the frame's average per pixel
+  rather than a run of cheap sky rows; and the next band scales the band that ran, not the nominal size, so
+  a short last band does not inflate the next frame's. A simulated 4K frame at GT 710 cost keeps every
+  band within 1.5x the 100 ms target, where the row order reaches seconds (S2253 test).
   The field is packed to one uint per cell (0, or 0x01RRGGBB for a drawn cell: coverage and colour are
   exact in float, so the kernel samples the CPU's numbers) plus the smoothed coverage, and cached by
   cells so the kernel keeps its upload. Backends in `Calculators/Gpu/UserSystemVolumeBackends.cs`

@@ -15,10 +15,19 @@
 // place, which can move a colour by a unit or the depth by a step (bounded by the parity test and
 // --usvolprobe).
 //
-// Buffers: b0 = integers (+ the pixel band [BandStart, BandEnd) of this dispatch), t0 = float
+// Bands (TDR safety): each dispatch runs the threads [BandStart, BandEnd). A thread group is a tile of 64
+// consecutive pixels, and tile t of the dispatch order is tile (t * TileStride) mod Tiles of the frame,
+// TileStride a prime that does not divide Tiles (a bijection): every band is then spread over the whole
+// frame, so its cost per pixel is the frame's average and the host's steering toward ~100 ms per band
+// holds. Row-ordered bands let cheap sky rows grow the band before it met the volume (the GT 710 run of
+// --usvolprobe showed one band per frame).
+//
+// Buffers: b0 = integers (+ the band [BandStart, BandEnd) of this dispatch, in threads), t0 = float
 // parameters (CosmicWebVolumeParams.PackFloats, the Cosmic Web layout), t1 = the cells (G^3 uint:
 // 0 empty, else 0x01RRGGBB), t2 = the smoothed coverage (G^3 float), u0 = colour (0xAARRGGBB),
 // u1 = depth (float bits; +inf = a miss). Cell index (k G + j) G + i, x fastest.
+
+using System;
 
 namespace FracturingFog.Rendering;
 
@@ -31,11 +40,46 @@ public static class UserSystemVolumeKernelSource
     /// <summary>The shading's ambient share, as UserSystemFateVolume.Ambient (a test keeps them equal).</summary>
     public const float Ambient = 0.3f;
 
+    /// <summary>Tiles (thread groups of <see cref="GroupSize"/> consecutive pixels) of a frame.</summary>
+    public static int Tiles(int pixels) => (pixels + GroupSize - 1) / GroupSize;
+
+    private static readonly uint[] s_strides = { 1021, 1019, 1013, 1009, 997, 991, 983, 977 };
+
+    /// <summary>The tile stride of a frame: a prime below <paramref name="tiles"/> that does not divide it (so
+    /// t -> t * stride mod tiles is a bijection), or 1 (in order) for a tiny frame or one too large for the
+    /// shader's 32-bit product (tiles * stride must stay below 2^32).</summary>
+    public static uint TileStride(int tiles)
+    {
+        if (tiles <= 2 || (ulong)tiles * 1021UL >= uint.MaxValue) return 1;
+        foreach (uint p in s_strides)
+            if (p < tiles && tiles % p != 0) return p;
+        return 1;
+    }
+
+    /// <summary>The pixel thread <paramref name="t"/> of the dispatch order marches (the shader's mapping; -1 = none).</summary>
+    public static long PixelOf(long t, int pixels, uint stride)
+    {
+        long tiles = Tiles(pixels);
+        long tile = t / GroupSize, lane = t % GroupSize;
+        long idx = tile * stride % tiles * GroupSize + lane;
+        return idx < pixels ? idx : -1;
+    }
+
+    /// <summary>The next band, in threads (a whole number of tiles): the band just run (<paramref name="ran"/>
+    /// threads in <paramref name="ms"/>) scaled toward <paramref name="targetMs"/>, at most 4x up or down. Scaling
+    /// the band that ran, not the nominal size, keeps a short last band of a frame from inflating the next.</summary>
+    public static int NextBand(int ran, double ms, double targetMs)
+    {
+        double scale = ms > 0.01 ? Math.Clamp(targetMs / ms, 0.25, 4.0) : 4.0;
+        long next = (long)(ran * scale) / GroupSize * GroupSize;
+        return (int)Math.Clamp(next, 4 * GroupSize, MaxBandPixels);
+    }
+
     public const string Source = """
 cbuffer UsInts : register(b0)
 {
     uint Width; uint Height; uint Grid; uint Steps;
-    uint Background; uint BandStart; uint BandEnd; uint Pad0;
+    uint Background; uint BandStart; uint BandEnd; uint TileStride;
 };
 
 StructuredBuffer<float> P : register(t0);
@@ -109,8 +153,12 @@ bool Slab(float o, float d, inout float t0, inout float t1)
 [numthreads(64, 1, 1)]
 void UsVolume(uint3 dt : SV_DispatchThreadID)
 {
-    uint idx = BandStart + dt.x;
-    if (idx >= BandEnd) return;
+    uint th = BandStart + dt.x;
+    if (th >= BandEnd) return;
+    uint pixels = Width * Height;
+    uint tiles = (pixels + 63) / 64;
+    uint idx = ((th / 64) * TileStride % tiles) * 64 + (th % 64);
+    if (idx >= pixels) return;
     uint px = idx % Width, py = idx / Width;
     float3 eye = float3(P[0], P[1], P[2]);
     float3 right = float3(P[3], P[4], P[5]);

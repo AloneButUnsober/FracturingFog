@@ -9,8 +9,9 @@
 // instance and kept. The Cosmic Web volume kernel's structure (#2024).
 //
 // Bindings (DXC shifts as the other Vulkan kernels): b0 -> 0 (integer UBO), t0..t2 -> 100..102
-// (parameters, cells, smoothed coverage), u0..u1 -> 200..201 (colour, depth). Bands of pixels, one
-// submit and wait per band, steered toward ~100 ms (watchdog safety, as the D3D11 twin and #1972).
+// (parameters, cells, smoothed coverage), u0..u1 -> 200..201 (colour, depth). Bands of 64-pixel tiles
+// spread over the frame (the shader's TileStride order), one submit and wait per band, steered toward
+// ~100 ms from the band that ran (watchdog safety, as the D3D11 twin and #1972).
 
 using System;
 using System.Runtime.InteropServices;
@@ -30,7 +31,7 @@ public sealed unsafe class UserSystemVolumeVulkanKernel : IUserSystemVolumeKerne
     private const int Bindings = 6;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Ints { public uint Width, Height, Grid, Steps, Background, BandStart, BandEnd, Pad0; }
+    private struct Ints { public uint Width, Height, Grid, Steps, Background, BandStart, BandEnd, TileStride; }
 
     private struct Allocated { public Buffer Buffer; public DeviceMemory Memory; public ulong Size; }
 
@@ -185,23 +186,24 @@ public sealed unsafe class UserSystemVolumeVulkanKernel : IUserSystemVolumeKerne
                 _vk.UpdateDescriptorSets(_device, Bindings, writes, 0, null);
 
                 LongestPassMs = 0;
+                int threads = UserSystemVolumeKernelSource.Tiles(total) * UserSystemVolumeKernelSource.GroupSize;
+                uint stride = UserSystemVolumeKernelSource.TileStride(UserSystemVolumeKernelSource.Tiles(total));
                 int start = 0;
-                while (start < total)
+                while (start < threads)
                 {
                     if (ct.IsCancellationRequested) return null;
-                    int end = Math.Min(total, start + _bandPixels);
+                    int end = Math.Min(threads, start + _bandPixels);
                     var ints = new Ints
                     {
                         Width = (uint)pp.Width, Height = (uint)pp.Height, Grid = (uint)pp.Grid, Steps = (uint)pp.Steps,
-                        Background = pp.Background, BandStart = (uint)start, BandEnd = (uint)end,
+                        Background = pp.Background, BandStart = (uint)start, BandEnd = (uint)end, TileStride = stride,
                     };
                     Write(_ints, &ints, sizeof(Ints));
                     long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                     Submit(pipe, set, (uint)((end - start + UserSystemVolumeKernelSource.GroupSize - 1) / UserSystemVolumeKernelSource.GroupSize));
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                     LongestPassMs = Math.Max(LongestPassMs, ms);
-                    double scale = ms > 0.01 ? Math.Clamp(BandTargetMs / ms, 0.25, 4.0) : 4.0;
-                    _bandPixels = (int)Math.Clamp(_bandPixels * scale, 256, UserSystemVolumeKernelSource.MaxBandPixels);
+                    _bandPixels = UserSystemVolumeKernelSource.NextBand(end - start, ms, BandTargetMs);
                     start = end;
                 }
 
