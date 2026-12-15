@@ -486,7 +486,7 @@ pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 an
   sampling, colours premultiplied by coverage, and gradient shading (Levoy 1988) with a light at the
   eye. Show: Boundaries (decided cells with a face neighbour of another fate, the default), Fates,
   OneFate. The grid is cached; orbiting and Show / opacity only re-march.
-- **CPU only.** The trace and the raymarch run on the CPU; GPU routes are #2253. The #2048 follow-up
+- **CPU only.** The trace and the raymarch run on the CPU; GPU routes are #2253 (since built, §8.11). The #2048 follow-up
   "3D launch-space basins" is covered here for user systems. A built-in family can be written as
   system text (the User Potential / User Hamiltonian "Open as user system", the P1 twins) to get its
   volume.
@@ -646,6 +646,47 @@ more than eight params keeps the extras at their declared values.
 - **Checks**: `S2168PhysicsHelpTests` resolves every Help.Topic set in C# across `UI.Avalonia` (the #2093
   check reads `.axaml` only), maps each Lab topic to its page and keeps the honesty notes. Ledger: the
   User System row's note records the new reference page (no migrated text changed).
+
+### 8.11 #2253 as built: GPU routes for the User System Volume
+
+- **Trace**: `Engine/Scattering/UserSystemFateVolumeGpu.cs` puts the grid on the 2D User System's GPU
+  ODE route (#2162) unchanged: `OdeGpuRoute.Gate`, fp32 only (`OdeGpuFrame.RunSingle`),
+  `UserSystemGpu.Job` (its refusals), the remembered compile failures, `FF_GPU_USER_SYSTEM` and Auto's
+  measurement. Cells are the frame's pixels: x = i, "row" = (j, k), so Auto's every-8th-row CPU sample
+  spans the volume. Each cell's launch is `UserSystemScene.NeedsIntegration(a, b, c)` (an overload with
+  the third launch value); the host labels the outcome (`UserSystemGpu.OutcomeOf`), as for a pixel. A
+  volume stacked over the first param is one job per slice (each slice's scene has its own param value,
+  a family constant); the first slice decides the route and a later slice that falls back is traced on
+  the CPU.
+- **Live frames**: the volume calculator is an `ILiveFrameCalculator`. A live frame of a Double system
+  may trace in fp32 (`UserSystemFateGrid.Approximate`); the grid cache serves such a grid to live frames
+  only, so the host's settle frame traces again in double on the CPU. `UserSysGpuPrecision` is in the
+  cache key.
+- **Raymarch**: `Rendering.D3D/UserSystemVolumeKernelSource.cs`, one HLSL source term for term with
+  `UserSystemFateVolume.Pixel` (clamped trilinear in the same order, premultiplied colour, gradient
+  shading on the smoothed coverage, the Cosmic Web volume's compositing constants), compiled by FXC
+  (`UserSystemVolumeD3D11Kernel`) and DXC (`UserSystemVolumeVulkanKernel`, the file linked into
+  Rendering.Vulkan). Bands for TDR safety, as the Cosmic Web volume kernels (#2024), with two changes
+  after the GT 710 run showed one band per frame: a band is a run of 64-pixel tiles spread over the whole
+  frame (tile t -> t * TileStride mod Tiles, a prime stride), so a band costs the frame's average per pixel
+  rather than a run of cheap sky rows; and the next band scales the band that ran, not the nominal size, so
+  a short last band does not inflate the next frame's. A simulated 4K frame at GT 710 cost keeps every
+  band within 1.5x the 100 ms target, where the row order reaches seconds (S2253 test).
+  The field is packed to one uint per cell (0, or 0x01RRGGBB for a drawn cell: coverage and colour are
+  exact in float, so the kernel samples the CPU's numbers) plus the smoothed coverage, and cached by
+  cells so the kernel keeps its upload. Backends in `Calculators/Gpu/UserSystemVolumeBackends.cs`
+  (`FF_GPU_USER_SYSTEM_VOLUME`); unlike the Cosmic Web volume the raymarch is behind the same gate as the
+  trace.
+- **Route**: one `GpuRoute` for both stages (`UserSystemVolumeCalculator.RouteOf`): a GPU trace leads
+  (`[GPU fp32: card]`), a CPU trace under a GPU raymarch is `[GPU raymarch: card]`, else `[CPU: reason]`;
+  the detail names both stages and the description line both times.
+- **Checks** (`Server.Tests/S2253UserSystemVolumeGpuTests.cs`, Vulkan when present): fp32 trace parity on
+  the 2D rule in 3D (3 x 3 x 3 interior cells; at most max(1 in 10,000, twice the CPU floor) interior and 5%
+  of boundary cells may differ; the GPU's exit times must differ from the CPU's, so the GPU really traced
+  them) for a three-variable launch and for param slices; raymarch parity (at most 0.5% of pixels with a
+  channel more than 2 off, depth within two steps) for Boundaries and Fates from three cameras; routing
+  with a fake kernel (gate, no backend, fp64, refusal, the fp32 live grid never serving a final frame); the
+  shader keeps the CPU constants. `--usvolprobe` covers D3D11 (hardware and WARP) and the cost.
 
 ## 9. Prior art and credit
 

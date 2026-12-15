@@ -45,6 +45,10 @@ static class Program
         if (args.Length > 0 && args[0] == "--cwvolprobe")
             return CosmicWebVolumeProbe.Run(args);
 
+        // #2253 — the User System Volume's GPU trace and fate raymarch on every backend against the CPU.
+        if (args.Length > 0 && args[0] == "--usvolprobe")
+            return UserSystemVolumeProbe.Run(args);
+
         // #2196 — the graphics adapters and the one each GPU path picks (FF_GPU_ADAPTER).
         if (args.Length > 0 && args[0] == "--gpuinfo")
             return GpuInfoProbe.Run();

@@ -647,9 +647,13 @@ public sealed class UserSystemScene
     /// <summary>#2162 — true when the launch at (a, b) needs integrating: a valid launch that no exit
     /// rule, non-finite state or time limit ends at the start (the trace's own first check). The
     /// GPU route integrates these; the rest cost nothing and are traced on the CPU.</summary>
-    public bool NeedsIntegration(double a, double b, Span<double> s)
+    public bool NeedsIntegration(double a, double b, Span<double> s) => NeedsIntegration(a, b, LaunchCValue, s);
+
+    /// <summary>#2253 — as <see cref="NeedsIntegration(double, double, Span{double})"/> for the launch at
+    /// (a, b, c) of a launch volume (c sets the third launch variable).</summary>
+    public bool NeedsIntegration(double a, double b, double launchC, Span<double> s)
     {
-        if (!LaunchState(a, b, s)) return false;
+        if (!LaunchState(a, b, launchC, s)) return false;
         var sys = NewSystem(s, null, 0);
         if (double.IsNaN(sys.SectionPeriod)) return false;
         return sys.Classify(s, out _) == ScatterFate.Running;

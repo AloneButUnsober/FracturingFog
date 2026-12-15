@@ -128,6 +128,8 @@ namespace FracturingFog.Batch
             FracturingFog.Calculators.Gpu.CosmicWebVolumeBackends.VulkanFactory ??= () => FracturingFog.Rendering.Vulkan.CosmicWebVolumeVulkanKernel.TryCreateWithOwnContext();
             // #2049: the ODE families' Vulkan backend.
             FracturingFog.Calculators.Gpu.OdeTraceBackends.VulkanFactory ??= () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext();
+            // #2253: the User System Volume's fate raymarch Vulkan backend.
+            FracturingFog.Calculators.Gpu.UserSystemVolumeBackends.VulkanFactory ??= () => FracturingFog.Rendering.Vulkan.UserSystemVolumeVulkanKernel.TryCreateWithOwnContext();
             var d3dRelief = BootstrapHooks.HeadlessReliefKernelFactoryHook;
             var d3dFroxel = BootstrapHooks.HeadlessFroxelKernelFactoryHook;
             bool d3d = BootstrapHooks.HeadlessGpuKernelFactoryHook != null;
