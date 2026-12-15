@@ -76,6 +76,13 @@ public sealed class UserSystemFateGrid
     public double Seconds { get; init; }
     /// <summary>What the third axis set.</summary>
     public UserSystemFateVolume.DepthAxis Depth { get; init; }
+    /// <summary>#2253 — the trace's route: on the GPU (fp32), or the CPU and why.</summary>
+    public FracturingFog.Render.GpuRoute Route { get; init; }
+    /// <summary>#2253 — "D3D11 (device), fp32" when the GPU traced it; null on the CPU.</summary>
+    public string? Backend { get; init; }
+    /// <summary>#2253 — traced in fp32 for a live frame where the system's GPU precision is Double: a
+    /// final frame traces it again (in double, on the CPU).</summary>
+    public bool Approximate { get; init; }
 
     public int Index(int i, int j, int k) => (k * Grid + j) * Grid + i;
 
@@ -112,8 +119,15 @@ public static class UserSystemFateVolume
 
     public static int SanitiseGrid(int g) => Math.Clamp(g, MinGrid, MaxGrid);
 
-    /// <summary>Trace every cell of the volume of <paramref name="p"/>'s system.</summary>
+    /// <summary>Trace every cell of the volume of <paramref name="p"/>'s system (on the CPU).</summary>
     public static UserSystemFateGrid Build(FractalParameters p, UserSystemLaunchBox box, int grid, CancellationToken ct = default)
+        => Build(p, box, grid, null, ct);
+
+    /// <summary>#2253 — as <see cref="Build(FractalParameters, UserSystemLaunchBox, int, CancellationToken)"/>, on the
+    /// GPU ODE route when <paramref name="frame"/> (the calculator: its GPU compute switch, live flag and
+    /// live precision) and the route allow (UserSystemFateVolumeGpu); null = the CPU.</summary>
+    public static UserSystemFateGrid Build(FractalParameters p, UserSystemLaunchBox box, int grid,
+        FracturingFog.Rendering.ILiveFrameCalculator? frame, CancellationToken ct = default)
     {
         int g = SanitiseGrid(grid);
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -136,7 +150,11 @@ public static class UserSystemFateVolume
         var fates = new sbyte[g * g * g];
         var times = new float[g * g * g];
         var classified = new bool[g * g * g];
+        UserSystemFateVolumeGpu.Result? gpu = frame == null ? null
+            : UserSystemFateVolumeGpu.TryTrace(frame, p, scene, slices, box, g, fates, times, classified, ct);
+        if (gpu is { Cancelled: true }) throw new OperationCanceledException(ct);
         // One (j, k) row per work item: g^2 items keep every core busy at any grid size.
+        if (gpu is not { OnGpu: true })
         Parallel.For(0, g * g, new ParallelOptions { CancellationToken = ct }, row =>
         {
             Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
@@ -160,6 +178,7 @@ public static class UserSystemFateVolume
         {
             Grid = g, Box = box, Fates = fates, Times = times, Classified = classified, FateCount = scene.Model.FateCount, Depth = depth,
             FateCells = counts, Seconds = sw.Elapsed.TotalSeconds,
+            Route = gpu?.Route ?? default, Backend = gpu is { OnGpu: true } ? gpu.Backend : null, Approximate = gpu?.Approximate == true,
         };
     }
 

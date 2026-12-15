@@ -488,6 +488,8 @@ namespace FracturingFog.Hosting
             FracturingFog.Calculators.Gpu.CosmicWebVolumeBackends.VulkanFactory ??= () => CosmicWebVolumeVulkanKernel.TryCreateWithOwnContext();
             // #2049: the ODE families' Vulkan backend (after D3D11 in auto).
             FracturingFog.Calculators.Gpu.OdeTraceBackends.VulkanFactory ??= () => OdeVulkanKernel.TryCreateWithOwnContext();
+            // #2253: the User System Volume's fate raymarch Vulkan backend (after D3D11 in auto).
+            FracturingFog.Calculators.Gpu.UserSystemVolumeBackends.VulkanFactory ??= () => UserSystemVolumeVulkanKernel.TryCreateWithOwnContext();
 
             // V3-GUI (#57): --renderer vulkan attaches the cross-platform Vulkan
             // compute kernel. It is independent of the present renderer (the Silk

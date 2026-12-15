@@ -929,6 +929,8 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   #2167: the User System Volume (`Engine/Scattering/UserSystemFateVolume.cs`) raymarches its fate grid
   with the same model and the same camera and compositing code; the clamped sampling, the colours
   premultiplied by coverage and the gradient shading are FF's choices (shading after Levoy 1988, below).
+  #2253: the same raymarch as an HLSL twin for D3D11 and Vulkan
+  (`Rendering.D3D/UserSystemVolumeKernelSource.cs`), term for term with the CPU one.
 
 <a id="levoy-1988"></a>
 
@@ -938,7 +940,8 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   normal, so that surfaces inside the volume look lit. The User System Volume (#2167,
   `Engine/Scattering/UserSystemFateVolume.cs`) shades each sample by the gradient of its drawn-cell
   coverage with a light at the eye (ambient 0.3 plus 0.7 |n . d|); those values and the head light are
-  FF's, and no detail of the paper is claimed.
+  FF's, and no detail of the paper is claimed. #2253: the GPU twin of that raymarch
+  (`Rendering.D3D/UserSystemVolumeKernelSource.cs`) shades the same way.
 
 <a id="ambjorn-jurkiewicz-loll-2005"></a>
 
