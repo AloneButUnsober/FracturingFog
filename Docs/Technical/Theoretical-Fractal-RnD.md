@@ -682,6 +682,8 @@ caveat that the real web is not one fractal: D(r) changes regime near 3 h^-1 Mpc
 - **S4 #2024 (PR #2044)** — volume render: CIC density grid ([Birdsall & Fuss 1969](../Resources-Bibliography.md#birdsall-fuss-1969))
   raymarched with emission and absorption ([Drebin, Carpenter & Hanrahan 1988](../Resources-Bibliography.md#drebin-carpenter-hanrahan-1988))
   on D3D11 / Vulkan with a CPU reference; exact mass; parity within 3 units per channel.
+  #2276: the GPU bands (TDR safety) take the User System Volume's order and steering (#2253,
+  `VolumeBandOrder`): tiles spread over the frame, the next band scaled from the band that ran.
 - **S5 #2025** — the Voronoi clustering model
   [(van de Weygaert 2007)](../Resources-Bibliography.md#van-de-weygaert-2007), the compared preset set
   (262,144 galaxies per generator, D(r) measured) and a two-regime D(r) preset; checks: exact

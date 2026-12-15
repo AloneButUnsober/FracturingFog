@@ -13,7 +13,10 @@
 // only from the GPU's exp / pow / rcp, a few units in the last place, which can move a colour by a
 // unit or flip a theme index at a boundary (bounded by the parity tests and the probe).
 //
-// Buffers: b0 = integers (+ the pixel band [BandStart, BandEnd) of this dispatch), t0 = float
+// Bands (#2276): the dispatch order and band steering of VolumeBandOrder (tiles of 64 pixels spread over
+// the frame by TileStride; the next band scaled from the band that ran), as the User System Volume (#2253).
+//
+// Buffers: b0 = integers (+ the band [BandStart, BandEnd) of this dispatch, in threads), t0 = float
 // parameters (CosmicWebVolumeParams.PackFloats), t1 = the theme LUT (256 uint), t2 = the mapped
 // grid (G^3 float, x fastest), u0 = colour (uint 0xAARRGGBB), u1 = depth (float bits; +inf = miss).
 
@@ -22,16 +25,17 @@ namespace FracturingFog.Rendering;
 public static class CosmicWebVolumeKernelSource
 {
     public const string Entry = "CwVolume";
-    public const int GroupSize = 64;
+    public const int GroupSize = VolumeBandOrder.GroupSize;
     /// <summary>#2045 — the largest band one dispatch may march: 65,535 groups (D3D11's per-dimension limit
     /// and Vulkan's guaranteed minimum maxComputeWorkGroupCount[0]) of GroupSize pixels.</summary>
-    public const int MaxBandPixels = 65535 * GroupSize;
+    public const int MaxBandPixels = VolumeBandOrder.MaxBandPixels;
 
-    public const string Source = """
+    public const string Source = VolumeBandOrder.Hlsl + """
 cbuffer CwInts : register(b0)
 {
     uint Width; uint Height; uint Grid; uint Steps;
     uint DepthColour; uint Background; uint BandStart; uint BandEnd;
+    uint TileStride; uint Pad0; uint Pad1; uint Pad2;
 };
 
 StructuredBuffer<float> P : register(t0);
@@ -72,8 +76,10 @@ bool Slab(float o, float d, inout float t0, inout float t1)
 [numthreads(64, 1, 1)]
 void CwVolume(uint3 dt : SV_DispatchThreadID)
 {
-    uint idx = BandStart + dt.x;
-    if (idx >= BandEnd) return;
+    uint th = BandStart + dt.x;
+    if (th >= BandEnd) return;
+    uint idx = BandPixel(th, Width, Height, TileStride);
+    if (idx == 0xFFFFFFFF) return;
     uint px = idx % Width, py = idx / Width;
     float3 eye = float3(P[0], P[1], P[2]);
     float3 right = float3(P[3], P[4], P[5]);

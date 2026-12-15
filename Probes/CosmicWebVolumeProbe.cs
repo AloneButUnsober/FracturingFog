@@ -8,7 +8,9 @@
 // (grid upload + march) and a second frame (march only), and the parity against the CPU: pixels
 // with any channel more than 2 units off, and the largest channel difference. Exits 1 when the mass
 // check fails or a backend has more than 0.5% of pixels more than 2 units off. The cost table in the
-// #2024 PR comes from this probe.
+// #2024 PR comes from this probe. #2276: each backend also reports its longest single dispatch (the
+// band steering's GPU timeout budget), and a hardware backend fails past 1 s (half the Windows GPU
+// timeout); run at 3840 2160 to see the steering at 4K (WARP shows it on any machine).
 
 using System;
 using System.Diagnostics;
@@ -24,6 +26,7 @@ namespace FracturingFog
     {
         public const double MaxOffFraction = 0.005;
         public const int ChannelTolerance = 2;
+        public const double MaxPassMs = 1000;
 
         public static int Run(string[] args)
         {
@@ -84,8 +87,10 @@ namespace FracturingFog
                         }
                         double frac = (double)off / cpu.Colour.Length;
                         bool ok = frac <= MaxOffFraction;
-                        if (!ok) failures++;
-                        Console.WriteLine($"    {name,-18} first {first,7:0} ms, then {second,7:0} ms; {off} px >{ChannelTolerance} off ({frac:P3}), max {maxd} {(ok ? "" : "FAIL")}  [{k.DeviceName}]");
+                        bool longPass = !name.Contains("WARP") && k.LongestPassMs > MaxPassMs;
+                        if (!ok || longPass) failures++;
+                        Console.WriteLine($"    {name,-18} first {first,7:0} ms, then {second,7:0} ms; {off} px >{ChannelTolerance} off ({frac:P3}), max {maxd} {(ok ? "" : "FAIL")}; " +
+                                          $"longest pass {k.LongestPassMs:0} ms{(longPass ? " FAIL (TDR risk)" : "")}  [{k.DeviceName}]");
                     }
                 }
                 Try("D3D11 hardware", () => CosmicWebVolumeD3D11Kernel.TryCreateWithOwnDevice());

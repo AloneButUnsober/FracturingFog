@@ -8,8 +8,9 @@
 // context this kernel owns. The mapped grid is uploaded once per grid instance and kept.
 //
 // Bindings (DXC shifts as the other Vulkan kernels): b0 -> 0 (integer UBO), t0..t2 -> 100..102
-// (parameters, theme LUT, grid), u0..u1 -> 200..201 (colour, depth). Bands of pixels, one submit and
-// wait per band, steered toward ~100 ms (watchdog safety, as the D3D11 twin and #1972).
+// (parameters, theme LUT, grid), u0..u1 -> 200..201 (colour, depth). Bands of 64-pixel tiles spread over
+// the frame, one submit and wait per band, steered toward ~100 ms from the band that ran (watchdog
+// safety, as the D3D11 twin and #1972; VolumeBandOrder, #2276).
 
 using System;
 using System.Runtime.InteropServices;
@@ -29,7 +30,7 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
     private const int Bindings = 6;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Ints { public uint Width, Height, Grid, Steps, DepthColour, Background, BandStart, BandEnd; }
+    private struct Ints { public uint Width, Height, Grid, Steps, DepthColour, Background, BandStart, BandEnd, TileStride, Pad0, Pad1, Pad2; }
 
     private struct Allocated { public Buffer Buffer; public DeviceMemory Memory; public ulong Size; }
 
@@ -51,7 +52,8 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
     public string Backend => "Vulkan";
     public string DeviceName => _ctx.PickedName;
     public string LastError { get; private set; } = "";
-    public const double BandTargetMs = 100;
+    public const double BandTargetMs = VolumeBandOrder.BandTargetMs;
+    public double LongestPassMs { get; private set; }
 
     private static readonly uint[] s_binds = { 0, TShift, TShift + 1, TShift + 2, UShift, UShift + 1 };
 
@@ -183,22 +185,25 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
                 }
                 _vk.UpdateDescriptorSets(_device, Bindings, writes, 0, null);
 
+                LongestPassMs = 0;
+                int threads = VolumeBandOrder.Threads(total);
+                uint stride = VolumeBandOrder.TileStride(VolumeBandOrder.Tiles(total));
                 int start = 0;
-                while (start < total)
+                while (start < threads)
                 {
                     if (ct.IsCancellationRequested) return null;
-                    int end = Math.Min(total, start + _bandPixels);
+                    int end = Math.Min(threads, start + _bandPixels);
                     var ints = new Ints
                     {
                         Width = (uint)pp.Width, Height = (uint)pp.Height, Grid = (uint)pp.Grid, Steps = (uint)pp.Steps,
-                        DepthColour = pp.DepthColour ? 1u : 0u, Background = pp.Background, BandStart = (uint)start, BandEnd = (uint)end,
+                        DepthColour = pp.DepthColour ? 1u : 0u, Background = pp.Background, BandStart = (uint)start, BandEnd = (uint)end, TileStride = stride,
                     };
                     Write(_ints, &ints, sizeof(Ints));
                     long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                     Submit(pipe, set, (uint)((end - start + CosmicWebVolumeKernelSource.GroupSize - 1) / CosmicWebVolumeKernelSource.GroupSize));
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-                    double scale = ms > 0.01 ? Math.Clamp(BandTargetMs / ms, 0.25, 4.0) : 4.0;
-                    _bandPixels = (int)Math.Clamp(_bandPixels * scale, 256, CosmicWebVolumeKernelSource.MaxBandPixels);   // #2045
+                    LongestPassMs = Math.Max(LongestPassMs, ms);
+                    _bandPixels = VolumeBandOrder.NextBand(end - start, ms, BandTargetMs);   // #2276: the band that ran (#2045 cap)
                     start = end;
                 }
 

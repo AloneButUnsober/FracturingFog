@@ -252,14 +252,14 @@ public sealed class S2253UserSystemVolumeGpuTests
     public void The_Tile_Order_Marches_Every_Pixel_Once(int w, int h)
     {
         int pixels = w * h;
-        int tiles = FracturingFog.Rendering.UserSystemVolumeKernelSource.Tiles(pixels);
-        uint stride = FracturingFog.Rendering.UserSystemVolumeKernelSource.TileStride(tiles);
+        int tiles = FracturingFog.Rendering.VolumeBandOrder.Tiles(pixels);
+        uint stride = FracturingFog.Rendering.VolumeBandOrder.TileStride(tiles);
         Assert.True(stride == 1 || (stride < tiles && tiles % stride != 0));
         var seen = new bool[pixels];
         int hits = 0;
         for (long t = 0; t < (long)tiles * FracturingFog.Rendering.UserSystemVolumeKernelSource.GroupSize; t++)
         {
-            long idx = FracturingFog.Rendering.UserSystemVolumeKernelSource.PixelOf(t, pixels, stride);
+            long idx = FracturingFog.Rendering.VolumeBandOrder.PixelOf(t, pixels, stride);
             if (idx < 0) continue;
             Assert.False(seen[idx], $"pixel {idx} twice");
             seen[idx] = true;
@@ -272,10 +272,10 @@ public sealed class S2253UserSystemVolumeGpuTests
     public void A_First_Band_Is_Spread_Over_The_Whole_Frame()
     {
         const int w = 960, h = 600;
-        int tiles = FracturingFog.Rendering.UserSystemVolumeKernelSource.Tiles(w * h);
-        uint stride = FracturingFog.Rendering.UserSystemVolumeKernelSource.TileStride(tiles);
+        int tiles = FracturingFog.Rendering.VolumeBandOrder.Tiles(w * h);
+        uint stride = FracturingFog.Rendering.VolumeBandOrder.TileStride(tiles);
         var rows = new HashSet<long>();
-        for (long t = 0; t < 4096; t++) rows.Add(FracturingFog.Rendering.UserSystemVolumeKernelSource.PixelOf(t, w * h, stride) / w);
+        for (long t = 0; t < 4096; t++) rows.Add(FracturingFog.Rendering.VolumeBandOrder.PixelOf(t, w * h, stride) / w);
         // 64 tiles of one row each: spread so that every tenth of the frame's height has some.
         var tenths = rows.Select(r => r * 10 / h).Distinct().Count();
         _out.WriteLine($"first band: {rows.Count} rows, {tenths} tenths of the height");
@@ -286,7 +286,7 @@ public sealed class S2253UserSystemVolumeGpuTests
     /// and below a band of volume (0.0006 ms a pixel, 40 % of the rows), three frames on one kernel.</summary>
     private static double LongestBand(int w, int h, uint stride, out int bands)
     {
-        int pixels = w * h, threads = FracturingFog.Rendering.UserSystemVolumeKernelSource.Tiles(pixels) * 64;
+        int pixels = w * h, threads = FracturingFog.Rendering.VolumeBandOrder.Tiles(pixels) * 64;
         double Rate(long idx) { long row = idx / w; return row >= 0.3 * h && row < 0.7 * h ? 6e-4 : 2e-5; }
         int band = 4096;
         double longest = 0;
@@ -298,12 +298,12 @@ public sealed class S2253UserSystemVolumeGpuTests
                 double ms = 0;
                 for (long t = start; t < end; t++)
                 {
-                    long idx = FracturingFog.Rendering.UserSystemVolumeKernelSource.PixelOf(t, pixels, stride);
+                    long idx = FracturingFog.Rendering.VolumeBandOrder.PixelOf(t, pixels, stride);
                     if (idx >= 0) ms += Rate(idx);
                 }
                 longest = Math.Max(longest, ms);
                 bands++;
-                band = FracturingFog.Rendering.UserSystemVolumeKernelSource.NextBand(end - start, ms, 100);
+                band = FracturingFog.Rendering.VolumeBandOrder.NextBand(end - start, ms, 100);
                 start = end;
             }
         return longest;
@@ -313,7 +313,7 @@ public sealed class S2253UserSystemVolumeGpuTests
     public void Steering_Keeps_Every_Band_Near_The_Target_On_A_Slow_Card_At_4K()
     {
         const int w = 3840, h = 2160;
-        uint stride = FracturingFog.Rendering.UserSystemVolumeKernelSource.TileStride(FracturingFog.Rendering.UserSystemVolumeKernelSource.Tiles(w * h));
+        uint stride = FracturingFog.Rendering.VolumeBandOrder.TileStride(FracturingFog.Rendering.VolumeBandOrder.Tiles(w * h));
         double interleaved = LongestBand(w, h, stride, out int n1);
         double rowOrder = LongestBand(w, h, 1, out int n2);
         _out.WriteLine($"4K, 3 frames: tile order longest band {interleaved:0} ms ({n1} bands); row order {rowOrder:0} ms ({n2} bands)");
@@ -326,12 +326,12 @@ public sealed class S2253UserSystemVolumeGpuTests
     public void The_Next_Band_Scales_The_Band_That_Ran()
     {
         // A short last band of a frame (640 threads in 1 ms) asks for 4x that band, not 4x a nominal size.
-        Assert.Equal(2560, FracturingFog.Rendering.UserSystemVolumeKernelSource.NextBand(640, 1, 100));
-        Assert.Equal(64_000, FracturingFog.Rendering.UserSystemVolumeKernelSource.NextBand(128_000, 200, 100));
-        Assert.Equal(0, FracturingFog.Rendering.UserSystemVolumeKernelSource.NextBand(100_000, 50, 100) % 64);
+        Assert.Equal(2560, FracturingFog.Rendering.VolumeBandOrder.NextBand(640, 1, 100));
+        Assert.Equal(64_000, FracturingFog.Rendering.VolumeBandOrder.NextBand(128_000, 200, 100));
+        Assert.Equal(0, FracturingFog.Rendering.VolumeBandOrder.NextBand(100_000, 50, 100) % 64);
         Assert.Equal(FracturingFog.Rendering.UserSystemVolumeKernelSource.MaxBandPixels,
-                     FracturingFog.Rendering.UserSystemVolumeKernelSource.NextBand(4_000_000, 1, 100));
-        Assert.Equal(256, FracturingFog.Rendering.UserSystemVolumeKernelSource.NextBand(64, 1000, 100));
+                     FracturingFog.Rendering.VolumeBandOrder.NextBand(4_000_000, 1, 100));
+        Assert.Equal(256, FracturingFog.Rendering.VolumeBandOrder.NextBand(64, 1000, 100));
     }
 
     [Fact]

@@ -58,6 +58,8 @@
     <Compile Include="..\Rendering.D3D\OdeKernelSource.cs" Link="Shared\OdeKernelSource.cs" />
     <!-- #2253: the User System Volume's fate raymarch, shared with D3D11 (FXC). -->
     <Compile Include="..\Rendering.D3D\UserSystemVolumeKernelSource.cs" Link="Shared\UserSystemVolumeKernelSource.cs" />
+    <!-- #2276: the volume kernels' band order and steering (Cosmic Web + User System Volume). -->
+    <Compile Include="..\Rendering.D3D\VolumeBandOrder.cs" Link="Shared\VolumeBandOrder.cs" />
   </ItemGroup>
 
 </Project>

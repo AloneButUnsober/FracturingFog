@@ -31,6 +31,8 @@ public interface ICosmicWebVolumeKernel : IDisposable
     /// <summary>Raymarch a frame; null on failure or cancellation (the caller marches on the CPU).
     /// The grid is uploaded once per <see cref="CosmicWebDensityGrid"/> instance.</summary>
     CosmicWebVolumeFrame? Render(in CosmicWebVolumeParams p, CosmicWebDensityGrid grid, uint[] lut, CancellationToken ct = default);
+    /// <summary>#2276 — the longest single dispatch of the last frame, in ms (the GPU timeout budget; --cwvolprobe reports it).</summary>
+    double LongestPassMs => 0;
 }
 
 public static class CosmicWebVolumeBackends
