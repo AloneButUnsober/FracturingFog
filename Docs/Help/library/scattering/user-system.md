@@ -225,6 +225,15 @@ UserSysShadeByTime (0..1, animatable), UserSysChannelScale
 (0.01..100, animatable).
 ```
 
+Badges (#2258): on a User System view the status bar shows three
+badges: Route (GPU fp32 / GPU fp64 / CPU and why), Model (Conservative,
+Dissipative or Driven from the text) and, with an energy line, Drift
+(the last frame's median and largest relative energy drift, steps per
+launch, launches at the step cap). The Physics Lab page explains them,
+and its header adds the slow-render state (Cancel, Quick look ¼) and
+the node-budget breakdown. They only read the render: nothing in them
+changes what --batch draws.
+
 Three launch variables (#2167): `launch x y z` names a third one.
 The pixel sets the first two; Third launch (Launch tab, batch key
 UserSysLaunchC, animatable) sets the third, so the picture is one

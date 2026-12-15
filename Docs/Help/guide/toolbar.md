@@ -107,6 +107,7 @@ or one of the modeless dialogs.
 
 - Live: CX, CY, Zoom, Iter, active precision (SP / DD / QD), render-time / progress hint.
 - Right edge: ● Server indicator (green = local server up, grey = down, red = error). Click via Floating Menu → Server… to open the admin dialog.
+- Physics badges (#2258): on a User System view, the Route, Model and Drift badges sit before the right edge; click one for the reason (see the Physics Lab page, "Badges and render states").
 
 ## Show / hide toggles
 

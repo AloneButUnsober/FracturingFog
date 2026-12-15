@@ -1962,6 +1962,14 @@ namespace FracturingFog.Rendering
             TriggerFast();
         }
 
+        /// <summary>#2258 — cancel the frame in flight (the Physics Lab's slow-render Cancel); the view
+        /// keeps the last finished frame until the next Trigger.</summary>
+        public void CancelRender()
+        {
+            if (_disposed) return;
+            lock (_calcLock) { _calcCts?.Cancel(); }
+        }
+
         public void Trigger(bool progressive = false)
         {
             if (_disposed) return;

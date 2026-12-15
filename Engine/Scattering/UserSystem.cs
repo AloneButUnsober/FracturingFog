@@ -85,6 +85,10 @@ public sealed class UserSystemModel
 
     private UserSystemModel(string error) { Error = error; }
 
+    /// <summary>#2258 — the system parses but is past the node budget of #2160 (Error then ends with
+    /// the per-part breakdown, <see cref="RealSystemBudget"/>).</summary>
+    public bool OverBudget { get; private init; }
+
     private UserSystemModel(RealSystem sys)
     {
         System = sys;
@@ -144,7 +148,10 @@ public sealed class UserSystemModel
     {
         if (!RealSystem.TryParse(text, out var sys, out var err)) return new(err ?? "The system text does not parse.");
         try { return new(sys!); }
-        catch (RealExpressionTooLargeException ex) { return new("The system is " + ex.Message); }
+        catch (RealExpressionTooLargeException ex)
+        {
+            return new("The system is " + ex.Message + Environment.NewLine + RealSystemBudget.Of(sys!).Describe()) { OverBudget = true };   // #2258
+        }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { return new("Could not compile: " + ex.Message); }
     }
 }

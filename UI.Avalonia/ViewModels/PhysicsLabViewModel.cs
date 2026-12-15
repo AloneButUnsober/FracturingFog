@@ -189,7 +189,16 @@ public sealed class PhysicsLabViewModel : ViewModelBase
         _debounce.Disposable = null;
         Checking = false;
         Problems.Clear();
-        if (RealSystem.TryParse(_text, out var sys, out var err))
+        if (RealSystem.TryParse(_text, out var sys, out var err) && RealSystemBudget.Of(sys!) is { Over: true } budget)
+        {
+            // #2258 — past the node budget of #2160: the render would refuse it, so it never reaches the
+            // render; the problem says which part is too large.
+            _system = null;
+            Problems.Add(new PhysicsLabProblem(0, 0,
+                $"Too large to compile: past the node budget of {budget.Limit:N0} distinct operations per part. "
+                + "Name repeated parts with let, or split the work." + Environment.NewLine + budget.Describe(), null, 0, 0));
+        }
+        else if (sys != null)
         {
             _system = sys;
             _symbols = new RealSystemSymbols(sys!);
@@ -295,6 +304,9 @@ public sealed class PhysicsLabViewModel : ViewModelBase
     private FractalParamsViewModel? _sections;
     private Action? _sectionsDetach;
     private FractalType _sectionsType;
+
+    /// <summary>#2258 — the live view's badges and slow-render / node-budget states (the header shows them).</summary>
+    public UserSystemBadgesViewModel? Badges { get; init; }
 
     /// <summary>Set by the host: a Params view model over the live view, and its detach (null: none).</summary>
     public Func<(FractalParamsViewModel Vm, Action Detach)?>? SectionsFactory { get; set; }
