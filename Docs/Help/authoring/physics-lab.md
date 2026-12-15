@@ -3,7 +3,7 @@ id: authoring/physics-lab
 title: Physics Lab
 aliases: [Physics Lab, System editor]
 category: authoring
-contexts: [form.physics-lab, physics.badges#badges-and-render-states-2258]
+contexts: [form.physics-lab, physics.badges#badges-and-render-states-2258, physics.problems#writing-and-applying, physics.inspector#inspector-2257, physics.symbols#symbols]
 related: [Technical/Physics-DSL-DesignPlan.md]
 types: [UserSystemBasins]
 actions: [physics-lab]
@@ -75,6 +75,12 @@ sections are described on the User System page. On a view that is
 not a User System the Inspector says so and the Symbols tab still
 works.
 
+Each section has its own help page (#2168; F1 on a section opens
+it): [Params](physics-lab/params.md), [Launch](physics-lab/launch.md),
+[Outcomes](physics-lab/outcomes.md), [Colouring](physics-lab/colouring.md)
+and [Integrator](physics-lab/integrator.md). F1 in the code box opens
+the [System language](../reference/system-language.md) reference.
+
 ## Badges and render states (#2258)
 
 Under the header, and in the status bar under the render on a User
@@ -117,6 +123,39 @@ Slow render: a frame still running after 1.5 s shows its progress
 the last finished frame, and Quick look ¼, which renders one frame at
 a quarter of the size (a sixteenth of the launches) to look before
 paying for the full one; Render full goes back.
+
+What the badges do not tell you (#2168):
+
+```text
+  Route   It is the route of the last frame. A live frame can run
+          in fp32 while the final frame runs on the CPU, so the
+          badge can change when the render settles. "Parity probe"
+          means Auto measured the CPU faster on this machine, for
+          this system and frame size; another machine or size may
+          go the other way.
+  Model   A numeric test, not a proof. FF checks dE/dt (or the
+          divergence, or |det J|) at 64 sample states: state
+          variables between -2 and 2, constant ones between 0.05
+          and 1.05, t between 0 and 10, params at the values
+          declared in the text (not the slider values). A system
+          that is conservative there but not elsewhere is still
+          called Conservative. Driven only means an equation reads
+          t: a drive that cancels out is still Driven. With an
+          energy line the badge trusts that line: if it is not the
+          system's real energy, the badge is wrong too.
+          "Physics simulation" marks a built-in example taken from
+          a physical model (credited in the bibliography); it does
+          not mean FF's numbers were checked against experiment.
+          "Illustrative" marks a toy model. Your own text, or an
+          example you changed, gets neither.
+  Drift   Each launch's energy is compared at its start and its
+          end, not along the way, so a drift that comes back is
+          missed. Launches whose energy is not a number are left
+          out, and an energy near 0 at the start makes the relative
+          drift large. A small drift says the integrator kept the
+          energy; it does not say the basins are right: near a
+          fractal basin boundary any small error can change a fate.
+```
 
 Node budget: a system past the 20,000 distinct operations per part
 of the compiler's node budget never reaches the render. Problems lists

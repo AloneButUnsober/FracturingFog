@@ -52,11 +52,13 @@ public sealed class UserSystemSectionsView : UserControl
     public UserSystemSectionsView()
     {
         var root = new StackPanel { Spacing = 8 };
-        root.Children.Add(Section("Params", "--param UserSysP0…P7", ParamsSection()));
-        root.Children.Add(Section("Launch", "--param UserSysText (launch / init) · UserSysMaxTime", LaunchSection()));
-        root.Children.Add(Section("Outcomes", "--param UserSysFateColors=#4881F2,… · UserSysNoFateColor", OutcomesSection()));
-        root.Children.Add(Section("Colouring", "--param UserSysColourBy · UserSysShadeByTime · UserSysChannelScale", ColouringSection()));
-        root.Children.Add(Section("Integrator", "--param UserSysTolerance · UserSysMaxStep · UserSysMaxTime · UserSysStepBudget", IntegratorSection()));
+        // #2168 — each section's Help.Topic opens its own page (Docs/Help/authoring/physics-lab/*.md); F1 on any
+        // control inside a section resolves to the nearest topic up the tree.
+        root.Children.Add(Section("Params", "--param UserSysP0…P7", ParamsSection(), "physics.section.params"));
+        root.Children.Add(Section("Launch", "--param UserSysText (launch / init) · UserSysMaxTime", LaunchSection(), "physics.section.launch"));
+        root.Children.Add(Section("Outcomes", "--param UserSysFateColors=#4881F2,… · UserSysNoFateColor", OutcomesSection(), "physics.section.outcomes"));
+        root.Children.Add(Section("Colouring", "--param UserSysColourBy · UserSysShadeByTime · UserSysChannelScale", ColouringSection(), "physics.section.colouring"));
+        root.Children.Add(Section("Integrator", "--param UserSysTolerance · UserSysMaxStep · UserSysMaxTime · UserSysStepBudget", IntegratorSection(), "physics.section.integrator"));
         Content = root;
         DataContextChanged += (_, _) => Attach(DataContext as FractalParamsViewModel);
     }
@@ -77,7 +79,7 @@ public sealed class UserSystemSectionsView : UserControl
 
     // ── Shell ───────────────────────────────────────────────────────────────────────────────────
 
-    private static Control Section(string title, string batch, Control body)
+    private static Control Section(string title, string batch, Control body, string helpTopic)
     {
         var head = new StackPanel { Spacing = 0 };
         head.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 14, Foreground = Brushes.White });
@@ -85,11 +87,13 @@ public sealed class UserSystemSectionsView : UserControl
         var stack = new StackPanel { Spacing = 6 };
         stack.Children.Add(head);
         stack.Children.Add(body);
-        return new Border
+        var card = new Border
         {
             Background = Card, BorderBrush = Rule, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
             Padding = new Thickness(10, 8), Child = stack,
         };
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(card, helpTopic);
+        return card;
     }
 
     private static Grid Row(string label, Control value, string? tip = null)

@@ -94,12 +94,16 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         _header = BuildHeader();
         _codePane = BuildCodePane();
         _symbolsScroll = new ScrollViewer { Content = _symbols, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        // #2168 — Help.Topic per pane: the code box opens the language reference, the rest their Lab sections.
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_editor, "physics.language");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_symbolsScroll, "physics.symbols");
         _sections.Bind(DataContextProperty, new AvBinding(nameof(PhysicsLabViewModel.Sections)));
         _inspectorScroll = new ScrollViewer
         {
             Content = new StackPanel { Children = { _noSections, _sections } },
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_inspectorScroll, "physics.inspector");   // the sections carry their own
         BuildRightPane();
         _start = BuildStart();
         Content = _host;
@@ -416,6 +420,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         problems.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(PhysicsLabViewModel.Problems)));
         problems.Bind(IsVisibleProperty, new AvBinding(nameof(PhysicsLabViewModel.HasProblems)));
         var problemsBox = new Border { Child = problems, BorderBrush = Rule, BorderThickness = new Thickness(0, 1, 0, 0) };
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(problemsBox, "physics.problems");
         DockPanel.SetDock(problemsBox, Dock.Bottom);
         root.Children.Add(problemsBox);
 
