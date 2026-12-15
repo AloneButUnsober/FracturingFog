@@ -7,9 +7,10 @@
 // FXC (cs_5_0) on a device this kernel owns (hardware, or WARP for tests). The mapped grid is
 // uploaded once per grid instance and kept, so camera moves only re-march.
 //
-// TDR safety (the #1318 / #1481 / #1972 pattern): the frame is marched in bands of pixels, each its
-// own Dispatch followed by an event query the host waits on; the band size is steered toward
-// ~100 ms from the measured time of the last band.
+// TDR safety (the #1318 / #1481 / #1972 pattern): the frame is marched in bands, each its own Dispatch
+// followed by an event query the host waits on. #2276: a band is a run of 64-pixel tiles spread over the
+// whole frame and its size is steered toward ~100 ms from the band that ran (VolumeBandOrder, shared with
+// the User System Volume, #2253); the longest band is reported (LongestPassMs).
 
 using System;
 using System.Runtime.InteropServices;
@@ -27,7 +28,7 @@ namespace FracturingFog.Rendering;
 public sealed class CosmicWebVolumeD3D11Kernel : ICosmicWebVolumeKernel
 {
     [StructLayout(LayoutKind.Sequential)]
-    private struct Ints { public uint Width, Height, Grid, Steps, DepthColour, Background, BandStart, BandEnd; }
+    private struct Ints { public uint Width, Height, Grid, Steps, DepthColour, Background, BandStart, BandEnd, TileStride, Pad0, Pad1, Pad2; }
 
     private readonly ID3D11Device _device;
     private readonly ID3D11DeviceContext _ctx;
@@ -45,12 +46,13 @@ public sealed class CosmicWebVolumeD3D11Kernel : ICosmicWebVolumeKernel
     public string Backend => "D3D11";
     public string DeviceName { get; }
     public string LastError { get; private set; } = "";
-    public const double BandTargetMs = 100;
+    public const double BandTargetMs = VolumeBandOrder.BandTargetMs;
+    public double LongestPassMs { get; private set; }
 
     public CosmicWebVolumeD3D11Kernel(ID3D11Device device, ID3D11DeviceContext ctx, bool ownsDevice, string name)
     {
         _device = device; _ctx = ctx; _ownsDevice = ownsDevice; DeviceName = name;
-        _intsBuf = _device.CreateBuffer(new BufferDescription(byteWidth: 32, bindFlags: BindFlags.ConstantBuffer,
+        _intsBuf = _device.CreateBuffer(new BufferDescription(byteWidth: 48, bindFlags: BindFlags.ConstantBuffer,
             usage: ResourceUsage.Dynamic, cpuAccessFlags: CpuAccessFlags.Write));
         _done = _device.CreateQuery(new QueryDescription(QueryType.Event));
     }
@@ -121,12 +123,15 @@ public sealed class CosmicWebVolumeD3D11Kernel : ICosmicWebVolumeKernel
                 _ctx.CSSetUnorderedAccessView(0, colUav);
                 _ctx.CSSetUnorderedAccessView(1, depUav);
                 _ctx.CSSetConstantBuffer(0, _intsBuf);
+                LongestPassMs = 0;
+                int threads = VolumeBandOrder.Threads(total);
+                uint stride = VolumeBandOrder.TileStride(VolumeBandOrder.Tiles(total));
                 int start = 0;
-                while (start < total)
+                while (start < threads)
                 {
                     if (ct.IsCancellationRequested) break;
-                    int end = Math.Min(total, start + _bandPixels);
-                    WriteInts(p, (uint)start, (uint)end);
+                    int end = Math.Min(threads, start + _bandPixels);
+                    WriteInts(p, (uint)start, (uint)end, stride);
                     long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                     _ctx.Dispatch((uint)((end - start + CosmicWebVolumeKernelSource.GroupSize - 1) / CosmicWebVolumeKernelSource.GroupSize), 1, 1);
                     _ctx.End(_done);
@@ -137,8 +142,8 @@ public sealed class CosmicWebVolumeD3D11Kernel : ICosmicWebVolumeKernel
                         Thread.Yield();
                     }
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-                    double scale = ms > 0.01 ? Math.Clamp(BandTargetMs / ms, 0.25, 4.0) : 4.0;
-                    _bandPixels = (int)Math.Clamp(_bandPixels * scale, 256, CosmicWebVolumeKernelSource.MaxBandPixels);   // #2045
+                    LongestPassMs = Math.Max(LongestPassMs, ms);
+                    _bandPixels = VolumeBandOrder.NextBand(end - start, ms, BandTargetMs);   // #2276: the band that ran (#2045 cap)
                     start = end;
                 }
                 _ctx.CSSetUnorderedAccessView(0, null);
@@ -170,12 +175,12 @@ public sealed class CosmicWebVolumeD3D11Kernel : ICosmicWebVolumeKernel
         }
     }
 
-    private unsafe void WriteInts(in CosmicWebVolumeParams p, uint start, uint end)
+    private unsafe void WriteInts(in CosmicWebVolumeParams p, uint start, uint end, uint stride)
     {
         var v = new Ints
         {
             Width = (uint)p.Width, Height = (uint)p.Height, Grid = (uint)p.Grid, Steps = (uint)p.Steps,
-            DepthColour = p.DepthColour ? 1u : 0u, Background = p.Background, BandStart = start, BandEnd = end,
+            DepthColour = p.DepthColour ? 1u : 0u, Background = p.Background, BandStart = start, BandEnd = end, TileStride = stride,
         };
         var m = _ctx.Map(_intsBuf, 0, MapMode.WriteDiscard, MapFlags.None);
         *(Ints*)m.DataPointer = v;

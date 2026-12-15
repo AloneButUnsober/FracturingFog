@@ -124,8 +124,8 @@ public sealed class UserSystemVolumeD3D11Kernel : IUserSystemVolumeKernel
                 _ctx.CSSetUnorderedAccessView(1, depUav);
                 _ctx.CSSetConstantBuffer(0, _intsBuf);
                 LongestPassMs = 0;
-                int threads = UserSystemVolumeKernelSource.Tiles(total) * UserSystemVolumeKernelSource.GroupSize;
-                uint stride = UserSystemVolumeKernelSource.TileStride(UserSystemVolumeKernelSource.Tiles(total));
+                int threads = VolumeBandOrder.Tiles(total) * UserSystemVolumeKernelSource.GroupSize;
+                uint stride = VolumeBandOrder.TileStride(VolumeBandOrder.Tiles(total));
                 int start = 0;
                 while (start < threads)
                 {
@@ -143,7 +143,7 @@ public sealed class UserSystemVolumeD3D11Kernel : IUserSystemVolumeKernel
                     }
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                     LongestPassMs = Math.Max(LongestPassMs, ms);
-                    _bandPixels = UserSystemVolumeKernelSource.NextBand(end - start, ms, BandTargetMs);
+                    _bandPixels = VolumeBandOrder.NextBand(end - start, ms, BandTargetMs);
                     start = end;
                 }
                 _ctx.CSSetUnorderedAccessView(0, null);

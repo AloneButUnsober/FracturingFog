@@ -186,8 +186,8 @@ public sealed unsafe class UserSystemVolumeVulkanKernel : IUserSystemVolumeKerne
                 _vk.UpdateDescriptorSets(_device, Bindings, writes, 0, null);
 
                 LongestPassMs = 0;
-                int threads = UserSystemVolumeKernelSource.Tiles(total) * UserSystemVolumeKernelSource.GroupSize;
-                uint stride = UserSystemVolumeKernelSource.TileStride(UserSystemVolumeKernelSource.Tiles(total));
+                int threads = VolumeBandOrder.Tiles(total) * UserSystemVolumeKernelSource.GroupSize;
+                uint stride = VolumeBandOrder.TileStride(VolumeBandOrder.Tiles(total));
                 int start = 0;
                 while (start < threads)
                 {
@@ -203,7 +203,7 @@ public sealed unsafe class UserSystemVolumeVulkanKernel : IUserSystemVolumeKerne
                     Submit(pipe, set, (uint)((end - start + UserSystemVolumeKernelSource.GroupSize - 1) / UserSystemVolumeKernelSource.GroupSize));
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                     LongestPassMs = Math.Max(LongestPassMs, ms);
-                    _bandPixels = UserSystemVolumeKernelSource.NextBand(end - start, ms, BandTargetMs);
+                    _bandPixels = VolumeBandOrder.NextBand(end - start, ms, BandTargetMs);
                     start = end;
                 }
 

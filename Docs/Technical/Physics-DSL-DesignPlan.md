@@ -671,7 +671,9 @@ more than eight params keeps the extras at their declared values.
   frame (tile t -> t * TileStride mod Tiles, a prime stride), so a band costs the frame's average per pixel
   rather than a run of cheap sky rows; and the next band scales the band that ran, not the nominal size, so
   a short last band does not inflate the next frame's. A simulated 4K frame at GT 710 cost keeps every
-  band within 1.5x the 100 ms target, where the row order reaches seconds (S2253 test).
+  band within 1.5x the 100 ms target, where the row order reaches seconds (S2253 test). #2276 moved the order and
+  steering into `Rendering.D3D/VolumeBandOrder.cs` (with the HLSL `BandPixel` both shaders include) and gave the
+  Cosmic Web volume kernels the same bands; `--cwvolprobe` now reports the longest pass.
   The field is packed to one uint per cell (0, or 0x01RRGGBB for a drawn cell: coverage and colour are
   exact in float, so the kernel samples the CPU's numbers) plus the smoothed coverage, and cached by
   cells so the kernel keeps its upload. Backends in `Calculators/Gpu/UserSystemVolumeBackends.cs`
