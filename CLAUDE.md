@@ -60,15 +60,55 @@ the PR description.) If a trailer slips in, strip it before pushing:
 
 ## Dev tracking: use GitHub issues
 
-**Prefer the GitHub issues list for dev tracking whenever possible.** New work,
-bugs, spikes, and multi-slice plans get filed as issues (`gh issue create`)
-rather than tracked only in scratch notes or ad-hoc TODOs.
+**Prefer the GitHub issues list for dev tracking whenever possible.** Bugs,
+promoted work, spikes and the next slices of a plan get filed as issues
+(`gh issue create`) rather than tracked only in scratch notes or ad-hoc TODOs.
+Unpromoted feature ideas live in the idea parking lot instead (see below).
 
 - Multi-phase work: one tracking issue per slice, with dependencies stated in
   the body (repo has no labels/milestones/auto-blocking configured).
 - A companion design/dev doc under `Docs/Technical/` may back a plan, but the
   issues are the canonical task list — link doc ↔ issues both ways.
 - Repo: `AloneButUnsober/FracturingFog`. `gh` is authenticated with admin.
+- Work order: `Docs/Technical/Open-Issue-Development-Sequence.md` (batches, status
+  board, session hand-off). New feature work follows its WIP limit (§2).
+- **Ideas are not issues.** New feature ideas from brainstorms go through the
+  rules below before anything is filed. Bugs are still filed straight away.
+
+### Brainstorm and design sessions — capture, don't commit
+
+The feature list grew faster than it closed (246 open issues on 2026-12-16),
+mostly from brainstorms filed straight as epics. These rules keep ideas cheap
+and commitments rare:
+
+1. **Capture as an idea card, not an issue.** During a brainstorm, write each
+   idea as a card in `Docs/Technical/Idea-Parking-Lot.md` (template in that file).
+   Do **not** run `gh issue create` for an idea unless the user says "promote".
+   The citation contract still applies to cards: any source a card leans on goes
+   in the bibliography (under *Citations awaiting verification* until read).
+2. **Open with the WIP state.** At the start of a design session, name the active
+   feature epics and the WIP limit (two) from the sequence doc §9, so new ideas are
+   weighed against open work.
+3. **Attach before inventing.** For each idea, search the open issues and the
+   shared-foundations table (sequence doc §4) and say where it attaches: an
+   existing issue, an existing epic as a follow-up, a foundation, or genuinely new.
+   Prefer a follow-up line in an existing epic over a new epic.
+4. **One next action.** A design session ends with at most one next action (a
+   spike or one follow-up issue) and everything else parked as cards.
+5. **Promotion gate.** A card becomes issues only when the user says "promote"
+   and: a WIP slot is open (or the user overrides and the override is logged in
+   the sequence doc §9); the overlap check is done; its sources are read and
+   prior art checked; the cost is estimated in batches with an effort level.
+6. **Spike before epic.** A frontier idea is promoted as **one time-boxed spike
+   issue** first (output: go / no-go, numbers, a design note). On go, file only
+   the **next one or two slices**; list the rest in the epic body as "not filed
+   yet". Never file a whole epic's slices at once.
+7. **Placement.** A promoted feature goes at the end of its track in the
+   sequence doc §8.2, not ahead of open work.
+8. **Pruning.** Review the parking lot when an epic closes, or monthly: promote
+   at most one card, drop the rest that no longer matter. Cards untouched for 60
+   days move to the file's *Archived* section (never deleted; bibliography
+   credits stay).
 
 ### Recommended effort per issue — notify, let the user switch
 

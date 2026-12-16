@@ -62,9 +62,15 @@ Two extra rules keep the list from growing back:
 - **WIP limit for epics.** At most **two** feature epics in active development at once
   (epics in §8 count; close-out batches in §6 do not). A new epic waits until one closes,
   unless the user decides otherwise and records it in §9.
-- **New ideas go to the back.** A new feature idea is filed as an issue and placed at the
-  end of its §8 track. Bugs are the exception: they go to *Intake* and are triaged into
-  the next debt slot (every fourth batch in §8 is a debt batch).
+- **New ideas go to the parking lot, then to the back.** A new feature idea is not filed
+  as an issue. It becomes a card in the [Idea Parking Lot](Idea-Parking-Lot.md). Only a
+  card the user promotes is filed, and it goes at the end of its §8 track. A frontier idea
+  is promoted as one spike first; on go, only its next one or two slices are filed. The
+  full rules are in CLAUDE.md → *Brainstorm and design sessions*. Bugs are the exception:
+  they are filed at once, go to *Intake* and are triaged into the next debt slot (every
+  fourth batch in §8 is a debt batch).
+- **WIP overrides are logged.** When the user starts an epic past the WIP limit, add a row
+  to §9.4.
 
 ---
 
@@ -454,6 +460,19 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | Date | Batch | Result | Next step |
 |---|---|---|---|
 | 2026-12-16 | - | This document written; 246 open issues mapped. | Start P0 (with the user) and 1A. |
+| 2026-12-16 | - | Brainstorm rules added (CLAUDE.md, Idea Parking Lot). | - |
+
+### 9.4 Active feature epics and WIP overrides
+
+WIP limit: two feature epics in active development (§2).
+
+| Active epic | Since | Note |
+|---|---|---|
+| - | - | None started under this plan yet. |
+
+| Date | Override (epic started past the limit) | Reason given by the user |
+|---|---|---|
+| - | - | - |
 
 ---
 
