@@ -37,6 +37,7 @@ system. The codebase is a single .NET 10 solution.
 | If you are…                                                | Read first                                                  |
 |------------------------------------------------------------|-------------------------------------------------------------|
 | New to the codebase                                        | [Architecture Overview](Architecture-Overview.md)           |
+| Picking the next open issue / handing work to the next session | [Open-Issue Development Sequence](Open-Issue-Development-Sequence.md) (supersedes the #1298 work order) |
 | Adding a new fractal family                                | [Fractal Equation Design Guide](FractalEquation-DesignGuide.md) |
 | The 2D equation language (grammar, precedence, errors)     | [Equation Language Specification](Equation-Language.md) |
 | Letting users write physics (ODE systems, potentials, lenses) in the equation language, and the Physics Lab UI | [Physics DSL Design Plan](Physics-DSL-DesignPlan.md) (epic #2159) |
