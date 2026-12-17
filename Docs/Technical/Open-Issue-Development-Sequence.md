@@ -1,0 +1,732 @@
+# Open-Issue Development Sequence (2026-12-16)
+
+A sequenced work plan for every open GitHub issue, written so that work can be handed
+from one session to the next. It replaces the 2026-10-14 work order (#1298) as the
+current sequence. The issues stay the canonical task list (CLAUDE.md → *Dev tracking*);
+this document only orders and groups them.
+
+- **Snapshot:** 246 open issues on 2026-12-16 (11 open epics / trackers, about 200 code
+  issues, 11 research spikes, 7 hardware or visual sign-offs, 5 parked).
+- **Appendix A** maps every open issue to exactly one batch.
+- **§9** is the status board. Every session updates it before it ends.
+
+---
+
+## 1. How to use this document (session hand-off protocol)
+
+**At the start of a session**
+
+1. Read §9 (status board). Pick the first batch marked `next`, or the batch named in
+   the last session-log line.
+2. Read that batch's entry in §5 to §8: its issues, the shared files, the order inside
+   the batch, and its test plan.
+3. Check each issue's `Recommended effort` line. If the session's effort level differs,
+   stop and tell the user. They switch it (CLAUDE.md → *Recommended effort per issue*).
+4. `git switch main && git pull`. Check `git config user.email` shows the ABUDev
+   noreply address.
+5. Re-read each issue's body and comments with `gh issue view N --comments`. Issues move
+   faster than this document.
+
+**During a batch**
+
+- One branch per batch, named after its first issue. One commit per issue, each with its
+  own `Closes #N`, all in one PR (feedback memory *bundle related issues*).
+- Per issue: targeted tests, the help checks and the citation guard only.
+- Per batch: **one** full suite, bounded (`timeout` plus `--blame-hang-timeout`), right
+  before the PR. Ask the user before starting it, because it takes 45 to 60+ minutes on
+  the dev PC. Run it earlier only when the batch touches shared code (see §4.2).
+- New bugs found on the way: file an issue, and add it to §9 under *Intake*. Don't widen
+  the batch unless the bug blocks it.
+
+**At the end of a session**
+
+- Update §9: batch state, PR numbers, what is left, and the exact next step.
+- Add one line to the session log (§9.3).
+- If an epic's slice closed, tick it in the epic issue's body too.
+
+---
+
+## 2. Priority rules used for the order
+
+As set by the user on 2026-12-16, in this order:
+
+1. Harmful bugs: wrong output, results accepted silently, memory blow-ups, broken batch
+   parity, and test noise that hides regressions.
+2. Work that completes an open epic or a long-running project.
+3. Correctness issues and enhancements.
+4. Open research spikes.
+5. A balanced rotation across all remaining development (§8).
+
+Two extra rules keep the list from growing back:
+
+- **WIP limit for epics.** At most **two** feature epics in active development at once
+  (epics in §8 count; close-out batches in §6 do not). A new epic waits until one closes,
+  unless the user decides otherwise and records it in §9.
+- **New ideas go to the parking lot, then to the back.** A new feature idea is not filed
+  as an issue. It becomes a card in the [Idea Parking Lot](Idea-Parking-Lot.md). Only a
+  card the user promotes is filed, and it goes at the end of its §8 track. A frontier idea
+  is promoted as one spike first; on go, only its next one or two slices are filed. The
+  full rules are in CLAUDE.md → *Brainstorm and design sessions*. Bugs are the exception:
+  they are filed at once, go to *Intake* and are triaged into the next debt slot (every
+  fourth batch in §8 is a debt batch).
+- **WIP overrides are logged.** When the user starts an epic past the WIP limit, add a row
+  to §9.4.
+
+---
+
+## 3. Epic and tracker audit
+
+Checkboxes in several epic bodies are stale. State checked against closed issues on
+2026-12-16:
+
+| Epic / tracker | Done | Open | Close-out action |
+|---|---|---|---|
+| #389 3D rendering roadmap | every slice (S1-S12) | none | **Close** (P0). |
+| #1305 Fractal QR codes | S1-S7 (PR #1403 / #1404) | none | **Close** (P0). |
+| #1408 3D-look QR codes | A #1409, B #1410, C #1411 | none | **Close** (P0). |
+| #1298 Work order 2026-10-14 | - | - | **Close as superseded** by this document (P0). |
+| #1665 Deep-route calibration | S1-S4, S5 on this machine | #1789 on another machine | Run #1789 on the RTX 5080 box (HW queue) → closes #1665 and #1663. |
+| #2077 Camera model | slices 1-3 (#2187, #2188, #2193) | #2223, #2224 | Batch 2C → close. |
+| #1667 Environment panel | S1 #1668, S2 #1669 | S3 #1670, S4 #1671, S5 #1672, S6 #2018 | Batch 2C → close. |
+| #2159 Physics in the equation language | P0, P1, P3, P5 (+P5c/P5d), P6, P7, P8, P10 | P2 (= #2149), P4 #2163, #2249, colour C1-C8 | Batches 2B, 2H, 2I, 3A-3D. **Recommendation:** move P9 (scalar hooks) out to its host slices (#2131, #2140, #2141, #2144, #2145, #2136, #2142), so P9 does not hold the epic open. |
+| #2048 Physics refinement | P1 mostly (GPU template, fp32 route) | P1 remainder #2049, P2-P5 | 2B finishes P1; P2-P5 in track T-PHY. |
+| #2195 Use the hardware | U0 #2196, U1 #2197 | U2 #2198, U3 #2199, U4 #2200 | Batches 2F, 2G. |
+| #1756 Live responsiveness | S1 #1757, S6 #1762 | S2-S5, S7, S8, #1769 | Batches 2D, 2E. |
+| #2233 Dynamical systems instrument | none | O1-O5, P1, S1, F1-F4 | Split over 3B-3D and track T-DYN. |
+| #2134 Cosmic Web II | none | A0-A13, #2190 | Track T-COS. |
+| #2148 Orbital chaos | none | B1-B6 | B1 in 3B; B2-B6 in track T-ORB. |
+| #1533 3D billiard scene | none | B1-B4 | Track T-3D. |
+| #850 Frontier fractals | many | #863/#868, #904, #918/#930/#931, spikes | Track T-FRO and phase 4. |
+| #863 Dual-orbit escape geometry | S1-S4, S7-S9 | S5 #868 (optional, design-gated) | **Ask the user:** close the tracker and keep #868 as a stand-alone optional issue. |
+| #350 C++ codegen | none | slices #351-#355 | Track T-INF (low priority; nothing depends on it). |
+
+Also for P0 (verify, then close if confirmed):
+
+- **#1530** (regenerate the docs site for the Billiards guide): `Docs/site/User/Billiard-Guide.html`
+  and the billiard help pages exist, and `help-checks.yml` now runs `DocSiteGen --check`.
+- **#1705** (remove the Power Mode button): no `PowerMode` / "Power Mode" string is left in
+  `UI.Avalonia/`. Check that the Advanced and Environment panels show by default and that
+  the Deep Zoom Diagnostic section moved, then close or narrow it.
+- **#1638** (benchmark results) is a reference record, not a task. Keep it open as
+  reference or close it and link it from `Docs/Technical/Benchmark-Subsystem.md`. Ask the user.
+
+---
+
+## 4. Overlap analysis: shared foundations
+
+The physics epics (#2048, #2159, #2233, #2134, #2148) were filed over three weeks, and
+several slices in different epics plan the same machinery. Each foundation below must be
+**built once**, in the first slice listed, and reused by the rest. When a later slice
+starts, its first step is to read what the foundation slice built.
+
+### 4.1 Foundations
+
+| ID | Shared foundation | Issues that need it (build in the **first**) | Decision |
+|---|---|---|---|
+| F-A | **Variational equations / tangent dynamics** in the ODE template and `RealExpression` (Jacobian) | **#2149** B1 (MEGNO, FLI; also Physics DSL P2), #2234 O1 (Lyapunov spectrum, FTLE), #2263 C3 (Lagrangian descriptors), #2150 B2, #2153 B5, #2238 O5, #2048 follow-up "FTLE / LCS" | Build the variational system once in #2149, CPU and GPU. O1 adds re-orthonormalisation (spectrum) and FTLE on top, not a second derivative path. Compare with the dual-orbit FTLE (#1128). |
+| F-B | **Basin measures**: uncertainty exponent, boundary dimension, basin entropy S_b / S_bb, Wada test | **#2285**, #2264 C4 (per-pixel colouring), #2234 O1 ("basin entropy for every system"), #2048 follow-up "basin readouts" | Extract the code in `DualOrbitEscapeCalculator.Ensemble.cs` (#1127) into a shared, family-agnostic module in #2285. C4 colours with it; O1 calls it. The #2048 follow-up is then already covered: don't file it. |
+| F-C | **Trust and diagnostics surface**: per-pixel undecided / step-cap / drift flags, a run report, status badges | **#2272** (badge framework for every type), #2265 C5 (overlay), #2235 O2 (report, convergence, symplectic), #2258 (done, User System badges) | One per-pixel flag buffer feeds the badge, the overlay and the report. Order: #2272 → C5 (undecided and step-cap first) → O2 → C5 drift (after O1). Symplectic integrators live in O2. The #2048 follow-up is then covered: don't file it. |
+| F-D | **Seeded counter-based RNG** | **#2128** (DSL `hash` / `rand`), #2129, #2130, #2240 S1 (SDE noise) | Choose one hash / RNG in #2128, interpreter and CalcGen bit-identical, credited once. S1 uses the same function for per-pixel noise, keyed by (pixel, sample, step). Don't add a second RNG. |
+| F-E | **GPU FFT and large buffers** | **#2156** A0, #2243 F3 (spectral field methods), #2142 A8, #2140 A6, #2136 A2, #2143 A9 | Build A0 as general 2D and 3D FFT infrastructure (not Cosmic-only), so F3 reuses it. If T-DYN reaches F3 first, F3 builds A0's 2D part with this rule. |
+| F-F | **Thin-lens potential ψ → inverse ray shooting** | #1948 (microlensing, done), **#2140** A6 or **#2131** (whichever comes first), Physics DSL P9 lens hook | Generalise the microlensing ray shooter to take any ψ grid. A6 (ψ from the web's κ by FFT) and #2131 (ψ = Green function of M) are two sources for one shooter. |
+| F-G | **Test-particle fate engine** (many independent particles in a time-dependent potential, coloured by fate) | **#2286** spike defines it; #2141 A7, #2144 A10, #2145 A11, #2150 B2, #2151 B3 | Do the #2286 spike before any of these slices, and have it specify the shared engine (built on the GPU ODE template, #2049). Each slice is then a potential, a launch set and a fate rule. |
+| F-H | **Density accumulator** (log density, histogram equalisation, optional complex weight) | **#2268** C8, #2239 P1 (bifurcation diagrams), #2132 spike (complex weights), Buddhabrot (existing), #1529 | Build one accumulator in C8 on top of the Buddhabrot equalisation. P1 reuses it. The #2132 spike extends it with a complex weight. |
+| F-I | **Cluster statistics / percolation readout** | **#2052** P4, #2143 A9, #2238 O5 (Ising case) | #2052 owns it; A9 and O5 call it. |
+| F-J | **3D volume rendering for physics** | **#2053** P5 (Froxel3D), #2283, #2138 (dust lanes), #2167 (done) | #2053 first; #2283 renders through it. |
+| F-K | **Software double transcendentals in HLSL** | **#2163**, #2049 remainder (Magnetised BH, Mixmaster, BH ring fp64) | Already decided on #2049 (2026-12-03 comment): build once in #2163. |
+| F-L | **Keep data on the GPU** | #2274 / #1327 (Vulkan device-local), #1350 (G-buffers), #1371 (resident present), #2206 / #2028 (deep-route host pass) | Same pattern, different kernels. Fix Vulkan memory first (1F), because it distorts every Vulkan measurement after it. |
+| F-M | **Outcome interface for colouring** | **#2261** C1, #2262 C2, #2267 C7, #1525 (Billiard Rays ColorGen inputs), #1202 (User Bulb GPU orbit metrics) | C1 defines a general per-pixel outcome record; C2, C7 and #1525 are consumers. One batch (2H). |
+| F-N | **Float-float δ / Z on the GPU** | #2030 (fp32 SA / BLA / plain), #1819 (float-exp LA) | Same technique in two kernel families; one batch (3E). |
+| F-O | **Three-body family** | #2281, #2282, #2284, #2285, #2283 | Split by kind: bug (1D), measures (3A), features (3L), volume (T-PHY). |
+| F-P | **Narrow numeric fields across the UI** | #2270 (design review), #1214 (Kleinian sphere fields), #2096 | One design pass (Claude Design, user-driven) before any of the code fixes (3P). |
+
+### 4.2 Shared code that forces an early full suite
+
+From the testing rules (memory *targeted tests, full suite per batch*): run the suite
+early, not only at the end, when a batch touches `MandelbrotCalculator` statics,
+`FractalRenderHost`, `BatchRenderer` / export, stores, or test infrastructure. Batches that
+do: **1B, 1C, 1D, 1E, 2D, 2E, 3E, 3F, 3G, 3N**. Plan two suite runs for those (early and
+final). Every other batch plans one.
+
+---
+
+## 5. Phase 0 and Phase 1: housekeeping and harmful bugs
+
+### P0 — Housekeeping (no code, no suite; effort low)
+
+Needs the user's OK for each close.
+
+- Close finished epics #389, #1305, #1408. Close #1298 as superseded (link this document).
+- Verify and close #1530 and #1705 (see §3). Decide on #1638 and #863.
+- Tick stale epic checklists: #2159 (P0, P1, P3, P5, P6, P7, P8, P10 done), #2195 (U0, U1),
+  #1756 (S1, S6), #2077 (slices 1-3), #1667 (S1, S2), #2048 (#2049 partial).
+- Review stale remote branches: `docs/rnd-novel-concepts`, `feat/input-latency-trace-1762`,
+  `feat/math-plane-3d-ui-1716`, `perf/startup-trace-1773` (unmerged), plus the merged
+  `feat/nova-early-outs` and `feat/nova-deep-1959`. Keep `feat/semigroup-julia-calc-sg3-918`
+  (parked for #930) and `cla-signatures`.
+- The untracked `nova-early-outs-report.md` in the repo root (prepared for pauldelbrot):
+  ask the user whether it goes under `Docs/` (with a bibliography check) or stays local.
+
+### 1A — GPU steps that accept NaN (xhigh; 1 suite)
+
+| Order | Issue | Note |
+|---|---|---|
+| 1 | #2280 | fp32 ODE template accepts NaN stages. Fix `Finite` by exponent bits, as #2163 did for fp64. |
+| 2 | #2279 | Black Hole Shadows kernel: same `v - v == 0` fold. |
+
+- **Why first:** both silently accept wrong steps and produce plausible but wrong pictures.
+- **Shared files:** `Rendering.D3D/OdeKernelSource.cs`, `Rendering.D3D/BlackHoleKernelSource.cs`.
+  Put one `Finite` helper in a shared HLSL prelude and use it in both.
+- **Tests:** the minimal reproduction from #2280 on D3D11 and Vulkan; an exponent-bit
+  `Finite` unit check (NaN, ±Inf, denormals); the existing BH GPU-vs-CPU parity tests.
+
+### 1B — Test-signal hygiene (high to xhigh; 2 suites)
+
+| Order | Issue | Note |
+|---|---|---|
+| 1 | #2278 | Three speed tests always fail on fast GPUs. Don't loosen thresholds (the issue says so). |
+| 2 | #2174 | Live `FractalRenderHost` waits + process-cancel timing (group of four tests). |
+| 3 | #1743, #1770, #1932 | Same family: live-host frame waits under load. |
+| 4 | #1353, #1752 | One-off flakes: GIF delays, QR pre-QR buffer. |
+
+- **Why this early:** every later batch relies on one trustworthy full suite. Known flakes
+  force reruns, which cost more suites than this batch does.
+- Validate flake fixes with a looped class run under synthetic load, not with repeated
+  full suites.
+- #2278 needs the RTX 5080 box for its "both cards" done-when. Do the GT 710 half here and
+  put the confirmation in the HW queue.
+
+### 1C — Deep orbit, finder and Julia morph (xhigh; 2 suites)
+
+| Order | Issue | Note |
+|---|---|---|
+| 1 | #1828 | Reference-orbit arrays sized to the cap: 3.6 GB at p951,094. |
+| 2 | #1826 | Share the main reference orbit with preview sidecars and the rescue probe. Same arrays as #1828. |
+| 3 | #1827 | Julia morph: queue or cancel clicks during a deep step. |
+| 4 | #1426 | Morph / Descend land on solid regions: iteration cap and partial-solid rescue. |
+| 5 | #1954 | `GeneralFinder` accepts spurious nuclei near Misiurewicz points (wrong result). |
+
+- **Shared files:** `MandelbrotCalculator` reference-orbit code, `IterationRescue`,
+  `NucleusFinder` / `GeneralFinder`, the morph path.
+- #1826, #1827 and #1828 are the remaining parts of #1427 (memory *Orbit pile-up #1427*).
+
+### 1D — Wrong output users see (medium to high; 2 suites)
+
+| Issue | Note |
+|---|---|
+| #1405 | User Bulb shows the default source but renders "Source is empty". Cause known. |
+| #1673 | Nova wallpaper ignores the live post-FX. Check every family's wallpaper / poster path, not only Nova. |
+| #2281 | Three-Body Lagrange: the Jacobi C control looks live but does nothing. |
+| #938 | User Equation / DSL renders may have lost 3D colour themes. Investigate first; close if not reproducible. |
+| #31 | CalcGen guide shows the wrong image (docs only). |
+
+### 1E — Batch-parity violations (high; 2 suites)
+
+CLAUDE.md treats a live-only feature that batch drops as a bug.
+
+| Issue | Note |
+|---|---|
+| #1311 | Batch slideshow renders Animation-type presets and the adaptive sweep as static. |
+| #1688 | Batch slideshow ignores region audio bindings from `--audio`. Same file (`BatchRenderer.RenderSlideshow` / `RenderVideoSlideshowLegs`). |
+| #1313 | User Bulb dialog lighting (AO, fog, lights, shadow, background) not expressible headless. |
+
+Each needs the Command builder round-trip test and help in the same change.
+
+### 1F — Vulkan buffers in host memory (xhigh; 1 suite)
+
+| Issue | Note |
+|---|---|
+| #2274 | Most Vulkan compute kernels: 10-20× slower than D3D11 on discrete GPUs. |
+| #1327 | Relief and froxel Vulkan kernels, the same fix. |
+
+- Measure on the GT 710 (Vulkan) before and after; confirm on the RTX 5080 in the HW queue.
+- Respect the #1228 finding: staging the outputs was slower on the GT 710. Decide per
+  buffer kind (inputs device-local, outputs by measurement) and keep `FF_VULKAN_MEMORY`.
+
+---
+
+## 6. Phase 2: complete open epics and long-running projects
+
+### 2A — Citation contract debt (medium; no suite: guard + help checks)
+
+- #1451: trace the *Citations awaiting verification* entries. Also confirm the
+  fractalforums topic 5693 details for #1979 / #1980.
+- Doc-only, so it suits a **suite window** (§7.2).
+
+### 2B — Physics GPU completion (xhigh; 1 suite)
+
+| Order | Issue | Note |
+|---|---|---|
+| 1 | #2163 | Software double transcendentals in HLSL (F-K); fp64 GPU route for user systems. |
+| 2 | #2049 | Remainder: Magnetised BH, Mixmaster and BH ring on the GPU in fp64 (uses #2163); Part B solid-basin skip. Closes P1 of #2048. |
+| 3 | #2249 | GPU route for user-system maps, attractor rules and stroboscopic sections. |
+
+- Done when: #2049 and #2163 close, and #2159's engine slices are all done.
+- Shared files: `OdeKernelSource.cs`, `Engine/Scattering/UserSystemGpu.cs`, the ODE host pattern.
+
+### 2C — UI epic close-outs: camera model and Environment panel (medium to xhigh; 1 suite)
+
+| Order | Issue | Epic |
+|---|---|---|
+| 1 | #2224 | Scene timeline Camera lane edits 2-D keys (#2077). |
+| 2 | #2223 | Live view rotation for the 2D camera track (#2077). xhigh: live view is a native swapchain. |
+| 3 | #1670 | Env S3: Restart with view hand-off (#1667). |
+| 4 | #1671 | Env S4: safe mode for risky switches. |
+| 5 | #1672 | Env S5: Command builder emits the environment prefix (batch parity). |
+| 6 | #2018 | Env S6: environment recipes for performance testing. |
+
+- Closes #2077 and #1667.
+- If effort switching is a burden, split #2223 into its own session.
+
+### 2D — Interactivity I: the frame pipeline (xhigh; 2 suites)
+
+Order from the epic (#1756), with the user-visible bug first:
+
+| Order | Issue | Note |
+|---|---|---|
+| 1 | #1769 | Wheel-zoom bursts: gaps up to 1 s. |
+| 2 | #1759 | S3: 2D calculators snapshot their view so 2D frames can finish in flight. |
+| 3 | #1758 | S2: overlap the next calculation with Present (ping-pong upload buffer). |
+
+- Epic method: measure before and after, mutation checks, **a live trace from the user
+  before merging**. Plan the PR around the user's availability.
+
+### 2E — Interactivity II: UI thread and secondary paths (high; 2 suites)
+
+| Order | Issue |
+|---|---|
+| 1 | #1761 S5: cut UI-thread churn per pointer move and per frame. |
+| 2 | #1760 S4: Math Plane 3D interactive speed. |
+| 3 | #1763 S7: measure and trim the per-frame upload post pipeline. |
+| 4 | #1764 S8: survey the other interactions; file follow-ups. Closes #1756. |
+
+### 2F / 2G — Use the hardware (high, then xhigh; 1 suite each)
+
+- **2F:** #2199 U3 (cluster tiling for physics / basin families), then #2198 U2 (animation
+  look-ahead cache). Independent of each other, both high.
+- **2G:** #2200 U4 (live cluster mode). Needs U3. Closes #2195.
+
+### 2H — Physics colour I: the outcome interface (high; 1 suite)
+
+| Order | Issue | Note |
+|---|---|---|
+| 1 | #2261 | C1: general per-pixel outcome record + ColorGen inputs (F-M). |
+| 2 | #2262 | C2: hue = fate, brightness = channel for every physics family. |
+| 3 | #2267 | C7: per-category colour override + legend for every categorical family. |
+| 4 | #1525 | Billiard Rays ColorGen inputs on the same interface. |
+
+### 2I — Physics colour II (high / medium; 1 suite)
+
+- #2266 C6: bivariate theme kind (from Dual Orbit).
+- #2268 C8: log-density colouring; build the shared accumulator (F-H).
+
+C3, C4 and C5 depend on foundations F-A, F-B and F-C, so they sit in phase 3. With 2B, 2H,
+2I, 3A-3D done, #2159 can close (with P9 moved out, §3).
+
+---
+
+## 7. Phase 3: correctness and enhancements
+
+### 7.1 Batches
+
+| Batch | Issues (in order) | Effort | Suites | Notes |
+|---|---|---|---|---|
+| **3A** Basin measures | #2285 → #2264 | high | 1 | Builds F-B. Closes C4. |
+| **3B** Variational core | #2149 | xhigh | 1 | Builds F-A (CPU + GPU). Also Physics DSL P2. |
+| **3C** Observables | #2234 → #2263 | xhigh | 1 | O1 reuses F-A and F-B; C3 on F-A. |
+| **3D** Trust surface | #2272 → #2265 → #2235 | high / xhigh | 1 | Builds F-C. Status-bar declutter first. |
+| **3E** GPU deep precision | #2030, #1819 (F-N), then #1809, #1822 (GPU LA kernels) | xhigh | 2 | Same kernel sources (`LaKernelSource`, fp32 deep kernels). #1820 is measured in the HW queue afterwards. |
+| **3F** GPU deep host overhead | #2206, #2028, #2014 | xhigh | 2 | #2206 and #2028 are the same symptom (host pass outside the GPU). #2014 is a 5950X regression report (rith); reproduce with the bench-kit first. |
+| **3G** Deep-zoom family follow-ups | #1938, #1940, #1952, #1936 | xhigh | 2 | Leftovers of epic #1253 (PerturbationEngine). |
+| **3H** CalcGen parity and early-outs | #1811, #1814, #860, #1979 (remaining families), #1980 (User Equation) | xhigh | 1 | All in CalculatorGen emitters and the generated families. Nova / Newton parts of #1979 / #1980 already merged (PR #1983). |
+| **3I** Equation DSL | #2127, #2128 → #2129 → #2130 | high / xhigh | 1 | #2128 builds F-D. `SandboxExpression`, `CalcGenLowering`. |
+| **3J** User Bulb DSL | #2228 → #2229, #1202, #115, #274, #275 | high / xhigh | 1 | #2228 (running shell DE) blocks #2229 and #2231. |
+| **3K** Fragmentarium import | #2230 → #2231 | high / xhigh | 1 | After 3J. |
+| **3L** Three-body features | #2282, #2284 | high / medium | 1 | Relief physical-field height; Manev potential (read the paper named in #2284 first). |
+| **3M** Billiard Rays | #1522, #1523, #1524, #1528, #1532 | high / medium | 1 | All `BilliardRaysCalculator` / inset. |
+| **3N** Batch, CLI and export | #1210, #2027, #1546, #1283, #1470, #1649, #773 | medium / high | 2 | Every item adds or changes a flag: catalog guard tests apply. |
+| **3O** Control Center and theme UI | #2111, #2118, #1276, #825, #256, #1245, #780 | medium / high | 1 | Check #1276 against #2072 (one form per type) first; it may be superseded. |
+| **3P** Forms and design review | #2270, #2096 → #1214, #525, #532, #872, #523, #2220, #1438, #871 | medium / high | 1 | #2270 and #2096 are design hand-offs (Claude Design, driven by the user). Do the code items after the design pass (F-P). |
+| **3Q** Docs | #533, #1474 | medium | 0 | Suite-window fillers. |
+
+### 7.2 Suite windows
+
+A full suite takes 45-60+ minutes. Doc-only issues (2A, 3Q, #31) can be done while it
+runs, **in a separate worktree**: the help tests read `Docs/`, so editing docs in the
+checkout under test can break the running suite. Each doc-only PR still runs the
+citation guard and the help checks.
+
+---
+
+## 8. Phases 4 and 5: research spikes, then a balanced rotation
+
+### 8.1 Phase 4 — research spikes
+
+Spikes give a design-doc entry, a probe and follow-up issues. A spike that only adds docs
+and a `Probes/` program runs targeted tests, the guard and the help checks; a full suite
+only if it changes engine code. Order by how much open work each one unblocks:
+
+| Order | Spike | Unblocks |
+|---|---|---|
+| 1 | #2286 solar-system particle fates | F-G: A7, A10, A11, B2, B3 share its engine. |
+| 2 | #2133 perturbation deep zoom for ODE basins | #2048 follow-up "deep zoom for basins". |
+| 3 | #2131 Mandelbrot gravitational lens | F-F, with A6. |
+| 4 | #2132 spectral Buddhabrot | F-H (complex weights). |
+| 5 | #2183 parabolic implosion beyond quadratic | Decides the fate of #930 / #931 / #918. |
+| 6 | #2190 early universe | Feeds A0 / A2 / A8. |
+| 7 | #2191 end-of-the-world branes | Indra / Kleinian work. |
+| 8 | #1527 Billiard Rays prior-art pass | Originality wording in the Billiards docs. |
+| 9 | #1271 OD reference-orbit accuracy past 1e70 | Soft cap under the 1e100 limit. |
+| 10 | #66 point clouds, #70 large-file handling | Older R&D, low priority. |
+
+### 8.2 Phase 5 — balanced rotation
+
+Rotate across the tracks below. Rules:
+
+- One batch (2-5 issues) per track per turn. Never more than two batches in a row on the
+  same track.
+- Every fourth batch is a **debt batch**: bugs from *Intake* (§9.2), plus anything left
+  from phases 1-3.
+- Respect the WIP limit (§2): at most two epics in active development.
+- Within a track, keep the order shown; dependencies are stated in each issue.
+
+| Track | Epic | Order |
+|---|---|---|
+| **T-PHY** Physics refinement | #2048 | #2053 P5 (F-J) → #2283 → #2051 P3 → #2052 P4 (F-I) → #2050 P2 Kerr |
+| **T-ORB** Orbital chaos | #2148 | (B1 #2149 done in 3B) → #2150 B2 → #2153 B5 → #2151 B3 → #2152 B4 → #2154 B6. B2 / B3 after spike #2286. |
+| **T-COS** Cosmic Web II | #2134 | #2156 A0 (general FFT, F-E) → #2135 A1 → #2137 A3 → #2138 A4 → #2140 A6 → #2136 A2 → #2142 A8 → #2143 A9 (after #2052) → #2139 A5 → #2141 A7 / #2144 A10 / #2145 A11 (after #2286) → #2146 A12 → #2147 A13 |
+| **T-DYN** Dynamical systems | #2233 | #2236 O3 → #2237 O4 → #2239 P1 (uses F-H) → #2240 S1 (uses F-D) → #2238 O5 → #2241 F1 → #2242 F2 → #2243 F3 (uses F-E) → #2244 F4 |
+| **T-GPU** GPU performance | - | #1494 → #1375 → #1371 → #1350 → #1385 → #1388 → #1390 → #1392 → #1289 → #60 → #1529 (only if measured worth it) |
+| **T-3D** 3D, scenes and stereo | #1533 | #1534 B1 → #1535 B2 → #1536 B3 → #1537 B4; #1526; #568, #706, #1279, #1280, #1281; #109, #1020; #191; #1277, #1278 |
+| **T-FRO** Frontier fractals | #850 | #930 → #931 (after spike #2183); #904; #868 (design-gated); #1092 |
+| **T-INF** Cross-platform and infrastructure | #350 | #1288 → #1307 → #117 → #58 → #44 → #63 → #71 → #72 → #75 → #432 → #351-#355 (C++ codegen); host runs #1286, #1287, #61 need the user's Linux / macOS hosts |
+
+### 8.3 Hardware and visual sign-off queue (HW)
+
+Needs the RTX 5080 box (Intel Core Ultra 7 + RTX 5080), the user's eyes, or another host.
+No code, so no suite, unless a sign-off turns up a fix. Schedule these whenever a session
+runs on the 5080 box.
+
+| Item | Where | Closes |
+|---|---|---|
+| #1789 deep-route calibration on another machine | RTX 5080 | #1789 → #1665, #1663 |
+| #1820 float-exp GPU LA kernel as a calibration candidate | RTX 5080 | #1820 |
+| #1265 modern-GPU performance sign-off | RTX 5080 | #1265 |
+| #1386 wavefront Auto constants on other GPUs | RTX 5080 | #1386 (seed part may need code) |
+| #2278 confirmation (from 1B) | RTX 5080 | - |
+| #2274 / #1327 confirmation (from 1F) | RTX 5080 | - |
+| #1282 GPU deband dither | visual | #1282 |
+| #1290 Acid Warp auto-VJ fade and cross-fractal warp | visual | #1290 |
+| #1284 EXR read check in Blender / oiiotool | third-party tool | #1284 |
+
+---
+
+## 9. Status board
+
+### 9.1 Batches
+
+State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
+
+| Batch | State | PR(s) | Left / next step |
+|---|---|---|---|
+| P0 | next | - | Needs user OK per close. |
+| 1A | next | - | - |
+| 1B | - | - | - |
+| 1C | - | - | - |
+| 1D | - | - | - |
+| 1E | - | - | - |
+| 1F | - | - | - |
+| 2A | - | - | Suite-window filler. |
+| 2B | - | - | - |
+| 2C | - | - | - |
+| 2D | - | - | Needs a user live trace before merge. |
+| 2E | - | - | Needs a user live trace before merge. |
+| 2F | - | - | - |
+| 2G | - | - | After 2F. |
+| 2H | - | - | - |
+| 2I | - | - | - |
+| 3A-3Q | - | - | See §7.1. |
+| 4 | - | - | See §8.1. |
+| HW | - | - | Next session on the RTX 5080 box. |
+
+### 9.2 Intake (bugs and issues filed after 2026-12-16)
+
+| Issue | Filed in | Placed in |
+|---|---|---|
+| - | - | - |
+
+### 9.3 Session log
+
+| Date | Batch | Result | Next step |
+|---|---|---|---|
+| 2026-12-16 | - | This document written; 246 open issues mapped. | Start P0 (with the user) and 1A. |
+| 2026-12-16 | - | Brainstorm rules added (CLAUDE.md, Idea Parking Lot). | - |
+
+### 9.4 Active feature epics and WIP overrides
+
+WIP limit: two feature epics in active development (§2).
+
+| Active epic | Since | Note |
+|---|---|---|
+| - | - | None started under this plan yet. |
+
+| Date | Override (epic started past the limit) | Reason given by the user |
+|---|---|---|
+| - | - | - |
+
+---
+
+## Appendix A — every open issue by batch
+
+Batch codes: P0, 1A-1F, 2A-2I, 3A-3Q, 4 (spikes), T-* (§8.2 tracks), HW (§8.3),
+PARK (parked or conditional: leave until the condition in the issue is met), EPIC (epic
+or tracker; closes with its slices).
+
+| Issue | Title | Effort | Batch |
+|---|---|---|---|
+| #31 | Bug: CalcGen User Guide incorrect image | medium | 1D |
+| #44 | V5 (stretch): Vulkan compute — macOS via MoltenVK | xhigh | T-INF |
+| #58 | XPlat, Linux: Audio Reactive support | high | T-INF |
+| #60 | Perf, XPlat: AVX Support Sweep | high | T-GPU |
+| #61 | XPlat, MacOS, Installer: Mac OSX installer smoke test | low | T-INF |
+| #63 | Build:  Process to pick up generated color themes add to ColorPalettes.cs similar CalcGen | medium | T-INF |
+| #66 | R&D: Implementing Point Clouds | high | 4 |
+| #70 | R&D, Imaging, Video, FFMpeg: Review large file./numerous file handling | high | 4 |
+| #71 | Client/Server, UI, Admin: Custom file locations | medium | T-INF |
+| #72 | CLI, Client/Server, CUI: Full CLI admin program | high | T-INF |
+| #75 | UI, Avalonia: Code review/reduction | high | T-INF |
+| #109 | SBS stereo fidelity follow-wave: off-axis frustum, FOV, lens pre-warp, TAA parity, hole-fill | xhigh | T-3D |
+| #115 | UserBulb: symbolic quaternion DE for general quaternion polynomials (z² case done) | xhigh | 3J |
+| #117 | macOS eyedropper: CoreGraphics IColorSampleBridge (cross-plat parity) | high | T-INF |
+| #191 | Poster: true tile-based rendering for very large / relief posters | high | T-3D |
+| #256 | Region editor: opt-out of animation auto-start (default on) | medium | 3O |
+| #274 | UserBulb mesh export: largest-connected-component / small-shell cull | high | 3J |
+| #275 | UserBulb mesh export: per-vertex color (orbit-trap albedo) | high | 3J |
+| #350 | R&D: C++ code generation from DSLs (tracking) | varies | T-INF |
+| #351 | C++ codegen slice 1: ColorGen emitter | high | T-INF |
+| #352 | C++ codegen slice 2: Sandbox emitter | high | T-INF |
+| #353 | C++ codegen slice 3: CalcGen / User Equation emitter (scalar) | xhigh | T-INF |
+| #354 | C++ codegen slice 4: UserBulb 3D emitter | xhigh | T-INF |
+| #355 | C++ codegen slice 5: export UI on the four dialogs | medium | T-INF |
+| #389 | 3D Rendering Roadmap — reuse the passes FF already computes (parent) | varies | P0 |
+| #432 | Benchmark improvements | high | T-INF |
+| #523 | Implement Warp for ColorGen and other algorithmic color themes | high | 3P |
+| #525 | Color Theme Editor - Component adjustments | medium | 3P |
+| #532 | Equation Morph UI adjustments | medium | 3P |
+| #533 | Update Audio Reactive documentation | medium | 3Q |
+| #568 | S3: motion blur over Scene-Engine time | high | T-3D |
+| #706 | S10 tail — apply a look's emission tint to the render when S5 lands | medium | T-3D |
+| #773 | Audio: capture streamed (loopback/mic) audio to a file for later render (Slice B of #435) | high | 3N |
+| #780 | Asset Manager: per-asset single import/export buttons (slice B of #79) | medium | 3O |
+| #825 | UI scale: preserve manual grip-resize of StatusPanel/Toolbar windows across a scale change | high | 3O |
+| #850 | Epic: Theoretical/frontier fractal best-bets | varies | T-FRO |
+| #860 | DEFERRED: CalcGen codegen support for the DSL bailout condition (deep-zoom/SIMD transcendental) | xhigh | 3H |
+| #863 | R&D: Dual-orbit escape-geometry map (parameter→escape-space scattering) | varies | T-FRO |
+| #868 | Dual-orbit escape-geometry S5 (optional, design-gated): vector-field/glyph render | high | T-FRO |
+| #871 | User Equation Morph - generate video function from Morph form | high | 3P |
+| #872 | Random Color Theme generator - Make color stops optional, randomize everything else | medium | 3P |
+| #904 | Indra's Pearls: rational p/q cusp-group solver (deferred from S6 #897) | xhigh | T-FRO |
+| #918 | Parabolic implosion: faithful semigroup-Julia renderer (Tier C, post-S6) | xhigh | PARK |
+| #930 | Faithful implosion SG3: Lavaurs-set calculator (single g_α orbit, complex α) + FractalType +... | xhigh | T-FRO |
+| #931 | Faithful implosion SG4: complex-α presets + faithful implosion animation | medium | T-FRO |
+| #938 | Review User Equation/DSL 3D color theme support | high | 1D |
+| #1020 | Autostereogram for flat 2D fractals (depth from smooth iteration / trap distance) | high | T-3D |
+| #1092 | Equation language #937 follow-up (deferred): scope ColorGen DSL alignment | high | T-FRO |
+| #1202 | User Bulb GPU: orbit-metric colour drivers (trap, escape angle, final magnitude, component) | xhigh | 3J |
+| #1210 | Command Builder - Include options for running benchmarks and test suites | medium | 3N |
+| #1214 | Kleinian Parameters dialogue reorg | medium | 3P |
+| #1245 | Global animation pause/stop keyboard shortcuts | medium | 3O |
+| #1265 | Modern-GPU performance sign-off for the GPU parity work (strong fp64 / Turing+) | high | HW |
+| #1271 | Measure the accuracy of the highest-precision reference orbit past 1e70 (--odorbitprobe) (SM... | xhigh | 4 |
+| #1273 | Only on a fractional-DPI repro: unify the render scale onto ViewCamera | high | PARK |
+| #1276 | Split FractalParamsView.axaml per fractal type (5.8) | high | 3O |
+| #1277 | DLA: cached-blit pan/zoom, multiple seeds and a stickiness coefficient (5.13) | high | T-3D |
+| #1278 | Apollonian gasket: filled sub-gasket rendering (5.15) | high | T-3D |
+| #1279 | Scenes: a graphical Bézier curve editor for keyframe easing and global tracks | high | T-3D |
+| #1280 | Scenes: a rack-focus preset | medium | T-3D |
+| #1281 | HDRI sky rotation (yaw) field, plus a scene global track for it | medium | T-3D |
+| #1282 | GPU deband dither (F11b): on-device visual sign-off | low | HW |
+| #1283 | Optional: "flatten over background" export for translucent themes (F10.6) | medium | 3N |
+| #1284 | EXR export: read check in a third-party tool (Blender / oiiotool) | low | HW |
+| #1286 | Cross-platform manual smoke runs on real hosts (1.S1, 1.12) | low | T-INF |
+| #1287 | Release candidates: per-host install verification of the drafted artifacts (1.S2) | low | T-INF |
+| #1288 | Self-test: assert the chosen compute device type per platform (1.C3) | medium | T-INF |
+| #1289 | ARM64 NEON SIMD lane in CalculatorGen | xhigh | T-GPU |
+| #1290 | Acid Warp: on-device visual sign-off of the auto-VJ fade and the cross-fractal warp | low | HW |
+| #1298 | Work order: recommended sequence for open issues (2026-10-14) | low | P0 |
+| #1305 | Epic: Fractal QR codes — scannable QR export with fractal artwork | varies | P0 |
+| #1307 | Linux packaging: ship Palette Builder (AppImage / .desktop entry + icon) | medium | T-INF |
+| #1311 | Batch slideshow: Animation-type presets and the adaptive sweep render static (batch parity) | high | 1E |
+| #1313 | Batch parity: User Bulb dialog lighting (AO, fog, lights, shadow, bg) not expressible headless | high | 1E |
+| #1327 | Vulkan relief / froxel kernels: every buffer is in host memory (#1228 follow-up) | xhigh | 1F |
+| #1350 | GPU 3D post: keep the G-buffers on the device (#1181 part 1, needs fast hardware to judge) | xhigh | T-GPU |
+| #1353 | Flaky: ImageExportAnimatedGifTests.Frames_CarryTimestampDerivedDelays under full-suite load | xhigh | 1B |
+| #1371 | Present GPU-coloured frames straight from the GPU (D3D11 resident present, #1332 part 2) | xhigh | T-GPU |
+| #1375 | Overlap frames: async GPU kernel calls + double-buffered outputs (TAA / progressive), upload... | xhigh | T-GPU |
+| #1385 | Deep wavefront: coordinate refills with wave intrinsics (Vulkan) so balanced frames don't lose | xhigh | T-GPU |
+| #1386 | Wavefront Auto: seed the first deep frame from the preview; tune the constants on other GPUs | xhigh | HW |
+| #1388 | Temporal AO / soft-shadow reuse for the GPU 3D and GPU relief kernels | xhigh | T-GPU |
+| #1390 | Distance-field cache (#1336): other CPU 3D families, GPU kernels, sub-voxel features, level ... | xhigh | T-GPU |
+| #1392 | OIDN (#1338): GPU devices, live-view cost, softening of fractal colour detail | high | T-GPU |
+| #1405 | User Bulb shows default source but renders 'Source is empty' until first edit | high | 1D |
+| #1408 | Epic: 3D-look fractal QR codes (bevel, relief extrusion, printable) | varies | P0 |
+| #1426 | Julia morph / Descend at extreme depth land on black/solid regions: explore iteration cap + ... | xhigh | 1C |
+| #1438 | Julia Morph/Explore enhancements | high | 3P |
+| #1451 | Bibliography: trace the 'Citations awaiting verification' entries | medium | 2A |
+| #1470 | OIDN quality setting (Fast / Balanced / High) — deferred | medium | 3N |
+| #1474 | Update FRACTAL_EXPANSION_PROMPTS.md | medium | 3Q |
+| #1494 | GPU fp64 shallow kernel for the 1e4..1e12 zoom band (auto GPU/CPU by measurement) | xhigh | T-GPU |
+| #1522 | Billiard Rays: optional 'escaped' rule that ignores near-mirror crossings | high | 3M |
+| #1523 | Billiard Rays: hover a pixel to see the rays that pass through it | high | 3M |
+| #1524 | Billiard Rays: video reveal leg using the progressive batches | medium | 3M |
+| #1525 | ColorGen: Billiard Rays per-ray inputs (bounces, path length, gates, crossing value) | high | 2H |
+| #1526 | Ray-path inset for the 3D Wada mirror spheres | high | T-3D |
+| #1527 | Billiard Rays: fuller prior-art search (inter-ray crossings, escaped class) | medium | 4 |
+| #1528 | Billiard layout editor: undo, snap to grid, typed disk positions | medium | 3M |
+| #1529 | Billiard Rays: GPU path splat with fixed-point accumulation (only if measurement warrants) | xhigh | T-GPU |
+| #1530 | Docs site: regenerate HTML for the Billiards guide and R&D updates | low | P0 |
+| #1532 | Billiard Rays: disks as domes / cylinders in the Relief 3D height field | high | 3M |
+| #1533 | 3D billiard scene: mirrored cylinders over the ray-density floor (tracker) | varies | T-3D |
+| #1534 | 3D billiard scene B1: new 3D type, CPU trace of mirror cylinders over the density floor (#1533) | high | T-3D |
+| #1535 | 3D billiard scene B2: materials - Fresnel mirrors, tint, reflectance, matte / emissive floor... | high | T-3D |
+| #1536 | 3D billiard scene B3: rays as glowing tubes / beams, presets, docs (#1533) | medium | T-3D |
+| #1537 | 3D billiard scene B4: GPU trace (measure first) (#1533) | xhigh | T-3D |
+| #1546 | Watermark enhancements | medium | 3N |
+| #1638 | Performance benchmark results | low | P0 |
+| #1649 | feat(import): .kfr import beyond plain Mandelbrot (other KF formulas, powers, rotation) | high | 3N |
+| #1663 | Perf audit: defaults and thresholds tuned on one low-end machine (i5-13420H + GT 710) | high | EPIC |
+| #1665 | Perf: per-device calibration of the deep-zoom route (replace fixed thresholds / opt-in flags) | varies | EPIC |
+| #1667 | Epic: Control Center Environment panel (FF_* switches, saved, Restart) | varies | EPIC |
+| #1670 | Env S3: Restart button with view handoff (#1667) | high | 2C |
+| #1671 | Env S4: Safe mode for risky switches (#1667) | high | 2C |
+| #1672 | Env S5: Command builder emits the environment prefix (#1667) | medium | 2C |
+| #1673 | Nova fractal - Wallpaper does not honor current Post-FX settings | high | 1D |
+| #1688 | Batch slideshow: play region audio bindings from --audio | high | 1E |
+| #1705 | Remove Power Mode button | medium | P0 |
+| #1743 | Flaky: S1269SelectionBoxRepaintTests.SetSelectionBox_Does_Not_Wait_For_A_Blocked_Present_And... | xhigh | 1B |
+| #1752 | Flaky test: S1411QrMeshTests.Poster_KeepPreQrPixels_ReturnsTheBufferBeforeTheQr | xhigh | 1B |
+| #1756 | Epic: live / interactive responsiveness (drag, pan, edit) | varies | EPIC |
+| #1758 | Interactivity S2: overlap the next calculation with Present (ping-pong upload buffer) | xhigh | 2D |
+| #1759 | Interactivity S3: 2D calculators snapshot their view so 2D frames can finish in flight | xhigh | 2D |
+| #1760 | Interactivity S4: Math Plane 3D interactive speed (no AA while dragging, parallel raster) | high | 2E |
+| #1761 | Interactivity S5: cut UI-thread churn per pointer move and per frame | high | 2E |
+| #1763 | Interactivity S7: measure and trim the per-frame upload post pipeline | high | 2E |
+| #1764 | Interactivity S8: survey other interactions (resize, type switch, edits, wheel, box zoom) | medium | 2E |
+| #1769 | Wheel zoom bursts: frames cancelled in turn, gaps up to 1 s | xhigh | 2D |
+| #1770 | Flaky: DragFrameStarvationTests MathPlane3DHeavy under full-suite load | xhigh | 1B |
+| #1789 | Deep-route calibration S5: validation on this + another machine, #1663 close-out (#1665) | high | HW |
+| #1809 | Periodicity early-out for the GPU LA stage kernel (#1630), as #1805 did for the other deep k... | xhigh | 3E |
+| #1811 | Solid-region skipping for the generated (CalculatorGen) families | xhigh | 3H |
+| #1814 | Adaptive anti-aliasing for the generated (CalculatorGen) and remaining 2D families | xhigh | 3H |
+| #1819 | Float-float δ / Z for the float-exp GPU LA kernel (accuracy past 1e50) | xhigh | 3E |
+| #1820 | Deep-route calibration: add the float-exp GPU LA kernel as a candidate | high | HW |
+| #1822 | Perf: GPU LA kernels climb back at shared stage boundaries (#1614 parity) | xhigh | 3E |
+| #1826 | Perf: share the main calc's deep reference orbit with preview sidecars and the rescue probe ... | xhigh | 1C |
+| #1827 | Julia morph: queue or cancel clicks while a deep step is still rendering (#1427 part 4) | high | 1C |
+| #1828 | Memory: deep reference-orbit arrays are sized to the iteration cap, not the orbit (3.6 GB at... | high | 1C |
+| #1875 | External angles of high-period minibrots (period > 1000) | xhigh | PARK |
+| #1932 | Flake: S1906 live-host Generated Z2 'the frame never finished' under full suite | xhigh | 1B |
+| #1936 | Deep Magnet: superattracting z = 1 trips the glitch test; secondary refs / direct BigFloat cost | xhigh | 3G |
+| #1938 | Deep zoom: BLA (4x4) for two-state plans (Phoenix, Spider, prev) | xhigh | 3G |
+| #1940 | Deep zoom: TranscendentalJulia on the engine (axis escape predicate, IDeepCentre) | xhigh | 3G |
+| #1952 | Deep finders: User Equation, MultibrotRay landing and general Julia morph past 1e13 | xhigh | 3G |
+| #1954 | GeneralFinder accepts spurious nuclei near Misiurewicz points (tiny step, large residual) | xhigh | 1C |
+| #1979 | Brent periodicity early-out for every family that lacks it (Nova first, then escape-time fam... | xhigh | 3H |
+| #1980 | Opt-in chaos early-out (derivative blow-up) for non-escaping maps: Nova, Newton, User Equation | xhigh | 3H |
+| #2014 | Perf: spiral path at 1.0e33 got slower in 0.7.2 on a Ryzen 9 5950X (own 1.5 s → 2.1 s) | xhigh | 3F |
+| #2018 | Env S6: environment recipes / presets for performance testing (#1667) | medium | 2C |
+| #2027 | Live UI: anti-aliasing samples override (the --aa-samples option in the Control Center) | medium | 3N |
+| #2028 | GPU deep: colour, smooth, DE and normals on the GPU (cut the ~200 ms host pass and 24 B/px r... | xhigh | 3F |
+| #2030 | GPU fp32 deep kernels: float-float δ / Z (SA / BLA / plain), up to ~12 % of iterations off o... | xhigh | 3E |
+| #2048 | Epic: Physics refinement and expansion (GPU ODE path, basin skip, Kerr black hole, pendulums... | varies | EPIC |
+| #2049 | Physics P1: shared GPU path for ODE families + solid-basin skip | xhigh | 2B |
+| #2050 | Physics P2: Kerr black hole shadow with a thin accretion disk | xhigh | T-PHY |
+| #2051 | Physics P3: magnetic pendulum basins + double-pendulum flip map | high | T-PHY |
+| #2052 | Physics P4: percolation / Ising critical clusters with D(r) against the exact dimension | xhigh | T-PHY |
+| #2053 | Physics P5: volumetric Lighting/FX (Froxel3D) for the 3D physics types | xhigh | T-PHY |
+| #2077 | Scenes/Engine: camera model for zooming into objects — 3D poses (Dive, Fly-through) and a 2D... | xhigh | EPIC |
+| #2096 | UI redesign phase 3: review and analyse Advanced and Environment panels, and the Server / Cl... | medium | 3P |
+| #2111 | UI: Control Center follow-ups — region thumbnails, region filters, Look counts, Lighting & F... | high | 3O |
+| #2118 | Theme Editor: region preview thumbnails, library favourites, delete theme (follow-up to #2068) | high | 3O |
+| #2127 | User Equation normals: log-space final step + degree-agnostic smoothing for jump-escape maps... | xhigh | 3I |
+| #2128 | Equation DSL: seeded hash()/rand() for random-iteration fractals | high | 3I |
+| #2129 | User Equation: escape-probability mode (average K random runs per pixel) | high | 3I |
+| #2130 | Flame mode: user-defined DSL map as a variation | high | 3I |
+| #2131 | R&D spike: Mandelbrot gravitational lens (Green-function lensing, fractal caustics) | xhigh | 4 |
+| #2132 | R&D spike: spectral (coherent) Buddhabrot - Fourier over iteration time | high | 4 |
+| #2133 | R&D spike: perturbation deep zoom for ODE basin boundaries | xhigh | 4 |
+| #2134 | Epic: Cosmic Web II - universe zoom (large fields, galaxies, stars, lensing, N-body, reioniz... | - | EPIC |
+| #2135 | Cosmic Web II A1: camera inside the box, periodic tiling, redshift colouring, survey wedge | high | T-COS |
+| #2136 | Cosmic Web II A2: large fields via streamed chunks and nested zoom grids | xhigh | T-COS |
+| #2137 | Cosmic Web II A3: on-demand refinement of the clustering hierarchy on zoom | high | T-COS |
+| #2138 | Cosmic Web II A4: galaxy level of detail (morphology by environment, discs, bulges, spirals) | high | T-COS |
+| #2139 | Cosmic Web II A5: star-field level of detail and star surfaces | high | T-COS |
+| #2140 | Cosmic Web II A6: gravitational lensing by the web (Einstein arcs) | high | T-COS |
+| #2141 | Cosmic Web II A7: galaxy collisions with fate-coloured stars | xhigh | T-COS |
+| #2142 | Cosmic Web II A8: particle-mesh N-body (the web forming under gravity) | xhigh | T-COS |
+| #2143 | Cosmic Web II A9: reionization bubbles with percolation readout | high | T-COS |
+| #2144 | Cosmic Web II A10: tidal disruption of a star by a supermassive black hole | high | T-COS |
+| #2145 | Cosmic Web II A11: stellar streams around a host galaxy | high | T-COS |
+| #2146 | Cosmic Web II A12: eternal-inflation bubble nucleation (fractal 'Swiss cheese') | high | T-COS |
+| #2147 | Cosmic Web II A13: continuous universe zoom (web -> galaxy -> stars -> black hole) | high | T-COS |
+| #2148 | Epic: Orbital dynamics and chaos maps (MEGNO/FLI, Kirkwood gaps, rings, Roche lobes, GW chirp) | - | EPIC |
+| #2149 | Orbital chaos B1: chaos-indicator colourings (MEGNO, fast Lyapunov indicator) for ODE families | xhigh | 3B |
+| #2150 | Orbital chaos B2: asteroid-belt and planetary stability maps (Kirkwood gaps) | high | T-ORB |
+| #2151 | Orbital chaos B3: planetary rings, resonances and shepherd moons | high | T-ORB |
+| #2152 | Orbital chaos B4: Roche geometry and mass transfer in close binaries | high | T-ORB |
+| #2153 | Orbital chaos B5: barred-galaxy orbit families | medium | T-ORB |
+| #2154 | Orbital chaos B6: gravitational-wave chirp (volume render + audio) | high | T-ORB |
+| #2156 | Cosmic Web II A0: GPU FFT and large-buffer infrastructure | xhigh | T-COS |
+| #2159 | Epic: Physics in the equation language (user ODE systems + Physics Lab) | varies | EPIC |
+| #2163 | Physics DSL P4: software double transcendentals in HLSL (shared with #2049) + fp64 GPU route | xhigh | 2B |
+| #2171 | [Parked] Engine: per-instance GPU / deep-route switches so test writers can leave the serial... | high | PARK |
+| #2174 | Flaky under full-suite load: live FractalRenderHost waits (S1321, S1337, StereoHostWiring, S... | xhigh | 1B |
+| #2178 | 2D view orientation: audit +Im-down convention per family; optional "imaginary axis up" | high | PARK |
+| #2183 | Spike: parabolic implosion beyond quadratic — Multibrot z^d+c (résidu itératif β, Lavaurs en... | xhigh | 4 |
+| #2190 | R&D spike: early universe - inflation model explorer, preheating resonance chart, primordial... | xhigh | 4 |
+| #2191 | R&D spike: end-of-the-world branes as Schottky limit sets (multi-boundary AdS/BCFT, measured... | xhigh | 4 |
+| #2195 | Epic: Use the hardware — GPU adapter choice, fp32 live physics, animation look-ahead, cluste... | - | EPIC |
+| #2198 | U2: animation look-ahead frame cache — render upcoming frames in the background, play from t... | high | 2F |
+| #2199 | U3: cluster tiling for the physics / basin families (exact sub-rectangle renders) | high | 2F |
+| #2200 | U4: live cluster mode — distribute heavy live frames to workers, assemble progressively, can... | xhigh | 2G |
+| #2206 | GPU deep route: ~195 ms of a 221 ms 1080p PerturbInPT frame is outside the GPU (RTX 5080) | high | 3F |
+| #2220 | Math Plane 2D/3D: code editor for scene text and scripts (DSL editor parity) | high | 3P |
+| #2223 | Live view rotation for the 2D camera track (follow-up to #2188) | xhigh | 2C |
+| #2224 | Scene timeline Camera lane: show and edit a 2-D shot's 2D camera keys | medium | 2C |
+| #2228 | User Bulb non-escaping DE: user distance body (running shell DE), Julia offset, /z/ bailout | high | 3J |
+| #2229 | New 3D fractal type: Amazing Octahedron (Pupukuusikko's inversion-first Amazing Box, running... | xhigh | 3J |
+| #2230 | Fragmentarium import A: .frag uniforms, groups and presets -> User Bulb params, camera and l... | high | 3K |
+| #2231 | Fragmentarium import B: translate GLSL DE() to the User Bulb language (escape-time, running-... | xhigh | 3K |
+| #2233 | Epic: FF as a dynamical systems instrument (research trust, data out, parameter space, SDEs,... | varies | EPIC |
+| #2234 | Dynamical systems O1: observables library (Lyapunov spectrum, FTLE fields, basin entropy for... | xhigh | 3C |
+| #2235 | Dynamical systems O2: diagnostics and convergence report + symplectic integrators | xhigh | 3D |
+| #2236 | Dynamical systems O3: raw data export (physics AOVs, trajectories) and run manifest | high | T-DYN |
+| #2237 | Dynamical systems O4: Python scripting client for the render server | high | T-DYN |
+| #2238 | Dynamical systems O5: validation suite against published results | high | T-DYN |
+| #2239 | Dynamical systems P1: parameter-space slicing and bifurcation views for user systems | high | T-DYN |
+| #2240 | Dynamical systems S1: stochastic systems (`sde` kind) with seeded per-pixel noise | xhigh | T-DYN |
+| #2241 | Dynamical systems F1: 2D field engine (stateful grid stepper, boundaries, CFL guard, checkpo... | xhigh | T-DYN |
+| #2242 | Dynamical systems F2: field system text (fields, operators, boundaries, initial fields, method) | high | T-DYN |
+| #2243 | Dynamical systems F3: spectral methods for field systems (FFT operators, ETDRK4, split-step ... | xhigh | T-DYN |
+| #2244 | Dynamical systems F4: field presets and gallery (Gray–Scott, Turing, CGLE, Kuramoto–Sivashin... | medium | T-DYN |
+| #2249 | Physics DSL P6 follow-up: GPU route for user-system maps, attractor rules and stroboscopic s... | xhigh | 2B |
+| #2261 | Physics colour C1: ColorGen physics inputs (fate, time, steps, final state, monitors, energy... | high | 2H |
+| #2262 | Physics colour C2: hue = fate, brightness = channel for every physics family + final-angle c... | high | 2H |
+| #2263 | Physics colour C3: Lagrangian descriptors colouring for user systems (forward / backward arc... | xhigh | 3C |
+| #2264 | Physics colour C4: basin-boundary emphasis, Wada markers and local basin entropy for all cat... | high | 3A |
+| #2265 | Physics colour C5: trust overlay - mark undecided, step-capped, drifting and precision-limit... | high | 3D |
+| #2266 | Physics colour C6: two-channel (bivariate) colour theme kind, promoted from Dual Orbit | high | 2I |
+| #2267 | Physics colour C7: per-category colour override + legend for all categorical families | high | 2H |
+| #2268 | Physics colour C8: log-density colouring for Math Plane sections, attractors and map orbits | medium | 2I |
+| #2270 | Design review: User System inspector sections layout (length) and narrow numeric fields acro... | medium | 3P |
+| #2272 | Status bar badges for every fractal type (route, precision, quality) - and unclutter the sta... | high | 3D |
+| #2274 | Vulkan compute kernels: device-local buffers (10-20x slower than D3D11 on discrete GPUs) | xhigh | 1F |
+| #2278 | Tests: three GPU/pan speed tests always fail on fast GPUs (S1330, S1340, S1342) | high | 1B |
+| #2279 | Black Hole Shadows GPU kernel: Finite() by exponent bits (v - v == 0 can fold, accepting NaN... | high | 1A |
+| #2280 | GPU ODE template fp32: a step with NaN stages is accepted (float Finite folded), traces run ... | xhigh | 1A |
+| #2281 | Three-Body Lagrange view: the Jacobi constant C control does nothing | medium | 1D |
+| #2282 | Relief 3D: physical-field height sources for the physics families | high | 3L |
+| #2283 | Three-Body: 3D Newton basins of the spatial problem as a volume (under P5 #2053) | xhigh | T-PHY |
+| #2284 | Manev-potential Copenhagen basins: 5 to 13 libration points (source named in the issue) | medium | 3L |
+| #2285 | Basin measures for Lagrange and Newton Phi basins: boundary dimension, uncertainty exponent,... | high | 3A |
+| #2286 | R&D spike: solar-system particle fates - radiation pressure, moving planets, escape/capture ... | high | 4 |
