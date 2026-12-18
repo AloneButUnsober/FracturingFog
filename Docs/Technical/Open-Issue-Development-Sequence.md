@@ -429,7 +429,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 
 | Batch | State | PR(s) | Left / next step |
 |---|---|---|---|
-| P0 | next | - | Needs user OK per close. |
+| P0 | done (2026-12-18) | - | Closed #389, #1305, #1408, #1298, #1530, #1705, #1638, #863 (#868 stays open alone). Ticked #2159, #2195, #1667; status notes on #1756, #2077, #2048. Stale branches: all 7 patch-equivalent to `main`, deletion awaits user OK. `nova-early-outs-report.md` stays local (user decision). |
 | 1A | next | - | - |
 | 1B | - | - | - |
 | 1C | - | - | - |
@@ -461,6 +461,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 |---|---|---|---|
 | 2026-12-16 | - | This document written; 246 open issues mapped. | Start P0 (with the user) and 1A. |
 | 2026-12-16 | - | Brainstorm rules added (CLAUDE.md, Idea Parking Lot). | - |
+| 2026-12-18 | P0 | 8 issues closed, epic checklists updated (238 open). | 1A (#2280, #2279; effort xhigh). |
 
 ### 9.4 Active feature epics and WIP overrides
 
