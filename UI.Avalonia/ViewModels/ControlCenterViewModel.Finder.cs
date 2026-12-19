@@ -48,6 +48,12 @@ namespace FracturingFog.UI.Avalonia.ViewModels;
 public sealed partial class ControlCenterViewModel
 {
     private CancellationTokenSource? _finderCts;
+
+    // #1827 — Julia-morph clicks wait for the step's frame (MorphClickGate); the frame hook is
+    // added on the first step.
+    private readonly MorphClickGate _morphGate = new();
+    private bool _morphFrameHooked;
+    private string _morphLayerStatus = "", _morphLayerNote = "";
     private string _finderStatus = "Find minibrots and spirals in view (Mandelbrot, Multibrot, Burning Ship, Tricorn, User Equation).";
     private bool _isFinderBusy;
     private bool _isPickArmed;
@@ -178,6 +184,7 @@ public sealed partial class ControlCenterViewModel
         CancelFinderCommand   = ReactiveCommand.Create(() =>
         {
             _finderCts?.Cancel();
+            _morphGate.Clear();   // #1827
             if (IsPickArmed || IsMorphing)
             {
                 IsMorphing = false;
@@ -654,6 +661,7 @@ public sealed partial class ControlCenterViewModel
             return;
         }
         IsMorphing = true;
+        _morphGate.Clear();   // #1827
         Shell.Main.Input.PointPickHandler = OnMorphPick;
         IsPickArmed = true;
         FinderStatus = HasMorphSteps
@@ -663,7 +671,9 @@ public sealed partial class ControlCenterViewModel
 
     private void RearmMorph()
     {
-        if (!IsMorphing) return;
+        // #1827 — not while the step's frame is still on its way: the screen shows the previous
+        // layer, and a click there would be read in the new one's coordinates.
+        if (!IsMorphing || _morphGate.AwaitingFrame) return;
         Shell.Main.Input.PointPickHandler = OnMorphPick;
         IsPickArmed = true;
     }
@@ -789,13 +799,46 @@ public sealed partial class ControlCenterViewModel
         _morphSteps.Add(($"{_morphSteps.Count + 1}. period {period} → zoom {z}", step.Plan.PreferredIterations));
         MorphPathText = MorphPathLines();
         this.RaisePropertyChanged(nameof(HasMorphSteps));
-        FinderStatus = $"Morph layer {_morphSteps.Count}: toward the period-{period} minibrot, zoom {z} ({step.Plan.Quality.Name}). Click the next target.{note}";
+        _morphLayerStatus = $"Morph layer {_morphSteps.Count}: toward the period-{period} minibrot, zoom {z} ({step.Plan.Quality.Name}).";
+        _morphLayerNote = note;
+        // #1827 — the next click waits for this layer's frame (OnMorphFrameCompleted re-arms).
+        HookMorphFrames();
+        _morphGate.StepApplied();
+        FinderStatus = $"{_morphLayerStatus} Rendering it: click the next target once it is on screen.{note}";
+    }
+
+    private void HookMorphFrames()
+    {
+        if (_morphFrameHooked) return;
+        Shell.Main.RenderHost.FrameCompleted += OnMorphFrameCompleted;
+        _morphFrameHooked = true;
+    }
+
+    // #1827 — a frame completed (any thread): once it shows the current view, take clicks again.
+    private void OnMorphFrameCompleted(object? sender, FracturingFog.Render.RenderFrameInfo info)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            var vs = Shell.Main.ViewState;
+            if (!_morphGate.FrameCompleted(in info, vs.CenterX, vs.ZoomLog10)) return;
+            if (!IsMorphing) return;
+            RearmMorph();
+            if (IsPickArmed) FinderStatus = $"{_morphLayerStatus} Click the next target.{_morphLayerNote}";
+        });
     }
 
     private void UndoMorphStep()
     {
         if (_morphSteps.Count == 0) return;
         if (!Shell.GoBack()) return;
+        // #1827 — Back re-renders the previous layer; until its frame is on screen the window
+        // may still show the undone one, so the pick waits for it as after a step.
+        if (IsMorphing)
+        {
+            HookMorphFrames();
+            DisarmPick();
+            _morphGate.StepApplied();
+        }
         _morphSteps.RemoveAt(_morphSteps.Count - 1);
         if (_morphKeys.Count > 1) _morphKeys.RemoveAt(_morphKeys.Count - 1);   // #2193
         MorphPathText = MorphPathLines();
