@@ -245,10 +245,11 @@ public sealed class S1330PanReuseTests(ITestOutputHelper output)
     [Fact]
     public void A_Small_Pan_Is_Much_Faster_Than_The_Full_Frame()
     {
-        // #2278 — the frame grows until a full frame takes 60 ms. On the GT 710 box a pan has a
-        // ~15 ms fixed part: 100 vs 17 ms (5.8x) at 480x270, 398 vs 26 ms (15.6x) at 960x540.
-        // On the RTX 5080 box the pan grew with the frame instead: 29.4 vs 7.5 ms (3.9x) at
-        // 480x270, 66.6 vs 23.5 ms (2.8x) at 720x404 (open in #2278).
+        // #2278 — the frame grows until a full frame takes 60 ms. Before 2026-12-19 the pan's
+        // 4 wholly exposed rows shared one row chunk (one thread): GT 710 box (12 threads)
+        // 100 vs 17 ms (5.8x) at 480x270; RTX 5080 box (~20 threads) 29.4 vs 7.5 ms (3.9x) at
+        // 480x270, 66.6 vs 23.5 ms (2.8x) at 720x404. With one row per work item on a pan:
+        // GT 710 box 98.6 vs 7.3 ms (13.4x). The stage lines show where the time goes.
         var v = Dd;
         MandelbrotCalculator Calc(int w, int h) => new(w, h)
         {
@@ -270,16 +271,29 @@ public sealed class S1330PanReuseTests(ITestOutputHelper output)
         var a = Calc(w, h);
         a.Calculate(CancellationToken.None);   // warm: orbit, BLA, SA
         double full = double.MaxValue, pan = double.MaxValue;
+        string fullStages = "", panStages = "";
+        // #2278 — where the time goes (orbit, BLA, SA, the pixel loop, the rest of the
+        // frame: colour and post passes), for the box where the pan grows with the frame.
+        static string Stages(MandelbrotCalculator c, double total)
+        {
+            var s = c.LastHpStageMs;
+            double rest = total - s.RefOrbit - s.Bla - s.Sa - s.Pixels;
+            return $"orbit {s.RefOrbit:F1}, BLA {s.Bla:F1}, SA {s.Sa:F1}, pixels {s.Pixels:F1}, rest {rest:F1} ms; {c.LastFrameComputedPixels} px computed";
+        }
         for (int r = 0; r < 3; r++)
         {
             var sw = Stopwatch.StartNew();
             a.Calculate(CancellationToken.None);
-            full = Math.Min(full, sw.Elapsed.TotalMilliseconds);
+            double f = sw.Elapsed.TotalMilliseconds;
+            if (f < full) { full = f; fullStages = Stages(a, f); }
             sw.Restart();
             Assert.True(a.CalculatePanned(r % 2 == 0 ? 6 : -6, 4, CancellationToken.None));
-            pan = Math.Min(pan, sw.Elapsed.TotalMilliseconds);
+            double p = sw.Elapsed.TotalMilliseconds;
+            if (p < pan) { pan = p; panStages = Stages(a, p); }
         }
         output.WriteLine($"{w}x{h}: full frame {full:F1} ms, 6x4 px pan {pan:F1} ms ({full / pan:F1}x)");
+        output.WriteLine($"  full: {fullStages}");
+        output.WriteLine($"  pan:  {panStages}");
         Assert.True(pan * 4 < full, $"pan {pan:F1} ms vs full {full:F1} ms");
     }
 }

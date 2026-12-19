@@ -1557,11 +1557,11 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void ParallelForRows(int from, int to, ParallelOptions po, Action<int> body)
+    private static void ParallelForRows(int from, int to, ParallelOptions po, Action<int> body, int chunk = 0)
     {
         int count = to - from;
         if (count <= 0) return;
-        Parallel.ForEach(Partitioner.Create(from, to, RowChunk(count)), po, range =>
+        Parallel.ForEach(Partitioner.Create(from, to, chunk > 0 ? chunk : RowChunk(count)), po, range =>
         {
             for (int y = range.Item1; y < range.Item2; y++)
                 body(y);
@@ -3549,10 +3549,16 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
         _po.CancellationToken = ct;
         var po = _po;
         // #1330 — a panned frame computes only the exposed rows / columns.
+        // #2278 — and one row per work item: its |dy| wholly exposed rows are
+        // adjacent, and in RowChunk's blocks (Height / (4 × cores) rows) they
+        // fell to one thread, so a pan took ~|dy| whole rows end to end while the
+        // other threads finished their few columns at once. Full / pan was then
+        // about Height / (|dy| × cores): 5.6x on the 12-thread GT 710 box, 2.8x
+        // on the ~20-thread RTX 5080 box, falling as cores grow. Output unchanged.
         var pan = _panRegion;
         int w = Width, h = Height;
         long computed = 0;
-        ParallelForRows(0, Height, po, y =>
+        ParallelForRows(0, Height, po, chunk: pan is null ? 0 : 1, body: y =>
         {
             if (ct.IsCancellationRequested) return;
             int xBegin = 0, xEnd = w;
