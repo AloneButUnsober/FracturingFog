@@ -200,9 +200,10 @@ Needs the user's OK for each close.
 | Order | Issue | Note |
 |---|---|---|
 | 1 | #2278 | Three speed tests always fail on fast GPUs. Don't loosen thresholds (the issue says so). |
-| 2 | #2174 | Live `FractalRenderHost` waits + process-cancel timing (group of four tests). |
+| 2 | #2174 | Live `FractalRenderHost` waits + process-cancel timing (group of four tests; S1333 dynamic resolution and DualOrbitProgressive added 2026-12-19). |
 | 3 | #1743, #1770, #1932 | Same family: live-host frame waits under load. |
 | 4 | #1353, #1752 | One-off flakes: GIF delays, QR pre-QR buffer. |
+| 5 | #2291 | JobStore transient-handle holder starved on the pool (test-side); InteractionTrace CalcEnd stamped after UploadStart (check the stamp placement first). Filed 2026-12-19. |
 
 - **Why this early:** every later batch relies on one trustworthy full suite. Known flakes
   force reruns, which cost more suites than this batch does.
@@ -447,7 +448,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | Batch | State | PR(s) | Left / next step |
 |---|---|---|---|
 | P0 | done (2026-12-18) | #2288 | Closed #389, #1305, #1408, #1298, #1530, #1705, #1638, #863 (#868 stays open alone). Ticked #2159, #2195, #1667; status notes on #1756, #2077, #2048. Stale branches: all 7 patch-equivalent to `main`, deleted with the user's OK. `nova-early-outs-report.md` stays local (user decision). |
-| 1A | active (code done) | - | Branch `fix/gpu-nan-finite-2280` (pushed): #2280, #2279 fixed; targeted tests, guard and help checks pass; RTX 5080 nanstep sign-off done (fails before, passes after, Debug and Release). Left: the batch's full suite, then PR. Optional on the RTX 5080: `--odegpuprobe` and `--bhgpuprobe` parity and timings. |
+| 1A | active (code done) | - | Branch `fix/gpu-nan-finite-2280` (pushed): #2280, #2279 fixed; targeted tests, guard and help checks pass; RTX 5080 nanstep sign-off done (fails before, passes after, Debug and Release). Full suite 2026-12-19: 11,817 passed, 5 failed, 18 skipped (48.5 min); the 5 pass on their own and are load flakes outside the change (#1743, #2174, #2291). Left: PR. Optional on the RTX 5080: `--odegpuprobe` and `--bhgpuprobe` parity and timings. |
 | 1B | - | - | - |
 | 1C | - | - | - |
 | 1D | - | - | - |
@@ -471,6 +472,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | Issue | Filed in | Placed in |
 |---|---|---|
 | #2290 | 2026-12-19 user report (poster / wallpaper grade) | 1D |
+| #2291 | 2026-12-19 batch 1A full suite (two flakes; two more added to #2174) | 1B |
 
 ### 9.3 Session log
 
@@ -752,3 +754,4 @@ or tracker; closes with its slices).
 | #2285 | Basin measures for Lagrange and Newton Phi basins: boundary dimension, uncertainty exponent,... | high | 3A |
 | #2286 | R&D spike: solar-system particle fates - radiation pressure, moving planets, escape/capture ... | high | 4 |
 | #2290 | Poster / Wallpaper exports don't match the live view's image grade (Adaptive dropped; check... | high | 1D |
+| #2291 | Flaky under full-suite load: JobStore transient-handle holder never starts; InteractionTrace CalcEnd... | medium | 1B |
