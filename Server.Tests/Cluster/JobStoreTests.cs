@@ -54,17 +54,21 @@ public sealed class JobStoreTests : IDisposable
         _store.Create(id, submit, plan);
         string statusPath = Path.Combine(_store.JobDir(id), "status.json");
 
+        // #2291 — the holder runs on a thread of its own: on Task.Run it waited in the thread
+        // pool's queue past the 10 s bound under full-suite load (#2174), and the product path
+        // was never reached.
         using var opened = new System.Threading.ManualResetEventSlim(false);
-        var holder = System.Threading.Tasks.Task.Run(() =>
+        var holder = new System.Threading.Thread(() =>
         {
             using var fs = new FileStream(statusPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             opened.Set();
             System.Threading.Thread.Sleep(150);
-        });
+        }) { IsBackground = true, Name = "JobStoreTests status.json holder" };
+        holder.Start();
         Assert.True(opened.Wait(TimeSpan.FromSeconds(10)));
 
         var st = _store.UpdateStatus(id, s => s.TilesDone = 7);   // threw IOException before
-        holder.Wait();
+        holder.Join();
         Assert.Equal(7, st.TilesDone);
         Assert.Equal(7, _store.ReadStatus(id)!.TilesDone);
     }
