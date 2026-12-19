@@ -152,6 +152,11 @@ final). Every other batch plans one.
 
 ## 5. Phase 0 and Phase 1: housekeeping and harmful bugs
 
+**Release target:** the user plans to ship **0.7.3** once Phase 1 (1A-1F) is merged
+(decided 2026-12-19). Phase 1 is the release gate: release notes list its fixes, and the
+RTX 5080 confirmations for 1B and 1F (§8.3) should be done before tagging. Phase 2 work
+starts on `main` after the tag.
+
 ### P0 — Housekeeping (no code, no suite; effort low)
 
 Needs the user's OK for each close.
@@ -215,7 +220,8 @@ Needs the user's OK for each close.
 | Issue | Note |
 |---|---|
 | #1405 | User Bulb shows the default source but renders "Source is empty". Cause known. |
-| #1673 | Nova wallpaper ignores the live post-FX. Check every family's wallpaper / poster path, not only Nova. |
+| #2290 | Poster / Wallpaper exports don't match the live image grade: `CreatePosterRequest` never sets `HistogramEq` (Adaptive dropped); check Brightness / Contrast / Gamma per family and batch parity. Filed 2026-12-19. Do first in 1D. |
+| #1673 | Nova wallpaper ignores the live post-FX: one repro of #2290; closes with it. |
 | #2281 | Three-Body Lagrange: the Jacobi C control looks live but does nothing. |
 | #938 | User Equation / DSL renders may have lost 3D colour themes. Investigate first; close if not reproducible. |
 | #31 | CalcGen guide shows the wrong image (docs only). |
@@ -453,7 +459,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 
 | Issue | Filed in | Placed in |
 |---|---|---|
-| - | - | - |
+| #2290 | 2026-12-19 user report (poster / wallpaper grade) | 1D |
 
 ### 9.3 Session log
 
@@ -462,6 +468,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-16 | - | This document written; 246 open issues mapped. | Start P0 (with the user) and 1A. |
 | 2026-12-16 | - | Brainstorm rules added (CLAUDE.md, Idea Parking Lot). | - |
 | 2026-12-18 | P0 | 8 issues closed, epic checklists updated (238 open). | 1A (#2280, #2279; effort xhigh). |
+| 2026-12-19 | - | Filed #2290 (poster / wallpaper grade parity) into 1D; 0.7.3 targeted after Phase 1. | 1A (needs effort xhigh). |
 | 2026-12-19 | 2B | #2163 done, PR #2289 (started before this plan, at the user's request): FDLIBM software doubles; Magnetised BH, Mixmaster, BH ring and user systems in fp64 on the GPU; the fp64 `Finite` fold fixed. #2280 / #2279 came from this work (already in 1A). | 1A (#2280, #2279; effort xhigh), or the rest of 2B. |
 
 ### 9.4 Active feature epics and WIP overrides
@@ -732,3 +739,4 @@ or tracker; closes with its slices).
 | #2284 | Manev-potential Copenhagen basins: 5 to 13 libration points (source named in the issue) | medium | 3L |
 | #2285 | Basin measures for Lagrange and Newton Phi basins: boundary dimension, uncertainty exponent,... | high | 3A |
 | #2286 | R&D spike: solar-system particle fates - radiation pressure, moving planets, escape/capture ... | high | 4 |
+| #2290 | Poster / Wallpaper exports don't match the live view's image grade (Adaptive dropped; check... | high | 1D |
