@@ -56,6 +56,7 @@
     <Compile Include="..\Rendering.D3D\CosmicWebVolumeKernelSource.cs" Link="Shared\CosmicWebVolumeKernelSource.cs" />
     <!-- #2049: the GPU ODE template (scattering families), shared with D3D11 (FXC). -->
     <Compile Include="..\Rendering.D3D\OdeKernelSource.cs" Link="Shared\OdeKernelSource.cs" />
+    <Compile Include="..\Rendering.D3D\GpuFiniteSource.cs" Link="Shared\GpuFiniteSource.cs" />
     <!-- #2163: the software double library (FDLIBM ports) the template's double build carries. -->
     <Compile Include="..\Rendering.D3D\SoftDoubleSource.cs" Link="Shared\SoftDoubleSource.cs" />
     <!-- #2253: the User System Volume's fate raymarch, shared with D3D11 (FXC). -->

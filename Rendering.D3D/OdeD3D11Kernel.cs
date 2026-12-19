@@ -34,7 +34,8 @@ namespace FracturingFog.Rendering;
 public sealed class OdeD3D11Kernel : IOdeTraceKernel
 {
     [StructLayout(LayoutKind.Sequential)]
-    private struct Ints { public uint Count, FirstPass, StepBudget, MaxSteps, Stride, StateStride, Pad0, Pad1; }
+    // FiniteZero must stay 0: the kernel's Finite reads it as an operand the compiler cannot fold (GpuFiniteSource, #2280).
+    private struct Ints { public uint Count, FirstPass, StepBudget, MaxSteps, Stride, StateStride, FiniteZero, Pad1; }
 
     private readonly ID3D11Device _device;
     private readonly ID3D11DeviceContext _ctx;

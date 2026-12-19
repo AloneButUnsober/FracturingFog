@@ -30,7 +30,8 @@ public sealed unsafe class BlackHoleVulkanKernel : IBlackHoleTraceKernel
     private const int TShift = 100, UShift = 200;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Ints { public uint Width, Height, HoleCount, Pinhole, MaxSteps, BandStart, BandEnd, Pad0; }
+    // FiniteZero must stay 0: the kernel's Finite reads it as an operand the compiler cannot fold (GpuFiniteSource, #2279).
+    private struct Ints { public uint Width, Height, HoleCount, Pinhole, MaxSteps, BandStart, BandEnd, FiniteZero; }
 
     private struct Allocated { public Buffer Buffer; public DeviceMemory Memory; public ulong Size; }
 

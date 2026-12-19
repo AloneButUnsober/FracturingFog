@@ -34,7 +34,8 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
     private static readonly uint[] s_binds = { 0, TShift, TShift + 1, UShift, UShift + 1, UShift + 2 };
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Ints { public uint Count, FirstPass, StepBudget, MaxSteps, Stride, StateStride, Pad0, Pad1; }
+    // FiniteZero must stay 0: the kernel's Finite reads it as an operand the compiler cannot fold (GpuFiniteSource, #2280).
+    private struct Ints { public uint Count, FirstPass, StepBudget, MaxSteps, Stride, StateStride, FiniteZero, Pad1; }
 
     private struct Allocated { public Buffer Buffer; public DeviceMemory Memory; public ulong Size; }
 

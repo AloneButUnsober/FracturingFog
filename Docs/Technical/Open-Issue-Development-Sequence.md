@@ -152,6 +152,11 @@ final). Every other batch plans one.
 
 ## 5. Phase 0 and Phase 1: housekeeping and harmful bugs
 
+**Release target:** the user plans to ship **0.7.3** once Phase 1 (1A-1F) is merged
+(decided 2026-12-19). Phase 1 is the release gate: release notes list its fixes, and the
+RTX 5080 confirmations for 1B and 1F (§8.3) should be done before tagging. Phase 2 work
+starts on `main` after the tag.
+
 ### P0 — Housekeeping (no code, no suite; effort low)
 
 Needs the user's OK for each close.
@@ -179,15 +184,26 @@ Needs the user's OK for each close.
   Put one `Finite` helper in a shared HLSL prelude and use it in both.
 - **Tests:** the minimal reproduction from #2280 on D3D11 and Vulkan; an exponent-bit
   `Finite` unit check (NaN, ±Inf, denormals); the existing BH GPU-vs-CPU parity tests.
+- **Done (2026-12-19, branch `fix/gpu-nan-finite-2280`):** the plain exponent-bit test was not
+  enough (it is what folded in fp32 on the RTX 5080), so the shared helper
+  `Rendering.D3D/GpuFiniteSource.cs` XORs the bits with `FiniteZero`, a cbuffer word the hosts
+  always write as 0. No measurable cost; FXC IEEE strictness cost +35% to 3.2x and was not used.
+  The black-hole kernel's `v - v == 0` was removed by FXC and DXC at compile time, so #2279
+  reproduced on the GT 710 (`--bhgpuprobe nanstep`: fails before, passes after). #2280 never
+  reproduced on the GT 710. RTX 5080 sign-off (2026-12-19, Debug and Release builds): before
+  (`461edb20`) the ODE template failed on Vulkan fp32 only (unrolled and stage loop: accepted at
+  t = 1, y = NaN; D3D11 hardware rejected it) and the black-hole kernel failed on 5 of 6 backend /
+  precision pairs (WARP fp64 rejected); after (branch tip) both pass everywhere.
 
 ### 1B — Test-signal hygiene (high to xhigh; 2 suites)
 
 | Order | Issue | Note |
 |---|---|---|
 | 1 | #2278 | Three speed tests always fail on fast GPUs. Don't loosen thresholds (the issue says so). |
-| 2 | #2174 | Live `FractalRenderHost` waits + process-cancel timing (group of four tests). |
+| 2 | #2174 | Live `FractalRenderHost` waits + process-cancel timing (group of four tests; S1333 dynamic resolution and DualOrbitProgressive added 2026-12-19). |
 | 3 | #1743, #1770, #1932 | Same family: live-host frame waits under load. |
 | 4 | #1353, #1752 | One-off flakes: GIF delays, QR pre-QR buffer. |
+| 5 | #2291 | JobStore transient-handle holder starved on the pool (test-side); InteractionTrace CalcEnd stamped after UploadStart (check the stamp placement first). Filed 2026-12-19. |
 
 - **Why this early:** every later batch relies on one trustworthy full suite. Known flakes
   force reruns, which cost more suites than this batch does.
@@ -215,7 +231,8 @@ Needs the user's OK for each close.
 | Issue | Note |
 |---|---|
 | #1405 | User Bulb shows the default source but renders "Source is empty". Cause known. |
-| #1673 | Nova wallpaper ignores the live post-FX. Check every family's wallpaper / poster path, not only Nova. |
+| #2290 | Poster / Wallpaper exports don't match the live image grade: `CreatePosterRequest` never sets `HistogramEq` (Adaptive dropped); check Brightness / Contrast / Gamma per family and batch parity. Filed 2026-12-19. Do first in 1D. |
+| #1673 | Nova wallpaper ignores the live post-FX: one repro of #2290; closes with it. |
 | #2281 | Three-Body Lagrange: the Jacobi C control looks live but does nothing. |
 | #938 | User Equation / DSL renders may have lost 3D colour themes. Investigate first; close if not reproducible. |
 | #31 | CalcGen guide shows the wrong image (docs only). |
@@ -413,6 +430,7 @@ runs on the 5080 box.
 | #1820 float-exp GPU LA kernel as a calibration candidate | RTX 5080 | #1820 |
 | #1265 modern-GPU performance sign-off | RTX 5080 | #1265 |
 | #1386 wavefront Auto constants on other GPUs | RTX 5080 | #1386 (seed part may need code) |
+| #2280 / #2279 NaN-step sign-off (from 1A): `--odegpuprobe nanstep`, `--bhgpuprobe nanstep` before (`461edb20`) and after (branch tip). Done 2026-12-19 (§5 1A). Left (optional): `--odegpuprobe` and `--bhgpuprobe` parity and timings | RTX 5080 | #2280 (with the PR) |
 | #2278 confirmation (from 1B) | RTX 5080 | - |
 | #2274 / #1327 confirmation (from 1F) | RTX 5080 | - |
 | #1282 GPU deband dither | visual | #1282 |
@@ -429,15 +447,15 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 
 | Batch | State | PR(s) | Left / next step |
 |---|---|---|---|
-| P0 | done (2026-12-18) | - | Closed #389, #1305, #1408, #1298, #1530, #1705, #1638, #863 (#868 stays open alone). Ticked #2159, #2195, #1667; status notes on #1756, #2077, #2048. Stale branches: all 7 patch-equivalent to `main`, deletion awaits user OK. `nova-early-outs-report.md` stays local (user decision). |
-| 1A | next | - | - |
+| P0 | done (2026-12-18) | #2288 | Closed #389, #1305, #1408, #1298, #1530, #1705, #1638, #863 (#868 stays open alone). Ticked #2159, #2195, #1667; status notes on #1756, #2077, #2048. Stale branches: all 7 patch-equivalent to `main`, deleted with the user's OK. `nova-early-outs-report.md` stays local (user decision). |
+| 1A | active (code done) | - | Branch `fix/gpu-nan-finite-2280` (pushed): #2280, #2279 fixed; targeted tests, guard and help checks pass; RTX 5080 nanstep sign-off done (fails before, passes after, Debug and Release). Full suite 2026-12-19: 11,817 passed, 5 failed, 18 skipped (48.5 min); the 5 pass on their own and are load flakes outside the change (#1743, #2174, #2291). Left: PR. Optional on the RTX 5080: `--odegpuprobe` and `--bhgpuprobe` parity and timings. |
 | 1B | - | - | - |
 | 1C | - | - | - |
 | 1D | - | - | - |
 | 1E | - | - | - |
 | 1F | - | - | - |
 | 2A | - | - | Suite-window filler. |
-| 2B | PR #2289 | #2289 | #2163 in PR #2289; it also puts #2049's Magnetised BH, Mixmaster and BH ring on the GPU in fp64. Left: #2049's GT 710 / Intel UHD speed-ups for those three (`--odegpuprobe magbh mixmaster bhring` on the GT 710 box) and Part B beyond Hénon–Heiles, then #2249. After merge, tick P4 in #2159. |
+| 2B | active | #2289 (merged) | #2163 merged in PR #2289; it also puts #2049's Magnetised BH, Mixmaster and BH ring on the GPU in fp64. Left: #2049's GT 710 / Intel UHD speed-ups for those three (`--odegpuprobe magbh mixmaster bhring` on the GT 710 box) and Part B beyond Hénon–Heiles, then #2249. After merge, tick P4 in #2159. |
 | 2C | - | - | - |
 | 2D | - | - | Needs a user live trace before merge. |
 | 2E | - | - | Needs a user live trace before merge. |
@@ -453,7 +471,8 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 
 | Issue | Filed in | Placed in |
 |---|---|---|
-| - | - | - |
+| #2290 | 2026-12-19 user report (poster / wallpaper grade) | 1D |
+| #2291 | 2026-12-19 batch 1A full suite (two flakes; two more added to #2174) | 1B |
 
 ### 9.3 Session log
 
@@ -462,7 +481,9 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-16 | - | This document written; 246 open issues mapped. | Start P0 (with the user) and 1A. |
 | 2026-12-16 | - | Brainstorm rules added (CLAUDE.md, Idea Parking Lot). | - |
 | 2026-12-18 | P0 | 8 issues closed, epic checklists updated (238 open). | 1A (#2280, #2279; effort xhigh). |
+| 2026-12-19 | - | Filed #2290 (poster / wallpaper grade parity) into 1D; 0.7.3 targeted after Phase 1. | 1A (needs effort xhigh). |
 | 2026-12-19 | 2B | #2163 done, PR #2289 (started before this plan, at the user's request): FDLIBM software doubles; Magnetised BH, Mixmaster, BH ring and user systems in fp64 on the GPU; the fp64 `Finite` fold fixed. #2280 / #2279 came from this work (already in 1A). | 1A (#2280, #2279; effort xhigh), or the rest of 2B. |
+| 2026-12-19 | 1A | #2280 / #2279 fixed on `fix/gpu-nan-finite-2280` (shared `GpuFiniteSource`; nanstep probe modes; S2280 tests). #2279 reproduced and fixed on the GT 710; #2280 does not reproduce there. RTX 5080: both fail before, pass after (Vulkan fp32 only for #2280). | Full suite, PR; then 1B. |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -732,3 +753,5 @@ or tracker; closes with its slices).
 | #2284 | Manev-potential Copenhagen basins: 5 to 13 libration points (source named in the issue) | medium | 3L |
 | #2285 | Basin measures for Lagrange and Newton Phi basins: boundary dimension, uncertainty exponent,... | high | 3A |
 | #2286 | R&D spike: solar-system particle fates - radiation pressure, moving planets, escape/capture ... | high | 4 |
+| #2290 | Poster / Wallpaper exports don't match the live view's image grade (Adaptive dropped; check... | high | 1D |
+| #2291 | Flaky under full-suite load: JobStore transient-handle holder never starts; InteractionTrace CalcEnd... | medium | 1B |

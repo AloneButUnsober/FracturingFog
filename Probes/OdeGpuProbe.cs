@@ -24,6 +24,8 @@
 // #2163: its fp64 trace (the software double library) is held to the double rule above, and the
 // pointwise check runs in fp64 too (tolerance 1e-12 relative to max(1, |cpu|)).
 // #2163: --odegpuprobe functions checks the library itself (SoftDoubleCheck) on each backend.
+// #2280: --odegpuprobe nanstep checks that a step with a NaN stage is rejected (GpuNanStepCheck) on
+// each backend, fp32 and fp64, unrolled and stage-loop forms.
 // #2163: magbh, mixmaster and bhring (the Fates view): the families that waited for the library, held
 // to the double rule. Mixmaster runs double only (no fp32 line); Black Hole + Ring's Section view has
 // no GPU form (skipped).
@@ -214,6 +216,7 @@ namespace FracturingFog
             int h = s_h = nums.Length >= 2 && nums[1] > 0 ? nums[1] : 300;
             var words = args.Skip(1).Where(a => !int.TryParse(a, out _)).ToArray();
             if (words.Contains("functions")) return Functions();
+            if (words.Contains("nanstep")) return NanStep();
             var families = new Dictionary<string, FractalType>
             {
                 ["henonheiles"] = FractalType.HenonHeilesBasins, ["threebody"] = FractalType.ThreeBodyBasins,
@@ -449,6 +452,33 @@ namespace FracturingFog
             Try("D3D11 hardware", () => OdeD3D11Kernel.TryCreateWithOwnDevice());
             Try("D3D11 WARP", () => OdeD3D11Kernel.TryCreateWithOwnDevice(warp: true));
             Try("Vulkan", () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext());
+            return failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>#2280 — a Dormand–Prince step whose stages hold NaN must be rejected, as the C# rejects
+        /// it (GpuNanStepCheck): D3D11 hardware, WARP and Vulkan, fp32 then fp64, unrolled and stage-loop
+        /// forms. Exits 1 when any backend accepts the NaN step or fails to run.</summary>
+        private static int NanStep()
+        {
+            int failures = 0;
+            Console.WriteLine("odegpuprobe nanstep: rate NaN past y = 1.5, launched at 1 with h = 1 (expect t 0.2, y 1.2)");
+            void Try(string name, Func<IOdeTraceKernel?> make)
+            {
+                IOdeTraceKernel? k;
+                try { k = make(); } catch (Exception ex) { Console.WriteLine($"  {name}: SKIP: {ex.Message}"); return; }
+                if (k == null) { Console.WriteLine($"  {name}: SKIP: unavailable"); return; }
+                using (k)
+                {
+                    Console.WriteLine($"  {name}  [{k.DeviceName}]");
+                    var (lines, bad) = GpuNanStepCheck.CheckOde(k);
+                    foreach (var line in lines) Console.WriteLine($"    {line}");
+                    failures += bad;
+                }
+            }
+            Try("D3D11 hardware", () => OdeD3D11Kernel.TryCreateWithOwnDevice());
+            Try("D3D11 WARP", () => OdeD3D11Kernel.TryCreateWithOwnDevice(warp: true));
+            Try("Vulkan", () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext());
+            Console.WriteLine(failures == 0 ? "RESULT: PASS" : $"RESULT: FAIL ({failures})");
             return failures == 0 ? 0 : 1;
         }
 

@@ -62,7 +62,7 @@ public static class BlackHoleKernelSource
 cbuffer BhInts : register(b0)
 {
     uint Width; uint Height; uint HoleCount; uint Pinhole;
-    uint MaxSteps; uint BandStart; uint BandEnd; uint Pad0;
+    uint MaxSteps; uint BandStart; uint BandEnd; uint FiniteZero;   // FiniteZero: always 0 (GpuFiniteSource)
 };
 
 StructuredBuffer<REAL> P : register(t0);
@@ -181,7 +181,9 @@ REAL Ratio(REAL h, REAL k1, REAL k3, REAL k4, REAL k5, REAL k6, REAL k7, REAL y0
     return abs(e) * RCP(sc);
 }
 
-bool Finite(REAL v) { return v - v == {{c(0)}}; }
+// Finite (GpuFiniteSource, #2279): v - v == 0 may fold to true where the compilers assume float math makes
+// no NaN; a NaN error estimate would then pass, and max() drops it, so the C#'s rejected step was accepted.
+{{GpuFiniteSource.Hlsl}}
 
 void StoreData(uint o, REAL v, uint k)
 {
