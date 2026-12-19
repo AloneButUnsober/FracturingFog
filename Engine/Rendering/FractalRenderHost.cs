@@ -61,6 +61,12 @@ namespace FracturingFog.Rendering
         // 4 = ¼ are made up front as before, the others on first use), each sized
         // DynamicResolution.PreviewDims of the surface.
         private readonly MandelbrotCalculator?[] _previewCalcs = new MandelbrotCalculator?[DynamicResolution.MaxLevel + 1];
+
+        // #1826 — the reference orbit the last Mandelbrot calculation built (a preview stage or
+        // the main frame), offered to the next one: a deep progressive frame builds its orbit
+        // once instead of once per stage. The calculator takes it only where it would have
+        // built that same orbit (MandelbrotCalculator.OfferReferenceOrbit). Calc thread only.
+        private MandelbrotCalculator.SharedReferenceOrbit? _sharedOrbit;
         // #327 — dedicated ALT (non-Mandelbrot) relief-preview sidecars, resolved by
         // FractalType (via CreateReliefFieldCalc) and configured with SyncAltStateFromMandel.
         // Give relief-eligible alt height-field types the same low-res 3D preview during
@@ -2316,6 +2322,7 @@ namespace FracturingFog.Rendering
                     // per-move recompute → no deep-zoom "jumping"). Only the transient
                     // preview; the committed full-res calc below stays fresh/exact.
                     preview.AllowRecycleThisRender = RecyclePreviewOrbit;
+                    preview.OfferReferenceOrbit(_sharedOrbit);   // #1826: an earlier stage's orbit
                     try { preview.Calculate(token); }
                     catch (OperationCanceledException)
                     {
@@ -2323,6 +2330,7 @@ namespace FracturingFog.Rendering
                         return;
                     }
                     SeedWavefrontFromPreview(calc, preview);   // #1386
+                    _sharedOrbit = preview.ShareReferenceOrbit() ?? _sharedOrbit;   // #1826
                 }
                 long pCalcEnd = Stopwatch.GetTimestamp();
                 if (ShowPerfHud)
@@ -2511,8 +2519,10 @@ namespace FracturingFog.Rendering
                 }
                 else
                 {
+                    calc.OfferReferenceOrbit(_sharedOrbit);   // #1826: the previews' orbit
                     CalculateMainFrame(calc, token);   // #1330: pan pixel reuse on deep CPU frames
                     RescueSolidFrame(calc, token);   // SM-1 (#1267)
+                    _sharedOrbit = calc.ShareReferenceOrbit() ?? _sharedOrbit;   // #1826
                 }
 
                 // Wave 2.6 — sub-pixel MSAA via Calculate() re-runs at jittered

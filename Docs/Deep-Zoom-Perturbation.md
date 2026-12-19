@@ -300,6 +300,13 @@ but not exact / jumping" is the residual below, not a navigation fault.
   - The GPU deep route now takes a recycled orbit as well: the shift goes into the pixel offset, off + Δc/scale. Recycled frames were CPU-only before.
   - The reference orbit builds (DD / QD / OD) check the frame's token every 1,024 iterations. They drop the cache key before overwriting the arrays, so a cancelled build is never taken for a cached orbit.
   - `S1427OrbitPileupTests` compares each recycled sample with a fresh orbit at the jittered centre: in / out identical, counts within 0.2 %, on QD and OD views and on the GPU.
+- **#1826: one orbit per deep progressive frame.** Each preview sidecar and the main calculator used to build the same orbit, one after another. Now the host hands the last orbit built to the next stage (`ShareReferenceOrbit` / `OfferReferenceOrbit`). The solid-frame rescue does the same: its probe starts from the frame's orbit, and the re-render takes the probe's.
+  - **When an orbit is taken.** A calculator takes it only where it would have built that same orbit: the same tier and centre, a cap the orbit covers, and a period still valid at its pixel size. Otherwise it builds its own, as before.
+  - **Shared, not copied.** The arrays are shared by reference. Copy-on-write keeps them intact: the next build in either calculator starts on fresh arrays. A hand-out whose source has rebuilt since is refused.
+  - **Measured** (GT 710 machine, 640×480, cap 1 M), from Trigger to the final frame: QD 1e30 9.5 s → 5.4 s, OD 1e60 45.6 s → 18.1 s. The first preview is unchanged, since it builds the orbit.
+  - **Switch:** `FF_SHARE_ORBIT=0` turns sharing off.
+  - **Tests:** `S1826SharedReferenceOrbitTests` compares each adopted orbit limb by limb, and each adopted frame pixel by pixel, with a calculator that built its own.
+- **#1828: only the tier's limbs.** The orbit arrays grow as the orbit is built (#1856). The limbs a tier doesn't compute share one array of zeros, so a DD orbit takes 5 arrays and a QD orbit 9, instead of 16. A 1 M-entry QD orbit takes 69 MB instead of 122 MB. OD and AP use all 16.
 - **#1425: no blur at deep morph views.** The report was "fuzzy at OD depth (Julia morph / Descend)". `S1425DeepMorphAaTests` checks the Extreme tier's MSAA + TAA at a three-step Julia-morph view (8e70, OD + LA) against the same view rendered at 4× and box-filtered:
   - the AA result is half as far from that truth as one sample;
   - its sharpness (mean neighbour difference) is within 5 % of the truth's;

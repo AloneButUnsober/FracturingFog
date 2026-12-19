@@ -91,6 +91,11 @@ public static class IterationRescue
             LaMode = src.LaMode,                     // #1629
         };
 
+        // #1826 — the probe starts from the frame's orbit (a periodic one, #1614, serves every
+        // cap of the climb), and the frame's re-render at the cap found takes the probe's: the
+        // same centre, so neither builds the orbit again where the other's serves. Each
+        // calculator checks the offer against its own frame (MandelbrotCalculator.OfferReferenceOrbit).
+        probe.OfferReferenceOrbit(src.ShareReferenceOrbit());
         long cap = src.MaxIterations;
         while (cap < ceiling)
         {
@@ -99,7 +104,11 @@ public static class IterationRescue
             probe.MaxIterations = (int)cap;
             probe.Calculate(ct);
             if (ct.IsCancellationRequested) return 0;
-            if (!IsAllInSet(probe)) return (int)cap;
+            if (!IsAllInSet(probe))
+            {
+                src.OfferReferenceOrbit(probe.ShareReferenceOrbit());
+                return (int)cap;
+            }
         }
         return 0;
     }

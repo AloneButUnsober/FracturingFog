@@ -3010,6 +3010,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
         // at the period-3 nucleus, 1e14).
         _refPeriodTol2 = PeriodicReferenceOrbit ? scale * scale : 0;
         _refPeriodTolFx = PeriodTolFx(PeriodicReferenceOrbit);   // #1854
+        AdoptOfferedReferenceOrbit(maxIt);   // #1826
         if (UseApReference)
         {
             // #1849 — past OD's reach the BigFloat orbit at the exact centre (C4, #1840),
@@ -4616,7 +4617,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
             && PeriodicOrbitStillValid())
             return;
 
-        BeginRefOrbit(maxIter);   // #1828: grows as built
+        BeginRefOrbit(maxIter, 2);   // #1828: grows as built; DD limbs only
         InvalidateRefOrbitCache();   // #1427: a cancel mid-build leaves no stale hit
         DD zr = DD.Zero, zi = DD.Zero;
         double logDerivSum = 0.0;   // Σ log₁₀|2·Zₙ| — δ-amplification decades
@@ -4698,19 +4699,43 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
     /// <summary>#1828 — the orbit arrays' capacity (entries). Diagnostic.</summary>
     public int ReferenceOrbitCapacity => _refZr.Length;
 
-    // A build up to maxIter starts with min(maxIter + 1, 65,536) entries (keeping larger
-    // arrays it already has).
-    private void BeginRefOrbit(int maxIter)
+    // #1828 (item 3) — how many limbs of each Z_n component the arrays hold apart: 2 for a DD
+    // orbit, 4 for QD, 8 for OD and AP. The limbs a tier doesn't compute (DD: 2-7, QD: 4-7)
+    // all reference ONE array of zeros of the same length, so a DD orbit takes 5 arrays and a
+    // QD orbit 9 instead of 16. The builders and seeds still write 0 into those limbs, which
+    // leaves the shared array zero; nothing writes anything else there, because every build
+    // starts with BeginRefOrbit / EnsureRefOrbitCapacity for its own limb count. Readers are
+    // unchanged: they read zeros, as before.
+    private int _refLimbs = 8;
+
+    // #1826 — another calculator may read these arrays: this one adopted them
+    // (AdoptReferenceOrbit) or another adopted them from here. The next build must not write
+    // them in place, so it starts on fresh arrays (copy-on-write; nothing is copied, a build
+    // writes from index 0). Set and read on the thread that drives both calculators.
+    private volatile bool _refArraysShared;
+
+    /// <summary>#1828 — the bytes the orbit arrays take (distinct arrays × capacity × 8).
+    /// Diagnostic.</summary>
+    public long ReferenceOrbitBytes => (long)_refZr.Length * sizeof(double) * (_refLimbs * 2 + (_refLimbs < 8 ? 1 : 0));
+
+    /// <summary>#1828 — the limbs per component the orbit arrays hold apart (2 DD, 4 QD, 8 OD /
+    /// AP). Diagnostic.</summary>
+    public int ReferenceOrbitLimbs => _refLimbs;
+
+    // A build up to maxIter with `limbs` limbs starts with min(maxIter + 1, 65,536) entries
+    // (keeping larger arrays it already has, when they hold the same limbs and no other
+    // calculator reads them).
+    private void BeginRefOrbit(int maxIter, int limbs)
     {
         int want = Math.Min(maxIter + 1, RefOrbitInitialCapacity);
-        if (_refZr.Length < want) ResizeRefOrbit(want, 0);
+        if (_refArraysShared || _refLimbs != limbs || _refZr.Length < want) ResizeRefOrbit(want, 0, limbs);
     }
 
     // Room for index n: double the capacity (at most maxIter + 1), keeping entries 0..n-1.
     private void GrowRefOrbit(int n, int maxIter)
     {
         long next = Math.Max((long)_refZr.Length * 2, n + 1L);
-        ResizeRefOrbit((int)Math.Min(next, maxIter + 1L), n);
+        ResizeRefOrbit((int)Math.Min(next, maxIter + 1L), n, _refLimbs);
     }
 
     // After a build of length n: drop a capacity more than 4× what it holds (above the
@@ -4719,10 +4744,12 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
     {
         long need = n + 1L;
         if (_refZr.Length > RefOrbitInitialCapacity && _refZr.Length > 4 * need)
-            ResizeRefOrbit((int)Math.Max(need, RefOrbitInitialCapacity), n + 1);
+            ResizeRefOrbit((int)Math.Max(need, RefOrbitInitialCapacity), n + 1, _refLimbs);
     }
 
-    private void ResizeRefOrbit(int size, int keep)
+    // New arrays of `size` entries holding `limbs` limbs apart (the rest one zero array),
+    // with the first `keep` entries copied over. The new arrays are this calculator's alone.
+    private void ResizeRefOrbit(int size, int keep, int limbs)
     {
         static double[] R(double[] a, int size, int keep)
         {
@@ -4730,38 +4757,40 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
             Array.Copy(a, b, Math.Min(keep, Math.Min(a.Length, size)));
             return b;
         }
+        double[] zeros = limbs < 8 ? new double[size] : Array.Empty<double>();
         _refZr = R(_refZr, size, keep); _refZi = R(_refZi, size, keep);
         _refZrLo = R(_refZrLo, size, keep); _refZiLo = R(_refZiLo, size, keep);
-        _refZrX2 = R(_refZrX2, size, keep); _refZiX2 = R(_refZiX2, size, keep);
-        _refZrX3 = R(_refZrX3, size, keep); _refZiX3 = R(_refZiX3, size, keep);
-        _refZrX4 = R(_refZrX4, size, keep); _refZiX4 = R(_refZiX4, size, keep);
-        _refZrX5 = R(_refZrX5, size, keep); _refZiX5 = R(_refZiX5, size, keep);
-        _refZrX6 = R(_refZrX6, size, keep); _refZiX6 = R(_refZiX6, size, keep);
-        _refZrX7 = R(_refZrX7, size, keep); _refZiX7 = R(_refZiX7, size, keep);
+        if (limbs >= 4)
+        {
+            _refZrX2 = R(_refZrX2, size, keep); _refZiX2 = R(_refZiX2, size, keep);
+            _refZrX3 = R(_refZrX3, size, keep); _refZiX3 = R(_refZiX3, size, keep);
+        }
+        else
+        {
+            _refZrX2 = zeros; _refZiX2 = zeros; _refZrX3 = zeros; _refZiX3 = zeros;
+        }
+        if (limbs >= 8)
+        {
+            _refZrX4 = R(_refZrX4, size, keep); _refZiX4 = R(_refZiX4, size, keep);
+            _refZrX5 = R(_refZrX5, size, keep); _refZiX5 = R(_refZiX5, size, keep);
+            _refZrX6 = R(_refZrX6, size, keep); _refZiX6 = R(_refZiX6, size, keep);
+            _refZrX7 = R(_refZrX7, size, keep); _refZiX7 = R(_refZiX7, size, keep);
+        }
+        else
+        {
+            _refZrX4 = zeros; _refZiX4 = zeros; _refZrX5 = zeros; _refZiX5 = zeros;
+            _refZrX6 = zeros; _refZiX6 = zeros; _refZrX7 = zeros; _refZiX7 = zeros;
+        }
+        _refLimbs = limbs;
+        _refArraysShared = false;
     }
 
     // The GPU QD orbit and the seeded (cluster) orbits write up to maxIter + 1 entries in one
     // go, so they still size the arrays up front.
-    private void EnsureRefOrbitCapacity(int maxIter)
+    private void EnsureRefOrbitCapacity(int maxIter, int limbs)
     {
-        if (_refZr.Length > maxIter) return;
-        int sz = maxIter + 1;
-        _refZr = new double[sz];
-        _refZi = new double[sz];
-        _refZrLo = new double[sz];
-        _refZiLo = new double[sz];
-        _refZrX2 = new double[sz];
-        _refZiX2 = new double[sz];
-        _refZrX3 = new double[sz];
-        _refZiX3 = new double[sz];
-        _refZrX4 = new double[sz];
-        _refZiX4 = new double[sz];
-        _refZrX5 = new double[sz];
-        _refZiX5 = new double[sz];
-        _refZrX6 = new double[sz];
-        _refZiX6 = new double[sz];
-        _refZrX7 = new double[sz];
-        _refZiX7 = new double[sz];
+        if (!_refArraysShared && _refLimbs == limbs && _refZr.Length > maxIter) return;
+        ResizeRefOrbit(maxIter + 1, 0, limbs);
     }
 
     // Quad-double reference orbit — engaged at zoom > 1e25. Storage of Z_n
@@ -4781,7 +4810,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
             && PeriodicOrbitStillValid())
             return;
 
-        BeginRefOrbit(maxIter);   // #1828: grows as built
+        BeginRefOrbit(maxIter, 4);   // #1828: grows as built; QD limbs only
         InvalidateRefOrbitCache();   // #1427: a cancel mid-build leaves no stale hit
         QD zr = QD.Zero, zi = QD.Zero;
         double logDerivSum = 0.0;   // Σ log₁₀|2·Zₙ| — δ-amplification decades
@@ -4848,6 +4877,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
         _refPeriodTol2 = PeriodicReferenceOrbit && AllowPtRebasing && !UseDdRebaseReference
             ? px * px : 0;
         _refPeriodTolFx = PeriodTolFx(PeriodicReferenceOrbit && AllowPtRebasing && !UseDdRebaseReference);   // #1854
+        AdoptOfferedReferenceOrbit(maxIt);   // #1826: another calculator's orbit of this view
         if (UseApReference)
         {
             // #1840 — past OD's reach: BigFloat at the precision the zoom needs, at the
@@ -4916,7 +4946,11 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
         if (centerSame && (_refCachedEscaped || maxIter <= _refCachedMaxIter))
             return true;  // cache hit — nothing to do (same as CPU path)
 
-        EnsureRefOrbitCapacity(maxIter);
+        EnsureRefOrbitCapacity(maxIter, 4);
+        // #1826 — the GPU writes the arrays before it reports success: drop the cache key first,
+        // so a failed dispatch can't leave a part-written orbit under the old key (the CPU
+        // fallback's periodic-orbit hit would take it).
+        InvalidateRefOrbitCache();
         _refOrbitGpu ??= new FracturingFog.Calculators.Gpu.MandelbrotRefOrbitGpu();
         bool ok = _refOrbitGpu.Compute(
             cx.X0, cx.X1, cx.X2, cx.X3,
@@ -4975,7 +5009,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
             && PeriodicOrbitStillValid())
             return;
 
-        BeginRefOrbit(maxIter);   // #1828: grows as built
+        BeginRefOrbit(maxIter, 8);   // #1828: grows as built
         InvalidateRefOrbitCache();   // #1427: a cancel mid-build leaves no stale hit
         OD zr = OD.Zero, zi = OD.Zero;
         double logDerivSum = 0.0;   // Σ log₁₀|2·Zₙ| — δ-amplification decades
@@ -5053,7 +5087,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
             && PeriodicOrbitStillValid())
             return;
 
-        BeginRefOrbit(maxIter);   // #1828: grows as built
+        BeginRefOrbit(maxIter, 8);   // #1828: grows as built
         InvalidateRefOrbitCache();   // #1427: a cancel mid-build leaves no stale hit
         BigFloat cx = c.Re.WithPrecision(prec), cy = c.Im.WithPrecision(prec);
         BigFloat zr = BigFloat.Zero(prec), zi = BigFloat.Zero(prec);
@@ -7382,7 +7416,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
         // Existing EnsureRefOrbitCapacity grows-only; pass the orbit's
         // maxIter so a future re-render with a smaller cap reuses the
         // pre-grown arrays without reallocation.
-        EnsureRefOrbitCapacity(orbit.MaxIter);
+        EnsureRefOrbitCapacity(orbit.MaxIter, 2);
 
         // Copy supplied Hi/Lo limbs into the calculator's storage. QD/OD
         // limbs zero — DD-precision orbit doesn't carry those, and the HP
@@ -7434,7 +7468,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
             throw new ArgumentException(
                 $"orbit arrays shorter than RefLen+1 ({sz})", nameof(orbit));
 
-        EnsureRefOrbitCapacity(orbit.MaxIter);
+        EnsureRefOrbitCapacity(orbit.MaxIter, 4);
 
         Array.Copy(orbit.Zr,   _refZr,   sz);
         Array.Copy(orbit.Zi,   _refZi,   sz);
@@ -7486,7 +7520,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
             throw new ArgumentException(
                 $"orbit arrays shorter than RefLen+1 ({sz})", nameof(orbit));
 
-        EnsureRefOrbitCapacity(orbit.MaxIter);
+        EnsureRefOrbitCapacity(orbit.MaxIter, 8);
 
         Array.Copy(orbit.Zr,   _refZr,   sz);
         Array.Copy(orbit.Zi,   _refZi,   sz);
