@@ -184,6 +184,13 @@ Needs the user's OK for each close.
   Put one `Finite` helper in a shared HLSL prelude and use it in both.
 - **Tests:** the minimal reproduction from #2280 on D3D11 and Vulkan; an exponent-bit
   `Finite` unit check (NaN, ±Inf, denormals); the existing BH GPU-vs-CPU parity tests.
+- **Done (2026-12-19, branch `fix/gpu-nan-finite-2280`):** the plain exponent-bit test was not
+  enough (it is what folded in fp32 on the RTX 5080), so the shared helper
+  `Rendering.D3D/GpuFiniteSource.cs` XORs the bits with `FiniteZero`, a cbuffer word the hosts
+  always write as 0. No measurable cost; FXC IEEE strictness cost +35% to 3.2x and was not used.
+  The black-hole kernel's `v - v == 0` was removed by FXC and DXC at compile time, so #2279
+  reproduced on the GT 710 (`--bhgpuprobe nanstep`: fails before, passes after). #2280 never
+  reproduced on the GT 710; its sign-off is `--odegpuprobe nanstep` on the RTX 5080 (§8.3).
 
 ### 1B — Test-signal hygiene (high to xhigh; 2 suites)
 
@@ -419,6 +426,7 @@ runs on the 5080 box.
 | #1820 float-exp GPU LA kernel as a calibration candidate | RTX 5080 | #1820 |
 | #1265 modern-GPU performance sign-off | RTX 5080 | #1265 |
 | #1386 wavefront Auto constants on other GPUs | RTX 5080 | #1386 (seed part may need code) |
+| #2280 / #2279 NaN-step sign-off (from 1A): `--odegpuprobe nanstep`, `--bhgpuprobe nanstep` before (`461edb20`) and after (branch tip); `--odegpuprobe` and `--bhgpuprobe` parity | RTX 5080 | #2280 (with the PR) |
 | #2278 confirmation (from 1B) | RTX 5080 | - |
 | #2274 / #1327 confirmation (from 1F) | RTX 5080 | - |
 | #1282 GPU deband dither | visual | #1282 |
@@ -435,15 +443,15 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 
 | Batch | State | PR(s) | Left / next step |
 |---|---|---|---|
-| P0 | done (2026-12-18) | - | Closed #389, #1305, #1408, #1298, #1530, #1705, #1638, #863 (#868 stays open alone). Ticked #2159, #2195, #1667; status notes on #1756, #2077, #2048. Stale branches: all 7 patch-equivalent to `main`, deletion awaits user OK. `nova-early-outs-report.md` stays local (user decision). |
-| 1A | next | - | - |
+| P0 | done (2026-12-18) | #2288 | Closed #389, #1305, #1408, #1298, #1530, #1705, #1638, #863 (#868 stays open alone). Ticked #2159, #2195, #1667; status notes on #1756, #2077, #2048. Stale branches: all 7 patch-equivalent to `main`, deleted with the user's OK. `nova-early-outs-report.md` stays local (user decision). |
+| 1A | active (code done) | - | Branch `fix/gpu-nan-finite-2280`: #2280, #2279 fixed, targeted tests, guard and help checks pass. Left: the batch's full suite; the RTX 5080 run of `--odegpuprobe nanstep` and `--bhgpuprobe nanstep` on commit `461edb20` (before: #2280 should fail in fp32) and on the branch tip (after: both pass); then PR. |
 | 1B | - | - | - |
 | 1C | - | - | - |
 | 1D | - | - | - |
 | 1E | - | - | - |
 | 1F | - | - | - |
 | 2A | - | - | Suite-window filler. |
-| 2B | PR #2289 | #2289 | #2163 in PR #2289; it also puts #2049's Magnetised BH, Mixmaster and BH ring on the GPU in fp64. Left: #2049's GT 710 / Intel UHD speed-ups for those three (`--odegpuprobe magbh mixmaster bhring` on the GT 710 box) and Part B beyond Hénon–Heiles, then #2249. After merge, tick P4 in #2159. |
+| 2B | active | #2289 (merged) | #2163 merged in PR #2289; it also puts #2049's Magnetised BH, Mixmaster and BH ring on the GPU in fp64. Left: #2049's GT 710 / Intel UHD speed-ups for those three (`--odegpuprobe magbh mixmaster bhring` on the GT 710 box) and Part B beyond Hénon–Heiles, then #2249. After merge, tick P4 in #2159. |
 | 2C | - | - | - |
 | 2D | - | - | Needs a user live trace before merge. |
 | 2E | - | - | Needs a user live trace before merge. |
@@ -470,6 +478,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-18 | P0 | 8 issues closed, epic checklists updated (238 open). | 1A (#2280, #2279; effort xhigh). |
 | 2026-12-19 | - | Filed #2290 (poster / wallpaper grade parity) into 1D; 0.7.3 targeted after Phase 1. | 1A (needs effort xhigh). |
 | 2026-12-19 | 2B | #2163 done, PR #2289 (started before this plan, at the user's request): FDLIBM software doubles; Magnetised BH, Mixmaster, BH ring and user systems in fp64 on the GPU; the fp64 `Finite` fold fixed. #2280 / #2279 came from this work (already in 1A). | 1A (#2280, #2279; effort xhigh), or the rest of 2B. |
+| 2026-12-19 | 1A | #2280 / #2279 fixed on `fix/gpu-nan-finite-2280` (shared `GpuFiniteSource`; nanstep probe modes; S2280 tests). #2279 reproduced and fixed on the GT 710; #2280 does not reproduce there. | Full suite, RTX 5080 nanstep sign-off, PR; then 1B. |
 
 ### 9.4 Active feature epics and WIP overrides
 
