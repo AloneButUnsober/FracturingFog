@@ -261,11 +261,16 @@ public sealed class InteractionTraceTests : IDisposable
             Assert.Contains(triggerSeqs, s => s <= l.Seq);
             Assert.True(firstOf.TryGetValue((TraceKind.CalcStart, l.Seq), out var cs), $"seq {l.Seq}: no CalcStart");
             Assert.True(firstOf.TryGetValue((TraceKind.CalcEnd, l.Seq), out var ce), $"seq {l.Seq}: no CalcEnd");
+            Assert.True(firstOf.TryGetValue((TraceKind.UploadQueued, l.Seq), out var uq), $"seq {l.Seq}: no UploadQueued");
             Assert.True(firstOf.TryGetValue((TraceKind.UploadStart, l.Seq), out var us), $"seq {l.Seq}: no UploadStart");
             var pres = rows.Where(x => x.Kind == TraceKind.Present && x.Seq == l.Seq && x.T <= l.T).ToList();
             Assert.NotEmpty(pres);
-            Assert.True(cs.T <= ce.T && ce.T <= us.T && us.T <= pres[^1].T && pres[^1].T <= l.T,
-                        $"seq {l.Seq}: out of order {cs.T} {ce.T} {us.T} {pres[^1].T} {l.T}");
+            // #2291 — the hand-off is UploadQueued, stamped on the calc thread before the upload is
+            // queued. CalcEnd is stamped after the job returns (the calc thread's finally), so the
+            // upload it queued may already have started: UploadStart before CalcEnd is real.
+            Assert.True(cs.T <= ce.T, $"seq {l.Seq}: CalcEnd {ce.T} before CalcStart {cs.T}");
+            Assert.True(cs.T <= uq.T && uq.T <= us.T && us.T <= pres[^1].T && pres[^1].T <= l.T,
+                        $"seq {l.Seq}: out of order {cs.T} {uq.T} {us.T} {pres[^1].T} {l.T}");
             Assert.Equal(0, ce.B);   // a landed frame was not cancelled
         }
         // A Trigger's records pair on its thread and its seq rises.
