@@ -2416,6 +2416,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
         var oneV = Vector<double>.One;
         var zeroV = Vector<double>.Zero;
         var cyV = new Vector<double>(cy);
+        var allDoneV = Vector<long>.AllBitsSet;   // #2298: every lane done
 
         Span<double> cxBuf = stackalloc double[VecLen];
         Span<double> iterCntBuf = stackalloc double[VecLen];
@@ -2464,14 +2465,23 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
 
             var zr = zeroV; var zi = zeroV;
             var dr = oneV; var di = zeroV;
-            var iterCountV = zeroV;
+            var iterCountL = Vector<long>.Zero;   // #2298: lane counts as integers (see the loop)
 
-            // Block-level periodicity. Snapshot z every snapInterval iters;
-            // when every lane equals its snapshot, no lane is escaping and no
-            // lane is still on a transient orbit — escaped lanes are frozen
-            // by ConditionalSelect (so they always self-match after one
-            // interval), and in-set lanes have reached their attracting
-            // cycle. Promote the unescaped lanes to maxIter and exit early.
+            // Block-level periodicity. Snapshot z every snapInterval iters and
+            // compare with it on every iteration (Brent's scheme, as the scalar
+            // rows do); when every lane equals its snapshot, no lane is
+            // escaping and no lane is still on a transient orbit — escaped
+            // lanes are frozen by ConditionalSelect (so they self-match once a
+            // snapshot is taken after they escape), and in-set lanes have
+            // reached their attracting cycle: an exact repeat of z for the
+            // same c repeats for ever, so they never escape. Promote the
+            // unescaped lanes to maxIter and exit early. #2298: before, the
+            // compare ran only when a window closed (16, 32, ... 1024
+            // iterations), which catches a cycle only when its period divides
+            // a power of two, so period-3+ interiors ran to the cap. Lanes in
+            // one component share its period, so they match on the same
+            // iteration. In-set outputs ignore z / dz, so every output is
+            // unchanged except the time.
             var zrSnap = zeroV;
             var ziSnap = zeroV;
             int snapInterval = PeriodicitySnapshotStart;
@@ -2484,7 +2494,10 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
                 var mag2 = zr2 + zi2;
                 var notEscaped = Vector.LessThan(mag2, escRad2V);
 
-                iterCountV += Vector.ConditionalSelect(notEscaped, oneV, zeroV);
+                // A true mask lane is -1: subtracting it counts the lane. One integer
+                // op in place of a blend and a floating add (#2298 pays for its
+                // compare with it); the counts are small integers either way.
+                iterCountL -= notEscaped;
 
                 var newDr = twoV * (zr * dr - zi * di) + oneV;
                 var newDi = twoV * (zr * di + zi * dr);
@@ -2496,34 +2509,43 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
                 zr = Vector.ConditionalSelect(notEscaped, newZr, zr);
                 zi = Vector.ConditionalSelect(notEscaped, newZi, zi);
 
-                // Per-iter escape check: break as soon as every lane has
-                // escaped. Cheaper than every-8 gating because branch predictor
+                // Per-iter exit check: break as soon as every lane is done —
+                // escaped (cheaper than every-8 gating: the branch predictor
                 // handles the steady "still iterating" path, and we save up to
-                // 7 iterations per block when all lanes diverge quickly.
-                if (!Vector.LessThanAny(mag2, escRad2V)) break;
-
+                // 7 iterations per block when all lanes diverge quickly), or
+                // (#2298) back on its snapshot exactly, so on a cycle. One mask
+                // and one branch for both tests.
+                // The mask compares the real parts only; the imaginary parts
+                // are confirmed below when every lane looks done (a real part
+                // equal to the snapshot's with a different imaginary part is
+                // rare, and then the loop just goes on).
+                var done = ~notEscaped | Vector.Equals(zr, zrSnap);
+                if (Vector.EqualsAll(done, allDoneV)
+                    && Vector.EqualsAll(~notEscaped | Vector.Equals(zi, ziSnap), allDoneV))
+                {
+                    // Every lane either escaped (frozen) or on a cycle. Promote
+                    // any lane whose mag² is still below escape radius
+                    // (i.e., never escaped) to maxIter so the post-loop
+                    // FillAux routes it through the in-set branch; with no
+                    // such lane this is the all-escaped exit.
+                    Vector.ConvertToDouble(iterCountL).CopyTo(iterCntBuf);
+                    for (int k = 0; k < VecLen; k++)
+                    {
+                        double m2 = zr[k] * zr[k] + zi[k] * zi[k];
+                        if (m2 < EscapeRadius2) iterCntBuf[k] = maxIter;
+                    }
+                    iterCountL = Vector.ConvertToInt64(new Vector<double>(iterCntBuf));
+                    break;
+                }
                 if (++snapCounter >= snapInterval)
                 {
-                    if (Vector.EqualsAll(zr, zrSnap) && Vector.EqualsAll(zi, ziSnap))
-                    {
-                        // All lanes either frozen-escaped or on cycle. Promote
-                        // any lane whose mag² is still below escape radius
-                        // (i.e., never escaped) to maxIter so the post-loop
-                        // FillAux routes it through the in-set branch.
-                        iterCountV.CopyTo(iterCntBuf);
-                        for (int k = 0; k < VecLen; k++)
-                        {
-                            double m2 = zr[k] * zr[k] + zi[k] * zi[k];
-                            if (m2 < EscapeRadius2) iterCntBuf[k] = maxIter;
-                        }
-                        iterCountV = new Vector<double>(iterCntBuf);
-                        break;
-                    }
                     zrSnap = zr; ziSnap = zi;
                     snapCounter = 0;
                     if (snapInterval < PeriodicitySnapshotMax) snapInterval <<= 1;
                 }
             }
+
+            var iterCountV = Vector.ConvertToDouble(iterCountL);
 
             // SIMD-batched color path: when the active theme implements
             // IVectorColorMap and VecLen == 4 (AVX2 double-lane width), gather

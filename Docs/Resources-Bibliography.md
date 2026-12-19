@@ -1545,7 +1545,10 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   restarts, and plain Brent on the AT's z'. #1979: Nova / Newton's double loop
   (`NewtonCalculator`), snapshots of z compared bit for bit (the map's state is z alone), then run on to the
   cap's phase of the cycle so every buffer equals a run to the cap; not in the perturbation engine, whose
-  state is (m, δ). Suggested for Nova by pauldelbrot (below).
+  state is (m, δ). Suggested for Nova by pauldelbrot (below). #2298: the shallow double-precision
+  SIMD rows (`ComputeRowSP`) compared with the snapshot only when a doubling window closed, which
+  catches a cycle only when its period divides a power of two; they now compare on every iteration
+  as Brent's method does (the scalar rows always had).
 
 ### Distance estimation, normals, shading
 

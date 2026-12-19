@@ -164,6 +164,10 @@ static class Program
         if (args.Length > 0 && args[0] == "--gpuperiodicityprobe")
             return GpuPeriodicityProbe.Run(args);
 
+        // #2298 — the CPU shallow SIMD periodicity check: exterior frame time + hash, period-3+ interiors.
+        if (args.Length > 0 && args[0] == "--simdperiodicityprobe")
+            return SimdPeriodicityProbe.Run(args);
+
         // #2294 — Vulkan frame outputs in host memory vs VRAM: the Auto choice, 1080p / 4K frames.
         if (args.Length > 0 && args[0] == "--vulkanplacementprobe")
             return VulkanPlacementProbe.Run(args);

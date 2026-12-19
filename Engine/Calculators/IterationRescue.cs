@@ -62,8 +62,9 @@ public static class IterationRescue
     /// <summary>Highest cap the climb tries while the probe is still wholly in-set:
     /// the Extreme preset's maximum. A view that shows nothing escaping up to here is
     /// taken as genuine interior; past it, a probe of an interior the periodicity check
-    /// doesn't catch (#2298) costs seconds per step (a shallow period-3 bulb took 0.8 s to
-    /// 131,072, 11 s to 2 M and 457 s to 50 M on the development machine).</summary>
+    /// doesn't catch costs seconds per step (before #2298 the shallow SIMD rows missed
+    /// period-3+ cycles: a shallow period-3 bulb took 0.8 s to 131,072, 11 s to 2 M and
+    /// 457 s to 50 M on the development machine; it now stops in detection time).</summary>
     public static readonly int Ceiling = QualityPreset.Extreme.IterMax;
 
     /// <summary>#1426 — highest cap a partial climb goes to once pixels escape: the
