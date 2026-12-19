@@ -241,13 +241,17 @@ public sealed class ShellQuotingTests
     [Fact]
     public async Task Runner_CancelKillsTheProcess()
     {
+        // #2174 — a run that is not killed lasts about 300 s, so a 120 s bound still tells a
+        // killed run from a finished one. The cancel callback, the kill, the exit wait and the
+        // output pumps all run on the thread pool, which the parallel phase of a full suite can
+        // hold for a minute; against a 30 s child the old 15 s bound timed that wait instead.
         (string exe, string[] args) = OperatingSystem.IsWindows()
-            ? ("ping", new[] { "-n", "30", "127.0.0.1" })
-            : ("sleep", new[] { "30" });
+            ? ("ping", new[] { "-n", "300", "127.0.0.1" })
+            : ("sleep", new[] { "300" });
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(600));
         var sw = Stopwatch.StartNew();
         int? exit = await BatchProcessRunner.RunAsync(exe, args, (_, _) => { }, cts.Token);
         Assert.Null(exit);
-        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(15), $"took {sw.Elapsed}");
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(120), $"took {sw.Elapsed}");
     }
 }

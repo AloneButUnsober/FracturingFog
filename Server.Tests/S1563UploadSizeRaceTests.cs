@@ -17,6 +17,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public class S1563UploadSizeRaceTests
 {
     private const int W = 32, H = 16;

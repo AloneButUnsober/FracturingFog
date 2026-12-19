@@ -25,6 +25,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public sealed class Raymarch3DCameraTests
 {
     private const int W = 96, H = 64;

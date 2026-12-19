@@ -16,6 +16,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public sealed class DockedRender2067Tests
 {
     private sealed class NullRenderer : FracturingFog.IFractalRenderer

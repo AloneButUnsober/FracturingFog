@@ -21,6 +21,7 @@ namespace FracturingFog.Server.Tests;
 // #1009 (S2 of #1014) — the 3D raymarchers publish their depth for post-frame
 // passes; the depth-parallax (Fake) stereo warp now works on 3D; the G-buffer is
 // no longer SSAO-only (edge ink / screen-space DoF were silent no-ops without it).
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public class DepthAovTests
 {
     private const int W = 48, H = 32;

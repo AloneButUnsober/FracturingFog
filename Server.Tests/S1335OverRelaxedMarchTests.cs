@@ -43,6 +43,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public sealed class S1335OverRelaxedMarchTests(ITestOutputHelper output)
 {
     // ── SphereRelax on exact SDFs ────────────────────────────────────────────

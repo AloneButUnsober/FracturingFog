@@ -32,6 +32,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public sealed class S1860BatchDeepTests
 {
     // The Misiurewicz point near -0.1011 + 0.9563i (preperiod 4, Newton-refined, see

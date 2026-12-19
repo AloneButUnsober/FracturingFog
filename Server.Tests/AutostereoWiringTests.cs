@@ -18,6 +18,7 @@ namespace FracturingFog.Server.Tests;
 
 // #1011 (S4 of #1014) — the autostereogram wired into the live view, the
 // poster / batch still, Relief, presets and the Lighting & FX hints.
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public class AutostereoWiringTests
 {
     private const int W = 96, H = 48;
