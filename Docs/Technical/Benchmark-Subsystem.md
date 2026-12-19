@@ -422,6 +422,21 @@ frames byte-identical in all three layouts:
   per iteration by every pixel. Neutral on the GT 710 (fp64-bound; the orbit streams through its
   cache), the conventional layout, and cheap: one copy of the orbit per frame.
 
+**#2294 (2026-12-19): the output trade is device-specific after all; `auto` measures it.** The
+claim above that it "is not specific to a slow card" did not hold on an RTX 5080. There the
+compute is ~100x a GT 710's and the shader's writes to host memory are no longer hidden behind
+it: a ~30-40 ms floor on every 7 M-pixel shallow frame, worse with the periodicity check on
+(GPU dispatch time, `--gpuperiodicityprobe speed`, one band per frame): period-3 bulb at cap 10k
+off / on 34.5 / 209.1 ms with host outputs, 51.1 / 6.8 ms with `device-outputs`; whole set
+37.0 / 39.4 against 1.7 / 1.3 ms. With the outputs in VRAM Vulkan tracked D3D11 within ~10-30 %.
+So `auto` now times the escape-time representative frame (seahorse 512x384, 1000 iterations) in
+both layouts once per device and driver, GPU time including the copy out, and keeps the outputs
+in VRAM only when that is at least 10 % faster (`VulkanOutputPlacement`, stored in
+`ShaderCache/vulkan-output-placement.json`). The old `auto` is `host-outputs`. GT 710
+(`--vulkanplacementprobe`): host 3.22 ms, VRAM 4.55 ms, so it keeps host outputs; the copy out
+costs it 14.9 ms at 1080p and 59.5 ms at 4K (seahorse 1000: 34.0 vs 48.2 ms; 4K 134.8 vs
+190.9 ms). The RTX 5080's 1080p / 4K wall times with the copy are the #2294 sign-off run.
+
 ### Reference-orbit bench (`ReferenceOrbitBench`, #1166)
 
 Source: [`Benchmarks/ReferenceOrbitBench.cs`](../../Benchmarks/ReferenceOrbitBench.cs).

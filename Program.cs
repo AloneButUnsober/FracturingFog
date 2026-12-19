@@ -164,6 +164,10 @@ static class Program
         if (args.Length > 0 && args[0] == "--gpuperiodicityprobe")
             return GpuPeriodicityProbe.Run(args);
 
+        // #2294 — Vulkan frame outputs in host memory vs VRAM: the Auto choice, 1080p / 4K frames.
+        if (args.Length > 0 && args[0] == "--vulkanplacementprobe")
+            return VulkanPlacementProbe.Run(args);
+
         // #1173-J (G4.3) — D3D11 GPU orbit kernel fills TrapBuffer like the CPU orbit path.
         if (args.Length > 0 && args[0] == "--d3dorbittrapprobe")
             return D3DOrbitTrapProbe.Run();

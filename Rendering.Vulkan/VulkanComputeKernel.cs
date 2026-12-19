@@ -27,13 +27,14 @@
 //     in staging and are copied in at the start of the next dispatch's command
 //     buffer.
 //   - The frame outputs (iter / smooth / finalZD / colour / trap / orbit means)
-//     and the Buddhabrot histogram stay in host-cached memory (#1173-L): the
-//     shader writes them while it computes, and those writes cross PCIe in the
-//     shadow of the compute. Staging them in VRAM adds a copy after the dispatch —
-//     measured on a GT 710: 1080p SP +3.5 ms at 64 iterations and +10 ms at 1024,
-//     Buddhabrot 720p +2-4%. FF_VULKAN_MEMORY=device-outputs stages them anyway
-//     (cleared with vkCmdFillBuffer, copied out after the dispatch), for judging
-//     the trade on faster hardware.
+//     and the Buddhabrot histogram: in host-cached memory (#1173-L) the shader
+//     writes them while it computes, across PCIe in the shadow of the compute;
+//     staged in VRAM they cost a copy after the dispatch (measured on a GT 710:
+//     1080p SP +3.5 ms at 64 iterations and +10 ms at 1024, Buddhabrot 720p
+//     +2-4%). #2294: on an RTX 5080 the host writes are not shadowed any more (a
+//     ~30-40 ms floor per 7 M-pixel frame), so Auto measures both layouts once
+//     per device (VulkanOutputPlacement, EnsureOutputPlacement) and keeps the
+//     faster. FF_VULKAN_MEMORY=device-outputs / host-outputs pins one.
 //   - Params UBOs and the per-row caps are tiny and stay direct-mapped.
 // Where host-visible memory already sits on a device-local heap (integrated
 // GPUs, software devices) nothing is staged. FF_VULKAN_MEMORY=host restores the
@@ -159,6 +160,28 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
 
     /// <summary>#1228 — the buffer layout this kernel runs.</summary>
     public VulkanBufferPlacement Placement { get; }
+
+    // #2294 — whether the frame outputs are staged in VRAM: fixed by the placement,
+    // or (Auto on a discrete GPU) measured on first use (EnsureOutputPlacement).
+    private bool _outputsStaged;
+    private bool _outputsResolved;
+
+    /// <summary>#2294 — whether the frame outputs and the Buddhabrot histogram live in VRAM
+    /// (staged), resolving <see cref="VulkanBufferPlacement.Auto"/>'s choice if it has not
+    /// been made yet. False on unified memory, where nothing is staged.</summary>
+    public bool OutputsInVram
+    {
+        get
+        {
+            using var sync = Sync();
+            EnsureOutputPlacement();
+            return _outputsStaged && _canStage;
+        }
+    }
+
+    // False on unified memory (host-visible memory on a device-local heap) or a device
+    // without a device-local type: AllocBuffer maps every buffer directly there.
+    private bool _canStage;
 
     // #1166 — device memory this kernel holds right now (every buffer goes through
     // AllocBuffer / FreeBuffer), and the part on a device-local heap (VRAM on a
@@ -323,6 +346,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     /// slot's representative frame through this kernel's own entry point).</summary>
     private void EnsureShape(string slot)
     {
+        EnsureOutputPlacement();   // #2294 (may measure: before this frame starts)
         if (!_shapesResolved.Add(slot)) return;   // marked first: the tuning frames re-enter here
         // #1394 — the tuning frames time whole frames, even when a masked pass asks first.
         var mask = PixelMask;
@@ -336,6 +360,64 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         }
         finally { PixelMask = mask; }
         SetShape(slot, winner);
+    }
+
+    // #2294 — Auto on a discrete GPU: the outputs' place, from the store or measured
+    // now (the escape-time representative frame in both layouts, GPU time including
+    // the copy out). Runs once, before the first frame that allocates an output.
+    private void EnsureOutputPlacement()
+    {
+        if (_outputsResolved) return;
+        _outputsResolved = true;   // marked first: the measuring frames re-enter here
+        if (VulkanOutputPlacement.ProcessOverride is bool forced) { _outputsStaged = forced; return; }
+        string key = VulkanOutputPlacement.Key(GroupShapeDeviceKey);
+        if (VulkanOutputPlacement.Stored(key) is bool stored) { _outputsStaged = stored; return; }
+
+        var mask = PixelMask;
+        PixelMask = null;   // whole frames
+        try
+        {
+            // VRAM first, so a shape tuning this triggers times the compute alone, not the bus.
+            _outputsStaged = true;
+            double vram = MeasureOutputs();
+            FreeFrameBuffers();
+            _outputsStaged = false;
+            double host = MeasureOutputs();
+            FreeFrameBuffers();
+            _outputsStaged = VulkanOutputPlacement.Choose(host, vram);
+            VulkanOutputPlacement.Store(key, _outputsStaged, host, vram);
+            Debug.WriteLine($"[VulkanOutputPlacement] {key}: {(_outputsStaged ? "VRAM" : "host")} (host {host:F2} ms, VRAM {vram:F2} ms)");
+        }
+        catch (Exception ex)
+        {
+            // Keep the #1228 layout and store nothing: the next process measures again.
+            FreeFrameBuffers();
+            _outputsStaged = false;
+            Debug.WriteLine($"[VulkanOutputPlacement] {key}: measurement failed, host outputs ({ex.Message})");
+        }
+        finally { PixelMask = mask; }
+    }
+
+    // Best of three timed frames after a warm-up (allocation, compile, upload).
+    private double MeasureOutputs()
+    {
+        double best = double.PositiveInfinity;
+        for (int i = 0; i < 4; i++)
+        {
+            GpuGroupShapes.Representative(this, GpuGroupShapes.SlotEscape);
+            double ms = LastGpuStageTimes is { DispatchMs: > 0 } g
+                ? g.UploadMs + g.DispatchMs + g.CopyOutMs
+                : LastDispatchMs + LastReadbackMs;
+            if (i > 0) best = Math.Min(best, ms);
+        }
+        return best;
+    }
+
+    // The frame buffers, freed so the next frame allocates them in the current layout.
+    private void FreeFrameBuffers()
+    {
+        for (int i = 0; i < _buf.Length; i++) FreeBuffer(ref _buf[i]);
+        _allocW = _allocH = 0;
     }
 
     private void SetShape(string slot, GpuGroupShape shape)
@@ -385,6 +467,15 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         Placement = placement ?? VulkanHostMemory.PlacementFromEnvironment();
         _vk = ctx.Vk;
         _device = ctx.Device;
+        {
+            uint all = uint.MaxValue;
+            uint hostType = VulkanHostMemory.FindType(_vk, ctx.PhysicalDevice, all, readback: true);
+            _canStage = VulkanHostMemory.FindDeviceLocalType(_vk, ctx.PhysicalDevice, all) != null
+                        && !VulkanHostMemory.IsOnDeviceLocalHeap(_vk, ctx.PhysicalDevice, hostType);
+        }
+        // #2294: every layout but Auto fixes the outputs' place; so does a device that can't stage.
+        _outputsStaged = Placement == VulkanBufferPlacement.DeviceOutputs;
+        _outputsResolved = Placement != VulkanBufferPlacement.Auto || !_canStage;
 
         var cpci = new CommandPoolCreateInfo
         {
@@ -1356,6 +1447,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         if (hitsR.Length < n || hitsG.Length < n || hitsB.Length < n)
             throw new ArgumentException("hit arrays shorter than width * height");
 
+        EnsureOutputPlacement();   // #2294 (may measure: before this frame starts)
         long t0 = Stopwatch.GetTimestamp();
         BeginFrameTiming();   // #1329
         _buddha ??= BuildProgram(BuddhaKernelSource.Build(), BuddhaKernelSource.EntryPoint, 0u, (uint)UShift);
@@ -2008,12 +2100,8 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     private Allocated AllocBuffer(ulong size, BufferUsageFlags usage, Residency residency = Residency.Host)
     {
         bool readback = residency == Residency.Output;
-        bool staged = Placement switch
-        {
-            VulkanBufferPlacement.HostOnly => false,
-            VulkanBufferPlacement.DeviceOutputs => residency != Residency.Host,
-            _ => residency == Residency.Upload,
-        };
+        bool staged = Placement != VulkanBufferPlacement.HostOnly
+                      && (residency == Residency.Upload || (residency == Residency.Output && _outputsStaged));   // #2294
         if (staged)
         {
             Buffer dev = CreateBufferFor(size, usage | BufferUsageFlags.TransferSrcBit | BufferUsageFlags.TransferDstBit, out MemoryRequirements dreq);

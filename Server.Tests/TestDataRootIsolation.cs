@@ -46,6 +46,9 @@ internal static class TestDataRootIsolation
         // written with (band heights, packet counts), instead of tuning on first
         // use; S1339GpuGroupShapeTests opts back in per thread.
         FracturingFog.Rendering.GpuGroupShapes.ProcessSetting = "off";
+        // #2294 — Vulkan Auto's output placement is NOT pinned: the speed checks
+        // (S1340, S1342) must run the layout the device really gets (host outputs set a
+        // ~30-40 ms floor on an RTX 5080). It measures once per test run, in the test root.
     }
 }
 

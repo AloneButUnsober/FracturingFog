@@ -202,8 +202,8 @@ namespace FracturingFog.Cli
 
             // ── Vulkan ──────────────────────────────────────────────────────────
             new("FF_VULKAN_MEMORY", EnvVarKind.Choice, EnvVarGroup.Vulkan,
-                "Vulkan buffer placement: auto, host (all host memory), device-outputs (outputs in VRAM, staged).", "auto",
-                "#1228", Choices: ["auto", "host", "device-outputs"]),
+                "Vulkan buffer placement: auto (outputs where this GPU runs them faster, measured once, #2294), host (all host memory), device-outputs (outputs in VRAM, staged), host-outputs (outputs in host memory, the #1228 auto).", "auto",
+                "#1228", Choices: ["auto", "host", "device-outputs", "host-outputs"]),
             new("FF_VK_PIPELINE_CACHE", EnvVarKind.Toggle, EnvVarGroup.Vulkan,
                 "Persist the Vulkan pipeline cache between runs.", "on", "#1341", DefaultOn: true),
             new("FF_VULKAN_SERIAL_BANDS", EnvVarKind.Toggle, EnvVarGroup.Vulkan,
