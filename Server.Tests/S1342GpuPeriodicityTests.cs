@@ -268,8 +268,9 @@ public sealed class S1342GpuPeriodicityTests(ITestOutputHelper output)
         // Interior-heavy (asserted) and mixed (reported) views. At a mixed view the
         // escaping and the slowly converging boundary pixels set the frame time.
         // #2278 — each frame is sized for the device (DeviceSizedWorkload): from 256x192 until
-        // "off" takes 30 ms. On the RTX 5080 the fixed frame (49k pixels) fits in one wave of
-        // threads, so its time was the slowest pixel's: off 0.7 ms, on 3.0 ms at cap 10000.
+        // "off" takes 30 ms. On the RTX 5080 the fixed frame took 0.7 ms off, 3.0 ms on; sized to
+        // 2048x1536 on still ran ~6x slower (216 vs 36.5 ms, Vulkan): a real cost of the check on
+        // that card, not the frame size (#2294).
         var asserted = new[] { "Period-3 bulb", "Rabbit Julia" };
         int measured = 0;
         foreach (var name in new[] { "Period-3 bulb", "Rabbit Julia", "Period-3 minibrot", "Seahorse valley", "Whole set" })

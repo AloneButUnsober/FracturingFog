@@ -177,9 +177,10 @@ measures.
 
 **Speed comparisons (#2278).** A test that asserts one path is N× faster than another sizes
 its frame with `DeviceSizedWorkload.Size` until the baseline takes 30 ms (or its own floor). A
-fast device finishes a fixed small frame in a few milliseconds, where fixed costs decide the
+fast device finishes a fixed small frame in a few milliseconds, where fixed costs can decide the
 ratio. When the device stays under the floor at the largest size, the check reports itself as
-inconclusive with the numbers. Don't loosen the ratio instead.
+inconclusive with the numbers. A check that still fails at the sized frame is a finding about
+the device (file it, as #2294 / #2295 were); don't loosen the ratio instead.
 
 ## Pull requests
 

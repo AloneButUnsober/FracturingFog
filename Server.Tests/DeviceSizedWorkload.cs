@@ -3,15 +3,15 @@
 
 // #2278 — speed checks judged on a workload sized for the device running them.
 //
-// The fixed test frames took 0.7-30 ms on an RTX 5080 box, where fixed costs decide the ratio
-// rather than the optimisation under test: a pan's colouring and buffer shift, a dispatch's
-// overhead, and a frame small enough to fit in one wave of GPU threads, whose time is then the
-// slowest pixel's rather than the total work. Three checks that pass with room on a GT 710
-// failed there on every run. Before a check measures, the frame grows (the same view at a finer
-// pixel pitch, the aspect kept) until the baseline takes FloorMs. If the device is still under
-// the floor at the largest size, the check is inconclusive: it says so with the numbers and is
-// neither passed nor failed. A real regression (the optimised path no faster, or slower) still
-// fails at any size.
+// The fixed test frames took 0.7-30 ms on an RTX 5080 box, short enough that fixed costs
+// (dispatch overhead, timer resolution, a frame that fills one wave of GPU threads) can decide
+// a ratio. Before a check measures, the frame grows (the same view at a finer pixel pitch, the
+// aspect kept) until the baseline takes FloorMs. If the device is still under the floor at the
+// largest size, the check is inconclusive: it says so with the numbers and is neither passed
+// nor failed. A real regression (the optimised path no faster, or slower) still fails at any
+// size. Sized this way, the RTX 5080 still failed all three checks (2026-12-19): the
+// periodicity check and the wavefront schedule cost more than they save on that card (#2294,
+// #2295), and the pan's gain shrank with the frame (#2278).
 
 using System;
 

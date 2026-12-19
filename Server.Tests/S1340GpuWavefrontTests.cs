@@ -281,7 +281,8 @@ public sealed class S1340GpuWavefrontTests(ITestOutputHelper output)
     {
         using var k = Device();
         // #2278 — each view is sized for the device (DeviceSizedWorkload): from 1024x576 until
-        // one thread per pixel takes 30 ms. On the RTX 5080 the fixed frame took 13 ms there.
+        // one thread per pixel takes 30 ms. On the RTX 5080 Elephant valley sized to 1536x864
+        // still ran 0.91x with the wavefront schedule (Vulkan): no gain on that card (#2295).
         int measured = 0;
         foreach (var name in new[] { "Elephant valley", "Seahorse valley", "Period-3 minibrot", "Phoenix", "Whole set", "Rabbit Julia" })
         {

@@ -245,10 +245,10 @@ public sealed class S1330PanReuseTests(ITestOutputHelper output)
     [Fact]
     public void A_Small_Pan_Is_Much_Faster_Than_The_Full_Frame()
     {
-        // #2278 — a pan has a fixed cost (the buffer shift, the colouring) on top of the
-        // exposed strips. At 480x270 that is most of it on a fast CPU: full 29.4 ms, pan 7.5 ms
-        // (3.9x) on the RTX 5080 box; 100 vs 17 ms (5.8x) on the GT 710 box, where 960x540 gives
-        // 398 vs 26 ms (15.6x). The frame grows until a full frame takes 60 ms.
+        // #2278 — the frame grows until a full frame takes 60 ms. On the GT 710 box a pan has a
+        // ~15 ms fixed part: 100 vs 17 ms (5.8x) at 480x270, 398 vs 26 ms (15.6x) at 960x540.
+        // On the RTX 5080 box the pan grew with the frame instead: 29.4 vs 7.5 ms (3.9x) at
+        // 480x270, 66.6 vs 23.5 ms (2.8x) at 720x404 (open in #2278).
         var v = Dd;
         MandelbrotCalculator Calc(int w, int h) => new(w, h)
         {
