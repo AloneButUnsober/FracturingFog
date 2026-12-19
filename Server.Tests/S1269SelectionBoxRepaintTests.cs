@@ -19,7 +19,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using System.Threading.Tasks;
 using FracturingFog;
 using FracturingFog.Models;
 using FracturingFog.Render;
@@ -29,6 +28,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public sealed class S1269SelectionBoxRepaintTests
 {
     private const int W = 160, H = 120;
@@ -100,12 +100,15 @@ public sealed class S1269SelectionBoxRepaintTests
         r.Open.Reset();   // presentation blocked, as behind a deep GPU frame
         try
         {
-            var call = Task.Run(() => host.SetSelectionBox(40, 30, 60, 50));
-            // #1743 — 10 s, not 2: under full-suite load (27-min runs) a wall-clock bound this
-            // tight can expire on a pause alone. Any bound keeps the check: the present stays
-            // blocked until the finally below opens it, so a call that waited on it could not
-            // return in time however long the bound.
-            Assert.True(call.Wait(TimeSpan.FromSeconds(10)), "SetSelectionBox waited on the blocked present");
+            // #1743 — the call runs on a thread of its own, not Task.Run: under full-suite load
+            // the pool's queue held a Task.Run item longer than the bound (#2174), so the check
+            // timed the wait for a pool thread, not SetSelectionBox. 10 s, not 2: a wall-clock
+            // bound this tight can expire on a pause alone. Any bound keeps the check: the
+            // present stays blocked until the finally below opens it, so a call that waited on
+            // it could not return in time however long the bound.
+            var call = new Thread(() => host.SetSelectionBox(40, 30, 60, 50)) { IsBackground = true, Name = "S1269 SetSelectionBox" };
+            call.Start();
+            Assert.True(call.Join(TimeSpan.FromSeconds(10)), "SetSelectionBox waited on the blocked present");
         }
         finally { r.Open.Set(); }
 
