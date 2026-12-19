@@ -190,7 +190,10 @@ Needs the user's OK for each close.
   always write as 0. No measurable cost; FXC IEEE strictness cost +35% to 3.2x and was not used.
   The black-hole kernel's `v - v == 0` was removed by FXC and DXC at compile time, so #2279
   reproduced on the GT 710 (`--bhgpuprobe nanstep`: fails before, passes after). #2280 never
-  reproduced on the GT 710; its sign-off is `--odegpuprobe nanstep` on the RTX 5080 (§8.3).
+  reproduced on the GT 710. RTX 5080 sign-off (2026-12-19, Debug and Release builds): before
+  (`461edb20`) the ODE template failed on Vulkan fp32 only (unrolled and stage loop: accepted at
+  t = 1, y = NaN; D3D11 hardware rejected it) and the black-hole kernel failed on 5 of 6 backend /
+  precision pairs (WARP fp64 rejected); after (branch tip) both pass everywhere.
 
 ### 1B — Test-signal hygiene (high to xhigh; 2 suites)
 
@@ -426,7 +429,7 @@ runs on the 5080 box.
 | #1820 float-exp GPU LA kernel as a calibration candidate | RTX 5080 | #1820 |
 | #1265 modern-GPU performance sign-off | RTX 5080 | #1265 |
 | #1386 wavefront Auto constants on other GPUs | RTX 5080 | #1386 (seed part may need code) |
-| #2280 / #2279 NaN-step sign-off (from 1A): `--odegpuprobe nanstep`, `--bhgpuprobe nanstep` before (`461edb20`) and after (branch tip); `--odegpuprobe` and `--bhgpuprobe` parity | RTX 5080 | #2280 (with the PR) |
+| #2280 / #2279 NaN-step sign-off (from 1A): `--odegpuprobe nanstep`, `--bhgpuprobe nanstep` before (`461edb20`) and after (branch tip). Done 2026-12-19 (§5 1A). Left (optional): `--odegpuprobe` and `--bhgpuprobe` parity and timings | RTX 5080 | #2280 (with the PR) |
 | #2278 confirmation (from 1B) | RTX 5080 | - |
 | #2274 / #1327 confirmation (from 1F) | RTX 5080 | - |
 | #1282 GPU deband dither | visual | #1282 |
@@ -444,7 +447,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | Batch | State | PR(s) | Left / next step |
 |---|---|---|---|
 | P0 | done (2026-12-18) | #2288 | Closed #389, #1305, #1408, #1298, #1530, #1705, #1638, #863 (#868 stays open alone). Ticked #2159, #2195, #1667; status notes on #1756, #2077, #2048. Stale branches: all 7 patch-equivalent to `main`, deleted with the user's OK. `nova-early-outs-report.md` stays local (user decision). |
-| 1A | active (code done) | - | Branch `fix/gpu-nan-finite-2280`: #2280, #2279 fixed, targeted tests, guard and help checks pass. Left: the batch's full suite; the RTX 5080 run of `--odegpuprobe nanstep` and `--bhgpuprobe nanstep` on commit `461edb20` (before: #2280 should fail in fp32) and on the branch tip (after: both pass); then PR. |
+| 1A | active (code done) | - | Branch `fix/gpu-nan-finite-2280` (pushed): #2280, #2279 fixed; targeted tests, guard and help checks pass; RTX 5080 nanstep sign-off done (fails before, passes after, Debug and Release). Left: the batch's full suite, then PR. Optional on the RTX 5080: `--odegpuprobe` and `--bhgpuprobe` parity and timings. |
 | 1B | - | - | - |
 | 1C | - | - | - |
 | 1D | - | - | - |
@@ -478,7 +481,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-18 | P0 | 8 issues closed, epic checklists updated (238 open). | 1A (#2280, #2279; effort xhigh). |
 | 2026-12-19 | - | Filed #2290 (poster / wallpaper grade parity) into 1D; 0.7.3 targeted after Phase 1. | 1A (needs effort xhigh). |
 | 2026-12-19 | 2B | #2163 done, PR #2289 (started before this plan, at the user's request): FDLIBM software doubles; Magnetised BH, Mixmaster, BH ring and user systems in fp64 on the GPU; the fp64 `Finite` fold fixed. #2280 / #2279 came from this work (already in 1A). | 1A (#2280, #2279; effort xhigh), or the rest of 2B. |
-| 2026-12-19 | 1A | #2280 / #2279 fixed on `fix/gpu-nan-finite-2280` (shared `GpuFiniteSource`; nanstep probe modes; S2280 tests). #2279 reproduced and fixed on the GT 710; #2280 does not reproduce there. | Full suite, RTX 5080 nanstep sign-off, PR; then 1B. |
+| 2026-12-19 | 1A | #2280 / #2279 fixed on `fix/gpu-nan-finite-2280` (shared `GpuFiniteSource`; nanstep probe modes; S2280 tests). #2279 reproduced and fixed on the GT 710; #2280 does not reproduce there. RTX 5080: both fail before, pass after (Vulkan fp32 only for #2280). | Full suite, PR; then 1B. |
 
 ### 9.4 Active feature epics and WIP overrides
 
