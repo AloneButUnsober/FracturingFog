@@ -437,7 +437,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 1E | - | - | - |
 | 1F | - | - | - |
 | 2A | - | - | Suite-window filler. |
-| 2B | - | - | - |
+| 2B | PR #2289 | #2289 | #2163 in PR #2289; it also puts #2049's Magnetised BH, Mixmaster and BH ring on the GPU in fp64. Left: #2049's GT 710 / Intel UHD speed-ups for those three (`--odegpuprobe magbh mixmaster bhring` on the GT 710 box) and Part B beyond Hénon–Heiles, then #2249. After merge, tick P4 in #2159. |
 | 2C | - | - | - |
 | 2D | - | - | Needs a user live trace before merge. |
 | 2E | - | - | Needs a user live trace before merge. |
@@ -462,6 +462,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-16 | - | This document written; 246 open issues mapped. | Start P0 (with the user) and 1A. |
 | 2026-12-16 | - | Brainstorm rules added (CLAUDE.md, Idea Parking Lot). | - |
 | 2026-12-18 | P0 | 8 issues closed, epic checklists updated (238 open). | 1A (#2280, #2279; effort xhigh). |
+| 2026-12-19 | 2B | #2163 done, PR #2289 (started before this plan, at the user's request): FDLIBM software doubles; Magnetised BH, Mixmaster, BH ring and user systems in fp64 on the GPU; the fp64 `Finite` fold fixed. #2280 / #2279 came from this work (already in 1A). | 1A (#2280, #2279; effort xhigh), or the rest of 2B. |
 
 ### 9.4 Active feature epics and WIP overrides
 
