@@ -236,9 +236,10 @@ public sealed class S2258PhysicsBadgesTests
             Assert.Equal(UserSysRouteReason.EmitterRefusal, refusal.Reason);
             Assert.Equal("CPU", refusal.Label);
 
+            // #2163: precision Double no longer refuses the GPU; with no device it is the device.
             var dbl = Pendulum(out _);
             dbl.UserSysGpuPrecision = BlackHoleGpuPrecision.Double;
-            Assert.Equal(UserSysRouteReason.Fp64CpuOnly, Run(dbl, pr, gpu: true).Reason);
+            Assert.Equal(UserSysRouteReason.NoDevice, Run(dbl, pr, gpu: true).Reason);
 
             var big = Pendulum(out _);
             big.UserSysText = BigSystem();
@@ -263,10 +264,13 @@ public sealed class S2258PhysicsBadgesTests
             var onGpu = Run(Pendulum(out _), pr, gpu: true);
             Assert.Equal(UserSysRouteReason.OnGpu, onGpu.Reason);
             Assert.Equal("GPU fp32", onGpu.Label);
+            var onGpu64 = Run(dbl, pr, gpu: true);   // #2163: precision Double traces in fp64
+            Assert.Equal(UserSysRouteReason.OnGpu, onGpu64.Reason);
+            Assert.Equal("GPU fp64", onGpu64.Label);
 
             UserSystemCalculator.GpuSelection = OdeGpuRoute.Mode.Auto;
             var pp = Pendulum(out _);
-            var key = UserSystemGpu.Job(UserSystemScene.Build(pp), out _)!.Family.Key;
+            var key = UserSystemGpu.Job(UserSystemScene.Build(pp), true, out _)!.Family.Key;
             OdeGpuRoute.Record(OdeTraceBackends.D3D11!, key, true, new OdeGpuRoute.Measurement(1.0, 50.0, W * H));
             Assert.Equal(UserSysRouteReason.ParityProbe, Run(pp, pr, gpu: true).Reason);
         }

@@ -176,7 +176,8 @@ Symbolic derivatives make several costly features automatic:
   refinement. **Transcendentals (sin, cos, exp, log, pow) need a software double
   library in HLSL.** The same blocker is open for Magnetised BH, Mixmaster and BH ring
   under #2049, so it should be one shared slice. Until then a system that uses a
-  transcendental runs fp64 on the CPU, and the UI says why.
+  transcendental runs fp64 on the CPU, and the UI says why. *As built (P4 #2163):* the
+  library is FDLIBM 5.3 ported to HLSL, and user systems run fp64 on the GPU; see §8.12.
 - *Vulkan:* the same HLSL via DXC, as the template already does.
 - *As built (P3 #2162):* see §8.2. `FamObserve` stays empty (user systems record
   nothing along the way yet); the time-limit `classify` runs on the host from the final
@@ -368,7 +369,8 @@ pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 an
   Both backends now cap their in-memory shader / pipeline table at 48 (cleared when full),
   since every edited system text adds one.
 - **Route** (`UserSystemCalculator`): opt-in through the new `UserSysGpuPrecision`
-  (default Double, which stays on the CPU until P4 #2163). With GPU render on and precision
+  (default Double, which stayed on the CPU until P4 #2163; since then it traces in fp64 on
+  the GPU, §8.12). With GPU render on and precision
   Single the frame goes through `OdeGpuFrame` (Auto measurement per system;
   `FF_GPU_USER_SYSTEM`, else `FF_GPU_ODE`). Every refusal has a reason on the status bar
   and batch stderr: precision Double, no GPU backend, a system text error, a system with
@@ -689,6 +691,125 @@ more than eight params keeps the extras at their declared values.
   channel more than 2 off, depth within two steps) for Boundaries and Fates from three cameras; routing
   with a fake kernel (gate, no backend, fp64, refusal, the fp32 live grid never serving a final frame); the
   shader keeps the CPU constants. `--usvolprobe` covers D3D11 (hardware and WARP) and the cost.
+
+### 8.12 P4 as built (#2163): the software double library and the fp64 GPU route
+
+- **Library** (`Rendering.D3D/SoftDoubleSource.cs`, one HLSL source for FXC / D3D11 and DXC /
+  Vulkan): shader model 5.0 has double add, multiply, compare, min / max and bit casts, but no double
+  divide, square root, transcendentals or int ↔ double conversions. exp, log, pow, sin, cos, atan and
+  atan2 are ports of FDLIBM 5.3 (Sun Microsystems; bibliography `fdlibm`, `THIRD-PARTY-NOTICES.md`):
+  same constants (from their hex forms), branches and order of operations, `precise` throughout.
+  sin / cos / tan reduce every finite argument as FDLIBM does (e_rem_pio2.c with k_rem_pio2.c's
+  multi-word reduction past 2^19·π/2), so large arguments agree with .NET too. FF's own: tan = sin / cos,
+  asin / acos through atan2, sqrt (scaled to [1, 4), the template's Newton root refined), floor / ceil /
+  trunc by clearing fraction bits, and the divide (a refined reciprocal corrected once with Dekker's
+  exact product; the remainder is exact by Sterbenz's lemma). `pow(±1, y)` follows .NET's documented
+  `Math.Pow`, not FDLIBM 5.3 (which returns NaN). The changes from FDLIBM are listed in the file header.
+- **Bounds** (ulps against .NET `Math`, 20,000 random arguments per function per backend, plus the
+  special values crossed for the two-argument functions; `SoftDoubleCheck`, measured 2026-12-15 on the
+  RTX 5080's D3D11 and Vulkan devices and on WARP; all special values matched on all three):
+
+  | Function | Stated bound | Worst seen (D3D11 / WARP / Vulkan) | Range sampled |
+  |---|---|---|---|
+  | sin, cos | 1 | 1 / 1 / 1 | every finite x, up to 2^1023, incl. near multiples of π/2 |
+  | tan | 4 | 2 / 2 / 2 | as sin |
+  | exp | 1 | 1 / 1 / 1 | [−745, 709.78], incl. |x| < 1e-6 |
+  | log | 1 | 1 / 1 / 1 | [2^−1074, 2^1024), incl. subnormals and 1 ± 1e-3 |
+  | pow | 1 | 1 / 1 / 1 | x in [2^−30, 2^30], y in [−30, 30]; x < 0 with integer y; y = 0.5; overflow and underflow |
+  | atan | 1 | 1 / 1 / 1 | |x| in [2^−40, 2^70] |
+  | atan2 | 2 | 1 / 1 / 1 | |y|, |x| in [2^−30, 2^30], all signs |
+  | asin, acos | 4 | 2 / 2 / 2 | [−1, 1], incl. 1 − 2^−50 |
+  | sqrt | 1 | 1 / 1 / 0 | [2^−1074, 2^1024) |
+  | divide | 1 | 0 / 0 / 0 | |a|, |b| in [2^−500, 2^500] |
+  | floor, ceil, trunc | 0 | 0 / 0 / 0 | |x| in [2^−5, 2^60] |
+
+  atan2's bound is 2 because e_atan2.c takes atan of the rounded quotient |y / x|, whose half-ulp error
+  atan carries on (up to ~0.64 ulp near |y| = |x|). `S2163SoftDoubleTests` (Vulkan) and
+  `--odegpuprobe functions` (all three backends) hold the library to these bounds.
+- **What the GPU compilers do to doubles**, found on the way:
+  - FXC types an unsuffixed hex literal as uint, so FDLIBM's signed word compares (`j >= 0x40900000`
+    with `j < 0`) went unsigned: written `(int)0x...`.
+  - Neither the compilers nor the NVIDIA Vulkan driver keep ∞, NaN or −0 through arithmetic
+    (`huge*huge`, `x - x`), so special results are built from bits (`SD_Signed`, `SD_NAN`), and the
+    template's `Finite` now tests the exponent bits. `v - v == 0` let a NaN error estimate pass as an
+    accepted step: Mixmaster stages whose scale factor overflowed turned 1,168 of 2,560 long traces to
+    NaN, each running on to its step budget (#2279 tracks the same test in the black-hole kernel).
+  - In **fp32** the bit test is not enough: the template accepts a step whose stages are NaN, unrolled
+    and stage-loop forms alike (a one-variable family whose rate is NaN past y = 1.5, launched at 1 with
+    h = 1: fp32 keeps h = 1 and y = NaN, fp64 rejects it and accepts h = 0.2). The likely cause is that
+    the compilers treat float arithmetic as producing no NaN and fold the test. This is #2049's code, not
+    #2163's; #2280 tracks it. S2163's test holds the fp64 rejection on both forms.
+  - FXC inlines every call. At /O1 one call costs about 139 instructions (divide), 65 (sqrt), 254 (log),
+    427 (exp), 809 / 841 (sin / cos), 1034 (pow) and 1590 (atan2), so a family that calls them in its
+    derivative, written into the unrolled step seven times, compiled for minutes (Magnetised BH 126 s,
+    BH ring 444 s; Mixmaster over 8 minutes at /O3 before it was stopped). Three changes brought this
+    down: the template's `FAM_STAGE_LOOP` form (the seven stages loop over the Dormand–Prince tableau, so
+    FamDeriv, the step cap and err^(−1/5) are each written once), `SD_SinCos` (one reduction for both),
+    and Mixmaster's one `exp` site in a loop. After: Magnetised BH 3 s, BH ring 7 s, Mixmaster 7 s (double
+    kernels, FXC /O1; float 0–1 s). The stage loop integrates as the unrolled step (S2163 test); families
+    without it compile to the kernel they had.
+  - FXC hit an internal error on a FamDeriv whose rates are all literal zero (the library check's family):
+    it reads a zero rate from a family constant instead.
+- **Families** (#2049's three that waited for this):
+  - *Magnetised Black Hole* (`Engine/Scattering/MagnetisedBhGpu.cs`): state (ρ, θ, p_ρ, p_θ) plus ℰ and
+    ℓ carried as constant components (the error norm is a max over components, so they do not change the
+    step control). `MagBhGpuPrecision` (default Double).
+  - *Black Hole + Ring* (`Engine/Scattering/BlackHoleRingGpu.cs`), Fates view: the Bach–Weyl ring's
+    K and E by the AGM (40 iterations, the C#'s stopping test), λ carried along. Double only, like
+    Mixmaster. An fp32 form was built and dropped: within ~0.02 of the ring 1 − m = (d / 2b)² is a few
+    float ulps, so the fp32 rates were up to 3× off there or NaN (m rounded to 1). Near the default
+    proper-time cap of 5000 each float `t += h` also rounded h by up to 12%. With #2280 (below) the NaN
+    steps ran on to the 50M step budget: the 480 × 300 Fates frame took 285 s on D3D11 against 35 s on
+    the CPU. The Section view records every crossing on the CPU and says so.
+  - *Mixmaster* (`Engine/Scattering/MixmasterGpu.cs`), double only (`OdeJobTemplate.DoubleOnly`: the
+    scale factors span the double range, so no fp32 form, and live frames stay fp64). Two template
+    options mirror `MixmasterScene.Trace`: `FAM_SEGMENT` (the constraint projection `FamProject` every 32
+    accepted steps, with the segment's attempt cap, collapsed-step test and restart step, its counters
+    in three channels) and `FAM_FULL_RANGE` (errors divided rather than multiplied by a reciprocal, and
+    err^(−1/5) by the library's pow, because the absolute tolerance is 1e-300).
+  - The three calculators route through `OdeGpuFrame` (FF_GPU_ODE, Auto measurement, live frames) and
+    report the route as the other #2049 families do. The two precision settings are region-snapshot keys
+    (`--param MagBhGpuPrecision=Single`), round-tripped through the Command builder (S2163 test).
+- **User systems**: with the library the emitter's text compiles in double too (`R_div` and the `R_*`
+  functions), so GPU precision Double traces in fp64 on the GPU (2D view and the volume's grid); the
+  "fp64 on the CPU" refusal and its badge text are gone. The pointwise check runs in fp64 at 1e-12.
+- **Independent checks** (`Server.Tests/S2163SoftDoubleFamiliesTests.cs`, Vulkan):
+  - pointwise (`Engine/Calculators/Gpu/OdeFamilyProbe.cs`, any family's HLSL with FamInit replaced):
+    at launch and CPU end states, rates, step cap, end test and Mixmaster's projection agree with the
+    C# system to 1e-12 of the rate scale (worst seen 9e-15);
+  - short traces follow the CPU's. Not bit for bit: one ulp in a stage moves the error estimate and so
+    the step size, and where the flow stretches the traces part. Traces the CPU itself moves by more
+    than 1e-7 with a one-ulp launch change count as sensitive (at most a third); every other trace must
+    take the CPU's steps and end within 1e-4 (worst seen 3.2e-5, Black Hole + Ring near its ring);
+  - the #2049 pass rule on Vulkan fp64: 0 interior pixels differ on every preset tried (Magnetised BH
+    Kick and Meridional 64 × 40, BH ring Fates 64 × 40, Mixmaster Kasner and Anisotropy 128 × 80);
+  - a step with a NaN stage is rejected in fp64, unrolled and stage-loop forms (the test fails with the
+    old `v - v == 0`).
+- **Probe** (`--odegpuprobe magbh mixmaster bhring` at 480 × 300, 2026-12-15, RTX 5080 for D3D11 and
+  Vulkan, WARP on the same machine). Interior pixels whose fate differs from the CPU's in fp64; the CPU
+  floor is the CPU against itself at tolerance × (1 + 1e-12); allowed = max(interior / 10,000, 2 × floor):
+
+  | Preset | Interior | CPU floor | D3D11 | WARP | Vulkan | Allowed | D3D11 fp64 vs CPU |
+  |---|---|---|---|---|---|---|---|
+  | Magnetised BH — Kick Basins | 77,915 | 4 | 3 | 5 | 3 | 8 | 0.9× |
+  | Magnetised BH — Kick Close-Up | 98,830 | 0 | 0 | 0 | 0 | 9 | 0.9× |
+  | Magnetised BH — Minus Branch | 62,807 | 9 | 16 | 6 | 17 | 18 | 0.9× |
+  | Magnetised BH — Strong Field | 80,426 | 1 | 0 | 2 | 0 | 8 | 1.0× |
+  | Magnetised BH — Meridional Upward Launch | 82,530 | 0 | 0 | 0 | 0 | 8 | 0.6× |
+  | Magnetised BH — Meridional, High Angular Momentum | 101,988 | 0 | 0 | 0 | 0 | 10 | 0.5× |
+  | Mixmaster — Kasner Basins | 55,203 | 2 | 1 | 2 | 2 | 5 | 1.0× |
+  | Mixmaster — Kasner Close-Up | 46,610 | 8 | 7 | 9 | 6 | 16 | 1.3× |
+  | Mixmaster — Late Exit | 26,411 | 4 | 3 | 3 | 5 | 8 | 1.2× |
+  | Mixmaster — Anisotropy Plane | 58,426 | 14 | 15 | 11 | 9 | 28 | 1.1× |
+  | Black Hole + Ring — Fates | 120,919 | 0 | 0 | 0 | 0 | 12 | 1.1× |
+
+  On this card fp64 runs at about the CPU's 24 threads (0.5–1.4×; Auto keeps whichever measured
+  faster). Magnetised BH in fp32 runs 36–151× faster than the CPU on D3D11 hardware and moves 0–54 interior pixels per
+  preset (0–0.055%). WARP's fp64 takes 4–8× the CPU's time. The longest hardware pass was 118 ms; WARP's
+  reached 1.1 s on the ring, and the probe's 1 s limit applies to hardware backends only.
+  `--odegpuprobe usersystem`: the fp64 pointwise check is within 1.8e-15 on all three backends, and fp64
+  frames now run on the GPU (D3D11: Driven Pendulum 4.0×, Damped Pendulum Wells 8.3×, Henon-Heiles Twin
+  1.7×, Three-Body Twin 0.7× the CPU), within the rule (at most 2 interior pixels against a floor of 2).
 
 ## 9. Prior art and credit
 

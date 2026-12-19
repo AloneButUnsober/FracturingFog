@@ -409,9 +409,10 @@ public sealed class S2253UserSystemVolumeGpuTests
             Assert.Equal("no GPU backend", none.LastGrid!.Route.Reason);
             Assert.Equal(GpuRouteState.CpuFallback, none.LastGpuRoute.State);
 
+            // #2163: precision Double asks for the fp64 route; here there is no backend.
             var dbl = Calc(P("double", BlackHoleGpuPrecision.Double), gpu: true);
             dbl.Calculate(ct);
-            Assert.Equal("fp64 not on GPU yet", dbl.LastGrid!.Route.Reason);
+            Assert.Equal("no GPU backend", dbl.LastGrid!.Route.Reason);
 
             var attr = P("attractor", BlackHoleGpuPrecision.Single);
             attr.UserSysText = attr.UserSysText.Replace("exit if (x - 1)^2 + v^2 < 0.0025", "attractor right at 1 0 0.3 radius 0.05");
@@ -442,13 +443,13 @@ public sealed class S2253UserSystemVolumeGpuTests
             int afterLive = fake.Traces;
             Calc(pl, gpu: true, live: true).Calculate(ct);
             Assert.Equal(afterLive, fake.Traces);
-            // The settle frame (final) traces again in double on the CPU: not the fp32 grid.
+            // The settle frame (final) traces again in double, on the GPU since #2163: not the fp32 grid.
             var settle = Calc(pl, gpu: true, live: false);
             settle.Calculate(ct);
             Assert.False(settle.LastFrameApproximate);
             Assert.False(settle.LastGrid!.Approximate);
-            Assert.Null(settle.LastGrid.Backend);
-            Assert.Equal(afterLive, fake.Traces);
+            Assert.Equal("Fake (test device), fp64", settle.LastGrid.Backend);
+            Assert.True(fake.Traces > afterLive);
             Assert.NotSame(live.LastGrid, settle.LastGrid);
             // ... and a live frame after it takes the exact grid.
             var again = Calc(pl, gpu: true, live: true);
@@ -473,7 +474,7 @@ public sealed class S2253UserSystemVolumeGpuTests
         {
             Route = GpuRoute.OnDevice("Vulkan", "RTX 5080", "fp32") with { Mode = "fp32" }, Backend = "Vulkan (RTX 5080), fp32",
         };
-        var cpuTrace = new UserSystemFateGrid { Route = GpuRoute.Cpu("fp64 not on GPU yet", "detail") };
+        var cpuTrace = new UserSystemFateGrid { Route = GpuRoute.Cpu("system not on GPU", "detail") };
         var rmGpu = GpuRoute.OnDevice("D3D11", "RTX 5080", "fate raymarch");
         var rmCpu = GpuRoute.Cpu("no GPU backend", "none");
 
@@ -483,10 +484,10 @@ public sealed class S2253UserSystemVolumeGpuTests
 
         var rmOnly = UserSystemVolumeCalculator.RouteOf(cpuTrace, rmGpu, true);
         Assert.Equal("[GPU raymarch: RTX 5080]", rmOnly.StatusTag);
-        Assert.Contains("trace on the CPU (fp64 not on GPU yet: detail)", rmOnly.Detail);
+        Assert.Contains("trace on the CPU (system not on GPU: detail)", rmOnly.Detail);
 
         var cpuOnly = UserSystemVolumeCalculator.RouteOf(cpuTrace, rmCpu, false);
-        Assert.Equal("[CPU: fp64 not on GPU yet]", cpuOnly.StatusTag);
+        Assert.Equal("[CPU: system not on GPU]", cpuOnly.StatusTag);
         Assert.Contains("raymarch on the CPU (no GPU backend)", cpuOnly.Detail);
     }
 

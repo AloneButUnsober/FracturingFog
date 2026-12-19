@@ -855,6 +855,7 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? MagBhEscapeHeight { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MagBhMaxTime { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MagBhTolerance { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? MagBhGpuPrecision { get; set; }   // #2163
         // #1945 — spinning compact binaries (enum as int cast).
         [JsonIgnore(Condition = OmitNull)] public double? SpinBinMassRatio { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? SpinBinChi1 { get; set; }
@@ -1640,6 +1641,7 @@ namespace FracturingFog.Models
                     MagBhEscapeHeight = p.MagBhEscapeHeight,
                     MagBhMaxTime = p.MagBhMaxTime,
                     MagBhTolerance = p.MagBhTolerance,
+                    MagBhGpuPrecision = (int)p.MagBhGpuPrecision,
                 },
                 // #1945 — spinning compact binaries: every setting.
                 FractalType.SpinningBinaryBasins => new RegionFractalParams
@@ -3086,6 +3088,7 @@ namespace FracturingFog.Models
             if (MagBhEscapeHeight.HasValue)       p.MagBhEscapeHeight = MagBhEscapeHeight.Value;
             if (MagBhMaxTime.HasValue)            p.MagBhMaxTime = MagBhMaxTime.Value;
             if (MagBhTolerance.HasValue)          p.MagBhTolerance = MagBhTolerance.Value;
+            if (MagBhGpuPrecision is { } mgp && Enum.IsDefined(typeof(FracturingFog.BlackHoleGpuPrecision), mgp)) p.MagBhGpuPrecision = (FracturingFog.BlackHoleGpuPrecision)mgp;   // #2163
             if (SpinBinMassRatio.HasValue)        p.SpinBinMassRatio = SpinBinMassRatio.Value;   // #1945
             if (SpinBinChi1.HasValue)             p.SpinBinChi1 = SpinBinChi1.Value;
             if (SpinBinChi2.HasValue)             p.SpinBinChi2 = SpinBinChi2.Value;

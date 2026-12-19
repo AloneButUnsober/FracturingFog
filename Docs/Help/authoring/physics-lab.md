@@ -92,8 +92,8 @@ for the reason and a link here.
           route: on the GPU; GPU compute off; no GPU device; parity
           probe (Auto measured the CPU faster for this system and frame
           size); the GPU emitter refuses this system (maps, attractor
-          rules and 'section every' run on the CPU for now); fp64 runs
-          on the CPU (#2163); past the node budget; a system text
+          rules and 'section every' run on the CPU for now); past the
+          node budget; a system text
           error; the GPU shader did not compile; CPU forced
           (FF_GPU_USER_SYSTEM); or cancelled (the frame stopped early,
           and the route shown is the one before it).
@@ -128,8 +128,8 @@ What the badges do not tell you (#2168):
 
 ```text
   Route   It is the route of the last frame. A live frame can run
-          in fp32 while the final frame runs on the CPU, so the
-          badge can change when the render settles. "Parity probe"
+          in fp32 while the final frame runs in fp64 (on the GPU, or
+          the CPU), so the badge can change when the render settles. "Parity probe"
           means Auto measured the CPU faster on this machine, for
           this system and frame size; another machine or size may
           go the other way.

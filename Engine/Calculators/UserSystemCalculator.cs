@@ -11,12 +11,12 @@
 // since they all end at the time limit); a text that does not parse
 // paints the frame yellow and the status bar shows why (line and column).
 //
-// #2162 — GPU (single precision): with GPU precision Single, the trajectories run on the GPU ODE
-// template (Scattering/UserSystemGpu.cs, the system's equations emitted as HLSL; D3D11 or Vulkan,
-// OdeTraceBackends) through the shared OdeGpuFrame; the colours, the launch and the classify rule
-// stay this file's / the scene's code. Precision Double stays on the CPU for final frames until the
-// software double library (#2163); #2197 — its live frames may still run in fp32 on the GPU (the
-// live precision setting), and the settle frame then traces in double on the CPU. In the live view
+// #2162 — GPU: the trajectories run on the GPU ODE template (Scattering/UserSystemGpu.cs, the
+// system's equations emitted as HLSL; D3D11 or Vulkan, OdeTraceBackends) through the shared
+// OdeGpuFrame; the colours, the launch and the classify rule stay this file's / the scene's code.
+// GPU precision Single traces in fp32; Double (the default) in fp64 since #2163 (the software
+// double library gives the functions a double build lacks), on a device with doubles; #2197 —
+// live frames may still trade it for fp32 (the live precision setting). In the live view
 // the route follows GPU compute (Ctrl+G), elsewhere the Lighting & FX "GPU render" switch, and the
 // batch's --gpu off keeps the CPU (OdeGpuRoute.Gate). Every refusal names its
 // reason in the route ([CPU: ...] in the status bar, the batch's stderr note): precision, a system
@@ -62,10 +62,6 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
     private static readonly FracturingFog.Calculators.Gpu.OdeGpuRoute.Mode? s_gpuEnv =
         Environment.GetEnvironmentVariable("FF_GPU_USER_SYSTEM") is { Length: > 0 } ev ? FracturingFog.Calculators.Gpu.OdeGpuRoute.Parse(ev) : null;
     [ThreadStatic] private static FracturingFog.Calculators.Gpu.OdeGpuRoute.Mode? t_gpuSelection;
-
-    /// <summary>Reason shown when a final frame (or a live frame with live precision Double) needs
-    /// double: no fp64 route yet.</summary>
-    public const string Fp64Detail = "User System traces on the GPU in single precision only until the software double library (Physics DSL P4, #2163): with GPU precision Double, live frames use fp32 (live precision Auto or Single) and the settled frame traces in double on the CPU; set GPU precision to Single (fp32) to keep final frames on the GPU too";
 
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
@@ -339,12 +335,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
         var fx = p.Lighting;
         if (FracturingFog.Calculators.Gpu.OdeGpuRoute.Gate(GpuComputeAllowed, in fx) is { } gate) { LastGpuRoute = gate; return false; }
         bool familySingle = p.UserSysGpuPrecision == BlackHoleGpuPrecision.Single;
-        if (!FracturingFog.Calculators.Gpu.OdeGpuFrame.RunSingle(familySingle, LiveFrame, LivePrecision))
-        {
-            LastGpuRoute = GpuRoute.Cpu("fp64 not on GPU yet", Fp64Detail);
-            return false;
-        }
-        var job = UserSystemGpu.Job(scene, out string? refusal) is { } fp32Job ? fp32Job with { Single = familySingle } : null;
+        var job = UserSystemGpu.Job(scene, familySingle, out string? refusal);
         if (job == null)
         {
             LastGpuRoute = GpuRoute.Cpu("system not on GPU", refusal);

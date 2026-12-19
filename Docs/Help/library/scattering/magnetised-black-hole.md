@@ -92,6 +92,29 @@ limit, so bound regions are the slow part. With a High / Ultra
 / Extreme quality preset, 'Adaptive anti-aliasing' re-traces
 only the boundary pixels.
 
+### On the GPU
+
+With the GPU allowed the paths run on the GPU (D3D11, else Vulkan)
+with the same integrator and step control and the same exits
+(#2163). The field terms need sin and cos in double precision,
+which graphics cards do not provide; FF runs them as software
+double code ported from Sun's FDLIBM library. GPU precision: Double
+(the default) gives the pixels inside a basin the CPU's fate (a few
+boundary pixels can differ, as the CPU's own do when its tolerance
+moves by an ulp); Single is faster on cards with slow doubles and
+moves more boundary pixels.
+
+In the live view the GPU is used when GPU compute is on (Ctrl+G).
+Exports, posters and --batch use it only with GPU render on
+(Lighting & FX), and never with --gpu off. FF_GPU_ODE picks gpu /
+cpu / auto (auto measures the first GPU frame and keeps the
+faster).
+Live frames (dragging, animation) can trace in fp32 and settle in
+double: Control Center > Advanced > Physics live precision. The
+status bar shows [GPU: card] for a double frame, [GPU fp32: card]
+or [GPU fp32 live: card] for a single one, and [CPU: reason]
+otherwise.
+
 ### Batch
 
 ```text
@@ -100,7 +123,8 @@ Every setting is a --param key:
   --param MagBhField=0.5 --param MagBhView=Meridional
 Keys: MagBhView, MagBhField, MagBhBranch, MagBhEnergy,
 MagBhAngularMomentum, MagBhLaunchAngle, MagBhEscapeHeight,
-MagBhMaxTime, MagBhTolerance.
+MagBhMaxTime, MagBhTolerance, MagBhGpuPrecision (Double or
+Single).
 Built-in presets render headless with --region "name".
 ```
 

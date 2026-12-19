@@ -14,6 +14,13 @@
 //    ring, escaped, or still bound at the time limit.
 // The vertical axis is u^r times BhRingVelocityScale (r and u^r differ by two orders of magnitude, and
 // the 2D camera has one pitch). Grey: outside the accessible region (no u^z ≥ 0 at that (r, u^r)).
+//
+// #2163 — GPU: the Fates view runs on the GPU ODE template (Scattering/BlackHoleRingGpu.cs, fp64 through
+// the software double library) via the shared OdeGpuFrame, as the #2049 families do; FF_GPU_ODE forces
+// GPU / CPU and the live view follows GPU compute (Ctrl+G, #2197). Double only: fp32 cannot hold the
+// ring's field near the ring (BlackHoleRingGpu's header), so live frames stay fp64 and a GPU without
+// doubles leaves the frame on the CPU. The Section view records every crossing of its orbits and stays
+// on the CPU.
 
 using System;
 using System.Collections.Generic;
@@ -27,8 +34,19 @@ using FracturingFog.Scattering;
 namespace FracturingFog;
 
 public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSource,
-    FracturingFog.Rendering.ILowResPreviewCalculator
+    FracturingFog.Rendering.ILowResPreviewCalculator,
+    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
+    // #2163 — the GPU route of the Fates view (shared ODE frame) and the live-frame contract (#2197).
+    public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
+    public string? LastGpuBackend { get; private set; }
+    public FracturingFog.Calculators.Gpu.OdeGpuRoute.Measurement? LastGpuMeasurement { get; private set; }
+    public bool LiveFrame { get; set; }
+    public LivePrecision LivePrecision { get; set; }
+    /// <summary>Always false: the Fates view runs in double only (BlackHoleRingGpu).</summary>
+    public bool LastFrameApproximate { get; private set; }
+    public bool? GpuComputeAllowed { get; set; }
+
     public int Width { get; private set; }
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
@@ -107,6 +125,8 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSo
         if (ct.IsCancellationRequested) return;
 
         if (p.BhRingView == BlackHoleRingView.Fates) { Fates(scene, lamCol, ct); return; }
+        LastGpuRoute = FracturingFog.Render.GpuRoute.Cpu("Section view", "the Poincare section records every crossing on the CPU");
+        LastGpuBackend = null; LastGpuMeasurement = null; LastFrameApproximate = false;
         Section(scene, lamCol, p.BhRingColour, ct);
     }
 
@@ -118,33 +138,56 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSo
         ColorMap.MaxIterations = MaxIterations;
         uint bound = ColorMap.InSetColor | 0xFF000000u;
         double shadeRef = Math.Log(1.0 + scene.FateTime);
+        void Store(int idx, int gate, double time)
+        {
+            GateBuffer[idx] = (sbyte)gate;
+            double v = Math.Log(1.0 + time);
+            SmoothBuffer[idx] = (float)v;
+            double t = Math.Clamp(v / shadeRef, 0.0, 1.0);
+            ColorBuffer[idx] = billiard != null
+                ? unchecked((uint)billiard.MapBilliard(gate, BhRingSystem.GateCount, (int)(t * 64), 64, (float)t)) | 0xFF000000u
+                : gate < 0 ? bound
+                : unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(gate), (float)(1.0 - 0.6 * t))) | 0xFF000000u;
+        }
+        bool Launch(int idx, Span<double> s)
+        {
+            int x = idx % w;
+            var (r, ur) = PlaneAt(x + 0.5, idx / w + 0.5, w, h, cx, cy, zoom, vs);
+            return double.IsFinite(lamCol[x]) && scene.LaunchState(r, ur, s, lamCol[x]);
+        }
+        void Pixel(int idx, Span<double> s)
+        {
+            if (!Launch(idx, s))
+            {
+                var (r, _) = PlaneAt(idx % w + 0.5, idx / w + 0.5, w, h, cx, cy, zoom, vs);
+                var (col, g) = NoLaunch(r);
+                GateBuffer[idx] = g; SmoothBuffer[idx] = 0f; ColorBuffer[idx] = col;
+                return;
+            }
+            var sys = scene.System(scene.FateTime);
+            var settings = scene.Settings;
+            ScatteringIntegrator.Trace(ref sys, s, in settings);
+            Store(idx, sys.Gate, sys.Time);
+        }
+
+        // #2163 — the GPU route; pixels outside the accessible region stay on the CPU.
+        var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
+            FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
+            BlackHoleRingGpu.Job(scene),
+            w, h, null, Launch,
+            (idx, res, i) => { var (gate, time) = BlackHoleRingGpu.OutcomeOf(res, i); Store(idx, gate, time); },
+            idx => { Span<double> s = stackalloc double[BlackHoleRingGpu.StateSize]; Pixel(idx, s); },
+            ct);
+        if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
+        LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
+        LastFrameApproximate = gpu.Approximate;
+        if (gpu.OnGpu || ct.IsCancellationRequested) return;
+
         Parallel.For(0, h, new ParallelOptions { CancellationToken = ct }, y =>
         {
             if (ct.IsCancellationRequested) return;
-            Span<double> s = stackalloc double[5];
-            for (int x = 0; x < w; x++)
-            {
-                int idx = y * w + x;
-                var (r, ur) = PlaneAt(x + 0.5, y + 0.5, w, h, cx, cy, zoom, vs);
-                if (!double.IsFinite(lamCol[x]) || !scene.LaunchState(r, ur, s, lamCol[x]))
-                {
-                    var (col, g) = NoLaunch(r);
-                    GateBuffer[idx] = g; SmoothBuffer[idx] = 0f; ColorBuffer[idx] = col;
-                    continue;
-                }
-                var sys = scene.System(scene.FateTime);
-                var settings = scene.Settings;
-                ScatteringIntegrator.Trace(ref sys, s, in settings);
-                int gate = sys.Gate;
-                GateBuffer[idx] = (sbyte)gate;
-                double v = Math.Log(1.0 + sys.Time);
-                SmoothBuffer[idx] = (float)v;
-                double t = Math.Clamp(v / shadeRef, 0.0, 1.0);
-                ColorBuffer[idx] = billiard != null
-                    ? unchecked((uint)billiard.MapBilliard(gate, BhRingSystem.GateCount, (int)(t * 64), 64, (float)t)) | 0xFF000000u
-                    : gate < 0 ? bound
-                    : unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(gate), (float)(1.0 - 0.6 * t))) | 0xFF000000u;
-            }
+            Span<double> s = stackalloc double[BlackHoleRingGpu.StateSize];
+            for (int x = 0; x < w; x++) Pixel(y * w + x, s);
         });
     }
 
@@ -240,7 +283,10 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSo
         _preview.FractalParameters = FractalParameters;
         _preview.CenterX = CenterX; _preview.CenterY = CenterY; _preview.Zoom = Zoom;
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
+        _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
+        LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);
         return true;
     }

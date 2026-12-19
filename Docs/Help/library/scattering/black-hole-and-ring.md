@@ -86,6 +86,34 @@ Bound animations:
 Black hole + ring: ring mass
 Black hole + ring: energy
 
+### On the GPU
+
+The Fates view runs on the GPU when it is allowed (D3D11, else
+Vulkan) with the same integrator and step control and the same
+capture, ring-hit and escape tests (#2163). The ring's field needs
+elliptic integrals (the arithmetic-geometric mean), log and exp in
+double precision; FF runs log and exp as software double code ported
+from Sun's FDLIBM library, since graphics cards have no double
+log or exp. Always in double precision: close to the ring single
+precision cannot tell the ring's elliptic modulus from 1 and gets
+its pull badly wrong, so there is no Single setting and live frames
+trace in double too. Pixels inside a basin get the CPU's fate; a
+few boundary pixels can differ, as the CPU's own do when its
+tolerance moves by an ulp. A card without double support stays on
+the CPU. The Section view records every crossing of a few long
+orbits and stays on the CPU.
+
+In the live view the GPU is used when GPU compute is on (Ctrl+G).
+Exports, posters and --batch use it only with GPU render on
+(Lighting & FX), and never with --gpu off. FF_GPU_ODE picks gpu /
+cpu / auto (auto measures the first GPU frame and keeps the
+faster).
+Live frames (dragging, animation) can trace in fp32 and settle in
+double: Control Center > Advanced > Physics live precision. The
+status bar shows [GPU: card] for a double frame, [GPU fp32: card]
+or [GPU fp32 live: card] for a single one, and [CPU: reason]
+otherwise (in the Section view: "Section view").
+
 ### Batch
 
 ```text

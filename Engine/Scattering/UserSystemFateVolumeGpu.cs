@@ -6,9 +6,9 @@
 // The grid trace of a User System Volume on the GPU ODE route, the 2D User System route
 // (UserSystemCalculator.TryGpu, #2162) with a 3D launch list. Every rule is the 2D one:
 //   • the gate (GPU compute in the live view, GPU render elsewhere; --gpu off), OdeGpuRoute.Gate;
-//   • fp32 only until #2163: GPU precision Single, or a live frame with live precision Auto /
-//     Single (the frame is then approximate and the host renders a settle frame in double, on
-//     the CPU);
+//   • the precision: GPU precision Single in fp32, Double in fp64 (#2163); a live frame with live
+//     precision Auto / Single may trace in fp32 (the frame is then approximate and the host
+//     renders a settle frame in the system's precision);
 //   • the system's GPU form (UserSystemGpu: no maps, attractor rules or sections yet);
 //   • FF_GPU_USER_SYSTEM (UserSystemCalculator.GpuSelection) and Auto's measurement (OdeGpuFrame).
 // The host computes each cell's launch (UserSystemScene.LaunchState(a, b, c)) and labels the
@@ -46,10 +46,8 @@ public static class UserSystemFateVolumeGpu
         var fx = p.Lighting;
         if (OdeGpuRoute.Gate(frame.GpuComputeAllowed, in fx) is { } gate) return new Result(false, gate, null, false, false);
         bool familySingle = p.UserSysGpuPrecision == BlackHoleGpuPrecision.Single;
-        if (!OdeGpuFrame.RunSingle(familySingle, frame.LiveFrame, frame.LivePrecision))
-            return new Result(false, GpuRoute.Cpu("fp64 not on GPU yet", UserSystemCalculator.Fp64Detail), null, false, false);
         var first = slices != null ? slices[0] : scene;
-        if (UserSystemGpu.Job(first, out string? refusal) is not { } job0)
+        if (UserSystemGpu.Job(first, familySingle, out string? refusal) is not { } job0)
             return new Result(false, GpuRoute.Cpu("system not on GPU", refusal), null, false, false);
         var choice = OdeTraceBackends.Selection;
         if (UserSystemGpu.KnownFailure(job0.Family.Key, choice.ToString()) is { } failed)
@@ -91,7 +89,7 @@ public static class UserSystemFateVolumeGpu
             for (int k = 0; k < g; k++)
             {
                 var sk = slices[k];
-                var job = k == 0 ? job0 : UserSystemGpu.Job(sk, out _);
+                var job = k == 0 ? job0 : UserSystemGpu.Job(sk, familySingle, out _);
                 if (job == null) return new Result(false, GpuRoute.Cpu("system not on GPU", refusal), null, false, false);
                 int baseCell = k * g * g;
                 (double A, double B) At(int idx)

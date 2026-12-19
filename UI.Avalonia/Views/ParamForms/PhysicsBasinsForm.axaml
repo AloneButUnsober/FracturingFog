@@ -573,7 +573,7 @@
 
             <!-- #1944 — magnetised black hole (Wald field). -->
             <Grid IsVisible="{Binding IsMagnetisedBlackHole}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Escape height:" VerticalAlignment="Center" />
                 <NumericUpDown Grid.Row="0" Grid.Column="1"
                                Minimum="5" Maximum="100000" Increment="50" FormatString="0.##########"
@@ -592,6 +592,10 @@
                 <CheckBox Grid.Row="3" Grid.Column="1" Content="Adaptive anti-aliasing"
                           IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-trace only the pixels that differ from a neighbour (the basin boundaries). Also used by export and --batch." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="GPU precision:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding BlackHoleGpuPrecisions}"
+                          SelectedItem="{Binding MagBhGpuPrecision, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="On the GPU when it is allowed: GPU compute (Ctrl+G) in the live view; GPU render (Lighting &amp; FX) for exports and --batch. The precision of the final frames. Double matches the CPU except at chaotic boundary pixels; Single is faster on GPUs with slow doubles and moves more boundary pixels. Live frames (dragging, animation) can use fp32 either way: Control Center &gt; Advanced &gt; Physics live precision." />
             </Grid>
 
             <!-- #1945 — spinning compact binaries (post-Newtonian; fractality disputed). -->

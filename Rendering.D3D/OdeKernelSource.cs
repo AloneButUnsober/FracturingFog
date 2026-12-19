@@ -44,6 +44,37 @@
 // unit or two, so trajectories match the CPU except where chaos amplifies an ulp (basin
 // boundaries), which the tests and the probe bound.
 //
+// #2163 (Physics DSL P4): FAM_STAGE_LOOP, the same integrator with one call site per family
+// function. FXC inlines every call, and a family built on the software double library (a sine is
+// ~800 instructions, an exp ~430) inlined at the eight derivative sites of the unrolled step
+// compiled for minutes. With FAM_STAGE_LOOP the seven derivatives of a step run in one [loop] over
+// the stages (the Dormand-Prince rows read from an immediate table as exact bits; a zero
+// coefficient is skipped, as the C# has no such term, and stage 0 is k1, evaluated only when the
+// FSAL value is not at hand), the step cap is read once per attempt (the first step's min with the
+// initial step is the same clamp) and the controller's power once per step. Each stage sums its
+// terms in the C#'s order; the compilers fuse multiply-adds differently in the two shapes, so the
+// result is not bit for bit the unrolled loop's, but it takes the same steps to the same states
+// (S2163SoftDoubleFamiliesTests). Two options exist only in this form:
+//   • FAM_FULL_RANGE (Mixmaster, whose velocities leave the float range): in double the error ratio
+//     and the step factor use R_div and SD_Pow (Math's / and Math.Pow), not the float-seeded RCP
+//     and PowM02;
+//   • FAM_SEGMENT (Mixmaster: a constraint projection every 32 accepted steps, MixmasterScene.Trace)
+//     with FAM_SEG_CH (the first of three channels holding the segment's accepted steps, attempts and
+//     λ as REALs, so a resumed pass carries them) and void FamProject(inout REAL y[DIM]): each
+//     segment runs as one CPU ScatteringIntegrator.Trace call does, with its own attempt cap
+//     (8 x FAM_SEGMENT) and collapsed-step test (against the segment's λ); at its end the state is
+//     projected, the next first step is the segment's mean step (at least 1e-12) and k1 is
+//     re-evaluated; a segment with no accepted step ends the trajectory.
+// Families without FAM_STAGE_LOOP compile to the same kernel as before.
+//
+// #2163: the double build also carries the software double library (SoftDoubleSource: FDLIBM
+// ports of exp / log / pow / sin / cos / atan / atan2, plus tan, asin, acos, sqrt, a corrected
+// divide, floor / ceil / trunc). A family calls them through R_sin, R_cos, R_tan, R_exp, R_log,
+// R_atan, R_atan2, R_asin, R_acos, R_pow, R_sqrt, R_div, R_floor, R_ceil and R_trunc, which are
+// the HLSL intrinsics in the float build, so one family text serves both precisions. Never write
+// a bare `/`, an intrinsic transcendental or an int <-> double cast on a REAL: cs_5_0 has none of
+// them for doubles (they are D3D11.1's optional extended-double instructions).
+//
 // Buffers: b0 = integers (item count, first pass, step budget, the step cap, strides),
 // t0 = launch states (REAL, DIM per item, chunk-local), t1 = parameters (REAL: rtol, atol,
 // initial step, then the family's FP(0..)), u0 = outcomes (uint words per item: fate |
@@ -80,6 +111,35 @@ public static class OdeKernelSource
         }
         string f = ((float)v).ToString("R", CultureInfo.InvariantCulture).Replace("E", "e");
         return f + (f.Contains('.') || f.Contains('e') ? "f" : ".0f");
+    }
+
+    /// <summary>#2163 — the Dormand-Prince rows of stages 0-6 (stage 0 = k1, all zero; stage 6 = the
+    /// 5th-order weights), six coefficients each, as the bits of the same doubles the CPU core uses
+    /// (two uints per double, low word first; the float's bits in float).</summary>
+    public static string Tableau(bool dbl)
+    {
+        double[] a =
+        {
+            0, 0, 0, 0, 0, 0,
+            1.0 / 5.0, 0, 0, 0, 0, 0,
+            3.0 / 40.0, 9.0 / 40.0, 0, 0, 0, 0,
+            44.0 / 45.0, -56.0 / 15.0, 32.0 / 9.0, 0, 0, 0,
+            19372.0 / 6561.0, -25360.0 / 2187.0, 64448.0 / 6561.0, -212.0 / 729.0, 0, 0,
+            9017.0 / 3168.0, -355.0 / 33.0, 46732.0 / 5247.0, 49.0 / 176.0, -5103.0 / 18656.0, 0,
+            35.0 / 384.0, 0, 500.0 / 1113.0, 125.0 / 192.0, -2187.0 / 6784.0, 11.0 / 84.0,
+        };
+        var words = new System.Collections.Generic.List<string>();
+        foreach (double v in a)
+        {
+            if (dbl)
+            {
+                ulong b = (ulong)System.BitConverter.DoubleToInt64Bits(v);
+                words.Add($"0x{(uint)b:X8}u");
+                words.Add($"0x{(uint)(b >> 32):X8}u");
+            }
+            else words.Add($"0x{System.BitConverter.SingleToUInt32Bits((float)v):X8}u");
+        }
+        return string.Join(", ", words);
     }
 
     /// <summary>The kernel source for a family (<paramref name="familyHlsl"/>, written with REAL,
@@ -134,13 +194,54 @@ REAL SQRT(REAL a)
     REAL s = a * y;
     return s + 0.5L * (a - s * s) * y;
 }
+{{SoftDoubleSource.Hlsl}}
+#define R_sin(a) SD_Sin(a)
+#define R_cos(a) SD_Cos(a)
+#define R_sincos(a, s, c) SD_SinCos(a, s, c)
+#define R_tan(a) SD_Tan(a)
+#define R_exp(a) SD_Exp(a)
+#define R_log(a) SD_Log(a)
+#define R_atan(a) SD_Atan(a)
+#define R_atan2(a, b) SD_Atan2(a, b)
+#define R_asin(a) SD_Asin(a)
+#define R_acos(a) SD_Acos(a)
+#define R_pow(a, b) SD_Pow(a, b)
+#define R_sqrt(a) SD_Sqrt(a)
+#define R_div(a, b) SD_Div(a, b)
+#define R_floor(a) SD_Floor(a)
+#define R_ceil(a) SD_Ceil(a)
+#define R_trunc(a) SD_Trunc(a)
 #else
 REAL RCP(REAL a) { return 1.0f / a; }
 REAL PowM02(REAL e) { return pow(e, -0.2f); }
 REAL SQRT(REAL a) { return sqrt(a); }
+#define R_sin(a) sin(a)
+#define R_cos(a) cos(a)
+#define R_sincos(a, s, c) sincos(a, s, c)
+#define R_tan(a) tan(a)
+#define R_exp(a) exp(a)
+#define R_log(a) log(a)
+#define R_atan(a) atan(a)
+#define R_atan2(a, b) atan2(a, b)
+#define R_asin(a) asin(a)
+#define R_acos(a) acos(a)
+#define R_pow(a, b) pow(a, b)
+#define R_sqrt(a) sqrt(a)
+#define R_div(a, b) ((a) / (b))
+#define R_floor(a) floor(a)
+#define R_ceil(a) ceil(a)
+#define R_trunc(a) trunc(a)
 #endif
 
-bool Finite(REAL v) { return v - v == {{c(0)}}; }
+// Finite by the exponent bits (#2163). v - v == 0 is the IEEE test, but the compilers and drivers need
+// not keep NaN and infinity through arithmetic (see SD_Signed) and may fold it to true; a NaN error
+// estimate then passed as an accepted step (Mixmaster: a stage whose scale factor overflowed turned the
+// state to NaN, and the trace ran on to its step budget, where the C# rejects the step and shrinks it).
+#if DBL
+bool Finite(REAL v) { uint lo, hi; asuint(v, lo, hi); return (hi & 0x7ff00000u) != 0x7ff00000u; }
+#else
+bool Finite(REAL v) { return (asuint(v) & 0x7f800000u) != 0x7f800000u; }
+#endif
 
 {{familyHlsl}}
 
@@ -148,6 +249,32 @@ bool Finite(REAL v) { return v - v == {{c(0)}}; }
 #define FAM_HMAX(yy, tt) FamMaxStepT(yy, tt)
 #else
 #define FAM_HMAX(yy, tt) FamMaxStep(yy)
+#endif
+
+#ifdef FAM_STAGE_LOOP
+// #2163 — the Dormand-Prince rows of stages 0-6 (row 6 = the 5th-order weights, so stage 6 is f(yn)),
+// six coefficients each, as exact bits.
+static const uint DP_A_BITS[{{(dbl ? 84 : 42)}}] = { {{Tableau(dbl)}} };
+REAL DpA(int st, int j)
+{
+#if DBL
+    int o = 2 * (st * 6 + j);
+    return asdouble(DP_A_BITS[o], DP_A_BITS[o + 1]);
+#else
+    return asfloat(DP_A_BITS[st * 6 + j]);
+#endif
+}
+#if DBL && defined(FAM_FULL_RANGE)
+#define ERR_RATIO(e, sc) R_div(abs(e), sc)
+#define STEP_POW(err) SD_Pow(err, -RL(0.2))
+#else
+#define ERR_RATIO(e, sc) (abs(e) * RCP(sc))
+#define STEP_POW(err) PowM02(err)
+#endif
+#else
+#ifdef FAM_SEGMENT
+#error FAM_SEGMENT needs FAM_STAGE_LOOP
+#endif
 #endif
 
 void Put(RWStructuredBuffer<uint> buf, uint o, REAL v)
@@ -201,7 +328,11 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         [unroll] for (int j = 0; j < NCH; j++) ch[j] = {{c(0)}};
         FamInit(y, ch);
         t = {{c(0)}};
+#ifdef FAM_STAGE_LOOP
+        h = P[2] > {{c(0)}} ? P[2] : {{c(0.1)}};   // the loop clamps it to the step cap: min(initial, cap)
+#else
         h = min(P[2] > {{c(0)}} ? P[2] : {{c(0.1)}}, FAM_HMAX(y, t));
+#endif
         steps = 0; attempts = 0;
     }
     else
@@ -217,6 +348,105 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
     bool done = true;
     uint budget = max(1u, StepBudget);
 
+#ifdef FAM_STAGE_LOOP
+    REAL ks[7][DIM];        // ks[0] = k1 ... ks[6] = k7 = f(yn)
+    bool haveK1 = false;    // the FSAL k1 is at hand (false at a pass start and after a segment restart)
+#ifdef FAM_SEGMENT
+    bool segEnd = false;
+#endif
+    [loop] while (steps < maxSteps && attempts < attemptCap)
+    {
+#ifdef FAM_SEGMENT
+        if (ch[FAM_SEG_CH + 1] >= (REAL)(8 * FAM_SEGMENT)) segEnd = true;   // the segment's attempt cap
+        if (segEnd)
+        {
+            if (!(ch[FAM_SEG_CH] > {{c(0)}})) break;   // a segment with no accepted step ends the trace
+            FamProject(y);
+            h = max({{c(1e-12)}}, R_div(ch[FAM_SEG_CH + 2], ch[FAM_SEG_CH]));
+            ch[FAM_SEG_CH] = {{c(0)}}; ch[FAM_SEG_CH + 1] = {{c(0)}}; ch[FAM_SEG_CH + 2] = {{c(0)}};
+            haveK1 = false;
+            segEnd = false;
+        }
+#endif
+        if (budget == 0) { done = false; break; }   // resume in the next pass
+        budget--;
+#ifdef FAM_SEGMENT
+        ch[FAM_SEG_CH + 1] += {{c(1)}};
+#endif
+        attempts++;
+        REAL hMax = FAM_HMAX(y, t);
+        if (h > hMax) h = hMax;
+        if (!(h > {{c(0)}}) || !Finite(h))
+        {
+#ifdef FAM_SEGMENT
+            segEnd = true;
+            continue;
+#else
+            break;
+#endif
+        }
+
+        [loop] for (int st = haveK1 ? 1 : 0; st < 7; st++)
+        {
+            [unroll] for (int i = 0; i < DIM; i++)
+            {
+                REAL acc = {{c(0)}};
+                [unroll] for (int j = 0; j < 6; j++)
+                {
+                    REAL a = DpA(st, j);
+                    if (a != {{c(0)}}) acc += a * ks[j][i];
+                }
+                tmp[i] = st == 0 ? y[i] : y[i] + h * acc;
+            }
+            REAL kn[DIM];
+            FamDeriv(tmp, kn);
+            [unroll] for (int i = 0; i < DIM; i++) ks[st][i] = kn[i];
+        }
+        haveK1 = true;
+
+        REAL err = {{c(0)}};
+        bool finite = true;
+        [unroll] for (int i = 0; i < DIM; i++)
+        {
+            REAL e = h * (E1 * ks[0][i] + E3 * ks[2][i] + E4 * ks[3][i] + E5 * ks[4][i] + E6 * ks[5][i] + E7 * ks[6][i]);
+            REAL sc = atol + rtol * max(abs(y[i]), abs(tmp[i]));
+            REAL r = ERR_RATIO(e, sc);
+            if (!Finite(r)) finite = false;
+            else if (r > err) err = r;
+        }
+        REAL pw = STEP_POW(err);   // err^(-1/5), used only where the C# calls Math.Pow
+
+        if (finite && err <= {{c(1)}})
+        {
+            t += h;
+            steps++;
+#ifdef FAM_SEGMENT
+            ch[FAM_SEG_CH] += {{c(1)}};
+            ch[FAM_SEG_CH + 2] += h;
+#endif
+            [unroll] for (int i = 0; i < DIM; i++) { y[i] = tmp[i]; ks[0][i] = ks[6][i]; }
+            FamObserve(y, h, ch);
+            int b;
+            int cl = FamClassify(y, t, ch, b);
+            if (cl != 0) { fate = cl; body = b; break; }
+            REAL f = err == {{c(0)}} ? {{c(5)}} : min({{c(5)}}, max({{c(0.2)}}, {{c(0.9)}} * pw));
+            h *= f;
+#ifdef FAM_SEGMENT
+            if (ch[FAM_SEG_CH] >= (REAL)FAM_SEGMENT) segEnd = true;   // a full segment
+#endif
+        }
+        else
+        {
+            REAL f = finite ? min({{c(1)}}, max({{c(0.2)}}, {{c(0.9)}} * pw)) : {{c(0.2)}};
+            h *= f;
+#ifdef FAM_SEGMENT
+            if (h < {{c(1e-14)}} * max({{c(1)}}, ch[FAM_SEG_CH + 2])) segEnd = true;   // collapsed: the segment ends
+#else
+            if (h < {{c(1e-14)}} * max({{c(1)}}, t)) break;
+#endif
+        }
+    }
+#else
     FamDeriv(y, k1);
     [loop] while (steps < maxSteps && attempts < attemptCap)
     {
@@ -270,6 +500,7 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
             if (h < {{c(1e-14)}} * max({{c(1)}}, t)) break;
         }
     }
+#endif
 
     if (!done)
     {

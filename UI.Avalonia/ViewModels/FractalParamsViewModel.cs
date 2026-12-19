@@ -298,6 +298,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         _mbEscape = _p.MagBhEscapeHeight;
         _mbMaxTime = _p.MagBhMaxTime;
         _mbTolerance = _p.MagBhTolerance;
+        _mbGpuPrecision = _p.MagBhGpuPrecision;
         _sbQ = _p.SpinBinMassRatio; _sbChi1 = _p.SpinBinChi1; _sbChi2 = _p.SpinBinChi2;
         _sbPhi1 = _p.SpinBinPhi1; _sbPhi2 = _p.SpinBinPhi2; _sbR0 = _p.SpinBinSeparation; _sbV0 = _p.SpinBinVelocity;
         _sbRr = _p.SpinBinRadiationReaction; _sbOutcome = _p.SpinBinOutcome; _sbMerge = _p.SpinBinMergeRadius;
@@ -2576,6 +2577,9 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     public double MagBhMaxTime { get => _mbMaxTime; set { Set(ref _mbMaxTime, Clamp(value, 1.0, 1e6)); _p.MagBhMaxTime = _mbMaxTime; Fire(); } }
     private double _mbTolerance;
     public double MagBhTolerance { get => _mbTolerance; set { Set(ref _mbTolerance, Clamp(value, 1e-13, 1e-3)); _p.MagBhTolerance = _mbTolerance; Fire(); } }
+    private BlackHoleGpuPrecision _mbGpuPrecision = BlackHoleGpuPrecision.Double;
+    /// <summary>#2163 — GPU trace precision of final frames.</summary>
+    public BlackHoleGpuPrecision MagBhGpuPrecision { get => _mbGpuPrecision; set { Set(ref _mbGpuPrecision, value); _p.MagBhGpuPrecision = value; Fire(); } }
 
     // ── #1945 — spinning compact binaries ────────────────────────────────────
     private double _sbQ, _sbChi1, _sbChi2, _sbPhi1, _sbPhi2, _sbR0, _sbV0, _sbMerge, _sbSeparate, _sbOrbits, _sbTol;

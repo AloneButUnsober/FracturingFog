@@ -70,17 +70,19 @@ allowed: GPU compute (Ctrl+G) in the live view; GPU render (Lighting
 & FX) in exports, posters and --batch; never with --gpu off.
 
 The trace takes the User System's GPU route, with its rules and
-switches: GPU precision Single, and a system the GPU can run (no
-maps, attractor rules or `section every` yet). FF_GPU_USER_SYSTEM
+switches: GPU precision Double traces in fp64 (on a card with double
+support, #2163), Single in fp32, and the system must be one the GPU
+can run (no maps, attractor rules or `section every` yet). FF_GPU_USER_SYSTEM
 (else FF_GPU_ODE) set to gpu or cpu forces a side; auto measures the
 first GPU grid against the CPU and keeps the faster.
 FF_GPU_ODE_BACKEND picks D3D11 or Vulkan. Cells inside a basin get
 the CPU's fate; cells on a boundary can move, because single
-precision runs with the tolerance raised to at least 2e-5. With
-precision Double (the preset's), a grid traced during a live change
-(a param slider, the box, animation) is traced in fp32 on the GPU
-unless Control Center > Advanced > Physics live precision is Double;
-the still view then traces it again in double on the CPU. Orbiting
+precision runs with the tolerance raised to at least 2e-5 (fp64
+runs at the requested tolerance, so far fewer move). With precision Double (the preset's), a
+grid traced during a live change (a param slider, the box,
+animation) is traced in fp32 on the GPU unless Control Center >
+Advanced > Physics live precision is Double; the still view then
+traces it again in double (on the GPU, or the CPU). Orbiting
 never traces again.
 
 The drawing runs on D3D11, else Vulkan, and matches the CPU drawing
@@ -90,10 +92,11 @@ so orbiting and the opacity and step settings only re-draw.
 
 ```text
 Status bar:
-  [GPU fp32: card]      the trace ran on the GPU (the perf HUD's
-                        gpu line says where the drawing ran)
+  [GPU: card]           the trace ran on the GPU in fp64 (the perf
+                        HUD's gpu line says where the drawing ran)
+  [GPU fp32: card]      the same in fp32
   [GPU fp32 live: card] a live grid in fp32; the still view settles
-                        in double on the CPU
+                        in double
   [GPU raymarch: card]  the trace ran on the CPU, the drawing on
                         the GPU
   [CPU: reason]         neither: why the trace did not use the GPU
