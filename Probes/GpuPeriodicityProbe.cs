@@ -13,6 +13,10 @@
 //     pixels (past the cardioid / period-2 skip), and only on in-set pixels;
 //   - the frame time, off vs on, at caps 10k / 100k (reported).
 // Exit 0 = pass or SKIP (no D3D11 hardware device); 1 = failure.
+//
+// #2294: --gpuperiodicityprobe speed times off vs on on D3D11 and Vulkan side by side, each frame
+// sized as S1342 sizes it (#2278): the same view at a finer pixel pitch until "off" takes 30 ms
+// (at most 8 M pixels). Reported only; exit 0.
 
 using System;
 using System.Collections.Generic;
@@ -20,6 +24,7 @@ using System.Linq;
 using FracturingFog.Interefaces;
 using FracturingFog.Models;
 using FracturingFog.Rendering;
+using FracturingFog.Rendering.Vulkan;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -59,8 +64,9 @@ namespace FracturingFog
 
         private enum Variant { Base, Colour, Orbit }
 
-        public static int Run()
+        public static int Run(string[] args)
         {
+            if (args.Skip(1).Contains("speed")) return Speed();
             var hr = D3DAdapters.CreateDevice(DriverType.Hardware, DeviceCreationFlags.None,
                 new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 },
                 out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
@@ -197,6 +203,77 @@ namespace FracturingFog
             }
             Console.WriteLine(failures == 0 ? $"gpuperiodicityprobe OK: {adapter}" : $"gpuperiodicityprobe FAIL: {failures} check(s)");
             return failures == 0 ? 0 : 1;
+        }
+
+        // #2294 — off vs on, D3D11 and Vulkan, on frames sized until "off" takes FloorMs.
+        private const double FloorMs = 30;
+        private const long MaxPixels = 8_000_000;
+        private static readonly double[] Factors = { 1, 1.5, 2, 3, 4, 6, 8, 12, 16 };
+
+        private static int Speed()
+        {
+            var kernels = new List<(string Name, IGpuKernel K, IDisposable? Owner)>();
+            var hr = D3DAdapters.CreateDevice(DriverType.Hardware, DeviceCreationFlags.None,
+                new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 },
+                out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
+            if (hr.Success && device != null && context != null)
+            {
+                string adapter = "D3D11";
+                try
+                {
+                    using var dxgi = device.QueryInterface<IDXGIDevice>();
+                    using var a = dxgi.GetAdapter();
+                    adapter = "D3D11 " + a.Description.Description;
+                }
+                catch { /* cosmetic */ }
+                kernels.Add((adapter, new MandelbrotGpuKernel(device, context, new object()), null));
+            }
+            else Console.WriteLine($"gpuperiodicityprobe speed: no D3D11 hardware device (0x{hr.Code:X8})");
+            var vk = VulkanComputeKernel.TryCreateWithOwnContext();
+            if (vk != null) kernels.Add(("Vulkan", vk, null));
+            else Console.WriteLine("gpuperiodicityprobe speed: no Vulkan device");
+
+            Console.WriteLine($"gpuperiodicityprobe speed: off vs on, frames sized until off takes {FloorMs:0} ms (max {MaxPixels / 1e6:0} M pixels)");
+            try
+            {
+                foreach (var name in new[] { "Period-3 bulb", "Rabbit Julia", "Period-3 minibrot", "Seahorse valley", "Whole set" })
+                {
+                    var v = Views.First(x => x.Name == name);
+                    foreach (int cap in new[] { 10_000, 100_000 })
+                        foreach (var (kname, k, _) in kernels)
+                        {
+                            double T(int mode, int w, int h)
+                            {
+                                int n = w * h;
+                                k.SetPalette(null);
+                                GpuPeriodicity.Mode = mode;
+                                try { k.Run(w, h, v.Cx, v.Cy, v.Width / w, cap, 4.0, new int[n], new float[n], new float[n], new float[n], new float[n], new float[n], null, v.Kind, v.P0, v.P1); }
+                                finally { GpuPeriodicity.Reset(); }
+                                return k.LastGpuStageTimes?.DispatchMs ?? k.LastDispatchMs;
+                            }
+                            int fw = W, fh = H; double off = 0; bool reached = false;
+                            foreach (double f in Factors)
+                            {
+                                int w = (int)Math.Round(W * f / 2) * 2, h = (int)Math.Round(H * f / 2) * 2;
+                                if ((long)w * h > MaxPixels) break;
+                                T(GpuPeriodicity.Off, w, h);   // warm this size
+                                fw = w; fh = h; off = T(GpuPeriodicity.Off, w, h);
+                                if (off >= FloorMs) { reached = true; break; }
+                            }
+                            T(GpuPeriodicity.On, fw, fh);   // warm
+                            double tOff = Math.Min(off, T(GpuPeriodicity.Off, fw, fh));
+                            double tOn = Math.Min(T(GpuPeriodicity.On, fw, fh), T(GpuPeriodicity.On, fw, fh));
+                            Console.WriteLine($"  {name,-18} cap {cap,6} {kname,-28} {fw}x{fh}: off {tOff,7:F1} ms, on {tOn,7:F1} ms ({tOff / tOn:F2}x){(reached ? "" : "  [under the floor at the largest size]")}");
+                        }
+                }
+            }
+            finally
+            {
+                foreach (var (_, k, _) in kernels) k.Dispose();
+                context?.Dispose();
+                device?.Dispose();
+            }
+            return 0;
         }
 
         // The kernel's closed-form cardioid / period-2 bulb skip (CPU double form).
