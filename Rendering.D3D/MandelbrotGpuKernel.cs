@@ -772,16 +772,40 @@ public sealed class MandelbrotGpuKernel : IGpuKernel
     /// frame, or per-row caps).</summary>
     public bool? LastDeferredAnyEscaped { get; private set; }
 
+    /// <summary>#1426 — counted with <see cref="LastDeferredAnyEscaped"/>: in-set pixels
+    /// and late escapes (gLate = maxIter / 2 ≤ iteration &lt; maxIter); null when not.</summary>
+    public (int InSet, int Late)? LastDeferredCounts { get; private set; }
+
+    // #1426 — gAny[0] any escaped (#1332), gAny[1] in-set pixels, gAny[2] late escapes
+    // (gLate <= iteration < gMaxIter). Each group counts in groupshared memory and adds
+    // its totals once, so the counters see one atomic per group, not per pixel.
     private const string AnyEscapedHlsl = @"
 StructuredBuffer<uint> gIter : register(t0);
 RWStructuredBuffer<uint> gAny : register(u0);
-cbuffer EscParams : register(b0) { uint gN; uint gMaxIter; uint gGroupsX; uint gPad; };
+cbuffer EscParams : register(b0) { uint gN; uint gMaxIter; uint gGroupsX; uint gLate; };
+groupshared uint sIn;
+groupshared uint sLate;
 [numthreads(256, 1, 1)]
 void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
 {
-    uint i = (gid.y * gGroupsX + gid.x) * 256 + gtid.x;
-    if (i >= gN || gIter[i] >= gMaxIter) return;
-    if (gAny[0] == 0) InterlockedOr(gAny[0], 1u);
+    if (gtid.x == 0) { sIn = 0; sLate = 0; }
+    GroupMemoryBarrierWithGroupSync();
+    uint base = (gid.y * gGroupsX + gid.x) * 256;
+    uint i = base + gtid.x;
+    if (i < gN)
+    {
+        uint it = gIter[i];
+        if (it >= gMaxIter) InterlockedAdd(sIn, 1u);
+        else if (it >= gLate) InterlockedAdd(sLate, 1u);
+    }
+    GroupMemoryBarrierWithGroupSync();
+    if (gtid.x == 0 && base < gN)
+    {
+        uint valid = min(256u, gN - base);
+        if (sIn < valid) InterlockedOr(gAny[0], 1u);
+        if (sIn != 0) InterlockedAdd(gAny[1], sIn);
+        if (sLate != 0) InterlockedAdd(gAny[2], sLate);
+    }
 }";
     // #1340 — the wavefront entry's pixel counter (u5, gWork[0]), zeroed per dispatch.
     private ID3D11Buffer? _workBuf;
@@ -822,12 +846,12 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             _csAnyEscaped = CompileShader(AnyEscapedHlsl, label: "anyescaped", entryPoint: "CSAnyEscaped");
             _escBuf = _device.CreateBuffer(new BufferDescription
             {
-                ByteWidth = sizeof(uint), BindFlags = BindFlags.UnorderedAccess, Usage = ResourceUsage.Default,
+                ByteWidth = 3 * sizeof(uint), BindFlags = BindFlags.UnorderedAccess, Usage = ResourceUsage.Default,
                 MiscFlags = ResourceOptionFlags.BufferStructured, StructureByteStride = sizeof(uint),
             });
             _escStaging = _device.CreateBuffer(new BufferDescription
             {
-                ByteWidth = sizeof(uint), Usage = ResourceUsage.Staging, CPUAccessFlags = CpuAccessFlags.Read,
+                ByteWidth = 3 * sizeof(uint), Usage = ResourceUsage.Staging, CPUAccessFlags = CpuAccessFlags.Read,
             });
             _escParams = _device.CreateBuffer(new BufferDescription(16, BindFlags.ConstantBuffer,
                 ResourceUsage.Dynamic, CpuAccessFlags.Write));
@@ -835,7 +859,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             {
                 Format = Vortice.DXGI.Format.Unknown,
                 ViewDimension = UnorderedAccessViewDimension.Buffer,
-                Buffer = new BufferUnorderedAccessView { FirstElement = 0, NumElements = 1, Flags = 0 },
+                Buffer = new BufferUnorderedAccessView { FirstElement = 0, NumElements = 3, Flags = 0 },
             });
         }
         _iterSrv ??= _device.CreateShaderResourceView(_iterBuf, new ShaderResourceViewDescription
@@ -850,7 +874,8 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         unsafe
         {
             uint* q = (uint*)m.DataPointer;
-            q[0] = (uint)n; q[1] = (uint)Math.Max(maxIter, 0); q[2] = gx; q[3] = 0;
+            q[0] = (uint)n; q[1] = (uint)Math.Max(maxIter, 0); q[2] = gx;
+            q[3] = (uint)Math.Max(maxIter, 0) / 2;   // #1426: IterationRescue.LateFrom
         }
         _ctx.Unmap(_escParams!, 0);
         _ctx.ClearUnorderedAccessView(_escUav!, new Vortice.Mathematics.Int4(0, 0, 0, 0));
@@ -864,10 +889,14 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         _ctx.CopyResource(_escStaging!, _escBuf!);
     }
 
-    private unsafe bool ReadAnyEscaped()
+    private unsafe (bool Any, int InSet, int Late) ReadAnyEscaped()
     {
         var m = _ctx.Map(_escStaging!, 0, Vortice.Direct3D11.MapMode.Read, MapFlags.None);
-        try { return *(uint*)m.DataPointer != 0; }
+        try
+        {
+            uint* p = (uint*)m.DataPointer;
+            return (p[0] != 0, (int)p[1], (int)p[2]);
+        }
         finally { _ctx.Unmap(_escStaging!, 0); }
     }
 
@@ -1141,11 +1170,17 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             long tDispatch = System.Diagnostics.Stopwatch.GetTimestamp();
             int n = width * height;
             LastDeferredAnyEscaped = null;
+            LastDeferredCounts = null;   // #1426
             if (!defer)
                 MapAux(GpuAuxOutputs.All, n, iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst, mask);
             else
             {
-                if (countEscaped) LastDeferredAnyEscaped = ReadAnyEscaped();
+                if (countEscaped)
+                {
+                    var esc = ReadAnyEscaped();
+                    LastDeferredAnyEscaped = esc.Any;
+                    LastDeferredCounts = (esc.InSet, esc.Late);   // #1426
+                }
                 _defIter = iterDst; _defSmooth = smoothDst;
                 _defZr = finalZrDst; _defZi = finalZiDst; _defDr = finalDrDst; _defDi = finalDiDst;
                 _defN = n;

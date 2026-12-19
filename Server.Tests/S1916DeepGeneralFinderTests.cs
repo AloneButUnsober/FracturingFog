@@ -267,14 +267,14 @@ public sealed class S1916DeepGeneralFinderTests(ITestOutputHelper output)
     [Fact]
     public void A_Spurious_Root_By_A_Misiurewicz_Point_Is_Rejected()
     {
-        // By the ship's Misiurewicz point the double finder reports a period-79 "nucleus" at 1e-5 whose
+        // By the ship's Misiurewicz point the double finder reported a period-79 "nucleus" at 1e-5 whose
         // orbit is at |z| ≈ 33 at step 79: λ^79 amplifies double's rounding, and a tiny Newton step was
         // taken for a root. The deep finder must not accept it (the residual |z_p| is checked, and the
-        // precision rises with ‖J‖).
+        // precision rises with ‖J‖). The double finder now rejects it too (#1954, S1954 tests), so the
+        // point it returned is given here.
         var map = new BurningShipMap();
-        var g = GeneralFinder.FindMinibrot(map, new V2(0.3014809547257814, 0.4519892606922896), 1e-5);
-        Assert.Equal(79, g.Period);   // the double finder's claim (a precondition: the trap exists)
-        var seed = new ExactCentre(BigFloat.FromDouble(g.Point.X, 200), BigFloat.FromDouble(g.Point.Y, 200));
+        var spurious = new V2(0.30148095472497394, 0.4519892606924245);
+        var seed = new ExactCentre(BigFloat.FromDouble(spurious.X, 200), BigFloat.FromDouble(spurious.Y, 200));
         var (zr, zi) = Iter(Ship, seed.Re, seed.Im, 79, 200);
         Assert.True(Log2Of(zr, zi, 200) > 3, "precondition: z_79 at the double point is far from 0");
         Assert.False(DeepGeneralFinder.FindNucleus(map, seed, 79, -5).Found);

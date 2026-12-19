@@ -45,7 +45,12 @@ namespace FracturingFog.Render
         GpuRoute GpuRoute = default,
         // #1836 — log10 of Zoom at any depth (Zoom saturates past double's range).
         // NaN = not given: read Zoom.
-        double ZoomLog10 = double.NaN);
+        double ZoomLog10 = double.NaN,
+        // #1426 — the cap the iteration rescue raised this frame to (SM-1 #1267 for a
+        // wholly in-set frame, #1426 for a partly short one at a formula cap); 0 = the
+        // frame used the view's own cap. The Command builder's live seed emits it, so
+        // batch renders the frame on screen.
+        int IterationsRaised = 0);
 
     /// <summary>SM-3 (#1268) — progress of the anti-aliasing (TAA) refinement that
     /// keeps running after <see cref="IFractalRenderHost.FrameCompleted"/>.

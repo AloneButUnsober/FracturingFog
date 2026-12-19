@@ -1347,6 +1347,14 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     private RenderFrameInfo? _lastFrameInfo;
 
+    // #1426 — the last completed frame for other threads (the Command builder's seed):
+    // written on the calc thread, so held by reference, never torn.
+    private sealed record FrameBox(RenderFrameInfo Info);
+    private FrameBox? _lastFrameBox;
+
+    /// <summary>#1426 — the last completed frame's info, or null before the first.</summary>
+    public RenderFrameInfo? LastFrameInfo => System.Threading.Volatile.Read(ref _lastFrameBox)?.Info;
+
     // S-X9c (2026-06-27) — minimum-visible hold for "Calculating…".
     // Shallow renders complete in <20 ms so OnFrameCompleted overwrites
     // the busy string before the next display refresh — user reports
@@ -1432,6 +1440,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         // wrapping string there resized the panel and bounced the image edge.
         // It now lives in the render-context overlay (RenderContextOverlay).
         _lastFrameInfo = info;
+        System.Threading.Volatile.Write(ref _lastFrameBox, new FrameBox(info));   // #1426
         _frameStatusText = text;
         ApplyOrDeferStatusText(text);
 

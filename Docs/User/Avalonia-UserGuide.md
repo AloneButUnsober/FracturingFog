@@ -250,12 +250,20 @@ On the Mandelbrot set, **Detect period** and **Zoom to minibrot** also work past
 - **Auto-explore** descends past 1e100 too (#1878): **Descend** from a view past 1e100 keeps exact centres all the way down, and `--batch --explore` does the same from a deep `--x` / `--y` / `--zoom`.
 - **Angle** lands past 1e100 too (#1870): when the ordinary trace cannot land a ray, or lands it deeper than 1e100, it is traced again in arbitrary precision and the view jumps to its minibrot or spiral point. Long angles take a while: a period-125 minibrot near 1e-149 lands in a few seconds, a point with a preperiod of several hundred in under a minute.
 - **Julia morph** works past 1e100 too (#1876): the step is taken on the minibrot's exact centre, at any depth; a step from a shallower view that would pass 1e100 carries on instead of being refused.
+- **Julia morph waits for each layer** (#1827): the next click is taken once the new layer is on screen. Until then the window still shows the previous layer, and the status line says *Rendering it*. Deep layers can take a few seconds.
 - **Import .kfr** accepts locations past 1e100 and past 1e308 (#1876), with the file's full centre digits; `--batch --kfr` does the same.
+
+**Other families by a spiral point (#1954).** On Multibrot, Burning Ship and Tricorn, the minibrots right next to a spiral or branch point can be too fine for double precision, even in a shallow view. Double precision then can't tell a minibrot from a near miss. In that case:
+- **Zoom to minibrot** searches the view again in arbitrary precision, which takes a few seconds. It jumps only to a real minibrot, or says there is none. It no longer jumps to a point that only looks like one.
+- **Snap to spiral** does the same.
+- On a User Equation, the status line says that double precision can't resolve the minibrots there.
+- **Julia morph** asks you to click elsewhere.
 
 **Auto-explore** (every 2D type: Mandelbrot, Burning Ship, Julia, Newton, Lyapunov, User Equation, …) needs no theory about the fractal. It renders many small test views, scores each one for detail (how much boundary it shows, how many colour bands, how fractal the edges are, and not mostly flat or inside the set), and keeps descending into the best ones:
 
 - **Surprise me** starts from the type's home view with a fresh random seed, so every click goes somewhere new.
 - **Descend** starts from the current view.
+  - It lands with the quality preset's iteration count. When that count is short for part of the view, the renderer raises it before the frame is shown (#1426; see the [Regions guide](Regions-Guide.md)).
 - **Depth** is the number of levels (each zooms in 4×); **Beam** is how many views are kept per level. More of either searches longer.
 - The best view is shown; the other finalists are listed below as buttons, each with its score. **Backspace** returns.
 - The readout names the seed (`--explore seed=…`). The same seed from the same view always finds the same place, and `--batch --explore seed=…` renders it headlessly (see the Capture Guide, §8).

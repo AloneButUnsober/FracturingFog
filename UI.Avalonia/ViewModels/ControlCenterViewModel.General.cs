@@ -128,9 +128,19 @@ public sealed partial class ControlCenterViewModel
                 global::Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (IsFinderBusy) FinderStatus = $"Searching… trying period {p}"; });
             }
             var g = await Task.Run(() => GeneralFinder.FindMinibrot(map, centre, radius, onPeriod: OnPeriod, ct: ct), ct);
+            if (g.Status == GeneralStatus.PastDouble && map is IDeepOrbitMap pd && pd.DeepNuclei)
+            {
+                // #1954 — double could not resolve the candidates here (by a Misiurewicz point
+                // ‖∂z_p/∂c‖ grows like λ^p): search the view in BigFloat instead.
+                FinderStatus = $"Double precision cannot resolve the minibrots here; searching past double ({map.Name})…";
+                await DeepMinibrotSearchAsync(pd, ct);
+                return;
+            }
             if (!g.Found || !(g.Zoom > 0))
             {
-                FinderStatus = $"No minibrot found in view (zoom {Fmt(vs.Zoom)}). Pan or zoom out and retry.";
+                FinderStatus = g.Status == GeneralStatus.PastDouble
+                    ? $"No minibrot found: double precision cannot resolve the candidates in this view (zoom {Fmt(vs.Zoom)}). Pan or zoom out and retry."
+                    : $"No minibrot found in view (zoom {Fmt(vs.Zoom)}). Pan or zoom out and retry.";
                 return;
             }
             if (g.Zoom > AutoExplorer.DoubleMaxZoom)
@@ -156,28 +166,32 @@ public sealed partial class ControlCenterViewModel
     // #1916 — S2 past double: DeepGeneralFinder on the exact centre and the log view radius.
     private Task GeneralZoomToMinibrotDeepAsync(IDeepOrbitMap map)
     {
-        var vs = Shell.Main.ViewState;
         if (!map.DeepNuclei)
         {
             FinderStatus = $"{map.Name}: the minibrot search past zoom 1e13 is not available for this family yet; Snap to spiral works.";
             return Task.CompletedTask;
         }
+        FinderStatus = $"Searching for a minibrot ({map.Name}, past double)…";
+        return RunFinderAsync(ct => DeepMinibrotSearchAsync(map, ct));
+    }
+
+    // The BigFloat minibrot search over the current view (#1916), also run when the
+    // double search is past double at a shallower zoom (#1954).
+    private async Task DeepMinibrotSearchAsync(IDeepOrbitMap map, System.Threading.CancellationToken ct)
+    {
+        var vs = Shell.Main.ViewState;
         var (w, h) = Shell.Main.RenderHost.LastPresentedSize;
         double zl = vs.ZoomLog10;
         var exact = vs.CenterExact ?? FFMath.ExactCentre.FromDeep(vs.GetCenter(), FFMath.BigFloat.PrecisionForZoom(zl));
         double rl = DeepNucleusFinder.ViewDiskRadiusLog10(zl, w, h);
-        FinderStatus = $"Searching for a minibrot ({map.Name}, past double)…";
-        return RunFinderAsync(async ct =>
+        void OnPeriod(int p) => global::Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (IsFinderBusy) FinderStatus = $"Searching… trying period {p}"; });
+        var g = await Task.Run(() => DeepGeneralFinder.FindMinibrot(map, exact, rl, onPeriod: OnPeriod, ct: ct), ct);
+        if (!g.Found)
         {
-            void OnPeriod(int p) => global::Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (IsFinderBusy) FinderStatus = $"Searching… trying period {p}"; });
-            var g = await Task.Run(() => DeepGeneralFinder.FindMinibrot(map, exact, rl, onPeriod: OnPeriod, ct: ct), ct);
-            if (!g.Found)
-            {
-                FinderStatus = $"No minibrot found in view (zoom {Fmt(vs.Zoom)}). Pan or zoom out and retry.";
-                return;
-            }
-            ApplyDeepGeneral(g, map);
-        });
+            FinderStatus = $"No minibrot found in view (zoom {Fmt(vs.Zoom)}). Pan or zoom out and retry.";
+            return;
+        }
+        ApplyDeepGeneral(g, map);
     }
 
     // Jump to a deep minibrot, within the family's render limit (FamilyDepth).
@@ -198,23 +212,27 @@ public sealed partial class ControlCenterViewModel
     // #1916 — S3 past double: the exact click point and the log reach.
     private void GeneralSnapDeep(IDeepOrbitMap map, FFMath.ExactCentre click, double reachLog10)
     {
-        var vs = Shell.Main.ViewState;
         FinderStatus = $"Searching for a spiral / branch point ({map.Name}, past double)…";
-        _ = RunFinderAsync(async ct =>
+        _ = RunFinderAsync(ct => DeepSnapAsync(map, click, reachLog10, ct));
+    }
+
+    // The BigFloat Misiurewicz search by the click (#1916), also run when the double
+    // search is past double at a shallower zoom (#1954).
+    private async Task DeepSnapAsync(IDeepOrbitMap map, FFMath.ExactCentre click, double reachLog10, System.Threading.CancellationToken ct)
+    {
+        var vs = Shell.Main.ViewState;
+        var m = await Task.Run(() => DeepGeneralFinder.FindNearMisiurewicz(map, click, reachLog10, ct: ct), ct);
+        if (!m.Found)
         {
-            var m = await Task.Run(() => DeepGeneralFinder.FindNearMisiurewicz(map, click, reachLog10, ct: ct), ct);
-            if (!m.Found)
-            {
-                FinderStatus = $"No spiral / branch point within {SnapPickRadiusPx} px of the click. Click nearer its centre, or zoom in.";
-                return;
-            }
-            Shell.RecordNavChange();
-            vs.SetCenterExact(m.Point);
-            Shell.Main.RenderHost.Trigger();
-            double mult = Math.Pow(2, m.MultiplierLog2);
-            FinderStatus = $"Misiurewicz point M({m.Preperiod},{m.Period}): the pattern repeats every ×{Fmt(mult)} zoom.";
-            SetLoopTarget(m.Point.ToDeep(), mult, null, m.Period, juliaPreview: false, exact: m.Point);
-        });
+            FinderStatus = $"No spiral / branch point within {SnapPickRadiusPx} px of the click. Click nearer its centre, or zoom in.";
+            return;
+        }
+        Shell.RecordNavChange();
+        vs.SetCenterExact(m.Point);
+        Shell.Main.RenderHost.Trigger();
+        double mult = Math.Pow(2, m.MultiplierLog2);
+        FinderStatus = $"Misiurewicz point M({m.Preperiod},{m.Period}): the pattern repeats every ×{Fmt(mult)} zoom.";
+        SetLoopTarget(m.Point.ToDeep(), mult, null, m.Period, juliaPreview: false, exact: m.Point);
     }
 
     // S3 for the general families: recentre on the Misiurewicz point.
@@ -225,6 +243,14 @@ public sealed partial class ControlCenterViewModel
         _ = RunFinderAsync(async ct =>
         {
             var m = await Task.Run(() => GeneralFinder.FindNearMisiurewicz(map, click, reach, ct: ct), ct);
+            if (m.Status == GeneralStatus.PastDouble && map is IDeepOrbitMap pd)
+            {
+                // #1954 — double could not resolve a candidate by the click: search in BigFloat.
+                FinderStatus = $"Double precision cannot resolve the point here; searching past double ({map.Name})…";
+                double rl = Math.Log10(reach);
+                await DeepSnapAsync(pd, FFMath.ExactCentre.FromDeep(ToDeep(click), DeepGeneralFinder.PrecisionFor(rl)), rl, ct);
+                return;
+            }
             if (!m.Found)
             {
                 FinderStatus = $"No spiral / branch point within {SnapPickRadiusPx} px of the click. Click nearer its centre, or zoom in.";

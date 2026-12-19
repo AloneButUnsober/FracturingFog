@@ -188,6 +188,12 @@ namespace FracturingFog.Rendering
         /// frame run with them is never counted).</summary>
         bool? LastDeferredAnyEscaped => null;
 
+        /// <summary>#1426 — counted with <see cref="LastDeferredAnyEscaped"/>: the frame's
+        /// in-set pixels (iteration ≥ maxIter) and late escapes (maxIter / 2 ≤ iteration
+        /// &lt; maxIter, <c>IterationRescue.LateFrom</c>), so the partial-solid check needn't
+        /// read the iterations back either. Null when the backend didn't count.</summary>
+        (int InSet, int Late)? LastDeferredCounts => null;
+
         /// <summary>True when this backend can run the deep-zoom PERTURBATION
         /// kernel (<see cref="RunPerturb"/>) — i.e. the device has FP64 support
         /// and the double perturbation shader compiled. Backends that only carry
