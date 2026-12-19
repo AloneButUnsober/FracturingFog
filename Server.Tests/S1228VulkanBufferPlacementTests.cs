@@ -16,6 +16,9 @@
 //     layout puts what it says in VRAM: nothing for host, the orbit (and not the
 //     frame) for auto, the frame as well for device-outputs;
 //   • FF_VULKAN_MEMORY parses to the layouts.
+// #2294 adds host-outputs (the #1228 auto layout, pinned) and makes auto choose the
+// outputs' place per device (measured): auto's VRAM is checked against the choice it
+// reports. S2294VulkanOutputPlacementTests covers the choice.
 
 using System;
 using System.Collections.Generic;
@@ -161,12 +164,13 @@ public sealed class S1228VulkanBufferPlacementTests : IDisposable
         && Enumerable.Range(0, x.Length).All(i => Equals(x.GetValue(i), y.GetValue(i)));
 
     [Fact]
-    public void Every_Path_Is_Byte_Identical_In_All_Three_Layouts()
+    public void Every_Path_Is_Byte_Identical_In_All_Layouts()
     {
-        List<(string Name, Array Data)> host, auto, devOut;
+        List<(string Name, Array Data)> host, auto, devOut, hostOut;
         using (var k = Kernel(VulkanBufferPlacement.HostOnly)) host = Sequence(k);
         using (var k = Kernel(VulkanBufferPlacement.Auto)) auto = Sequence(k);
         using (var k = Kernel(VulkanBufferPlacement.DeviceOutputs)) devOut = Sequence(k);
+        using (var k = Kernel(VulkanBufferPlacement.HostOutputs)) hostOut = Sequence(k);   // #2294
 
         // Not vacuous: every output carries data, and the two orbits differ.
         foreach (var (name, data) in host)
@@ -178,10 +182,12 @@ public sealed class S1228VulkanBufferPlacementTests : IDisposable
 
         Assert.Equal(host.Select(o => o.Name), auto.Select(o => o.Name));
         Assert.Equal(host.Select(o => o.Name), devOut.Select(o => o.Name));
+        Assert.Equal(host.Select(o => o.Name), hostOut.Select(o => o.Name));
         for (int i = 0; i < host.Count; i++)
         {
             Assert.True(Same(host[i].Data, auto[i].Data), $"auto layout differs from host on {host[i].Name}");
             Assert.True(Same(host[i].Data, devOut[i].Data), $"device-outputs layout differs from host on {host[i].Name}");
+            Assert.True(Same(host[i].Data, hostOut[i].Data), $"host-outputs layout differs from host on {host[i].Name}");
         }
     }
 
@@ -202,9 +208,11 @@ public sealed class S1228VulkanBufferPlacementTests : IDisposable
         const int W = 128, H = 96, N = W * H, MaxIter = 2000;
         var o = Orbit(-0.1225611668766536, 0.7448617666197442, MaxIter);
         long orbitBytes = 2L * o.Len * sizeof(double), frameBytes = 32L * N;
+        bool autoVram = false;
         long Vram(VulkanBufferPlacement p)
         {
             using var k = Kernel(p);
+            if (p == VulkanBufferPlacement.Auto) autoVram = k.OutputsInVram;
             if (!k.SupportsPerturbation) Assert.Skip("Vulkan device has no shaderFloat64");
             var f = new Frame(W, H);
             k.RunPerturb(W, H, 3.5 / (W * 1e4), MaxIter, EscapeR2, -W / 2, -H / 2, o.Zr, o.Zi, o.Len,
@@ -215,7 +223,10 @@ public sealed class S1228VulkanBufferPlacementTests : IDisposable
 
         Assert.Equal(0, Vram(VulkanBufferPlacement.HostOnly));
         long auto = Vram(VulkanBufferPlacement.Auto);
-        Assert.InRange(auto, orbitBytes, orbitBytes + frameBytes / 2);   // orbit yes, frame no
+        if (autoVram) Assert.True(auto >= orbitBytes + frameBytes - 4L * N, "auto chose VRAM outputs: frame not in VRAM");
+        else Assert.InRange(auto, orbitBytes, orbitBytes + frameBytes / 2);   // orbit yes, frame no
+        long hostOutputs = Vram(VulkanBufferPlacement.HostOutputs);   // #2294
+        Assert.InRange(hostOutputs, orbitBytes, orbitBytes + frameBytes / 2);
         Assert.True(Vram(VulkanBufferPlacement.DeviceOutputs) >= orbitBytes + frameBytes - 4L * N, "device-outputs: frame not in VRAM");
     }
 
@@ -238,6 +249,8 @@ public sealed class S1228VulkanBufferPlacementTests : IDisposable
     [InlineData("host", VulkanBufferPlacement.HostOnly)]
     [InlineData(" HOST ", VulkanBufferPlacement.HostOnly)]
     [InlineData("device-outputs", VulkanBufferPlacement.DeviceOutputs)]
+    [InlineData("host-outputs", VulkanBufferPlacement.HostOutputs)]   // #2294
+    [InlineData(" Host-Outputs ", VulkanBufferPlacement.HostOutputs)]
     [InlineData("vram", VulkanBufferPlacement.Auto)]
     public void Environment_Value_Parses_To_A_Layout(string? value, VulkanBufferPlacement expected)
         => Assert.Equal(expected, VulkanHostMemory.ParsePlacement(value));

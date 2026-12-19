@@ -32,19 +32,27 @@ namespace FracturingFog.Rendering.Vulkan;
 public enum VulkanBufferPlacement
 {
     /// <summary>Shader inputs (orbit, SA / BLA) in VRAM; the frame outputs and the
-    /// Buddhabrot histogram in host-cached memory.</summary>
+    /// Buddhabrot histogram where the device runs them faster (#2294,
+    /// <see cref="VulkanOutputPlacement"/>: measured once per device and stored):
+    /// host-cached memory (<see cref="HostOutputs"/>, the #1228 layout) or VRAM
+    /// (<see cref="DeviceOutputs"/>).</summary>
     Auto,
     /// <summary>Every buffer host-visible (the pre-#1228 layout).</summary>
     HostOnly,
-    /// <summary><see cref="Auto"/> plus the outputs and histogram in VRAM, copied
-    /// out after the dispatch — for judging the trade on fast hardware.</summary>
+    /// <summary>Shader inputs in VRAM, the outputs and histogram in VRAM too, copied
+    /// out after the dispatch (what <see cref="Auto"/> picks on a fast discrete GPU).</summary>
     DeviceOutputs,
+    /// <summary>#2294 — shader inputs in VRAM, the outputs and histogram in host-cached
+    /// memory, written across the bus while the shader computes (the #1228 Auto layout;
+    /// what <see cref="Auto"/> picks on a GT 710).</summary>
+    HostOutputs,
 }
 
 public static unsafe class VulkanHostMemory
 {
     /// <summary>#1228 — FF_VULKAN_MEMORY: <c>host</c> → <see cref="VulkanBufferPlacement.HostOnly"/>,
     /// <c>device-outputs</c> → <see cref="VulkanBufferPlacement.DeviceOutputs"/>,
+    /// <c>host-outputs</c> → <see cref="VulkanBufferPlacement.HostOutputs"/> (#2294),
     /// anything else → <see cref="VulkanBufferPlacement.Auto"/>.</summary>
     public static VulkanBufferPlacement PlacementFromEnvironment() =>
         ParsePlacement(Environment.GetEnvironmentVariable("FF_VULKAN_MEMORY"));
@@ -53,6 +61,7 @@ public static unsafe class VulkanHostMemory
     {
         "host" => VulkanBufferPlacement.HostOnly,
         "device-outputs" => VulkanBufferPlacement.DeviceOutputs,
+        "host-outputs" => VulkanBufferPlacement.HostOutputs,
         _ => VulkanBufferPlacement.Auto,
     };
 

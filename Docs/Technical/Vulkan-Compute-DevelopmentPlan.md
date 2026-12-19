@@ -271,7 +271,10 @@ the dev/CI fallback. On CI, DXC ships fine from the LunarG `vulkan-sdk` apt pack
   stay host-cached: a write-once output staged in VRAM costs a copy after the dispatch (GT 710,
   1080p SP: +3.5 to +10 ms). `FF_VULKAN_MEMORY=host` / `device-outputs` select the other layouts;
   measurements in `Benchmark-Subsystem.md`. The relief and froxel kernels still use host memory
-  for every buffer.
+  for every buffer. **#2294 (2026-12-19):** on an RTX 5080 the host-memory outputs cost a
+  ~30-40 ms floor per 7 M-pixel frame, so `auto` now measures both output layouts once per device
+  (`VulkanOutputPlacement`) and keeps the faster; the GT 710 keeps host outputs. The old `auto`
+  is `FF_VULKAN_MEMORY=host-outputs`.
 - **Parity band:** corners asserted bit-exact; interior pixels **not** (float ULP). V1's
   `--vulkanprobe` should adopt the documented ULP band, not strict bit-exact, for iter/smooth.
 

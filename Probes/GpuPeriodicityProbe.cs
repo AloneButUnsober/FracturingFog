@@ -263,7 +263,9 @@ namespace FracturingFog
                             T(GpuPeriodicity.On, fw, fh);   // warm
                             double tOff = Math.Min(off, T(GpuPeriodicity.Off, fw, fh));
                             double tOn = Math.Min(T(GpuPeriodicity.On, fw, fh), T(GpuPeriodicity.On, fw, fh));
-                            Console.WriteLine($"  {name,-18} cap {cap,6} {kname,-28} {fw}x{fh}: off {tOff,7:F1} ms, on {tOn,7:F1} ms ({tOff / tOn:F2}x){(reached ? "" : "  [under the floor at the largest size]")}");
+                            // #2296 — the bands the last ("on") frame ran, and their budget.
+                            var (bands, budget) = k is IShallowBandStats st ? (st.LastShallowBandCount, st.LastShallowBandBudget) : (0, 0L);
+                            Console.WriteLine($"  {name,-18} cap {cap,6} {kname,-28} {fw}x{fh}: off {tOff,7:F1} ms, on {tOn,7:F1} ms ({tOff / tOn:F2}x), {bands} band(s) at {budget:0.0e0}{(reached ? "" : "  [under the floor at the largest size]")}");
                         }
                 }
             }

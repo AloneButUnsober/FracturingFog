@@ -1545,7 +1545,10 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   restarts, and plain Brent on the AT's z'. #1979: Nova / Newton's double loop
   (`NewtonCalculator`), snapshots of z compared bit for bit (the map's state is z alone), then run on to the
   cap's phase of the cycle so every buffer equals a run to the cap; not in the perturbation engine, whose
-  state is (m, δ). Suggested for Nova by pauldelbrot (below).
+  state is (m, δ). Suggested for Nova by pauldelbrot (below). #2298: the shallow double-precision
+  SIMD rows (`ComputeRowSP`) compared with the snapshot only when a doubling window closed, which
+  catches a cycle only when its period divides a power of two; they now compare on every iteration
+  as Brent's method does (the scalar rows always had).
 
 ### Distance estimation, normals, shading
 
@@ -2108,6 +2111,17 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
     a bare backslash escapes one character, single quotes are fully literal, and inside double quotes
     a backslash escapes only `$`, `` ` ``, `"`, `\` and newline. (The page notes a newer edition
     exists; FF follows the rules above, which it was checked against.)
+- <a id="multiplicative-hashing"></a>**Multiplicative (Fibonacci) hashing** — Wikipedia contributors. *Hash function*,
+  sections "Multiplicative hashing" and "Fibonacci hashing". Wikipedia, revision oldid=1384559204,
+  <https://en.wikipedia.org/w/index.php?title=Hash_function&oldid=1384559204>, read 2026-12-19. Those two
+  sections were read through a fetch tool's summary, not word for word. They give the hash
+  ⌊(aK mod W) / (W/M)⌋, which for W = 2^w and M = 2^m is a multiply and a right shift (the top m bits of the
+  product), and for Fibonacci hashing the multiplier 2^w/φ (φ the golden ratio), 0x9E3779B9 for 32-bit
+  words. No inline source is cited for the multiplier there. FF uses it in the #2296 step counter
+  (`MandelbrotKernelSource` HlslEntry): each pixel's steps go into slot `(idx * 2654435761) >> 24` of 256, so
+  the 32 lanes of a warp land on different slots. 2654435761 is 0x9E3779B1, eight below the article's
+  constant; FF already used the same constant in `TiffWriter`, `FlameRenderer` and several probes and tests.
+  The credit commonly given to Knuth is listed under [Citations awaiting verification](#citations-awaiting-verification).
 
 ### Scene Engine — camera splines, motion blur, cinematic moves
 
@@ -2421,6 +2435,13 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- **Donald E. Knuth, multiplicative hashing and the constant 2654435761** — the multiply-and-shift hash and
+  the 32-bit multiplier 2654435761 (close to 2^32/φ) are commonly credited to Knuth, *The Art of Computer
+  Programming, Vol. 3: Sorting and Searching* (the section on hashing). The book was not read here, so no
+  edition, section or page is given, and it is not confirmed that the book prints this exact number. FF uses
+  the constant in the #2296 step counter (see [multiplicative hashing](#multiplicative-hashing)) and, before
+  that, in `TiffWriter`, `FlameRenderer` and several probes and tests. Added 2026-12-19 (#2296).
 
 - **Georg Duffing (1918)** — the origin of the Duffing equation, credited beside
   [Kovacic & Brennan](#kovacic-brennan-duffing-2011). His monograph is commonly dated 1918; its title, publisher

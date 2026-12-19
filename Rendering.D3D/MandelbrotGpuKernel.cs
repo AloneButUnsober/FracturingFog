@@ -71,7 +71,7 @@ namespace FracturingFog.Rendering;
 /// single immediate context, single-threaded use from the calc thread.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class MandelbrotGpuKernel : IGpuKernel
+public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
 {
     // ── HLSL builder ──────────────────────────────────────────────────────
     //
@@ -712,6 +712,17 @@ public sealed class MandelbrotGpuKernel : IGpuKernel
     /// <summary>#1481 — the TDR row bands (dispatches) of the last shallow frame.</summary>
     public int LastShallowBandCount { get; private set; }
 
+    /// <summary>#2296 — the band budget (iteration-pixels per dispatch) the last shallow
+    /// frame was split with.</summary>
+    public long LastShallowBandBudget { get; private set; }
+
+    /// <summary>#2296 — the loop steps the last shallow frame ran (the kernel's count,
+    /// rounded down per thread), or -1 when it was not read (a frame left on the GPU).</summary>
+    public long LastShallowSteps { get; private set; } = -1;
+
+    /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.</summary>
+    public ShallowBandBudget ShallowBudget { get; } = new();
+
     /// <summary>Last dispatch's CPU readback cost in ms — Map+memcpy of
     /// all three staging buffers (iter, smooth, finalZD). Useful for
     /// diagnosing PCIe / unified-memory bandwidth bottlenecks on weak
@@ -808,8 +819,11 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     }
 }";
     // #1340 — the wavefront entry's pixel counter (u5, gWork[0]), zeroed per dispatch.
+    // #2296 — the shallow entry's step counter takes its first ShallowWorkSlots words;
+    // _workStaging reads them back.
     private ID3D11Buffer? _workBuf;
     private ID3D11UnorderedAccessView? _workUav;
+    private ID3D11Buffer? _workStaging;
 
     private int _workCount;
 
@@ -1096,9 +1110,18 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             // per-palette shader; non-color path uses the base.
             // #1342: kind + periodicity variant (VariantKey; 0 = plain Mandelbrot).
             int variant = MandelbrotKernelSource.VariantKey((int)kind, GpuPeriodicity.Mode);
+            // #2296 — the TDR band budget learned for this device and shader, and whether
+            // this is a sample frame. A sample frame runs the step-counting variant; its
+            // steps are read once the frame has finished anyway, so a frame left on the GPU
+            // with nothing to wait for (deferred, per-row caps) is not one.
+            long shaderKey = ShallowBandBudget.Key(variant, useColorPath ? _activePaletteId : null, useTrap, wave);
+            long budget = ShallowBudget.For(shaderKey, out bool sample);
+            bool countEscaped = defer && !usePerRow;
+            bool countSteps = sample && (!defer || countEscaped || useColorPath || useTrap);
+            int shaderVariant = countSteps ? variant | MandelbrotKernelSource.CountStepsBit : variant;
             var shader = useColorPath
-                ? PaletteShader(_activePaletteId!, variant)
-                : BaseShader(variant);
+                ? PaletteShader(_activePaletteId!, shaderVariant)
+                : BaseShader(shaderVariant);
             _ctx.CSSetShader(shader);
             _ctx.CSSetConstantBuffer(0, _paramsBuf);
             _ctx.CSSetUnorderedAccessView(0, _iterUav);
@@ -1113,13 +1136,16 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             // #1481 — TDR row bands, each its own dispatch and GPU packet (Flush), as the
             // deep kernels have (DispatchPerturbBands): the whole frame in one dispatch ran
             // past the OS watchdog on a GT 710 (1080p orbit minibrot, 4000 iterations).
-            var bands = MandelbrotKernelSource.ShallowBands(width, height, maxIter, shape.Y, mask?.Words);
+            // #2296 — sized from this device's measured throughput for the shader.
+            var bands = MandelbrotKernelSource.ShallowBands(width, height, maxIter, shape.Y, mask?.Words, budget);
             LastShallowBandCount = bands.Length;
+            LastShallowBandBudget = budget;
             LastFrameWavefront = wave;
-            if (wave)
+            // One wavefront counter per band (gWork[band]; #2296: past the step counter's
+            // ShallowWorkSlots words in a counting frame), all zeroed up front.
+            if (countSteps || wave)
             {
-                // One counter per band (gWork[gBand]), all zeroed up front.
-                EnsureWorkBuffer(bands.Length);
+                EnsureWorkBuffer((countSteps ? MandelbrotKernelSource.ShallowWorkSlots : 0) + bands.Length);
                 _ctx.ClearUnorderedAccessView(_workUav!, new Vortice.Mathematics.Int4(0, 0, 0, 0));
                 _ctx.CSSetUnorderedAccessView(5, _workUav);
             }
@@ -1142,7 +1168,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 if (band < bands.Length - 1) _ctx.Flush();   // this band is its own GPU packet (resets the TDR clock)
             }
 
-            if (wave) _ctx.CSUnsetUnorderedAccessView(5);
+            if (countSteps || wave) _ctx.CSUnsetUnorderedAccessView(5);
             _ctx.CSUnsetUnorderedAccessView(0);
             _ctx.CSUnsetUnorderedAccessView(1);
             _ctx.CSUnsetUnorderedAccessView(2);
@@ -1153,8 +1179,8 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
 
             // #1332 — a deferred frame without per-row caps counts its escaped pixels
             // on the GPU, so the solid-frame check needn't read the iterations back.
-            bool countEscaped = defer && !usePerRow;
             if (countEscaped) DispatchAnyEscaped(width * height, maxIter);
+            if (countSteps) CopyStepSlots();   // #2296
 
             // Copy default → staging then Map(Read) for CPU readback. Synchronous.
             // #1332 — a deferred frame leaves iter / smooth / finalZD on the GPU.
@@ -1231,13 +1257,45 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 throw new InvalidOperationException(
                     $"GPU device removed during the frame ({_device.DeviceRemovedReason}); rendering it on the CPU");
 
+            LastShallowSteps = countSteps ? ReadStepSlots() : -1;
             LastGpuStageTimes = _timer.EndFrame();
+            if (LastShallowSteps >= 0) ShallowBudget.Observe(shaderKey, LastShallowSteps, LastGpuStageTimes?.DispatchMs);   // #2296
             long tEnd = System.Diagnostics.Stopwatch.GetTimestamp();
             double freq = System.Diagnostics.Stopwatch.Frequency;
             LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
             LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
             return defer;
         }
+    }
+
+    // #2296 — the shallow step counter: copy its slots to a small staging buffer after
+    // the frame's dispatches; read (and sum) them after the frame's other reads, when the
+    // GPU has finished and the Map does not wait.
+    private void CopyStepSlots()
+    {
+        const int bytes = MandelbrotKernelSource.ShallowWorkSlots * sizeof(uint);
+        _workStaging ??= _device.CreateBuffer(new BufferDescription
+        {
+            ByteWidth = bytes, BindFlags = BindFlags.None, Usage = ResourceUsage.Staging,
+            CPUAccessFlags = CpuAccessFlags.Read,
+        });
+        _ctx.CopySubresourceRegion(_workStaging, 0, 0, 0, 0, _workBuf!, 0, new Vortice.Mathematics.Box(0, 0, 0, bytes, 1, 1));
+    }
+
+    private long ReadStepSlots()
+    {
+        var map = _ctx.Map(_workStaging!, 0, Vortice.Direct3D11.MapMode.Read, MapFlags.None);
+        try
+        {
+            long units = 0;
+            unsafe
+            {
+                uint* w = (uint*)map.DataPointer;
+                for (int i = 0; i < MandelbrotKernelSource.ShallowWorkSlots; i++) units += w[i];
+            }
+            return units << MandelbrotKernelSource.ShallowWorkUnitShift;
+        }
+        finally { _ctx.Unmap(_workStaging!, 0); }
     }
 
     // ── V6 (#82): deep-zoom GPU perturbation ─────────────────────────────────
@@ -2388,6 +2446,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         try { _csAnyEscaped?.Dispose(); } catch { }
         try { _workUav?.Dispose(); } catch { }
         try { _workBuf?.Dispose(); } catch { }
+        try { _workStaging?.Dispose(); } catch { }
         try { _escUav?.Dispose(); } catch { }
         try { _escBuf?.Dispose(); } catch { }
         try { _escStaging?.Dispose(); } catch { }

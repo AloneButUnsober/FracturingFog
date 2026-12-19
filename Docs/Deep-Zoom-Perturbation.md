@@ -324,7 +324,10 @@ A deep CPU frame of the main view at Draft / Standard quality renders on an
   (offset + x − W/2)·scale.
 - **The pan.** After a pan, the pixels still on screen have exactly the same dc,
   so `CalculatePanned` shifts the buffers and computes only the exposed rows and
-  columns.
+  columns. A panned frame hands out one row per thread work item (#2278): the
+  wholly exposed rows sit together, and in the usual blocks of rows they fell to
+  one thread, which made a pan only ~3-6x faster than a full frame and slower
+  relative to it the more cores the machine had.
 
 The obvious version, "shift the pixels of a normally centred frame", isn't
 exact. In centre + (x − W/2)·scale, the centre's rounding differs after a pan,
