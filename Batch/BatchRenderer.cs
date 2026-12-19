@@ -414,6 +414,10 @@ namespace FracturingFog.Batch
                 // SM-1 (#1267) — a default cap (no --iterations) can sit below
                 // a deep region's escape band and render solid; raise it then.
                 IterationRescue = opts.Iterations == null ? rescueReport : null,
+                // #1426 — and when the cap is not the region's saved count either, a
+                // partly short frame too (the live view's rule for a formula cap).
+                IterationRescuePartial = opts.Iterations == null
+                    && (exploredView != null || namedRegion == null || namedRegion.Iterations <= 0),
                 ColorMap = theme,
                 Quality = quality,
                 FractalParameters = fp,

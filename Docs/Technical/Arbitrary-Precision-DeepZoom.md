@@ -371,7 +371,13 @@ A double zoom overflows at about 1.8e308. A double log10 zoom does not, and it k
 - **Batch.** The hint becomes `PreferredIterations`, which region capture saves, and `--iterations` has no upper bound. A planned count therefore reproduces headless.
 - **Not yet.**
   - The deep tier's own formula and cap: C9.
-  - The partial-solid rescue and a higher rescue ceiling (#1426 item 2).
+  - The partial-solid rescue and a higher rescue ceiling (#1426 item 2): done, below.
+- **Partial-solid rescue** (#1426 item 2, batch 1C).
+  - *Measured.* Simulated morph landings at the plan's count (#1858) rendered with no black at all, so item 1 covers the morph. **Descend** lands at the quality formula's count (its plan carries no period), and 41 of the 158 built-in regions were 0.2-88 % black at the Standard formula count, with 3.7-99 % of the frame escaping in the last octave of the count. Parabolic and minibrot views were 0.02-1.5 %.
+  - *Rule.* `IterationRescue.LooksShort`: in-set ≥ 0.2 % and late (escaped in `[cap/2, cap)`) ≥ 2 %. The climb (`FindRescueIterations`) then takes each x4 step on the 96-px probe while it colours ≥ 0.5 % of the probe and ≥ 10 % of its black. Only for a formula cap (host: no lock, no saved or passed count; batch: no `--iterations` and no region count); 46 built-in regions are partly black at their *saved* count, which is theirs.
+  - *Ceilings.* The "nothing escapes yet" climb keeps the Extreme cap (131,072): a shallow period-3 bulb interior is not caught by the SIMD periodicity check (#2298) and took 457 s to 50 M. Once pixels escape, the climb may go to the explore ceiling, bounded by `ClimbWorkBudget` (probe pixels in-set × next cap ≤ 3e9, a count, so batch gets the same cap).
+  - *GPU.* The D3D11 deferred frame's escape pass also counts in-set and late pixels (one atomic per group), so the check reads nothing back (`--gpudeferprobe`).
+  - *Host.* A view already at its raised cap is not probed again (it can still look short; the memo would otherwise flip back). The frame reports the raise (`RenderFrameInfo.IterationsRaised`), and the Command builder's seed emits it.
 
 ## 19. The Unbounded tier: zoom past 1e100 (C9, #1861)
 

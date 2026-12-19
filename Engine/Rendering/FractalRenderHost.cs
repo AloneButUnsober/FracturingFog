@@ -1838,6 +1838,9 @@ namespace FracturingFog.Rendering
             _calculator.SolidRegionAuto = ViewState.FractalParameters?.SolidRegionAuto ?? true;   // #1394
             _calculator.LaMode = ViewState.FractalParameters?.DeepLa ?? DeepLaMode.Auto;           // #1629
 
+            // #1426 — only a cap from the quality formula (none locked, passed or saved)
+            // may be raised for a partly solid frame; the others are the user's choice.
+            _iterCapFromFormula = !ViewState.IterLocked && maxIters <= 0 && ViewState.PreferredIterations <= 0;
             if (ViewState.IterLocked)
                 _calculator.MaxIterations = ViewState.LockedIterations;
             else if (maxIters > 0)
@@ -2771,20 +2774,40 @@ namespace FracturingFog.Rendering
         // reference swap of an immutable record.
         private volatile IterRescueMemo? _iterRescue;
 
+        // #1426 — the view's cap came from the quality formula (ApplyView, under ViewSync).
+        private volatile bool _iterCapFromFormula;
+
+        /// <summary>#1426 — the cap the rescue raised <paramref name="calc"/>'s current view
+        /// to, or 0 (reported on the frame as <see cref="RenderFrameInfo.IterationsRaised"/>).</summary>
+        private int RaisedIterations(MandelbrotCalculator calc)
+            => !ViewState.IterLocked && _iterRescue is { Iterations: > 0 } r && r.Matches(calc)
+               && calc.MaxIterations >= r.Iterations ? r.Iterations : 0;
+
         /// <summary>SM-1 (#1267) — when the full-res Mandelbrot frame came out
         /// entirely in-set and the iteration count is not locked, climb the cap
         /// on a small probe and re-render at the first cap where pixels escape.
+        /// #1426 — when the cap came from the quality formula, also a frame that is
+        /// partly short (<see cref="IterationRescue.LooksShort"/>), with the climb
+        /// going on while each step colours part of it.
         /// See <see cref="IterationRescue"/>.</summary>
         private void RescueSolidFrame(MandelbrotCalculator calc, CancellationToken token)
         {
             if (ViewState.IterLocked || token.IsCancellationRequested) return;
             var memo = _iterRescue;
             if (memo != null && memo.Matches(calc) && memo.FromIterations == calc.MaxIterations && memo.Iterations == 0)
-                return;   // already probed this view: genuinely all interior
-            if (!IterationRescue.IsAllInSet(calc)) return;
+                return;   // already probed this view: genuinely all interior (or not short)
+            // #1426 — this view was raised already and renders at the raised cap. A partly
+            // short frame can still look short there (late escapes, little left to colour);
+            // probing it again would replace the memo with "not raised", and the next
+            // re-render would drop back to the formula cap.
+            if (memo != null && memo.Matches(calc) && memo.Iterations > 0 && calc.MaxIterations == memo.Iterations)
+                return;
+            bool partial;
+            lock (calc.ViewSync) partial = _iterCapFromFormula;
+            if (!IterationRescue.NeedsRescue(calc, partial)) return;
 
             int from = calc.MaxIterations;
-            int found = IterationRescue.FindEscapingIterations(calc, IterationRescue.Ceiling, token);
+            int found = IterationRescue.FindRescueIterations(calc, partial, token);
             // #1656 — memo and cap under ViewSync, and only while this frame's token is
             // live: Trigger cancels before ApplyView writes the next view, so a late
             // write here would stamp the memo with, or raise the cap of, that view.
@@ -3679,7 +3702,8 @@ namespace FracturingFog.Rendering
                     FrameCompleted?.Invoke(this, new RenderFrameInfo(
                         curCx, curCy, curZoom, curIter, ms, curW, curH,
                         hp, ViewState.IterLocked, ViewState.FractalType, lbl, maxUseful, _lastGpuRoute,
-                        FrameZoomLog10(curZoom)));
+                        FrameZoomLog10(curZoom),
+                        IterationsRaised: useAlt ? 0 : RaisedIterations(calc)));   // #1426
                 }
 
                 if (ShowPerfHud) _perfStats.RecordFrame(ms);

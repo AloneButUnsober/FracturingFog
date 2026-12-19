@@ -420,10 +420,10 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
 
         // Effective iteration count: honour an explicit lock / region override,
         // else the quality preset's zoom-derived count — matching what the live
-        // calculator uses, so the poster does not drift.
-        int iter = vs.IterLocked ? vs.LockedIterations
-                 : vs.PreferredIterations > 0 ? vs.PreferredIterations
-                 : vs.Quality?.ComputeIterations(vs.Zoom) ?? 0;
+        // calculator uses, so the poster does not drift. #1426 — then the cap the
+        // iteration rescue raised the frame on screen to.
+        int iter = LiveSeedIterations.For(vs.IterLocked, vs.LockedIterations, vs.PreferredIterations,
+            vs.Quality?.ComputeIterations(vs.Zoom) ?? 0, main.LastFrameInfo, vs.CenterX, vs.ZoomLog10);
 
         var fp = vs.FractalParameters;
 

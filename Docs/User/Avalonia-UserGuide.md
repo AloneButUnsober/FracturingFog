@@ -257,6 +257,7 @@ On the Mandelbrot set, **Detect period** and **Zoom to minibrot** also work past
 
 - **Surprise me** starts from the type's home view with a fresh random seed, so every click goes somewhere new.
 - **Descend** starts from the current view.
+  - It lands with the quality preset's iteration count. When that count is short for part of the view, the renderer raises it before the frame is shown (#1426; see the [Regions guide](Regions-Guide.md)).
 - **Depth** is the number of levels (each zooms in 4×); **Beam** is how many views are kept per level. More of either searches longer.
 - The best view is shown; the other finalists are listed below as buttons, each with its score. **Backspace** returns.
 - The readout names the seed (`--explore seed=…`). The same seed from the same view always finds the same place, and `--batch --explore seed=…` renders it headlessly (see the Capture Guide, §8).

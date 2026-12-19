@@ -1064,6 +1064,11 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
     /// iterations back); null when this frame wasn't counted. Reset every frame.</summary>
     public bool? GpuFrameAnyEscaped { get; private set; }
 
+    /// <summary>#1426 — for a deferred GPU frame, its in-set and late pixel counts, counted
+    /// on the GPU (<see cref="IterationRescue.Count"/> uses them); null when this frame
+    /// wasn't counted. Reset every frame.</summary>
+    public (int InSet, int Late)? GpuFrameCounts { get; private set; }
+
     /// <summary>#1332 — a GPU SP dispatch into this calculator's buffers: deferred
     /// (the iteration / smooth / final-z stay on the GPU, distance filled on demand
     /// when <paramref name="fillDistance"/>) when the kernel and the switch allow,
@@ -1093,6 +1098,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
                 }
                 _gpuAux.Defer(kernel, _iterationBuffer, pending, fill);
                 GpuFrameAnyEscaped = kernel.LastDeferredAnyEscaped;
+                GpuFrameCounts = kernel.LastDeferredCounts;   // #1426
                 return true;
             }
             return false;
@@ -1616,6 +1622,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
         LastFrameUsedGpuCompute = false;   // set true only after a successful GpuKernel.Run (SP path)
         _lastFrameUsedLa = false; _lastFrameUsedLaSimd = false;   // #1629: set by the LA rows only
         GpuFrameAnyEscaped = null;         // #1332: set by a counted deferred GPU frame
+        GpuFrameCounts = null;             // #1426: likewise
         // #607 — the GPU perturbation flags are also set by the deep orbit path, which
         // bypasses CalculateHighPrecision's reset, so clear them for every frame.
         LastFrameUsedGpuPerturbation = false;

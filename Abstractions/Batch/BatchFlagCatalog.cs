@@ -491,7 +491,7 @@ namespace FracturingFog.Batch
                 Dbl(BatchFlags.Zoom, Source, ImgVid,
                     "Zoom. Past 1e100 the view renders in the Unbounded tier; past double's range write it as 1e500.")
                     with { Aliases = new[] { "--z" } },
-                Int(BatchFlags.Iter, Source, ImgVid, "Override the iteration count.", min: 1)
+                Int(BatchFlags.Iter, Source, ImgVid, "Override the iteration count. Without it a Mandelbrot still is raised when it comes out wholly black at its count (#1267), or partly black at the default count (no region count, #1426).", min: 1)
                     with { Aliases = new[] { "--i", "--iterations" } },
                 // #1615 — Kalles Fraktaler location (format: Karl Runmo / Claude Heiland-Allen, KF 2+).
                 PathFlag(BatchFlags.Kfr, Source, ImgVid,

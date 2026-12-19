@@ -11,8 +11,6 @@
 // beside the step's render; repeated clicks piled up. The pick now waits for a frame of the
 // current view: a click is only ever read against the image the user sees.
 
-using System;
-
 using FracturingFog.Render;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
@@ -36,9 +34,7 @@ public sealed class MorphClickGate
     /// view (an earlier job finishing late) keeps the gate shut.</summary>
     public bool FrameCompleted(in RenderFrameInfo info, double viewCentreX, double viewZoomLog10)
     {
-        if (!AwaitingFrame) return false;
-        double zl = double.IsNaN(info.ZoomLog10) ? Math.Log10(info.Zoom) : info.ZoomLog10;
-        if (!info.CenterX.Equals(viewCentreX) || !(Math.Abs(zl - viewZoomLog10) <= 1e-9)) return false;
+        if (!AwaitingFrame || !FrameOfView.Shows(info, viewCentreX, viewZoomLog10)) return false;
         AwaitingFrame = false;
         return true;
     }

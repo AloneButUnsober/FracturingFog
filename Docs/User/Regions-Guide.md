@@ -53,6 +53,17 @@ Tomorrow:
 > raises the count on a small probe until pixels escape and re-renders (#1267). A locked count
 > is always used as is. Batch renders do the same when `--iterations` is not given.
 
+> **Views that come up partly black (#1426).** When the count comes from the quality preset
+> (nothing saved, typed or locked: a **Descend** landing, or a view you zoomed to), it can
+> also be short for only part of a view, which then renders black where a higher count would
+> colour it. When a large share of the frame escapes in the last half of its iterations,
+> Fracturing Fog raises the count four times at a time on a small probe while each step still
+> colours part of the frame, then re-renders. A count saved with a region is never raised
+> this way: the black in it may be what the region is about. Black that is really inside the
+> set (a minibrot, a bulb) is left alone. The status bar shows the count used, and the
+> Command builder copies it, so a batch render matches the screen. Batch renders without
+> `--iterations` and without a region's saved count do the same.
+
 ### Worked example — "Share a region with a friend"
 
 1. Open Control Center → Navigate → Regions ⋯ → **Export regions…**.

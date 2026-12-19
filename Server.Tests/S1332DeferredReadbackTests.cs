@@ -517,10 +517,16 @@ public sealed class S1332DeferredReadbackTests(ITestOutputHelper output) : IDisp
         Assert.False(state.FractalParameters.Relief2DEnabled);
         // The whole post-frame tail read nothing back but the iterations, which the
         // solid-frame check scans because Vulkan doesn't count escapes on the GPU (the
-        // D3D11 kernel does: --gpudeferprobe).
+        // D3D11 kernel does: --gpudeferprobe). #1426 — the formula cap (573) is short for
+        // part of this view (24 % in-set, 8 % escaping in its last octave), so the rescue
+        // raised it and rendered again: the frame shown has read nothing back.
         Assert.False(state.IterLocked);
         Assert.Null(calc.GpuFrameAnyEscaped);
-        Assert.Equal(AllPending & ~1, calc.GpuAuxPending);
+        Assert.True(calc.MaxIterations > state.Quality.ComputeIterationsLog10(state.ZoomLog10), $"cap {calc.MaxIterations}");
+        Assert.Equal(AllPending, calc.GpuAuxPending);
+        // A re-render of the view at its raised cap doesn't probe it again: still nothing read.
+        HostFrame(host);
+        Assert.Equal(AllPending, calc.GpuAuxPending);
 
         // The Adaptive slider's first tick builds the CDF from the deferred frame.
         state.HistogramEq = 40;

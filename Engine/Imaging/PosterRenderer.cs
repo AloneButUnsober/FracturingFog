@@ -76,6 +76,12 @@ namespace FracturingFog.Imaging
         /// tiles. A reference, so <c>with</c> copies share it.</summary>
         public IterationRescueReport? IterationRescue { get; init; }
 
+        /// <summary>#1426 — with <see cref="IterationRescue"/>: the cap is the default
+        /// (not a saved or given count), so a partly short frame is raised too
+        /// (<see cref="FracturingFog.IterationRescue.LooksShort"/>), as the live view does
+        /// for a formula cap.</summary>
+        public bool IterationRescuePartial { get; init; }
+
         public FractalType FractalType { get; init; }
         public IColorMap ColorMap { get; init; } = null!;
         public QualityPreset Quality { get; init; } = null!;
@@ -862,7 +868,7 @@ namespace FracturingFog.Imaging
                 // SM-1 (#1267) — a default cap below the escape band renders solid.
                 if (req.IterationRescue is { } rescueReport && req.ImageWidth == 0)
                 {
-                    int raised = FracturingFog.IterationRescue.TryRescue(calc, token);
+                    int raised = FracturingFog.IterationRescue.TryRescue(calc, token, req.IterationRescuePartial);   // #1426
                     if (raised > 0) rescueReport.RaisedTo = raised;
                 }
                 token.ThrowIfCancellationRequested();

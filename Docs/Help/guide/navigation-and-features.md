@@ -171,6 +171,11 @@ Brightness, Contrast and Adaptive, the per-slider Lock and the Adaptive Sweep:
   clamped to [IterBase, IterMax]. Lock Iterations pins the value.
 ```
 
+When this formula's count is short for a view (the frame comes out wholly or partly
+black where a higher count colours it), the renderer raises it on a small probe and
+re-renders (#1267, #1426). A count saved with a region is raised only when the frame
+is wholly black; a locked count never is.
+
 ## Precision
 
 ```text

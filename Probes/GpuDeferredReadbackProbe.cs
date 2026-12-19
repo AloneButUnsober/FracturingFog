@@ -74,8 +74,9 @@ namespace FracturingFog
                     (-0.7453, 0.1127, 300.0, 1000),
                     (0.2501, 0.0, 40.0, 2000),
                     (-0.1225611668766536, 0.7448617666197442, 175.0, 500),   // inside the period-3 bulb: all in set
+                    (-0.7453, 0.1127, 300.0, 573),   // #1426: the Standard formula cap here, partly short
                 };
-                int allInSetCases = 0;
+                int allInSetCases = 0, partlyShortCases = 0;
                 var sizes = new (int W, int H)[] { (320, 240), (257, 131), (640, 360) };
                 int cases = 0;
                 foreach (var v in views)
@@ -105,6 +106,16 @@ namespace FracturingFog
                     Check(lazy.GpuFrameAnyEscaped == scanAny, $"{label}: GPU any-escaped {lazy.GpuFrameAnyEscaped}, scan {scanAny}");
                     Check(IterationRescue.IsAllInSet(lazy) == IterationRescue.IsAllInSet(eager), label + ": solid-frame check differs");
                     if (!scanAny) allInSetCases++;
+                    // #1426 — the GPU's in-set / late counts are the eager frame's, by a scan
+                    // written here (in-set: it >= cap; late: cap / 2 <= it < cap).
+                    var eagerIt = eager.IterationBuffer.Take(s.W * s.H).ToArray();
+                    int scanIn = eagerIt.Count(it => it >= v.Iter), scanLate = eagerIt.Count(it => it < v.Iter && it >= v.Iter / 2);
+                    Check(eager.GpuFrameCounts == null, label + ": an eager frame claims GPU counts");
+                    Check(lazy.GpuFrameCounts == (scanIn, scanLate), $"{label}: GPU counts {lazy.GpuFrameCounts}, scan ({scanIn}, {scanLate})");
+                    Check(IterationRescue.Count(lazy) == IterationRescue.Count(eager), label + ": frame counts differ");
+                    Check(IterationRescue.LooksShort(IterationRescue.Count(lazy)) == IterationRescue.LooksShort(IterationRescue.Count(eager)),
+                        label + ": partial-solid check differs");
+                    if (IterationRescue.LooksShort(IterationRescue.Count(eager))) partlyShortCases++;
                     Check(lazy.GpuAuxPending == AllPending, label + ": reading the colour or the escape count read back aux outputs");
                     // One output at a time: each read clears only its own bit.
                     Check(Same(eager.SmoothBuffer, lazy.SmoothBuffer), label + ": smooth differs");
@@ -122,6 +133,7 @@ namespace FracturingFog
                 }
 
                 Check(allInSetCases > 0, "precondition: no all-in-set case");
+                Check(partlyShortCases > 0, "precondition: no partly short case (#1426)");
 
                 // Another calculator's dispatch flushes a pending frame into its own arrays.
                 {
