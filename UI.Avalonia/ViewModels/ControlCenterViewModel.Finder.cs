@@ -728,6 +728,7 @@ public sealed partial class ControlCenterViewModel
             try
             {
                 NucleusResult odFound = default;   // #1876: kept for the hand-off past 1e100
+                bool pastDouble = false;           // #1954: the general search could not resolve a candidate
                 // The target minibrot: nucleus, period and the zoom framing it.
                 var (found, nucleus, period, minibrotZoom) = map == null
                     ? await Task.Run(() =>
@@ -739,11 +740,14 @@ public sealed partial class ControlCenterViewModel
                     : await Task.Run(() =>
                     {
                         var g = GeneralFinder.FindMinibrot(map, ToV2(target), reach, ct: ct);
+                        pastDouble = g.Status == GeneralStatus.PastDouble;
                         return (g.Found && g.Zoom > 0, ToDeep(g.Point), g.Period, g.Zoom);
                     }, ct);
                 if (!found)
                 {
-                    FinderStatus = $"No minibrot within {MorphPickRadiusPx} px of that point — click elsewhere in the pattern.";
+                    FinderStatus = pastDouble
+                        ? $"The minibrots within {MorphPickRadiusPx} px of that point are too fine for double precision — click elsewhere in the pattern."
+                        : $"No minibrot within {MorphPickRadiusPx} px of that point — click elsewhere in the pattern.";
                     return;
                 }
                 double maxZoom = map == null ? QualityPreset.Extreme.ZoomMax : AutoExplorer.DoubleMaxZoom;

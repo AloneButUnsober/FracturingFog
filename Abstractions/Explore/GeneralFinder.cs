@@ -23,6 +23,16 @@
 //
 // Double precision: these families render in double, so views deeper than
 // AutoExplorer.DoubleMaxZoom (1e13) are refused by the caller.
+//
+// Accepting a root (#1954): a tiny Newton step J⁻¹·G is not enough. By a
+// Misiurewicz point ‖J‖ ~ λ^p is huge, so the step is tiny even when G is O(1)
+// (the Burning Ship's M-point 0.30148 + 0.45199i gave a period-79 "nucleus" with
+// |z_79| ≈ 33). A converged c is checked at the end: the residual |G| must be at
+// double's noise level there, noise = ε·‖∂G/∂c‖·max(1, |c|) (the change in G when
+// c moves by an ulp; the orbit's own rounding measured the same order), and that
+// noise must be small against the orbit (z is O(1)). When it is not, double cannot
+// resolve a root at that point: the search says PastDouble, and the caller can run
+// DeepGeneralFinder, which raises its precision with ‖J‖ (#1916).
 
 using System;
 using System.Collections.Generic;
@@ -32,7 +42,10 @@ using SMath = System.Math;
 
 namespace FracturingFog.Abstractions.Explore;
 
-public enum GeneralStatus { Found, NotFound }
+/// <summary>Search outcome. <see cref="PastDouble"/> (#1954): nothing was found, and
+/// at least one candidate converged where double's rounding swamps the orbit,
+/// so the view needs the deep finder (DeepGeneralFinder).</summary>
+public enum GeneralStatus { Found, NotFound, PastDouble }
 
 /// <summary>A found minibrot. <see cref="BodyRadius"/> is the distance from
 /// the nucleus to the farthest edge of its main body (measured by escape);
@@ -86,6 +99,21 @@ public static class GeneralFinder
     public const int BodyDirections = 12;
     /// <summary>|z|² beyond which Newton's orbit counts as overflowed.</summary>
     public const double OverflowRadius2 = 1e200;
+    /// <summary>#1954: a converged root is accepted only when its residual |G| is at
+    /// most this many times double's noise there (<see cref="RootNoise"/>). Measured
+    /// over 689 roots in four families (z², z³, Burning Ship, Tricorn) at reach 1e-3 to
+    /// 1e-13, checked by BigFloat iteration: true roots 0.87 at most, spurious ones 19 and up.</summary>
+    public const double ResidualSlack = 4;
+    /// <summary>#1954: noise above this (z is O(1) on these orbits) means double cannot
+    /// resolve a root at that point: the candidate counts as past double. Measured:
+    /// true roots 0.046 at most, spurious ones that pass the residual test 0.76 and up.</summary>
+    public const double NoiseLimit = 0.125;
+
+    /// <summary>#1954: double's noise in G = z_{k+p} − z_k at c: ε·‖∂G/∂c‖_F·max(1, |c|).</summary>
+    public static double RootNoise(M2 jg, V2 c)
+        => 2.220446049250313e-16 * SMath.Sqrt(jg.A * jg.A + jg.B * jg.B + jg.C * jg.C + jg.D * jg.D) * SMath.Max(1, c.Length);
+
+    private enum RootEnd { Failed, Root, PastDouble }
 
     public static double FrameZoom(double bodyRadius)
         => bodyRadius > 0 && double.IsFinite(bodyRadius) ? FrameFit * HomeBodyRadius / bodyRadius : double.NaN;
@@ -109,28 +137,39 @@ public static class GeneralFinder
         return n;
     }
 
-    // Newton on G(c) = z_{k+p} − z_k (k = 0: nucleus, G = z_p − z₀).
-    private static bool Newton(IOrbitMap map, ref V2 c, int k, int p, V2 anchor, double reach, ref long work,
-                               CancellationToken ct)
+    // Newton on G(c) = z_{k+p} − z_k (k = 0: nucleus, G = z_p − z₀). A converged c
+    // is accepted by Verify (#1954).
+    private static RootEnd Newton(IOrbitMap map, ref V2 c, int k, int p, V2 anchor, double reach, ref long work,
+                                  CancellationToken ct)
     {
         double last = double.PositiveInfinity;
         for (int it = 0; it < MaxNewtonSteps; it++)
         {
             ct.ThrowIfCancellationRequested();
-            if (!Residual(map, c, k, p, out var g, out var jg, ref work)) return false;
-            if (!jg.TrySolve(g, out var d)) return false;
+            if (!Residual(map, c, k, p, out var g, out var jg, ref work)) return RootEnd.Failed;
+            if (!jg.TrySolve(g, out var d)) return RootEnd.Failed;
             double step = d.Length;
             // Clamp wild steps to the reach.
             if (step > reach) d = (reach / step) * d;
             c -= d;
-            if (!c.IsFinite || (c - anchor).Length > 4 * reach) return false;
+            if (!c.IsFinite || (c - anchor).Length > 4 * reach) return RootEnd.Failed;
             double floor = 4e-16 * SMath.Max(c.Length, 1e-300);
-            if (step <= floor) return true;
+            if (step <= floor) return Verify(map, c, k, p, ref work);
             // Noise floor: tiny and no longer shrinking.
-            if (step <= 1e-9 * reach && step >= last) return true;
+            if (step <= 1e-9 * reach && step >= last) return Verify(map, c, k, p, ref work);
             last = step;
         }
-        return last <= 1e-7 * reach;
+        return last <= 1e-7 * reach ? Verify(map, c, k, p, ref work) : RootEnd.Failed;
+    }
+
+    // #1954 — the residual at the converged c: at double's noise level, and that
+    // noise small against the orbit. A tiny step alone is not a root when ‖J‖ is huge.
+    private static RootEnd Verify(IOrbitMap map, V2 c, int k, int p, ref long work)
+    {
+        if (!Residual(map, c, k, p, out var g, out var jg, ref work)) return RootEnd.Failed;
+        double noise = RootNoise(jg, c);
+        if (!(noise <= NoiseLimit)) return RootEnd.PastDouble;
+        return g.Length <= ResidualSlack * noise ? RootEnd.Root : RootEnd.Failed;
     }
 
     // G and ∂G/∂c for (k, p).
@@ -219,6 +258,7 @@ public static class GeneralFinder
     {
         long work = 0;
         int attempts = 0;
+        bool pastDouble = false;
         // Lowest period first (the dominant minibrot in view). Newton starts
         // at the centre; once the centre's orbit escapes too early for the
         // period, from the grid point whose orbit survives longest instead.
@@ -229,10 +269,11 @@ public static class GeneralFinder
             if (p % 8 == 0) onPeriod?.Invoke(p);
             attempts++;
             var start = p <= centreLife + EscapeSlack ? centre : deep;
-            var r = TryNucleus(map, start, centre, viewRadius, p, ref work, ct);
+            var r = TryNucleus(map, start, centre, viewRadius, p, ref work, ref pastDouble, ct);
             if (r is GeneralNucleus g) return g with { Attempts = attempts };
         }
-        return new GeneralNucleus(GeneralStatus.NotFound, centre, 0, double.NaN, double.NaN, attempts);
+        return new GeneralNucleus(pastDouble ? GeneralStatus.PastDouble : GeneralStatus.NotFound,
+                                  centre, 0, double.NaN, double.NaN, attempts);
     }
 
     /// <summary>Newton from <paramref name="seed"/> for a period-p nucleus,
@@ -241,15 +282,21 @@ public static class GeneralFinder
     public static GeneralNucleus? FindNucleus(IOrbitMap map, V2 seed, int period, double reach, CancellationToken ct = default)
     {
         long w = 0;
-        return TryNucleus(map, seed, seed, reach, period, ref w, ct);
+        bool pastDouble = false;
+        return TryNucleus(map, seed, seed, reach, period, ref w, ref pastDouble, ct);
     }
 
     // Newton from `start`; the nucleus must lie within `reach` of `centre`.
-    private static GeneralNucleus? TryNucleus(IOrbitMap map, V2 start, V2 centre, double reach, int p, ref long work, CancellationToken ct)
+    // pastDouble is set when Newton converged inside the reach where double cannot
+    // resolve a root (#1954).
+    private static GeneralNucleus? TryNucleus(IOrbitMap map, V2 start, V2 centre, double reach, int p, ref long work,
+                                              ref bool pastDouble, CancellationToken ct)
     {
         var c = start;
-        if (!Newton(map, ref c, 0, p, centre, reach, ref work, ct)) return null;
+        var end = Newton(map, ref c, 0, p, centre, reach, ref work, ct);
+        if (end == RootEnd.Failed) return null;
         if ((c - centre).Length > reach) return null;
+        if (end == RootEnd.PastDouble) { pastDouble = true; return null; }
         if (ActualPeriod(map, c, p, reach) != p) return null;
         double rho = CycleRadius(map, c, 0, p);
         if (!(rho < 1)) return null;
@@ -369,6 +416,7 @@ public static class GeneralFinder
 
         int attempts = 0;
         long work = 0;
+        bool pastDouble = false;
         var seen = new List<V2>();
         foreach (var (k, p, _) in cands)
         {
@@ -376,8 +424,10 @@ public static class GeneralFinder
             ct.ThrowIfCancellationRequested();
             attempts++;
             var c = click;
-            if (!Newton(map, ref c, k, p, click, acceptRadius, ref work, ct)) continue;
+            var end = Newton(map, ref c, k, p, click, acceptRadius, ref work, ct);
+            if (end == RootEnd.Failed) continue;
             if ((c - click).Length > acceptRadius) continue;
+            if (end == RootEnd.PastDouble) { pastDouble = true; continue; }   // #1954
             double thr = SameRootThreshold(c, acceptRadius);
             bool dup = false;
             foreach (var s in seen) if ((s - c).Length <= thr) { dup = true; break; }
@@ -385,7 +435,8 @@ public static class GeneralFinder
             seen.Add(c);
             if (Classify(map, c, k, p, thr, attempts) is GeneralMisiurewicz found) return found;
         }
-        return new GeneralMisiurewicz(GeneralStatus.NotFound, click, 0, 0, double.NaN, null, attempts);
+        return new GeneralMisiurewicz(pastDouble ? GeneralStatus.PastDouble : GeneralStatus.NotFound,
+                                      click, 0, 0, double.NaN, null, attempts);
     }
 
     /// <summary>Newton from <paramref name="seed"/> for the root of
@@ -396,10 +447,12 @@ public static class GeneralFinder
     {
         long work = 0;
         var c = seed;
-        if (k >= 1 && p >= 1 && Newton(map, ref c, k, p, seed, reach, ref work, ct) && (c - seed).Length <= reach
-            && Classify(map, c, k, p, SameRootThreshold(c, reach), 1) is GeneralMisiurewicz found)
+        var end = k >= 1 && p >= 1 ? Newton(map, ref c, k, p, seed, reach, ref work, ct) : RootEnd.Failed;
+        bool inside = end != RootEnd.Failed && (c - seed).Length <= reach;
+        if (inside && end == RootEnd.Root && Classify(map, c, k, p, SameRootThreshold(c, reach), 1) is GeneralMisiurewicz found)
             return found;
-        return new GeneralMisiurewicz(GeneralStatus.NotFound, seed, 0, 0, double.NaN, null, 1);
+        return new GeneralMisiurewicz(inside && end == RootEnd.PastDouble ? GeneralStatus.PastDouble : GeneralStatus.NotFound,
+                                      seed, 0, 0, double.NaN, null, 1);
     }
 
     // Minimal period (a divisor of p), then minimal preperiod; null for a

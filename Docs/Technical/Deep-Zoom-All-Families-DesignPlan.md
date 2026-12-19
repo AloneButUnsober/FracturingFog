@@ -649,8 +649,10 @@ in the same PR.
     - The precision rises to log₂‖J‖ + 128 bits.
     - A root is accepted at the precision floor **and** with a tiny residual |G|.
     - A tiny step alone is not enough near a Misiurewicz point, where |J| ~ λ^p. An early version
-      took a period-241 non-root for a nucleus. The double `GeneralFinder` has that flaw (#1954): it
-      reports a period-79 "nucleus" whose |z_79| ≈ 33.
+      took a period-241 non-root for a nucleus. The double `GeneralFinder` had that flaw (#1954): it
+      reported a period-79 "nucleus" whose |z_79| ≈ 33. It now checks the residual against
+      double's noise. Where that noise swamps the orbit, it reports *PastDouble*, and the Control
+      Center runs this finder on the view instead.
   - **Periods.** The view disk's image ellipse z_n + J_n·u, |u| ≤ R, is tested for 0:
     |J_n⁻¹·z_n| ≤ R.
     - The paper describes this as iterating an implicitly defined ellipse, and credits it to

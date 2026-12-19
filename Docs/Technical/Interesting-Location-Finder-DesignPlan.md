@@ -595,7 +595,13 @@ Measured against all 158 built-in Mandelbrot regions (`Resources/regions.json`):
     finite differences. That also covers non-holomorphic equations.
   An equation that depends on `n` / `iter` / `prev` is detected by evaluation and refused.
 - **Nucleus acceptance.** All three conditions must hold:
-  - z_p(c) = z₀(c), converged inside the view;
+  - z_p(c) = z₀(c), converged inside the view. Since #1954, "converged" means the residual at
+    the final c, not only a tiny step. The residual |G| must be within 4× double's noise there,
+    ε·‖∂G/∂c‖·max(1, |c|), and that noise must be at most 1/8. By a Misiurewicz point
+    ‖∂G/∂c‖ ~ λ^p is huge, so the step J⁻¹·G is tiny even when G is O(1). A noise above 1/8 makes
+    the search report *PastDouble*, and the Control Center hands the view to `DeepGeneralFinder`.
+    The thresholds come from 689 BigFloat-checked roots and 7 spurious ones: roots had at most
+    0.87× the noise, and noise at most 0.046. The same check applies to Misiurewicz points.
   - the period is minimal: no proper divisor q has a root within a scale-aware threshold
     (10⁻⁶ of the reach, floored at 64 ulp);
   - the cycle through z₀ is **attracting** (spectral radius of the cycle Jacobian < 1).
