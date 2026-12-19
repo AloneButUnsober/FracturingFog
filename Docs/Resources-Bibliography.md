@@ -2684,6 +2684,23 @@ entry above completed or corrected.
 - **NETSCAPE2.0 looping application extension (#784)** — `GifSequenceWriter` writes this block to make
   the animation loop forever. It comes from Netscape Navigator 2.0. No published specification or primary
   source is identified here, so none is named. Added 2026-12-09 (#1353).
+- **2D gradient-map web idea card (2026-12-19)** — sources leaned on by the card *2D gradient-map web*
+  in [Idea-Parking-Lot.md](Technical/Idea-Parking-Lot.md). All are named from memory and none was read or
+  checked here, so no titles (beyond the topic), venues, volumes, pages or URLs are given:
+  - **V. I. Arnold, S. F. Shandarin, Ya. B. Zel'dovich (1982)** — caustics (catastrophe classes) of the
+    Zel'dovich map in large-scale structure. For: the 2D caustic shapes the card uses as exact checks.
+  - **Job Hidding, Sergei F. Shandarin, Rien van de Weygaert (2014)** — classification of Zel'dovich
+    caustics and their role in the cosmic web. For: the 2D caustic classification and the
+    void / wall / filament colouring.
+  - **Tom Abel, Oliver Hahn, Ralf Kaehler (2012)** — tracing the dark-matter sheet in phase space
+    (density from a tessellated Lagrangian sheet). For: the exact triangle-sheet density splat. Hahn's
+    multi-scale initial conditions are already credited ([Hahn & Abel 2011](#hahn-abel-2011)).
+  - **S. N. Gurbatov, A. I. Saichev and co-authors** — the adhesion model (Burgers equation) of
+    large-scale structure; which paper is the primary reference is not identified. For: the 2D adhesion /
+    weighted Voronoi variant.
+  - **K. R. Mecke, T. Buchert, H. Wagner (1994)** — Minkowski functionals for large-scale structure
+    statistics. For: the 2D topology readout (area, perimeter, genus).
+  Added 2026-12-19 (idea card, no issue).
 
 ---
 
