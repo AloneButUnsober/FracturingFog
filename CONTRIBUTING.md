@@ -166,6 +166,22 @@ changes every render running at the same time. Its class must join
 one test at a time. `S2170SerialStaticsGuardTests` fails when a writer is outside a serial
 collection. Tests that only read the switches can stay parallel: there they always see the defaults.
 
+**Live render hosts (#2174).** A test class that constructs a live `FractalRenderHost` must also
+run in a serial collection: `[Collection(LiveRenderHostCollection.Name)]`, or another serial one
+it already needs (such as `MandelbrotGpuStaticsCollection`). Each live frame waits on thread-pool
+threads for its row bands and its upload. In the parallel phase the pool's queue stays full, so
+frames that take under a second alone missed 60-180 s deadlines. `S2174LiveHostSerialTests`
+fails when a live-host test class is outside a serial collection. When a test bounds how long a
+call takes, run the call on its own thread, not `Task.Run`, unless pool latency is what it
+measures.
+
+**Speed comparisons (#2278).** A test that asserts one path is N× faster than another sizes
+its frame with `DeviceSizedWorkload.Size` until the baseline takes 30 ms (or its own floor). A
+fast device finishes a fixed small frame in a few milliseconds, where fixed costs can decide the
+ratio. When the device stays under the floor at the largest size, the check reports itself as
+inconclusive with the numbers. A check that still fails at the sized frame is a finding about
+the device (file it, as #2294 / #2295 were); don't loosen the ratio instead.
+
 ## Pull requests
 
 - Branch off `main`; keep PRs focused on one logical change.

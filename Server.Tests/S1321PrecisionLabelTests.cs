@@ -20,6 +20,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public sealed class S1321PrecisionLabelTests
 {
     // A point well outside the set: every pixel escapes fast at any depth, so

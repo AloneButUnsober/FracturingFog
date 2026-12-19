@@ -18,6 +18,7 @@ namespace FracturingFog.Server.Tests;
 // FractalRenderHost with a capturing renderer: the upload sequence is the
 // quarter, half, then full frame, and the final frame is byte-identical to a
 // single-pass render. Types outside the set keep their single full render.
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public sealed class DualOrbitProgressiveTests
 {
     private const int W = 320, H = 256;

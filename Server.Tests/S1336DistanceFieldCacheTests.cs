@@ -35,6 +35,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public sealed class S1336DistanceFieldCacheTests(ITestOutputHelper output)
 {
     private const int W = 128, H = 96;

@@ -46,7 +46,7 @@ code. Probes shared with other hosts live in `Engine/Diagnostics/` instead.
 | `GpuDeepPeriodProbe.cs` | `--gpudeepperiodprobe` | #1805 | GPU deep kernels' periodicity check (plain, SA + BLA, float-exp, scaled fp32; D3D11 and Vulkan): off == on == diagnostic on the period-3 minibrot, catches, interior speed-up and exterior cost |
 | `GpuGateProbe.cs` | `--gpugateprobe` | #1318 | D3D11 deep perturbation frame releasing the shared D3D gate between bands: a concurrent present's wait (median / worst) held vs lookahead 0 / 1 / 3, frame time, byte-identical frames |
 | `GpuGroupShapeProbe.cs` | `--gpugroupshapeprobe` | #1339, #1377 | Tuned compute thread-group shapes (D3D11 and Vulkan): the 2D kernels, the relief raymarch and the froxel passes |
-| `GpuPeriodicityProbe.cs` | `--gpuperiodicityprobe` | #1342 | D3D11 half of the GPU periodicity check |
+| `GpuPeriodicityProbe.cs` | `--gpuperiodicityprobe [speed]` | #1342, #2294 | D3D11 half of the GPU periodicity check; `speed` times off vs on on D3D11 and Vulkan side by side, frames sized until off takes 30 ms (as S1342, #2278) |
 | `GpuPixelMaskProbe.cs` | `--gpupixelmaskprobe [W H]` | #1394 | D3D11 half of the GPU pixel-mask check: masked dispatches (shallow base / colour, deep double / SA / fp32, both schedules) equal the full dispatch on marked pixels and leave unmarked ones untouched; masked vs full time |
 | `GpuTimestampProbe.cs` | `--gputimestampprobe` | #1329 | D3D11 GPU timestamp queries |
 | `GpuWavefrontProbe.cs` | `--gpuwavefrontprobe` | #1340, #1386, #1384 | D3D11 half of the wavefront schedule check; `deep` adds the seeded first frame (¼ estimate, schedule, time); `orbit` the orbit colour kernel, `deepkernels` the deep orbit and fp32 kernels |

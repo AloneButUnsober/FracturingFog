@@ -21,6 +21,7 @@ namespace FracturingFog.Server.Tests;
 // Mandelbrot calculator while every 3D type renders through the alt calculator,
 // so the live window (and its screenshot snapshot) stayed mono. These drive the
 // real render host with a stub renderer and check what reaches the texture.
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public class StereoHostWiringTests
 {
     private const int W = 48, H = 32;

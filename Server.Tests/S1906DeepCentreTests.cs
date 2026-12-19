@@ -34,6 +34,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(LiveRenderHostCollection.Name)]   // #2174: a live render host, run after the parallel phase
 public sealed class S1906DeepCentreTests(ITestOutputHelper output)
 {
     private sealed class NullRenderer : IFractalRenderer

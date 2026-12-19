@@ -135,7 +135,24 @@ public sealed class DragFrameStarvationTests
         }
         if (!progressive) Assert.True(settled.Count > moves / 2, $"only {settled.Count} distinct settled frames");
 
-        // The drag.
+        // #1770 — the rate and gap are wall-clock checks: one load spike during a 0.6-2 s drag
+        // decides them in a full suite (a single 559 ms stall), though the class runs after the
+        // parallel phase. They are judged on the best of up to three drags, as the pacer's are
+        // (#1793); every drag must pass the whole-frame check. The starvation #1754 fixed showed
+        // 2-6 images a second on every drag, so it still fails all three.
+        string? timing = null;
+        for (int attempt = 1; attempt <= 3; attempt++)
+        {
+            timing = Drag(c, attempt, moveMs, moves, progressive, settled);
+            if (timing == null) return;
+            _out.WriteLine($"{c} #{attempt}: timing check failed ({timing}), dragging again");
+        }
+        Assert.Fail($"{c}: in all three drags: {timing}");
+    }
+
+    // One drag; returns the failed timing check, or null. The whole-frame check asserts.
+    private string? Drag(Case c, int attempt, int moveMs, int moves, bool progressive, HashSet<string> settled)
+    {
         var (h2, r2, vs2) = NewHost(c);
         using (h2)
         {
@@ -171,16 +188,17 @@ public sealed class DragFrameStarvationTests
             var times = new[] { start }.Concat(fresh).Append(end).ToList();
             double maxGap = times.Zip(times.Skip(1), (a, b) => (b - a) * 1000.0 / Stopwatch.Frequency).Max();
             double fps = fresh.Count * 1000.0 / dragMs;
-            _out.WriteLine($"DRAG {c}: {dragMs:0} ms, {moves} moves: {fresh.Count} new images ({fps:0}/s), max gap {maxGap:0} ms");
-
-            // New images keep reaching the screen while the pointer moves.
-            Assert.True(fps >= 15, $"{c}: {fresh.Count} new images in {dragMs:0} ms of dragging ({fps:0}/s)");
-            Assert.True(maxGap < 150, $"{c}: a {maxGap:0} ms gap with no new image during the drag ({fresh.Count} shown)");
+            _out.WriteLine($"DRAG {c} #{attempt}: {dragMs:0} ms, {moves} moves: {fresh.Count} new images ({fps:0}/s), max gap {maxGap:0} ms");
 
             // Every image shown is a whole frame of one of the dragged views, never a torn buffer.
             if (!progressive)
             foreach (var s in r2.Shown)
                 Assert.True(settled.Contains(Key(s.Frame)), $"{c}: a shown image is not the settled frame of any dragged view");
+
+            // New images keep reaching the screen while the pointer moves.
+            return !(fps >= 15) ? $"{fresh.Count} new images in {dragMs:0} ms of dragging ({fps:0}/s)"
+                 : !(maxGap < 150) ? $"a {maxGap:0} ms gap with no new image during the drag ({fresh.Count} shown)"
+                 : null;
         }
     }
 }

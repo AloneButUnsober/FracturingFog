@@ -50,7 +50,7 @@ the #86 trace and the newest-wins gate use. The header names the fractal types.
 | `PacerFire` | pacer starts the pending request | 0 on a landed frame, 1 by its watchdog | |
 | `TriggerEnter` | `FractalRenderHost.Trigger` | | fractal type |
 | `TriggerExit` | Trigger returned | `ApplyView` µs | flags: 1 kept in flight, 2 cancelled a frame in flight, 4 progressive, 8 3D, 16 on the UI thread |
-| `CalcStart` / `CalcEnd` | calc thread | stage (0 final) | `CalcEnd`: 1 cancelled |
+| `CalcStart` / `CalcEnd` | calc thread | stage (0 final) | `CalcEnd`: 1 cancelled. `CalcEnd` is stamped when the job returns, after its upload was queued, so the upload's `UploadStart` can come first (#2291); the hand-off is `UploadQueued`. |
 | `UploadBarrier` | calc thread waited for the previous upload | wait, µs | |
 | `UploadQueued` / `UploadStart` / `UploadEnd` | upload hand-off to the thread pool | stage | |
 | `PostPipeline` | final frame's post-FX, overlays and HUD | µs | |
