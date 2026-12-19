@@ -226,6 +226,25 @@ Needs the user's OK for each close.
   `NucleusFinder` / `GeneralFinder`, the morph path.
 - #1826, #1827 and #1828 are the remaining parts of #1427 (memory *Orbit pile-up #1427*).
 
+### 1Cb — Fast-GPU shallow performance (xhigh; 1 suite + RTX 5080)
+
+Added 2026-12-19 from the 1B RTX 5080 runs (#2278 → `--gpuperiodicityprobe speed`). Placed
+after 1C at the user's request. Performance bugs, not feature work: no WIP slot.
+
+| Order | Issue | Note |
+|---|---|---|
+| 1 | #2296 | Shallow TDR row bands (fixed 1e9-iteration budget, #1481) make fast GPUs latency-bound: D3D11 frames 1.4-13.6x slower than one band on the RTX 5080. Size bands from measured throughput; keep the GT 710 TDR-safe. |
+| 2 | #2294 | Vulkan `Auto` placement keeps frame outputs in host memory: a ~30-40 ms PCIe floor on discrete GPUs (up to 20-30x slower). With `device-outputs`, Vulkan matched D3D11. Choose placement per device. |
+| 3 | #2295 | Shallow wavefront 0.91x on the 5080, measured through #2296 and #2294. Re-measure after them; decide `Auto` only then. |
+| 4 | #2278 | What is left: S1330's pan cost growing with the frame on the 5080 box, and the 5080 sign-off of the three sized speed checks. |
+
+- **Shared files:** `MandelbrotKernelSource` (bands), `MandelbrotGpuKernel`,
+  `VulkanComputeKernel` / `VulkanHostMemory` (placement), `GpuWavefront`.
+- Measure with `--gpuperiodicityprobe speed` and the env overrides `FF_SHALLOW_BANDROWS`,
+  `FF_VULKAN_MEMORY` (memory *Fast-GPU perf #2294-#2296*). Every item needs the RTX 5080
+  box for its done-when; do the code and GT 710 safety here, then queue the 5080 runs (§9 HW
+  queue).
+
 ### 1D — Wrong output users see (medium to high; 2 suites)
 
 | Issue | Note |
@@ -451,6 +470,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 1A | done (2026-12-19) | #2292 | #2280, #2279 fixed (shared `GpuFiniteSource`); RTX 5080 nanstep sign-off done (fails before, passes after, Debug and Release). Full suite 2026-12-19: 11,817 passed, 5 failed, 18 skipped (48.5 min); the 5 pass on their own and are load flakes outside the change (#1743, #2174, #2291). Optional on the RTX 5080: `--odegpuprobe` and `--bhgpuprobe` parity and timings. |
 | 1B | active | - | Branch `fix/test-signal-1b`. Root cause of the live-host "no frame" flakes (#2174, #1932): live frames wait on the thread pool, and its queue stays full in the parallel phase (the 24 parallel-phase live-host classes alone fail a frame wait 2 of 2 runs; with min threads 256, 2 of 2 pass). Those classes now join the serial `LiveRenderHostCollection`; guard `S2174LiveHostSerialTests`; rule in CONTRIBUTING. #1743: S1269 times the call on its own thread. #1770: best of three drags for the timing checks. ShellQuoting cancel test: 300 s child, 120 s bound. #1353, #1752: no pool or clock dependence found, comments only (left open). #2278: speed checks sized per device (`DeviceSizedWorkload`, 30 ms floor; inconclusive below it at the largest size); GT 710 passes, RTX 5080 confirmation in the HW queue. #2291: JobStore holder on its own thread; trace order goes through `UploadQueued` (CalcEnd is stamped after the upload is queued, so it is not ordered before UploadStart). Full suite 2026-12-19: 11,826 passed, 0 failed, 18 skipped (48 m 21 s; 1A took 48.5 min). RTX 5080: the three #2278 checks still fail at sized frames; filed #2294 (Vulkan periodicity / output placement), #2295 (shallow wavefront), #2296 (shallow TDR bands make fast GPUs latency-bound; D3D11 frames 1.4-13.6x slower than one band). #2278 stays open (S1330 on the 5080 box). |
 | 1C | - | - | - |
+| 1Cb | next after 1C | - | #2296, #2294, #2295, rest of #2278 (fast-GPU shallow performance; xhigh; needs the RTX 5080). |
 | 1D | - | - | - |
 | 1E | - | - | - |
 | 1F | - | - | - |
@@ -473,6 +493,9 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 |---|---|---|
 | #2290 | 2026-12-19 user report (poster / wallpaper grade) | 1D |
 | #2291 | 2026-12-19 batch 1A full suite (two flakes; two more added to #2174) | 1B |
+| #2294 | 2026-12-19 batch 1B RTX 5080 runs (#2278): Vulkan host-memory outputs | 1Cb |
+| #2295 | 2026-12-19 batch 1B RTX 5080 runs (#2278): shallow wavefront 0.91x | 1Cb |
+| #2296 | 2026-12-19 batch 1B RTX 5080 runs (#2278): shallow TDR bands latency-bound | 1Cb |
 
 ### 9.3 Session log
 
@@ -746,7 +769,7 @@ or tracker; closes with its slices).
 | #2270 | Design review: User System inspector sections layout (length) and narrow numeric fields acro... | medium | 3P |
 | #2272 | Status bar badges for every fractal type (route, precision, quality) - and unclutter the sta... | high | 3D |
 | #2274 | Vulkan compute kernels: device-local buffers (10-20x slower than D3D11 on discrete GPUs) | xhigh | 1F |
-| #2278 | Tests: three GPU/pan speed tests always fail on fast GPUs (S1330, S1340, S1342) | high | 1B |
+| #2278 | Tests: three GPU/pan speed tests always fail on fast GPUs (S1330, S1340, S1342) | high | 1B → 1Cb (rest) |
 | #2279 | Black Hole Shadows GPU kernel: Finite() by exponent bits (v - v == 0 can fold, accepting NaN... | high | 1A |
 | #2280 | GPU ODE template fp32: a step with NaN stages is accepted (float Finite folded), traces run ... | xhigh | 1A |
 | #2281 | Three-Body Lagrange view: the Jacobi constant C control does nothing | medium | 1D |
@@ -757,3 +780,6 @@ or tracker; closes with its slices).
 | #2286 | R&D spike: solar-system particle fates - radiation pressure, moving planets, escape/capture ... | high | 4 |
 | #2290 | Poster / Wallpaper exports don't match the live view's image grade (Adaptive dropped; check... | high | 1D |
 | #2291 | Flaky under full-suite load: JobStore transient-handle holder never starts; InteractionTrace CalcEnd... | medium | 1B |
+| #2294 | Vulkan: frame outputs in host memory (default Auto placement) cap discrete-GPU shallow frames at... | xhigh | 1Cb |
+| #2295 | GPU shallow wavefront schedule gives no gain on RTX 5080 (0.91x; on by default) | xhigh | 1Cb |
+| #2296 | Shallow GPU TDR row bands make fast GPUs latency-bound (RTX 5080 frames 1.4-13.6x slower than... | xhigh | 1Cb |
