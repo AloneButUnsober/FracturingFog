@@ -8,6 +8,9 @@
 // exits 1 when a double kernel differs on more than 1 in 10,000 interior pixels (the parity the S1972 tests check for
 // Vulkan; the test project cannot load the Windows-only D3D11 backend). The benchmark table in the
 // #1972 PR comes from this probe.
+// #2279: --bhgpuprobe nanstep: rays in the hole's plane with zero absolute tolerance (GpuNanStepCheck), whose
+// out-of-plane error ratios are NaN from the first try; every ray must stop after 0 steps, undecided, as the
+// C# trace does, on D3D11 hardware, WARP and Vulkan, fp32 and fp64.
 
 using System;
 using System.Diagnostics;
@@ -25,6 +28,7 @@ namespace FracturingFog
         {
             int w = args.Length > 2 && int.TryParse(args[1], out int aw) ? aw : 480;
             int h = args.Length > 2 && int.TryParse(args[2], out int ah) ? ah : 270;
+            if (Array.Exists(args, a => a == "nanstep")) return NanStep();
             bool eyebrow = Array.Exists(args, a => a == "eyebrow");
             double zoom = BlackHoleShadowCalculator.DefaultZoom, cx = 0, cy = 0;
             var p = new FractalParameters();
@@ -120,6 +124,44 @@ namespace FracturingFog
                     }
                 }
             }
+            Console.WriteLine(failures == 0 ? "RESULT: PASS" : $"RESULT: FAIL ({failures})");
+            return failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>#2279 — every ray of the plane scene (NaN out-of-plane error ratios) must stop after 0 steps, undecided
+        /// (GpuNanStepCheck), on D3D11 hardware, WARP and Vulkan, fp64 and fp32. Exits 1 when a backend
+        /// accepts a NaN step or fails to run.</summary>
+        private static int NanStep()
+        {
+            var gp = GpuNanStepCheck.BlackHoleParams();
+            int failures = 0;
+            Console.WriteLine($"bhgpuprobe nanstep: {GpuNanStepCheck.BlackHoleWidth} rays in the hole's plane, absolute tolerance 0: out-of-plane ratios NaN (expect 0 steps, undecided)");
+            void Try(string name, Func<IBlackHoleTraceKernel?> make)
+            {
+                IBlackHoleTraceKernel? k;
+                try { k = make(); } catch (Exception ex) { Console.WriteLine($"  {name}: SKIP: {ex.Message}"); return; }
+                if (k == null) { Console.WriteLine($"  {name}: SKIP: unavailable"); return; }
+                using (k)
+                {
+                    Console.WriteLine($"  {name}  [{k.DeviceName}]");
+                    foreach (bool single in new[] { true, false })
+                    {
+                        string tag = single ? "fp32" : "fp64";
+                        var o = k.Trace(gp, single);
+                        if (o == null)
+                        {
+                            if (!single && k.LastError.Contains("shaderFloat64")) { Console.WriteLine($"    {tag}: no fp64 on this device (skipped)"); continue; }
+                            Console.WriteLine($"    {tag}: FAIL: did not run ({k.LastError})"); failures++; continue;
+                        }
+                        string? bad = GpuNanStepCheck.BlackHoleVerdict(o);
+                        if (bad != null) failures++;
+                        Console.WriteLine($"    {tag}: {(bad == null ? "every ray rejected the NaN step" : "FAIL: " + bad)}");
+                    }
+                }
+            }
+            Try("D3D11 hardware", () => BlackHoleD3D11Kernel.TryCreateWithOwnDevice());
+            Try("D3D11 WARP", () => BlackHoleD3D11Kernel.TryCreateWithOwnDevice(warp: true));
+            Try("Vulkan", () => FracturingFog.Rendering.Vulkan.BlackHoleVulkanKernel.TryCreateWithOwnContext());
             Console.WriteLine(failures == 0 ? "RESULT: PASS" : $"RESULT: FAIL ({failures})");
             return failures == 0 ? 0 : 1;
         }
