@@ -448,8 +448,8 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | Batch | State | PR(s) | Left / next step |
 |---|---|---|---|
 | P0 | done (2026-12-18) | #2288 | Closed #389, #1305, #1408, #1298, #1530, #1705, #1638, #863 (#868 stays open alone). Ticked #2159, #2195, #1667; status notes on #1756, #2077, #2048. Stale branches: all 7 patch-equivalent to `main`, deleted with the user's OK. `nova-early-outs-report.md` stays local (user decision). |
-| 1A | active (code done) | - | Branch `fix/gpu-nan-finite-2280` (pushed): #2280, #2279 fixed; targeted tests, guard and help checks pass; RTX 5080 nanstep sign-off done (fails before, passes after, Debug and Release). Full suite 2026-12-19: 11,817 passed, 5 failed, 18 skipped (48.5 min); the 5 pass on their own and are load flakes outside the change (#1743, #2174, #2291). Left: PR. Optional on the RTX 5080: `--odegpuprobe` and `--bhgpuprobe` parity and timings. |
-| 1B | - | - | - |
+| 1A | done (2026-12-19) | #2292 | #2280, #2279 fixed (shared `GpuFiniteSource`); RTX 5080 nanstep sign-off done (fails before, passes after, Debug and Release). Full suite 2026-12-19: 11,817 passed, 5 failed, 18 skipped (48.5 min); the 5 pass on their own and are load flakes outside the change (#1743, #2174, #2291). Optional on the RTX 5080: `--odegpuprobe` and `--bhgpuprobe` parity and timings. |
+| 1B | active | - | Branch `fix/test-signal-1b`. Root cause of the live-host "no frame" flakes (#2174, #1932): live frames wait on the thread pool, and its queue stays full in the parallel phase (the 24 parallel-phase live-host classes alone fail a frame wait 2 of 2 runs; with min threads 256, 2 of 2 pass). Those classes now join the serial `LiveRenderHostCollection`; guard `S2174LiveHostSerialTests`; rule in CONTRIBUTING. #1743: S1269 times the call on its own thread. #1770: best of three drags for the timing checks. ShellQuoting cancel test: 300 s child, 120 s bound. #1353, #1752: no pool or clock dependence found, comments only (left open). Left: #2278 (high) and #2291 (medium) wait for the effort decision; then full suite and PR. |
 | 1C | - | - | - |
 | 1D | - | - | - |
 | 1E | - | - | - |
@@ -484,6 +484,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-19 | - | Filed #2290 (poster / wallpaper grade parity) into 1D; 0.7.3 targeted after Phase 1. | 1A (needs effort xhigh). |
 | 2026-12-19 | 2B | #2163 done, PR #2289 (started before this plan, at the user's request): FDLIBM software doubles; Magnetised BH, Mixmaster, BH ring and user systems in fp64 on the GPU; the fp64 `Finite` fold fixed. #2280 / #2279 came from this work (already in 1A). | 1A (#2280, #2279; effort xhigh), or the rest of 2B. |
 | 2026-12-19 | 1A | #2280 / #2279 fixed on `fix/gpu-nan-finite-2280` (shared `GpuFiniteSource`; nanstep probe modes; S2280 tests). #2279 reproduced and fixed on the GT 710; #2280 does not reproduce there. RTX 5080: both fail before, pass after (Vulkan fp32 only for #2280). | Full suite, PR; then 1B. |
+| 2026-12-19 | 1B | #2174 root cause found (thread-pool queue in the parallel phase); live-host classes made serial with a guard; #1743, #1770 and the ShellQuoting cancel test fixed test-side; #1353 / #1752 checked, comments only. | #2278 and #2291 (effort high / medium: ask), full suite, PR. |
 
 ### 9.4 Active feature epics and WIP overrides
 
