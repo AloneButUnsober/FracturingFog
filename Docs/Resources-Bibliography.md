@@ -1779,6 +1779,17 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   divide). Bounds against .NET `Math` are measured by `S2163SoftDoubleTests` and `--odegpuprobe functions`.
   The special values of `pow(±1, y)` follow .NET's `Math.Pow` documentation
   (<https://learn.microsoft.com/dotnet/api/system.math.pow>, Remarks table, read 2026-12-15), not FDLIBM 5.3.
+- <a id="vulkan-spec-spirv-precision"></a>**Vulkan specification** — The Khronos Group (docs.vulkan.org). Appendix
+  "Vulkan Environment for SPIR-V", section "Precision and Operation of SPIR-V Instructions" (anchor
+  `spirvenv-precision-operation`), read 2026-12-19 at <https://docs.vulkan.org/spec/latest/appendices/spirvenv.html>
+  (the "latest" edition; the text read showed no revision number or date, so none is recorded here). Used for
+  the rule that the `NSZ`, `NotInf` and `NotNaN` flags are assumed for a floating-point operation unless the
+  entry point declares the `SignedZeroInfNanPreserve` execution mode for that bit width, and that declaring
+  the mode for 32-bit floats needs the device property `shaderSignedZeroInfNanPreserveFloat32`
+  (VUID-RuntimeSpirv-shaderSignedZeroInfNanPreserveFloat32-06294). It explains why the finiteness tests of the
+  GPU Dormand–Prince kernels could be folded away (#2163, #2279, #2280). The fix in
+  `Rendering.D3D/GpuFiniteSource.cs` (the exponent bits tested through an always-zero cbuffer word, instead of
+  declaring the mode) is FF's own, not from the specification.
 - <a id="dlmf-inverse-hyperbolic"></a>**NIST Digital Library of Mathematical Functions**, §4.37 (Inverse
   Hyperbolic Functions), §4.37(iv) "Logarithmic Forms": <https://dlmf.nist.gov/4.37>. Eq. 4.37.16
   (arcsinh z = ln((z²+1)^½ + z)) and eq. 4.37.19 (arccosh z = ln(±(z²−1)^½ + z)), checked on the page

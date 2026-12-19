@@ -489,49 +489,8 @@ public sealed class S2163SoftDoubleFamiliesTests
         Assert.True(worst <= 1e-5, $"state difference {worst:E2}");
     }
 
-    /// <summary>A one-variable family whose rate is NaN past y = 1.5 (from bits: the compilers need not
-    /// keep NaN through arithmetic), constant 1 below. Launched at 1 with h = 1, the fourth stage passes
-    /// 1.5, so the C# rejects the step (its error ratio is not finite) and accepts it at h = 0.2.</summary>
-    private const string NanStageFamily = """
-#if DBL
-#define NAN_RATE asdouble(0x00000000u, 0x7ff80000u)
-#else
-#define NAN_RATE asfloat(0x7fc00000u)
-#endif
-void FamDeriv(REAL y[DIM], out REAL dy[DIM]) { dy[0] = y[0] > RL(1.5) ? NAN_RATE : RL(1.0); }
-REAL FamMaxStep(REAL y[DIM]) { return RL(10.0); }
-void FamInit(REAL y[DIM], inout REAL ch[NCH]) { }
-void FamObserve(REAL y[DIM], REAL h, inout REAL ch[NCH]) { }
-int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; if (t >= FP(0)) return 3; return 0; }
-""";
-
-    [Fact]
-    public void A_Step_With_A_Nan_Stage_Is_Rejected_In_Fp64_In_Both_Forms()
-    {
-        // #2163 found the template's Finite (v - v == 0) folded to true, so a NaN error estimate passed as an
-        // accepted step and the trace ran on to its step budget; Finite now tests the exponent bits. The fp32
-        // build still accepts such a step (#2280), so only fp64 is held here.
-        using var k = FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext();
-        if (k == null || !k.SupportsDouble) return;
-        foreach (bool loop in new[] { false, true })
-        {
-            var fam = new OdeFamily(loop ? "S2163NanStageLoop" : "S2163NanStageUnrolled", 1, 0,
-                (loop ? "#define FAM_STAGE_LOOP 1\n" : "") + NanStageFamily);
-            var r = k.Trace(new OdeJob
-            {
-                Family = fam, FamilyParams = new[] { 100.0 }, RelTol = 1e-3, AbsTol = 1e-6,
-                InitialStep = 1.0, MaxSteps = 1, Count = 1, Single = false,
-                Launches = (first, n, dst) => dst[0] = 1.0,
-            }, TestContext.Current.CancellationToken);
-            Assert.NotNull(r);
-            string form = loop ? "stage loop" : "unrolled";
-            _out.WriteLine($"{form}: steps {r!.Steps[0]}, t {r.T[0]:R}, y {r.Final[0]:R}");
-            Assert.Equal(1, r.Steps[0]);
-            Assert.True(double.IsFinite(r.Final[0]), $"{form}: the NaN step was accepted (y {r.Final[0]})");
-            Assert.Equal(0.2, r.T[0], 12);     // rejected at h = 1 (factor 0.2 after a non-finite error), accepted at 0.2
-            Assert.Equal(1.2, r.Final[0], 12);
-        }
-    }
+    // The NaN-stage step check that stood here (fp64 only) moved to S2280NanStepTests (GpuNanStepCheck),
+    // which holds fp32 too and runs the same check as --odegpuprobe nanstep on D3D11 and WARP (#2280).
 
     private static T OnVulkan<T>(Func<T> run)
     {

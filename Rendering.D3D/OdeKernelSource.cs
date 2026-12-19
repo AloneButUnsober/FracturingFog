@@ -159,7 +159,7 @@ public static class OdeKernelSource
 cbuffer OdeInts : register(b0)
 {
     uint Count; uint FirstPass; uint StepBudget; uint MaxSteps;
-    uint Stride; uint StateStride; uint Pad0; uint Pad1;
+    uint Stride; uint StateStride; uint FiniteZero; uint Pad1;   // FiniteZero: always 0 (GpuFiniteSource)
 };
 
 StructuredBuffer<REAL> Launch : register(t0);
@@ -233,15 +233,12 @@ REAL SQRT(REAL a) { return sqrt(a); }
 #define R_trunc(a) trunc(a)
 #endif
 
-// Finite by the exponent bits (#2163). v - v == 0 is the IEEE test, but the compilers and drivers need
-// not keep NaN and infinity through arithmetic (see SD_Signed) and may fold it to true; a NaN error
-// estimate then passed as an accepted step (Mixmaster: a stage whose scale factor overflowed turned the
-// state to NaN, and the trace ran on to its step budget, where the C# rejects the step and shrinks it).
-#if DBL
-bool Finite(REAL v) { uint lo, hi; asuint(v, lo, hi); return (hi & 0x7ff00000u) != 0x7ff00000u; }
-#else
-bool Finite(REAL v) { return (asuint(v) & 0x7f800000u) != 0x7f800000u; }
-#endif
+// Finite (GpuFiniteSource). v - v == 0 is the IEEE test, but the compilers and drivers need not keep NaN
+// and infinity through arithmetic (see SD_Signed) and folded it to true (#2163: Mixmaster stages whose
+// scale factor overflowed turned the state to NaN, and the trace ran on to its step budget, where the C#
+// rejects the step and shrinks it). The plain exponent-bit test that replaced it still folded in fp32
+// (#2280), so the bits now pass through the always-zero cbuffer word FiniteZero.
+{{GpuFiniteSource.Hlsl}}
 
 {{familyHlsl}}
 
