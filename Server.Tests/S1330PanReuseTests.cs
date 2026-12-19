@@ -245,14 +245,29 @@ public sealed class S1330PanReuseTests(ITestOutputHelper output)
     [Fact]
     public void A_Small_Pan_Is_Much_Faster_Than_The_Full_Frame()
     {
-        const int w = 480, h = 270;
+        // #2278 — a pan has a fixed cost (the buffer shift, the colouring) on top of the
+        // exposed strips. At 480x270 that is most of it on a fast CPU: full 29.4 ms, pan 7.5 ms
+        // (3.9x) on the RTX 5080 box; 100 vs 17 ms (5.8x) on the GT 710 box, where 960x540 gives
+        // 398 vs 26 ms (15.6x). The frame grows until a full frame takes 60 ms.
         var v = Dd;
-        var a = new MandelbrotCalculator(w, h)
+        MandelbrotCalculator Calc(int w, int h) => new(w, h)
         {
             Quality = QualityPreset.Extreme, CenterX = v.Cx[0], CenterXLo = v.Cx[1], CenterY = v.Cy[0], CenterYLo = v.Cy[1],
             Zoom = v.Zoom, MaxIterations = v.MaxIter, ColorMap = Hsv,
             ImageWidth = w, ImageHeight = h, LatticeAligned = true,
         };
+        double FullMs(int w, int h)
+        {
+            var c = Calc(w, h);
+            c.Calculate(CancellationToken.None);   // warm: orbit, BLA, SA
+            var t = Stopwatch.StartNew();
+            c.Calculate(CancellationToken.None);
+            return t.Elapsed.TotalMilliseconds;
+        }
+        var fit = DeviceSizedWorkload.Size(480, 270, 1920 * 1080, FullMs, output.WriteLine, floorMs: 60);
+        if (!fit.Reached) Assert.Skip(fit.Inconclusive("a full frame"));
+        int w = fit.W, h = fit.H;
+        var a = Calc(w, h);
         a.Calculate(CancellationToken.None);   // warm: orbit, BLA, SA
         double full = double.MaxValue, pan = double.MaxValue;
         for (int r = 0; r < 3; r++)

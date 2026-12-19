@@ -116,6 +116,21 @@ public sealed class S1342GpuPeriodicityTests(ITestOutputHelper output)
         return o;
     }
 
+    // #2278 — the dispatch time of one frame at any size (the same view, pixel pitch Width / w).
+    private static double SpeedMs(VulkanComputeKernel k, View v, int mode, int maxIter, int w, int h)
+    {
+        int n = w * h;
+        GpuPeriodicity.Mode = mode;
+        try
+        {
+            k.SetPalette(null);
+            k.Run(w, h, v.Cx, v.Cy, v.Width / w, maxIter, 4.0,
+                  new int[n], new float[n], new float[n], new float[n], new float[n], new float[n], null, v.Kind, v.P0, v.P1);
+        }
+        finally { GpuPeriodicity.Reset(); }
+        return k.LastGpuStageTimes?.DispatchMs ?? k.LastDispatchMs;
+    }
+
     private static int FirstDiff<T>(T[] a, T[] b, Func<int, bool>? where = null) where T : IEquatable<T>
     {
         for (int i = 0; i < a.Length; i++)
@@ -252,20 +267,34 @@ public sealed class S1342GpuPeriodicityTests(ITestOutputHelper output)
         using var k = Device();
         // Interior-heavy (asserted) and mixed (reported) views. At a mixed view the
         // escaping and the slowly converging boundary pixels set the frame time.
+        // #2278 — each frame is sized for the device (DeviceSizedWorkload): from 256x192 until
+        // "off" takes 30 ms. On the RTX 5080 the fixed frame (49k pixels) fits in one wave of
+        // threads, so its time was the slowest pixel's: off 0.7 ms, on 3.0 ms at cap 10000.
         var asserted = new[] { "Period-3 bulb", "Rabbit Julia" };
+        int measured = 0;
         foreach (var name in new[] { "Period-3 bulb", "Rabbit Julia", "Period-3 minibrot", "Seahorse valley", "Whole set" })
         {
             var v = Views.First(x => x.Name == name);
             foreach (int cap in new[] { 10_000, 100_000 })
             {
-                Run(k, v, GpuPeriodicity.On, maxIter: cap);   // warm
-                double Best(int mode) => Enumerable.Range(0, 2).Min(_ => Run(k, v, mode, maxIter: cap).DispatchMs);
+                var fit = DeviceSizedWorkload.Size(W, H, 8_000_000, (w, h) =>
+                {
+                    SpeedMs(k, v, GpuPeriodicity.Off, cap, w, h);   // warm this size
+                    return SpeedMs(k, v, GpuPeriodicity.Off, cap, w, h);
+                }, s => output.WriteLine($"{name} cap {cap}{s}"));
+                if (!fit.Reached) { output.WriteLine($"{name} cap {cap}: {fit.Inconclusive("off")}"); continue; }
+                SpeedMs(k, v, GpuPeriodicity.On, cap, fit.W, fit.H);   // warm
+                double Best(int mode) => Enumerable.Range(0, 2).Min(_ => SpeedMs(k, v, mode, cap, fit.W, fit.H));
                 double tOff = Best(GpuPeriodicity.Off), tOn = Best(GpuPeriodicity.On);
-                output.WriteLine($"{name} cap {cap}: off {tOff:F1} ms, on {tOn:F1} ms ({tOff / tOn:F1}x)");
+                output.WriteLine($"{name} cap {cap} {fit.W}x{fit.H}: off {tOff:F1} ms, on {tOn:F1} ms ({tOff / tOn:F1}x)");
                 if (asserted.Contains(name))
-                    Assert.True(tOn * 3 < tOff, $"{name} cap {cap}: on {tOn:F1} ms vs off {tOff:F1} ms");
+                {
+                    Assert.True(tOn * 3 < tOff, $"{name} cap {cap} {fit.W}x{fit.H}: on {tOn:F1} ms vs off {tOff:F1} ms");
+                    measured++;
+                }
             }
         }
+        if (measured == 0) Assert.Skip("inconclusive: every asserted frame stayed under the 30 ms floor on this device (#2278)");
 
         // The check's cost where it never fires: the Julia set of c just past the
         // cusp is dust, and every pixel escapes slowly through the parabolic gate

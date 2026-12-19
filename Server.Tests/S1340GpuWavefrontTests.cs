@@ -280,20 +280,30 @@ public sealed class S1340GpuWavefrontTests(ITestOutputHelper output)
     public void Mixed_Views_Are_Faster_And_Uniform_Ones_Not_Slower()
     {
         using var k = Device();
-        const int W = 1024, H = 576;
-        double Best(View v, int schedule) => Enumerable.Range(0, 3).Min(_ => Run(k, v, W, H, schedule).DispatchMs);
+        // #2278 — each view is sized for the device (DeviceSizedWorkload): from 1024x576 until
+        // one thread per pixel takes 30 ms. On the RTX 5080 the fixed frame took 13 ms there.
+        int measured = 0;
         foreach (var name in new[] { "Elephant valley", "Seahorse valley", "Period-3 minibrot", "Phoenix", "Whole set", "Rabbit Julia" })
         {
             var v = Views.First(x => x.Name == name);
+            var fit = DeviceSizedWorkload.Size(1024, 576, 8_000_000, (w, h) =>
+            {
+                Run(k, v, w, h, GpuWavefront.Off);   // warm this size
+                return Run(k, v, w, h, GpuWavefront.Off).DispatchMs;
+            }, s => output.WriteLine($"{name}{s}"));
+            if (!fit.Reached) { output.WriteLine($"{name}: {fit.Inconclusive("one thread per pixel")}"); continue; }
+            int W = fit.W, H = fit.H;
+            double Best(int schedule) => Enumerable.Range(0, 3).Min(_ => Run(k, v, W, H, schedule).DispatchMs);
             Run(k, v, W, H, GpuWavefront.On);
-            Run(k, v, W, H, GpuWavefront.Off);
-            double tOff = Best(v, GpuWavefront.Off), tOn = Best(v, GpuWavefront.On);
+            double tOff = Best(GpuWavefront.Off), tOn = Best(GpuWavefront.On);
             output.WriteLine($"{name} {W}x{H}: one thread per pixel {tOff:F1} ms, wavefront {tOn:F1} ms ({tOff / tOn:F2}x)");
             if (name == "Elephant valley")
-                Assert.True(tOn * 1.25 < tOff, $"{name}: wavefront {tOn:F1} ms vs {tOff:F1} ms");
+                Assert.True(tOn * 1.25 < tOff, $"{name} {W}x{H}: wavefront {tOn:F1} ms vs {tOff:F1} ms");
             else
-                Assert.True(tOn < tOff * 1.1, $"{name}: wavefront {tOn:F1} ms vs {tOff:F1} ms");
+                Assert.True(tOn < tOff * 1.1, $"{name} {W}x{H}: wavefront {tOn:F1} ms vs {tOff:F1} ms");
+            measured++;
         }
+        if (measured == 0) Assert.Skip("inconclusive: every view stayed under the 30 ms floor on this device (#2278)");
     }
 
     [Fact]

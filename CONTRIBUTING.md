@@ -175,6 +175,12 @@ fails when a live-host test class is outside a serial collection. When a test bo
 call takes, run the call on its own thread, not `Task.Run`, unless pool latency is what it
 measures.
 
+**Speed comparisons (#2278).** A test that asserts one path is N× faster than another sizes
+its frame with `DeviceSizedWorkload.Size` until the baseline takes 30 ms (or its own floor). A
+fast device finishes a fixed small frame in a few milliseconds, where fixed costs decide the
+ratio. When the device stays under the floor at the largest size, the check reports itself as
+inconclusive with the numbers. Don't loosen the ratio instead.
+
 ## Pull requests
 
 - Branch off `main`; keep PRs focused on one logical change.
