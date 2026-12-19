@@ -59,7 +59,7 @@ namespace FracturingFog.Rendering.Vulkan;
 /// caller owns the context and disposes it after the kernel. All other Vulkan
 /// objects are owned and freed by this kernel.
 /// </summary>
-public sealed unsafe class VulkanComputeKernel : IGpuKernel
+public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
 {
     // DXC register-class -> binding shifts (V1/V2). u3 (gColor) = UShift + 3.
     private const int BShift = 0;
@@ -235,6 +235,20 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel
 
     /// <summary>#1481 — the TDR row bands (submits) of the last shallow frame.</summary>
     public int LastShallowBandCount { get; private set; }
+
+    /// <summary>#2296 — the band budget (iteration-pixels per submit) the last shallow
+    /// frame was split with.</summary>
+    public long LastShallowBandBudget { get; private set; }
+
+    /// <summary>#2296 — the loop steps the last shallow frame ran (the kernel's count,
+    /// rounded down per thread).</summary>
+    public long LastShallowSteps { get; private set; } = -1;
+
+    /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.</summary>
+    public ShallowBandBudget ShallowBudget { get; } = new();
+
+    // #2296 — host-visible copy of the step counter's slots (gWork's first words).
+    private Allocated _stepRead;
     public double LastReadbackMs { get; private set; }
 
     // #1329 — GPU timestamp queries per frame (null result when unsupported).
@@ -560,6 +574,18 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel
         // #1340 — the wavefront schedule (HlslEntry; #1384: the orbit colour entry too).
         bool wave = GpuWavefront.Mode == GpuWavefront.On && prog.Has(WorkBinding);
         LastFrameWavefront = wave;
+        bool trapOut = useColor && trapDst != null && prog.Has(TrapBinding);
+        // #2296 — the TDR band budget learned for this device and shader, and whether this
+        // is a sample frame: it runs the step-counting variant (the frame always ends in a
+        // wait, so its count is always read).
+        long shaderKey = ShallowBandBudget.Key(variant, useColor ? _activePaletteId : null, trapOut, wave);
+        long budget = ShallowBudget.For(shaderKey, out bool sample);
+        bool countSteps = sample && prog.Has(WorkBinding);
+        if (countSteps)
+        {
+            int counting = variant | MandelbrotKernelSource.CountStepsBit;
+            prog = useColor ? ColorProgram(_activePaletteId!, counting) : BaseProgram(counting);
+        }
 
         long t0 = Stopwatch.GetTimestamp();
         BeginFrameTiming();   // #1329
@@ -593,9 +619,11 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel
         // on a GT 710. Every band's params go into their own slice of the params UBO up
         // front, bound through their own descriptor set, so the bands queue back to back
         // and the frame ends in one wait.
-        var bands = MandelbrotKernelSource.ShallowBands(width, height, maxIter, prog.Shape.Y, mask?.Words);
+        // #2296 — sized from this device's measured throughput for the shader.
+        var bands = MandelbrotKernelSource.ShallowBands(width, height, maxIter, prog.Shape.Y, mask?.Words, budget);
         int bandCount = bands.Length;
         LastShallowBandCount = bandCount;
+        LastShallowBandBudget = budget;
         ulong align = Math.Max(1UL, _ctx.MinUniformBufferOffsetAlignment);
         ulong stride = ((ulong)sizeof(ParamsBlob) + align - 1) / align * align;
         ulong uboBytes = stride * (ulong)bandCount;
@@ -615,14 +643,15 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel
             }
             _vk.UnmapMemory(_device, _buf[0].HostMemory);
         }
-        if (wave)
+        if (countSteps || wave)
         {
-            // One counter per band (gWork[gBand]), all zeroed before band 0.
-            ulong workBytes = (ulong)Math.Max(4, bandCount) * sizeof(uint);
+            // One wavefront counter per band (gWork[band]; #2296: past the step counter's
+            // ShallowWorkSlots words in a counting frame), all zeroed before band 0.
+            ulong workBytes = (ulong)((countSteps ? MandelbrotKernelSource.ShallowWorkSlots : 0) + Math.Max(4, bandCount)) * sizeof(uint);
             if (_buf[7].Size < workBytes)
             {
                 FreeBuffer(ref _buf[7]);
-                _buf[7] = AllocDeviceLocal(workBytes, BufferUsageFlags.StorageBufferBit);
+                _buf[7] = AllocDeviceLocal(workBytes, BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferSrcBit);
             }
             ZeroDevice(_buf[7]);
         }
@@ -697,7 +726,6 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel
             };
             fixed (CommandBuffer* pc = cmds) Check(_vk.AllocateCommandBuffers(_device, in cbai, pc), "vkAllocateCommandBuffers");
 
-            bool trapOut = useColor && trapDst != null && prog.Has(TrapBinding);
             bool serial = SerialBands;
             for (int band = 0; band < bandCount; band++)
             {
@@ -718,6 +746,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel
                 if (wave) _vk.CmdDispatch(cmd, GpuWavefront.Groups((long)rows * width, prog.Shape.Threads), 1, 1);
                 else _vk.CmdDispatch(cmd, prog.Shape.GroupsX(width), prog.Shape.GroupsY(rows), 1);
                 _timer.Mark(cmd, GpuStage.Dispatch);
+                if (last && countSteps) RecordStepRead(cmd);   // #2296
                 if (last)
                     RecordReadback(cmd, Out(_buf[2], n * sizeof(uint)), Out(_buf[3], n * sizeof(float)), Out(_buf[4], n * 4 * sizeof(float)),
                         useColor ? Out(_buf[5], n * sizeof(uint)) : default, trapOut ? Out(_buf[6], n * sizeof(float)) : default);
@@ -760,10 +789,53 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel
 
         long tEnd = Stopwatch.GetTimestamp();
         EndFrameTiming();   // #1329
+        // #2296 — the frame's steps and GPU dispatch time feed the band budget.
+        LastShallowSteps = countSteps ? ReadStepSlots() : -1;
+        if (LastShallowSteps >= 0) ShallowBudget.Observe(shaderKey, LastShallowSteps, LastGpuStageTimes?.DispatchMs);
         double freq = Stopwatch.Frequency;
         LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
         LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
         return defer;
+    }
+
+    // #2296 — after the last band: copy the step counter's slots to a host-visible
+    // buffer (read after the frame's wait).
+    private void RecordStepRead(CommandBuffer cmd)
+    {
+        const ulong bytes = MandelbrotKernelSource.ShallowWorkSlots * sizeof(uint);
+        if (_stepRead.Buffer.Handle == 0)
+            _stepRead = AllocBuffer(bytes, BufferUsageFlags.TransferDstBit, Residency.Host);
+        var before = new MemoryBarrier
+        {
+            SType = StructureType.MemoryBarrier,
+            SrcAccessMask = AccessFlags.ShaderWriteBit, DstAccessMask = AccessFlags.TransferReadBit,
+        };
+        _vk.CmdPipelineBarrier(cmd, PipelineStageFlags.ComputeShaderBit, PipelineStageFlags.TransferBit,
+            0, 1, &before, 0, null, 0, null);
+        var region = new BufferCopy { SrcOffset = 0, DstOffset = 0, Size = bytes };
+        _vk.CmdCopyBuffer(cmd, _buf[7].Buffer, _stepRead.Buffer, 1, &region);
+        var after = new MemoryBarrier
+        {
+            SType = StructureType.MemoryBarrier,
+            SrcAccessMask = AccessFlags.TransferWriteBit, DstAccessMask = AccessFlags.HostReadBit,
+        };
+        _vk.CmdPipelineBarrier(cmd, PipelineStageFlags.TransferBit, PipelineStageFlags.HostBit,
+            0, 1, &after, 0, null, 0, null);
+    }
+
+    private long ReadStepSlots()
+    {
+        if (_stepRead.Buffer.Handle == 0) return -1;
+        void* mapped;
+        Check(_vk.MapMemory(_device, _stepRead.HostMemory, 0, MandelbrotKernelSource.ShallowWorkSlots * sizeof(uint), 0, &mapped), "vkMapMemory");
+        try
+        {
+            long units = 0;
+            uint* w = (uint*)mapped;
+            for (int i = 0; i < MandelbrotKernelSource.ShallowWorkSlots; i++) units += w[i];
+            return units << MandelbrotKernelSource.ShallowWorkUnitShift;
+        }
+        finally { _vk.UnmapMemory(_device, _stepRead.HostMemory); }
     }
 
     // ── #1394: pixel mask ──────────────────────────────────────────────────────
@@ -1923,7 +1995,8 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel
         _buf[4] = AllocBuffer((ulong)(n * 4 * sizeof(float)), BufferUsageFlags.StorageBufferBit, Residency.Output); // finalZD
         _buf[5] = AllocBuffer((ulong)(n * sizeof(uint)),  BufferUsageFlags.StorageBufferBit, Residency.Output);  // color
         _buf[6] = AllocBuffer((ulong)(n * sizeof(float)), BufferUsageFlags.StorageBufferBit, Residency.Output);  // trap (#1173-J)
-        _buf[7] = AllocDeviceLocal(16, BufferUsageFlags.StorageBufferBit);                    // work counter (#1340)
+        _buf[7] = AllocDeviceLocal((ulong)(MandelbrotKernelSource.ShallowWorkSlots + 4) * sizeof(uint),
+            BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferSrcBit);                // work counter (#1340; #2296 step slots)
         _allocW = width; _allocH = height;
     }
 
@@ -2290,6 +2363,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel
         for (int i = 0; i < _buf.Length; i++) FreeBuffer(ref _buf[i]);
         FreeBuffer(ref _bandUbo);   // #1334
         FreeBuffer(ref _bandWork);  // #1340
+        FreeBuffer(ref _stepRead);  // #2296
         FreeBuffer(ref _refZrBuf);
         FreeBuffer(ref _refZiBuf);
         FreeBuffer(ref _saAR); FreeBuffer(ref _saAI);

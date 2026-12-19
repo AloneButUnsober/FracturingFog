@@ -15,6 +15,15 @@
 //     device is a FAIL;
 //   • the wall time of the budget's bands against one band at 960x540 (the cost of the
 //     extra dispatches), and the GPU packets (#1329 timestamps) of each frame.
+// #2296 — the band budget learned from measured throughput (ShallowBandBudget):
+//   • 960x540, each kernel and schedule: a sample frame (the FF_COUNT_STEPS variant)
+//     is byte-identical to an uncounted one, and with the periodicity check off its
+//     step count is exactly the sum of floor(iterations / 16) * 16 over the pixels
+//     (no bulb-skipped pixels in this view); with it on, at most that;
+//   • the 1080p frame is learned from (sample frames only) for a few frames, then
+//     run in the learned bands: the budget, bands, measured throughput and frame time
+//     are printed, and the learned budget may not exceed TargetBandMs of the best
+//     measured throughput (or the floor).
 // Exit 0 = pass or SKIP; 1 = a check failed.
 
 using System;
@@ -51,7 +60,7 @@ namespace FracturingFog
                 try
                 {
                     using var k = new MandelbrotGpuKernel(device, context, new object());
-                    failures += Backend("D3D11", k, typeof(MandelbrotGpuKernel).Assembly, () => k.LastShallowBandCount);
+                    failures += Backend("D3D11", k, typeof(MandelbrotGpuKernel).Assembly, k);
                 }
                 finally { context.Dispose(); device.Dispose(); }
             }
@@ -59,7 +68,7 @@ namespace FracturingFog
             VulkanComputeKernel? vk = null;
             try { vk = VulkanComputeKernel.TryCreateWithOwnContext(); } catch { }
             if (vk == null) Console.WriteLine("gpubandprobe shallow Vulkan SKIP: no device.");
-            else using (vk) failures += Backend("Vulkan", vk, typeof(VulkanComputeKernel).Assembly, () => vk.LastShallowBandCount);
+            else using (vk) failures += Backend("Vulkan", vk, typeof(VulkanComputeKernel).Assembly, vk);
 
             Console.WriteLine(failures == 0 ? "gpubandprobe shallow OK" : $"gpubandprobe shallow FAIL: {failures} check(s)");
             return failures == 0 ? 0 : 1;
@@ -80,7 +89,7 @@ namespace FracturingFog
             finally { InterpretedOrbitColorMap.GpuEnabled = prev; }
         }
 
-        private static int Backend(string name, IGpuKernel k, Assembly asm, Func<int> bandCount)
+        private static int Backend(string name, IGpuKernel k, Assembly asm, IShallowBandStats stats)
         {
             Console.WriteLine($"gpubandprobe shallow {name}: {(k as VulkanComputeKernel)?.Description ?? name}");
             // MandelbrotKernelSource is linked into both backend assemblies; each bands with its own copy.
@@ -90,7 +99,7 @@ namespace FracturingFog
             var orbit = OrbitTheme();
             int failures = 0;
 
-            Frame Render(int w, int h, Variant variant, int schedule, int rows, bool other = false)
+            Frame Render(int w, int h, Variant variant, int schedule, int rows, bool other = false, bool? count = false)
             {
                 var f = new Frame(w * h);
                 k.SetPalette(variant switch { Variant.Colour => colour, Variant.Orbit => orbit, _ => null });
@@ -98,6 +107,7 @@ namespace FracturingFog
                 int saved = (int)overrideField.GetValue(null)!;
                 overrideField.SetValue(null, rows);
                 GpuWavefront.Mode = schedule;
+                stats.ShallowBudget.ForceSample = count;   // #2296 (false: the #1481 checks run uncounted)
                 try
                 {
                     double cx = other ? OtherCx : Cx, cy = other ? OtherCy : Cy, span = other ? OtherSpan : Span;
@@ -107,11 +117,17 @@ namespace FracturingFog
                           colorDst: variant == Variant.Base ? null : f.Col, trapDst: variant == Variant.Orbit ? f.Trap : null);
                     f.Ms = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
                 }
-                finally { overrideField.SetValue(null, saved); GpuWavefront.Reset(); }
-                f.Bands = bandCount();
+                finally { overrideField.SetValue(null, saved); GpuWavefront.Reset(); stats.ShallowBudget.ForceSample = null; }
+                f.Bands = stats.LastShallowBandCount;
+                f.Budget = stats.LastShallowBandBudget;
+                f.Steps = stats.LastShallowSteps;
                 f.Packets = k.LastGpuStageTimes?.Packets ?? -1;
+                f.DispatchMs = k.LastGpuStageTimes?.DispatchMs ?? double.NaN;
                 return f;
             }
+
+            // #2296 — the step count against the frame's own iterations (16-step units).
+            static long Units(Frame f) => f.It.Sum(i => (long)(i >> 4) << 4);
 
             const int WholeFrame = 1 << 20;   // rounds to whole groups, then clamps to the height: one band
             foreach (Variant variant in Enum.GetValues<Variant>())
@@ -154,6 +170,50 @@ namespace FracturingFog
                         }
                         Console.WriteLine($"  {label,-36} {bw}x{bh}: {big.Bands} budget bands {big.Ms,7:F1} ms, " +
                                           $"{big.Packets} GPU packet(s), == 64-row bands: {bigDiff == null}");
+
+                        // #2296: a sample frame == an uncounted one; its step count, periodicity off / on.
+                        foreach (int mode in new[] { GpuPeriodicity.Off, GpuPeriodicity.On })
+                        {
+                            GpuPeriodicity.Mode = mode;
+                            Frame uncounted, counted;
+                            try
+                            {
+                                uncounted = Render(w, h, variant, schedule, 0);
+                                Render(w, h, variant, schedule, 0, other: true);
+                                counted = Render(w, h, variant, schedule, 0, count: true);
+                            }
+                            finally { GpuPeriodicity.Reset(); }
+                            string? countDiff = counted.FirstDifference(uncounted, w);
+                            long units = Units(uncounted);
+                            bool stepsOk = mode == GpuPeriodicity.Off ? counted.Steps == units : counted.Steps > 0 && counted.Steps <= units;
+                            if (countDiff != null || !stepsOk || uncounted.Steps != -1)
+                            {
+                                Console.Error.WriteLine($"  FAIL {label} periodicity {mode}: sample frame {countDiff ?? "== uncounted"}, " +
+                                                        $"steps {counted.Steps} vs {units} (uncounted frame {uncounted.Steps})");
+                                failures++;
+                            }
+                        }
+
+                        // #2296: learn the 1080p frame's budget (sample frames), then run it in the learned bands.
+                        stats.ShallowBudget.Reset();
+                        double best = 0;   // steps per second, as the budget measures it
+                        for (int i = 0; i < 6; i++)
+                        {
+                            var learn = Render(bw, bh, variant, schedule, 0, count: true);
+                            if (learn.Steps > 0 && learn.DispatchMs >= ShallowBandBudget.MinMeasuredMs)
+                                best = Math.Max(best, learn.Steps / (learn.DispatchMs / 1000.0));
+                        }
+                        var learned = Enumerable.Range(0, 3).Select(_ => Render(bw, bh, variant, schedule, 0)).MinBy(f => f.Ms)!;
+                        double cap = Math.Max(ShallowBandBudget.Floor, best * ShallowBandBudget.TargetBandMs / 1000.0);
+                        string? learnedDiff = learned.FirstDifference(big64, bw);
+                        Console.WriteLine($"  {label,-36} {bw}x{bh}: learned budget {learned.Budget:0.00e0} ({learned.Bands} band(s)), " +
+                                          $"{best:0.00e0} steps/s, {learned.Ms,7:F1} ms, == 64-row bands: {learnedDiff == null}");
+                        if (learnedDiff != null || learned.Budget < ShallowBandBudget.Floor || learned.Budget > cap * 1.0001 + 1)
+                        {
+                            Console.Error.WriteLine($"  FAIL {label} learned budget {learned.Budget:0.00e0} (cap {cap:0.00e0}): {learnedDiff ?? "budget"}");
+                            failures++;
+                        }
+                        stats.ShallowBudget.Reset();
                     }
                     catch (Exception ex)
                     {
@@ -171,7 +231,7 @@ namespace FracturingFog
         private sealed class Frame
         {
             public readonly int[] It; public readonly float[] Sm, Zr, Zi, Dr, Di, Trap; public readonly uint[] Col;
-            public double Ms; public int Bands, Packets;
+            public double Ms, DispatchMs; public int Bands, Packets; public long Budget, Steps;
 
             public Frame(int n)
             {

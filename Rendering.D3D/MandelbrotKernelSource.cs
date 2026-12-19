@@ -59,7 +59,8 @@ cbuffer Params : register(b0)
     // gWork[0]; 0 = one thread per pixel. Only HlslEntry reads it.
     int   gWave;
     // #1481: TDR row bands, as the deep kernels have (#1334). This dispatch covers
-    // rows [gRowBase, gRowBase + gBandRows); gBand is its gWork counter. A host that
+    // rows [gRowBase, gRowBase + gBandRows); gBand is its gWork counter (#2296: at
+    // gWork[ShallowWorkSlots + gBand] in a FF_COUNT_STEPS variant). A host that
     // dispatches the whole frame passes 0 / gHeight / 0.
     int   gRowBase;
     int   gBandRows;
@@ -650,9 +651,11 @@ RWStructuredBuffer<float> gTrap : register(u4);
     /// rows): <see cref="PerturbBands"/> with <see cref="ShallowDispatchIterBudget"/> and
     /// <see cref="ShallowBandRowsOverride"/>. One band covering the frame when it fits
     /// the budget.</summary>
+    /// <para>#2296 — <paramref name="iterBudget"/>: the band budget the host learned for the
+    /// device and shader (ShallowBandBudget), at least <see cref="ShallowDispatchIterBudget"/>.</para>
     public static (int RowBase, int Rows)[] ShallowBands(int width, int height, int maxIter,
-        int groupRows = PerturbGroupRows, uint[]? maskWords = null)
-        => Bands(width, height, maxIter, groupRows, maskWords, ShallowDispatchIterBudget, ShallowBandRowsOverride);
+        int groupRows = PerturbGroupRows, uint[]? maskWords = null, long iterBudget = ShallowDispatchIterBudget)
+        => Bands(width, height, maxIter, groupRows, maskWords, iterBudget, ShallowBandRowsOverride);
 
     /// <summary>#1394 — the bands of a perturbation dispatch, as (first row, rows).
     /// Without a mask: <see cref="PerturbBandRows"/> rows each (the last band shorter),
@@ -1789,8 +1792,15 @@ void CSPerturbSA(uint3 tid : SV_DispatchThreadID)
 ";
 
     /// <summary>#1342 — the cache / compile key of an SP variant: the fractal kind
-    /// in the low byte, the GpuPeriodicity mode (Engine) above it.</summary>
+    /// in the low byte, the GpuPeriodicity mode (Engine) above it. #2296: bit 16,
+    /// <see cref="CountStepsBit"/>, marks the step-counting variant (a sample frame).</summary>
     public static int VariantKey(int kind, int periodicity) => kind | (periodicity << 8);
+
+    /// <summary>#2296 — the <see cref="VariantKey"/> bit of the step-counting variant
+    /// (<c>FF_COUNT_STEPS</c>): HlslEntry adds each pixel's steps to gWork's first
+    /// <see cref="ShallowWorkSlots"/> words, and its band counters follow them. Only
+    /// sample frames run it: counting costs a GT 710 about 4 %.</summary>
+    public const int CountStepsBit = 1 << 16;
 
     /// <summary>#1342 — <paramref name="hlsl"/> (a variant built on
     /// <see cref="HlslBase"/>) specialised for <see cref="VariantKey"/>
@@ -1799,9 +1809,10 @@ void CSPerturbSA(uint3 tid : SV_DispatchThreadID)
     /// non-zero mode. Without it the loop is the plain one, unchanged.</summary>
     public static string ForVariant(string hlsl, int key)
     {
-        int mode = key >> 8;
+        int mode = (key >> 8) & 0xFF;
         string s = ForKind(hlsl, key & 0xFF);
-        return mode != 0 ? "#define FF_PERIODICITY " + mode + "\n" + s : s;
+        if (mode != 0) s = "#define FF_PERIODICITY " + mode + "\n" + s;
+        return (key & CountStepsBit) != 0 ? "#define FF_COUNT_STEPS 1\n" + s : s;   // #2296
     }
 
     /// <summary>#1342 — periodicity state, declared after the iteration state. The
@@ -1903,8 +1914,27 @@ void CSPerturbSA(uint3 tid : SV_DispatchThreadID)
     /// so a pixel's arithmetic and checks are the pre-#1340 loop's.</summary>
     public const int WavefrontChunk = PeriodicityBlock;
 
+    /// <summary>#2296 — slots of the shallow entry's step counter: gWork[0 ..
+    /// ShallowWorkSlots − 1] hold the loop steps the frame ran, in units of
+    /// 2^<see cref="ShallowWorkUnitShift"/> (each thread's count rounded down, so the
+    /// host's throughput estimate errs low). Each thread adds its count to one slot,
+    /// picked from its thread id, once, when it has no pixel left: the atomics spread
+    /// over the slots instead of piling onto one address. The wavefront band
+    /// counters follow, at gWork[ShallowWorkSlots + band]. The host zeroes the whole
+    /// buffer before band 0 and sums the slots after the frame (ShallowBandBudget).</summary>
+    public const int ShallowWorkSlots = 1 << ShallowWorkSlotBits;
+
+    /// <summary>#2296 — log2 of <see cref="ShallowWorkSlots"/>. The slot is the top bits of a
+    /// multiplicative (Fibonacci) hash of the pixel index, idx · 2654435761 (close to 2^32/φ;
+    /// Docs/Resources-Bibliography.md#multiplicative-hashing), so a warp's lanes spread out.</summary>
+    public const int ShallowWorkSlotBits = 8;
+
+    /// <summary>#2296 — the unit of the step counter: 2^4 steps.</summary>
+    public const int ShallowWorkUnitShift = 4;
+
     /// <summary>#1340 — the wavefront entry's pixel counter (u5; Vulkan binding
-    /// UShift + 5). gWork[0] is zeroed by the host before a wavefront dispatch.</summary>
+    /// UShift + 5), zeroed by the host before the dispatch. #2296: the shallow
+    /// entry's step counter takes its first <see cref="ShallowWorkSlots"/> words.</summary>
     public const string WorkUav = @"
 RWStructuredBuffer<uint> gWork : register(u5);
 " + WaveFetch;
@@ -2020,6 +2050,14 @@ int WaveFetch(int wave, inout bool taken, uint2 tid, uint w, uint rows, uint slo
             escapeTest + "\n\n            // F16 orbit sample — pre-update RAW z, it > 0 (matches CPU Sample).\n" +
             "            if (it > 0)\n            {\n" + orbitSample + "            }", System.StringComparison.Ordinal);
         return WorkUav + $@"
+// #2296: a FF_COUNT_STEPS variant (a sample frame) keeps its step counter in gWork's
+// first ShallowWorkSlots words; the band counters follow.
+#ifdef FF_COUNT_STEPS
+#define FF_STEP_SLOTS {ShallowWorkSlots}u
+#else
+#define FF_STEP_SLOTS 0u
+#endif
+
 [numthreads(8, 8, 1)]
 void CSMain(uint3 tid : SV_DispatchThreadID)
 {{
@@ -2041,7 +2079,7 @@ void CSMain(uint3 tid : SV_DispatchThreadID)
     {{
         if (idx < 0)
         {{
-            int got = WaveFetch(gWave, taken, tid.xy, (uint)gWidth, bandRows, (uint)gBand, false, x, ly);
+            int got = WaveFetch(gWave, taken, tid.xy, (uint)gWidth, bandRows, (uint)gBand + FF_STEP_SLOTS, false, x, ly);
             if (got == 0) break;
             if (got == 2) continue;
             y = (uint)gRowBase + ly;   // #1481: the band's row -> the frame's
@@ -2127,6 +2165,13 @@ void CSMain(uint3 tid : SV_DispatchThreadID)
         }}
 #endif
         if (!done) continue;
+#ifdef FF_COUNT_STEPS
+        // #2296: the pixel's steps (a periodic pixel stopped after it - rowMaxIt) into
+        // the step counter. Only values the loop holds anyway: a count carried across
+        // the loop cost the GT 710 up to 50 % (one register more per thread).
+        uint units = (uint)(it > rowMaxIt ? it - rowMaxIt : it) >> {ShallowWorkUnitShift}u;
+        if (units != 0u) InterlockedAdd(gWork[((uint)idx * 2654435761u) >> {32 - ShallowWorkSlotBits}u], units);
+#endif
 #ifdef FF_PERIODICITY
         int periodicAt = it > rowMaxIt ? it - rowMaxIt : 0;   // PeriodicityEnd
         if (it > rowMaxIt) it = rowMaxIt;
