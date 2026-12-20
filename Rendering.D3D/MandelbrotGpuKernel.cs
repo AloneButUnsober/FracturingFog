@@ -325,6 +325,10 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
     // its current shape: they are dropped whenever the shape changes.
     private readonly Dictionary<string, GpuGroupShape> _shapes = new(StringComparer.Ordinal);
     private readonly HashSet<string> _shapesResolved = new(StringComparer.Ordinal);
+    // #2295 — the device's shallow schedule (threads, 0 = one thread per pixel), resolved
+    // at the first frame that runs the tuned default.
+    private bool _waveResolved;
+    private int _shallowWaveThreads = GpuWavefront.BuiltInThreads;
     private string? _shapeDeviceKey;
 
     private GpuGroupShape Shape(string slot) => _shapes.TryGetValue(slot, out var s) ? s : GpuGroupShape.Default;
@@ -374,6 +378,29 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         }
         finally { PixelMask = mask; }
         SetShape(slot, winner);
+    }
+
+    /// <summary>#2295 — resolve the device's shallow schedule once per kernel, at the first
+    /// frame that runs the tuned default: the stored winner, or a tuning run (each
+    /// candidate timed on GpuWavefront's representative frame through this kernel's own
+    /// entry point). The tuning frames run against a scratch band budget, so the frames'
+    /// own (#2296) budget and calibration never see them. Called with the D3D gate held.</summary>
+    private void EnsureShallowWave()
+    {
+        if (_waveResolved || !GpuWavefront.ShallowTuned) return;
+        _waveResolved = true;   // marked first: the tuning frames re-enter here (with the schedule set)
+        var mask = PixelMask;
+        PixelMask = null;
+        var budget = ShallowBudget;
+        ShallowBudget = new ShallowBandBudget();
+        try
+        {
+            var frame = new GpuWavefront.ShallowTuneFrame();
+            _shallowWaveThreads = GpuWavefront.ResolveShallow(GroupShapeDeviceKey,
+                GpuGroupShapes.SourceHash("fxc-cs_5_0\n" + SlotSource(GpuGroupShapes.SlotEscape)),
+                threads => GpuWavefront.RepresentativeShallow(this, threads, frame));
+        }
+        finally { PixelMask = mask; ShallowBudget = budget; }
     }
 
     private void SetShape(string slot, GpuGroupShape shape)
@@ -709,6 +736,14 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
     /// schedule (<see cref="GpuWavefront"/>), false for one thread per pixel.</summary>
     public bool LastFrameWavefront { get; private set; }
 
+    /// <summary>#2295 — the wavefront threads of the last shallow frame (0 = one thread
+    /// per pixel): the device's tuned count, or the thread's override.</summary>
+    public int LastShallowWaveThreads { get; private set; }
+
+    /// <summary>#2295 — the device's tuned shallow schedule (threads, 0 = one thread per
+    /// pixel); the built-in count until a frame has resolved it.</summary>
+    public int ShallowWaveThreads => _shallowWaveThreads;
+
     /// <summary>#1481 — the TDR row bands (dispatches) of the last shallow frame.</summary>
     public int LastShallowBandCount { get; private set; }
 
@@ -721,7 +756,7 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
     public long LastShallowSteps { get; private set; } = -1;
 
     /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.</summary>
-    public ShallowBandBudget ShallowBudget { get; } = new();
+    public ShallowBandBudget ShallowBudget { get; private set; } = new();
 
     /// <summary>#2296 — whether the last shallow frame calibrated its shader first.</summary>
     public bool LastShallowCalibrated { get; private set; }
@@ -1047,12 +1082,14 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         bool useColorPath = colorDst != null && HasGpuPalette;
         // #1173-J — only the orbit variant declares the u4 trap output.
         bool useTrap = useColorPath && trapDst != null && _orbitPaletteIds.Contains(_activePaletteId!);
-        // #1340 — the wavefront schedule (HlslEntry; #1384: the orbit colour entry too).
-        bool wave = GpuWavefront.Mode == GpuWavefront.On;
-
         lock (_d3dGate)
         {
             EnsureShape(GpuGroupShapes.SlotEscape);   // #1339 (may tune: before this frame starts)
+            EnsureShallowWave();                      // #2295 (may tune: before this frame starts)
+            // #1340 — the wavefront schedule (HlslEntry; #1384: the orbit colour entry too);
+            // #2295 — at the device's tuned thread count unless this thread set one.
+            int waveThreads = GpuWavefront.ShallowThreads(_shallowWaveThreads);
+            bool wave = waveThreads > 0;
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             BeginFrameTiming();   // #1329
             EnsureOutputBuffers(width, height, iterDst);
@@ -1125,7 +1162,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 && ShallowBudget.WantsCalibration(shaderKey, width, height, maxIter, MandelbrotKernelSource.ShallowBandRowsOverride);
             if (LastShallowCalibrated)
             {
-                CalibrateShallow(shaderKey, p, width, height, kind, useColorPath, useTrap, wave);
+                CalibrateShallow(shaderKey, p, width, height, kind, useColorPath, useTrap, waveThreads);
                 BeginFrameTiming();   // the calibration used the timer
             }
             long budget = ShallowBudget.For(shaderKey, out bool sample);
@@ -1154,6 +1191,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             LastShallowBandCount = bands.Length;
             LastShallowBandBudget = budget;
             LastFrameWavefront = wave;
+            LastShallowWaveThreads = waveThreads;
             // One wavefront counter per band (gWork[band]; #2296: past the step counter's
             // ShallowWorkSlots words in a counting frame), all zeroed up front.
             if (countSteps || wave)
@@ -1175,7 +1213,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 }
                 _ctx.Unmap(_paramsBuf, 0);
                 _timer.Begin();
-                if (wave) _ctx.Dispatch(GpuWavefront.Groups((long)rows * width, shape.Threads), 1, 1);
+                if (wave) _ctx.Dispatch(GpuWavefront.Groups((long)rows * width, shape.Threads, waveThreads), 1, 1);
                 else _ctx.Dispatch(shape.GroupsX(width), shape.GroupsY(rows), 1);
                 _timer.Mark(GpuStage.Dispatch);
                 if (band < bands.Length - 1) _ctx.Flush();   // this band is its own GPU packet (resets the TDR clock)
@@ -1287,8 +1325,9 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     // Each is one dispatch, timed alone and waited for; the frame's own dispatches rebind
     // everything and overwrite every output after it (a masked frame never calibrates).
     private void CalibrateShallow(long shaderKey, Params frame, int width, int height, FractalKind kind,
-        bool useColorPath, bool useTrap, bool wave)
+        bool useColorPath, bool useTrap, int waveThreads)
     {
+        bool wave = waveThreads > 0;
         var view = ShallowBandBudget.CalibrationView((int)kind, frame.Param0);
         int variant = MandelbrotKernelSource.VariantKey((int)kind, GpuPeriodicity.Off) | MandelbrotKernelSource.CountStepsBit;
         var p = frame;
@@ -1324,7 +1363,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 _timer.BeginFrame();
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 _timer.Begin();
-                if (wave) _ctx.Dispatch(GpuWavefront.Groups((long)rows * width, shape.Threads), 1, 1);
+                if (wave) _ctx.Dispatch(GpuWavefront.Groups((long)rows * width, shape.Threads, waveThreads), 1, 1);
                 else _ctx.Dispatch(shape.GroupsX(width), shape.GroupsY(rows), 1);
                 _timer.Mark(GpuStage.Dispatch);
                 CopyStepSlots();
