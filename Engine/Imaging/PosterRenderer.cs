@@ -1382,6 +1382,11 @@ namespace FracturingFog.Imaging
         // (F6 part 2), matching FractalRenderHost.BuildGammaLut exactly: slider
         // maps to gamma = 2^(slider/100) and the LUT stores round(pow(v/255, 1/gamma) * 255).
         private static byte[] BuildGammaLut(int gammaSlider)
+            => GammaLut(gammaSlider);
+
+        /// <summary>#2290 — the live Gamma slider's byte LUT, shared with the batch's
+        /// video and slideshow grade so every path grades alike.</summary>
+        public static byte[] GammaLut(int gammaSlider)
         {
             double gammaValue = Math.Pow(2.0, gammaSlider / 100.0);
             double exp = 1.0 / gammaValue;

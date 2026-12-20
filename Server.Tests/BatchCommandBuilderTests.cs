@@ -236,6 +236,7 @@ namespace FracturingFog.Server.Tests
                 Brightness = 5,
                 Contrast = -3,
                 HistogramEq = 25,
+                Gamma = 79,   // #2290
             };
 
             var argv = Tokenize(BatchCommandBuilder.Build(snap));
@@ -263,6 +264,7 @@ namespace FracturingFog.Server.Tests
             Assert.Equal(5, opts.Brightness);
             Assert.Equal(-3, opts.Contrast);
             Assert.Equal(25, opts.Adaptive);
+            Assert.Equal(79, opts.Gamma);
         }
 
         [Fact]

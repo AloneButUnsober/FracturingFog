@@ -448,6 +448,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             Brightness  = vs.Brightness,
             Contrast    = vs.Contrast,
             HistogramEq = vs.HistogramEq,
+            Gamma       = vs.Gamma,                        // #2290 — was dropped silently
             GpuCompute  = Shell.Main.RenderHost.UseGpuCompute,   // #1611 — Ctrl+G off → --gpu off
             GpuDeepZoomToggle = Shell.Main.RenderHost.GpuDeepZoomUserSetting,   // #1787 — a gap until #1788
             InteriorAlpha = fp?.InteriorAlpha ?? 255,   // #363 — now emitted as a flag

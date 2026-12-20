@@ -304,6 +304,9 @@ namespace FracturingFog.Batch
         public int? Brightness { get; set; }   // -100..100, 0 = none
         public int? Contrast { get; set; }     // -100..100, 0 = none
         public int? Adaptive { get; set; }     //    0..100, 0 = none (HistogramEq)
+        /// <summary>#2290 — the live image Gamma slider, -100..100 (0 = none): gamma =
+        /// 2^(value/100), applied after brightness / contrast as the live view does.</summary>
+        public int? Gamma { get; set; }
 
         /// <summary>Output-stage view transform / tonemap (roadmap S2, #389).
         /// Null = leave the FractalViewState default (None = identity, byte-
@@ -1079,6 +1082,11 @@ namespace FracturingFog.Batch
                     case BatchFlags.Contrast:
                         if (!NextInt(args, ref i, a, out int ctv, out error)) return false;
                         opts.Contrast = ctv;
+                        break;
+
+                    case BatchFlags.Gamma:   // #2290
+                        if (!NextInt(args, ref i, a, out int gmv, out error)) return false;
+                        opts.Gamma = gmv;
                         break;
 
                     case BatchFlags.Adaptive:
@@ -2214,6 +2222,8 @@ namespace FracturingFog.Batch
                 { error = "--brightness must be -100..100."; return false; }
             if (opts.Contrast is < -100 or > 100)
                 { error = "--contrast must be -100..100."; return false; }
+            if (opts.Gamma is < -100 or > 100)
+                { error = "--gamma must be -100..100."; return false; }
             if (opts.Adaptive is < 0 or > 100)
                 { error = "--adaptive must be 0..100."; return false; }
             if (opts.InteriorAlpha is < 0 or > 255)

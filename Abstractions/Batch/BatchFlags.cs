@@ -121,6 +121,7 @@ namespace FracturingFog.Batch
         public const string Brightness     = "--brightness";
         public const string Contrast       = "--contrast";
         public const string Adaptive       = "--adaptive";
+        public const string Gamma          = "--gamma";   // #2290 — the live image Gamma slider
         public const string InteriorAlpha  = "--interior-alpha";
 
         // Output-stage view transform / tonemap (roadmap S2, #389).
