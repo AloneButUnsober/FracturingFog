@@ -152,7 +152,7 @@ namespace FracturingFog.Cli
                 "Force the shallow GPU escape-time band height; 0 = auto (from the iteration budget).", "0", "#1481", Min: 0,
                 Developer: true),
             new("FF_SHALLOW_ADAPTIVE", EnvVarKind.Toggle, EnvVarGroup.GpuCompute,
-                "Size the shallow GPU band budget from the device's measured throughput; off = the fixed #1481 budget (fast GPUs then run latency-bound bands).",
+                "Size the shallow GPU band budget from the device's calibrated and measured throughput; off = the fixed #1481 budget, no calibration (fast GPUs then run latency-bound bands).",
                 "on", "#2296", DefaultOn: true, Developer: true),
             new("FF_GPU_GROUP_SHAPE", EnvVarKind.Text, EnvVarGroup.GpuCompute,
                 "Override the autotuned thread-group shapes (format: see GpuGroupShape.cs).", "auto", "#1339",

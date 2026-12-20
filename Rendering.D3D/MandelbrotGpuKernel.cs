@@ -723,6 +723,9 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
     /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.</summary>
     public ShallowBandBudget ShallowBudget { get; } = new();
 
+    /// <summary>#2296 — whether the last shallow frame calibrated its shader first.</summary>
+    public bool LastShallowCalibrated { get; private set; }
+
     /// <summary>Last dispatch's CPU readback cost in ms — Map+memcpy of
     /// all three staging buffers (iter, smooth, finalZD). Useful for
     /// diagnosing PCIe / unified-memory bandwidth bottlenecks on weak
@@ -1114,7 +1117,17 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             // this is a sample frame. A sample frame runs the step-counting variant; its
             // steps are read once the frame has finished anyway, so a frame left on the GPU
             // with nothing to wait for (deferred, per-row caps) is not one.
-            long shaderKey = ShallowBandBudget.Key(variant, useColorPath ? _activePaletteId : null, useTrap, wave);
+            long shaderKey = ShallowBandBudget.Key(variant, useColorPath ? _activePaletteId : null, useTrap, wave,
+                kind == FractalKind.Multibrot ? (int)param0 : 0);
+            // #2296 — a frame that needs more bands than one calibrates its shader first
+            // (a fast GPU's frames are too latency-bound in bands to show its rate).
+            LastShallowCalibrated = mask == null
+                && ShallowBudget.WantsCalibration(shaderKey, width, height, maxIter, MandelbrotKernelSource.ShallowBandRowsOverride);
+            if (LastShallowCalibrated)
+            {
+                CalibrateShallow(shaderKey, p, width, height, kind, useColorPath, useTrap, wave);
+                BeginFrameTiming();   // the calibration used the timer
+            }
             long budget = ShallowBudget.For(shaderKey, out bool sample);
             bool countEscaped = defer && !usePerRow;
             bool countSteps = sample && (!defer || countEscaped || useColorPath || useTrap);
@@ -1265,6 +1278,72 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
             LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
             return defer;
+        }
+    }
+
+    // #2296 — calibration (ShallowBandBudget.Calibrate): synthetic frames of the frame's
+    // shader with the periodicity check off and the step counter on, over the frame's
+    // first rows, every pixel interior (CalibrationView), so every pixel runs to the cap.
+    // Each is one dispatch, timed alone and waited for; the frame's own dispatches rebind
+    // everything and overwrite every output after it (a masked frame never calibrates).
+    private void CalibrateShallow(long shaderKey, Params frame, int width, int height, FractalKind kind,
+        bool useColorPath, bool useTrap, bool wave)
+    {
+        var view = ShallowBandBudget.CalibrationView((int)kind, frame.Param0);
+        int variant = MandelbrotKernelSource.VariantKey((int)kind, GpuPeriodicity.Off) | MandelbrotKernelSource.CountStepsBit;
+        var p = frame;
+        p.CXHi = (float)view.CenterX; p.CXLo = (float)(view.CenterX - (float)view.CenterX);
+        p.CYHi = (float)view.CenterY; p.CYLo = (float)(view.CenterY - (float)view.CenterY);
+        p.ScaleHi = (float)view.Scale; p.ScaleLo = (float)(view.Scale - (float)view.Scale);
+        p.Param0 = view.Param0; p.Param1 = view.Param1;
+        p.UsePerRow = 0;
+        p.WarpStrength = 0f;
+        (p.RowBase, p.Band) = (0, 0);
+        var shape = Shape(GpuGroupShapes.SlotEscape);
+        try
+        {
+            ShallowBudget.Calibrate(shaderKey, width, ShallowBandBudget.CalibrationRows(width, height), (rows, cap) =>
+            {
+                p.MaxIter = cap;
+                p.BandRows = rows;
+                var shader = useColorPath ? PaletteShader(_activePaletteId!, variant) : BaseShader(variant);
+                var mapped = _ctx.Map(_paramsBuf, 0, Vortice.Direct3D11.MapMode.WriteDiscard, MapFlags.None);
+                unsafe { *(Params*)mapped.DataPointer = p; }
+                _ctx.Unmap(_paramsBuf, 0);
+                _ctx.CSSetShader(shader);
+                _ctx.CSSetConstantBuffer(0, _paramsBuf);
+                _ctx.CSSetUnorderedAccessView(0, _iterUav);
+                _ctx.CSSetUnorderedAccessView(1, _smoothUav);
+                _ctx.CSSetUnorderedAccessView(2, _finalZDUav);
+                if (useColorPath) _ctx.CSSetUnorderedAccessView(3, _colorUav);
+                if (useTrap) _ctx.CSSetUnorderedAccessView(4, _trapUav);
+                EnsureWorkBuffer(MandelbrotKernelSource.ShallowWorkSlots + 1);
+                _ctx.ClearUnorderedAccessView(_workUav!, new Vortice.Mathematics.Int4(0, 0, 0, 0));
+                _ctx.CSSetUnorderedAccessView(5, _workUav);
+
+                _timer.BeginFrame();
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                _timer.Begin();
+                if (wave) _ctx.Dispatch(GpuWavefront.Groups((long)rows * width, shape.Threads), 1, 1);
+                else _ctx.Dispatch(shape.GroupsX(width), shape.GroupsY(rows), 1);
+                _timer.Mark(GpuStage.Dispatch);
+                CopyStepSlots();
+                long steps = ReadStepSlots();   // waits for the dispatch
+                double wallMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                var times = _timer.EndFrame();
+                if (_device.DeviceRemovedReason.Failure)
+                    throw new InvalidOperationException($"GPU device removed during calibration ({_device.DeviceRemovedReason})");
+                return new ShallowBandBudget.CalibrationSample(steps, times?.DispatchMs, wallMs);
+            });
+        }
+        finally
+        {
+            _ctx.CSUnsetUnorderedAccessView(5);
+            _ctx.CSUnsetUnorderedAccessView(0);
+            _ctx.CSUnsetUnorderedAccessView(1);
+            _ctx.CSUnsetUnorderedAccessView(2);
+            if (useColorPath) _ctx.CSUnsetUnorderedAccessView(3);
+            if (useTrap) _ctx.CSUnsetUnorderedAccessView(4);
         }
     }
 
