@@ -235,3 +235,5 @@ cannot be located, batch mode exits 3 with a hint.
 - Batch mode honours the same QD-precision auto-promotion the interactive shell uses, so deep-zoom regions at zoom 1e25+ render correctly without any extra flags.
 
 - Multiple batch invocations can run in parallel; each renders in its own process and writes to its own --out path.
+
+- Image grade: `--brightness`, `--contrast` and `--gamma` (each -100..100) and `--adaptive` (0..100) are the live view's Brightness, Contrast, Gamma and Adaptive sliders, applied in the same order. **Copy as command** emits whichever are set (`--gamma` since #2290).

@@ -30,18 +30,19 @@
             <Grid IsVisible="{Binding IsThreeBodyBasins}" ColumnDefinitions="160,*"
                   RowDefinitions="Auto,Auto,Auto">
                 <c:ThreeBodyDiagram Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Geometry="{Binding ThreeBodyGeometry}"
-                                    Jacobi="{Binding ThreeBodyJacobi, Mode=TwoWay}" ShowForbidden="{Binding TbIsFates}" Margin="0,2,0,6"
-                                    ToolTip.Tip="The rotating frame: the heavier primary (left, grey) and the lighter one (yellow) sized by mass, the Lagrange points L1-L5, and in the Fates view the region no launch at this Jacobi constant reaches (dark grey). The bar below spans the useful range of C with marks where the necks at L1, L2, L3 and L4/L5 open; click or drag it to set C." />
+                                    Jacobi="{Binding ThreeBodyJacobi, Mode=TwoWay}" ShowForbidden="{Binding TbIsFates}" JacobiActive="{Binding TbIsFates}" Margin="0,2,0,6"
+                                    ToolTip.Tip="The rotating frame: the heavier primary (left, grey) and the lighter one (yellow) sized by mass, the Lagrange points L1-L5, and in the Fates view the region no launch at this Jacobi constant reaches (dark grey). The bar below spans the useful range of C with marks where the necks at L1, L2, L3 and L4/L5 open; click or drag it to set C. In the Lagrange view the bar is greyed: the Lagrange points and their basins do not depend on C." />
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Mass ratio:" VerticalAlignment="Center" />
                 <NumericUpDown Grid.Row="1" Grid.Column="1"
                                Minimum="0.000001" Maximum="0.5" Increment="0.01" FormatString="0.##########"
                                Value="{Binding ThreeBodyMassRatio, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Mass of the smaller primary as a fraction of the total (0.5 = two equal masses, the Copenhagen problem; Earth-Moon is about 0.012)." />
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="Jacobi constant:" VerticalAlignment="Center" IsVisible="{Binding TbIsFates}" />
-                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding TbIsFates}"
+                <!-- #2281 — shown greyed (not hidden) in the Lagrange view, with the reason. -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Jacobi constant:" VerticalAlignment="Center" IsEnabled="{Binding TbIsFates}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsEnabled="{Binding TbIsFates}" ToolTip.ShowOnDisabled="True"
                                Minimum="-10" Maximum="10" Increment="0.05" FormatString="0.##########"
                                Value="{Binding ThreeBodyJacobi, Mode=TwoWay}" Margin="0,2"
-                               ToolTip.Tip="C = 2 Omega - v^2 of every launch. Lower C means more energy: the forbidden regions (grey) shrink and the necks round L1, L2 and L3 open." />
+                               ToolTip.Tip="C = 2 Omega - v^2 of every launch. Lower C means more energy: the forbidden regions (grey) shrink and the necks round L1, L2 and L3 open. Fates view only: in the Lagrange view each pixel solves grad Omega = 0 by Newton's method, and the Lagrange points and their basins do not depend on C." />
             </Grid>
 
             <!-- #1944 — magnetised black hole (Wald field). -->

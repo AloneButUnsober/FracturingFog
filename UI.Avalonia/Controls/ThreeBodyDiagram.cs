@@ -53,10 +53,22 @@ public sealed class ThreeBodyDiagram : Control
             defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
     public static readonly StyledProperty<bool> ShowForbiddenProperty =
         AvaloniaProperty.Register<ThreeBodyDiagram, bool>(nameof(ShowForbidden), true);
+    /// <summary>#2281 — false where the view does not use C (the Lagrange basins: the
+    /// equilibria L1-L5 solve grad Omega = 0, which has no C in it). The bar then draws
+    /// greyed with a caption and ignores clicks and drags, so it no longer looks live.</summary>
+    public static readonly StyledProperty<bool> JacobiActiveProperty =
+        AvaloniaProperty.Register<ThreeBodyDiagram, bool>(nameof(JacobiActive), true);
 
     public ThreeBodyGeometry? Geometry { get => GetValue(GeometryProperty); set => SetValue(GeometryProperty, value); }
     public double Jacobi { get => GetValue(JacobiProperty); set => SetValue(JacobiProperty, value); }
     public bool ShowForbidden { get => GetValue(ShowForbiddenProperty); set => SetValue(ShowForbiddenProperty, value); }
+    public bool JacobiActive { get => GetValue(JacobiActiveProperty); set => SetValue(JacobiActiveProperty, value); }
+
+    /// <summary>#2281 — the caption on the bar when C is not used by the view.</summary>
+    public const string InactiveCaption = "C is not used in this view";
+
+    /// <summary>#2281 — whether a click or drag on the bar sets C.</summary>
+    public static bool BarAcceptsInput(ThreeBodyGeometry? g, bool jacobiActive) => g != null && jacobiActive;
 
     // The plane window: x across, y up; the bar strip below it.
     public const double MinX = -1.6, MaxX = 1.6, MinY = -1.2, MaxY = 1.2;
@@ -68,7 +80,7 @@ public sealed class ThreeBodyDiagram : Control
 
     static ThreeBodyDiagram()
     {
-        AffectsRender<ThreeBodyDiagram>(GeometryProperty, JacobiProperty, ShowForbiddenProperty);
+        AffectsRender<ThreeBodyDiagram>(GeometryProperty, JacobiProperty, ShowForbiddenProperty, JacobiActiveProperty);
     }
 
     public ThreeBodyDiagram()
@@ -88,6 +100,8 @@ public sealed class ThreeBodyDiagram : Control
     private static readonly IPen Tick = new Pen(new SolidColorBrush(Color.Parse("#7FB0FF")), 1);
     private static readonly IBrush Marker = new SolidColorBrush(Color.Parse("#FFCC00"));
     private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#9A9A9A"));
+    private static readonly IPen TickOff = new Pen(new SolidColorBrush(Color.Parse("#444")), 1);
+    private static readonly IBrush DimOff = new SolidColorBrush(Color.Parse("#5A5A5A"));
 
     /// <summary>Screen position of plane point (x, y) in a w × h plot (y up).</summary>
     public static Point ToScreen(double x, double y, double w, double h)
@@ -144,15 +158,23 @@ public sealed class ThreeBodyDiagram : Control
             ctx.DrawText(t, new Point(p.X + 4, p.Y - (i == 4 ? -2 : 14)));
         }
 
-        // Jacobi bar.
+        // Jacobi bar. #2281 — greyed, with a caption and no marker, where the
+        // view does not use C.
+        bool live = JacobiActive;
         double top = h + 4, bh = BarHeight - 8;
         ctx.FillRectangle(BarFace, new Rect(0, top, w, bh));
         string[] names = { "L1", "L2", "L3", "L4,5" };
         for (int i = 0; i < 4; i++)
         {
             double x = BarFraction(g, g.JacobiAt[i]) * w;
-            ctx.DrawLine(Tick, new Point(x, top), new Point(x, top + bh));
-            ctx.DrawText(Text(names[i], Dim), new Point(Math.Min(x + 2, w - 24), top + 1));
+            ctx.DrawLine(live ? Tick : TickOff, new Point(x, top), new Point(x, top + bh));
+            ctx.DrawText(Text(names[i], live ? Dim : DimOff), new Point(Math.Min(x + 2, w - 24), top + 1));
+        }
+        if (!live)
+        {
+            var cap = Text(InactiveCaption, Dim);
+            ctx.DrawText(cap, new Point(Math.Max(2, (w - cap.Width) / 2), top + bh - cap.Height));
+            return;
         }
         double mx = BarFraction(g, Jacobi) * w;
         var tri = new StreamGeometry();
@@ -196,7 +218,7 @@ public sealed class ThreeBodyDiagram : Control
     {
         base.OnPointerPressed(e);
         var pos = e.GetPosition(this);
-        if (Geometry == null || pos.Y < Bounds.Height - BarHeight) return;
+        if (!BarAcceptsInput(Geometry, JacobiActive) || pos.Y < Bounds.Height - BarHeight) return;
         _dragging = true;
         e.Pointer.Capture(this);
         SetFromBar(pos.X);
@@ -219,7 +241,7 @@ public sealed class ThreeBodyDiagram : Control
 
     private void SetFromBar(double x)
     {
-        if (Geometry is { } g && Bounds.Width > 0)
+        if (BarAcceptsInput(Geometry, JacobiActive) && Geometry is { } g && Bounds.Width > 0)
             SetCurrentValue(JacobiProperty, JacobiAtFraction(g, x / Bounds.Width));
     }
 }

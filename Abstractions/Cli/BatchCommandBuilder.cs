@@ -79,6 +79,7 @@ namespace FracturingFog.Cli
         public int Brightness { get; init; }
         public int Contrast { get; init; }
         public int HistogramEq { get; init; }
+        public int Gamma { get; init; }   // #2290 — the live Gamma slider (--gamma)
 
         /// <summary>Global interior alpha, 0..255 (#96). 255 = opaque (omit the
         /// flag); below 255 emits <c>--interior-alpha N</c>.</summary>
@@ -426,6 +427,7 @@ namespace FracturingFog.Cli
             // Post-FX — only when non-neutral.
             if (snap.Brightness != 0)  { parts.Add(BatchFlags.Brightness); parts.Add(snap.Brightness.ToString(CultureInfo.InvariantCulture)); }
             if (snap.Contrast != 0)    { parts.Add(BatchFlags.Contrast);   parts.Add(snap.Contrast.ToString(CultureInfo.InvariantCulture)); }
+            if (snap.Gamma != 0)       { parts.Add(BatchFlags.Gamma);      parts.Add(snap.Gamma.ToString(CultureInfo.InvariantCulture)); }   // #2290
             if (snap.HistogramEq != 0) { parts.Add(BatchFlags.Adaptive);   parts.Add(snap.HistogramEq.ToString(CultureInfo.InvariantCulture)); }
             if (snap.InteriorAlpha < 255) { parts.Add(BatchFlags.InteriorAlpha); parts.Add(snap.InteriorAlpha.ToString(CultureInfo.InvariantCulture)); }
             if (!snap.GpuCompute) { parts.Add(BatchFlags.Gpu); parts.Add("off"); }   // #1611

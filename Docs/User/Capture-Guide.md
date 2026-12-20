@@ -29,7 +29,7 @@ want to *do* with it, and the rest follows:
 
 > [!TIP]
 > Before you capture, decide what should be in the picture. Should the **grid** be on? Should the
-> **watermark** be on? Should the **post-FX** sliders (brightness / contrast / adaptive) be applied?
+> **watermark** be on? Should the **post-FX** sliders (brightness / contrast / gamma / adaptive) be applied?
 > All three flow into the saved file exactly as you see them on screen.
 
 ### Worked example — "I just want a 4K screenshot of Seahorse Valley"
@@ -99,7 +99,7 @@ The Image button in the Control Center's Capture section saves the current view 
 |---|---|
 | Format | PNG (default), JPEG, BMP, TIFF, **GIF**, **ICO**, **EXR** — chosen by file extension |
 | Resolution | Current panel resolution, OR full virtual desktop when Span is active |
-| Post-FX | Live brightness / contrast / adaptive applied |
+| Post-FX | Live brightness / contrast / gamma / adaptive applied |
 | Watermark | Embedded if the Watermark toggle is on. Contrast-aware text color. |
 | Filename | Auto-generated: `FracturingFog_Theme_Region_x...y...z...i..._WxH.png` |
 
@@ -151,6 +151,9 @@ Tiled rendering for very large posters is not built yet (#191).
 
 The Brightness / Contrast / Adaptive post-FX sliders apply to the whole poster, and the watermark text scales
 with the output resolution.
+
+The Gamma slider applies too, and a poster or wallpaper takes the live view's whole grade exactly as the screen
+shows it. Until #2290 interactive exports dropped the Adaptive slider.
 
 24 × 36 in at 300 DPI is 7200 × 10800 px, 77.8 MP. The read-out shows the pixels, the estimated memory and,
 after a preview, the estimated time. A yellow warning appears if the poster may need more than half the free

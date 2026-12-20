@@ -69,6 +69,11 @@ basins, with an oblate, radiating primary added (Fracturing Fog
 has neither term). Starts that do not converge within 'Newton
 iterations' take the interior colour. This view is fast.
 
+The Jacobi constant does nothing in this view: the Lagrange points
+solve grad Omega = 0, which has no C in it, so neither the points
+nor their basins move. The C bar on the System tab is greyed here
+and the number box is disabled, with a tooltip saying why (#2281).
+
 ### Colouring
 
 Each fate or Lagrange point gets its own Okabe-Ito colour

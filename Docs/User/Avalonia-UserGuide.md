@@ -623,6 +623,11 @@ open their own editors instead.
   new form. A form opened with *⧉ Open as panel* stays on the type it was opened for, so a
   workspace can keep, say, the Julia settings beside the render while you browse other types.
 
+In the Three-Body **Lagrange** view the Jacobi constant C is not used (the Lagrange points and
+their basins do not depend on it), so the C bar under the diagram is greyed with the caption
+*C is not used in this view* and the C number box is disabled, with a tooltip giving the
+reason (#2281).
+
 ### Library
 
 The **Library** (#2071; Control Center ▸ Library ▸ *Open Library…*) replaces the Asset Manager.
@@ -1059,6 +1064,10 @@ The User Equation modal has **one equation box** and a **CalcGen** toggle (#1089
 - **The equation** — the equation language: `z*z + c`, `sin(z)`, `if norm(z) > 4 then z else z*z + c`. The safe interpreter renders it live about two seconds after the last keystroke. A typo is selected and a fix suggested (**Apply fix**, shortcut **Ctrl+Period**, the full-stop key; Ctrl and + scales the UI instead). C#-style text (`return Complex.Pow(z, 2) + c;`) is still accepted and translated; **Ctrl+Period** converts it.
 - **Paste LaTeX… / Paste MathML…** — convert clipboard math into an equation. With **Tidy brackets** ticked (the default, remembered), redundant brackets are dropped from the import, e.g. `((z^2)) + (c)` becomes `z^2 + c`; a bracket goes only when the equation's meaning is unchanged (#1419).
 - **CalcGen** toggle — on: **Compile & Load**, **Compile + Save** and **Generate via CalcGen** appear, with the compile state (*Not compiled* → *Compiling…* → *Compiled* / *Compile failed*; the compile runs in the background) and a line saying what CalcGen will and won't accelerate. The toggle is saved with the equation and restored when you select it.
+
+3D (Phong) colour themes light a User Equation, a Sandbox equation and the Generated types the same way,
+with the **Adaptive** slider at any setting. Until #938 a CalcGen-compiled equation or a Generated type
+went flat under a 3D theme once Adaptive was above 0.
 
 The header row (Saved combo / Save / Import / Delete / Promote) applies to the equation. The `?` button opens the Help Centre at the editor section; **CalcGen Help** opens the full CalcGen User Guide.
 

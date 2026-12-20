@@ -1652,6 +1652,11 @@ namespace FracturingFog.Rendering
                 Brightness = s.Brightness,
                 Contrast = s.Contrast,
                 Gamma = s.Gamma,
+                // #2290 — and the Adaptive slider (histogram equalisation). It was
+                // never set here, so every interactive poster / wallpaper rendered
+                // with Adaptive = 0 (#1673). PosterRenderer applies it on the
+                // calculator, as the live path does.
+                HistogramEq = s.HistogramEq,
                 // S2 (#389) — view-transform parity: carry the live tonemap +
                 // exposure into the offscreen render so a poster matches the screen.
                 ViewTransform = s.ViewTransform,

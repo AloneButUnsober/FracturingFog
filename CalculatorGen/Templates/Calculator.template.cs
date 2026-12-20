@@ -104,6 +104,13 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom,
     /// bins on this directly.</summary>
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
 
+    /// <summary>#938 — per-pixel surface normal (the nx, ny ColorFor hands the
+    /// colour map), kept so the Adaptive (histogram-equalisation) recolour lights
+    /// 3D themes like the first pass. 0 for in-set pixels and for equations without
+    /// a holomorphic derivative.</summary>
+    public float[] NormalXBuffer { get; private set; } = Array.Empty<float>();
+    public float[] NormalYBuffer { get; private set; } = Array.Empty<float>();
+
     public double CenterX { get; set; } = 0.0;
     public double CenterY { get; set; } = 0.0;
     public double Zoom    { get; set; } = 1.0;
@@ -434,6 +441,8 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom,
         ColorBuffer = new uint[width * height];
         IterationBuffer = new int[width * height];
         SmoothBuffer = new float[width * height];
+        NormalXBuffer = new float[width * height];
+        NormalYBuffer = new float[width * height];
     }
 
     public void Calculate(CancellationToken ct = default)
@@ -3122,6 +3131,8 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom,
             {
                 IterationBuffer[bufIdx] = maxIt;
                 SmoothBuffer[bufIdx] = 0f;
+                NormalXBuffer[bufIdx] = 0f;
+                NormalYBuffer[bufIdx] = 0f;
             }
             return ColorMap.InSetColor;
         }
@@ -3166,6 +3177,12 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom,
         }
 #pragma warning restore CS0162
 
+        if (bufIdx >= 0)
+        {
+            NormalXBuffer[bufIdx] = nx;
+            NormalYBuffer[bufIdx] = ny;
+        }
+
         return (uint)ColorMap.Map(
             smooth, distance, maxIt, nx, ny,
             (float)zr, (float)zi, MandelbrotCalculator.MapDz(dr, ue), MandelbrotCalculator.MapDz(di, ue));
@@ -3189,6 +3206,8 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom,
             {
                 IterationBuffer[bufIdx] = maxIt;
                 SmoothBuffer[bufIdx] = 0f;
+                NormalXBuffer[bufIdx] = 0f;
+                NormalYBuffer[bufIdx] = 0f;
             }
             return ColorMap.InSetColor;
         }
@@ -3218,6 +3237,11 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom,
         double m = Math.Sqrt(u * u + v * v);
         float nx = 0f, ny = 0f;
         if (m > 1e-30) { nx = (float)(u / m); ny = (float)(v / m); }
+        if (bufIdx >= 0)
+        {
+            NormalXBuffer[bufIdx] = nx;
+            NormalYBuffer[bufIdx] = ny;
+        }
 
         float distance = 0f;
         if (dMag > 1e-30 && zMag > 1.0)
@@ -3238,12 +3262,11 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom,
     // into the iter region where pixels actually live, rather than spread
     // uniformly across [0, MaxIterations].
     //
-    // Distance / normal / final-z auxiliary channels are NOT plumbed
-    // through the generated calculator (only ColorBuffer + SmoothBuffer +
-    // IterationBuffer are). The colour map gets zero for those channels
-    // — themes that rely on them (3D shading) degrade gracefully to the
-    // smooth-count-only fallback baked into IColorMap's default
-    // implementation.
+    // The surface normal is kept per pixel (NormalX/YBuffer, #938), so 3D
+    // (Phong) themes stay lit after the recolour. Distance and final-z are
+    // still not kept: the colour map gets zero for those channels, and
+    // themes that rely on them fall back to the smooth-count-only path in
+    // IColorMap's default implementation.
 
     /// <summary>Recolour the frame using histogram-equalised smooth counts.
     /// <paramref name="strength"/> in [0,1]: 0 = no change, 1 = full
@@ -3335,11 +3358,11 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom,
                 if (b > lastBin) b = lastBin;
                 double tBlend = tLin + (capturedCdf[b] - tLin) * capturedStrength;
                 float smoothEq = (float)(tBlend * maxIt);
-                // Distance / normal / final-z extras not plumbed through
-                // generated calc — pass zeros and let the colour map's
-                // default fallback handle them.
+                // #938 — the kept normal lights 3D themes as the first pass
+                // did. Distance / final-z are not kept: zeros, and the colour
+                // map's default fallback handles them.
                 ColorBuffer[idx] = (uint)ColorMap.Map(
-                    smoothEq, 0f, maxIt, 0f, 0f, 0f, 0f, 0f, 0f);
+                    smoothEq, 0f, maxIt, NormalXBuffer[idx], NormalYBuffer[idx], 0f, 0f, 0f, 0f);
             }
         });
 

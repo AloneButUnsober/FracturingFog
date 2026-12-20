@@ -355,7 +355,7 @@ namespace FracturingFog.Batch
             NoteIfStereoInert(frType, fp,
                 BatchStereo.For(frType, fp.Relief2DEnabled && fp.Relief2DRaymarch, fp.Lighting, 16, 16) != null);
 
-            var (pfBrightness, pfContrast, pfAdaptive) = ResolvePostFx(opts, null);
+            var (pfBrightness, pfContrast, pfAdaptive, pfGamma) = ResolvePostFx(opts, null);
 
             // Full-precision centre: when the centre comes from the region (no
             // manual --x/--y), carry its extended limbs (CenterXLo/2/3) into the
@@ -438,6 +438,7 @@ namespace FracturingFog.Batch
                 SubText = opts.Watermark ? WatermarkResolver.BuildDefaultSubText() : "",
                 Brightness = pfBrightness,
                 Contrast = pfContrast,
+                Gamma = pfGamma,                       // #2290
                 HistogramEq = pfAdaptive,
                 // S2 (#389) — output-stage view transform / tonemap. Null leaves
                 // the poster default (None = identity, byte-identical).
@@ -525,8 +526,8 @@ namespace FracturingFog.Batch
                     ? $"  fit {FracturingFog.Imaging.PosterFraming.Token(opts.Fit)} to {ffr.W}x{ffr.H}" : ""));
             if (customWm != null)
                 Console.WriteLine($"  mark    : {opts.WatermarkName}");
-            if (pfBrightness != 0 || pfContrast != 0 || pfAdaptive != 0)
-                Console.WriteLine($"  post-fx : brightness {pfBrightness}  contrast {pfContrast}  adaptive {pfAdaptive}");
+            if (pfBrightness != 0 || pfContrast != 0 || pfAdaptive != 0 || pfGamma != 0)
+                Console.WriteLine($"  post-fx : brightness {pfBrightness}  contrast {pfContrast}  gamma {pfGamma}  adaptive {pfAdaptive}");
             if (req.ViewTransform != FracturingFog.Imaging.ViewTransform.None || req.ViewExposureEv != 0f)
                 Console.WriteLine($"  view    : {req.ViewTransform}  exposure {req.ViewExposureEv:+0.##;-0.##;0} EV");
             if (req.Qr != null)
@@ -1017,9 +1018,9 @@ namespace FracturingFog.Batch
             Directory.CreateDirectory(pngFolder);
 
             // Post-FX from CLI flags (video has no preset — cfg = null).
-            var (pfBrightness, pfContrast, pfAdaptive) = ResolvePostFx(opts, null);
-            if (pfBrightness != 0 || pfContrast != 0 || pfAdaptive != 0)
-                Console.WriteLine($"  post-fx  : brightness {pfBrightness}  contrast {pfContrast}  adaptive {pfAdaptive}");
+            var (pfBrightness, pfContrast, pfAdaptive, pfGamma) = ResolvePostFx(opts, null);
+            if (pfBrightness != 0 || pfContrast != 0 || pfAdaptive != 0 || pfGamma != 0)
+                Console.WriteLine($"  post-fx  : brightness {pfBrightness}  contrast {pfContrast}  gamma {pfGamma}  adaptive {pfAdaptive}");
 
             // #1860 — the target's zoom past double comes from its log (startZoom / endZoom
             // hold double.MaxValue there); every other zoom as before.
@@ -1268,7 +1269,7 @@ namespace FracturingFog.Batch
                         ApplyFrameState(eHold, f);
                         // S2 (#396) — capture HDR on the single-frame relief path when armed.
                         bool zoomWantHdr = ReliefHdrWanted(reliefFp,
-                            opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, pfBrightness, pfContrast);
+                            opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, pfBrightness, pfContrast, pfGamma);
                         buffer = RenderZoomFrame(te, reliefHistory, zoomWantHdr);
                     }
                     else
@@ -1295,7 +1296,7 @@ namespace FracturingFog.Batch
                     // True stereo renders the pair itself, so the grade runs at its size.
                     bool pairRendered = stereo?.Kind == BatchStereoKind.True3D && buffer.Length == frameW * frameH;
                     int gradeW = pairRendered ? frameW : outW, gradeH = pairRendered ? frameH : outH;
-                    ApplyBrightnessContrast(buffer, gradeW * gradeH, pfBrightness, pfContrast);
+                    ApplyBrightnessContrast(buffer, gradeW * gradeH, pfBrightness, pfContrast, pfGamma);
                     // S2 (#389/#396) — view transform / tonemap, after b/c (poster order).
                     // zoomHdr non-null on the single-frame relief path when armed → the
                     // true-linear intermediate; else the plain 8-bit path.
@@ -1803,13 +1804,14 @@ namespace FracturingFog.Batch
             if (o.AreaAngularRadius.HasValue) d.AreaAngularRadius = o.AreaAngularRadius.Value;
         }
 
-        private static (int brightness, int contrast, int adaptive) ResolvePostFx(
+        private static (int brightness, int contrast, int adaptive, int gamma) ResolvePostFx(
             BatchOptions opts, FracturingFog.Models.SlideshowConfig? cfg)
         {
             int b = opts.Brightness ?? ReadPostFxValue(cfg, "Brightness", 0);
             int c = opts.Contrast   ?? ReadPostFxValue(cfg, "Contrast", 0);
             int a = opts.Adaptive   ?? ReadPostFxValue(cfg, "HistogramEq", 0);
-            return (Math.Clamp(b, -100, 100), Math.Clamp(c, -100, 100), Math.Clamp(a, 0, 100));
+            int g = opts.Gamma      ?? ReadPostFxValue(cfg, "Gamma", 0);   // #2290
+            return (Math.Clamp(b, -100, 100), Math.Clamp(c, -100, 100), Math.Clamp(a, 0, 100), Math.Clamp(g, -100, 100));
         }
 
         private static int ReadPostFxValue(
@@ -1836,9 +1838,9 @@ namespace FracturingFog.Batch
         // 8-bit frame BEFORE the transform), a relief-RAYMARCH scene, and denoise off
         // (the HDR plane is pre-denoise, so a guided denoise keeps the 8-bit tonemap).
         private static bool ReliefHdrWanted(
-            FractalParameters? reliefFp, FracturingFog.Imaging.ViewTransform vt, int brightness, int contrast)
+            FractalParameters? reliefFp, FracturingFog.Imaging.ViewTransform vt, int brightness, int contrast, int gamma)
             => vt != FracturingFog.Imaging.ViewTransform.None
-               && brightness == 0 && contrast == 0
+               && brightness == 0 && contrast == 0 && gamma == 0   // #2290: the live gate (liveNeutralGrade) checks gamma too
                && reliefFp is { Relief2DEnabled: true, Relief2DRaymarch: true }
                && !FracturingFog.Imaging.ReliefDenoisePass.Enabled(reliefFp);
                // S12 (#655/#652) — froxel-in-HDR: the froxel post-pass now composites its
@@ -1865,11 +1867,14 @@ namespace FracturingFog.Batch
                 ViewTransformOps.Apply(buf, n, vt, (float)exposureEv);
         }
 
-        private static void ApplyBrightnessContrast(uint[] buf, int n, int brightness, int contrast)
+        // #2290 — gamma (the live Gamma slider) runs last, through the same LUT as the
+        // live upload pass and the poster (PosterRenderer.GammaLut).
+        private static void ApplyBrightnessContrast(uint[] buf, int n, int brightness, int contrast, int gamma)
         {
-            if (brightness == 0 && contrast == 0) return;
+            if (brightness == 0 && contrast == 0 && gamma == 0) return;
             float contrastFactor = 1f + contrast / 100f;
             float brightnessOffset255 = brightness / 100f * 255f;
+            byte[]? lut = gamma != 0 ? FracturingFog.Imaging.PosterRenderer.GammaLut(gamma) : null;
             int len = Math.Min(n, buf.Length);
             for (int i = 0; i < len; i++)
             {
@@ -1883,6 +1888,7 @@ namespace FracturingFog.Batch
                 byte R = (byte)Math.Clamp(r, 0f, 255f);
                 byte G = (byte)Math.Clamp(g, 0f, 255f);
                 byte B = (byte)Math.Clamp(b, 0f, 255f);
+                if (lut != null) { R = lut[R]; G = lut[G]; B = lut[B]; }
                 buf[i] = 0xFF000000u | ((uint)R << 16) | ((uint)G << 8) | B;
             }
         }
@@ -2069,7 +2075,7 @@ namespace FracturingFog.Batch
             int outW, int outH, int totalFrames, int legFrames,
             int regionFadeFrames, int themeFadeFrames, int themesPerLeg,
             double startZoom, bool reverse, bool watermark,
-            int pfBrightness, int pfContrast, int pfAdaptive,
+            int pfBrightness, int pfContrast, int pfAdaptive, int pfGamma,
             FracturingFog.Imaging.ViewTransform viewTransform, double viewExposureEv,
             bool reliefOn,
             FracturingFog.Rendering.Lighting.FroxelHistory? reliefHistory,
@@ -2261,12 +2267,12 @@ namespace FracturingFog.Batch
                     }
                     else
                     {
-                        bool legWantHdr = relief && ReliefHdrWanted(fp, viewTransform, pfBrightness, pfContrast);
+                        bool legWantHdr = relief && ReliefHdrWanted(fp, viewTransform, pfBrightness, pfContrast, pfGamma);
                         frame = Render(frameZoom, legThemeMaps[seg], reliefHistory, legWantHdr, out legHdr);
                     }
                     drift?.Tick(1.0 / Math.Max(1, opts.VideoFps));
 
-                    ApplyBrightnessContrast(frame, n, pfBrightness, pfContrast);
+                    ApplyBrightnessContrast(frame, n, pfBrightness, pfContrast, pfGamma);
                     ApplyViewTransform(frame, n, viewTransform, viewExposureEv, legHdr, outW, outH);   // S2 (#389/#396)
                     if (watermark)
                         ApplyWatermarkInPlace(frame, outW, outH, region.Name, legThemeNames[seg]);
@@ -2464,7 +2470,7 @@ namespace FracturingFog.Batch
             bool vReverse = opts.VideoReverse || (cfg.Video?.Reverse ?? false);
 
             // Post-FX: CLI flags override the preset's PostFx block.
-            var (pfBrightness, pfContrast, pfAdaptive) = ResolvePostFx(opts, cfg);
+            var (pfBrightness, pfContrast, pfAdaptive, pfGamma) = ResolvePostFx(opts, cfg);
 
             FfmpegEncoder.Preset encodePreset = opts.SlideshowEncode switch
             {
@@ -2487,7 +2493,7 @@ namespace FracturingFog.Batch
                 Console.WriteLine($"  cadence   : {themesPerRegion} themes/region, {legFrames} frames/leg");
                 Console.WriteLine($"  fade      : region {regionFadeFrames}f / theme {themeFadeFrames}f");
             }
-            Console.WriteLine($"  post-fx   : brightness {pfBrightness}  contrast {pfContrast}  adaptive {pfAdaptive}");
+            Console.WriteLine($"  post-fx   : brightness {pfBrightness}  contrast {pfContrast}  gamma {pfGamma}  adaptive {pfAdaptive}");
             // Batch parity — say what the interactive slideshow would do that this
             // render doesn't yet (#1311), rather than dropping it silently.
             if (cfg.Type == FracturingFog.Models.SlideshowType.Animation)
@@ -2539,7 +2545,7 @@ namespace FracturingFog.Batch
                     outW, outH, totalFrames, videoLegFrames,
                     regionFadeFrames, themeFadeFrames, videoThemesPerLeg,
                     vStartZoom, vReverse, opts.Watermark,
-                    pfBrightness, pfContrast, pfAdaptive,
+                    pfBrightness, pfContrast, pfAdaptive, pfGamma,
                     opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, opts.ViewExposureEv ?? 0.0,
                     reliefOn, reliefHistory, opts, cfg);
             }
@@ -2623,7 +2629,7 @@ namespace FracturingFog.Batch
                         int iterR = regionIter;
                         // S2 (#396) — capture the relief still's HDR beauty when armed.
                         bool ssWantHdr = ReliefHdrWanted(reliefFp,
-                            opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, pfBrightness, pfContrast);
+                            opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, pfBrightness, pfContrast, pfGamma);
                         currFrame = RenderReliefRegionFrame(
                             region, outW, outH, region.Zoom, iterR,
                             mapChosen ?? ResolveTheme(themeChosen), pfAdaptive, reliefFp, reliefHistory, ssWantHdr, out ssHdr);
@@ -2632,7 +2638,7 @@ namespace FracturingFog.Batch
                     // Brightness/Contrast BGRA post-pass (parity with the
                     // interactive UploadProcessedBuffer), baked before the fade
                     // so cross-fades interpolate the processed image.
-                    ApplyBrightnessContrast(currFrame, outW * outH, pfBrightness, pfContrast);
+                    ApplyBrightnessContrast(currFrame, outW * outH, pfBrightness, pfContrast, pfGamma);
                     ApplyViewTransform(currFrame, outW * outH,
                         opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, opts.ViewExposureEv ?? 0.0,
                         ssHdr, outW, outH);   // S2 (#389/#396)

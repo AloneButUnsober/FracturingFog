@@ -684,6 +684,8 @@ namespace FracturingFog.Batch
                 // ── Post-FX ──
                 Int(BatchFlags.Brightness, PostFx, FR, "Brightness (0 = none).", -100, 100, enforced: true, def: "0"),
                 Int(BatchFlags.Contrast, PostFx, FR, "Contrast (0 = none).", -100, 100, enforced: true, def: "0"),
+                Int(BatchFlags.Gamma, PostFx, FR, "Image gamma, as the live Gamma slider: 2^(value/100), after brightness and contrast (0 = none).",
+                    -100, 100, enforced: true, def: "0"),
                 Int(BatchFlags.Adaptive, PostFx, FR, "Adaptive histogram-equalization strength (escape-time types).",
                     0, 100, enforced: true, def: "0") with { Aliases = new[] { "--histogram-eq" } },
                 Int(BatchFlags.InteriorAlpha, PostFx, FR,
