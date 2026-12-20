@@ -122,6 +122,12 @@ namespace FracturingFog.Batch
                 try { FracturingFog.Models.AnimationLibrary.Instance.Load(); } catch { }
                 try { FracturingFog.Models.SceneLibrary.Instance.Load(); } catch { }
             }
+            // #1311 — slideshow legs play the library's animations (Animation presets,
+            // Enable animations).
+            if (opts.Mode == BatchMode.Slideshow)
+            {
+                try { FracturingFog.Models.AnimationLibrary.Instance.Load(); } catch { }
+            }
 
             BatchTiming.Mark("stores");   // #1640
 

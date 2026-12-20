@@ -2079,7 +2079,8 @@ namespace FracturingFog.Batch
             FracturingFog.Imaging.ViewTransform viewTransform, double viewExposureEv,
             bool reliefOn,
             FracturingFog.Rendering.Lighting.FroxelHistory? reliefHistory,
-            BatchOptions opts, FracturingFog.Models.SlideshowConfig cfg)
+            BatchOptions opts, FracturingFog.Models.SlideshowConfig cfg,
+            System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Animation.AnimationData> animLibrary)
         {
             uint[]? prevFrame = null;
             int framesWritten = 0;
@@ -2151,20 +2152,32 @@ namespace FracturingFog.Batch
                     orbitSnap = RegionFractalParams.CameraSnapshot(type, fp);
                     if (orbitSnap?.Cam3DTheta is double th) orbitTheta0 = th; else orbitSnap = null;
                 }
-                var drift = (motion == VideoMotionKind.Zoom && driftAllowed)
+                // #1311 — the leg's animation (EnableAnimations) on the leg clock, as the
+                // interactive video engine builds leg animators per leg; the default
+                // constant drift stays off a constant the animation already drives.
+                var legAnim = FracturingFog.Slideshow.SlideshowLegMotion.PickLegAnimation(
+                    cfg, animLibrary, type, region.AnimationName, rng.Next);
+                bool constantAnimated = FracturingFog.Slideshow.SlideshowLegMotion.Drives(
+                    legAnim, FracturingFog.Abstractions.Animation.ConstantDriftResolver.ConstantParamName(type));
+                var drift = (motion == VideoMotionKind.Zoom && driftAllowed && !constantAnimated)
                     ? FracturingFog.Abstractions.Animation.ConstantDriftResolver.TryBuild(type, fp, legSeconds, motionRng)
                     : null;
-                bool singleRender = orbitSnap == null
+                bool singleRender = orbitSnap == null && legAnim == null
                     && motion is VideoMotionKind.Hold or VideoMotionKind.KenBurns;
                 var kenBurns = motion == VideoMotionKind.KenBurns ? KenBurnsPath.Random(motionRng) : default;
+                // #1311 — the Adaptive value of the frame being rendered (the sweep's,
+                // or the fixed post-fx value when the preset doesn't sweep).
+                int frameAdaptive = FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, 0, legFrames, pfAdaptive);
+                if (legAnim != null)
+                    Console.WriteLine($"  animation : {region.Name} plays '{legAnim.Name}'");
 
                 uint[] Render(double zoom, IColorMap map, FracturingFog.Rendering.Lighting.FroxelHistory? hist,
                               bool wantHdr, out float[]? hdr)
                 {
                     hdr = null;
                     if (relief && frameCx == null)
-                        return RenderReliefRegionFrame(region, outW, outH, zoom, iter, map, pfAdaptive, fp, hist, wantHdr, out hdr);
-                    return RenderRegionFrame(region, fp, outW, outH, zoom, iter, map, pfAdaptive, frameCx, frameZoomLog10);
+                        return RenderReliefRegionFrame(region, outW, outH, zoom, iter, map, frameAdaptive, fp, hist, wantHdr, out hdr);
+                    return RenderRegionFrame(region, fp, outW, outH, zoom, iter, map, frameAdaptive, frameCx, frameZoomLog10);
                 }
 
                 // Pick up to themesPerLeg distinct non-black themes for this leg,
@@ -2189,12 +2202,12 @@ namespace FracturingFog.Batch
                     var name = legPool[ti];
                     if (legThemeNames.Contains(name)) continue;
                     var map = ResolveTheme(name);
-                    var probe = RenderRegionFrame(region, fp, outW, outH, target, iter, map, pfAdaptive, zoomLog10: PastDouble(targetLog10));
+                    var probe = RenderRegionFrame(region, fp, outW, outH, target, iter, map, frameAdaptive, zoomLog10: PastDouble(targetLog10));
                     if (IsSolidFrame(probe, n)) continue;   // #22 — any flat colour, as interactive
                     legThemeNames.Add(name);
                     legThemeMaps.Add(map);
                     heldBases.Add(relief && singleRender
-                        ? RenderReliefRegionFrame(region, outW, outH, target, iter, map, pfAdaptive, fp, null)
+                        ? RenderReliefRegionFrame(region, outW, outH, target, iter, map, frameAdaptive, fp, null)
                         : probe);
                 }
                 if (legThemeMaps.Count == 0) continue; // no non-black theme; next region
@@ -2211,16 +2224,31 @@ namespace FracturingFog.Batch
                 Console.Write($"  leg [{framesWritten}/{totalFrames}]: {region.Name} ({type}, {motion}) / " +
                               $"{string.Join(",", legThemeNames)} zoom {z0:G4}->{z1:G4} … ");
 
+                // #1311 — a swept single-render leg re-renders its held base once per
+                // Adaptive value it reaches (values repeat across the sweep).
+                int heldAdaptive0 = frameAdaptive;
+                var heldBySweep = new System.Collections.Generic.Dictionary<(int, int), uint[]>();
+                uint[] HeldBase(int k)
+                {
+                    if (frameAdaptive == heldAdaptive0) return heldBases[k];
+                    if (heldBySweep.TryGetValue((k, frameAdaptive), out var b)) return b;
+                    b = relief
+                        ? RenderReliefRegionFrame(region, outW, outH, target, iter, legThemeMaps[k], frameAdaptive, fp, null)
+                        : RenderRegionFrame(region, fp, outW, outH, target, iter, legThemeMaps[k], frameAdaptive, zoomLog10: PastDouble(targetLog10));
+                    heldBySweep[(k, frameAdaptive)] = b;
+                    return b;
+                }
                 uint[] HeldFrame(int k, double e)
                 {
                     var outb = new uint[n];
+                    var held = HeldBase(k);
                     if (motion == VideoMotionKind.KenBurns)
                     {
                         var (rx, ry, rw, rh) = kenBurns.Rect(e, outW, outH);
                         FracturingFog.Abstractions.Imaging.ImageResampler
-                            .ResampleRectBilinear(heldBases[k], outW, outH, rx, ry, rw, rh, outb);
+                            .ResampleRectBilinear(held, outW, outH, rx, ry, rw, rh, outb);
                     }
-                    else Array.Copy(heldBases[k], outb, n);
+                    else Array.Copy(held, outb, n);
                     return outb;
                 }
 
@@ -2232,9 +2260,13 @@ namespace FracturingFog.Batch
                     double frameZoom;
                     (frameZoom, frameZoomLog10) = ZoomFromLn(logZ0 + (logZ1 - logZ0) * te);   // #1860
                     int seg = Math.Min(legThemes - 1, f / segLen);
+                    frameAdaptive = FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, f, legFrames, pfAdaptive);   // #1311
 
                     if (!singleRender)
                     {
+                        if (legAnim != null)   // #1311 — the leg's animation at the leg clock
+                            FracturingFog.Abstractions.Animation.AnimationDataExtensions.ApplyAt(
+                                legAnim, fp, FracturingFog.Slideshow.SlideshowLegMotion.AnimationSeconds(f, opts.VideoFps));
                         if (motion == VideoMotionKind.Sweep && type == FractalType.Logistic)
                             frameCx = VideoMotionPlan.LogisticSweepX(cx0, target, eHold);
                         else if (motion == VideoMotionKind.Sweep && type == FractalType.AcidWarp)
@@ -2494,12 +2526,23 @@ namespace FracturingFog.Batch
                 Console.WriteLine($"  fade      : region {regionFadeFrames}f / theme {themeFadeFrames}f");
             }
             Console.WriteLine($"  post-fx   : brightness {pfBrightness}  contrast {pfContrast}  gamma {pfGamma}  adaptive {pfAdaptive}");
-            // Batch parity — say what the interactive slideshow would do that this
-            // render doesn't yet (#1311), rather than dropping it silently.
-            if (cfg.Type == FracturingFog.Models.SlideshowType.Animation)
-                Console.WriteLine("  note      : Animation-type preset - batch renders static legs; region animations are not played yet (#1311)");
-            if (cfg.AdaptiveSweep?.Enabled == true)
-                Console.WriteLine($"  note      : adaptive sweep is not reproduced in batch yet (#1311); fixed adaptive {pfAdaptive}");
+            // #1311 — leg animations and the Adaptive sweep play per frame, as in the
+            // interactive engines (SlideshowLegMotion). Only the beat-timed sweep has no
+            // batch equivalent: it falls back to the leg cadence, as interactive does
+            // before a BPM is known.
+            bool animateLegs = FracturingFog.Slideshow.SlideshowLegMotion.AnimatesLegs(cfg);
+            bool sweepLegs = FracturingFog.Slideshow.SlideshowLegMotion.SweepsAdaptive(cfg);
+            var animLibrary = animateLegs
+                ? (System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Animation.AnimationData>)
+                    FracturingFog.Models.AnimationLibrary.Instance.Animations
+                : Array.Empty<FracturingFog.Abstractions.Animation.AnimationData>();
+            if (animateLegs)
+                Console.WriteLine($"  animation : each region plays its animation ({animLibrary.Count} in the library)");
+            if (sweepLegs)
+                Console.WriteLine($"  sweep     : adaptive {cfg.AdaptiveSweep.Start} -> {cfg.AdaptiveSweep.End} " +
+                                  $"({cfg.AdaptiveSweep.Mode}{(cfg.AdaptiveSweep.Loop ? ", loop" : "")}) per leg");
+            if (sweepLegs && cfg.AudioReactive)
+                Console.WriteLine("  note      : beat-timed adaptive sweep needs live audio; batch sweeps once per leg (#1311)");
             Console.WriteLine($"  temp      : {tempRoot}");
             Console.WriteLine($"  encode    : {(opts.SlideshowEncode == BatchLossless.Gif ? "GIF (built-in)" : encodePreset.ToString())}");
             Console.WriteLine($"  out       : {opts.OutputPath}");
@@ -2547,7 +2590,7 @@ namespace FracturingFog.Batch
                     vStartZoom, vReverse, opts.Watermark,
                     pfBrightness, pfContrast, pfAdaptive, pfGamma,
                     opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, opts.ViewExposureEv ?? 0.0,
-                    reliefOn, reliefHistory, opts, cfg);
+                    reliefOn, reliefHistory, opts, cfg, animLibrary);
             }
             else
             {
@@ -2571,6 +2614,23 @@ namespace FracturingFog.Batch
                 // #22 / #436 — with a single region the next cycle stays on it, so its
                 // first theme change is a theme fade, not a region fade into itself.
                 bool sameRegionAgain = regionNames.Count == 1 && prevFrame != null;
+
+                // #1311 — the region's animation, picked once and played from the
+                // region's start across its theme legs (#987), on fresh params so the
+                // pose never leaks into a later visit. Null = static region.
+                var legAnim = FracturingFog.Slideshow.SlideshowLegMotion.PickLegAnimation(
+                    cfg, animLibrary, region.FractalType, region.AnimationName, rng.Next);
+                var regionFrameFp = legAnim != null ? BuildFractalParameters(opts, region) : FpFor(region);
+                if (legAnim != null)
+                    Console.WriteLine($"  animation : {region.Name} plays '{legAnim.Name}'");
+                int regionFrame = 0;   // frames written since the region began (animation clock)
+                bool movingLegs = legAnim != null || sweepLegs;
+                void PoseAt(int frameInRegion)
+                {
+                    if (legAnim != null)
+                        FracturingFog.Abstractions.Animation.AnimationDataExtensions.ApplyAt(
+                            legAnim, regionFrameFp, FracturingFog.Slideshow.SlideshowLegMotion.AnimationSeconds(frameInRegion, fps));
+                }
 
                 for (int tIdx = 0; tIdx < themesPerRegion && framesWritten < totalFrames; tIdx++)
                 {
@@ -2604,9 +2664,11 @@ namespace FracturingFog.Batch
 
                         // #948 — any region type (HE + interior-alpha composite
                         // happen inside RenderRegionFrame, on an owned buffer).
+                        // #1311 — at the leg's first pose and first sweep value.
+                        PoseAt(regionFrame);
                         var sw = Stopwatch.StartNew();
-                        var frame = RenderRegionFrame(region, FpFor(region), outW, outH,
-                            region.Zoom, regionIter, theme, pfAdaptive);
+                        var frame = RenderRegionFrame(region, regionFrameFp, outW, outH, region.Zoom, regionIter, theme,
+                            FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, 0, legFrames, pfAdaptive));
                         sw.Stop();
                         calcMs = sw.ElapsedMilliseconds;
 
@@ -2625,14 +2687,16 @@ namespace FracturingFog.Batch
                     float[]? ssHdr = null;
                     if (ReliefFor(region) && themeChosen != null)
                     {
-                        var reliefFp = FpFor(region);
+                        var reliefFp = regionFrameFp;
                         int iterR = regionIter;
                         // S2 (#396) — capture the relief still's HDR beauty when armed.
                         bool ssWantHdr = ReliefHdrWanted(reliefFp,
                             opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, pfBrightness, pfContrast, pfGamma);
                         currFrame = RenderReliefRegionFrame(
                             region, outW, outH, region.Zoom, iterR,
-                            mapChosen ?? ResolveTheme(themeChosen), pfAdaptive, reliefFp, reliefHistory, ssWantHdr, out ssHdr);
+                            mapChosen ?? ResolveTheme(themeChosen),
+                            FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, 0, legFrames, pfAdaptive),
+                            reliefFp, reliefHistory, ssWantHdr, out ssHdr);
                     }
 
                     // Brightness/Contrast BGRA post-pass (parity with the
@@ -2651,6 +2715,62 @@ namespace FracturingFog.Batch
 
                     int fadeFrames = tIdx == 0 && !sameRegionAgain ? regionFadeFrames : themeFadeFrames;
                     int legFramesWritten = 0;
+
+                    if (movingLegs)
+                    {
+                        // #1311 — a leg that moves renders every frame: the animation's
+                        // pose at the region clock and the sweep's Adaptive value at the
+                        // leg clock. The fade blends the previous leg's last frame into
+                        // the moving frames (the interactive theme fade rides the
+                        // animation's frames, #987). Sweep-only legs repeat values, so
+                        // their finished frames are cached by Adaptive value.
+                        var legMap = mapChosen ?? ResolveTheme(themeChosen!);
+                        var sweepCache = legAnim == null ? new System.Collections.Generic.Dictionary<int, uint[]>() : null;
+                        sweepCache?.Add(FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, 0, legFrames, pfAdaptive), currFrame);
+                        uint[] LegFrame(int k)
+                        {
+                            if (k == 0) return currFrame!;
+                            int adaptiveK = FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, k, legFrames, pfAdaptive);
+                            if (sweepCache != null && sweepCache.TryGetValue(adaptiveK, out var cached)) return cached;
+                            PoseAt(regionFrame + k);
+                            float[]? hdrK = null;
+                            uint[] fk;
+                            if (ReliefFor(region))
+                            {
+                                bool wantHdr = ReliefHdrWanted(regionFrameFp,
+                                    opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, pfBrightness, pfContrast, pfGamma);
+                                fk = RenderReliefRegionFrame(region, outW, outH, region.Zoom, regionIter, legMap, adaptiveK,
+                                    regionFrameFp, reliefHistory, wantHdr, out hdrK);
+                            }
+                            else
+                                fk = RenderRegionFrame(region, regionFrameFp, outW, outH, region.Zoom, regionIter, legMap, adaptiveK);
+                            ApplyBrightnessContrast(fk, outW * outH, pfBrightness, pfContrast, pfGamma);
+                            ApplyViewTransform(fk, outW * outH,
+                                opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, opts.ViewExposureEv ?? 0.0,
+                                hdrK, outW, outH);
+                            if (opts.Watermark) ApplyWatermarkInPlace(fk, outW, outH, region.Name, themeChosen);
+                            sweepCache?.Add(adaptiveK, fk);
+                            return fk;
+                        }
+
+                        bool fadeIn = prevFrame != null && prevFrame.Length == currFrame.Length;
+                        int legLen = Math.Max(legFrames, fadeIn ? fadeFrames : 0);
+                        uint[] last = currFrame;
+                        for (int k = 0; k < legLen && framesWritten + legFramesWritten < totalFrames; k++)
+                        {
+                            last = LegFrame(k);
+                            if (fadeIn && k < fadeFrames)
+                                pngWriter.WriteFrame(BlendFrames(prevFrame!, last, (k + 1) / (float)fadeFrames, outW * outH));
+                            else
+                                pngWriter.WriteFrame(last);
+                            legFramesWritten++;
+                        }
+                        framesWritten += legFramesWritten;
+                        regionFrame += legFramesWritten;
+                        prevFrame = last;
+                        Console.WriteLine($"{legFramesWritten} frames ({(legAnim != null ? "animated" : "swept")}) in {calcMs} ms first frame");
+                        continue;
+                    }
 
                     // Cross-fade prev → curr. Skipped only for the very first
                     // frame of the whole show (no prior frame to fade from).
