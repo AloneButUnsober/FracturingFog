@@ -10,9 +10,10 @@
 //     before each banded one, so a band that wrote the wrong rows (or none) would keep
 //     that view's pixels;
 //   • 1920x1080, the same view: the frame that ran past the OS watchdog on a GT 710 when
-//     it was one dispatch (device removed). It runs in the budget's bands only (one band
-//     is the crash), and is checked against the same frame in 64-row bands; a removed
-//     device is a FAIL;
+//     it was one dispatch (device removed). It runs in the budget's bands, at least
+//     work / budget of them (no band over the budget: on a GT 710 one band is the crash;
+//     a calibrated fast GPU may run it in one), and is checked against the same frame in
+//     64-row bands; a removed device is a FAIL;
 //   • the wall time of the budget's bands against one band at 960x540 (the cost of the
 //     extra dispatches), and the GPU packets (#1329 timestamps) of each frame.
 // #2296 — the band budget learned from measured throughput (ShallowBandBudget):
@@ -173,9 +174,14 @@ namespace FracturingFog
                         Render(bw, bh, variant, schedule, 0, other: true);
                         var big64 = Render(bw, bh, variant, schedule, 64);
                         string? bigDiff = big.FirstDifference(big64, bw);
-                        if (bigDiff != null || big.Bands < 2)
+                        // No band may hold more than the budget: at least work / budget bands.
+                        // (One band is right where the budget covers the frame: a calibrated
+                        // RTX 5080 runs it in one; the GT 710's floor needs nine.)
+                        long bigWork = (long)bw * bh * MaxIter;
+                        int minBands = big.Budget > 0 ? (int)Math.Ceiling((double)bigWork / big.Budget) : int.MaxValue;
+                        if (bigDiff != null || big.Bands < minBands)
                         {
-                            Console.Error.WriteLine($"  FAIL {label} {bw}x{bh}: {bigDiff ?? $"{big.Bands} band(s)"}");
+                            Console.Error.WriteLine($"  FAIL {label} {bw}x{bh}: {bigDiff ?? $"{big.Bands} band(s), the budget {big.Budget:0.##e0} needs at least {minBands}"}");
                             failures++;
                         }
                         Console.WriteLine($"  {label,-36} {bw}x{bh}: {big.Bands} budget bands {big.Ms,7:F1} ms, " +
