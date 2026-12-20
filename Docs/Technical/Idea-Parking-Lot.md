@@ -83,6 +83,53 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
   network at usable D (the escape-time potential may be too smooth outside the set), or if the result
   cannot be told apart from #2131's lens images.
 
+### Overlapping shallow bands (band tails on fast GPUs)
+- **Added:** 2026-12-20 · **Last touched:** 2026-12-20 · **Session:** #2302 band-tail spike (no-go on the RTX 5080)
+- **Hook:** a shallow TDR band waits for its slowest pixel, so a big high-cap frame on a fast GPU pays one
+  pixel's whole run per band: on the RTX 5080 the cap-100k whole set at 3072x2304 runs 39.0 / 44.5 ms
+  (D3D11 / Vulkan) in 6 bands against 11.9 / 12.7 ms in one. If a band's tail could run alongside the next
+  band's work, each dispatch would stay short for the watchdog (the 5080 preempts compute at dispatch
+  boundaries) without paying the tails. Odd finding behind it: the Vulkan band loop already puts no barrier
+  between bands (one submission each, #1334), and the Vulkan specification gives submission order no
+  execution dependency, yet the 5080 ran the bands one after another. Why is not known.
+- **Attaches to:** #2302 (closed spike) as a follow-up; files `Rendering.Vulkan/VulkanComputeKernel.cs`
+  (band loop, per-band timestamps) and `Rendering.D3D/MandelbrotGpuKernel.cs`; the 1Cb shared files in the
+  sequence doc. D3D11 has no known way to overlap dispatches that write one UAV; Direct3D 12 lets an app skip
+  the UAV barrier when the writes may run in any order (the bands write disjoint rows), but FF has no D3D12
+  compute path.
+- **Smallest slice:** Vulkan only. Find why the bands serialise on the 5080: try without the per-band
+  timestamp queries, and all bands in one command buffer with no barrier between them; compare
+  `--gpuperiodicityprobe speed` default against `FF_SHALLOW_BANDROWS=4096`. Check the desktop stays
+  responsive (`--gpubandprobe shallow` worst case) while bands overlap.
+- **Sources to read first:** Vulkan specification, "Synchronization and Cache Control"
+  (`Docs/Resources-Bibliography.md#vulkan-spec-synchronization`, read 2026-12-20, parts only); Microsoft
+  Learn, *Using Resource Barriers to Synchronize Resource States in Direct3D 12* and the DXGI compute
+  preemption granularity page (both under `#windows-tdr`, read 2026-12-20). Still to find: whether
+  dispatch-boundary preemption still applies while dispatches overlap.
+- **Prior art:** not yet checked (how other GPU renderers split long frames under the TDR watchdog).
+- **Cost guess:** 1 batch (spike) · xhigh (GPU timing, TDR safety).
+- **Kill criterion:** drop it if the 5080 still runs the bands one after another with no timestamps and one
+  command buffer, or if overlapping bands stall the desktop longer than one 100 ms band.
+
+### Resumable shallow bands (iteration budget per pass)
+- **Added:** 2026-12-20 · **Last touched:** 2026-12-20 · **Session:** #2302 band-tail spike (no-go on the RTX 5080)
+- **Hook:** instead of bands of rows that each run their pixels to the cap, every pass runs each unfinished
+  pixel for at most K iterations, saves its state (z, iteration count, periodicity and colour state) and
+  the next pass resumes it. Each dispatch then has a bounded time whatever the cap, and a pass's tail is at
+  most K iterations, not one pixel's whole run. The cost is the state traffic and the passes over pixels
+  that are already done (a wavefront schedule could compact them away).
+- **Attaches to:** #2302 (closed spike) as a follow-up; FF's own prior art is the resumable ODE kernel
+  (#2049 part 2, `Rendering.D3D/OdeKernelSource.cs`: each dispatch integrates an item for at most a step
+  budget, bit-identical when resumed) and the persistent-thread wavefront schedule (`GpuWavefront`, #1340 / #1386).
+- **Smallest slice:** the base shallow kernel on D3D11, one state buffer and a per-pass iteration budget;
+  bytes must equal the one-band frame, then time the 5080's three cap-100k rows against one band.
+- **Sources to read first:** Aila & Laine 2009, persistent threads (`Docs/Resources-Bibliography.md`, entry
+  "Persistent threads"; which work it was introduced in is still under *Citations awaiting verification*).
+- **Prior art:** not yet checked outside FF.
+- **Cost guess:** 2 batches · xhigh (kernel state, bit-identical output across variants).
+- **Kill criterion:** drop it if the cap-100k rows on the 5080 do not come within ~10 % of one band, or if
+  the periodicity, colour and orbit-trap variants cannot keep identical bytes when resumed.
+
 ## Promoted
 
 | Card | Promoted on | Issues |

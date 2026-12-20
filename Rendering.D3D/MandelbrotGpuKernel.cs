@@ -392,7 +392,7 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         var mask = PixelMask;
         PixelMask = null;
         var budget = ShallowBudget;
-        ShallowBudget = new ShallowBandBudget();
+        ShallowBudget = new ShallowBandBudget { TargetMs = budget.TargetMs };
         try
         {
             var frame = new GpuWavefront.ShallowTuneFrame();
@@ -755,8 +755,45 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
     /// rounded down per thread), or -1 when it was not read (a frame left on the GPU).</summary>
     public long LastShallowSteps { get; private set; } = -1;
 
-    /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.</summary>
-    public ShallowBandBudget ShallowBudget { get; private set; } = new();
+    /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.
+    /// #2302 — their target comes from the adapter's compute preemption granularity
+    /// (<see cref="ShallowBandTargetMs"/>), set the first time the budgets are asked for.</summary>
+    public ShallowBandBudget ShallowBudget
+    {
+        get
+        {
+            if (!_bandTargetSet)
+            {
+                _bandTargetSet = true;
+                _shallowBudget.TargetMs = ShallowBandTargetMs;
+            }
+            return _shallowBudget;
+        }
+        private set => _shallowBudget = value;
+    }
+    private ShallowBandBudget _shallowBudget = new();
+    private bool _bandTargetSet;
+
+    /// <summary>#2302 — the compute preemption granularity DXGI reports for this device's
+    /// adapter (DXGI_ADAPTER_DESC2.ComputePreemptionGranularity, read through
+    /// IDXGIAdapter2.GetDesc2), or <see cref="ShallowBandBudget.PreemptUnknown"/>.</summary>
+    public int ComputePreemption => _computePreemption ??= ReadComputePreemption();
+    private int? _computePreemption;
+
+    private int ReadComputePreemption()
+    {
+        try
+        {
+            using var dxgi = _device.QueryInterface<Vortice.DXGI.IDXGIDevice>();
+            using var adapter = dxgi.GetAdapter();
+            using var adapter2 = adapter.QueryInterfaceOrNull<Vortice.DXGI.IDXGIAdapter2>();
+            return adapter2 == null ? ShallowBandBudget.PreemptUnknown : (int)adapter2.Description2.ComputePreemptionGranularity;
+        }
+        catch (Exception) { return ShallowBandBudget.PreemptUnknown; }
+    }
+
+    /// <summary>#2302 — this device's shallow band target, ms (<see cref="ShallowBandBudget.TargetFor(int)"/>).</summary>
+    public double ShallowBandTargetMs => ShallowBandBudget.TargetFor(ComputePreemption);
 
     /// <summary>#2296 — whether the last shallow frame calibrated its shader first.</summary>
     public bool LastShallowCalibrated { get; private set; }

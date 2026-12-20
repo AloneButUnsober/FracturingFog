@@ -58,9 +58,43 @@
 // holds, except where a floor band of the shader could pass MaxFloorBandMs (its
 // orbit colour kernel): there the shader's floor drops to match. So any frame
 // over CalibrateAboveWork calibrates its shader once, banded or not.
+//
+// #2302 — the target per device. A band waits for its slowest pixel before the
+// next one starts, so a big frame at a high cap pays one pixel's whole run per band
+// even when its real work is small: on an RTX 5080 the cap-100k whole set at
+// 3072x2304 ran 39.8 ms in 6 bands against 11.8 ms in one (D3D11; Vulkan 45.1 against
+// 12.8). On that card the bands ran one after another on both backends, and why is
+// not established: no Microsoft page read says that D3D11 orders dispatches that
+// write the same UAV, and the Vulkan band loop puts no barrier between bands (one
+// submission each), while submission order alone defines no execution dependency
+// (Vulkan specification, "Synchronization and Cache Control"). The bands exist for
+// the watchdog, and Windows starts a TDR when the GPU can neither finish nor preempt
+// its current task within the timeout (2 s by default; Microsoft Learn, "WDDM
+// Support for Timeout Detection and Recovery"). A device whose compute work the OS
+// can preempt at an instruction boundary
+// (DXGI_ADAPTER_DESC2.ComputePreemptionGranularity =
+// DXGI_COMPUTE_PREEMPTION_INSTRUCTION_BOUNDARY) can be preempted part-way through a
+// band, persistent wavefront threads included, so there the target is
+// PreemptibleTargetBandMs: still half the timeout, in case the preemption does not
+// happen. Coarser granularities (DMA buffer, dispatch, thread group, thread) wait
+// for running work to end, and a wavefront thread group runs for its whole band, so
+// those devices, and those whose granularity is unknown, keep TargetBandMs. The
+// D3D11 kernel reads its adapter's granularity; the Vulkan kernel matches its
+// device to the DXGI adapter by LUID (VkPhysicalDeviceIDProperties.deviceLUID)
+// through PreemptionForLuid, set by the Windows build. FF_SHALLOW_BAND_MS sets the
+// target on every device (MinTargetBandMs..MaxTargetBandMs). Sources (Microsoft Learn's
+// TDR, GPU preemption and DXGI pages; the Vulkan reference page and specification):
+// Docs/Resources-Bibliography.md#windows-tdr, #vulkan-physical-device-id and
+// #vulkan-spec-synchronization. That a preemptible device needs no short bands is
+// FF's inference from the TDR page. Spike result (2026-12-20): the RTX 5080 reports
+// dispatch granularity and the GT 710 DMA buffer, so both keep 100 ms and the
+// 5080's tails remain (its cap-100k frames +2 to +32 ms against one band; the whole
+// set 3.3x on D3D11, 3.5x on Vulkan).
+// Overlapping and resumable bands are parked in Docs/Technical/Idea-Parking-Lot.md.
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace FracturingFog.Rendering
 {
@@ -69,6 +103,66 @@ namespace FracturingFog.Rendering
         /// <summary>The worst-case band time aimed at, ms. The OS watchdog is about 2 s, so a
         /// clock drop or another program on the GPU leaves a wide margin.</summary>
         public const double TargetBandMs = 100;
+
+        /// <summary>#2302 — the worst-case band time aimed at on a device whose compute work
+        /// the OS can preempt at an instruction boundary: half the 2 s watchdog, so a band
+        /// still ends inside it if the preemption does not happen.</summary>
+        public const double PreemptibleTargetBandMs = 1000;
+
+        /// <summary>#2302 — the range FF_SHALLOW_BAND_MS may set, ms.</summary>
+        public const double MinTargetBandMs = 10, MaxTargetBandMs = 1500;
+
+        /// <summary>#2302 — the switch that sets the target on every device (EnvVarCatalog).</summary>
+        public const string TargetEnvName = "FF_SHALLOW_BAND_MS";
+
+        /// <summary>#2302 — DXGI_COMPUTE_PREEMPTION_GRANULARITY's values (dxgi1_2.h), and
+        /// <see cref="PreemptUnknown"/> where no adapter reported one.</summary>
+        public const int PreemptUnknown = -1, PreemptDmaBuffer = 0, PreemptDispatch = 1,
+            PreemptThreadGroup = 2, PreemptThread = 3, PreemptInstruction = 4;
+
+        /// <summary>#2302 — the compute preemption granularity of the DXGI adapter with a
+        /// LUID (<see cref="PreemptUnknown"/> when none matches). Set by the Windows build
+        /// (D3DAdapters); the Vulkan kernel asks it with its device's LUID.</summary>
+        public static Func<long, int>? PreemptionForLuid { get; set; }
+
+        /// <summary>#2302 — <see cref="PreemptionForLuid"/> of <paramref name="luid"/>, or
+        /// <see cref="PreemptUnknown"/> when it is unset or fails.</summary>
+        public static int PreemptionOfLuid(long luid)
+        {
+            try { return PreemptionForLuid?.Invoke(luid) ?? PreemptUnknown; }
+            catch (Exception) { return PreemptUnknown; }
+        }
+
+        /// <summary>#2302 — the band target for a device of compute preemption
+        /// <paramref name="granularity"/>: FF_SHALLOW_BAND_MS when set (clamped), else
+        /// <see cref="PreemptibleTargetBandMs"/> at an instruction boundary and
+        /// <see cref="TargetBandMs"/> otherwise.</summary>
+        public static double TargetFor(int granularity) => TargetFor(granularity, Environment.GetEnvironmentVariable(TargetEnvName));
+
+        /// <summary>#2302 — <see cref="TargetFor(int)"/> with the switch's value given.</summary>
+        public static double TargetFor(int granularity, string? setting)
+        {
+            if (!string.IsNullOrWhiteSpace(setting)
+                && double.TryParse(setting, NumberStyles.Float, CultureInfo.InvariantCulture, out double ms) && double.IsFinite(ms))
+                return Math.Clamp(ms, MinTargetBandMs, MaxTargetBandMs);
+            return granularity == PreemptInstruction ? PreemptibleTargetBandMs : TargetBandMs;
+        }
+
+        /// <summary>#2302 — a granularity's name, for probes and logs.</summary>
+        public static string PreemptionName(int granularity) => granularity switch
+        {
+            PreemptDmaBuffer => "DMA buffer",
+            PreemptDispatch => "dispatch",
+            PreemptThreadGroup => "thread group",
+            PreemptThread => "thread",
+            PreemptInstruction => "instruction",
+            PreemptUnknown => "unknown",
+            _ => $"unknown ({granularity})",
+        };
+
+        /// <summary>#2302 — this device's worst-case band time aimed at, ms
+        /// (<see cref="TargetFor(int)"/>; the kernel sets it from its device).</summary>
+        public double TargetMs { get; set; } = TargetBandMs;
 
         /// <summary>Most the budget grows per observed frame (it reaches a fast GPU's budget
         /// in a few frames, and one odd measurement can't jump it far).</summary>
@@ -218,7 +312,7 @@ namespace FracturingFog.Rendering
                 {
                     double rate = steps / (ms / 1000.0);   // steps per second
                     if (rate > s.BestRate) s.BestRate = rate;
-                    double want = s.BestRate * TargetBandMs / 1000.0;
+                    double want = s.BestRate * TargetMs / 1000.0;
                     double next = Math.Min(want, s.Budget * MaxGrowth);
                     s.Budget = (long)Math.Clamp(next, s.FloorBudget, Ceiling);
                 }
@@ -360,7 +454,7 @@ namespace FracturingFog.Rendering
         /// <paramref name="pixels"/> pixels. The shader's floor becomes
         /// <see cref="MaxFloorBandMs"/> of the best calibrated rate (within
         /// [<see cref="MinFloor"/>, <see cref="Floor"/>]), and the budget goes straight to
-        /// <see cref="TargetBandMs"/> of the best rate known, within [that floor,
+        /// <see cref="TargetMs"/> of the best rate known, within [that floor,
         /// <see cref="Ceiling"/>] (no <see cref="MaxGrowth"/>: the rate is the worst case,
         /// measured; the budget drops when the new floor says a floor band was too long).
         /// Returns the budget.</summary>
@@ -375,7 +469,7 @@ namespace FracturingFog.Rendering
                     s.CalibratedRate = Math.Max(s.CalibratedRate, rate);
                     s.BestRate = Math.Max(s.BestRate, rate);
                     s.FloorBudget = (long)Math.Clamp(s.CalibratedRate * MaxFloorBandMs / 1000.0, MinFloor, Floor);
-                    s.Budget = (long)Math.Clamp(s.BestRate * TargetBandMs / 1000.0, s.FloorBudget, Ceiling);
+                    s.Budget = (long)Math.Clamp(s.BestRate * TargetMs / 1000.0, s.FloorBudget, Ceiling);
                 }
                 return Enabled ? s.Budget : Floor;
             }
@@ -439,5 +533,10 @@ namespace FracturingFog.Rendering
 
         /// <summary>The device's learned band budgets.</summary>
         ShallowBandBudget ShallowBudget { get; }
+
+        /// <summary>#2302 — the device's compute preemption granularity
+        /// (<see cref="ShallowBandBudget.PreemptInstruction"/> etc.), or
+        /// <see cref="ShallowBandBudget.PreemptUnknown"/>.</summary>
+        int ComputePreemption { get; }
     }
 }

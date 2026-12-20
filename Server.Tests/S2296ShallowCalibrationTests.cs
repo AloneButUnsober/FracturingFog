@@ -456,7 +456,7 @@ public sealed class S2296ShallowCalibrationTests : IDisposable
         long key = ShallowBandBudget.Key(MandelbrotKernelSource.VariantKey(0, GpuPeriodicity.Off), null, false, GpuWavefront.Mode == GpuWavefront.On);
         bool atFloor = worst.Budget <= k.ShallowBudget.FloorOf(key);
         double perBudgetMs = worst.DispatchMs * worst.Budget / ((double)N * cap);
-        double limit = atFloor ? 1.25 * ShallowBandBudget.MaxFloorBandMs : 2 * ShallowBandBudget.TargetBandMs;
+        double limit = atFloor ? 1.25 * ShallowBandBudget.MaxFloorBandMs : 2 * k.ShallowBudget.TargetMs;   // #2302: the device's target
         Assert.True(perBudgetMs <= limit, $"a budget's worth ({worst.Budget:0.00e0}) took {perBudgetMs:F1} ms, limit {limit:F0}");
     }
 

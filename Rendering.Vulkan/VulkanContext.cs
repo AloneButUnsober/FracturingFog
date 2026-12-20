@@ -27,6 +27,29 @@ public sealed unsafe class VulkanContext : IDisposable
     public Queue ComputeQueue { get; private set; }
     public uint ComputeQueueFamily { get; private set; }
     public string PickedName { get; private set; } = "<none>";
+
+    /// <summary>#2302 — the device's LUID (VkPhysicalDeviceIDProperties.deviceLUID, Vulkan 1.1),
+    /// as a DXGI LUID's 64 bits (HighPart · 2^32 + LowPart), or null when the device reports
+    /// none (deviceLUIDValid false, e.g. off Windows). On Windows it equals the LUID of the
+    /// DXGI adapter that is the same device (Vulkan reference page, VkPhysicalDeviceIDProperties:
+    /// Docs/Resources-Bibliography.md#vulkan-physical-device-id).</summary>
+    public long? DeviceLuid { get; private set; }
+
+    private long? ReadDeviceLuid(PhysicalDevice pd, uint apiVersion)
+    {
+        try
+        {
+            if (apiVersion < (uint)Vk.Version11) return null;
+            var id = new PhysicalDeviceIDProperties { SType = StructureType.PhysicalDeviceIDProperties };
+            var props2 = new PhysicalDeviceProperties2 { SType = StructureType.PhysicalDeviceProperties2, PNext = &id };
+            Vk.GetPhysicalDeviceProperties2(pd, &props2);
+            if (!id.DeviceLuidvalid) return null;
+            long v = 0;
+            for (int i = 7; i >= 0; i--) v = (v << 8) | id.DeviceLuid[i];   // little-endian LowPart, then HighPart
+            return v;
+        }
+        catch (Exception) { return null; }
+    }
     public PhysicalDeviceType PickedType { get; private set; }
 
     // V6 spike (#82): true if the picked device advertised shaderFloat64 and we
@@ -180,6 +203,7 @@ public sealed unsafe class VulkanContext : IDisposable
         PipelineCacheUuid = uuid;
         PickedName = bestName;
         PickedType = bestType;
+        DeviceLuid = ReadDeviceLuid(best, bestProps.ApiVersion);
 
         float priority = 1.0f;
         var qci = new DeviceQueueCreateInfo

@@ -275,8 +275,38 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     /// rounded down per thread).</summary>
     public long LastShallowSteps { get; private set; } = -1;
 
-    /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.</summary>
-    public ShallowBandBudget ShallowBudget { get; private set; } = new();
+    /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.
+    /// #2302 — their target comes from the compute preemption granularity of the DXGI adapter
+    /// that is this device (<see cref="ShallowBandTargetMs"/>), set the first time the budgets
+    /// are asked for.</summary>
+    public ShallowBandBudget ShallowBudget
+    {
+        get
+        {
+            if (!_bandTargetSet)
+            {
+                _bandTargetSet = true;
+                _shallowBudget.TargetMs = ShallowBandTargetMs;
+            }
+            return _shallowBudget;
+        }
+        private set => _shallowBudget = value;
+    }
+    private ShallowBandBudget _shallowBudget = new();
+    private bool _bandTargetSet;
+
+    /// <summary>#2302 — the compute preemption granularity of the DXGI adapter with this
+    /// device's LUID (<see cref="ShallowBandBudget.PreemptionForLuid"/>, set by the Windows
+    /// build), or <see cref="ShallowBandBudget.PreemptUnknown"/> (no LUID, no hook, no match).</summary>
+    public int ComputePreemption => _computePreemption ??=
+        _ctx.DeviceLuid is long luid ? ShallowBandBudget.PreemptionOfLuid(luid) : ShallowBandBudget.PreemptUnknown;
+    private int? _computePreemption;
+
+    /// <summary>#2302 — this device's shallow band target, ms (<see cref="ShallowBandBudget.TargetFor(int)"/>).</summary>
+    public double ShallowBandTargetMs => ShallowBandBudget.TargetFor(ComputePreemption);
+
+    /// <summary>#2302 — the device's LUID (<see cref="VulkanContext.DeviceLuid"/>), or null.</summary>
+    public long? DeviceLuid => _ctx.DeviceLuid;
 
     /// <summary>#2296 — whether the last shallow frame calibrated its shader first.</summary>
     public bool LastShallowCalibrated { get; private set; }
@@ -389,7 +419,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         var mask = PixelMask;
         PixelMask = null;
         var budget = ShallowBudget;
-        ShallowBudget = new ShallowBandBudget();
+        ShallowBudget = new ShallowBandBudget { TargetMs = budget.TargetMs };
         try
         {
             var frame = new GpuWavefront.ShallowTuneFrame();

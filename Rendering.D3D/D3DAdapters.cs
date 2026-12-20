@@ -45,8 +45,10 @@ public static class D3DAdapters
                 using (a)
                 {
                     var d = a.Description1;
+                    var (compute, graphics) = Preemption(a);   // #2302
                     list.Add(new GpuAdapterInfo((int)i, d.Description.TrimEnd('\0').Trim(), (ulong)d.DedicatedVideoMemory,
-                        (d.Flags & AdapterFlags.Software) != 0, d.VendorId, d.DeviceId, LuidValue(d.Luid)));
+                        (d.Flags & AdapterFlags.Software) != 0, d.VendorId, d.DeviceId, LuidValue(d.Luid),
+                        ComputePreemption: compute, GraphicsPreemption: graphics));
                 }
             }
             using var f6 = factory.QueryInterfaceOrNull<IDXGIFactory6>();
@@ -69,6 +71,27 @@ public static class D3DAdapters
     }
 
     private static long LuidValue(Vortice.Luid l) => ((long)l.HighPart << 32) | l.LowPart;
+
+    /// <summary>#2302 — the adapter's compute and graphics preemption granularities
+    /// (DXGI_ADAPTER_DESC2 through IDXGIAdapter2.GetDesc2; Microsoft Learn,
+    /// Docs/Resources-Bibliography.md#windows-tdr), or -1 each without IDXGIAdapter2.</summary>
+    private static (int Compute, int Graphics) Preemption(IDXGIAdapter1 adapter)
+    {
+        try
+        {
+            using var a2 = adapter.QueryInterfaceOrNull<IDXGIAdapter2>();
+            if (a2 == null) return (-1, -1);
+            var d = a2.Description2;
+            return ((int)d.ComputePreemptionGranularity, (int)d.GraphicsPreemptionGranularity);
+        }
+        catch (Exception) { return (-1, -1); }
+    }
+
+    /// <summary>#2302 — the compute preemption granularity of the adapter with LUID
+    /// <paramref name="luid"/> (a Vulkan device's deviceLUID), or -1 when none matches.
+    /// ShallowBandBudget.PreemptionForLuid points here in the Windows build.</summary>
+    public static int ComputePreemptionForLuid(long luid)
+        => List().FirstOrDefault(a => a.Luid == luid)?.ComputePreemption ?? -1;
 
     /// <summary>The adapter hardware devices go on, from the process environment.</summary>
     public static GpuAdapterChoice Choose() => GpuAdapterChoice.Choose(List(), Environment.GetEnvironmentVariable(EnvName));

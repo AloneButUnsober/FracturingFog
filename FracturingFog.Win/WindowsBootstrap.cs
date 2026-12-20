@@ -56,9 +56,18 @@ public static class WindowsBootstrap
     /// <summary>#1611 — the headless (--batch) GPU kernel factory: D3D11 on a device
     /// of its own (the batch has no renderer to borrow one from). Lazy: nothing is
     /// created until the batch asks for it.</summary>
+    /// <summary>#2302 — lets the Vulkan kernel read the compute preemption granularity of the
+    /// DXGI adapter that is its device (by LUID), for its shallow band target.</summary>
+    public static void InstallPreemptionHook()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        FracturingFog.Rendering.ShallowBandBudget.PreemptionForLuid ??= FracturingFog.Rendering.D3DAdapters.ComputePreemptionForLuid;
+    }
+
     public static void InstallBatchGpuHook()
     {
         if (!OperatingSystem.IsWindows()) return;
+        InstallPreemptionHook();   // #2302
         BootstrapHooks.HeadlessGpuKernelFactoryHook =
             () => FracturingFog.Rendering.MandelbrotGpuKernel.TryCreateWithOwnDevice();
         // #1620 — the relief and froxel kernels share that kernel's device, context
