@@ -130,6 +130,24 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Kill criterion:** drop it if the cap-100k rows on the 5080 do not come within ~10 % of one band, or if
   the periodicity, colour and orbit-trap variants cannot keep identical bytes when resumed.
 
+### Image grade on the remaining render paths (scene video, server, escape-angle compare)
+- **Added:** 2026-12-20 · **Last touched:** 2026-12-20 · **Session:** batch 1D (#2290 export grade parity)
+- **Hook:** #2290 made posters, wallpapers and batch images take the live grade (Brightness, Contrast,
+  Gamma, Adaptive). Three other paths build a `PosterRequest` with none of those fields, so their output
+  never carries a grade: `Engine/Export/SceneVideoRenderer.cs` (scene shots), `ServerHost/HostFractalRenderEngine.cs`
+  (the headless server's renders; its request has no grade fields either) and
+  `Engine/Imaging/EscapeAngleComparePoster.cs` (the compare panels). Whether each should carry one is open:
+  scene shots and server requests have no grade field today, so this is a feature per path, not a dropped value.
+- **Attaches to:** #2290 (closed with batch 1D) as a follow-up; foundation: the shared grade in
+  `PosterRenderer` (`GammaLut`, the Adaptive path through `ISupportsHistogramEq`) and `BatchRenderer.ApplyBrightnessContrast`.
+- **Smallest slice:** the escape-angle compare poster takes the live view's grade the way
+  `FractalRenderHost.CreatePosterRequest` does, with an S2290-style test (live frame vs panel, tolerance 2 levels).
+- **Sources to read first:** none (FF-internal plumbing).
+- **Prior art:** FF's own #2290 (`CreatePosterRequest`, `--gamma`); nothing outside FF to check.
+- **Cost guess:** 1 batch · high (three paths; scene and server need a grade field, batch flags and Command builder parity).
+- **Kill criterion:** drop a path if no user workflow expects its output to match the live grade (e.g. the
+  server's clients grade on their side).
+
 ## Promoted
 
 | Card | Promoted on | Issues |
