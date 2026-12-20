@@ -1782,6 +1782,14 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   divide). Bounds against .NET `Math` are measured by `S2163SoftDoubleTests` and `--odegpuprobe functions`.
   The special values of `pow(±1, y)` follow .NET's `Math.Pow` documentation
   (<https://learn.microsoft.com/dotnet/api/system.math.pow>, Remarks table, read 2026-12-15), not FDLIBM 5.3.
+- <a id="vulkan-physical-device-id"></a>**Vulkan reference page: VkPhysicalDeviceIDProperties** — The Khronos
+  Group (docs.vulkan.org). <https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceIDProperties.html>
+  (the registry.khronos.org man page URL redirects there). `deviceLUID` is a locally unique identifier for the
+  device, valid when `deviceLUIDValid` is true; on Windows it must equal the LUID of the IDXGIAdapter1 that
+  corresponds to the physical device. Provided by Vulkan 1.1. FF reads it (`VulkanContext.DeviceLuid`, through
+  vkGetPhysicalDeviceProperties2) to find the DXGI adapter that is the Vulkan device and take its compute
+  preemption granularity for the shallow band target (#2302; see [Windows TDR](#windows-tdr)). Read 2026-12-20
+  through a fetch tool's summary; no date shown on the page.
 - <a id="vulkan-spec-spirv-precision"></a>**Vulkan specification** — The Khronos Group (docs.vulkan.org). Appendix
   "Vulkan Environment for SPIR-V", section "Precision and Operation of SPIR-V Instructions" (anchor
   `spirvenv-precision-operation`), read 2026-12-19 at <https://docs.vulkan.org/spec/latest/appendices/spirvenv.html>
@@ -2137,6 +2145,34 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
     fetch tool's summary; no byline; page metadata dated 2025-11-07.
   The codebase called it "the ~2 s OS watchdog" from #1481 on without a citation; this entry adds the source
   (2026-12-19, #2296 calibration follow-up).
+
+  #2302 (2026-12-20) — the band target per device. The TDR page above also says the preempt operation's wait
+  is the actual TDR timeout: a task the GPU can neither complete nor preempt within it is diagnosed as a
+  frozen GPU. FF infers from this that a device whose compute work the OS can preempt part-way through a
+  dispatch need not keep its bands far under the timeout, and gives such a device (instruction-boundary
+  compute preemption) a 1000 ms band target, half the timeout in case the preemption does not happen; every
+  other device keeps 100 ms. That inference is FF's: none of the pages below says that fine-grained
+  preemption avoids a TDR. Pages read 2026-12-20 through a fetch tool's summary; no bylines:
+  - Microsoft Learn. *GPU Preemption* (Windows drivers).
+    <https://learn.microsoft.com/en-us/windows-hardware/drivers/display/gpu-preemption>. The preemption model
+    updated in Windows 8 (WDDM 1.2): mid-DMA-buffer preemption, preemption requests sent to the GPU before a
+    TDR starts, and, when long-running packets can't be preempted, delayed Desktop Window Manager work and
+    repeated TDR resets. Page metadata dated 2025-07-18.
+  - Microsoft Learn. *DXGI_COMPUTE_PREEMPTION_GRANULARITY enumeration (dxgi1_2.h)*.
+    <https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ne-dxgi1_2-dxgi_compute_preemption_granularity>.
+    Values 0 DMA buffer (a compute packet), 1 dispatch, 2 thread group, 3 thread, 4 instruction boundary;
+    read through IDXGIAdapter2::GetDesc2. FF's `ShallowBandBudget.Preempt*` constants and `TargetFor`, and
+    `--gpuinfo`. Page metadata dated 2024-02-22.
+  - Microsoft Learn. *DXGI_GRAPHICS_PREEMPTION_GRANULARITY enumeration (dxgi1_2.h)*.
+    <https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ne-dxgi1_2-dxgi_graphics_preemption_granularity>.
+    Values 0 DMA buffer, 1 primitive, 2 triangle, 3 pixel, 4 instruction boundary; `--gpuinfo` prints them.
+    Page metadata dated 2024-02-22.
+  - Microsoft Learn. *DXGI_ADAPTER_DESC2 structure (dxgi1_2.h)*.
+    <https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ns-dxgi1_2-dxgi_adapter_desc2>. Its
+    GraphicsPreemptionGranularity and ComputePreemptionGranularity members, filled by IDXGIAdapter2::GetDesc2
+    (Windows 8 and Platform Update for Windows 7 on). `D3DAdapters.List`, `MandelbrotGpuKernel.ComputePreemption`.
+    Page metadata dated 2024-02-22.
+  The Vulkan kernel finds its DXGI adapter by LUID: [Vulkan reference page, VkPhysicalDeviceIDProperties](#vulkan-physical-device-id).
 
 ### Scene Engine — camera splines, motion blur, cinematic moves
 

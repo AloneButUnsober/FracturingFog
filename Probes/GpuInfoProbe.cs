@@ -11,7 +11,10 @@
 //     the live renderer's device use, the ODE template, the black hole tracer, the Cosmic Web
 //     volume) and the Vulkan device (Vulkan ranks device types itself);
 //   - whether dxc, the Vulkan shader compiler, is found (#2204);
-//   - the ILGPU devices and the one the 3-D fractal kernels use (#2203, ComputeDeviceChoice).
+//   - the ILGPU devices and the one the 3-D fractal kernels use (#2203, ComputeDeviceChoice);
+//   - #2302: each adapter's compute and graphics preemption granularity (DXGI_ADAPTER_DESC2),
+//     and the shallow band target each escape-time kernel takes from it (D3D11 from its
+//     adapter, Vulkan from the adapter with its device's LUID).
 // Exit 0 = every D3D11 kernel is on the chosen adapter (or no hardware adapter); 1 = one is not.
 //
 // Run from a Release build; the .exe needs its output piped (it is a windowed program):
@@ -30,6 +33,12 @@ namespace FracturingFog
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     internal static class GpuInfoProbe
     {
+        // DXGI_GRAPHICS_PREEMPTION_GRANULARITY (dxgi1_2.h): DMA buffer, primitive, triangle, pixel, instruction.
+        private static string GraphicsPreemptionName(int g) => g switch
+        {
+            0 => "DMA buffer", 1 => "primitive", 2 => "triangle", 3 => "pixel", 4 => "instruction", -1 => "unknown", _ => $"unknown ({g})",
+        };
+
         public static int Run()
         {
             string? env = Environment.GetEnvironmentVariable(D3DAdapters.EnvName);
@@ -45,6 +54,8 @@ namespace FracturingFog
                 var (fl, fp64) = Capabilities(a.Index);
                 Console.WriteLine($"    [{a.Index}] {a.Name}{(a.Software ? " (software)" : "")}  "
                     + $"{a.DedicatedVideoMemory / (1024 * 1024):N0} MB  vendor 0x{a.VendorId:X4}  {rank}  {fl}  fp64: {fp64}");
+                Console.WriteLine($"        preemption (#2302): compute {ShallowBandBudget.PreemptionName(a.ComputePreemption)}, "
+                    + $"graphics {GraphicsPreemptionName(a.GraphicsPreemption)}  LUID {a.Luid:X16}");
             }
 
             var choice = D3DAdapters.Choose();
@@ -67,6 +78,8 @@ namespace FracturingFog
             {
                 using var k = MandelbrotGpuKernel.TryCreateWithOwnDevice();
                 Report("D3D11 Mandelbrot / escape-time", k?.DeviceName, null);
+                if (k != null)
+                    Console.WriteLine($"    {"  shallow band target (#2302)",-34} {k.ShallowBandTargetMs:0} ms (compute preemption: {ShallowBandBudget.PreemptionName(k.ComputePreemption)})");
             }
             catch (Exception ex) { Report("D3D11 Mandelbrot / escape-time", null, null, ex); }
             try
@@ -92,6 +105,14 @@ namespace FracturingFog
             string? vk = null;
             try { vk = FracturingFog.Rendering.Vulkan.VulkanComputeKernel.ProbeDeviceName(); } catch { }
             Console.WriteLine($"    {"Vulkan (ranks device types itself)",-34} {vk ?? "(no Vulkan compute device)"}");
+            try
+            {
+                using var vkk = vk == null ? null : FracturingFog.Rendering.Vulkan.VulkanComputeKernel.TryCreateWithOwnContext();
+                if (vkk != null)
+                    Console.WriteLine($"    {"  shallow band target (#2302)",-34} {vkk.ShallowBandTargetMs:0} ms (compute preemption: "
+                        + $"{ShallowBandBudget.PreemptionName(vkk.ComputePreemption)}; device LUID {(vkk.DeviceLuid is long l ? l.ToString("X16") : "none")})");
+            }
+            catch (Exception ex) { Console.WriteLine($"    {"  shallow band target (#2302)",-34} error: {ex.Message}"); }
             // #2204 — Vulkan shaders compile at run time with dxc; without one every Vulkan frame falls back to the CPU.
             bool dxcOk = false; string dxc = "";
             try { dxcOk = FracturingFog.Rendering.Vulkan.DxcCompiler.Probe(out dxc); } catch (Exception ex) { dxc = ex.Message; }

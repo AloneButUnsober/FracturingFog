@@ -32,10 +32,20 @@
 //     two budgets' worth is timed. A budget's worth of it may take at most twice
 //     TargetBandMs, or 1.25 MaxFloorBandMs when the budget is the shader's floor (a
 //     GT 710 sits there: its floor band is the longest band it runs).
+// #2302 — the band target is the device's (ShallowBandBudget.TargetMs: 100 ms, or 1000 ms
+// where the OS can preempt compute work at an instruction boundary); the bounds above use it.
+// --gpubandprobe long [ms] — one controlled long single dispatch (default 1500 ms, at most
+// 1800, under the 2 s watchdog): an all-interior 1920x1080 frame (periodicity off, every
+// pixel to the cap) in one band, its cap ramped up from a short dispatch (each step at most
+// 8x the last one's time) until a dispatch takes about the time asked for, then run three
+// times. Only on a device whose compute preemption is at an instruction boundary (others
+// SKIP: there a long dispatch is what the bands are for). Watch the desktop while it runs:
+// a window moved or a page scrolled should stay smooth. A removed device is a FAIL.
 // Exit 0 = pass or SKIP; 1 = a check failed.
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using FracturingFog.Interefaces;
@@ -80,6 +90,101 @@ namespace FracturingFog
 
             Console.WriteLine(failures == 0 ? "gpubandprobe shallow OK" : $"gpubandprobe shallow FAIL: {failures} check(s)");
             return failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>#2302 — --gpubandprobe long [ms]: one controlled long single dispatch per
+        /// backend, on devices the OS can preempt at an instruction boundary.</summary>
+        public static int Long(string[] args)
+        {
+            double targetMs = 1500;
+            if (args.Length > 2 && double.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double t) && double.IsFinite(t))
+                targetMs = Math.Clamp(t, 100, 1800);
+            Console.WriteLine($"gpubandprobe long: one all-interior 1920x1080 dispatch of about {targetMs:F0} ms per backend, " +
+                              "only where compute preemption is at an instruction boundary (#2302).");
+            Console.WriteLine("  While it runs, move a window or scroll a page: the desktop should stay smooth.");
+            int failures = 0;
+            var hr = D3DAdapters.CreateDevice(DriverType.Hardware, DeviceCreationFlags.None,
+                new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 },
+                out ID3D11Device? device, out _, out ID3D11DeviceContext? context);
+            if (hr.Failure || device == null || context == null)
+                Console.WriteLine($"gpubandprobe long D3D11 SKIP: no hardware device (0x{hr.Code:X8}).");
+            else
+            {
+                try
+                {
+                    using var k = new MandelbrotGpuKernel(device, context, new object());
+                    failures += LongOn("D3D11", k, typeof(MandelbrotGpuKernel).Assembly, k, targetMs);
+                }
+                finally { context.Dispose(); device.Dispose(); }
+            }
+            VulkanComputeKernel? vk = null;
+            try { vk = VulkanComputeKernel.TryCreateWithOwnContext(); } catch { }
+            if (vk == null) Console.WriteLine("gpubandprobe long Vulkan SKIP: no device.");
+            else using (vk) failures += LongOn("Vulkan", vk, typeof(VulkanComputeKernel).Assembly, vk, targetMs);
+            Console.WriteLine(failures == 0 ? "gpubandprobe long OK" : $"gpubandprobe long FAIL: {failures} check(s)");
+            return failures == 0 ? 0 : 1;
+        }
+
+        private static int LongOn(string name, IGpuKernel k, Assembly asm, IShallowBandStats stats, double targetMs)
+        {
+            if (stats.ComputePreemption != ShallowBandBudget.PreemptInstruction)
+            {
+                Console.WriteLine($"gpubandprobe long {name} SKIP: compute preemption at {ShallowBandBudget.PreemptionName(stats.ComputePreemption)} " +
+                                  "granularity (a long single dispatch could run past the watchdog there).");
+                return 0;
+            }
+            const int W = 1920, H = 1080, N = W * H;
+            var src = asm.GetType("FracturingFog.Rendering.MandelbrotKernelSource", throwOnError: true)!;
+            var overrideField = src.GetField("ShallowBandRowsOverride")!;
+            var view = ShallowBandBudget.CalibrationView(0, 0f);   // the period-3 nucleus: every pixel interior
+            var it = new int[N];
+            float[] sm = new float[N], zr = new float[N], zi = new float[N], dr = new float[N], di = new float[N];
+            k.SetPalette(null);
+            Console.WriteLine($"gpubandprobe long {name}: {(k as VulkanComputeKernel)?.Description ?? name}, band target {stats.ShallowBudget.TargetMs:F0} ms");
+            (double Ms, double GpuMs, double WallMs, bool AllAtCap) Dispatch(int cap)
+            {
+                int saved = (int)overrideField.GetValue(null)!;
+                overrideField.SetValue(null, 1 << 20);   // one band
+                GpuPeriodicity.Mode = GpuPeriodicity.Off;
+                double wall;
+                try
+                {
+                    long t0 = Stopwatch.GetTimestamp();
+                    k.Run(W, H, view.CenterX, view.CenterY, view.Scale, cap, 4.0, it, sm, zr, zi, dr, di);
+                    wall = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                }
+                finally { overrideField.SetValue(null, saved); GpuPeriodicity.Reset(); }
+                if (stats.LastShallowBandCount != 1) throw new InvalidOperationException($"{stats.LastShallowBandCount} bands, not one");
+                double gpu = k.LastGpuStageTimes?.DispatchMs ?? double.NaN;
+                return (double.IsFinite(gpu) && gpu > 0 ? gpu : wall, gpu, wall, it.All(i => i == cap));
+            }
+            int failures = 0;
+            try
+            {
+                int cap = 64;
+                var d = Dispatch(cap);
+                for (int step = 0; step < 16 && d.Ms < 0.9 * targetMs; step++)
+                {
+                    double aim = Math.Min(targetMs, 8 * Math.Max(d.Ms, 0.5));
+                    int next = (int)Math.Min(int.MaxValue / 2, cap * aim / Math.Max(d.Ms, 0.5));
+                    if (next <= cap) break;
+                    cap = next;
+                    d = Dispatch(cap);
+                    Console.WriteLine($"  ramp: cap {cap,10:N0}  {d.Ms,8:F1} ms");
+                }
+                for (int run = 1; run <= 3; run++)
+                {
+                    d = Dispatch(cap);
+                    Console.WriteLine($"  run {run}: cap {cap:N0}, one band, GPU {d.GpuMs:F1} ms, wall {d.WallMs:F1} ms, every pixel at the cap: {d.AllAtCap}");
+                    if (!d.AllAtCap) { Console.Error.WriteLine($"  FAIL {name} run {run}: not every pixel ran to the cap"); failures++; }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"  FAIL {name}: {ex.GetType().Name}: {ex.Message}");
+                failures++;
+            }
+            return failures;
         }
 
         private static IGpuHlslPalette OrbitTheme()
@@ -224,7 +329,7 @@ namespace FracturingFog
                                 best = Math.Max(best, learn.Steps / (learn.DispatchMs / 1000.0));
                         }
                         var learned = Enumerable.Range(0, 3).Select(_ => Render(bw, bh, variant, schedule, 0)).MinBy(f => f.Ms)!;
-                        double cap = Math.Max(ShallowBandBudget.Floor, Math.Max(best, calRate) * ShallowBandBudget.TargetBandMs / 1000.0);
+                        double cap = Math.Max(ShallowBandBudget.Floor, Math.Max(best, calRate) * stats.ShallowBudget.TargetMs / 1000.0);
                         string? learnedDiff = learned.FirstDifference(big64, bw);
                         Console.WriteLine($"  {label,-36} {bw}x{bh}: {(calFrame.Calibrated ? $"calibrated {calRate:0.00e0} steps/s (first frame {calMs:F1} ms), " : "not calibrated, ")}" +
                                           $"learned budget {learned.Budget:0.00e0} ({learned.Bands} band(s)), " +
@@ -237,7 +342,7 @@ namespace FracturingFog
                             failures++;
                         }
 
-                        // The TDR bound: a budget's worth of the worst case takes about TargetBandMs
+                        // The TDR bound: a budget's worth of the worst case takes about the device's target
                         // (MaxFloorBandMs at most at the shader's floor).
                         {
                             var nucleus = ShallowBandBudget.CalibrationView(0, 0f);
@@ -254,7 +359,7 @@ namespace FracturingFog
                             // (The periodicity-off shader is its own key: it calibrated for this frame.)
                             double perBudgetMs = worst.DispatchMs * worst.Budget / ((double)bw * bh * worstCap);
                             bool atFloor = worst.Budget <= worstFloor;
-                            double limit = atFloor ? 1.25 * ShallowBandBudget.MaxFloorBandMs : 2 * ShallowBandBudget.TargetBandMs;
+                            double limit = atFloor ? 1.25 * ShallowBandBudget.MaxFloorBandMs : 2 * stats.ShallowBudget.TargetMs;
                             bool inSet = worst.It.All(i => i == worstCap);
                             Console.WriteLine($"  {label,-36} {bw}x{bh}: worst case cap {worstCap}: {worst.Bands} band(s) at {worst.Budget:0.00e0}" +
                                               $"{(atFloor ? " (the floor)" : "")}, GPU {worst.DispatchMs:F1} ms, a budget's worth {perBudgetMs:F1} ms (limit {limit:F0})");

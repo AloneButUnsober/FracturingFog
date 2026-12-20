@@ -29,8 +29,13 @@ namespace FracturingFog.Render
     /// <param name="Index">Position in IDXGIFactory1.EnumAdapters1 order; what FF_GPU_ADAPTER's index means.</param>
     /// <param name="HighPerformanceRank">Position in DXGI's high-performance order (0 = first), or -1
     /// when the GPU preference API is unavailable.</param>
+    /// <param name="ComputePreemption">#2302 — DXGI_ADAPTER_DESC2.ComputePreemptionGranularity
+    /// (DXGI_COMPUTE_PREEMPTION_GRANULARITY: 0 DMA buffer, 1 dispatch, 2 thread group, 3 thread,
+    /// 4 instruction), or -1 when the adapter has no IDXGIAdapter2.</param>
+    /// <param name="GraphicsPreemption">#2302 — DXGI_ADAPTER_DESC2.GraphicsPreemptionGranularity, or -1.</param>
     public sealed record GpuAdapterInfo(int Index, string Name, ulong DedicatedVideoMemory, bool Software,
-        uint VendorId, uint DeviceId, long Luid, int HighPerformanceRank = -1);
+        uint VendorId, uint DeviceId, long Luid, int HighPerformanceRank = -1,
+        int ComputePreemption = -1, int GraphicsPreemption = -1);
 
     /// <summary>Which adapter to create hardware devices on, and why.</summary>
     /// <param name="Index">The adapter's DXGI index, or null for the runtime's default adapter.</param>

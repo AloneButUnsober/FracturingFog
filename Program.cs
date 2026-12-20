@@ -26,6 +26,7 @@ static class Program
     static int Main(string[] args)
     {
         global::FracturingFog.Render.InteractionTrace.Startup(global::FracturingFog.Render.StartupPhase.MainEntered);   // #1773 (FF_INTERACTION_TRACE)
+        FracturingFog.Win.WindowsBootstrap.InstallPreemptionHook();   // #2302: probes, bench and batch too
         if (args.Length > 0 && args[0] == "--bench")
             return BenchEntry.Run(args);
 
@@ -98,7 +99,9 @@ static class Program
             return VulkanReliefTileProbe.Run();   // #1479
 
         if (args.Length > 0 && args[0] == "--gpubandprobe")
-            return args.Length > 1 && args[1] == "shallow" ? GpuShallowBandProbe.Run() : GpuBandProbe.Run();   // #1481
+            return args.Length > 1 && args[1] == "shallow" ? GpuShallowBandProbe.Run()
+                : args.Length > 1 && args[1] == "long" ? GpuShallowBandProbe.Long(args)   // #2302
+                : GpuBandProbe.Run();   // #1481
 
         // #1332 — D3D11 deferred readback: lazy reads == eager bit for bit, flush, timing.
         if (args.Length > 0 && args[0] == "--gpudeferprobe")
