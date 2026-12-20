@@ -22,9 +22,12 @@
 // packed ARGB, one/pixel); t2 = cull mask (StructuredBuffer<uint>, one/cell,
 // 0 = culled — always bound; gHasKeep gates the read); u0 = packed-ARGB output.
 //
-// Memory is HOST_VISIBLE|HOST_COHERENT (direct map, no staging), matching
-// VulkanComputeKernel. Thread-affine: a single caller drives Run from the calc
-// thread. Not internally synchronised.
+// Memory (#1327, VulkanBuffers): the inputs the rays sample many times (height,
+// cull mask, coarse max-height grid, HDRI, palette) are uploaded through staging
+// into VRAM; the albedo (read once per pixel) and the colour and AOV outputs are in
+// host memory or staged as VulkanBuffers.OutputsStaged says (#1228 / #2294);
+// FF_VULKAN_MEMORY=host keeps every buffer host-visible. Thread-affine: a single caller drives Run from the
+// calc thread. Not internally synchronised.
 //
 // #1377 — the thread-group shape is tuned per device (GpuGroupShapes slot
 // "relief", on RaymarchGroupShapes' representative frame) on the first Run;
@@ -37,6 +40,7 @@ using System.Runtime.InteropServices;
 using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using Buffer = Silk.NET.Vulkan.Buffer;
+using Allocated = FracturingFog.Rendering.Vulkan.VulkanBuffer;
 
 using FracturingFog.Rendering.Lighting;   // ReliefUniforms
 
@@ -97,7 +101,14 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
 
     private const int ParamBytes = 576;
 
-    private struct Allocated { public Buffer Buffer; public DeviceMemory Memory; public ulong Size; }
+    // #1327 — every buffer comes from the shared VulkanBuffers (the #1228 placement).
+    private readonly VulkanBuffers _mem;
+
+    /// <summary>#1327 — the buffer layout this kernel runs.</summary>
+    public VulkanBufferPlacement Placement => _mem.Placement;
+
+    /// <summary>#1327 — the most VRAM this kernel's buffers have held (tests).</summary>
+    public long PeakDeviceLocalBytes => _mem.PeakDeviceLocalBytes;
 
     private readonly VulkanContext _ctx;
     private readonly bool _ownsContext;
@@ -145,7 +156,9 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
     /// <param name="ctx">A context whose logical device is already created.</param>
     /// <param name="ownsContext">When true, <see cref="Dispose"/> also disposes
     /// <paramref name="ctx"/> (see <see cref="TryCreateWithOwnContext"/>).</param>
-    public ReliefRaymarchVulkanKernel(VulkanContext ctx, bool ownsContext = false)
+    /// <param name="placement">#1327 — the buffer layout; null reads FF_VULKAN_MEMORY
+    /// (<see cref="VulkanHostMemory.PlacementFromEnvironment"/>).</param>
+    public ReliefRaymarchVulkanKernel(VulkanContext ctx, bool ownsContext = false, VulkanBufferPlacement? placement = null)
     {
         _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
         if (ctx.Device.Handle == 0)
@@ -153,6 +166,7 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
         _ownsContext = ownsContext;
         _vk = ctx.Vk;
         _device = ctx.Device;
+        _mem = new VulkanBuffers(ctx, placement ?? VulkanHostMemory.PlacementFromEnvironment());
         _pipelineCache = new VulkanPipelineCache(ctx, "relief");   // #1341, before the pipelines are built
         _timer = new VulkanStageTimer(ctx);   // #1377
 
@@ -178,7 +192,7 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
     /// <summary>Create a self-contained kernel that owns a fresh
     /// <see cref="VulkanContext"/> (instance + compute device), or null when no
     /// Vulkan device is available or init fails. Never throws.</summary>
-    public static ReliefRaymarchVulkanKernel? TryCreateWithOwnContext()
+    public static ReliefRaymarchVulkanKernel? TryCreateWithOwnContext(VulkanBufferPlacement? placement = null)
     {
         VulkanContext? ctx = null;
         try
@@ -186,7 +200,7 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
             ctx = VulkanContext.CreateInstance();
             if (ctx.EnumerateDevices().Count == 0) { ctx.Dispose(); return null; }
             ctx.CreateComputeDevice();
-            return new ReliefRaymarchVulkanKernel(ctx, ownsContext: true);
+            return new ReliefRaymarchVulkanKernel(ctx, ownsContext: true, placement);
         }
         catch
         {
@@ -404,11 +418,18 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
                 };
                 Check(_vk.BeginCommandBuffer(cmd, in begin), "vkBeginCommandBuffer");
                 _timer.Begin(cmd);
+                // #1327 — the staged inputs land in the first tile's command buffer.
+                if (t == 0 && _mem.FlushPending(cmd)) _timer.Mark(cmd, GpuStage.Upload);
                 _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, dof ? _pipelineDof : _pipeline);
                 var set = sets[t];
                 _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, _layout, 0, 1, &set, 0, null);
                 _vk.CmdDispatch(cmd, shape.GroupsX(tiles[t].Cols), shape.GroupsY(tiles[t].Rows), 1);   // #1377 — the tuned shape
                 _timer.Mark(cmd, GpuStage.Dispatch);
+                // #1327 — the last tile copies the staged outputs to their host-cached twins.
+                if (t == tileCount - 1
+                    && _mem.RecordReadback(cmd, new VulkanReadback(_color, (ulong)n * sizeof(uint)),
+                                           new VulkanReadback(_aov, emitAov ? (ulong)n * 4 * sizeof(float) : 0)))
+                    _timer.Mark(cmd, GpuStage.CopyOut);
                 Check(_vk.EndCommandBuffer(cmd), "vkEndCommandBuffer");
 
                 var submit = new SubmitInfo
@@ -645,8 +666,8 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
         if (_height.Buffer.Handle != 0 && _fieldCells == cells) return;
         FreeBuffer(ref _height);
         FreeBuffer(ref _keep);
-        _height = AllocBuffer((ulong)(cells * sizeof(float)), BufferUsageFlags.StorageBufferBit);
-        _keep = AllocBuffer((ulong)(cells * sizeof(uint)), BufferUsageFlags.StorageBufferBit);
+        _height = AllocBuffer((ulong)(cells * sizeof(float)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
+        _keep = AllocBuffer((ulong)(cells * sizeof(uint)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
         _fieldCells = cells;
     }
 
@@ -656,7 +677,7 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
         if (cells < 1) cells = 1;
         if (_mip.Buffer.Handle != 0 && _mipCells == cells) return;
         FreeBuffer(ref _mip);
-        _mip = AllocBuffer((ulong)(cells * sizeof(float)), BufferUsageFlags.StorageBufferBit);
+        _mip = AllocBuffer((ulong)(cells * sizeof(float)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
         _mipCells = cells;
     }
 
@@ -666,7 +687,7 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
         if (count < 1) count = 1;
         if (_hdri.Buffer.Handle != 0 && _hdriFloats == count) return;
         FreeBuffer(ref _hdri);
-        _hdri = AllocBuffer((ulong)(count * sizeof(uint)), BufferUsageFlags.StorageBufferBit);
+        _hdri = AllocBuffer((ulong)(count * sizeof(uint)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
         _hdriFloats = count;
     }
 
@@ -676,7 +697,7 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
         if (count < 1) count = 1;
         if (_palette.Buffer.Handle != 0 && _paletteLen == count) return;
         FreeBuffer(ref _palette);
-        _palette = AllocBuffer((ulong)(count * sizeof(uint)), BufferUsageFlags.StorageBufferBit);
+        _palette = AllocBuffer((ulong)(count * sizeof(uint)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
         _paletteLen = count;
     }
 
@@ -685,8 +706,8 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
         if (_color.Buffer.Handle != 0 && _outPixels == n) return;
         FreeBuffer(ref _albedo);
         FreeBuffer(ref _color);
-        _albedo = AllocBuffer((ulong)(n * sizeof(uint)), BufferUsageFlags.StorageBufferBit);
-        _color = AllocBuffer((ulong)(n * sizeof(uint)), BufferUsageFlags.StorageBufferBit, readback: true);
+        _albedo = AllocBuffer((ulong)(n * sizeof(uint)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Stream);   // #1327: read once per pixel
+        _color = AllocBuffer((ulong)(n * sizeof(uint)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Output);
         _outPixels = n;
     }
 
@@ -698,71 +719,37 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
         if (pixels < 1) pixels = 1;
         if (_aov.Buffer.Handle != 0 && _aovPixels == pixels) return;
         FreeBuffer(ref _aov);
-        _aov = AllocBuffer((ulong)(pixels * 4 * sizeof(float)), BufferUsageFlags.StorageBufferBit, readback: true);
+        _aov = AllocBuffer((ulong)(pixels * 4 * sizeof(float)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Output);
         _aovPixels = pixels;
     }
 
-    /// <summary><paramref name="readback"/>: the CPU maps and reads this buffer —
-    /// prefer host-cached memory (#1173-L, see <see cref="VulkanHostMemory"/>).</summary>
-    private Allocated AllocBuffer(ulong size, BufferUsageFlags usage, bool readback = false)
-    {
-        var bci = new BufferCreateInfo
-        {
-            SType = StructureType.BufferCreateInfo, Size = size, Usage = usage, SharingMode = SharingMode.Exclusive,
-        };
-        Check(_vk.CreateBuffer(_device, in bci, null, out Buffer buffer), "vkCreateBuffer");
-        _vk.GetBufferMemoryRequirements(_device, buffer, out MemoryRequirements req);
-        uint memType = VulkanHostMemory.FindType(_vk, _ctx.PhysicalDevice, req.MemoryTypeBits, readback);
-        var mai = new MemoryAllocateInfo
-        {
-            SType = StructureType.MemoryAllocateInfo, AllocationSize = req.Size, MemoryTypeIndex = memType,
-        };
-        Check(_vk.AllocateMemory(_device, in mai, null, out DeviceMemory mem), "vkAllocateMemory");
-        Check(_vk.BindBufferMemory(_device, buffer, mem, 0), "vkBindBufferMemory");
-        return new Allocated { Buffer = buffer, Memory = mem, Size = size };
-    }
+    // #1327 — VulkanBuffers places each buffer by what it is for (VulkanResidency).
+    private Allocated AllocBuffer(ulong size, BufferUsageFlags usage, VulkanResidency residency = VulkanResidency.Host)
+        => _mem.Alloc(size, usage, residency);
 
-    private void FreeBuffer(ref Allocated a)
-    {
-        if (a.Buffer.Handle != 0) _vk.DestroyBuffer(_device, a.Buffer, null);
-        if (a.Memory.Handle != 0) _vk.FreeMemory(_device, a.Memory, null);
-        a = default;
-    }
+    private void FreeBuffer(ref Allocated a) => _mem.Free(ref a);
 
-    private void WriteBytes(Allocated a, void* src, int bytes)
-    {
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)bytes, 0, &mapped), "vkMapMemory");
-        System.Buffer.MemoryCopy(src, mapped, bytes, bytes);
-        _vk.UnmapMemory(_device, a.Memory);
-    }
+    private void WriteBytes(Allocated a, void* src, int bytes) => _mem.Write(a, src, bytes);
 
     // keep byte[] (0/1) → uint per cell. Null → all 1 (gHasKeep gates the read
     // anyway; a valid buffer stays bound so t2 is never dangling).
     private void UploadKeep(Allocated a, byte[]? keep, int count)
     {
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)(count * sizeof(uint)), 0, &mapped), "vkMapMemory");
-        uint* dst = (uint*)mapped;
+        uint* dst = (uint*)_mem.BeginWrite(a, (ulong)(count * sizeof(uint)));   // #1327: maybe the staging twin
         if (keep != null) { for (int i = 0; i < count; i++) dst[i] = keep[i]; }
         else { for (int i = 0; i < count; i++) dst[i] = 1u; }
-        _vk.UnmapMemory(_device, a.Memory);
+        _mem.EndWrite(a, (ulong)(count * sizeof(uint)));
     }
 
-    private void ReadUints(Allocated a, uint[] dst, int n)
-    {
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)(n * sizeof(uint)), 0, &mapped), "vkMapMemory");
-        new Span<uint>(mapped, n).CopyTo(dst.AsSpan(0, n));
-        _vk.UnmapMemory(_device, a.Memory);
-    }
+    // #1327 — the host-visible copy: the buffer itself, or its staging twin.
+    private void ReadUints(Allocated a, uint[] dst, int n) => _mem.Read(a, MemoryMarshal.AsBytes(dst.AsSpan(0, n)));
 
     // S4 (#402) — read the AOV SSBO (4 floats/pixel) back into the normal.xyz + depth
     // guide arrays.
     private void ReadAov(Allocated a, float[] aovNormalXyz, float[] aovDepth, int n)
     {
         void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)(n * 4 * sizeof(float)), 0, &mapped), "vkMapMemory");
+        Check(_vk.MapMemory(_device, a.HostMemory, 0, (ulong)(n * 4 * sizeof(float)), 0, &mapped), "vkMapMemory");   // #1327: maybe the staging twin
         var src = new Span<float>(mapped, n * 4);
         for (int i = 0; i < n; i++)
         {
@@ -771,7 +758,7 @@ public sealed unsafe class ReliefRaymarchVulkanKernel : IDisposable, IReliefRaym
             aovNormalXyz[i * 3 + 2] = src[i * 4 + 2];
             aovDepth[i] = src[i * 4 + 3];
         }
-        _vk.UnmapMemory(_device, a.Memory);
+        _vk.UnmapMemory(_device, a.HostMemory);
     }
 
     private static void Check(Result r, string what)

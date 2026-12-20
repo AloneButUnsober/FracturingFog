@@ -20,8 +20,10 @@
 //
 // The GPU twin of FroxelCameraVolume.Apply (FroxelVolumePass.Populate +
 // CompositeWorldDepth); the D3D --froxelgpu gate proves the shared HLSL against
-// that CPU pass. Memory is HOST_VISIBLE|HOST_COHERENT (direct map, no staging),
-// matching VulkanComputeKernel / ReliefRaymarchVulkanKernel. Thread-affine: a
+// that CPU pass. Memory (#1327, VulkanBuffers): the volume and the two history
+// buffers are GPU only (VRAM); beauty and depth, read once per pixel, and the
+// output are in host memory or staged in VRAM as VulkanBuffers.OutputsStaged says
+// (#1228 / #2294); FF_VULKAN_MEMORY=host keeps every buffer host-visible. Thread-affine: a
 // single caller drives Composite. Not internally synchronised.
 //
 // #1377 — each pass has its own thread-group shape slot (GpuGroupShapes
@@ -35,6 +37,7 @@ using System.Runtime.InteropServices;
 using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using Buffer = Silk.NET.Vulkan.Buffer;
+using Allocated = FracturingFog.Rendering.Vulkan.VulkanBuffer;
 
 using FracturingFog.Rendering.Lighting;   // FroxelGpuUniforms / FroxelLight / FroxelMedium
 
@@ -80,7 +83,14 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
 
     private const int ParamBytes = 336;
 
-    private struct Allocated { public Buffer Buffer; public DeviceMemory Memory; public ulong Size; }
+    // #1327 — every buffer comes from the shared VulkanBuffers (the #1228 placement).
+    private readonly VulkanBuffers _mem;
+
+    /// <summary>#1327 — the buffer layout this kernel runs.</summary>
+    public VulkanBufferPlacement Placement => _mem.Placement;
+
+    /// <summary>#1327 — the most VRAM this kernel's buffers have held (tests).</summary>
+    public long PeakDeviceLocalBytes => _mem.PeakDeviceLocalBytes;
 
     private readonly VulkanContext _ctx;
     private readonly bool _ownsContext;
@@ -137,7 +147,9 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
     /// <param name="ctx">A context whose logical device is already created.</param>
     /// <param name="ownsContext">When true, <see cref="Dispose"/> also disposes
     /// <paramref name="ctx"/> (see <see cref="TryCreateWithOwnContext"/>).</param>
-    public FroxelVolumeVulkanKernel(VulkanContext ctx, bool ownsContext = false)
+    /// <param name="placement">#1327 — the buffer layout; null reads FF_VULKAN_MEMORY
+    /// (<see cref="VulkanHostMemory.PlacementFromEnvironment"/>).</param>
+    public FroxelVolumeVulkanKernel(VulkanContext ctx, bool ownsContext = false, VulkanBufferPlacement? placement = null)
     {
         _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
         if (ctx.Device.Handle == 0)
@@ -145,6 +157,7 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
         _ownsContext = ownsContext;
         _vk = ctx.Vk;
         _device = ctx.Device;
+        _mem = new VulkanBuffers(ctx, placement ?? VulkanHostMemory.PlacementFromEnvironment());
         _pipelineCache = new VulkanPipelineCache(ctx, "froxel");   // #1341, before the pipelines are built
         _timer = new VulkanStageTimer(ctx);   // #1377
 
@@ -169,7 +182,7 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
     /// <summary>Create a self-contained kernel that owns a fresh
     /// <see cref="VulkanContext"/> (instance + compute device), or null when no
     /// Vulkan device is available or init fails. Never throws.</summary>
-    public static FroxelVolumeVulkanKernel? TryCreateWithOwnContext()
+    public static FroxelVolumeVulkanKernel? TryCreateWithOwnContext(VulkanBufferPlacement? placement = null)
     {
         VulkanContext? ctx = null;
         try
@@ -177,7 +190,7 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
             ctx = VulkanContext.CreateInstance();
             if (ctx.EnumerateDevices().Count == 0) { ctx.Dispose(); return null; }
             ctx.CreateComputeDevice();
-            return new FroxelVolumeVulkanKernel(ctx, ownsContext: true);
+            return new FroxelVolumeVulkanKernel(ctx, ownsContext: true, placement);
         }
         catch
         {
@@ -329,6 +342,9 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
             // #1377 — timestamps: Begin, after the integrate pass, after the composite pass.
             _timer.BeginFrame();
             _timer.Begin(cmd);
+            // #1327 — the staged beauty / depth land before the integrate pass.
+            bool uploaded = _mem.FlushPending(cmd);
+            if (uploaded) _timer.Mark(cmd, GpuStage.Upload);
             var iSet = integrateSet;
             _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, _integratePipeline);
             _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, _layout, 0, 1, &iSet, 0, null);
@@ -353,6 +369,8 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
             _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, _layout, 0, 1, &cSet, 0, null);
             _vk.CmdDispatch(cmd, _compositeShape.GroupsX(w), _compositeShape.GroupsY(h), 1);
             _timer.Mark(cmd, GpuStage.Dispatch);
+            // #1327 — a staged output is copied to its host-cached twin.
+            if (_mem.RecordReadback(cmd, new VulkanReadback(_out, (ulong)n * sizeof(uint)))) _timer.Mark(cmd, GpuStage.CopyOut);
 
             Check(_vk.EndCommandBuffer(cmd), "vkEndCommandBuffer");
 
@@ -366,8 +384,9 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
             Check(_vk.QueueWaitIdle(_ctx.ComputeQueue), "vkQueueWaitIdle");
             _segments.Clear();
             LastGpuStageTimes = _timer.EndFrame(_segments);   // #1377 — segments: integrate, composite
-            if (LastGpuStageTimes != null && _segments.Count >= 2)
-                LastPassTimes = new FroxelPassTimes(_segments[0], _segments[1]);
+            int s0 = uploaded ? 1 : 0;   // #1327: the upload segment comes first
+            if (LastGpuStageTimes != null && _segments.Count >= s0 + 2)
+                LastPassTimes = new FroxelPassTimes(_segments[s0], _segments[s0 + 1]);
 
             // The integrate pass wrote the blended scatter+ext into the history buffer;
             // it is now the previous frame for the next Composite with this grid.
@@ -612,7 +631,7 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
         if (cells < 1) cells = 1;
         if (_volume.Buffer.Handle != 0 && _volumeCells == cells) return;
         FreeBuffer(ref _volume);
-        _volume = AllocBuffer((ulong)(cells * 4 * sizeof(float)), BufferUsageFlags.StorageBufferBit);
+        _volume = AllocBuffer((ulong)(cells * 4 * sizeof(float)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Device);   // #1327: GPU only
         _volumeCells = cells;
     }
 
@@ -626,7 +645,7 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
         FreeBuffer(ref _history);
         // TransferSrcBit so the reproject snapshot can vkCmdCopyBuffer from it.
         _history = AllocBuffer((ulong)(cells * 4 * sizeof(float)),
-            BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferSrcBit);
+            BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferSrcBit, VulkanResidency.Device);   // #1327: GPU only
         _historyCells = cells;
         _historyValid = false;   // fresh buffer → re-seed
     }
@@ -640,7 +659,7 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
         if (_historyPrev.Buffer.Handle != 0 && _historyPrevCells == cells) return;
         FreeBuffer(ref _historyPrev);
         _historyPrev = AllocBuffer((ulong)(cells * 4 * sizeof(float)),
-            BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferDstBit);
+            BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferDstBit, VulkanResidency.Device);   // #1327: GPU only
         _historyPrevCells = cells;
     }
 
@@ -651,54 +670,23 @@ public sealed unsafe class FroxelVolumeVulkanKernel : IDisposable, IFroxelVolume
         FreeBuffer(ref _beauty);
         FreeBuffer(ref _depth);
         FreeBuffer(ref _out);
-        _beauty = AllocBuffer((ulong)(n * sizeof(uint)), BufferUsageFlags.StorageBufferBit);
-        _depth = AllocBuffer((ulong)(n * sizeof(float)), BufferUsageFlags.StorageBufferBit);
-        _out = AllocBuffer((ulong)(n * sizeof(uint)), BufferUsageFlags.StorageBufferBit, readback: true);
+        // #1327 — read once per pixel by the composite: placed as the output is.
+        _beauty = AllocBuffer((ulong)(n * sizeof(uint)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Stream);
+        _depth = AllocBuffer((ulong)(n * sizeof(float)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Stream);
+        _out = AllocBuffer((ulong)(n * sizeof(uint)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Output);
         _outPixels = n;
     }
 
-    /// <summary><paramref name="readback"/>: the CPU maps and reads this buffer —
-    /// prefer host-cached memory (#1173-L, see <see cref="VulkanHostMemory"/>).</summary>
-    private Allocated AllocBuffer(ulong size, BufferUsageFlags usage, bool readback = false)
-    {
-        var bci = new BufferCreateInfo
-        {
-            SType = StructureType.BufferCreateInfo, Size = size, Usage = usage, SharingMode = SharingMode.Exclusive,
-        };
-        Check(_vk.CreateBuffer(_device, in bci, null, out Buffer buffer), "vkCreateBuffer");
-        _vk.GetBufferMemoryRequirements(_device, buffer, out MemoryRequirements req);
-        uint memType = VulkanHostMemory.FindType(_vk, _ctx.PhysicalDevice, req.MemoryTypeBits, readback);
-        var mai = new MemoryAllocateInfo
-        {
-            SType = StructureType.MemoryAllocateInfo, AllocationSize = req.Size, MemoryTypeIndex = memType,
-        };
-        Check(_vk.AllocateMemory(_device, in mai, null, out DeviceMemory mem), "vkAllocateMemory");
-        Check(_vk.BindBufferMemory(_device, buffer, mem, 0), "vkBindBufferMemory");
-        return new Allocated { Buffer = buffer, Memory = mem, Size = size };
-    }
+    // #1327 — VulkanBuffers places each buffer by what it is for (VulkanResidency).
+    private Allocated AllocBuffer(ulong size, BufferUsageFlags usage, VulkanResidency residency = VulkanResidency.Host)
+        => _mem.Alloc(size, usage, residency);
 
-    private void FreeBuffer(ref Allocated a)
-    {
-        if (a.Buffer.Handle != 0) _vk.DestroyBuffer(_device, a.Buffer, null);
-        if (a.Memory.Handle != 0) _vk.FreeMemory(_device, a.Memory, null);
-        a = default;
-    }
+    private void FreeBuffer(ref Allocated a) => _mem.Free(ref a);
 
-    private void WriteBytes(Allocated a, void* src, int bytes)
-    {
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)bytes, 0, &mapped), "vkMapMemory");
-        System.Buffer.MemoryCopy(src, mapped, bytes, bytes);
-        _vk.UnmapMemory(_device, a.Memory);
-    }
+    private void WriteBytes(Allocated a, void* src, int bytes) => _mem.Write(a, src, bytes);
 
-    private void ReadUints(Allocated a, uint[] dst, int n)
-    {
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)(n * sizeof(uint)), 0, &mapped), "vkMapMemory");
-        new Span<uint>(mapped, n).CopyTo(dst.AsSpan(0, n));
-        _vk.UnmapMemory(_device, a.Memory);
-    }
+    // #1327 — the host-visible copy: the buffer itself, or its staging twin.
+    private void ReadUints(Allocated a, uint[] dst, int n) => _mem.Read(a, MemoryMarshal.AsBytes(dst.AsSpan(0, n)));
 
     private static void Check(Result r, string what)
     {
