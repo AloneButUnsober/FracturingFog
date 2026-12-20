@@ -270,8 +270,14 @@ the dev/CI fallback. On CI, DXC ships fine from the LunarG `vulkan-sdk` apt pack
   in at the start of the dispatch's command buffer. Frame outputs and the Buddhabrot histogram
   stay host-cached: a write-once output staged in VRAM costs a copy after the dispatch (GT 710,
   1080p SP: +3.5 to +10 ms). `FF_VULKAN_MEMORY=host` / `device-outputs` select the other layouts;
-  measurements in `Benchmark-Subsystem.md`. The relief and froxel kernels still use host memory
-  for every buffer. **#2294 (2026-12-19):** on an RTX 5080 the host-memory outputs cost a
+  measurements in `Benchmark-Subsystem.md`. The relief and froxel kernels still used host memory
+  for every buffer, as did the black hole, Cosmic Web volume, ODE and User System volume kernels;
+  **#2274 / #1327 (2026-12-20)** moved them onto the same rule: the #1228 staging lives in
+  `VulkanBuffers`, shared by every Vulkan kernel (`VulkanResidency`: Host, Upload for inputs read
+  many times, Output, Stream for inputs read once per pixel, Readback for the ODE running count,
+  Device for GPU-only buffers such as the ODE state and the froxel volume / history). Outputs and
+  read-once inputs follow `VulkanBufferPlacement` and, under `auto`, the device's stored #2294
+  choice; GT 710 numbers in `Benchmark-Subsystem.md` (`--vkmemprobe`). **#2294 (2026-12-19):** on an RTX 5080 the host-memory outputs cost a
   ~30-40 ms floor per 7 M-pixel frame, so `auto` now measures both output layouts once per device
   (`VulkanOutputPlacement`) and keeps the faster; the GT 710 keeps host outputs. The old `auto`
   is `FF_VULKAN_MEMORY=host-outputs`.

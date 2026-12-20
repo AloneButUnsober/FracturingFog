@@ -51,6 +51,9 @@ using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using Buffer = Silk.NET.Vulkan.Buffer;
 using FracturingFog.Interefaces;
+using Allocated = FracturingFog.Rendering.Vulkan.VulkanBuffer;
+using ReadbackSpan = FracturingFog.Rendering.Vulkan.VulkanReadback;
+using Residency = FracturingFog.Rendering.Vulkan.VulkanResidency;
 
 namespace FracturingFog.Rendering.Vulkan;
 
@@ -135,35 +138,17 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     // TDR row-band tiling helper lives in MandelbrotKernelSource (shared with the
     // D3D backend). See MandelbrotKernelSource.PerturbBandRows.
 
-    private struct Allocated
-    {
-        public Buffer Buffer; public DeviceMemory Memory; public ulong Size;
-        public ulong AllocSize; public bool DeviceLocal;   // #1166 — resident accounting
-        // #1228 — the host-visible twin of a device-local buffer (0 = direct-mapped).
-        public Buffer Staging; public DeviceMemory StagingMemory; public ulong StagingAllocSize;
-        public readonly bool Staged => Staging.Handle != 0;
-        /// <summary>The memory the CPU maps: the staging twin, or the buffer itself.</summary>
-        public readonly DeviceMemory HostMemory => Staged ? StagingMemory : Memory;
-    }
-
-    /// <summary>#1228 — what a buffer is for. <c>Host</c>: host-visible, direct map
-    /// (UBOs, per-row caps). <c>Upload</c>: shader input, device-local behind a
-    /// staging twin the CPU writes. <c>Output</c>: written by the shader and read
-    /// back — host-cached and direct, or device-local behind a host-cached staging
-    /// twin under <see cref="VulkanBufferPlacement.DeviceOutputs"/>.</summary>
-    private enum Residency { Host, Upload, Output }
-
-    // #1228 — staging → device copies and device fills waiting for the next
-    // command buffer (FlushPending), recorded in call order.
-    private readonly List<(Buffer Src, Buffer Dst, ulong Bytes)> _pendingCopies = new();
-    private readonly List<(Buffer Dst, ulong Bytes)> _pendingFills = new();
+    // #1228 / #2274 — the buffers (VulkanBuffer, alias Allocated), their placement
+    // (VulkanResidency, alias Residency) and the queued staging copies / fills live in
+    // the shared VulkanBuffers, which the other Vulkan kernels use too.
+    private readonly VulkanBuffers _mem;
 
     /// <summary>#1228 — the buffer layout this kernel runs.</summary>
     public VulkanBufferPlacement Placement { get; }
 
-    // #2294 — whether the frame outputs are staged in VRAM: fixed by the placement,
-    // or (Auto on a discrete GPU) measured on first use (EnsureOutputPlacement).
-    private bool _outputsStaged;
+    // #2294 — whether the frame outputs are staged in VRAM (_mem.OutputsStaged): fixed
+    // by the placement, or (Auto on a discrete GPU) measured on first use
+    // (EnsureOutputPlacement).
     private bool _outputsResolved;
 
     /// <summary>#2294 — whether the frame outputs and the Buddhabrot histogram live in VRAM
@@ -175,24 +160,22 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         {
             using var sync = Sync();
             EnsureOutputPlacement();
-            return _outputsStaged && _canStage;
+            return _mem.OutputsStaged && _canStage;
         }
     }
 
     // False on unified memory (host-visible memory on a device-local heap) or a device
     // without a device-local type: AllocBuffer maps every buffer directly there.
-    private bool _canStage;
+    private bool _canStage => _mem.CanStage;
 
     // #1166 — device memory this kernel holds right now (every buffer goes through
     // AllocBuffer / FreeBuffer), and the part on a device-local heap (VRAM on a
     // discrete card; host-visible types can live on either heap).
-    private long _residentBytes, _residentDeviceLocalBytes;
-
     /// <summary>#1166 — device memory the kernel's buffers hold now, in bytes.</summary>
-    public long ResidentBytes => System.Threading.Interlocked.Read(ref _residentBytes);
+    public long ResidentBytes => _mem.ResidentBytes;
 
     /// <summary>#1166 — the part of <see cref="ResidentBytes"/> on a device-local heap.</summary>
-    public long ResidentDeviceLocalBytes => System.Threading.Interlocked.Read(ref _residentDeviceLocalBytes);
+    public long ResidentDeviceLocalBytes => _mem.ResidentDeviceLocalBytes;
 
     // A compiled compute program: shader module + pipeline + its layout objects.
     private sealed class Program
@@ -437,30 +420,30 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     {
         if (_outputsResolved) return;
         _outputsResolved = true;   // marked first: the measuring frames re-enter here
-        if (VulkanOutputPlacement.ProcessOverride is bool forced) { _outputsStaged = forced; return; }
+        if (VulkanOutputPlacement.ProcessOverride is bool forced) { _mem.OutputsStaged = forced; return; }
         string key = VulkanOutputPlacement.Key(GroupShapeDeviceKey);
-        if (VulkanOutputPlacement.Stored(key) is bool stored) { _outputsStaged = stored; return; }
+        if (VulkanOutputPlacement.Stored(key) is bool stored) { _mem.OutputsStaged = stored; return; }
 
         var mask = PixelMask;
         PixelMask = null;   // whole frames
         try
         {
             // VRAM first, so a shape tuning this triggers times the compute alone, not the bus.
-            _outputsStaged = true;
+            _mem.OutputsStaged = true;
             double vram = MeasureOutputs();
             FreeFrameBuffers();
-            _outputsStaged = false;
+            _mem.OutputsStaged = false;
             double host = MeasureOutputs();
             FreeFrameBuffers();
-            _outputsStaged = VulkanOutputPlacement.Choose(host, vram);
-            VulkanOutputPlacement.Store(key, _outputsStaged, host, vram);
-            Debug.WriteLine($"[VulkanOutputPlacement] {key}: {(_outputsStaged ? "VRAM" : "host")} (host {host:F2} ms, VRAM {vram:F2} ms)");
+            _mem.OutputsStaged = VulkanOutputPlacement.Choose(host, vram);
+            VulkanOutputPlacement.Store(key, _mem.OutputsStaged, host, vram);
+            Debug.WriteLine($"[VulkanOutputPlacement] {key}: {(_mem.OutputsStaged ? "VRAM" : "host")} (host {host:F2} ms, VRAM {vram:F2} ms)");
         }
         catch (Exception ex)
         {
             // Keep the #1228 layout and store nothing: the next process measures again.
             FreeFrameBuffers();
-            _outputsStaged = false;
+            _mem.OutputsStaged = false;
             Debug.WriteLine($"[VulkanOutputPlacement] {key}: measurement failed, host outputs ({ex.Message})");
         }
         finally { PixelMask = mask; }
@@ -535,14 +518,11 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         Placement = placement ?? VulkanHostMemory.PlacementFromEnvironment();
         _vk = ctx.Vk;
         _device = ctx.Device;
-        {
-            uint all = uint.MaxValue;
-            uint hostType = VulkanHostMemory.FindType(_vk, ctx.PhysicalDevice, all, readback: true);
-            _canStage = VulkanHostMemory.FindDeviceLocalType(_vk, ctx.PhysicalDevice, all) != null
-                        && !VulkanHostMemory.IsOnDeviceLocalHeap(_vk, ctx.PhysicalDevice, hostType);
-        }
+        _mem = new VulkanBuffers(ctx, Placement);
         // #2294: every layout but Auto fixes the outputs' place; so does a device that can't stage.
-        _outputsStaged = Placement == VulkanBufferPlacement.DeviceOutputs;
+        // Auto starts on host outputs until EnsureOutputPlacement measures (not the stored
+        // choice VulkanBuffers would read for the other kernels).
+        _mem.OutputsStaged = Placement == VulkanBufferPlacement.DeviceOutputs;
         _outputsResolved = Placement != VulkanBufferPlacement.Auto || !_canStage;
 
         var cpci = new CommandPoolCreateInfo
@@ -2288,163 +2268,39 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         _allocW = width; _allocH = height;
     }
 
-    /// <summary>#1228 — allocate a buffer for <paramref name="residency"/>. A staged
-    /// buffer is device-local with a host-visible staging twin (host-cached for
-    /// readback, #1173-L); it is direct-mapped instead when the host-visible type is
-    /// already on a device-local heap (unified memory) or <see cref="Placement"/>
-    /// keeps it on the host.</summary>
+    /// <summary>#1228 — allocate a buffer for <paramref name="residency"/> (VulkanBuffers.Alloc:
+    /// staged in VRAM, or direct-mapped on unified memory or under HostOnly).</summary>
     private Allocated AllocBuffer(ulong size, BufferUsageFlags usage, Residency residency = Residency.Host)
-    {
-        bool readback = residency == Residency.Output;
-        bool staged = Placement != VulkanBufferPlacement.HostOnly
-                      && (residency == Residency.Upload || (residency == Residency.Output && _outputsStaged));   // #2294
-        if (staged)
-        {
-            Buffer dev = CreateBufferFor(size, usage | BufferUsageFlags.TransferSrcBit | BufferUsageFlags.TransferDstBit, out MemoryRequirements dreq);
-            uint hostType = VulkanHostMemory.FindType(_vk, _ctx.PhysicalDevice, dreq.MemoryTypeBits, readback);
-            uint? devType = VulkanHostMemory.FindDeviceLocalType(_vk, _ctx.PhysicalDevice, dreq.MemoryTypeBits);
-            if (devType is uint dt && !VulkanHostMemory.IsOnDeviceLocalHeap(_vk, _ctx.PhysicalDevice, hostType))
-            {
-                var a = new Allocated { Buffer = dev, Size = size, DeviceLocal = true };
-                (a.Memory, a.AllocSize) = AllocAndBind(dev, dreq, dt);
-                System.Threading.Interlocked.Add(ref _residentDeviceLocalBytes, (long)a.AllocSize);
-                a.Staging = CreateBufferFor(size, readback ? BufferUsageFlags.TransferDstBit : BufferUsageFlags.TransferSrcBit,
-                    out MemoryRequirements sreq);
-                (a.StagingMemory, a.StagingAllocSize) = AllocAndBind(a.Staging, sreq,
-                    VulkanHostMemory.FindType(_vk, _ctx.PhysicalDevice, sreq.MemoryTypeBits, readback));
-                return a;
-            }
-            _vk.DestroyBuffer(_device, dev, null);   // unified memory: direct map below
-        }
-
-        Buffer buffer = CreateBufferFor(size, usage, out MemoryRequirements req);
-        uint memType = VulkanHostMemory.FindType(_vk, _ctx.PhysicalDevice, req.MemoryTypeBits, readback);
-        var (mem, allocSize) = AllocAndBind(buffer, req, memType);
-        bool local = VulkanHostMemory.IsOnDeviceLocalHeap(_vk, _ctx.PhysicalDevice, memType);
-        if (local) System.Threading.Interlocked.Add(ref _residentDeviceLocalBytes, (long)allocSize);
-        return new Allocated { Buffer = buffer, Memory = mem, Size = size, AllocSize = allocSize, DeviceLocal = local };
-    }
+        => _mem.Alloc(size, usage, residency);
 
     /// <summary>#1340 — a buffer only the GPU touches (the wavefront counter: its
     /// atomics must not cross the bus), zeroed with <see cref="ZeroDevice"/>. Host
     /// memory when the device has no device-local type for it, or under
     /// <see cref="VulkanBufferPlacement.HostOnly"/> (every buffer host-visible, #1228).</summary>
     private Allocated AllocDeviceLocal(ulong size, BufferUsageFlags usage)
-    {
-        usage |= BufferUsageFlags.TransferDstBit;
-        if (Placement == VulkanBufferPlacement.HostOnly) return AllocBuffer(size, usage);
-        Buffer buffer = CreateBufferFor(size, usage, out MemoryRequirements req);
-        if (VulkanHostMemory.FindDeviceLocalType(_vk, _ctx.PhysicalDevice, req.MemoryTypeBits) is not uint dt)
-        {
-            _vk.DestroyBuffer(_device, buffer, null);
-            return AllocBuffer(size, usage);
-        }
-        var a = new Allocated { Buffer = buffer, Size = size, DeviceLocal = true };
-        (a.Memory, a.AllocSize) = AllocAndBind(buffer, req, dt);
-        System.Threading.Interlocked.Add(ref _residentDeviceLocalBytes, (long)a.AllocSize);
-        return a;
-    }
+        => _mem.Alloc(size, usage, Residency.Device);
 
     /// <summary>#1340 — zero an <see cref="AllocDeviceLocal"/> buffer with a fill at
     /// the start of the next command buffer (FlushPending).</summary>
-    private void ZeroDevice(Allocated a) => _pendingFills.Add((a.Buffer, a.Size));
+    private void ZeroDevice(Allocated a) => _mem.QueueFill(a);
 
-    private Buffer CreateBufferFor(ulong size, BufferUsageFlags usage, out MemoryRequirements req)
-    {
-        var bci = new BufferCreateInfo
-        {
-            SType = StructureType.BufferCreateInfo, Size = size, Usage = usage, SharingMode = SharingMode.Exclusive,
-        };
-        Check(_vk.CreateBuffer(_device, in bci, null, out Buffer buffer), "vkCreateBuffer");
-        _vk.GetBufferMemoryRequirements(_device, buffer, out req);
-        return buffer;
-    }
-
-    // Allocate + bind; counts the allocation as resident (#1166).
-    private (DeviceMemory, ulong) AllocAndBind(Buffer buffer, MemoryRequirements req, uint memType)
-    {
-        var mai = new MemoryAllocateInfo
-        {
-            SType = StructureType.MemoryAllocateInfo, AllocationSize = req.Size, MemoryTypeIndex = memType,
-        };
-        Check(_vk.AllocateMemory(_device, in mai, null, out DeviceMemory mem), "vkAllocateMemory");
-        Check(_vk.BindBufferMemory(_device, buffer, mem, 0), "vkBindBufferMemory");
-        System.Threading.Interlocked.Add(ref _residentBytes, (long)req.Size);
-        return (mem, req.Size);
-    }
-
-    private void FreeBuffer(ref Allocated a)
-    {
-        if (a.Buffer.Handle != 0)   // #1228: drop queued copies / fills a failed dispatch left behind (#1340: any buffer)
-        {
-            Buffer buf = a.Buffer;
-            _pendingCopies.RemoveAll(c => c.Dst.Handle == buf.Handle);
-            _pendingFills.RemoveAll(f => f.Dst.Handle == buf.Handle);
-        }
-        if (a.Buffer.Handle != 0) _vk.DestroyBuffer(_device, a.Buffer, null);
-        if (a.Memory.Handle != 0)
-        {
-            _vk.FreeMemory(_device, a.Memory, null);
-            System.Threading.Interlocked.Add(ref _residentBytes, -(long)a.AllocSize);
-            if (a.DeviceLocal) System.Threading.Interlocked.Add(ref _residentDeviceLocalBytes, -(long)a.AllocSize);
-        }
-        if (a.Staging.Handle != 0) _vk.DestroyBuffer(_device, a.Staging, null);
-        if (a.StagingMemory.Handle != 0)
-        {
-            _vk.FreeMemory(_device, a.StagingMemory, null);
-            System.Threading.Interlocked.Add(ref _residentBytes, -(long)a.StagingAllocSize);
-        }
-        a = default;
-    }
+    private void FreeBuffer(ref Allocated a) => _mem.Free(ref a);
 
     /// <summary>Write <paramref name="bytes"/> into the buffer: straight into its
     /// memory, or (#1228) into the staging twin with a copy queued for the next
     /// command buffer.</summary>
-    private void WriteBytes(Allocated a, void* src, int bytes)
-    {
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.HostMemory, 0, (ulong)bytes, 0, &mapped), "vkMapMemory");
-        System.Buffer.MemoryCopy(src, mapped, bytes, bytes);
-        _vk.UnmapMemory(_device, a.HostMemory);
-        if (a.Staged && bytes > 0) _pendingCopies.Add((a.Staging, a.Buffer, (ulong)bytes));
-    }
+    private void WriteBytes(Allocated a, void* src, int bytes) => _mem.Write(a, src, bytes);
 
-    private void ZeroBuffer(Allocated a)
-    {
-        if (a.Staged) { _pendingFills.Add((a.Buffer, a.Size)); return; }   // #1228: vkCmdFillBuffer
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, a.Size, 0, &mapped), "vkMapMemory");
-        new Span<byte>(mapped, (int)a.Size).Clear();
-        _vk.UnmapMemory(_device, a.Memory);
-    }
+    private void ZeroBuffer(Allocated a) => _mem.Zero(a);
 
     /// <summary>#1228 — record the queued staging copies and fills at the start of a
     /// command buffer, then make them visible to the compute shader.</summary>
     private void FlushPending(CommandBuffer cmd)
     {
-        if (_pendingCopies.Count == 0 && _pendingFills.Count == 0) return;
-        foreach (var (src, dst, bytes) in _pendingCopies)
-        {
-            var region = new BufferCopy { SrcOffset = 0, DstOffset = 0, Size = bytes };
-            _vk.CmdCopyBuffer(cmd, src, dst, 1, &region);
-        }
-        foreach (var (dst, bytes) in _pendingFills)
-            _vk.CmdFillBuffer(cmd, dst, 0, Vk.WholeSize, 0);
-        _pendingCopies.Clear();
-        _pendingFills.Clear();
-        var barrier = new MemoryBarrier
-        {
-            SType = StructureType.MemoryBarrier,
-            SrcAccessMask = AccessFlags.TransferWriteBit,
-            DstAccessMask = AccessFlags.ShaderReadBit | AccessFlags.ShaderWriteBit,
-        };
-        _vk.CmdPipelineBarrier(cmd, PipelineStageFlags.TransferBit, PipelineStageFlags.ComputeShaderBit,
-            0, 1, &barrier, 0, null, 0, null);
-        _timer.Mark(cmd, GpuStage.Upload);   // #1329
+        if (_mem.FlushPending(cmd)) _timer.Mark(cmd, GpuStage.Upload);   // #1329
     }
 
     // A readback request: the first Bytes of a buffer (default = none).
-    private readonly record struct ReadbackSpan(Allocated Buf, ulong Bytes);
     private static ReadbackSpan Out(Allocated a, long bytes) => new(a, (ulong)bytes);
 
     /// <summary>#1228 — after the dispatch in <paramref name="cmd"/>: copy each staged
@@ -2452,35 +2308,10 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     /// to the host. Direct-mapped outputs need nothing.</summary>
     private void RecordReadback(CommandBuffer cmd, params ReadOnlySpan<ReadbackSpan> outs)
     {
-        if (!AnyStaged(outs)) return;
-        var before = new MemoryBarrier
-        {
-            SType = StructureType.MemoryBarrier,
-            SrcAccessMask = AccessFlags.ShaderWriteBit, DstAccessMask = AccessFlags.TransferReadBit,
-        };
-        _vk.CmdPipelineBarrier(cmd, PipelineStageFlags.ComputeShaderBit, PipelineStageFlags.TransferBit,
-            0, 1, &before, 0, null, 0, null);
-        foreach (var o in outs)
-        {
-            if (o.Bytes == 0 || !o.Buf.Staged) continue;
-            var region = new BufferCopy { SrcOffset = 0, DstOffset = 0, Size = Math.Min(o.Bytes, o.Buf.Size) };
-            _vk.CmdCopyBuffer(cmd, o.Buf.Buffer, o.Buf.Staging, 1, &region);
-        }
-        var after = new MemoryBarrier
-        {
-            SType = StructureType.MemoryBarrier,
-            SrcAccessMask = AccessFlags.TransferWriteBit, DstAccessMask = AccessFlags.HostReadBit,
-        };
-        _vk.CmdPipelineBarrier(cmd, PipelineStageFlags.TransferBit, PipelineStageFlags.HostBit,
-            0, 1, &after, 0, null, 0, null);
-        _timer.Mark(cmd, GpuStage.CopyOut);   // #1329
+        if (_mem.RecordReadback(cmd, outs)) _timer.Mark(cmd, GpuStage.CopyOut);   // #1329
     }
 
-    private static bool AnyStaged(ReadOnlySpan<ReadbackSpan> outs)
-    {
-        foreach (var o in outs) if (o.Bytes > 0 && o.Buf.Staged) return true;
-        return false;
-    }
+    private static bool AnyStaged(ReadOnlySpan<ReadbackSpan> outs) => VulkanBuffers.AnyStaged(outs);
 
     /// <summary>#1228 — <see cref="RecordReadback"/> in its own submit, for the
     /// banded paths whose dispatches span several command buffers.</summary>

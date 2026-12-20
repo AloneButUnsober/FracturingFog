@@ -24,6 +24,7 @@ using FracturingFog.Calculators.Gpu;
 using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using Buffer = Silk.NET.Vulkan.Buffer;
+using Allocated = FracturingFog.Rendering.Vulkan.VulkanBuffer;
 
 namespace FracturingFog.Rendering.Vulkan;
 
@@ -37,7 +38,8 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
     // FiniteZero must stay 0: the kernel's Finite reads it as an operand the compiler cannot fold (GpuFiniteSource, #2280).
     private struct Ints { public uint Count, FirstPass, StepBudget, MaxSteps, Stride, StateStride, FiniteZero, Pad1; }
 
-    private struct Allocated { public Buffer Buffer; public DeviceMemory Memory; public ulong Size; }
+    // #2274 — every buffer comes from the shared VulkanBuffers (the #1228 placement).
+    private readonly VulkanBuffers _mem;
 
     private readonly VulkanContext _ctx;
     private readonly bool _ownsContext;
@@ -59,18 +61,25 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
 
     public string Backend => "Vulkan";
     public string DeviceName => _ctx.PickedName;
+    /// <summary>#2274 — the buffer layout this kernel runs.</summary>
+    public VulkanBufferPlacement Placement => _mem.Placement;
+    /// <summary>#2274 — the most VRAM this kernel's buffers have held (tests).</summary>
+    public long PeakDeviceLocalBytes => _mem.PeakDeviceLocalBytes;
     public string LastError { get; private set; } = "";
     public bool SupportsDouble => _ctx.SupportsFloat64;
     public const double BandTargetMs = 100;
     /// <summary>#2215 — the longest pass of the last trace.</summary>
     public double LongestPassMs { get; private set; }
 
-    public OdeVulkanKernel(VulkanContext ctx, bool ownsContext = false)
+    /// <param name="placement">#2274 — the buffer layout; null reads FF_VULKAN_MEMORY
+    /// (<see cref="VulkanHostMemory.PlacementFromEnvironment"/>).</param>
+    public OdeVulkanKernel(VulkanContext ctx, bool ownsContext = false, VulkanBufferPlacement? placement = null)
     {
         _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
         _ownsContext = ownsContext;
         _vk = ctx.Vk;
         _device = ctx.Device;
+        _mem = new VulkanBuffers(ctx, placement ?? VulkanHostMemory.PlacementFromEnvironment());
         var cpci = new CommandPoolCreateInfo
         {
             SType = StructureType.CommandPoolCreateInfo, QueueFamilyIndex = ctx.ComputeQueueFamily,
@@ -93,7 +102,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
     }
 
     /// <summary>A kernel on its own Vulkan context, or null when there is no Vulkan device. Never throws.</summary>
-    public static OdeVulkanKernel? TryCreateWithOwnContext()
+    public static OdeVulkanKernel? TryCreateWithOwnContext(VulkanBufferPlacement? placement = null)
     {
         VulkanContext? ctx = null;
         try
@@ -101,7 +110,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
             ctx = VulkanContext.CreateInstance();
             if (ctx.EnumerateDevices().Count == 0) { ctx.Dispose(); return null; }
             ctx.CreateComputeDevice();
-            return new OdeVulkanKernel(ctx, ownsContext: true);
+            return new OdeVulkanKernel(ctx, ownsContext: true, placement);
         }
         catch { ctx?.Dispose(); return null; }
     }
@@ -167,14 +176,14 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                 var pipe = PipelineFor(fam, dbl);
                 var p = OdeTraceBackends.Params(job);
                 int es = dbl ? sizeof(double) : sizeof(float);
-                par = Alloc((ulong)(p.Length * es), BufferUsageFlags.StorageBufferBit);
+                par = Alloc((ulong)(p.Length * es), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
                 WriteReals(par, p, dbl);
                 int chunk = Math.Min(OdeTraceBackends.ChunkItems, job.Count);
-                lbuf = Alloc((ulong)(chunk * dim * es), BufferUsageFlags.StorageBufferBit);
-                obuf = Alloc((ulong)chunk * (ulong)stride * sizeof(uint), BufferUsageFlags.StorageBufferBit, readback: true);
+                lbuf = Alloc((ulong)(chunk * dim * es), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
+                obuf = Alloc((ulong)chunk * (ulong)stride * sizeof(uint), BufferUsageFlags.StorageBufferBit, VulkanResidency.Output);
                 int stateStride = OdeKernelSource.StateStride(dim, fam.Channels, dbl);
-                sbuf = Alloc((ulong)chunk * (ulong)stateStride * sizeof(uint), BufferUsageFlags.StorageBufferBit);
-                cbuf = Alloc(sizeof(uint), BufferUsageFlags.StorageBufferBit, readback: true);
+                sbuf = Alloc((ulong)chunk * (ulong)stateStride * sizeof(uint), BufferUsageFlags.StorageBufferBit, VulkanResidency.Device);   // #2274: read and written every pass, GPU only
+                cbuf = Alloc(sizeof(uint), BufferUsageFlags.StorageBufferBit, VulkanResidency.Readback);   // #2274: atomics stay off the bus
 
                 var poolSizes = stackalloc DescriptorPoolSize[2]
                 {
@@ -201,6 +210,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                 }
                 _vk.UpdateDescriptorSets(_device, Bindings, writes, 0, null);
 
+                var countOut = new[] { new VulkanReadback(cbuf, sizeof(uint)) };
                 var launch = new double[chunk * dim];
                 var words = new uint[chunk * stride];
                 for (int first = 0; first < job.Count; first += chunk)
@@ -218,8 +228,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                     {
                         if (ct.IsCancellationRequested) return null;
                         if (++passes > MaxPasses) throw new InvalidOperationException($"ODE kernel still running after {MaxPasses} passes");
-                        uint zero = 0;
-                        Write(cbuf, &zero, sizeof(uint));
+                        _mem.Zero(cbuf);   // #2274: a fill when it lives in VRAM
                         var ints = new Ints
                         {
                             Count = (uint)n, FirstPass = firstPass ? 1u : 0u, StepBudget = (uint)budget,
@@ -227,7 +236,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                         };
                         Write(_ints, &ints, sizeof(Ints));
                         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                        Submit(pipe, set, groups);
+                        Submit(pipe, set, groups, countOut);
                         double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                         LongestPassMs = Math.Max(LongestPassMs, ms);
                         firstPass = false;
@@ -237,6 +246,8 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                         budget = _budget.Next(fam.Key, dbl, budget, ms, runningBefore, n);
                         runningBefore = running;
                     }
+                    // #2274 — staged outcomes: copy them out once the chunk's last pass ran.
+                    if (obuf.Staged) Submit(pipe, set, 0, new[] { new VulkanReadback(obuf, (ulong)n * (ulong)stride * sizeof(uint)) });
                     Read(obuf, MemoryMarshal.AsBytes(words.AsSpan(0, n * stride)));
                     OdeTraceBackends.Decode(words, first, n, fam, !dbl, result);
                 }
@@ -264,7 +275,9 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
         fixed (float* src = f) Write(a, src, f.Length * sizeof(float));
     }
 
-    private void Submit(Pipeline pipe, DescriptorSet set, uint groups)
+    // #2274 — the queued uploads land first (FlushPending); the staged outputs in
+    // outs are copied to their host-visible twins last. groups 0: no dispatch.
+    private void Submit(Pipeline pipe, DescriptorSet set, uint groups, ReadOnlySpan<VulkanReadback> outs = default)
     {
         var cbai = new CommandBufferAllocateInfo
         {
@@ -275,12 +288,27 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
         {
             var begin = new CommandBufferBeginInfo { SType = StructureType.CommandBufferBeginInfo, Flags = CommandBufferUsageFlags.OneTimeSubmitBit };
             Check(_vk.BeginCommandBuffer(cmd, in begin), "vkBeginCommandBuffer");
-            _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, pipe);
-            var s = set;
-            _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, _layout, 0, 1, &s, 0, null);
-            _vk.CmdDispatch(cmd, groups, 1, 1);
+            // #2274 — the last pass's writes (the state it leaves for this one, the running
+            // count this pass's fill clears) come before this pass: a barrier, not the queue
+            // wait, orders device memory.
+            var carry = new MemoryBarrier
+            {
+                SType = StructureType.MemoryBarrier, SrcAccessMask = AccessFlags.ShaderWriteBit,
+                DstAccessMask = AccessFlags.ShaderReadBit | AccessFlags.ShaderWriteBit | AccessFlags.TransferWriteBit,
+            };
+            _vk.CmdPipelineBarrier(cmd, PipelineStageFlags.ComputeShaderBit, PipelineStageFlags.ComputeShaderBit | PipelineStageFlags.TransferBit,
+                0, 1, &carry, 0, null, 0, null);
+            _mem.FlushPending(cmd);
+            if (groups > 0)
+            {
+                _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, pipe);
+                var s = set;
+                _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, _layout, 0, 1, &s, 0, null);
+                _vk.CmdDispatch(cmd, groups, 1, 1);
+            }
             var barrier = new MemoryBarrier { SType = StructureType.MemoryBarrier, SrcAccessMask = AccessFlags.ShaderWriteBit, DstAccessMask = AccessFlags.HostReadBit };
             _vk.CmdPipelineBarrier(cmd, PipelineStageFlags.ComputeShaderBit, PipelineStageFlags.HostBit, 0, 1, &barrier, 0, null, 0, null);
+            _mem.RecordReadback(cmd, outs);
             Check(_vk.EndCommandBuffer(cmd), "vkEndCommandBuffer");
             var c = cmd;
             var submit = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = 1, PCommandBuffers = &c };
@@ -290,41 +318,15 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
         finally { _vk.FreeCommandBuffers(_device, _cmdPool, 1, in cmd); }
     }
 
-    private Allocated Alloc(ulong size, BufferUsageFlags usage, bool readback = false)
-    {
-        var bci = new BufferCreateInfo { SType = StructureType.BufferCreateInfo, Size = Math.Max(4UL, size), Usage = usage, SharingMode = SharingMode.Exclusive };
-        Check(_vk.CreateBuffer(_device, in bci, null, out Buffer buffer), "vkCreateBuffer");
-        _vk.GetBufferMemoryRequirements(_device, buffer, out MemoryRequirements req);
-        uint memType = VulkanHostMemory.FindType(_vk, _ctx.PhysicalDevice, req.MemoryTypeBits, readback);
-        var mai = new MemoryAllocateInfo { SType = StructureType.MemoryAllocateInfo, AllocationSize = req.Size, MemoryTypeIndex = memType };
-        Check(_vk.AllocateMemory(_device, in mai, null, out DeviceMemory mem), "vkAllocateMemory");
-        Check(_vk.BindBufferMemory(_device, buffer, mem, 0), "vkBindBufferMemory");
-        return new Allocated { Buffer = buffer, Memory = mem, Size = size };
-    }
+    // #2274 — VulkanBuffers places each buffer by what it is for (VulkanResidency).
+    private Allocated Alloc(ulong size, BufferUsageFlags usage, VulkanResidency residency = VulkanResidency.Host)
+        => _mem.Alloc(size, usage, residency);
 
-    private void Free(ref Allocated a)
-    {
-        if (a.Buffer.Handle != 0) _vk.DestroyBuffer(_device, a.Buffer, null);
-        if (a.Memory.Handle != 0) _vk.FreeMemory(_device, a.Memory, null);
-        a = default;
-    }
+    private void Free(ref Allocated a) => _mem.Free(ref a);
 
-    private void Write(Allocated a, void* src, int bytes)
-    {
-        if (bytes <= 0) return;
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)bytes, 0, &mapped), "vkMapMemory");
-        System.Buffer.MemoryCopy(src, mapped, bytes, bytes);
-        _vk.UnmapMemory(_device, a.Memory);
-    }
+    private void Write(Allocated a, void* src, int bytes) => _mem.Write(a, src, bytes);
 
-    private void Read(Allocated a, Span<byte> dst)
-    {
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)dst.Length, 0, &mapped), "vkMapMemory");
-        new ReadOnlySpan<byte>(mapped, dst.Length).CopyTo(dst);
-        _vk.UnmapMemory(_device, a.Memory);
-    }
+    private void Read(Allocated a, Span<byte> dst) => _mem.Read(a, dst);
 
     private static void Check(Result r, string what)
     {
