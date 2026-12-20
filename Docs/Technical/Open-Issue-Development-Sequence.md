@@ -238,6 +238,7 @@ after 1C at the user's request. Performance bugs, not feature work: no WIP slot.
 | 3 | #2295 | Shallow wavefront 0.91x on the 5080, measured through #2296 and #2294. Re-measure after them; decide `Auto` only then. |
 | 4 | #2278 | What is left: S1330's pan cost growing with the frame on the 5080 box, and the 5080 sign-off of the three sized speed checks. |
 | 5 | #2298 | CPU, not GPU (added from 1C): the SIMD rows' block periodicity check compares only at window ends (lengths 16-1024), so period-3+ bulb interiors run to the cap. Needs exterior bit-identity and a frame-time check; no 5080 run. |
+| 6 | #2302 | Follow-up of #2296 (filed 2026-12-19 from the PR #2301 5080 re-run): frames over 100 ms of worst-case work still band, and each band waits for its slowest pixels (cap 100k whole set 3072x2304: 6 bands, 3.4x one band). Spike first: preemption-aware band target, checked with a controlled long dispatch on the 5080; GT 710 keeps 100 ms. |
 
 - **Shared files:** `MandelbrotKernelSource` (bands), `MandelbrotGpuKernel`,
   `VulkanComputeKernel` / `VulkanHostMemory` (placement), `GpuWavefront`.
@@ -519,6 +520,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2295 | 2026-12-19 batch 1B RTX 5080 runs (#2278): shallow wavefront 0.91x | 1Cb |
 | #2296 | 2026-12-19 batch 1B RTX 5080 runs (#2278): shallow TDR bands latency-bound | 1Cb |
 | #2298 | 2026-12-19 batch 1C (#1426 measurements): SIMD periodicity check only catches power-of-2 periods | 1Cb |
+| #2302 | 2026-12-19 1Cb calibration re-run on the RTX 5080 (PR #2301): per-band tails on big high-cap frames | 1Cb |
 
 ### 9.3 Session log
 
@@ -536,7 +538,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-19 | HW | #1290 Acid Warp: user signed off both items (auto-VJ fade, cross-fractal warp). Note: with Beat enabled, the time between changes seems short. | Close #1290 (user's call); the Beat timing note is the user's to file or drop. |
 | 2026-12-19 | 1Cb | #2296, #2294, #2298 and the S1330 pan fix (#2278) done on `perf/fast-gpu-1cb`; GT 710 safe (band budget stays at the floor, Auto keeps host outputs). #2295 waits for the 5080. New probes `--vulkanplacementprobe`, `--simdperiodicityprobe`. | Full suite, PR; the 5080 run list (§8.3). |
 | 2026-12-19 | 1Cb | PR #2300 merged. 5080 results: #2294 met; S1330 (9.3x) and S1342 pass; S1340 0.91x, because deep-cap exterior frames stayed latency-bound in their bands (a frame's own rate never showed the budget). Calibration follow-up on `perf/shallow-calibration-2296`. It also found that the GT 710's orbit colour kernel could run a #1481 floor band for 1.0–1.5 s at the cap; its floor is cut to 500 ms of its rate. | Full suite, PR; the 5080 re-run (§8.3). |
-| 2026-12-19 | 1Cb | PR #2301 opened; 5080 re-run: calibration within 6 % of the worst case, #2296's table matches one band, Elephant valley 63 → 3.2 ms. Fixed the probe's stale 1080p band check. Left: cap-100k frames over the budget pay per-band tails (whole set 3.4x); #2295 to restate from `--gpuwavefrontprobe`. | User's call on the band tails; #2295. |
+| 2026-12-19 | 1Cb | PR #2301 opened; 5080 re-run: calibration within 6 % of the worst case, #2296's table matches one band, Elephant valley 63 → 3.2 ms. Fixed the probe's stale 1080p band check. Left: cap-100k frames over the budget pay per-band tails (whole set 3.4x); #2295 to restate from `--gpuwavefrontprobe`. User: PR #2301 closes #2296; band tails filed as #2302. | #2302 spike; #2295. |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -811,3 +813,4 @@ or tracker; closes with its slices).
 | #2294 | Vulkan: frame outputs in host memory (default Auto placement) cap discrete-GPU shallow frames at... | xhigh | 1Cb |
 | #2295 | GPU shallow wavefront schedule gives no gain on RTX 5080 (0.91x; on by default) | xhigh | 1Cb |
 | #2296 | Shallow GPU TDR row bands make fast GPUs latency-bound (RTX 5080 frames 1.4-13.6x slower than... | xhigh | 1Cb |
+| #2302 | Shallow GPU: big high-cap frames pay one tail per TDR band on fast GPUs (cap 100k whole set 3.4x... | xhigh | 1Cb |
