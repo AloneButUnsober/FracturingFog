@@ -437,6 +437,55 @@ in VRAM only when that is at least 10 % faster (`VulkanOutputPlacement`, stored 
 costs it 14.9 ms at 1080p and 59.5 ms at 4K (seahorse 1000: 34.0 vs 48.2 ms; 4K 134.8 vs
 190.9 ms). The RTX 5080's 1080p / 4K wall times with the copy are the #2294 sign-off run.
 
+**#2274 / #1327 (2026-12-20): the other Vulkan kernels.** The black hole, Cosmic Web volume, froxel
+volume, ODE, relief raymarch and User System volume kernels kept every buffer in host-visible
+memory, so on a discrete card each shader read its inputs, and each ODE pass read and wrote its
+whole integrator state, across PCIe. On an RTX 5080 that made them 10-20x slower than the same
+HLSL on D3D11 (#2274's table: the User System volume raymarch 3 vs 39-64 ms, the ODE trace
+93-265 vs 1,022-3,828 ms, its longest pass 1-2 vs 161 ms). They now allocate through
+`VulkanBuffers`, the #1228 staging lifted out of `VulkanComputeKernel` and shared by all of
+them (`VulkanResidency`):
+
+- `Upload`: inputs read many times (volume grids, height fields and their coarse grid, HDRI,
+  palette ramps, ODE launch states and parameters) in VRAM behind staging;
+- `Device`: GPU-only buffers (the ODE state, the froxel volume and history) in VRAM, no staging;
+- `Readback`: the ODE running count (atomics) in VRAM, copied out each pass;
+- `Output` and `Stream`: outputs, and inputs read once per pixel (froxel beauty and depth, relief
+  albedo), where the device's stored #2294 choice puts outputs (host-cached on the GT 710). A
+  staged read-once input is a copy of the same bytes with no overlap: on the GT 710 staging the
+  froxel beauty and depth cost a 5 ms copy at 1080p for a 3 ms shorter dispatch (12.2 vs
+  10.2 ms a frame), so they follow the outputs.
+
+`FF_VULKAN_MEMORY` applies to every kernel. Measured with `--vkmemprobe` (new): GT 710, best of
+three after a first frame, wall ms, outputs byte-identical in all four layouts (960x600; relief
+and froxel on the representative relief scene at 1920x1080):
+
+| Frame | `host` (before) | `auto` | `host-outputs` | `device-outputs` |
+|---- |---- |---- |---- |---- |
+| ODE trace, User System volume 64^3 (fp32, GPU ODE route) | 133.6 | 108.8 | 110.6 | 106.8 |
+| User System volume raymarch 64^3 | 398.2 | 390.8 | 389.7 | 395.5 |
+| Cosmic Web volume raymarch 128^3 | 335.6 | 319.2 | 320.7 | 324.3 |
+| Black hole trace (fp32) | 322.2 | 318.0 | 319.0 | 324.6 |
+| Relief raymarch 1080p (colour + AOVs) | 477.3 | 478.6 | 444.3 | 407.7 |
+| Froxel volume 1080p | 10.0 | 9.9 | 9.8 | 15.0 |
+
+The existing probes against the build before the change (default layout, GT 710): ODE fp32 on
+"User System - Damped Pendulum Wells" 523 -> 254 ms (`--odegpuprobe`; fp64 25.4 s both, compute
+bound); User System volume trace at 64^3 189 -> 143 ms (`--usvolprobe`); the 1080p fog relief
+frame 6.1 -> 5.75 s (`--vkrelieftileprobe`); the volume raymarches within 5 %.
+
+- **The GT 710 gains where a pass re-reads big buffers** (the ODE state, carried between passes).
+  The raymarches and the black hole are compute-bound on it, so their inputs streamed fine
+  through its cache; the RTX 5080 is where #2274 measured the bus cost, and its before / after
+  run is in the hardware queue (sequence doc §8.3).
+- **Relief outputs: VRAM was faster on the GT 710** (407.7 vs 444.3 ms, two runs agree) although
+  the escape-time measurement keeps this card's outputs on the host. A per-kernel output choice
+  is not made here; `FF_VULKAN_MEMORY=device-outputs` pins it.
+- **ODE exit times move by ~1e-12 between runs in any one layout**: the pass budget follows the
+  clock and a resumed pass is not bit-exact (two host-layout runs: 6 of 4,000 Poincare-section
+  items, at most 5.8e-12 relative; exits identical). `S2274VulkanKernelPlacementTests` compares
+  exits exactly and times to 1e-9.
+
 ### Reference-orbit bench (`ReferenceOrbitBench`, #1166)
 
 Source: [`Benchmarks/ReferenceOrbitBench.cs`](../../Benchmarks/ReferenceOrbitBench.cs).
