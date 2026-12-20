@@ -623,6 +623,11 @@ open their own editors instead.
   new form. A form opened with *⧉ Open as panel* stays on the type it was opened for, so a
   workspace can keep, say, the Julia settings beside the render while you browse other types.
 
+In the Three-Body **Lagrange** view the Jacobi constant C is not used (the Lagrange points and
+their basins do not depend on it), so the C bar under the diagram is greyed with the caption
+*C is not used in this view* and the C number box is disabled, with a tooltip giving the
+reason (#2281).
+
 ### Library
 
 The **Library** (#2071; Control Center ▸ Library ▸ *Open Library…*) replaces the Asset Manager.
