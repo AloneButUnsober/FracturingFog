@@ -106,13 +106,17 @@ absolute-value step makes the map non-smooth.
 
 Fractal Type → **User Bulb (3D)**, then press **P** (or right-click the render ▸ **Params**). Press P again to close it.
 
+With no saved equation the editor starts from the square triplex,
+`vec(z.x*z.x - z.y*z.y - z.z*z.z, 2*z.x*z.y, 2*z.x*z.z) + c`, and renders it straight away
+(before #1405 it showed an older C# default but rendered nothing until the first edit).
+
 Modeless window (#2069, design boards 14 / 15):
 
 ```
 ┌ [saved equation ▾] Save ⋯ · Algebra Vec3|Quat · DE Auto|Analytic|Numerical|NonEscaping ·
 │ Backend CPU|GPU (exp.)                                   ☑ Auto-apply   ▶ Apply Ctrl+Enter ┐
 │ Step · DE body · Chain   (hint) │  render (docked)            │ Params Shape Quality     │
-│ 1  return new Vec3(…          │  Orbit: drag · Zoom: wheel   │ Colour & light Export    │
+│ 1  vec(z.x*z.x - z.y*z.y - …  │  Orbit: drag · Zoom: wheel   │ Colour & light Export    │
 │ 2    …                         │                   light (L)  │ power  ───●──── 8.00  ⋯  │
 │                                │  ▶ t ────●──── speed  loop  │ + Param                  │
 │ ● Compiled   DE detect: …      │                              │                          │

@@ -213,6 +213,11 @@ namespace FracturingFog.Models
         // regardless of the global default. Parity with the old C# math is
         // proven by SandboxBulbDslAuditTests. See [[project_usercode_surface_reduction]].
         internal const string DslSquare = "vec(z.x*z.x - z.y*z.y - z.z*z.z, 2*z.x*z.y, 2*z.x*z.z) + c";
+
+        /// <summary>#1405 — the source the User Bulb editor starts from when the
+        /// parameters hold none: the built-in square triplex, in the Sandbox DSL the
+        /// calculator compiles (the editor's old C# default no longer compiled).</summary>
+        public const string DefaultSource = DslSquare;
         internal const string DslBulb8 = "z^8 + c";
         internal const string DslBulb4 = "z^4 + c";
         internal const string DslSin = "sin(z)*1.5 + c";

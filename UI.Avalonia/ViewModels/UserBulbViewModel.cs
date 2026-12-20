@@ -52,6 +52,13 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         _source = string.IsNullOrWhiteSpace(parameters.UserBulbSource)
             ? DefaultSource
             : parameters.UserBulbSource;
+        // #1405 — the editor shows the default when the parameters hold no source,
+        // so the renderer must compile that default too: the host compiles
+        // _params.UserBulbSource when the window opens (TriggerCompile), which was
+        // still blank ("Source is empty", blank render) until the first edit.
+        // SandboxViewModel seeds its default the same way.
+        if (string.IsNullOrWhiteSpace(parameters.UserBulbSource) && (parameters.UserBulbChain?.Count ?? 0) == 0)
+            _params.UserBulbSource = _source;
         _deBody = parameters.UserBulbDeBody ?? string.Empty;
 
         // Initial knob mirror.
@@ -1552,13 +1559,9 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         _                          => "Vec3 Step(Vec3 z, Vec3 c, int n) → Vec3.   z.X/.Y/.Z available.  Math.* + Vec3.* in scope.",
     };
 
-    private const string DefaultSource =
-        "// Square-triplex Mandelbulb-lite: a 3D Mandelbrot analogue using\n" +
-        "// per-component products. Replace freely.\n" +
-        "return new Vec3(\n" +
-        "    z.X*z.X - z.Y*z.Y - z.Z*z.Z,\n" +
-        "    2*z.X*z.Y,\n" +
-        "    2*z.X*z.Z) + c;";
+    // #1405 — the built-in square triplex in the Sandbox DSL. The old default was
+    // C# ("return new Vec3(...)"), which the DSL-only calculator (#27) rejects.
+    private const string DefaultSource = UserBulbStore.DefaultSource;
 
     private static double RadToDeg(double r) => r * 180.0 / Math.PI;
     private static double DegToRad(double d) => d * Math.PI / 180.0;
