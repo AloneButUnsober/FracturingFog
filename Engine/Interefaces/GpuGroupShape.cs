@@ -251,19 +251,51 @@ namespace FracturingFog.Rendering
 
         /// <summary>The stored shape for <paramref name="key"/>, if any.</summary>
         public static GpuGroupShape? Stored(string key)
-        {
-            lock (s_lock)
-                return Table().TryGetValue(key, out string? v) && GpuGroupShape.TryParse(v, out var s) ? s : null;
-        }
+            => GpuGroupShape.TryParse(StoredValue(key), out var s) ? s : null;
 
         /// <summary>Remember <paramref name="shape"/> for <paramref name="key"/> (best
         /// effort: an I/O failure only means the next process tunes again).</summary>
-        public static void Store(string key, GpuGroupShape shape)
+        public static void Store(string key, GpuGroupShape shape) => StoreValue(key, shape.ToString());
+
+        /// <summary>#2295 — the raw stored text for <paramref name="key"/>, if any. Other
+        /// per-device tunings keep their winner in the same file under their own slot
+        /// (GpuWavefront's shallow schedule: slot "sp-wavefront", a thread count).</summary>
+        public static string? StoredValue(string key)
+        {
+            lock (s_lock)
+                return Table().TryGetValue(key, out string? v) ? v : null;
+        }
+
+        /// <summary>#2295 — remember <paramref name="value"/> for <paramref name="key"/>
+        /// (best effort, as <see cref="Store"/>).</summary>
+        public static void StoreValue(string key, string value)
         {
             lock (s_lock)
             {
                 var t = Table();
-                t[key] = shape.ToString();
+                t[key] = value;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(StorePath)!);
+                    string tmp = StorePath + ".tmp";
+                    File.WriteAllText(tmp, JsonSerializer.Serialize(t, new JsonSerializerOptions { WriteIndented = true }));
+                    File.Move(tmp, StorePath, overwrite: true);
+                }
+                catch { }
+            }
+        }
+
+        /// <summary>#2295 — test / probe hook: drop every stored entry whose key
+        /// <paramref name="match"/> accepts (the file is rewritten).</summary>
+        public static void RemoveValues(Predicate<string> match)
+        {
+            lock (s_lock)
+            {
+                var t = Table();
+                var drop = new List<string>();
+                foreach (string k in t.Keys) if (match(k)) drop.Add(k);
+                if (drop.Count == 0) return;
+                foreach (string k in drop) t.Remove(k);
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(StorePath)!);

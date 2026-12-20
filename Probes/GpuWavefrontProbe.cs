@@ -8,7 +8,9 @@
 //       (Mandelbrot, Julia, Burning Ship, Phoenix; periodicity off and on) in both
 //       schedules — iter, smooth, colour and final z / dz/dc bit-identical (the base
 //       kernel with the periodicity check off, the colour kernel with it on) — and
-//       the dispatch time of each;
+//       the dispatch time of each; #2295 — first the device's tuned schedule (the
+//       tuning's timings when this run tuned, else the stored winner), then per view
+//       a third time, the default (the tuned schedule), bit-identical too;
 //   --gpuwavefrontprobe deep [W H]  deep perturbation, 960x540 by default: shipped
 //       deep presets through the calculator (SA + BLA), one thread per pixel vs the
 //       wavefront schedule forced on — iter and smooth bit-identical — with the
@@ -114,39 +116,59 @@ namespace FracturingFog
         {
             int n = w * h, failures = 0;
             var colour = ColorPalette.BuiltIns.OfType<IGpuHlslPalette>().First();
-            Console.WriteLine($"gpuwavefrontprobe {w}x{h}, {GpuWavefront.Threads} threads");
+            Console.WriteLine($"gpuwavefrontprobe {w}x{h}, wavefront {GpuWavefront.Threads} threads; default = the device's tuned schedule (#2295)");
+            const int Tuned = -1;   // no schedule set: the device's tuned default
             Out Frame(View v, int schedule, int periodicity, bool col)
             {
                 var o = new Out(n);
                 k.SetPalette(col ? colour : null);
-                GpuWavefront.Mode = schedule; GpuPeriodicity.Mode = periodicity;
+                if (schedule != Tuned) GpuWavefront.Mode = schedule;
+                GpuPeriodicity.Mode = periodicity;
                 try
                 {
                     k.Run(w, h, v.Cx, v.Cy, v.Width / w, v.MaxIter, 4.0, o.It, o.Sm, o.Zr, o.Zi, o.Dr, o.Di,
                           null, v.Kind, v.P0, v.P1, colorDst: col ? o.Col : null);
                 }
                 finally { GpuWavefront.Reset(); GpuPeriodicity.Reset(); }
-                if (k.LastFrameWavefront != (schedule == GpuWavefront.On)) { Console.Error.WriteLine($"  FAIL {v.Name}: wrong schedule ran"); failures++; }
+                bool expectWave = schedule == Tuned ? k.ShallowWaveThreads > 0 : schedule == GpuWavefront.On;
+                int expectThreads = schedule == Tuned ? k.ShallowWaveThreads : schedule == GpuWavefront.On ? GpuWavefront.Threads : 0;
+                if (k.LastFrameWavefront != expectWave || k.LastShallowWaveThreads != expectThreads)
+                {
+                    Console.Error.WriteLine($"  FAIL {v.Name}: wrong schedule ran ({k.LastShallowWaveThreads} threads, expected {expectThreads})");
+                    failures++;
+                }
                 o.Ms = k.LastGpuStageTimes?.DispatchMs ?? k.LastDispatchMs;
                 return o;
             }
+            // #2295 — the first default frame resolves the device's schedule (stored, or tuned now).
+            int tuningsBefore = GpuWavefront.ShallowTuningRuns;
+            Frame(Views[0], Tuned, GpuPeriodicity.On, false);
+            string tuned = k.ShallowWaveThreads == 0 ? "one thread per pixel" : $"wavefront, {k.ShallowWaveThreads} threads";
+            if (GpuWavefront.ShallowTuningRuns > tuningsBefore && GpuWavefront.LastShallowTuning is { } lt)
+                Console.WriteLine($"  tuned now: {tuned} ({string.Join(", ", lt.Timings)})");
+            else
+                Console.WriteLine($"  tuned (stored): {tuned}");
             foreach (var v in Views)
                 foreach (int per in new[] { GpuPeriodicity.Off, GpuPeriodicity.On })
                 {
                     bool col = per == GpuPeriodicity.On;
                     var off = Frame(v, GpuWavefront.Off, per, col);
-                    var on = Frame(v, GpuWavefront.On, per, col);
                     string l = $"{v.Name}, periodicity {(per == GpuPeriodicity.On ? "on" : "off")}";
-                    if (!off.It.AsSpan().SequenceEqual(on.It) || !SameBits(off.Sm, on.Sm) || !off.Col.AsSpan().SequenceEqual(on.Col)
-                        || !SameBits(off.Zr, on.Zr) || !SameBits(off.Zi, on.Zi) || !SameBits(off.Dr, on.Dr) || !SameBits(off.Di, on.Di))
+                    foreach (int schedule in new[] { GpuWavefront.On, Tuned })
                     {
-                        Console.Error.WriteLine($"  FAIL {l}: the wavefront frame differs");
-                        failures++;
+                        var on = Frame(v, schedule, per, col);
+                        if (!off.It.AsSpan().SequenceEqual(on.It) || !SameBits(off.Sm, on.Sm) || !off.Col.AsSpan().SequenceEqual(on.Col)
+                            || !SameBits(off.Zr, on.Zr) || !SameBits(off.Zi, on.Zi) || !SameBits(off.Dr, on.Dr) || !SameBits(off.Di, on.Di))
+                        {
+                            Console.Error.WriteLine($"  FAIL {l}: the {(schedule == Tuned ? "default" : "wavefront")} frame differs");
+                            failures++;
+                        }
                     }
                     double tOff = Enumerable.Range(0, 3).Min(_ => Frame(v, GpuWavefront.Off, per, false).Ms);
                     double tOn = Enumerable.Range(0, 3).Min(_ => Frame(v, GpuWavefront.On, per, false).Ms);
+                    double tDef = Enumerable.Range(0, 3).Min(_ => Frame(v, Tuned, per, false).Ms);
                     Console.WriteLine($"  {l}: one thread per pixel {tOff:F1} ms, wavefront {tOn:F1} ms ({tOff / tOn:F2}x), " +
-                                      $"warp waste {GpuWavefront.WarpWaste(off.It, w, h):F2}");
+                                      $"default {tDef:F1} ms ({tOff / tDef:F2}x), warp waste {GpuWavefront.WarpWaste(off.It, w, h):F2}");
                 }
             Console.WriteLine(failures == 0 ? "gpuwavefrontprobe OK" : $"gpuwavefrontprobe FAIL: {failures} check(s)");
             return failures == 0 ? 0 : 1;

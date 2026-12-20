@@ -256,6 +256,14 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     /// schedule (<see cref="GpuWavefront"/>), false for one thread per pixel.</summary>
     public bool LastFrameWavefront { get; private set; }
 
+    /// <summary>#2295 — the wavefront threads of the last shallow frame (0 = one thread
+    /// per pixel): the device's tuned count, or the thread's override.</summary>
+    public int LastShallowWaveThreads { get; private set; }
+
+    /// <summary>#2295 — the device's tuned shallow schedule (threads, 0 = one thread per
+    /// pixel); the built-in count until a frame has resolved it.</summary>
+    public int ShallowWaveThreads => _shallowWaveThreads;
+
     /// <summary>#1481 — the TDR row bands (submits) of the last shallow frame.</summary>
     public int LastShallowBandCount { get; private set; }
 
@@ -268,7 +276,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     public long LastShallowSteps { get; private set; } = -1;
 
     /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.</summary>
-    public ShallowBandBudget ShallowBudget { get; } = new();
+    public ShallowBandBudget ShallowBudget { get; private set; } = new();
 
     /// <summary>#2296 — whether the last shallow frame calibrated its shader first.</summary>
     public bool LastShallowCalibrated { get; private set; }
@@ -321,6 +329,10 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     // with and dispatch by it; a slot's programs are dropped when its shape changes.
     private readonly Dictionary<string, GpuGroupShape> _shapes = new(StringComparer.Ordinal);
     private readonly HashSet<string> _shapesResolved = new(StringComparer.Ordinal);
+    // #2295 — the device's shallow schedule (threads, 0 = one thread per pixel), resolved
+    // at the first frame that runs the tuned default.
+    private bool _waveResolved;
+    private int _shallowWaveThreads = GpuWavefront.BuiltInThreads;
 
     private GpuGroupShape Shape(string slot) => _shapes.TryGetValue(slot, out var s) ? s : GpuGroupShape.Default;
 
@@ -363,6 +375,29 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         }
         finally { PixelMask = mask; }
         SetShape(slot, winner);
+    }
+
+    /// <summary>#2295 — resolve the device's shallow schedule once per kernel, at the first
+    /// frame that runs the tuned default: the stored winner, or a tuning run (each
+    /// candidate timed on GpuWavefront's representative frame through this kernel's own
+    /// entry point). The tuning frames run against a scratch band budget, so the frames'
+    /// own (#2296) budget and calibration never see them.</summary>
+    private void EnsureShallowWave()
+    {
+        if (_waveResolved || !GpuWavefront.ShallowTuned) return;
+        _waveResolved = true;   // marked first: the tuning frames re-enter here (with the schedule set)
+        var mask = PixelMask;
+        PixelMask = null;
+        var budget = ShallowBudget;
+        ShallowBudget = new ShallowBandBudget();
+        try
+        {
+            var frame = new GpuWavefront.ShallowTuneFrame();
+            _shallowWaveThreads = GpuWavefront.ResolveShallow(GroupShapeDeviceKey,
+                GpuGroupShapes.SourceHash("vulkan-spv\n" + SlotSource(GpuGroupShapes.SlotEscape)),
+                threads => GpuWavefront.RepresentativeShallow(this, threads, frame));
+        }
+        finally { PixelMask = mask; ShallowBudget = budget; }
     }
 
     // #2294 — Auto on a discrete GPU: the outputs' place, from the store or measured
@@ -658,6 +693,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         if (width <= 0 || height <= 0) return false;
 
         EnsureShape(GpuGroupShapes.SlotEscape);   // #1339 (may tune: before this frame starts)
+        EnsureShallowWave();                      // #2295 (may tune: before this frame starts)
         // #1394 — a masked frame reads its marked pixels back now (nothing deferred).
         var mask = ActiveMask(width, height);
         if (mask != null) defer = false;
@@ -666,8 +702,11 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         int variant = MandelbrotKernelSource.VariantKey((int)kind, GpuPeriodicity.Mode);
         Program prog = useColor ? ColorProgram(_activePaletteId!, variant) : BaseProgram(variant);
         // #1340 — the wavefront schedule (HlslEntry; #1384: the orbit colour entry too).
-        bool wave = GpuWavefront.Mode == GpuWavefront.On && prog.Has(WorkBinding);
+        // #2295 — at the device's tuned thread count unless this thread set one.
+        int waveThreads = prog.Has(WorkBinding) ? GpuWavefront.ShallowThreads(_shallowWaveThreads) : 0;
+        bool wave = waveThreads > 0;
         LastFrameWavefront = wave;
+        LastShallowWaveThreads = waveThreads;
         bool trapOut = useColor && trapDst != null && prog.Has(TrapBinding);
         long shaderKey = ShallowBandBudget.Key(variant, useColor ? _activePaletteId : null, trapOut, wave,
             kind == FractalKind.Multibrot ? (int)param0 : 0);
@@ -705,7 +744,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             && ShallowBudget.WantsCalibration(shaderKey, width, height, maxIter, MandelbrotKernelSource.ShallowBandRowsOverride);
         if (LastShallowCalibrated)
         {
-            CalibrateShallow(shaderKey, blob, width, height, kind, useColor, wave);
+            CalibrateShallow(shaderKey, blob, width, height, kind, useColor, waveThreads);
             BeginFrameTiming();   // the calibration used the timer (and waited)
         }
         // #2296 — the TDR band budget learned for this device and shader, and whether this
@@ -817,7 +856,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
                 _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, prog.Pipeline);
                 var set = sets[band];
                 _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, prog.Layout, 0, 1, &set, 0, null);
-                if (wave) _vk.CmdDispatch(cmd, GpuWavefront.Groups((long)rows * width, prog.Shape.Threads), 1, 1);
+                if (wave) _vk.CmdDispatch(cmd, GpuWavefront.Groups((long)rows * width, prog.Shape.Threads, waveThreads), 1, 1);
                 else _vk.CmdDispatch(cmd, prog.Shape.GroupsX(width), prog.Shape.GroupsY(rows), 1);
                 _timer.Mark(cmd, GpuStage.Dispatch);
                 if (last && countSteps) RecordStepRead(cmd);   // #2296
@@ -915,8 +954,9 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     // Each is one submit, timed alone and waited for; the frame's own bands rewrite the
     // params and overwrite every output after it (a masked frame never calibrates).
     private void CalibrateShallow(long shaderKey, ParamsBlob frame, int width, int height, FractalKind kind,
-        bool useColor, bool wave)
+        bool useColor, int waveThreads)
     {
+        bool wave = waveThreads > 0;
         var view = ShallowBandBudget.CalibrationView((int)kind, frame.Param0);
         int variant = MandelbrotKernelSource.VariantKey((int)kind, GpuPeriodicity.Off) | MandelbrotKernelSource.CountStepsBit;
         Program prog = useColor ? ColorProgram(_activePaletteId!, variant) : BaseProgram(variant);
@@ -982,7 +1022,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
                     _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, prog.Pipeline);
                     var s = set;
                     _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, prog.Layout, 0, 1, &s, 0, null);
-                    if (wave) _vk.CmdDispatch(cmd, GpuWavefront.Groups((long)rows * width, prog.Shape.Threads), 1, 1);
+                    if (wave) _vk.CmdDispatch(cmd, GpuWavefront.Groups((long)rows * width, prog.Shape.Threads, waveThreads), 1, 1);
                     else _vk.CmdDispatch(cmd, prog.Shape.GroupsX(width), prog.Shape.GroupsY(rows), 1);
                     _timer.Mark(cmd, GpuStage.Dispatch);
                     RecordStepRead(cmd);
