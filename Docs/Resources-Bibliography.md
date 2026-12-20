@@ -2122,6 +2122,21 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   the 32 lanes of a warp land on different slots. 2654435761 is 0x9E3779B1, eight below the article's
   constant; FF already used the same constant in `TiffWriter`, `FlameRenderer` and several probes and tests.
   The credit commonly given to Knuth is listed under [Citations awaiting verification](#citations-awaiting-verification).
+- <a id="windows-tdr"></a>**Windows GPU timeout detection and recovery (TDR)** — the ~2 s watchdog the shallow
+  and deep GPU kernels split their frames into row bands for (#1334, #1481), and that the #2296 band budget
+  keeps inside: TargetBandMs (100 ms) for a band of all-at-cap pixels, and MaxFloorBandMs (500 ms, a quarter of
+  it) for a calibrated shader's floor (`Engine/Interefaces/ShallowBandBudget.cs`):
+  - Microsoft Learn. *WDDM Support for Timeout Detection and Recovery (TDR)*, section "Timeout detection in
+    WDDM". <https://learn.microsoft.com/en-us/windows-hardware/drivers/display/timeout-detection-and-recovery>.
+    States that the default timeout period in Windows is two seconds (the wait on the GPU preempt operation).
+    Page read 2026-12-19 through a fetch tool's summary; no byline; page metadata dated 2025-11-07.
+  - Microsoft Learn. *Testing and Debugging TDR During Driver Development*, section "TdrDelay".
+    <https://learn.microsoft.com/en-us/windows-hardware/drivers/display/tdr-registry-keys>. The `TdrDelay`
+    registry value (REG_DWORD, seconds), effectively the timeout threshold, defaults to 2 seconds; the page
+    says these keys are for driver development, not for end users to change. Page read 2026-12-19 through a
+    fetch tool's summary; no byline; page metadata dated 2025-11-07.
+  The codebase called it "the ~2 s OS watchdog" from #1481 on without a citation; this entry adds the source
+  (2026-12-19, #2296 calibration follow-up).
 
 ### Scene Engine — camera splines, motion blur, cinematic moves
 

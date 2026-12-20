@@ -32,6 +32,32 @@
 // Counting costs a GT 710 about 4 % of a frame (an atomic add per pixel), so
 // the kernels count only on sample frames: the first SettleFrames of a shader
 // (the budget climbs to a fast GPU's in about four), then every SampleEvery-th.
+//
+// Calibration (#2296 follow-up). A frame's own throughput only finds the budget
+// when the frame is interior-heavy. On an RTX 5080 a deep-cap exterior view
+// (S1340's Elephant valley: 3072x1728, cap 20 000, exterior pixels 64 steps on
+// average but up to 18 732) stays latency-bound in its bands: each band takes as
+// long as its slowest warp, so steps / time comes out near the budget the band
+// was cut with and the budget barely grows (63 ms in 106 bands; 3.0 ms in one).
+// So before the first frame of a shader that needs more than one band, the
+// kernel runs a short synthetic frame of the same shader with the periodicity
+// check off (its per-step cost is the same, one compare per 32-step block),
+// every pixel interior (CalibrationView), so every pixel runs to the cap: the
+// worst case per pixel at full occupancy. Its counted steps / time is the rate
+// the budget needs: a band of TargetBandMs · rate iteration-pixels takes about
+// TargetBandMs even if all of its pixels run to the cap, because no warp of a
+// real band runs longer than a warp of the synthetic one. The ramp starts small
+// (CalibrationStartWork over CalibrationMinPixels) and grows the rows, then the
+// cap, until a dispatch takes CalibrationMs, each step aimed at
+// CalibrationStepMs from the last one's wall time (the time is affine in rows
+// and cap, so the aim is an upper bound): no calibration dispatch comes near
+// the watchdog. The rate is taken at a cap of CalibrationMinFinalCap or more,
+// where a pixel's fixed cost is a small share (at cap 16 a GT 710 read 2.1e9
+// steps/s for 8.6e9). On the GT 710 the calibrated rates match the worst-case
+// frames within 3 % (--gpubandprobe shallow). A GT 710 calibrates below the floor, which then
+// holds, except where a floor band of the shader could pass MaxFloorBandMs (its
+// orbit colour kernel): there the shader's floor drops to match. So any frame
+// over CalibrateAboveWork calibrates its shader once, banded or not.
 
 using System;
 using System.Collections.Generic;
@@ -49,8 +75,19 @@ namespace FracturingFog.Rendering
         public const double MaxGrowth = 4;
 
         /// <summary>The floor: the fixed #1481 budget (MandelbrotKernelSource.ShallowDispatchIterBudget),
-        /// validated on a GT 710.</summary>
+        /// validated on a GT 710 with the base kernel. A calibrated shader's floor is lower
+        /// when a band of it could pass <see cref="MaxFloorBandMs"/> (a GT 710's orbit
+        /// colour kernel calibrates at 6.6e8-9.7e8 steps/s: a floor band of it all at the
+        /// cap would take 1.0-1.5 s, near the watchdog).</summary>
         public const long Floor = 1_000_000_000;
+
+        /// <summary>The longest worst-case band a calibrated shader's floor allows, ms (a
+        /// quarter of the Windows TDR watchdog's 2 s default: Microsoft Learn, "WDDM Support
+        /// for Timeout Detection and Recovery (TDR)"; Docs/Resources-Bibliography.md#windows-tdr).</summary>
+        public const double MaxFloorBandMs = 500;
+
+        /// <summary>The lowest a calibrated floor goes.</summary>
+        public const long MinFloor = Floor / 100;
 
         /// <summary>The ceiling (keeps rows · width · cap arithmetic and the kernels'
         /// step counters far from overflow).</summary>
@@ -66,15 +103,70 @@ namespace FracturingFog.Rendering
         /// <summary>After settling, a shader is counted on one frame in this many.</summary>
         public const int SampleEvery = 8;
 
+        /// <summary>A calibration dispatch long enough to time: the ramp stops at the first
+        /// one that takes at least this long (ms).</summary>
+        public const double CalibrationMs = 8;
+
+        /// <summary>What each calibration step aims at (ms), from the last one's wall time.</summary>
+        public const double CalibrationStepMs = 12;
+
+        /// <summary>The first calibration dispatch's iteration-pixels, over
+        /// <see cref="CalibrationMinPixels"/> (a GT 710 runs it in 4-50 ms, base to orbit
+        /// colour kernel).</summary>
+        public const long CalibrationStartWork = Floor / 32;
+
+        /// <summary>A frame of more iteration-pixels than this calibrates its shader if it is
+        /// not yet calibrated, even in one band: a heavy shader on a slow GPU can run a
+        /// floor band past <see cref="MaxFloorBandMs"/>. (The group-shape tuning and #2294
+        /// placement frames, 512x384 at 1000 iterations, stay under it.)</summary>
+        public const long CalibrateAboveWork = Floor / 4;
+
+        /// <summary>The smallest calibration cap, and its step: a pixel's steps are counted
+        /// in units of 16 (MandelbrotKernelSource.ShallowWorkUnitShift).</summary>
+        public const int CalibrationCapUnit = 16;
+
+        /// <summary>The largest calibration cap.</summary>
+        public const int CalibrationMaxCap = 1 << 24;
+
+        /// <summary>The smallest cap a calibration's rate is taken at: below it a pixel's
+        /// fixed cost (set-up, outputs, the counter's atomic) is a visible share of its
+        /// steps and the rate comes out low (a GT 710's first dispatch, cap 16 over a
+        /// 1080p frame, is already long enough: 2.1e9 steps/s against 8.6e9 at the cap).</summary>
+        public const int CalibrationMinFinalCap = 1024;
+
+        /// <summary>The fewest pixels a calibration dispatch shrinks to (to raise its cap on
+        /// a slow GPU: one that runs cap 16 over a big frame in CalibrationMs fills with far
+        /// fewer threads than this).</summary>
+        public const long CalibrationMinPixels = 1 << 16;
+
+        /// <summary>Most calibration dispatches per calibration.</summary>
+        public const int CalibrationMaxDispatches = 8;
+
+        /// <summary>Most pixels of a calibration frame (its rows are the frame's first ones).</summary>
+        public const long CalibrationMaxPixels = 1 << 22;
+
+        /// <summary>A frame this large fills any current GPU: a shader calibrated on one is
+        /// not calibrated again. One calibrated on a smaller frame (lower occupancy, a lower
+        /// rate) is calibrated again on a frame twice its size.</summary>
+        public const long SaturatedPixels = 1 << 21;
+
+        /// <summary>A shader whose calibration failed this many times keeps the frames' own
+        /// measurements.</summary>
+        public const int MaxCalibrationFailures = 2;
+
         private readonly object _lock = new();
         private readonly Dictionary<long, State> _byShader = new();
 
         private sealed class State
         {
             public long Budget = Floor;
+            public long FloorBudget = Floor;   // lowered by a calibration (MaxFloorBandMs)
+            public double CalibratedRate;      // the best calibration's rate, steps per second
             public double BestRate;
             public int Counted;      // frames observed
             public int SinceCount;   // frames since the last observed one
+            public long CalibratedPixels;   // the largest calibration frame, 0 = none
+            public int CalibrationFailures;
         }
 
         /// <summary>FF_SHALLOW_ADAPTIVE=0 keeps the fixed #1481 budget (and counts nothing).</summary>
@@ -128,10 +220,184 @@ namespace FracturingFog.Rendering
                     if (rate > s.BestRate) s.BestRate = rate;
                     double want = s.BestRate * TargetBandMs / 1000.0;
                     double next = Math.Min(want, s.Budget * MaxGrowth);
-                    s.Budget = (long)Math.Clamp(next, Floor, Ceiling);
+                    s.Budget = (long)Math.Clamp(next, s.FloorBudget, Ceiling);
                 }
                 return Enabled ? s.Budget : Floor;
             }
+        }
+
+        // ── calibration ──────────────────────────────────────────────────────
+
+        /// <summary>A calibration dispatch's result: the steps it counted, its GPU dispatch
+        /// time (timestamps; null when the device has none) and its wall time from submit
+        /// to the read of the count, ms.</summary>
+        public readonly record struct CalibrationSample(double Steps, double? GpuMs, double WallMs);
+
+        /// <summary>The synthetic view of a calibration frame: every pixel interior, none
+        /// bulb-skipped. Mandelbrot: the period-3 minibrot's nucleus (superattracting; the
+        /// cardioid / period-2 skip covers c = 0). The other kinds: c (Julia: z0, with c = 0)
+        /// next to 0, where z falls to a fixed point; Phoenix's p = 0. Multibrot keeps its
+        /// exponent (the cost per step). Scale: the pixel size.</summary>
+        public readonly record struct CalibrationFrame(double CenterX, double CenterY, double Scale, float Param0, float Param1);
+
+        /// <summary>The calibration view of fractal kind <paramref name="kind"/>
+        /// (IGpuKernel.FractalKind values).</summary>
+        public static CalibrationFrame CalibrationView(int kind, float param0)
+            => kind == 0
+                ? new CalibrationFrame(-1.7548776662466927, 0.0, 1e-9, 0f, 0f)
+                : new CalibrationFrame(0.0, 0.0, 1e-9, kind == 4 ? param0 : 0f, 0f);
+
+        /// <summary>Whether the next frame of the shader (<paramref name="width"/> x
+        /// <paramref name="height"/>, cap <paramref name="maxIter"/>) should calibrate first:
+        /// the shader has not been calibrated and the frame is over
+        /// <see cref="CalibrateAboveWork"/>; or the frame needs more than one band at the
+        /// current budget and the shader was calibrated only on a frame less than half this
+        /// one's size that did not fill the GPU. A forced band height (FF_SHALLOW_BANDROWS)
+        /// never calibrates.</summary>
+        public bool WantsCalibration(long shaderKey, int width, int height, int maxIter, int bandRowsOverride = 0)
+        {
+            if (!Enabled || bandRowsOverride > 0 || width <= 0 || height <= 0) return false;
+            long pixels = (long)width * height;
+            lock (_lock)
+            {
+                var s = Get(shaderKey);
+                double work = (double)pixels * Math.Max(1, maxIter);
+                if (s.CalibrationFailures >= MaxCalibrationFailures) return false;
+                if (s.CalibratedPixels == 0) return work > CalibrateAboveWork;
+                return work > s.Budget && s.CalibratedPixels < SaturatedPixels
+                    && Math.Min(pixels, CalibrationMaxPixels) >= 2 * s.CalibratedPixels;
+            }
+        }
+
+        /// <summary>The rows of a calibration frame for a frame <paramref name="width"/> x
+        /// <paramref name="height"/>: all of them, or the first ones up to
+        /// <see cref="CalibrationMaxPixels"/>.</summary>
+        public static int CalibrationRows(int width, int height)
+            => (int)Math.Clamp(CalibrationMaxPixels / Math.Max(1, width), 1, Math.Max(1, height));
+
+        /// <summary>The first calibration cap, for a first dispatch of <paramref name="pixels"/> pixels.</summary>
+        public static int FirstCalibrationCap(long pixels)
+            => RoundCap(CalibrationStartWork / (double)Math.Max(1, pixels));
+
+        private static int RoundCap(double cap)
+        {
+            double c = Math.Clamp(cap, CalibrationCapUnit, CalibrationMaxCap);
+            return (int)(Math.Floor(c / CalibrationCapUnit) * CalibrationCapUnit);
+        }
+
+        /// <summary>Calibrate the shader for frames <paramref name="width"/> pixels wide, up
+        /// to <paramref name="rows"/> rows (<see cref="CalibrationRows"/>): run the ramp with
+        /// <paramref name="dispatch"/> (one synthetic frame of the first <c>rows</c> rows at
+        /// cap <c>cap</c>, see <see cref="CalibrationView"/>), then set the budget from the
+        /// rate of the first dispatch that took <see cref="CalibrationMs"/>.
+        /// <para>The first dispatch is <see cref="CalibrationStartWork"/> over
+        /// <see cref="CalibrationMinPixels"/> (whatever a pixel's fixed cost, it is short).
+        /// Each next one is aimed at <see cref="CalibrationStepMs"/> from the last one's wall
+        /// time (x2 to x64; the time is affine in rows and cap, so the aim is an upper
+        /// bound), growing the rows first (a fast GPU needs the whole frame's threads, and
+        /// their waves, to fill), then the cap. One long enough below
+        /// <see cref="CalibrationMinFinalCap"/> is run again on fewer rows at a higher cap,
+        /// the same work, while it has rows to give.</para>
+        /// <para>A dispatch that counted under half its pixels × cap (pixels escaped or were
+        /// skipped: not the workload) or over it fails the calibration, as do a ramp that
+        /// never got long enough and a dispatch that throws; the budget is then unchanged.
+        /// Returns the budget.</para></summary>
+        public long Calibrate(long shaderKey, int width, int rows, Func<int, int, CalibrationSample> dispatch)
+        {
+            if (!Enabled || width <= 0 || rows <= 0) return Current(shaderKey);
+            int maxRows = rows;
+            int minRows = (int)Math.Clamp((CalibrationMinPixels + width - 1) / width, 1, maxRows);
+            rows = minRows;
+            int cap = FirstCalibrationCap((long)width * rows);
+            try
+            {
+                for (int i = 0; i < CalibrationMaxDispatches; i++)
+                {
+                    var r = dispatch(rows, cap);
+                    double expected = (double)width * rows * cap;
+                    if (!(r.Steps >= 0.5 * expected) || !(r.Steps <= 1.001 * expected))
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[ShallowBandBudget] calibration counted {r.Steps:0} steps, expected {expected:0}");
+                        break;
+                    }
+                    double wall = Math.Max(r.WallMs, 1e-3);
+                    // GPU time when there is one; never under half the wall time (a bad stamp
+                    // must not make the device look faster than the host saw it run).
+                    double ms = Math.Max(r.GpuMs is double g && g > 0 ? g : wall, 0.5 * wall);
+                    bool atMax = cap >= CalibrationMaxCap && rows >= maxRows;
+                    if (ms >= CalibrationMs || (atMax && ms >= MinMeasuredMs))
+                    {
+                        int shrink = Math.Min(CalibrationMinFinalCap / cap, rows / minRows);
+                        if (shrink < 2 || cap >= CalibrationMaxCap)
+                            return Calibrated(shaderKey, (long)width * maxRows, r.Steps / (ms / 1000.0));
+                        rows /= shrink;   // the same work: the time stays about the same
+                        cap = RoundCap((double)cap * shrink);
+                        continue;
+                    }
+                    if (atMax) break;
+                    double grow = Math.Clamp(CalibrationStepMs / wall, 2, 64);
+                    int nextRows = (int)Math.Min(maxRows, Math.Max(rows, Math.Floor(rows * grow)));
+                    grow *= (double)rows / nextRows;   // what the rows did not take
+                    rows = nextRows;
+                    if (grow > 1.0001) cap = RoundCap(cap * grow);
+                }
+            }
+            catch (Exception ex) when (ex is not ObjectDisposedException)
+            {
+                // The frame goes on with the budget it has (a calibration variant that did
+                // not compile, a lost device: the frame's own path reports that).
+                System.Diagnostics.Debug.WriteLine($"[ShallowBandBudget] calibration failed: {ex.Message}");
+            }
+            lock (_lock)
+            {
+                var s = Get(shaderKey);
+                s.CalibrationFailures++;
+                return s.Budget;
+            }
+        }
+
+        /// <summary>A calibration's rate (steps per second) on a frame of
+        /// <paramref name="pixels"/> pixels. The shader's floor becomes
+        /// <see cref="MaxFloorBandMs"/> of the best calibrated rate (within
+        /// [<see cref="MinFloor"/>, <see cref="Floor"/>]), and the budget goes straight to
+        /// <see cref="TargetBandMs"/> of the best rate known, within [that floor,
+        /// <see cref="Ceiling"/>] (no <see cref="MaxGrowth"/>: the rate is the worst case,
+        /// measured; the budget drops when the new floor says a floor band was too long).
+        /// Returns the budget.</summary>
+        public long Calibrated(long shaderKey, long pixels, double rate)
+        {
+            lock (_lock)
+            {
+                var s = Get(shaderKey);
+                s.CalibratedPixels = Math.Max(s.CalibratedPixels, pixels);
+                if (double.IsFinite(rate) && rate > 0)
+                {
+                    s.CalibratedRate = Math.Max(s.CalibratedRate, rate);
+                    s.BestRate = Math.Max(s.BestRate, rate);
+                    s.FloorBudget = (long)Math.Clamp(s.CalibratedRate * MaxFloorBandMs / 1000.0, MinFloor, Floor);
+                    s.Budget = (long)Math.Clamp(s.BestRate * TargetBandMs / 1000.0, s.FloorBudget, Ceiling);
+                }
+                return Enabled ? s.Budget : Floor;
+            }
+        }
+
+        /// <summary>The shader's floor (<see cref="Floor"/>, or lower once calibrated).</summary>
+        public long FloorOf(long shaderKey)
+        {
+            lock (_lock) return _byShader.TryGetValue(shaderKey, out var s) ? s.FloorBudget : Floor;
+        }
+
+        /// <summary>The shader's budget now, without counting a frame (<see cref="For(long, out bool)"/> counts one).</summary>
+        public long Current(long shaderKey)
+        {
+            if (!Enabled) return Floor;
+            lock (_lock) return _byShader.TryGetValue(shaderKey, out var s) ? s.Budget : Floor;
+        }
+
+        /// <summary>The pixels of the shader's largest calibration frame (0 = none).</summary>
+        public long CalibratedPixels(long shaderKey)
+        {
+            lock (_lock) return _byShader.TryGetValue(shaderKey, out var s) ? s.CalibratedPixels : 0;
         }
 
         /// <summary>The best throughput measured for the shader, steps per second (0 = none).</summary>
@@ -149,9 +415,11 @@ namespace FracturingFog.Rendering
         /// <summary>The shader key of a shallow frame: the compiled variant (kind,
         /// periodicity) and what changes its cost per step: the colour theme compiled into
         /// it (null = none; an orbit theme's per-step code can cost many times the base
-        /// loop's), the trap output, the wavefront schedule.</summary>
-        public static long Key(int variant, string? theme, bool trap, bool wavefront)
-            => ((long)HashCode.Combine(variant, theme, trap) << 1) | (wavefront ? 1L : 0);
+        /// loop's), the trap output, the wavefront schedule, and Multibrot's integer
+        /// exponent (<paramref name="exponent"/>; 0 for the other kinds: z^d costs more
+        /// per step as d grows).</summary>
+        public static long Key(int variant, string? theme, bool trap, bool wavefront, int exponent = 0)
+            => ((long)HashCode.Combine(variant, theme, trap, exponent) << 1) | (wavefront ? 1L : 0);
     }
 
     /// <summary>#2296 — a GPU kernel's shallow band state (probes, tests).</summary>
@@ -165,6 +433,9 @@ namespace FracturingFog.Rendering
 
         /// <summary>The loop steps the last shallow frame counted, -1 when it was not a counted frame.</summary>
         long LastShallowSteps { get; }
+
+        /// <summary>Whether the last shallow frame calibrated its shader first (ShallowBandBudget.Calibrate).</summary>
+        bool LastShallowCalibrated { get; }
 
         /// <summary>The device's learned band budgets.</summary>
         ShallowBandBudget ShallowBudget { get; }

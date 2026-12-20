@@ -23,7 +23,14 @@
 //   • the 1080p frame is learned from (sample frames only) for a few frames, then
 //     run in the learned bands: the budget, bands, measured throughput and frame time
 //     are printed, and the learned budget may not exceed TargetBandMs of the best
-//     measured throughput (or the floor).
+//     measured throughput (or the floor), the calibration's included;
+//   • calibration (the follow-up): the 1080p frame is over CalibrateAboveWork, so its
+//     first frame calibrates the shader. Then the TDR bound itself, independent of how
+//     the budget was found: an all-interior frame at 1080p (the period-3 nucleus, the
+//     periodicity check off: every pixel runs to the cap, the worst case) with a cap of
+//     two budgets' worth is timed. A budget's worth of it may take at most twice
+//     TargetBandMs, or 1.25 MaxFloorBandMs when the budget is the shader's floor (a
+//     GT 710 sits there: its floor band is the longest band it runs).
 // Exit 0 = pass or SKIP; 1 = a check failed.
 
 using System;
@@ -99,7 +106,8 @@ namespace FracturingFog
             var orbit = OrbitTheme();
             int failures = 0;
 
-            Frame Render(int w, int h, Variant variant, int schedule, int rows, bool other = false, bool? count = false)
+            Frame Render(int w, int h, Variant variant, int schedule, int rows, bool other = false, bool? count = false,
+                         (double Cx, double Cy, double Scale, int MaxIter)? view = null)
             {
                 var f = new Frame(w * h);
                 k.SetPalette(variant switch { Variant.Colour => colour, Variant.Orbit => orbit, _ => null });
@@ -111,8 +119,9 @@ namespace FracturingFog
                 try
                 {
                     double cx = other ? OtherCx : Cx, cy = other ? OtherCy : Cy, span = other ? OtherSpan : Span;
+                    var (vx, vy, vs, vi) = view ?? (cx, cy, span / w, MaxIter);
                     long t0 = Stopwatch.GetTimestamp();
-                    k.Run(w, h, cx, cy, span / w, MaxIter, 4.0, f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di, null,
+                    k.Run(w, h, vx, vy, vs, vi, 4.0, f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di, null,
                           FractalKind.Mandelbrot, 0f, 0f,
                           colorDst: variant == Variant.Base ? null : f.Col, trapDst: variant == Variant.Orbit ? f.Trap : null);
                     f.Ms = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
@@ -121,6 +130,7 @@ namespace FracturingFog
                 f.Bands = stats.LastShallowBandCount;
                 f.Budget = stats.LastShallowBandBudget;
                 f.Steps = stats.LastShallowSteps;
+                f.Calibrated = stats.LastShallowCalibrated;
                 f.Packets = k.LastGpuStageTimes?.Packets ?? -1;
                 f.DispatchMs = k.LastGpuStageTimes?.DispatchMs ?? double.NaN;
                 return f;
@@ -194,8 +204,12 @@ namespace FracturingFog
                             }
                         }
 
-                        // #2296: learn the 1080p frame's budget (sample frames), then run it in the learned bands.
+                        // #2296: learn the 1080p frame's budget (its first frame calibrates, then sample
+                        // frames), then run it in the learned bands.
                         stats.ShallowBudget.Reset();
+                        var calFrame = Render(bw, bh, variant, schedule, 0, count: false);
+                        double calMs = calFrame.Ms;
+                        double calRate = stats.ShallowBudget.BestRate(ShallowKey(variant, schedule));
                         double best = 0;   // steps per second, as the budget measures it
                         for (int i = 0; i < 6; i++)
                         {
@@ -204,14 +218,45 @@ namespace FracturingFog
                                 best = Math.Max(best, learn.Steps / (learn.DispatchMs / 1000.0));
                         }
                         var learned = Enumerable.Range(0, 3).Select(_ => Render(bw, bh, variant, schedule, 0)).MinBy(f => f.Ms)!;
-                        double cap = Math.Max(ShallowBandBudget.Floor, best * ShallowBandBudget.TargetBandMs / 1000.0);
+                        double cap = Math.Max(ShallowBandBudget.Floor, Math.Max(best, calRate) * ShallowBandBudget.TargetBandMs / 1000.0);
                         string? learnedDiff = learned.FirstDifference(big64, bw);
-                        Console.WriteLine($"  {label,-36} {bw}x{bh}: learned budget {learned.Budget:0.00e0} ({learned.Bands} band(s)), " +
-                                          $"{best:0.00e0} steps/s, {learned.Ms,7:F1} ms, == 64-row bands: {learnedDiff == null}");
-                        if (learnedDiff != null || learned.Budget < ShallowBandBudget.Floor || learned.Budget > cap * 1.0001 + 1)
+                        Console.WriteLine($"  {label,-36} {bw}x{bh}: {(calFrame.Calibrated ? $"calibrated {calRate:0.00e0} steps/s (first frame {calMs:F1} ms), " : "not calibrated, ")}" +
+                                          $"learned budget {learned.Budget:0.00e0} ({learned.Bands} band(s)), " +
+                                          $"{best:0.00e0} steps/s measured, {learned.Ms,7:F1} ms, == 64-row bands: {learnedDiff == null}");
+                        long floor = stats.ShallowBudget.FloorOf(ShallowKey(variant, schedule));
+                        cap = Math.Max(cap, floor);
+                        if (learnedDiff != null || !calFrame.Calibrated || learned.Budget < floor || learned.Budget > cap * 1.0001 + 1)
                         {
-                            Console.Error.WriteLine($"  FAIL {label} learned budget {learned.Budget:0.00e0} (cap {cap:0.00e0}): {learnedDiff ?? "budget"}");
+                            Console.Error.WriteLine($"  FAIL {label} learned budget {learned.Budget:0.00e0} (cap {cap:0.00e0}, calibrated {calFrame.Calibrated}): {learnedDiff ?? "budget"}");
                             failures++;
+                        }
+
+                        // The TDR bound: a budget's worth of the worst case takes about TargetBandMs
+                        // (MaxFloorBandMs at most at the shader's floor).
+                        {
+                            var nucleus = ShallowBandBudget.CalibrationView(0, 0f);
+                            int worstCap = (int)Math.Clamp(2.0 * learned.Budget / ((double)bw * bh), 16, int.MaxValue / 2);
+                            GpuPeriodicity.Mode = GpuPeriodicity.Off;
+                            Frame worst;
+                            long worstFloor;
+                            try
+                            {
+                                worst = Render(bw, bh, variant, schedule, 0, view: (nucleus.CenterX, nucleus.CenterY, nucleus.Scale, worstCap));
+                                worstFloor = stats.ShallowBudget.FloorOf(ShallowKey(variant, schedule));   // the periodicity-off shader's
+                            }
+                            finally { GpuPeriodicity.Reset(); }
+                            // (The periodicity-off shader is its own key: it calibrated for this frame.)
+                            double perBudgetMs = worst.DispatchMs * worst.Budget / ((double)bw * bh * worstCap);
+                            bool atFloor = worst.Budget <= worstFloor;
+                            double limit = atFloor ? 1.25 * ShallowBandBudget.MaxFloorBandMs : 2 * ShallowBandBudget.TargetBandMs;
+                            bool inSet = worst.It.All(i => i == worstCap);
+                            Console.WriteLine($"  {label,-36} {bw}x{bh}: worst case cap {worstCap}: {worst.Bands} band(s) at {worst.Budget:0.00e0}" +
+                                              $"{(atFloor ? " (the floor)" : "")}, GPU {worst.DispatchMs:F1} ms, a budget's worth {perBudgetMs:F1} ms (limit {limit:F0})");
+                            if (!inSet || !(perBudgetMs <= limit))
+                            {
+                                Console.Error.WriteLine($"  FAIL {label} worst case: {(inSet ? $"a budget's worth took {perBudgetMs:F1} ms" : "not every pixel ran to the cap")}");
+                                failures++;
+                            }
                         }
                         stats.ShallowBudget.Reset();
                     }
@@ -226,12 +271,21 @@ namespace FracturingFog
                 }
             k.SetPalette(null);
             return failures;
+
+            // The shader key the kernel learns the 1080p frame under (periodicity at its default).
+            long ShallowKey(Variant variant, int schedule)
+            {
+                // MandelbrotKernelSource.VariantKey (linked into both backends: called through src).
+                int v = (int)src.GetMethod("VariantKey")!.Invoke(null, new object[] { (int)FractalKind.Mandelbrot, GpuPeriodicity.Mode })!;
+                string? theme = variant switch { Variant.Colour => colour.PaletteId, Variant.Orbit => orbit.PaletteId, _ => null };
+                return ShallowBandBudget.Key(v, theme, variant == Variant.Orbit, schedule == GpuWavefront.On);
+            }
         }
 
         private sealed class Frame
         {
             public readonly int[] It; public readonly float[] Sm, Zr, Zi, Dr, Di, Trap; public readonly uint[] Col;
-            public double Ms, DispatchMs; public int Bands, Packets; public long Budget, Steps;
+            public double Ms, DispatchMs; public int Bands, Packets; public long Budget, Steps; public bool Calibrated;
 
             public Frame(int n)
             {

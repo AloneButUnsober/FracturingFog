@@ -270,6 +270,9 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     /// <summary>#2296 — this device's shallow band budgets, learned from measured throughput.</summary>
     public ShallowBandBudget ShallowBudget { get; } = new();
 
+    /// <summary>#2296 — whether the last shallow frame calibrated its shader first.</summary>
+    public bool LastShallowCalibrated { get; private set; }
+
     // #2296 — host-visible copy of the step counter's slots (gWork's first words).
     private Allocated _stepRead;
     public double LastReadbackMs { get; private set; }
@@ -666,17 +669,8 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         bool wave = GpuWavefront.Mode == GpuWavefront.On && prog.Has(WorkBinding);
         LastFrameWavefront = wave;
         bool trapOut = useColor && trapDst != null && prog.Has(TrapBinding);
-        // #2296 — the TDR band budget learned for this device and shader, and whether this
-        // is a sample frame: it runs the step-counting variant (the frame always ends in a
-        // wait, so its count is always read).
-        long shaderKey = ShallowBandBudget.Key(variant, useColor ? _activePaletteId : null, trapOut, wave);
-        long budget = ShallowBudget.For(shaderKey, out bool sample);
-        bool countSteps = sample && prog.Has(WorkBinding);
-        if (countSteps)
-        {
-            int counting = variant | MandelbrotKernelSource.CountStepsBit;
-            prog = useColor ? ColorProgram(_activePaletteId!, counting) : BaseProgram(counting);
-        }
+        long shaderKey = ShallowBandBudget.Key(variant, useColor ? _activePaletteId : null, trapOut, wave,
+            kind == FractalKind.Multibrot ? (int)param0 : 0);
 
         long t0 = Stopwatch.GetTimestamp();
         BeginFrameTiming();   // #1329
@@ -705,6 +699,25 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             WarpHalfSpan = warp.HalfSpan,
             Wave = wave ? 1 : 0,
         };
+        // #2296 — a frame that needs more bands than one calibrates its shader first (a
+        // fast GPU's frames are too latency-bound in bands to show its rate).
+        LastShallowCalibrated = mask == null && prog.Has(WorkBinding)
+            && ShallowBudget.WantsCalibration(shaderKey, width, height, maxIter, MandelbrotKernelSource.ShallowBandRowsOverride);
+        if (LastShallowCalibrated)
+        {
+            CalibrateShallow(shaderKey, blob, width, height, kind, useColor, wave);
+            BeginFrameTiming();   // the calibration used the timer (and waited)
+        }
+        // #2296 — the TDR band budget learned for this device and shader, and whether this
+        // is a sample frame: it runs the step-counting variant (the frame always ends in a
+        // wait, so its count is always read).
+        long budget = ShallowBudget.For(shaderKey, out bool sample);
+        bool countSteps = sample && prog.Has(WorkBinding);
+        if (countSteps)
+        {
+            int counting = variant | MandelbrotKernelSource.CountStepsBit;
+            prog = useColor ? ColorProgram(_activePaletteId!, counting) : BaseProgram(counting);
+        }
         // #1481 — TDR row bands, each its own submit (GPU packet), as the deep kernels
         // have (DispatchBands): the whole frame in one dispatch ran past the OS watchdog
         // on a GT 710. Every band's params go into their own slice of the params UBO up
@@ -777,38 +790,8 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             Check(_vk.CreateDescriptorPool(_device, in dpci, null, out pool), "vkCreateDescriptorPool");
 
             var sets = new DescriptorSet[bandCount];
-            var dslLocal = prog.Dsl;
-            // Bindings: UBO@0, perRow@100, iter@200, smooth@201, finalZD@202, [color@203],
-            // [trap@204], [work@205] — _buf[0..7] in that order (binding - UShift + 2 past t0);
-            // #1394: the mask@115. The UBO binding takes the band's slice.
-            var infos = stackalloc DescriptorBufferInfo[9];
-            var writes = stackalloc WriteDescriptorSet[9];
             for (int band = 0; band < bandCount; band++)
-            {
-                var dsai = new DescriptorSetAllocateInfo
-                {
-                    SType = StructureType.DescriptorSetAllocateInfo,
-                    DescriptorPool = pool, DescriptorSetCount = 1, PSetLayouts = &dslLocal,
-                };
-                Check(_vk.AllocateDescriptorSets(_device, in dsai, out sets[band]), "vkAllocateDescriptorSets");
-                for (int i = 0; i < bc; i++)
-                {
-                    uint b = prog.Bindings[i];
-                    int bufIndex = b == 0 ? 0 : b == TShift ? 1 : (int)b - UShift + 2;
-                    var buffer = b == MaskBinding ? MaskBuffer(mask) : _buf[bufIndex].Buffer;
-                    infos[i] = b == 0
-                        ? new DescriptorBufferInfo { Buffer = buffer, Offset = (ulong)band * stride, Range = (ulong)sizeof(ParamsBlob) }
-                        : new DescriptorBufferInfo { Buffer = buffer, Offset = 0, Range = Vk.WholeSize };
-                    writes[i] = new WriteDescriptorSet
-                    {
-                        SType = StructureType.WriteDescriptorSet,
-                        DstSet = sets[band], DstBinding = b, DescriptorCount = 1,
-                        DescriptorType = b == 0 ? DescriptorType.UniformBuffer : DescriptorType.StorageBuffer,
-                        PBufferInfo = &infos[i],
-                    };
-                }
-                _vk.UpdateDescriptorSets(_device, (uint)bc, writes, 0, null);
-            }
+                sets[band] = ShallowSet(prog, pool, mask, (ulong)band * stride);
 
             var cbai = new CommandBufferAllocateInfo
             {
@@ -887,6 +870,149 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
         LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
         return defer;
+    }
+
+    /// <summary>A shallow frame's descriptor set from <paramref name="pool"/>, bound to
+    /// <paramref name="prog"/>'s buffers. Bindings: UBO@0, perRow@100, iter@200,
+    /// smooth@201, finalZD@202, [color@203], [trap@204], [work@205] — _buf[0..7] in that
+    /// order (binding - UShift + 2 past t0); #1394: the mask@115. The UBO binding takes
+    /// the slice at <paramref name="uboOffset"/> (#1481: the band's).</summary>
+    private DescriptorSet ShallowSet(Program prog, DescriptorPool pool, GpuPixelMask? mask, ulong uboOffset)
+    {
+        int bc = prog.BindingCount;
+        var dslLocal = prog.Dsl;
+        var dsai = new DescriptorSetAllocateInfo
+        {
+            SType = StructureType.DescriptorSetAllocateInfo,
+            DescriptorPool = pool, DescriptorSetCount = 1, PSetLayouts = &dslLocal,
+        };
+        Check(_vk.AllocateDescriptorSets(_device, in dsai, out DescriptorSet set), "vkAllocateDescriptorSets");
+        var infos = stackalloc DescriptorBufferInfo[9];
+        var writes = stackalloc WriteDescriptorSet[9];
+        for (int i = 0; i < bc; i++)
+        {
+            uint b = prog.Bindings[i];
+            int bufIndex = b == 0 ? 0 : b == TShift ? 1 : (int)b - UShift + 2;
+            var buffer = b == MaskBinding ? MaskBuffer(mask) : _buf[bufIndex].Buffer;
+            infos[i] = b == 0
+                ? new DescriptorBufferInfo { Buffer = buffer, Offset = uboOffset, Range = (ulong)sizeof(ParamsBlob) }
+                : new DescriptorBufferInfo { Buffer = buffer, Offset = 0, Range = Vk.WholeSize };
+            writes[i] = new WriteDescriptorSet
+            {
+                SType = StructureType.WriteDescriptorSet,
+                DstSet = set, DstBinding = b, DescriptorCount = 1,
+                DescriptorType = b == 0 ? DescriptorType.UniformBuffer : DescriptorType.StorageBuffer,
+                PBufferInfo = &infos[i],
+            };
+        }
+        _vk.UpdateDescriptorSets(_device, (uint)bc, writes, 0, null);
+        return set;
+    }
+
+    // #2296 — calibration (ShallowBandBudget.Calibrate): synthetic frames of the frame's
+    // shader with the periodicity check off and the step counter on, over the frame's
+    // first rows, every pixel interior (CalibrationView), so every pixel runs to the cap.
+    // Each is one submit, timed alone and waited for; the frame's own bands rewrite the
+    // params and overwrite every output after it (a masked frame never calibrates).
+    private void CalibrateShallow(long shaderKey, ParamsBlob frame, int width, int height, FractalKind kind,
+        bool useColor, bool wave)
+    {
+        var view = ShallowBandBudget.CalibrationView((int)kind, frame.Param0);
+        int variant = MandelbrotKernelSource.VariantKey((int)kind, GpuPeriodicity.Off) | MandelbrotKernelSource.CountStepsBit;
+        Program prog = useColor ? ColorProgram(_activePaletteId!, variant) : BaseProgram(variant);
+        var b = frame;
+        float cxHi = (float)view.CenterX, cyHi = (float)view.CenterY, scHi = (float)view.Scale;
+        (b.CXHi, b.CXLo) = (cxHi, (float)(view.CenterX - cxHi));
+        (b.CYHi, b.CYLo) = (cyHi, (float)(view.CenterY - cyHi));
+        (b.ScaleHi, b.ScaleLo) = (scHi, (float)(view.Scale - scHi));
+        (b.Param0, b.Param1) = (view.Param0, view.Param1);
+        b.UsePerRow = 0;
+        b.WarpStrength = 0f;
+        (b.RowBase, b.Band) = (0, 0);
+        if (_buf[0].Size < (ulong)sizeof(ParamsBlob))
+        {
+            FreeBuffer(ref _buf[0]);
+            _buf[0] = AllocBuffer((ulong)sizeof(ParamsBlob), BufferUsageFlags.UniformBufferBit);
+        }
+
+        DescriptorPool pool = default;
+        try
+        {
+            var poolSizes = stackalloc DescriptorPoolSize[2]
+            {
+                new DescriptorPoolSize { Type = DescriptorType.UniformBuffer, DescriptorCount = 1 },
+                new DescriptorPoolSize { Type = DescriptorType.StorageBuffer, DescriptorCount = (uint)(prog.BindingCount - 1) },
+            };
+            var dpci = new DescriptorPoolCreateInfo
+            {
+                SType = StructureType.DescriptorPoolCreateInfo,
+                MaxSets = 1, PoolSizeCount = 2, PPoolSizes = poolSizes,
+            };
+            Check(_vk.CreateDescriptorPool(_device, in dpci, null, out pool), "vkCreateDescriptorPool");
+            var set = ShallowSet(prog, pool, null, 0);
+
+            ShallowBudget.Calibrate(shaderKey, width, ShallowBandBudget.CalibrationRows(width, height), (rows, cap) =>
+            {
+                b.MaxIter = cap;
+                b.BandRows = rows;
+                void* mappedUbo;
+                Check(_vk.MapMemory(_device, _buf[0].HostMemory, 0, (ulong)sizeof(ParamsBlob), 0, &mappedUbo), "vkMapMemory");
+                *(ParamsBlob*)mappedUbo = b;
+                _vk.UnmapMemory(_device, _buf[0].HostMemory);
+                ZeroDevice(_buf[7]);   // the step counter (and band 0's wavefront counter)
+
+                var cbai = new CommandBufferAllocateInfo
+                {
+                    SType = StructureType.CommandBufferAllocateInfo,
+                    CommandPool = _cmdPool, Level = CommandBufferLevel.Primary, CommandBufferCount = 1,
+                };
+                Check(_vk.AllocateCommandBuffers(_device, in cbai, out CommandBuffer cmd), "vkAllocateCommandBuffers");
+                bool submitted = false;
+                try
+                {
+                    var begin = new CommandBufferBeginInfo
+                    {
+                        SType = StructureType.CommandBufferBeginInfo,
+                        Flags = CommandBufferUsageFlags.OneTimeSubmitBit,
+                    };
+                    Check(_vk.BeginCommandBuffer(cmd, in begin), "vkBeginCommandBuffer");
+                    _timer.BeginFrame();
+                    _timer.Begin(cmd);
+                    FlushPending(cmd);
+                    _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, prog.Pipeline);
+                    var s = set;
+                    _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, prog.Layout, 0, 1, &s, 0, null);
+                    if (wave) _vk.CmdDispatch(cmd, GpuWavefront.Groups((long)rows * width, prog.Shape.Threads), 1, 1);
+                    else _vk.CmdDispatch(cmd, prog.Shape.GroupsX(width), prog.Shape.GroupsY(rows), 1);
+                    _timer.Mark(cmd, GpuStage.Dispatch);
+                    RecordStepRead(cmd);
+                    Check(_vk.EndCommandBuffer(cmd), "vkEndCommandBuffer");
+                    var submit = new SubmitInfo
+                    {
+                        SType = StructureType.SubmitInfo,
+                        CommandBufferCount = 1, PCommandBuffers = &cmd,
+                    };
+                    long t0 = Stopwatch.GetTimestamp();
+                    submitted = true;
+                    Check(_vk.QueueSubmit(_ctx.ComputeQueue, 1, &submit, default), "vkQueueSubmit");
+                    WaitQueue();
+                    submitted = false;
+                    long steps = ReadStepSlots();
+                    double wallMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+                    var times = _timer.EndFrame();
+                    return new ShallowBandBudget.CalibrationSample(steps, times?.DispatchMs, wallMs);
+                }
+                finally
+                {
+                    if (submitted) _vk.QueueWaitIdle(_ctx.ComputeQueue);   // never free a running command buffer
+                    _vk.FreeCommandBuffers(_device, _cmdPool, 1, &cmd);
+                }
+            });
+        }
+        finally
+        {
+            if (pool.Handle != 0) _vk.DestroyDescriptorPool(_device, pool, null);
+        }
     }
 
     // #2296 — after the last band: copy the step counter's slots to a host-visible

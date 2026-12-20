@@ -652,7 +652,8 @@ RWStructuredBuffer<float> gTrap : register(u4);
     /// <see cref="ShallowBandRowsOverride"/>. One band covering the frame when it fits
     /// the budget.</summary>
     /// <para>#2296 — <paramref name="iterBudget"/>: the band budget the host learned for the
-    /// device and shader (ShallowBandBudget), at least <see cref="ShallowDispatchIterBudget"/>.</para>
+    /// device and shader (ShallowBandBudget): at least <see cref="ShallowDispatchIterBudget"/>,
+    /// unless the shader's calibration lowered its floor (a heavy shader on a slow GPU).</para>
     public static (int RowBase, int Rows)[] ShallowBands(int width, int height, int maxIter,
         int groupRows = PerturbGroupRows, uint[]? maskWords = null, long iterBudget = ShallowDispatchIterBudget)
         => Bands(width, height, maxIter, groupRows, maskWords, iterBudget, ShallowBandRowsOverride);
