@@ -148,6 +148,13 @@ itself when all of these hold, and the window title says which way it went:
   `FF_DEEP_ROUTE_CALIBRATION=0` turns that off).
 * **Testing on a software driver.** `FF_VULKAN_ALLOW_CPU=1` lets llvmpipe run the
   compute kernels (slower; for testing only).
+* **Graphics memory.** On a card with its own memory, the Vulkan compute kernels keep
+  what they read over and over (reference orbits, volume grids, relief height fields,
+  the ODE integrator's state) in that memory, and FF picks once per card where the
+  rendered pixels go (#2274). `FF_VULKAN_MEMORY=host` puts every buffer in system
+  memory instead (the older, slower layout, for comparison); `device-outputs` and
+  `host-outputs` pin where the pixels go. Integrated GPUs share one memory, so this
+  changes nothing there.
 * **3D fractals** (Mandelbulb, Mandelbox, …) use a separate GPU path (ILGPU) that
   needs CUDA (NVIDIA's proprietary driver) or OpenCL with double precision;
   `Help → Hardware` → *GPU Compute (ILGPU)* shows what it found.

@@ -20,7 +20,8 @@
 // reads or writes a buffer in them does it over PCIe. FindDeviceLocalType picks
 // the VRAM type for a device-local buffer that a host-visible staging twin feeds
 // or drains with vkCmdCopyBuffer (VulkanComputeKernel's staged buffers;
-// VulkanBufferPlacement says which those are).
+// VulkanBufferPlacement says which those are). #2274 / #1327: the staging lives in
+// VulkanBuffers, shared by every Vulkan kernel.
 
 using System;
 
@@ -28,7 +29,8 @@ using Silk.NET.Vulkan;
 
 namespace FracturingFog.Rendering.Vulkan;
 
-/// <summary>#1228 — where <see cref="VulkanComputeKernel"/> keeps its buffers.</summary>
+/// <summary>#1228 — where <see cref="VulkanComputeKernel"/> keeps its buffers; since #2274 /
+/// #1327 every other Vulkan kernel too (<see cref="VulkanBuffers"/>), FF_VULKAN_MEMORY included.</summary>
 public enum VulkanBufferPlacement
 {
     /// <summary>Shader inputs (orbit, SA / BLA) in VRAM; the frame outputs and the
@@ -105,6 +107,11 @@ public static unsafe class VulkanHostMemory
         }
         return any;
     }
+
+    /// <summary>#2274 — where <see cref="VulkanBufferPlacement.Auto"/> keeps the outputs of the
+    /// kernels other than the escape-time one on this device: the escape-time kernel's measured
+    /// choice (#2294, <see cref="VulkanOutputPlacement"/>), else host-cached memory (#1228).</summary>
+    public static bool AutoOutputsInVram(VulkanContext ctx) => VulkanBuffers.AutoOutputsInVram(ctx);
 
     /// <summary>True when memory type <paramref name="memType"/> lives on a
     /// device-local heap (VRAM on a discrete card; all memory on a unified one).</summary>

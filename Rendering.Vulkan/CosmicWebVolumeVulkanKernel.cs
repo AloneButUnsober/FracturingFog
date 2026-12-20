@@ -21,6 +21,7 @@ using FracturingFog.CosmicWeb;
 using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using Buffer = Silk.NET.Vulkan.Buffer;
+using Allocated = FracturingFog.Rendering.Vulkan.VulkanBuffer;
 
 namespace FracturingFog.Rendering.Vulkan;
 
@@ -32,7 +33,8 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
     [StructLayout(LayoutKind.Sequential)]
     private struct Ints { public uint Width, Height, Grid, Steps, DepthColour, Background, BandStart, BandEnd, TileStride, Pad0, Pad1, Pad2; }
 
-    private struct Allocated { public Buffer Buffer; public DeviceMemory Memory; public ulong Size; }
+    // #2274 — every buffer comes from the shared VulkanBuffers (the #1228 placement).
+    private readonly VulkanBuffers _mem;
 
     private readonly VulkanContext _ctx;
     private readonly bool _ownsContext;
@@ -51,18 +53,25 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
 
     public string Backend => "Vulkan";
     public string DeviceName => _ctx.PickedName;
+    /// <summary>#2274 — the buffer layout this kernel runs.</summary>
+    public VulkanBufferPlacement Placement => _mem.Placement;
+    /// <summary>#2274 — the most VRAM this kernel's buffers have held (tests).</summary>
+    public long PeakDeviceLocalBytes => _mem.PeakDeviceLocalBytes;
     public string LastError { get; private set; } = "";
     public const double BandTargetMs = VolumeBandOrder.BandTargetMs;
     public double LongestPassMs { get; private set; }
 
     private static readonly uint[] s_binds = { 0, TShift, TShift + 1, TShift + 2, UShift, UShift + 1 };
 
-    public CosmicWebVolumeVulkanKernel(VulkanContext ctx, bool ownsContext = false)
+    /// <param name="placement">#2274 — the buffer layout; null reads FF_VULKAN_MEMORY
+    /// (<see cref="VulkanHostMemory.PlacementFromEnvironment"/>).</param>
+    public CosmicWebVolumeVulkanKernel(VulkanContext ctx, bool ownsContext = false, VulkanBufferPlacement? placement = null)
     {
         _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
         _ownsContext = ownsContext;
         _vk = ctx.Vk;
         _device = ctx.Device;
+        _mem = new VulkanBuffers(ctx, placement ?? VulkanHostMemory.PlacementFromEnvironment());
         var cpci = new CommandPoolCreateInfo
         {
             SType = StructureType.CommandPoolCreateInfo, QueueFamilyIndex = ctx.ComputeQueueFamily,
@@ -85,7 +94,7 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
     }
 
     /// <summary>A kernel on its own Vulkan context, or null when there is no Vulkan device. Never throws.</summary>
-    public static CosmicWebVolumeVulkanKernel? TryCreateWithOwnContext()
+    public static CosmicWebVolumeVulkanKernel? TryCreateWithOwnContext(VulkanBufferPlacement? placement = null)
     {
         VulkanContext? ctx = null;
         try
@@ -93,7 +102,7 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
             ctx = VulkanContext.CreateInstance();
             if (ctx.EnumerateDevices().Count == 0) { ctx.Dispose(); return null; }
             ctx.CreateComputeDevice();
-            return new CosmicWebVolumeVulkanKernel(ctx, ownsContext: true);
+            return new CosmicWebVolumeVulkanKernel(ctx, ownsContext: true, placement);
         }
         catch { ctx?.Dispose(); return null; }
     }
@@ -133,7 +142,7 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
         if (_grid.Buffer.Handle != 0 && _gridKey != null && _gridKey.TryGetTarget(out var held) && ReferenceEquals(held, grid)) return _grid;
         Free(ref _grid);
         _gridKey = null;
-        _grid = Alloc((ulong)grid.Value.Length * sizeof(float), BufferUsageFlags.StorageBufferBit);
+        _grid = Alloc((ulong)grid.Value.Length * sizeof(float), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
         fixed (float* src = grid.Value) Write(_grid, src, grid.Value.Length * sizeof(float));
         _gridKey = new WeakReference<CosmicWebDensityGrid>(grid);
         return _grid;
@@ -153,12 +162,12 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
                 var pipe = PipelineOnce();
                 var g = GridBuffer(grid);
                 var f = pp.PackFloats();
-                par = Alloc((ulong)(f.Length * sizeof(float)), BufferUsageFlags.StorageBufferBit);
+                par = Alloc((ulong)(f.Length * sizeof(float)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
                 fixed (float* src = f) Write(par, src, f.Length * sizeof(float));
-                lutBuf = Alloc((ulong)(lut.Length * sizeof(uint)), BufferUsageFlags.StorageBufferBit);
+                lutBuf = Alloc((ulong)(lut.Length * sizeof(uint)), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
                 fixed (uint* src = lut) Write(lutBuf, src, lut.Length * sizeof(uint));
-                col = Alloc((ulong)total * sizeof(uint), BufferUsageFlags.StorageBufferBit, readback: true);
-                dep = Alloc((ulong)total * sizeof(uint), BufferUsageFlags.StorageBufferBit, readback: true);
+                col = Alloc((ulong)total * sizeof(uint), BufferUsageFlags.StorageBufferBit, VulkanResidency.Output);
+                dep = Alloc((ulong)total * sizeof(uint), BufferUsageFlags.StorageBufferBit, VulkanResidency.Output);
 
                 var poolSizes = stackalloc DescriptorPoolSize[2]
                 {
@@ -186,6 +195,8 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
                 _vk.UpdateDescriptorSets(_device, Bindings, writes, 0, null);
 
                 LongestPassMs = 0;
+                // #2274 — the last band copies the staged outputs out.
+                var outs = new[] { new VulkanReadback(col, (ulong)total * sizeof(uint)), new VulkanReadback(dep, (ulong)total * sizeof(uint)) };
                 int threads = VolumeBandOrder.Threads(total);
                 uint stride = VolumeBandOrder.TileStride(VolumeBandOrder.Tiles(total));
                 int start = 0;
@@ -200,7 +211,7 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
                     };
                     Write(_ints, &ints, sizeof(Ints));
                     long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                    Submit(pipe, set, (uint)((end - start + CosmicWebVolumeKernelSource.GroupSize - 1) / CosmicWebVolumeKernelSource.GroupSize));
+                    Submit(pipe, set, (uint)((end - start + CosmicWebVolumeKernelSource.GroupSize - 1) / CosmicWebVolumeKernelSource.GroupSize), end >= threads ? outs : default);
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                     LongestPassMs = Math.Max(LongestPassMs, ms);
                     _bandPixels = VolumeBandOrder.NextBand(end - start, ms, BandTargetMs);   // #2276: the band that ran (#2045 cap)
@@ -227,7 +238,9 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
         }
     }
 
-    private void Submit(Pipeline pipe, DescriptorSet set, uint groups)
+    // #2274 — the queued uploads land first (FlushPending); the staged outputs in
+    // outs are copied to their host-visible twins last. groups 0: no dispatch.
+    private void Submit(Pipeline pipe, DescriptorSet set, uint groups, ReadOnlySpan<VulkanReadback> outs = default)
     {
         var cbai = new CommandBufferAllocateInfo
         {
@@ -238,12 +251,17 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
         {
             var begin = new CommandBufferBeginInfo { SType = StructureType.CommandBufferBeginInfo, Flags = CommandBufferUsageFlags.OneTimeSubmitBit };
             Check(_vk.BeginCommandBuffer(cmd, in begin), "vkBeginCommandBuffer");
-            _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, pipe);
-            var s = set;
-            _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, _layout, 0, 1, &s, 0, null);
-            _vk.CmdDispatch(cmd, groups, 1, 1);
+            _mem.FlushPending(cmd);
+            if (groups > 0)
+            {
+                _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, pipe);
+                var s = set;
+                _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, _layout, 0, 1, &s, 0, null);
+                _vk.CmdDispatch(cmd, groups, 1, 1);
+            }
             var barrier = new MemoryBarrier { SType = StructureType.MemoryBarrier, SrcAccessMask = AccessFlags.ShaderWriteBit, DstAccessMask = AccessFlags.HostReadBit };
             _vk.CmdPipelineBarrier(cmd, PipelineStageFlags.ComputeShaderBit, PipelineStageFlags.HostBit, 0, 1, &barrier, 0, null, 0, null);
+            _mem.RecordReadback(cmd, outs);
             Check(_vk.EndCommandBuffer(cmd), "vkEndCommandBuffer");
             var c = cmd;
             var submit = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = 1, PCommandBuffers = &c };
@@ -253,40 +271,15 @@ public sealed unsafe class CosmicWebVolumeVulkanKernel : ICosmicWebVolumeKernel
         finally { _vk.FreeCommandBuffers(_device, _cmdPool, 1, in cmd); }
     }
 
-    private Allocated Alloc(ulong size, BufferUsageFlags usage, bool readback = false)
-    {
-        var bci = new BufferCreateInfo { SType = StructureType.BufferCreateInfo, Size = size, Usage = usage, SharingMode = SharingMode.Exclusive };
-        Check(_vk.CreateBuffer(_device, in bci, null, out Buffer buffer), "vkCreateBuffer");
-        _vk.GetBufferMemoryRequirements(_device, buffer, out MemoryRequirements req);
-        uint memType = VulkanHostMemory.FindType(_vk, _ctx.PhysicalDevice, req.MemoryTypeBits, readback);
-        var mai = new MemoryAllocateInfo { SType = StructureType.MemoryAllocateInfo, AllocationSize = req.Size, MemoryTypeIndex = memType };
-        Check(_vk.AllocateMemory(_device, in mai, null, out DeviceMemory mem), "vkAllocateMemory");
-        Check(_vk.BindBufferMemory(_device, buffer, mem, 0), "vkBindBufferMemory");
-        return new Allocated { Buffer = buffer, Memory = mem, Size = size };
-    }
+    // #2274 — VulkanBuffers places each buffer by what it is for (VulkanResidency).
+    private Allocated Alloc(ulong size, BufferUsageFlags usage, VulkanResidency residency = VulkanResidency.Host)
+        => _mem.Alloc(size, usage, residency);
 
-    private void Free(ref Allocated a)
-    {
-        if (a.Buffer.Handle != 0) _vk.DestroyBuffer(_device, a.Buffer, null);
-        if (a.Memory.Handle != 0) _vk.FreeMemory(_device, a.Memory, null);
-        a = default;
-    }
+    private void Free(ref Allocated a) => _mem.Free(ref a);
 
-    private void Write(Allocated a, void* src, int bytes)
-    {
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)bytes, 0, &mapped), "vkMapMemory");
-        System.Buffer.MemoryCopy(src, mapped, bytes, bytes);
-        _vk.UnmapMemory(_device, a.Memory);
-    }
+    private void Write(Allocated a, void* src, int bytes) => _mem.Write(a, src, bytes);
 
-    private void Read(Allocated a, Span<byte> dst)
-    {
-        void* mapped;
-        Check(_vk.MapMemory(_device, a.Memory, 0, (ulong)dst.Length, 0, &mapped), "vkMapMemory");
-        new ReadOnlySpan<byte>(mapped, dst.Length).CopyTo(dst);
-        _vk.UnmapMemory(_device, a.Memory);
-    }
+    private void Read(Allocated a, Span<byte> dst) => _mem.Read(a, dst);
 
     private static void Check(Result r, string what)
     {
