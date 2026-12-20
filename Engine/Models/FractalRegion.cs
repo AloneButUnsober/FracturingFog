@@ -1338,6 +1338,28 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public int? BulbIterations { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? UserBulbIterations { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserBulbTime { get; set; }
+        // #1313 — the User Bulb dialog's lighting (lights, shadow, AO, fog, background) as
+        // --param keys. Deliberately NOT captured by Snapshot(UserBulb): they are dialog-session
+        // settings, not region-owned, so #960's family reset never clears them on recall and a
+        // saved region is unchanged. UserBulbLightingSnapshot carries them for the Command builder.
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbLightTheta { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbLightPhi { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbLight1Intensity { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public uint? UserBulbLight1Color { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbLight2Theta { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbLight2Phi { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbLight2Intensity { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public uint? UserBulbLight2Color { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbLight3Theta { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbLight3Phi { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbLight3Intensity { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public uint? UserBulbLight3Color { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbShadowSoft { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserBulbAOSamples { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbAOStrength { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbFogDensity { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public uint? UserBulbBgTopColor { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public uint? UserBulbBgBottomColor { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MandelboxScale { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MandelboxFixedRadius { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MandelboxMinRadius { get; set; }
@@ -1421,6 +1443,48 @@ namespace FracturingFog.Models
         /// type has none. <see cref="ApplyTo"/> is null-guarded per field, so
         /// re-applying this touches ONLY the camera — an orbit can drive the
         /// azimuth every frame without resetting other (possibly animated) params.</summary>
+        /// <summary>#1313 — the User Bulb dialog's lighting that is off its default, as --param
+        /// keys (null when all are stock). Kept apart from <see cref="Snapshot"/> so the region
+        /// family does not own them (see the key declarations).</summary>
+        public static RegionFractalParams? UserBulbLightingSnapshot(FractalParameters? p)
+        {
+            if (p == null) return null;
+            var D = new FractalParameters();
+            static T? Off<T>(T v, T d) where T : struct => EqualityComparer<T>.Default.Equals(v, d) ? null : v;
+            var rp = new RegionFractalParams
+            {
+                UserBulbLightTheta = Off(p.UserBulbLightTheta, D.UserBulbLightTheta),
+                UserBulbLightPhi = Off(p.UserBulbLightPhi, D.UserBulbLightPhi),
+                UserBulbLight1Intensity = Off(p.UserBulbLight1Intensity, D.UserBulbLight1Intensity),
+                UserBulbLight1Color = Off(p.UserBulbLight1Color, D.UserBulbLight1Color),
+                UserBulbLight2Theta = Off(p.UserBulbLight2Theta, D.UserBulbLight2Theta),
+                UserBulbLight2Phi = Off(p.UserBulbLight2Phi, D.UserBulbLight2Phi),
+                UserBulbLight2Intensity = Off(p.UserBulbLight2Intensity, D.UserBulbLight2Intensity),
+                UserBulbLight2Color = Off(p.UserBulbLight2Color, D.UserBulbLight2Color),
+                UserBulbLight3Theta = Off(p.UserBulbLight3Theta, D.UserBulbLight3Theta),
+                UserBulbLight3Phi = Off(p.UserBulbLight3Phi, D.UserBulbLight3Phi),
+                UserBulbLight3Intensity = Off(p.UserBulbLight3Intensity, D.UserBulbLight3Intensity),
+                UserBulbLight3Color = Off(p.UserBulbLight3Color, D.UserBulbLight3Color),
+                UserBulbShadowSoft = Off(p.UserBulbShadowSoft, D.UserBulbShadowSoft),
+                UserBulbAOSamples = Off(p.UserBulbAOSamples, D.UserBulbAOSamples),
+                UserBulbAOStrength = Off(p.UserBulbAOStrength, D.UserBulbAOStrength),
+                UserBulbFogDensity = Off(p.UserBulbFogDensity, D.UserBulbFogDensity),
+                UserBulbBgTopColor = Off(p.UserBulbBgTopColor, D.UserBulbBgTopColor),
+                UserBulbBgBottomColor = Off(p.UserBulbBgBottomColor, D.UserBulbBgBottomColor),
+            };
+            return rp.ToKeyValues().Count > 0 ? rp : null;
+        }
+
+        /// <summary>#1313 — the Command builder's --param pairs for a live view: the family
+        /// snapshot plus, for a User Bulb, the dialog lighting off its default.</summary>
+        public static IReadOnlyList<KeyValuePair<string, string>> CommandKeyValues(FractalType type, FractalParameters? p)
+        {
+            var list = new List<KeyValuePair<string, string>>(Snapshot(type, p)?.ToKeyValues() ?? Array.Empty<KeyValuePair<string, string>>());
+            if (type == FractalType.UserBulb && UserBulbLightingSnapshot(p) is { } lit)
+                list.AddRange(lit.ToKeyValues());
+            return list;
+        }
+
         public static RegionFractalParams? CameraSnapshot(FractalType type, FractalParameters? p)
         {
             var full = Snapshot(type, p);
@@ -3575,6 +3639,24 @@ namespace FracturingFog.Models
             if (BulbIterations.HasValue) p.BulbIterations = BulbIterations.Value;
             if (UserBulbIterations.HasValue) p.UserBulbIterations = UserBulbIterations.Value;
             if (UserBulbTime.HasValue) p.UserBulbTime = UserBulbTime.Value;
+            if (UserBulbLightTheta.HasValue) p.UserBulbLightTheta = UserBulbLightTheta.Value;   // #1313
+            if (UserBulbLightPhi.HasValue) p.UserBulbLightPhi = UserBulbLightPhi.Value;   // #1313
+            if (UserBulbLight1Intensity.HasValue) p.UserBulbLight1Intensity = UserBulbLight1Intensity.Value;   // #1313
+            if (UserBulbLight1Color.HasValue) p.UserBulbLight1Color = UserBulbLight1Color.Value;   // #1313
+            if (UserBulbLight2Theta.HasValue) p.UserBulbLight2Theta = UserBulbLight2Theta.Value;   // #1313
+            if (UserBulbLight2Phi.HasValue) p.UserBulbLight2Phi = UserBulbLight2Phi.Value;   // #1313
+            if (UserBulbLight2Intensity.HasValue) p.UserBulbLight2Intensity = UserBulbLight2Intensity.Value;   // #1313
+            if (UserBulbLight2Color.HasValue) p.UserBulbLight2Color = UserBulbLight2Color.Value;   // #1313
+            if (UserBulbLight3Theta.HasValue) p.UserBulbLight3Theta = UserBulbLight3Theta.Value;   // #1313
+            if (UserBulbLight3Phi.HasValue) p.UserBulbLight3Phi = UserBulbLight3Phi.Value;   // #1313
+            if (UserBulbLight3Intensity.HasValue) p.UserBulbLight3Intensity = UserBulbLight3Intensity.Value;   // #1313
+            if (UserBulbLight3Color.HasValue) p.UserBulbLight3Color = UserBulbLight3Color.Value;   // #1313
+            if (UserBulbShadowSoft.HasValue) p.UserBulbShadowSoft = UserBulbShadowSoft.Value;   // #1313
+            if (UserBulbAOSamples.HasValue) p.UserBulbAOSamples = UserBulbAOSamples.Value;   // #1313
+            if (UserBulbAOStrength.HasValue) p.UserBulbAOStrength = UserBulbAOStrength.Value;   // #1313
+            if (UserBulbFogDensity.HasValue) p.UserBulbFogDensity = UserBulbFogDensity.Value;   // #1313
+            if (UserBulbBgTopColor.HasValue) p.UserBulbBgTopColor = UserBulbBgTopColor.Value;   // #1313
+            if (UserBulbBgBottomColor.HasValue) p.UserBulbBgBottomColor = UserBulbBgBottomColor.Value;   // #1313
             if (MandelboxScale.HasValue) p.MandelboxScale = MandelboxScale.Value;
             if (MandelboxFixedRadius.HasValue) p.MandelboxFixedRadius = MandelboxFixedRadius.Value;
             if (MandelboxMinRadius.HasValue) p.MandelboxMinRadius = MandelboxMinRadius.Value;

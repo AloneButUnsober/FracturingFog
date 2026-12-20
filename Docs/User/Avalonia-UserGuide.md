@@ -944,6 +944,8 @@ An applied recipe is ordinary bindings, so it saves with the region and the Comm
 
 Audio drive is saved with the region. A batch **video** plays it from a music file: `--batch --mode video --region "<name>" --audio music.wav` drives the region's bindings at each frame's time (same attack / release / Rate / Edge as live) and muxes the music into the video (#1432). `--audio-bind PARAM=SIGNAL,min=…,max=…` adds or replaces one binding, and the Control Center **Automate** (Command) builder writes one per live binding. An uncompressed WAV needs nothing else; other formats, and the mux, need ffmpeg. A still image renders the knobs at their current values.
 
+A batch **slideshow** takes the same flags (#1688): `--batch --slideshow "<preset>" --audio music.wav` drives each leg's region bindings from the music at the show's time, so the track runs on across legs, and muxes it into the video.
+
 ---
 
 ## 12. Screenshot + Poster

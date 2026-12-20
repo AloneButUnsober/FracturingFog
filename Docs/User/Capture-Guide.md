@@ -995,6 +995,21 @@ Notes:
 - A non-zero preset **Seed** fixes the region order and random themes, the same order the form's **Up next** strip shows and the live slideshow plays. Seed 0 shuffles afresh each run.
 - `--keep-frames` keeps the PNG sequence at its temp path after ffmpeg succeeds. Default behaviour deletes it.
 
+Leg animations and the Adaptive sweep play as they do live (#1311). An *Animation* preset, or an
+Image or Video preset with *Enable animations*, gives each region its attached animation or a random
+compatible one from the library (the preset's animation filters apply); it plays from the region's
+start (Image and Animation) or the leg's start (Video), and every frame of such a leg is rendered. A
+preset with the **Adaptive sweep** on sweeps the Adaptive value across each leg (Forward, Reverse or
+PingPong, once or looping) instead of holding `--adaptive`. A beat-timed sweep (audio-reactive) needs
+live audio, so batch sweeps once per leg and says so in the console. Rendering every frame makes these
+legs slower than held ones.
+
+`--audio FILE` plays the regions' audio bindings across a slideshow (#1688): each leg drives its own
+region's bindings (with `--audio-preset` and `--audio-bind` laid over them, as in a video) from the
+music at the show's time, so the track runs on across legs rather than restarting, and the music is
+muxed into the output (a GIF has no sound track). A leg with live bindings renders every frame. The
+presets' own audio-reactive settings follow live audio and are not driven by the file.
+
 ### Watermark (on by default)
 
 Every batch render — image, video, and image/video slideshow — paints the

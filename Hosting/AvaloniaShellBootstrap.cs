@@ -2934,10 +2934,12 @@ namespace FracturingFog.Hosting
                     });
                 // #997 — live per-family settings (Julia constant, 3D camera, …)
                 // as --param pairs, via the same snapshot a saved region uses.
+                // #1313 — plus a User Bulb's dialog lighting (not region-owned, so not in the snapshot).
                 cc.FamilyParamsSerializer = (type, fp) =>
+                    global::FracturingFog.Models.RegionFractalParams.CommandKeyValues(type, fp);
+                shell.FamilyParamsSerializer = (type, fp) =>   // #1996 — send a pixel's path to Math Plane 3D
                     global::FracturingFog.Models.RegionFractalParams.Snapshot(type, fp)?.ToKeyValues()
                     ?? (IReadOnlyList<KeyValuePair<string, string>>)Array.Empty<KeyValuePair<string, string>>();
-                shell.FamilyParamsSerializer = cc.FamilyParamsSerializer;   // #1996 — send a pixel's path to Math Plane 3D
                 // #1305 — fractal QR code export (Capture > QR Code).
                 cc.QrCode.Preflight = global::FracturingFog.Imaging.Qr.QrExport.Preflight;
                 cc.QrCode.ExportRequested = (opt, size) => ExportQrCodeAsync(shell, opt, size);

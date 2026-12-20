@@ -381,6 +381,16 @@ side (above / below) it is on.
 
 L1 / L2 / L3 intensity sliders weight three directional contributions (key / fill / rim).
 
+**Headless (#1313).** The dialog's lighting goes into a batch render as `--param` keys:
+`UserBulbLightTheta`, `UserBulbLightPhi`, `UserBulbLight1Intensity` … `UserBulbLight3Intensity`,
+`UserBulbLight1Color` … `UserBulbLight3Color`, `UserBulbLight2Theta` / `Phi`, `UserBulbLight3Theta` /
+`Phi`, `UserBulbShadowSoft`, `UserBulbAOSamples`, `UserBulbAOStrength`, `UserBulbFogDensity`,
+`UserBulbBgTopColor` and `UserBulbBgBottomColor` (angles in radians, colours as a 32-bit ARGB
+number), e.g. `--param UserBulbFogDensity=1.5`. The Control Center **Command** builder writes the
+ones that are off their default. They are settings of the dialog, not of a region: saving or
+recalling a region does not change them. Today only AO and fog change the image; the light, shadow
+and background knobs are being looked at in #2307 (the Lighting & FX block lights the bulb).
+
 ### Mouse
 
 | Input | Action |

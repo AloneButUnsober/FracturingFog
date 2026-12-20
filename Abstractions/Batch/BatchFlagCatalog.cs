@@ -637,18 +637,19 @@ namespace FracturingFog.Batch
                 Txt(BatchFlags.Animation, Video, BatchModes.Video,
                     "Play a saved animation across the video (every frame re-renders; use --video-motion hold for an animated still).",
                     BatchFlagSource.Animation),
-                PathFlag(BatchFlags.Audio, Video, BatchModes.Video,
+                PathFlag(BatchFlags.Audio, Video, BatchModes.Sequence,
                     "Audio file that drives the region's audio bindings, an --audio-preset and every --audio-bind "
-                    + "across the video, read at each frame's time; muxed into the output. An uncompressed WAV is read "
+                    + "across the video, or each slideshow leg's region bindings with the music running across the show "
+                    + "(#1688), read at each frame's time; muxed into the output (not a GIF). An uncompressed WAV is read "
                     + "directly; other formats, and the mux, need ffmpeg.", "FILE")
                     with { PathIsInput = true, Example = "music.wav" },
-                Txt(BatchFlags.AudioBind, Video, BatchModes.Video,
+                Txt(BatchFlags.AudioBind, Video, BatchModes.Sequence,
                     "Drive a setting from --audio: PARAM=SIGNAL[,key=value…], keys min, max, gain, bias, curve, invert, "
                     + "mode (position|rate), edge (clamp|wrap|pingpong), attack, release. Replaces the region's binding for "
                     + "the same setting. Repeatable.", hint: "PARAM=SIGNAL")
                     with { Repeatable = true, Example = "DualOrbitWhichPath=BeatPulse,min=0,max=1,release=0.15",
                            Requires = new[] { BatchFlags.Audio } },
-                Txt(BatchFlags.AudioPreset, Video, BatchModes.Video,
+                Txt(BatchFlags.AudioPreset, Video, BatchModes.Sequence,
                     "Drive the bindings of an audio recipe preset (built-in or saved in the Recipes picker) from --audio, "
                     + "with any setting it needs (e.g. Acid Warp Morph). Lies over the region's bindings; --audio-bind "
                     + "lies over it. Bindings this fractal can't animate are skipped.", BatchFlagSource.AudioRecipe)

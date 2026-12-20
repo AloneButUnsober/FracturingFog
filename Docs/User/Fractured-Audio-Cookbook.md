@@ -246,3 +246,8 @@ muxing the music into the video, need ffmpeg.
 Each frame reads the file at its own time, with the same attack, release, Rate and Edge as
 live, and the music is muxed into the video. A still (not a video) renders the settings' own
 values.
+
+A slideshow plays the same way (#1688): `--batch --slideshow "<preset>" --audio music.wav`
+drives each leg's region bindings from the music at the show's time (the track runs on across
+legs), with `--audio-preset` and `--audio-bind` laid over each leg's bindings, and muxes the
+music into the video.
