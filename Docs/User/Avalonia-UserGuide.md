@@ -1060,6 +1060,10 @@ The User Equation modal has **one equation box** and a **CalcGen** toggle (#1089
 - **Paste LaTeX… / Paste MathML…** — convert clipboard math into an equation. With **Tidy brackets** ticked (the default, remembered), redundant brackets are dropped from the import, e.g. `((z^2)) + (c)` becomes `z^2 + c`; a bracket goes only when the equation's meaning is unchanged (#1419).
 - **CalcGen** toggle — on: **Compile & Load**, **Compile + Save** and **Generate via CalcGen** appear, with the compile state (*Not compiled* → *Compiling…* → *Compiled* / *Compile failed*; the compile runs in the background) and a line saying what CalcGen will and won't accelerate. The toggle is saved with the equation and restored when you select it.
 
+3D (Phong) colour themes light a User Equation, a Sandbox equation and the Generated types the same way,
+with the **Adaptive** slider at any setting. Until #938 a CalcGen-compiled equation or a Generated type
+went flat under a 3D theme once Adaptive was above 0.
+
 The header row (Saved combo / Save / Import / Delete / Promote) applies to the equation. The `?` button opens the Help Centre at the editor section; **CalcGen Help** opens the full CalcGen User Guide.
 
 ```equations
