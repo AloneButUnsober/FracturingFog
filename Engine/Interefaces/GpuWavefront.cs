@@ -41,6 +41,12 @@
 // shapes (ShaderCache/gpu-group-shapes.json, slot "sp-wavefront"), so the one-time
 // pause is paid once per machine. FF_GPU_WAVEFRONT_TUNE=0 keeps the untuned 2^18;
 // FF_GPU_WAVEFRONT_THREADS, or a Mode / Threads set on the thread, skips the tuning.
+// Picks (2026-12): GT 710 D3D11 8192, Vulkan 32768 threads (probe views 0.91–1.98×);
+// RTX 5080 131072 on both (D3D11 probe views 0.86–1.52×: the losses are frames of
+// about 0.1 ms — whole set 0.86×, rabbit with the periodicity check 0.92× — and 2% or
+// less elsewhere). On a device that fast the representative frame takes 0.2–0.5 ms, so
+// near-equal candidates may swap between machines (5080 Vulkan: 131072 0.29 ms, one
+// thread per pixel 0.31 ms).
 //
 // Deep kernels: a refill there re-runs the per-pixel set-up (the SA skip search),
 // lane by lane, so a frame whose warps are already balanced runs up to ~15%
