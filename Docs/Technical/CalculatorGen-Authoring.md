@@ -169,7 +169,13 @@ canonical image in [Wikipedia → Tricorn (mathematics)](https://en.wikipedia.or
 |:--:|:--:|
 | **Hand-tuned** `TricornCalculator` — `conj(z)² + c`. | **CalcGen-emitted** `GeneratedTricorn` — same iteration AST, scalar path. |
 
-Both renders use HSV at the home view (1600 × 1000). The two outputs are visually indistinguishable — the equivalence is exactly what the test suite asserts.
+Both renders use HSV at the home view (1600 × 1000), made headless with
+`--batch --fractal Tricorn` (and `GeneratedTricorn`) `--x -0.5 --y 0 --zoom 1 --width 1600 --height 1000 --theme HSV`.
+The set and its structure are the same (the in-set pixels agree to about 0.01 %), which is what the test
+suite asserts. The exterior is brighter in the CalcGen render: HSV darkens the far exterior by the distance
+estimate, the hand-tuned Tricorn supplies an approximate one (#100), and CalcGen passes none for an
+anti-holomorphic equation such as `conj(z)² + c`, whose dz/dc is zero. Until #31 the CalcGen picture here
+was a plain Mandelbrot render by mistake.
 
 > [!TIP]
 > The same pipeline produces correct Multibrot (`z^d + c`), Burning Ship (`(|a| + i|b|)² + c`),
