@@ -1474,23 +1474,51 @@ namespace FracturingFog.Batch
                 Console.WriteLine($"  audio    : {opts.AudioPath} (no bindings to drive; muxed only)");
                 return null;
             }
-            // An uncompressed WAVE file is read in-process (no ffmpeg); anything else, or a
-            // WAVE encoding the reader refuses, goes through ffmpeg.
-            var baked = FracturingFog.Audio.OfflineAudioAnalysis.AnalyzeWav(opts.AudioPath!, out string? wavError);
-            string? ff = baked == null ? FfmpegEncoder.FindFfmpeg() : null;
-            if (baked == null && ff != null) baked = FracturingFog.Audio.OfflineAudioAnalysis.AnalyzeFile(opts.AudioPath!, ff);
-            if (baked == null)
-            {
-                Console.WriteLine(ff == null
-                    ? $"  audio    : '{opts.AudioPath}' is not an uncompressed WAVE file{(wavError != null ? $" ({wavError})" : "")} and ffmpeg was not found — rendering the bindings' own values."
-                    : $"  audio    : could not analyse '{opts.AudioPath}' — rendering the bindings' own values.");
-                return null;
-            }
+            var baked = AnalyseAudioFile(opts.AudioPath!);
+            if (baked == null) return null;
             var skipped = new System.Collections.Generic.List<string>();
             var drive = FracturingFog.Abstractions.Animation.BatchAudioDrive.Create(fp, frType, baked, bindings, opts.VideoFps, skipped);
             foreach (var s in skipped) Console.WriteLine($"  audio    : skipped {s}");
             if (drive.Driven.Count == 0) return null;
             Console.WriteLine($"  audio    : {opts.AudioPath} drives {string.Join(", ", drive.Driven)}");
+            return drive;
+        }
+
+        // #1432 / #1688 — analyse an --audio file once (reported on failure). An uncompressed
+        // WAVE file is read in-process (no ffmpeg); anything else, or a WAVE encoding the
+        // reader refuses, goes through ffmpeg.
+        private static FracturingFog.Audio.OfflineAudioModulationSource? AnalyseAudioFile(string path)
+        {
+            var baked = FracturingFog.Audio.OfflineAudioAnalysis.AnalyzeWav(path, out string? wavError);
+            string? ff = baked == null ? FfmpegEncoder.FindFfmpeg() : null;
+            if (baked == null && ff != null) baked = FracturingFog.Audio.OfflineAudioAnalysis.AnalyzeFile(path, ff);
+            if (baked == null)
+                Console.WriteLine(ff == null
+                    ? $"  audio    : '{path}' is not an uncompressed WAVE file{(wavError != null ? $" ({wavError})" : "")} and ffmpeg was not found — rendering the bindings' own values."
+                    : $"  audio    : could not analyse '{path}' — rendering the bindings' own values.");
+            return baked;
+        }
+
+        // #1688 — one slideshow leg's audio drive: the leg region's bindings, with
+        // --audio-preset and --audio-bind laid over them, driven from the show's analysed
+        // --audio. Null when the show has no audio or the leg drives nothing. The caller
+        // feeds it the show's global frame index, so the music runs across legs.
+        private static FracturingFog.Abstractions.Animation.BatchAudioDrive? BuildSlideshowLegAudioDrive(
+            BatchOptions opts, FracturingFog.Audio.OfflineAudioModulationSource? showAudio,
+            FractalRegion region, FractalParameters fp)
+        {
+            if (showAudio == null) return null;
+            var bindings = FracturingFog.Abstractions.Animation.BatchAudioDrive.Merge(
+                FracturingFog.Abstractions.Animation.BatchAudioDrive.Merge(region.AudioBindings,
+                    ResolveAudioPreset(opts, fp, region.FractalType)),
+                opts.AudioBinds);
+            if (bindings.Count == 0) return null;
+            var skipped = new System.Collections.Generic.List<string>();
+            var drive = FracturingFog.Abstractions.Animation.BatchAudioDrive.Create(
+                fp, region.FractalType, showAudio, bindings, opts.VideoFps > 0 ? opts.VideoFps : 30, skipped);
+            foreach (var s in skipped) Console.WriteLine($"  audio     : {region.Name}: skipped {s}");
+            if (drive.Driven.Count == 0) return null;
+            Console.WriteLine($"  audio     : {region.Name} drives {string.Join(", ", drive.Driven)}");
             return drive;
         }
 
@@ -2080,7 +2108,8 @@ namespace FracturingFog.Batch
             bool reliefOn,
             FracturingFog.Rendering.Lighting.FroxelHistory? reliefHistory,
             BatchOptions opts, FracturingFog.Models.SlideshowConfig cfg,
-            System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Animation.AnimationData> animLibrary)
+            System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Animation.AnimationData> animLibrary,
+            FracturingFog.Audio.OfflineAudioModulationSource? showAudio)
         {
             uint[]? prevFrame = null;
             int framesWritten = 0;
@@ -2162,7 +2191,9 @@ namespace FracturingFog.Batch
                 var drift = (motion == VideoMotionKind.Zoom && driftAllowed && !constantAnimated)
                     ? FracturingFog.Abstractions.Animation.ConstantDriftResolver.TryBuild(type, fp, legSeconds, motionRng)
                     : null;
-                bool singleRender = orbitSnap == null && legAnim == null
+                // #1688 — the region's audio bindings at the show's frame time.
+                var legAudio = BuildSlideshowLegAudioDrive(opts, showAudio, region, fp);
+                bool singleRender = orbitSnap == null && legAnim == null && legAudio == null
                     && motion is VideoMotionKind.Hold or VideoMotionKind.KenBurns;
                 var kenBurns = motion == VideoMotionKind.KenBurns ? KenBurnsPath.Random(motionRng) : default;
                 // #1311 — the Adaptive value of the frame being rendered (the sweep's,
@@ -2267,6 +2298,7 @@ namespace FracturingFog.Batch
                         if (legAnim != null)   // #1311 — the leg's animation at the leg clock
                             FracturingFog.Abstractions.Animation.AnimationDataExtensions.ApplyAt(
                                 legAnim, fp, FracturingFog.Slideshow.SlideshowLegMotion.AnimationSeconds(f, opts.VideoFps));
+                        legAudio?.ApplyFrame(framesWritten + legFramesWritten);   // #1688 — after it: audio wins
                         if (motion == VideoMotionKind.Sweep && type == FractalType.Logistic)
                             frameCx = VideoMotionPlan.LogisticSweepX(cx0, target, eHold);
                         else if (motion == VideoMotionKind.Sweep && type == FractalType.AcidWarp)
@@ -2543,6 +2575,16 @@ namespace FracturingFog.Batch
                                   $"({cfg.AdaptiveSweep.Mode}{(cfg.AdaptiveSweep.Loop ? ", loop" : "")}) per leg");
             if (sweepLegs && cfg.AudioReactive)
                 Console.WriteLine("  note      : beat-timed adaptive sweep needs live audio; batch sweeps once per leg (#1311)");
+            // #1688 — --audio drives each leg's region bindings (the music runs across the
+            // show) and is muxed into the output.
+            FracturingFog.Audio.OfflineAudioModulationSource? showAudio = null;
+            if (!string.IsNullOrWhiteSpace(opts.AudioPath))
+            {
+                if (!File.Exists(opts.AudioPath))
+                    throw new InvalidOperationException($"--audio: file not found: {opts.AudioPath}");
+                showAudio = AnalyseAudioFile(opts.AudioPath!);
+                Console.WriteLine($"  audio     : {opts.AudioPath}{(showAudio != null ? " (drives the legs' audio bindings; muxed)" : "")}");
+            }
             Console.WriteLine($"  temp      : {tempRoot}");
             Console.WriteLine($"  encode    : {(opts.SlideshowEncode == BatchLossless.Gif ? "GIF (built-in)" : encodePreset.ToString())}");
             Console.WriteLine($"  out       : {opts.OutputPath}");
@@ -2590,7 +2632,7 @@ namespace FracturingFog.Batch
                     vStartZoom, vReverse, opts.Watermark,
                     pfBrightness, pfContrast, pfAdaptive, pfGamma,
                     opts.ViewTransform ?? FracturingFog.Imaging.ViewTransform.None, opts.ViewExposureEv ?? 0.0,
-                    reliefOn, reliefHistory, opts, cfg, animLibrary);
+                    reliefOn, reliefHistory, opts, cfg, animLibrary, showAudio);
             }
             else
             {
@@ -2620,16 +2662,22 @@ namespace FracturingFog.Batch
                 // pose never leaks into a later visit. Null = static region.
                 var legAnim = FracturingFog.Slideshow.SlideshowLegMotion.PickLegAnimation(
                     cfg, animLibrary, region.FractalType, region.AnimationName, rng.Next);
-                var regionFrameFp = legAnim != null ? BuildFractalParameters(opts, region) : FpFor(region);
+                bool regionAudible = showAudio != null;
+                var regionFrameFp = legAnim != null || regionAudible ? BuildFractalParameters(opts, region) : FpFor(region);
                 if (legAnim != null)
                     Console.WriteLine($"  animation : {region.Name} plays '{legAnim.Name}'");
+                // #1688 — the region's audio bindings, read at the show's frame time.
+                var legAudio = BuildSlideshowLegAudioDrive(opts, showAudio, region, regionFrameFp);
                 int regionFrame = 0;   // frames written since the region began (animation clock)
-                bool movingLegs = legAnim != null || sweepLegs;
-                void PoseAt(int frameInRegion)
+                bool movingLegs = legAnim != null || sweepLegs || legAudio != null;
+                // Pose of frame k of the region: animation at the region clock, then the
+                // audio at the show's frame (audio wins on a shared setting, as video mode).
+                void PoseAt(int frameInRegion, int showFrame)
                 {
                     if (legAnim != null)
                         FracturingFog.Abstractions.Animation.AnimationDataExtensions.ApplyAt(
                             legAnim, regionFrameFp, FracturingFog.Slideshow.SlideshowLegMotion.AnimationSeconds(frameInRegion, fps));
+                    legAudio?.ApplyFrame(showFrame);
                 }
 
                 for (int tIdx = 0; tIdx < themesPerRegion && framesWritten < totalFrames; tIdx++)
@@ -2665,7 +2713,7 @@ namespace FracturingFog.Batch
                         // #948 — any region type (HE + interior-alpha composite
                         // happen inside RenderRegionFrame, on an owned buffer).
                         // #1311 — at the leg's first pose and first sweep value.
-                        PoseAt(regionFrame);
+                        PoseAt(regionFrame, framesWritten);
                         var sw = Stopwatch.StartNew();
                         var frame = RenderRegionFrame(region, regionFrameFp, outW, outH, region.Zoom, regionIter, theme,
                             FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, 0, legFrames, pfAdaptive));
@@ -2725,14 +2773,14 @@ namespace FracturingFog.Batch
                         // animation's frames, #987). Sweep-only legs repeat values, so
                         // their finished frames are cached by Adaptive value.
                         var legMap = mapChosen ?? ResolveTheme(themeChosen!);
-                        var sweepCache = legAnim == null ? new System.Collections.Generic.Dictionary<int, uint[]>() : null;
+                        var sweepCache = legAnim == null && legAudio == null ? new System.Collections.Generic.Dictionary<int, uint[]>() : null;
                         sweepCache?.Add(FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, 0, legFrames, pfAdaptive), currFrame);
                         uint[] LegFrame(int k)
                         {
                             if (k == 0) return currFrame!;
                             int adaptiveK = FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, k, legFrames, pfAdaptive);
                             if (sweepCache != null && sweepCache.TryGetValue(adaptiveK, out var cached)) return cached;
-                            PoseAt(regionFrame + k);
+                            PoseAt(regionFrame + k, framesWritten + k);
                             float[]? hdrK = null;
                             uint[] fk;
                             if (ReliefFor(region))
@@ -2768,7 +2816,7 @@ namespace FracturingFog.Batch
                         framesWritten += legFramesWritten;
                         regionFrame += legFramesWritten;
                         prevFrame = last;
-                        Console.WriteLine($"{legFramesWritten} frames ({(legAnim != null ? "animated" : "swept")}) in {calcMs} ms first frame");
+                        Console.WriteLine($"{legFramesWritten} frames ({(legAnim != null ? "animated" : legAudio != null ? "audio" : "swept")}) in {calcMs} ms first frame");
                         continue;
                     }
 
@@ -2853,6 +2901,28 @@ namespace FracturingFog.Batch
                 return 1;
             }
             Console.WriteLine($"done ({encSw.ElapsedMilliseconds} ms)");
+
+            // #1688 — mux the --audio file into the slideshow (non-fatal: keep the silent one).
+            if (!string.IsNullOrWhiteSpace(opts.AudioPath) && File.Exists(opts.AudioPath) && File.Exists(outPath))
+            {
+                if (slideshowGif)
+                    Console.WriteLine("  audio  : a GIF has no sound track; not muxed");
+                else
+                {
+                    string muxed = outPath + ".audio" + Path.GetExtension(outPath);
+                    var (mok, mlog) = FfmpegEncoder.MuxAudioAsync(outPath, opts.AudioPath!, muxed).GetAwaiter().GetResult();
+                    if (mok)
+                    {
+                        try { File.Delete(outPath); File.Move(muxed, outPath); Console.WriteLine("  audio  : muxed"); }
+                        catch (Exception ex) { Console.WriteLine($"  audio  : mux could not replace the video: {ex.Message}"); try { File.Delete(muxed); } catch { } }
+                    }
+                    else
+                    {
+                        Console.WriteLine($"  audio  : mux failed, video kept silent: {TailLog(mlog, 300)}");
+                        try { File.Delete(muxed); } catch { }
+                    }
+                }
+            }
 
             if (!opts.KeepFrames)
             {

@@ -21,7 +21,7 @@ What it does, how to open it, and OK / Cancel:
 
 ## Headless (batch)
 
-`--audio`, `--audio-preset` and `--audio-bind` for batch video:
+`--audio`, `--audio-preset` and `--audio-bind` for batch video and slideshows:
 [Cookbook → 6. Headless (batch video)](../../User/Fractured-Audio-Cookbook.md#6-headless-batch-video).
 
 ## Recipes

@@ -1004,6 +1004,12 @@ PingPong, once or looping) instead of holding `--adaptive`. A beat-timed sweep (
 live audio, so batch sweeps once per leg and says so in the console. Rendering every frame makes these
 legs slower than held ones.
 
+`--audio FILE` plays the regions' audio bindings across a slideshow (#1688): each leg drives its own
+region's bindings (with `--audio-preset` and `--audio-bind` laid over them, as in a video) from the
+music at the show's time, so the track runs on across legs rather than restarting, and the music is
+muxed into the output (a GIF has no sound track). A leg with live bindings renders every frame. The
+presets' own audio-reactive settings follow live audio and are not driven by the file.
+
 ### Watermark (on by default)
 
 Every batch render — image, video, and image/video slideshow — paints the
