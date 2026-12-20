@@ -60,14 +60,18 @@
 // over CalibrateAboveWork calibrates its shader once, banded or not.
 //
 // #2302 — the target per device. A band waits for its slowest pixel before the
-// next one starts (D3D11 runs dispatches that write the same UAV in order; the
-// Vulkan band loop puts a barrier between them), so a big frame at a high cap pays
-// one pixel's whole run per band even when its real work is small: on an RTX 5080
-// the cap-100k whole set at 3072x2304 ran 39.8 ms in 6 bands against 11.8 ms in
-// one. The bands exist for the watchdog, and Windows starts a TDR when the GPU can
-// neither finish nor preempt its current task within the timeout (2 s by default;
-// Microsoft Learn, "WDDM Support for Timeout Detection and Recovery"). A device
-// whose compute work the OS can preempt at an instruction boundary
+// next one starts, so a big frame at a high cap pays one pixel's whole run per band
+// even when its real work is small: on an RTX 5080 the cap-100k whole set at
+// 3072x2304 ran 39.8 ms in 6 bands against 11.8 ms in one (D3D11; Vulkan 45.1 against
+// 12.8). On that card the bands ran one after another on both backends, and why is
+// not established: no Microsoft page read says that D3D11 orders dispatches that
+// write the same UAV, and the Vulkan band loop puts no barrier between bands (one
+// submission each), while submission order alone defines no execution dependency
+// (Vulkan specification, "Synchronization and Cache Control"). The bands exist for
+// the watchdog, and Windows starts a TDR when the GPU can neither finish nor preempt
+// its current task within the timeout (2 s by default; Microsoft Learn, "WDDM
+// Support for Timeout Detection and Recovery"). A device whose compute work the OS
+// can preempt at an instruction boundary
 // (DXGI_ADAPTER_DESC2.ComputePreemptionGranularity =
 // DXGI_COMPUTE_PREEMPTION_INSTRUCTION_BOUNDARY) can be preempted part-way through a
 // band, persistent wavefront threads included, so there the target is
@@ -79,9 +83,14 @@
 // device to the DXGI adapter by LUID (VkPhysicalDeviceIDProperties.deviceLUID)
 // through PreemptionForLuid, set by the Windows build. FF_SHALLOW_BAND_MS sets the
 // target on every device (MinTargetBandMs..MaxTargetBandMs). Sources (Microsoft Learn's
-// TDR, GPU preemption and DXGI pages; the Vulkan reference page):
-// Docs/Resources-Bibliography.md#windows-tdr and #vulkan-physical-device-id. That a
-// preemptible device needs no short bands is FF's inference from the TDR page.
+// TDR, GPU preemption and DXGI pages; the Vulkan reference page and specification):
+// Docs/Resources-Bibliography.md#windows-tdr, #vulkan-physical-device-id and
+// #vulkan-spec-synchronization. That a preemptible device needs no short bands is
+// FF's inference from the TDR page. Spike result (2026-12-20): the RTX 5080 reports
+// dispatch granularity and the GT 710 DMA buffer, so both keep 100 ms and the
+// 5080's tails remain (its cap-100k frames +2 to +32 ms against one band; the whole
+// set 3.3x on D3D11, 3.5x on Vulkan).
+// Overlapping and resumable bands are parked in Docs/Technical/Idea-Parking-Lot.md.
 
 using System;
 using System.Collections.Generic;
