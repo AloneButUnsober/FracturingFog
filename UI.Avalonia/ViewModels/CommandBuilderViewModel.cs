@@ -221,6 +221,10 @@ public sealed class CommandBuilderViewModel : ViewModelBase
     private void RebuildTokens()
     {
         var list = new List<CommandTokenItem>();
+        // #1672 — the environment prefix, one token per switch, before the executable
+        // (smoke test: it was in Copy / Save script / Run but never on screen).
+        foreach (var s in _environment)
+            list.Add(new CommandTokenItem(EnvPrefix.Format([s], _shell).TrimEnd(), "", "", CommandTokenKind.Environment));
         string exe = ExecutableName();
         string qexe = ShellQuoting.Quote(exe, _shell);
         if (_shell == CommandShell.PowerShell && qexe != exe) qexe = "& " + qexe;
@@ -1154,7 +1158,7 @@ public sealed class CommandSegmentItem : ViewModelBase
     internal void Refresh() => this.RaisePropertyChanged(nameof(IsChecked));
 }
 
-public enum CommandTokenKind { Executable, Mode, Flag, Value }
+public enum CommandTokenKind { Executable, Mode, Flag, Value, Environment }
 
 /// <summary>#2086 — one clickable piece of the command: a flag and its value.</summary>
 public sealed class CommandTokenItem : ViewModelBase

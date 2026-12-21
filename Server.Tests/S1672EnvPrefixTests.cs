@@ -107,11 +107,20 @@ public sealed class S1672EnvPrefixTests
         vm.SeedFromLiveCommand.Execute().Subscribe();
         Assert.Equal(Env, vm.EnvironmentPrefix);
         Assert.StartsWith("FF_GPU_PERTURB=1 FF_LA=on ", vm.CommandText);
+        // The command box draws tokens, not CommandText: the prefix must be among them.
+        var envTokens = vm.CommandTokens.Where(k => k.Kind == CommandTokenKind.Environment).Select(k => k.FlagText).ToList();
+        Assert.Equal(["FF_GPU_PERTURB=1", "FF_LA=on"], envTokens);
+        Assert.Equal(CommandTokenKind.Environment, vm.CommandTokens[0].Kind);
+        Assert.Equal(CommandTokenKind.Executable, vm.CommandTokens[2].Kind);
+        vm.SelectedShell = CommandShell.PowerShell;
+        Assert.Equal("$env:FF_GPU_PERTURB='1';", vm.CommandTokens[0].FlagText);
+        vm.SelectedShell = CommandShell.Bash;
         Assert.False(vm.HasGaps);
 
         string copied = vm.CommandText;
         vm.ResetCommand.Execute().Subscribe();
         Assert.Empty(vm.EnvironmentPrefix);
+        Assert.DoesNotContain(vm.CommandTokens, k => k.Kind == CommandTokenKind.Environment);
         Assert.DoesNotContain("FF_", vm.CommandText);
 
         Assert.True(vm.LoadCommandLine(copied));   // round trip through the panel
