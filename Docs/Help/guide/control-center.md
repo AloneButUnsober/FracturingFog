@@ -206,13 +206,18 @@ one, then **Save**; **Revert** drops unsaved edits and **Reset all to default** 
 Most switches are read once, when Fracturing Fog starts. **Restart** saves your changes and
 relaunches Fracturing Fog with them, back at the view you were on: the same fractal, place, zoom,
 equation and look. If the Color Theme Editor or the Scene Editor has unsaved changes, it asks
-first; **No** keeps Fracturing Fog open. A switch set outside Fracturing Fog (in the shell or a
+first; **No** keeps Fracturing Fog open. Every window closes and Fracturing Fog starts again on
+its own (the splash screen shows while it loads). The new launch reads the saved switches fresh,
+so a switch you turned off is off. A switch set outside Fracturing Fog (in the shell or a
 shortcut) still wins after the restart.
 
 ### Safe mode
 
 Switches marked **DANGER** can hang or reset the graphics driver. When a launch uses one and does
 not reach its first picture (a crash or a hang), or the graphics driver resets during the session,
-the next launch leaves those switches off and says why in the status bar and here. **Turn them
+the next launch leaves those switches off. The title bar shows **[SAFE MODE]**, and the status
+bar and this panel say which switches were skipped and why. Safe mode only starts after such a
+failure: a launch that reaches its first picture leaves everything as saved. **Turn them
 back on** applies them again (and restarts, when it can). Hold **Shift** while Fracturing Fog
-starts to skip every saved switch for that one launch.
+starts to skip every saved switch for that one launch; the title bar then shows
+**[SAVED SWITCHES SKIPPED]**.

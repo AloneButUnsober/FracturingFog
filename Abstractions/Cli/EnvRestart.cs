@@ -18,6 +18,20 @@ namespace FracturingFog.Cli
 {
     public static class EnvRestart
     {
+        /// <summary>The switches this process set from the saved file
+        /// (<see cref="EnvVarSource.Saved"/>). A restart removes them from the child's
+        /// environment: inherited, they would read as set outside FF ("shell wins") and
+        /// a switch turned off in the panel would stay on through every restart.
+        /// Switches set outside FF are kept.</summary>
+        public static IReadOnlyList<string> NamesAppliedFromSaved(IReadOnlyDictionary<string, EnvVarState> states)
+        {
+            var names = new List<string>();
+            foreach (var kv in states)
+                if (kv.Value.Source == EnvVarSource.Saved) names.Add(kv.Key);
+            names.Sort(StringComparer.Ordinal);
+            return names;
+        }
+
         public const string RestoreViewFlag = "--restore-view";
 
         /// <summary>A new hand-off file path (not created).</summary>

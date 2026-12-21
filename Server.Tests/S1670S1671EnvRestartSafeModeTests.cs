@@ -50,6 +50,41 @@ public sealed class S1670EnvRestartTests : IDisposable
     }
 
     [Fact]
+    public void Relaunch_Does_Not_Pass_On_Values_Applied_From_The_Saved_File()
+    {
+        // Smoke test 2026-12-21: FF_PREFER_D3D12 turned off stayed on through restarts,
+        // because the child inherited the value and read it as set outside FF.
+        var states = EnvironmentSettings.Apply(
+            [new("FF_PREFER_D3D12", "1"), new("FF_GPU_LA", "1")],
+            n => n == "FF_GPU_LA" ? "0" : null,   // FF_GPU_LA set in the shell: kept
+            (_, _) => { });
+        Assert.Equal(EnvVarSource.Saved, states["FF_PREFER_D3D12"].Source);   // precondition
+        Assert.Equal(EnvVarSource.Shell, states["FF_GPU_LA"].Source);
+        Assert.Equal(["FF_PREFER_D3D12"], EnvRestart.NamesAppliedFromSaved(states));
+    }
+
+    [Fact]
+    public void Restart_Closes_The_Main_Window_In_Shutdown_Mode()
+    {
+        // Smoke test 2026-12-21: Restart only hid the Control Center, whose Closing handler
+        // cancels (hides) unless the main window is shutting down, which vetoed the close.
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "FracturingFogCLD.sln"))) dir = dir.Parent;
+        string boot = File.ReadAllText(Path.Combine(dir!.FullName, "Hosting", "AvaloniaShellBootstrap.cs"));
+        int at = boot.IndexOf("private static async Task<bool> RequestRestartAsync()", StringComparison.Ordinal);
+        Assert.True(at > 0);
+        string body = boot.Substring(at, boot.IndexOf("return true;", at, StringComparison.Ordinal) - at);
+        Assert.Contains("CloseForShutdown()", body);
+        Assert.Contains("desktop.Shutdown()", body);
+        Assert.Contains("NamesAppliedFromSaved(", body);
+        string mw = File.ReadAllText(Path.Combine(dir.FullName, "UI.Avalonia", "Views", "MainWindow.axaml.cs"));
+        int cfs = mw.IndexOf("public void CloseForShutdown()", StringComparison.Ordinal);
+        Assert.True(cfs > 0);
+        Assert.True(mw.IndexOf("_shuttingDown = true;", cfs, StringComparison.Ordinal)
+                    < mw.IndexOf("Close();", cfs, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Handoff_File_Round_Trips_The_View_And_Is_Used_Once()
     {
         var region = new FractalRegion

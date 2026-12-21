@@ -157,10 +157,21 @@ namespace FracturingFog.Hosting
                 var (file, args) = FracturingFog.Cli.EnvRestart.RelaunchCommand(processPath, cmdArgs, handoffUsed);
                 var psi = new ProcessStartInfo(file) { UseShellExecute = false };
                 foreach (var a in args) psi.ArgumentList.Add(a);
+                // The child reads the saved file itself: values this process applied from
+                // it must not reach the child as if set outside FF.
+                foreach (var n in FracturingFog.Cli.EnvRestart.NamesAppliedFromSaved(
+                             FracturingFog.Cli.EnvironmentSettings.StartupStates))
+                    psi.Environment.Remove(n);
                 try { Process.Start(psi); }
                 catch (Exception ex) { Console.Error.WriteLine($"[restart] relaunch failed: {ex.Message}"); }
             };
-            desktop.MainWindow.Close();
+            s_shell?.Main.SetStatus("Restarting Fracturing Fog…");
+            // Shut the app down once the main window has closed, so a window that is not
+            // owned by it (an editor, a detached panel) cannot keep the process alive
+            // and hold the relaunch back (it runs on Exit).
+            desktop.MainWindow.Closed += (_, _) => Dispatcher.UIThread.Post(() => desktop.Shutdown());
+            if (desktop.MainWindow is MainWindow mw) mw.CloseForShutdown();
+            else desktop.MainWindow.Close();
             return true;
         }
         // Hybrid-shell: the feature views are UserControls wrapped in a generic
