@@ -442,8 +442,8 @@ namespace FracturingFog.Hosting
                     p.UserBulbCameraDistance = region.UserBulbCameraDistance;
                     p.UserBulbCameraTheta = region.UserBulbCameraTheta;
                     p.UserBulbCameraPhi = region.UserBulbCameraPhi;
-                    p.UserBulbLightTheta = region.UserBulbLightTheta;
-                    p.UserBulbLightPhi = region.UserBulbLightPhi;
+                    // #2307 — the region's old light direction is not applied: it never rendered (the
+                    // light is Light 1 of Lighting, restored by the region's Lighting snapshot).
                 }
 
                 if (!string.IsNullOrWhiteSpace(source))

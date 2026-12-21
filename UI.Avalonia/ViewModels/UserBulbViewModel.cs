@@ -1146,6 +1146,23 @@ public sealed partial class UserBulbViewModel : ViewModelBase
     /// stays true throughout so no render fires per property — the caller
     /// triggers a single compile/render after the bulk update.
     /// </summary>
+    /// <summary>#2307 — re-read the light direction and Light 1-3 intensities. They are the
+    /// Lighting &amp; FX block's lights, which the Params panel and the light-compass drag also
+    /// edit, so the dialog refreshes them when its window is activated. No render.</summary>
+    public void RefreshLightingFromParams()
+    {
+        _lightThetaDeg = RadToDeg(_params.UserBulbLightTheta);
+        _lightPhiDeg   = RadToDeg(_params.UserBulbLightPhi);
+        _light1 = _params.UserBulbLight1Intensity;
+        _light2 = _params.UserBulbLight2Intensity;
+        _light3 = _params.UserBulbLight3Intensity;
+        this.RaisePropertyChanged(nameof(LightThetaDeg));
+        this.RaisePropertyChanged(nameof(LightPhiDeg));
+        this.RaisePropertyChanged(nameof(Light1));
+        this.RaisePropertyChanged(nameof(Light2));
+        this.RaisePropertyChanged(nameof(Light3));
+    }
+
     private void SyncMirrorFromParams()
     {
         _suppressRender = true;

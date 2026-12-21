@@ -545,6 +545,16 @@ optional ambient-occlusion term, and a fog mix to sky color.
                    gives atmospheric depth.
 ```
 
+**Same lights as Lighting & FX (#2307).** Light θ°/φ° and the
+L1 / L2 / L3 intensities are Lights 1–3 of the Params panel's
+Lighting & FX block: the dialog and the block edit the same
+values, and the dialog re-reads them when its window comes to the
+front. Light 2 and 3 are off (intensity 0) until raised; their
+directions, every light's colour, point and spot lights, shadows
+and the sky are set in that block. AO and Fog are the dialog's
+own: when set they override the block's AO samples and fog
+density (#536).
+
 ## View (FOV / clip / supersample)
 
 ```text

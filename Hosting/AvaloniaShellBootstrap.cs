@@ -3702,6 +3702,8 @@ namespace FracturingFog.Hosting
             {
                 DataContext = vm,
             };
+            // #2307 — the dialog's lights are the Lighting & FX block's: pick up edits made there.
+            win.Activated += (_, _) => vm.RefreshLightingFromParams();
             win.Closed += (_, _) =>
             {
                 timer.Stop();
