@@ -36,9 +36,11 @@ public sealed class AsciiFxPanelViewModel : ReactiveObject
 
     private bool _suppress; // set while LoadFrom bulk-applies, to fire Changed once
 
-    private T Set<T>(ref T field, T value)
+    // #2316 — [CallerMemberName] here, forwarded: without it RaiseAndSetIfChanged named this
+    // helper ("Set"), so "All off" and LoadFrom never refreshed the panel's controls.
+    private T Set<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {
-        this.RaiseAndSetIfChanged(ref field, value);
+        this.RaiseAndSetIfChanged(ref field, value, propertyName);
         if (!_suppress) SettingsChanged?.Invoke(this, EventArgs.Empty);
         return value;
     }
