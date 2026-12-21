@@ -2642,6 +2642,16 @@ public sealed partial class MainWindow : Window
         if (_statusScale != null) _statusScale.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
+    /// <summary>#1670 — close for an app restart. Owned windows whose Closing handler
+    /// hides instead of closing (Control Center, panels) would otherwise cancel the main
+    /// window's close: Avalonia asks owned windows first, and their handlers only stand
+    /// aside once <see cref="_shuttingDown"/> is set.</summary>
+    public void CloseForShutdown()
+    {
+        _shuttingDown = true;
+        Close();
+    }
+
     private void OnClosed(object? sender, EventArgs e)
     {
         _shuttingDown = true;

@@ -1407,6 +1407,8 @@ namespace FracturingFog.Rendering
             {
                 _lastDeviceStatus = status;
                 StatusRequested?.Invoke(this, status);
+                // #1671 — a device loss (TDR, driver reset): the next launch skips risky FF_* switches.
+                FracturingFog.Cli.EnvSafeMode.RecordGpuReset(status);
             }
 
             int gen = _renderer.DeviceGeneration;

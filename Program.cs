@@ -1883,7 +1883,11 @@ static class Program
         // Center's Environment panel, before anything below reads one. Headless paths
         // (--batch, --server, probes) returned above: they stay reproducible from their
         // own command line and environment.
-        FracturingFog.Cli.EnvironmentSettings.ApplyAtStartup();
+        // #1671 — Shift held while FF starts skips the saved switches for this launch; safe mode
+        // (a crash or GPU reset after risky switches) skips the risky ones.
+        FracturingFog.Cli.EnvironmentSettings.ApplyAtStartup(FracturingFog.Win.KeyboardState.IsShiftDown());
+        // #1670 — a restart from the Environment panel hands the view over in a file.
+        FracturingFog.Cli.EnvRestart.PendingRestorePath = FracturingFog.Cli.EnvRestart.RestorePathFrom(args);
 
         // Phase X.4 / Slice 4.1 — --renderer override. Default is RendererBackend.Auto
         // (DX on Win, Silk on Linux/macOS, picked by RendererFactory.Create

@@ -104,6 +104,8 @@ public sealed class App : Application
         {
             // FrameCompleted can fire on a render thread — marshal to the UI thread.
             global::FracturingFog.Render.InteractionTrace.Startup(global::FracturingFog.Render.StartupPhase.FirstFrameCompleted);   // #1773
+            // #1671 — the risky FF_* switches this launch applied did not stop it: clear the marker.
+            FracturingFog.Cli.EnvSafeMode.FirstFrameDone();
             Dispatcher.UIThread.Post(Dismiss);
         }
 

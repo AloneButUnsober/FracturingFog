@@ -43,10 +43,22 @@
                     <Button Content="Save" Command="{Binding SaveCommand}" />
                     <Button Content="Revert" Command="{Binding RevertCommand}" />
                     <Button Content="Reset all to default" Command="{Binding ResetAllCommand}" />
+                    <Button Content="Restart" Command="{Binding RestartCommand}" IsVisible="{Binding CanRestart}"
+                            ctl:Help.Topic="cc.environment#restart"
+                            ToolTip.Tip="Save the switches and relaunch Fracturing Fog at the same view (#1670)" />
                     <TextBlock Text="unsaved changes" Classes="warn" VerticalAlignment="Center"
                                IsVisible="{Binding HasUnsavedChanges}" />
                 </StackPanel>
                 <TextBlock Text="{Binding Status}" Foreground="#B4B4B4" FontSize="11" TextWrapping="Wrap" />
+                <Border BorderBrush="#FFCC00" BorderThickness="1" Padding="6" IsVisible="{Binding HasSafeModeText}"
+                        ctl:Help.Topic="cc.environment#safe-mode">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding SafeModeText}" Classes="warn" FontSize="11" />
+                        <Button Content="Turn them back on" Command="{Binding ReenableRiskyCommand}" IsVisible="{Binding IsSafeMode}"
+                                HorizontalAlignment="Left"
+                                ToolTip.Tip="Apply the skipped switches again (restarts Fracturing Fog when it can)" />
+                    </StackPanel>
+                </Border>
                 <Border BorderBrush="#FFCC00" BorderThickness="1" Padding="6" IsVisible="{Binding RestartNeeded}">
                     <TextBlock Text="{Binding RestartText}" Classes="warn" FontSize="11" />
                 </Border>

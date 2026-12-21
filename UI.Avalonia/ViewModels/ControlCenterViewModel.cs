@@ -128,7 +128,9 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         CommandBuilder = new CommandBuilderViewModel(BuildLiveSeed, shell.RequestCopyToClipboard);
         shell.MathPlane.ScriptVideoRequested += SeedScriptVideo;   // #1699
         shell.MathPlane3D.ScriptVideoRequested += SeedScriptVideo;   // #2217
-        Environment = new EnvironmentPanelViewModel();   // #1669
+        // #1669; #1670 — Restart relaunches through the shell (bootstrap sets RestartAppAsync).
+        Environment = new EnvironmentPanelViewModel(
+            restart: () => shell.RestartAppAsync?.Invoke() ?? Task.FromResult(false));
         QrCode = new QrCodeViewModel();
         // #1401 — a found QR view is plain navigation, like an explored one.
         QrCode.NavigateRequested = v => GoToExploreView(v, Shell.Main.ViewState.Quality);

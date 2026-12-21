@@ -86,6 +86,94 @@ namespace FracturingFog.Hosting
         private static CancellationTokenSource? s_posterCts;
         private static IGpuSurface? s_surface;
         private static HostColorThemeService? s_themeService;
+
+        // ── #1670 — restart with view hand-off ─────────────────────────────────
+
+        /// <summary>Applies the hand-off view this process was started with (if any) before
+        /// the first render; the file is deleted once read.</summary>
+        private static void RestoreHandoffView(FractalViewState viewState)
+        {
+            string? path = FracturingFog.Cli.EnvRestart.TakePendingRestorePath();
+            if (path == null || s_themeService == null) return;
+            var region = ViewHandoff.TakeFrom(path);
+            if (region == null) return;
+            try
+            {
+                s_themeService.ApplyRegion(region, viewState);
+                if (region.LightingOverride != null && viewState.FractalParameters is { } fp)
+                    fp.Lighting = region.LightingOverride.ToFx();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[restart] view hand-off not applied: {ex.Message}");
+            }
+        }
+
+        private static bool s_restartRequested;
+
+        /// <summary>Unsaved work the restart would lose (editors with their own dirty state).</summary>
+        private static List<string> UnsavedWork()
+        {
+            var list = new List<string>();
+            if (s_shell?.ColorThemeEditor?.IsDirty == true) list.Add("Color Theme Editor");
+            if (s_shell?.SceneEditor?.IsDirty == true) list.Add("Scene Editor");
+            return list;
+        }
+
+        /// <summary>The Environment panel's Restart: asks about unsaved work, captures the
+        /// view, closes the main window through its normal path, and once the app exits writes
+        /// the hand-off file and starts this program again with --restore-view.</summary>
+        private static async Task<bool> RequestRestartAsync()
+        {
+            if (s_restartRequested) return false;
+            if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop
+                || desktop.MainWindow == null || s_renderHost == null || s_themeService == null)
+                return false;
+            string? processPath = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(processPath)) return false;
+
+            var unsaved = UnsavedWork();
+            if (unsaved.Count > 0
+                && !await AvaloniaDialogs.ConfirmAsync("Restart Fracturing Fog",
+                    "Unsaved changes in: " + string.Join(", ", unsaved)
+                    + ".\n\nRestart now and lose them? (No keeps Fracturing Fog open.)"))
+                return false;
+
+            FractalRegion region;
+            try { region = s_themeService.CaptureLiveRegion(s_renderHost.ViewState); }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[restart] view not captured: {ex.Message}");
+                return false;
+            }
+            string[] cmdArgs = Environment.GetCommandLineArgs();
+            s_restartRequested = true;
+            desktop.Exit += (_, _) =>
+            {
+                string handoff = FracturingFog.Cli.EnvRestart.NewHandoffPath();
+                string? handoffUsed = null;
+                try { ViewHandoff.Write(region, handoff); handoffUsed = handoff; }
+                catch (Exception ex) { Console.Error.WriteLine($"[restart] view hand-off not written: {ex.Message}"); }
+                var (file, args) = FracturingFog.Cli.EnvRestart.RelaunchCommand(processPath, cmdArgs, handoffUsed);
+                var psi = new ProcessStartInfo(file) { UseShellExecute = false };
+                foreach (var a in args) psi.ArgumentList.Add(a);
+                // The child reads the saved file itself: values this process applied from
+                // it must not reach the child as if set outside FF.
+                foreach (var n in FracturingFog.Cli.EnvRestart.NamesAppliedFromSaved(
+                             FracturingFog.Cli.EnvironmentSettings.StartupStates))
+                    psi.Environment.Remove(n);
+                try { Process.Start(psi); }
+                catch (Exception ex) { Console.Error.WriteLine($"[restart] relaunch failed: {ex.Message}"); }
+            };
+            s_shell?.Main.SetStatus("Restarting Fracturing Fog…");
+            // Shut the app down once the main window has closed, so a window that is not
+            // owned by it (an editor, a detached panel) cannot keep the process alive
+            // and hold the relaunch back (it runs on Exit).
+            desktop.MainWindow.Closed += (_, _) => Dispatcher.UIThread.Post(() => desktop.Shutdown());
+            if (desktop.MainWindow is MainWindow mw) mw.CloseForShutdown();
+            else desktop.MainWindow.Close();
+            return true;
+        }
         // Hybrid-shell: the feature views are UserControls wrapped in a generic
         // PanelHostWindow (chrome + close). These modeless editors are
         // close-and-destroy (Closed => field null; reopen builds fresh), unlike
@@ -781,6 +869,7 @@ namespace FracturingFog.Hosting
             // ── View model tree ──────────────────────────────────────────
             s_shell = new ShellViewModel(s_renderHost, s_input, themeService, helpProvider, PaletteService,
                 assetSources: FracturingFog.Assets.AssetSourceRegistry.All());
+            s_shell.RestartAppAsync = RequestRestartAsync;   // #1670
 
             // Audio-reactive lifecycle. ShellViewModel calls these when a
             // slideshow with AudioReactive=true starts / stops. The host owns
@@ -1127,6 +1216,12 @@ namespace FracturingFog.Hosting
                     mw.DataContext = s_shell;
                 }
                 global::FracturingFog.Render.InteractionTrace.Startup(global::FracturingFog.Render.StartupPhase.DataContextAssigned);   // #1773
+
+                // #1670 — a restart from the Environment panel handed the view over.
+                RestoreHandoffView(viewState);
+                // #1671 — say why saved switches were skipped (Shift held, safe mode).
+                if (FracturingFog.Cli.EnvSafeMode.Current?.Notice is { } envNotice && s_shell != null)
+                    s_shell.Main.SetStatus(envNotice);
 
                 // Kick the first calculation now that the VM tree is bound.
                 s_renderHost?.Trigger();

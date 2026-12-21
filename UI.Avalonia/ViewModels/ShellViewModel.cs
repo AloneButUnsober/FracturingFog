@@ -87,6 +87,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// wall-clock timing in that case.</summary>
     public Func<IBeatSource?>? StartAudioReactive { get; set; }
 
+    /// <summary>#1670 — relaunch Fracturing Fog at the current view (the Environment panel's
+    /// Restart). Set by the bootstrap; resolves false when the restart was cancelled or could
+    /// not start.</summary>
+    public Func<Task<bool>>? RestartAppAsync { get; set; }
+
     /// <summary>Companion to <see cref="StartAudioReactive"/>: host stops
     /// the AudioEngine when the slideshow ends.</summary>
     public Action? StopAudioReactive { get; set; }
@@ -1710,6 +1715,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         var rp = Main.RenderHost.ViewState.FractalParameters;
         if (rp.Relief2DEnabled && rp.Relief2DRaymarch && !rp.Relief2DGpuRaymarch)
             sb.Append("  [RELIEF GPU OFF]");
+        // #1671 — saved switches this launch skipped (safe mode, or Shift at startup).
+        if (FracturingFog.Cli.EnvSafeMode.Current is { Skipped.Count: > 0 } plan)
+            sb.Append(plan.ShiftSkipped ? "  [SAVED SWITCHES SKIPPED]" : "  [SAFE MODE]");
         return sb.ToString();
     }
 
