@@ -903,18 +903,23 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(AsPrimitive));
     }
 
-    private void SetCam(ref double field, double value, Action apply)
+    // #2316 — [CallerMemberName] here, forwarded: without it the extension below named the
+    // helper ("SetCam" / "SetRender"), so PropertyChanged never reached the controls bound to the
+    // property, and a slider and its numeric field stopped following each other.
+    private void SetCam(ref double field, double value, Action apply,
+        [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {
-        if (this.RaiseAndSetIfChangedReturnsChanged(ref field, value) && !_suppressRender)
+        if (this.RaiseAndSetIfChangedReturnsChanged(ref field, value, propertyName) && !_suppressRender)
         {
             apply();
             RenderRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    private void SetRender<T>(ref T field, T value, Action apply)
+    private void SetRender<T>(ref T field, T value, Action apply,
+        [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {
-        if (this.RaiseAndSetIfChangedReturnsChanged(ref field, value) && !_suppressRender)
+        if (this.RaiseAndSetIfChangedReturnsChanged(ref field, value, propertyName) && !_suppressRender)
         {
             apply();
             RenderRequested?.Invoke(this, EventArgs.Empty);

@@ -891,7 +891,8 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
             case RowKind.Slider:
             case RowKind.Number when AsSlider(r):
             {
-                var sl = new Slider { Minimum = r.Min ?? 0, Maximum = r.Max ?? 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+                // #2316 — unclamped: never write back a value the bar cannot show.
+                var sl = new UnclampedSlider { Minimum = r.Min ?? 0, Maximum = r.Max ?? 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
                 sl.Bind(RangeBase.ValueProperty, Bound(r));
                 editor = sl;
                 value = Number(r, spinner: false);

@@ -146,6 +146,13 @@ Modeless window (#2069, design boards 14 / 15):
 - **Compact** (< 560 px, a workspace panel): one section at a time — Params, Animation (t), View,
   Shape, Quality, Colour & light — with ▶ Apply; the code editor stays in the full window.
 
+**Sliders and number boxes (#2316).** Each slider and the number box beside it show the same
+value: move one and the other follows, on every tab. A slider covers the useful span; the number
+box can go further (for example cull radius to 50, fog to 5, the lights from −10 to 10). A value
+past a slider's end stays as typed or saved, with the slider's handle resting at that end; before
+#2316 the slider cut such a value to its end when the editor opened or changed layout, which could
+change a saved bulb.
+
 **Render inside the editor (#2067).** When the editor window is at least 1500 px wide, the live
 render appears inside it, to the right of the controls (drag the divider to share the space). A pill
 bar on top has **⧉ Float** (send the render back to its own window, and keep it there while you
