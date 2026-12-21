@@ -80,6 +80,38 @@ public sealed class ParamsFamilies2075Tests
         Assert.Equal(1_200, IterationBands.CountAt(IterationBands.Fraction(1_234, 50_000), 50_000));
     }
 
+    // #2311 — opening Nebulabrot's Params crashed: the first render was ~0 wide and Math.Clamp's upper
+    // bound (width - label) went negative inside Render. Dragging Mid with Low >= High threw the same way.
+    [Theory]
+    [InlineData(0.0, false)] [InlineData(0.0, true)] [InlineData(5.0, false)] [InlineData(5.0, true)]
+    [InlineData(300.0, false)] [InlineData(300.0, true)]
+    public void Tick_Labels_Stay_Inside_And_Never_Throw(double width, bool rightAlign)
+    {
+        const double label = 16.171875;   // the trace's label width
+        foreach (double anchor in new[] { -10.0, 0, 3, width / 2, width, width + 10 })
+        {
+            double x = IterationBands.TickLeft(anchor, label, width, rightAlign);
+            Assert.True(x >= 0, $"x {x} at anchor {anchor}");
+            Assert.True(x <= Math.Max(0, width - label), $"x {x} past the bar at anchor {anchor}");
+        }
+        // Room to spare: centred (or right-aligned) on the anchor, as before.
+        Assert.Equal(150 - label / 2, IterationBands.TickLeft(150, label, 300, false), 9);
+        Assert.Equal(300 - label, IterationBands.TickLeft(300, label, 300, true), 9);
+    }
+
+    [Fact]
+    public void Divider_Drags_Keep_Order_And_Never_Throw()
+    {
+        Assert.Equal(4_999, IterationBands.DragLow(8_000, 5_000));
+        Assert.Equal(700, IterationBands.DragLow(700, 5_000));
+        Assert.Equal(5_000, IterationBands.DragMid(5_000, 500, 50_000));
+        Assert.Equal(501, IterationBands.DragMid(100, 500, 50_000));
+        Assert.Equal(50_000, IterationBands.DragMid(90_000, 500, 50_000));
+        // Low >= High (allowed by the view model): Mid pins at High instead of throwing.
+        Assert.Equal(500, IterationBands.DragMid(2_000, 1_000, 500));
+        Assert.Equal(500, IterationBands.DragMid(2_000, 500, 500));
+    }
+
     [Fact]
     public void Slice_dial_maps_its_arc_to_the_value()
     {

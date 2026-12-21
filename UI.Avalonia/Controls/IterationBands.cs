@@ -113,8 +113,17 @@ public sealed class IterationBands : Control
     private void Tick(DrawingContext ctx, double t, int n, bool rightAlign = false)
     {
         var ft = Text(n.ToString("N0", CultureInfo.InvariantCulture), 10, Dim);
-        double x = rightAlign ? X(t) - ft.Width : Math.Clamp(X(t) - ft.Width / 2, 0, Bounds.Width - ft.Width);
-        ctx.DrawText(ft, new Point(x, BarTop + BarHeight + 3));
+        ctx.DrawText(ft, new Point(TickLeft(X(t), ft.Width, Bounds.Width, rightAlign), BarTop + BarHeight + 3));
+    }
+
+    /// <summary>#2311 — left edge of a tick label at <paramref name="anchor"/>, kept inside the bar.
+    /// Never throws: a label wider than the bar (the first render can be 0 wide) sits at the left edge.
+    /// (Math.Clamp with the bar narrower than the label threw inside Render: an unhandled crash.)</summary>
+    public static double TickLeft(double anchor, double labelWidth, double width, bool rightAlign)
+    {
+        double max = Math.Max(0, width - labelWidth);
+        double x = rightAlign ? anchor - labelWidth : anchor - labelWidth / 2;
+        return Math.Min(Math.Max(x, 0), max);
     }
 
     private static FormattedText Text(string s, double size, IBrush brush)
@@ -164,8 +173,15 @@ public sealed class IterationBands : Control
     {
         int high = Math.Max(2, High);
         int n = CountAt(T(x), high);
-        // Keep the bands in order: Low below Mid, Mid below High.
-        if (_drag == 1) Low = Math.Min(n, Mid - 1);
-        else Mid = Math.Clamp(n, Low + 1, high);
+        if (_drag == 1) Low = DragLow(n, Mid);
+        else Mid = DragMid(n, Low, high);
     }
+
+    /// <summary>Low after a drag to <paramref name="n"/>: below Mid.</summary>
+    public static int DragLow(int n, int mid) => Math.Min(n, mid - 1);
+
+    /// <summary>#2311 — Mid after a drag to <paramref name="n"/>: above Low, at most High. Never throws:
+    /// with Low ≥ High (the view model allows it) Mid is pinned at High. (Math.Clamp(n, Low + 1, High)
+    /// threw there.)</summary>
+    public static int DragMid(int n, int low, int high) => Math.Min(Math.Max(n, low + 1), high);
 }
