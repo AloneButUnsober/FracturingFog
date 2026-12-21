@@ -2597,8 +2597,10 @@ namespace FracturingFog.Models
         public double UserBulbCameraDistance { get; set; } = 3.0;
         public double UserBulbCameraTheta { get; set; } = Math.PI * 0.25;
         public double UserBulbCameraPhi { get; set; } = Math.PI * 0.35;
-        public double UserBulbLightTheta { get; set; } = Math.PI * 0.25;
-        public double UserBulbLightPhi { get; set; } = Math.PI * 0.45;
+        // #2307 — the dialog's light direction is Light 1 of the Lighting & FX block (see the
+        // 3-light block below for why these are [JsonIgnore] aliases).
+        [JsonIgnore] public double UserBulbLightTheta { get => Lighting.Light1.Theta; set { var l = Lighting; l.Light1.Theta = value; Lighting = l; } }
+        [JsonIgnore] public double UserBulbLightPhi { get => Lighting.Light1.Phi; set { var l = Lighting; l.Light1.Phi = value; Lighting = l; } }
         public int UserBulbMaxSteps { get; set; } = 96;
         public double UserBulbEpsilon { get; set; } = 0.0015;
         /// <summary>Finite-diff perturbation magnitude for numerical Jacobian DE.</summary>
@@ -2684,22 +2686,32 @@ namespace FracturingFog.Models
         public double UserBulbOrbitTrapZ { get; set; } = 0.0;
         public int UserBulbIterComponentAxis { get; set; } = 0; // 0=X, 1=Y, 2=Z
         // ── 3-light shading ───
-        public double UserBulbLight1Intensity { get; set; } = 1.0;
-        public uint UserBulbLight1Color { get; set; } = 0xFFFFFFFFu;
-        public double UserBulbLight2Theta { get; set; } = Math.PI * 1.25;
-        public double UserBulbLight2Phi { get; set; } = Math.PI * 0.55;
-        public double UserBulbLight2Intensity { get; set; } = 0.0;
-        public uint UserBulbLight2Color { get; set; } = 0xFFB0C8FFu;
-        public double UserBulbLight3Theta { get; set; } = Math.PI * 0.75;
-        public double UserBulbLight3Phi { get; set; } = Math.PI * 0.30;
-        public double UserBulbLight3Intensity { get; set; } = 0.0;
-        public uint UserBulbLight3Color { get; set; } = 0xFFFFC890u;
-        public double UserBulbShadowSoft { get; set; } = 0.0;
+        // #2307 — the User Bulb dialog's lights, shadow and sky edit the Lighting & FX block
+        // directly: these are aliases of Lighting, the one copy the renderer reads (since Phase
+        // 1c it ignored the old separate fields, so the dialog knobs changed nothing). They are
+        // [JsonIgnore]: Lighting is saved, and the old fields in existing files held values that
+        // never rendered, so loading them must not move the lights. Kept as properties for the
+        // dialog, the light-compass drag (#84) and the #1313 --param keys.
+        [JsonIgnore] public double UserBulbLight1Intensity { get => Lighting.Light1.Intensity; set { var l = Lighting; l.Light1.Intensity = value; Lighting = l; } }
+        [JsonIgnore] public uint UserBulbLight1Color { get => Lighting.Light1.Color; set { var l = Lighting; l.Light1.Color = value; Lighting = l; } }
+        [JsonIgnore] public double UserBulbLight2Theta { get => Lighting.Light2.Theta; set { var l = Lighting; l.Light2.Theta = value; Lighting = l; } }
+        [JsonIgnore] public double UserBulbLight2Phi { get => Lighting.Light2.Phi; set { var l = Lighting; l.Light2.Phi = value; Lighting = l; } }
+        [JsonIgnore] public double UserBulbLight2Intensity { get => Lighting.Light2.Intensity; set { var l = Lighting; l.Light2.Intensity = value; Lighting = l; } }
+        [JsonIgnore] public uint UserBulbLight2Color { get => Lighting.Light2.Color; set { var l = Lighting; l.Light2.Color = value; Lighting = l; } }
+        [JsonIgnore] public double UserBulbLight3Theta { get => Lighting.Light3.Theta; set { var l = Lighting; l.Light3.Theta = value; Lighting = l; } }
+        [JsonIgnore] public double UserBulbLight3Phi { get => Lighting.Light3.Phi; set { var l = Lighting; l.Light3.Phi = value; Lighting = l; } }
+        [JsonIgnore] public double UserBulbLight3Intensity { get => Lighting.Light3.Intensity; set { var l = Lighting; l.Light3.Intensity = value; Lighting = l; } }
+        [JsonIgnore] public uint UserBulbLight3Color { get => Lighting.Light3.Color; set { var l = Lighting; l.Light3.Color = value; Lighting = l; } }
+        /// <summary>#2307 — the shadow penumbra constant k of the Lighting &amp; FX block
+        /// (<see cref="LightingFxData.ShadowSoftK"/>: higher = harder edges; shadows need
+        /// Lighting's shadow steps on).</summary>
+        [JsonIgnore] public double UserBulbShadowSoft { get => Lighting.ShadowSoftK; set { var l = Lighting; l.ShadowSoftK = value; Lighting = l; } }
         public int UserBulbAOSamples { get; set; } = 0;
         public double UserBulbAOStrength { get; set; } = 0.4;
         public double UserBulbFogDensity { get; set; } = 0.0;
-        public uint UserBulbBgTopColor { get; set; } = 0xFF202040u;
-        public uint UserBulbBgBottomColor { get; set; } = 0xFF101020u;
+        // #2307 — the sky gradient of the Lighting & FX block.
+        [JsonIgnore] public uint UserBulbBgTopColor { get => Lighting.BgTopColor; set { var l = Lighting; l.BgTopColor = value; Lighting = l; } }
+        [JsonIgnore] public uint UserBulbBgBottomColor { get => Lighting.BgBottomColor; set { var l = Lighting; l.BgBottomColor = value; Lighting = l; } }
         // ── Camera / view ───
         public double UserBulbFovDegrees { get; set; } = 60.0;
         public double UserBulbDoFAperture { get; set; } = 0.0; // 0 = off
@@ -3514,8 +3526,6 @@ namespace FracturingFog.Models
                 UserBulbCameraDistance = UserBulbCameraDistance,
                 UserBulbCameraTheta = UserBulbCameraTheta,
                 UserBulbCameraPhi = UserBulbCameraPhi,
-                UserBulbLightTheta = UserBulbLightTheta,
-                UserBulbLightPhi = UserBulbLightPhi,
                 UserBulbMaxSteps = UserBulbMaxSteps,
                 UserBulbEpsilon = UserBulbEpsilon,
                 UserBulbJacobianH = UserBulbJacobianH,
@@ -3540,22 +3550,9 @@ namespace FracturingFog.Models
                 UserBulbOrbitTrapY = UserBulbOrbitTrapY,
                 UserBulbOrbitTrapZ = UserBulbOrbitTrapZ,
                 UserBulbIterComponentAxis = UserBulbIterComponentAxis,
-                UserBulbLight1Intensity = UserBulbLight1Intensity,
-                UserBulbLight1Color = UserBulbLight1Color,
-                UserBulbLight2Theta = UserBulbLight2Theta,
-                UserBulbLight2Phi = UserBulbLight2Phi,
-                UserBulbLight2Intensity = UserBulbLight2Intensity,
-                UserBulbLight2Color = UserBulbLight2Color,
-                UserBulbLight3Theta = UserBulbLight3Theta,
-                UserBulbLight3Phi = UserBulbLight3Phi,
-                UserBulbLight3Intensity = UserBulbLight3Intensity,
-                UserBulbLight3Color = UserBulbLight3Color,
-                UserBulbShadowSoft = UserBulbShadowSoft,
                 UserBulbAOSamples = UserBulbAOSamples,
                 UserBulbAOStrength = UserBulbAOStrength,
                 UserBulbFogDensity = UserBulbFogDensity,
-                UserBulbBgTopColor = UserBulbBgTopColor,
-                UserBulbBgBottomColor = UserBulbBgBottomColor,
                 UserBulbFovDegrees = UserBulbFovDegrees,
                 UserBulbDoFAperture = UserBulbDoFAperture,
                 UserBulbDoFFocusDist = UserBulbDoFFocusDist,
@@ -3568,7 +3565,7 @@ namespace FracturingFog.Models
                 UserBulbSuperSample = UserBulbSuperSample,
                 LowResPreviewScale = LowResPreviewScale,
                 UserBulbChain = UserBulbChain.ConvertAll(s => s.Clone()),
-                Lighting = Lighting, // struct value-copy; EnvironmentName is string (immutable)
+                Lighting = Lighting, // struct value-copy; EnvironmentName is string (immutable). Also the UserBulb light / sky aliases (#2307)
                 InteriorAlpha = InteriorAlpha,
                 EscapeRadius = EscapeRadius,
                 UserEquationColorInterior = UserEquationColorInterior,

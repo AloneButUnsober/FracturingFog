@@ -662,27 +662,11 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             FractalParameters.UserBulbClipPlaneNZ);
         double clipD = FractalParameters.UserBulbClipPlaneD;
 
-        // Lighting
-        var (light2X, light2Y, light2Z) = Normalize3(
-            Math.Sin(FractalParameters.UserBulbLight2Phi) * Math.Cos(FractalParameters.UserBulbLight2Theta),
-            Math.Cos(FractalParameters.UserBulbLight2Phi),
-            Math.Sin(FractalParameters.UserBulbLight2Phi) * Math.Sin(FractalParameters.UserBulbLight2Theta));
-        var (light3X, light3Y, light3Z) = Normalize3(
-            Math.Sin(FractalParameters.UserBulbLight3Phi) * Math.Cos(FractalParameters.UserBulbLight3Theta),
-            Math.Cos(FractalParameters.UserBulbLight3Phi),
-            Math.Sin(FractalParameters.UserBulbLight3Phi) * Math.Sin(FractalParameters.UserBulbLight3Theta));
-        double L1I = FractalParameters.UserBulbLight1Intensity;
-        double L2I = FractalParameters.UserBulbLight2Intensity;
-        double L3I = FractalParameters.UserBulbLight3Intensity;
-        uint L1C = FractalParameters.UserBulbLight1Color;
-        uint L2C = FractalParameters.UserBulbLight2Color;
-        uint L3C = FractalParameters.UserBulbLight3Color;
-        double shadowSoft = FractalParameters.UserBulbShadowSoft;
+        // Lighting: the three lights, shadow and sky come from FractalParameters.Lighting (read as
+        // fx below); the dialog edits it directly (#2307). Only its AO / fog knobs are separate.
         int aoSamples = FractalParameters.UserBulbAOSamples;
         double aoStrength = FractalParameters.UserBulbAOStrength;
         double fogDensity = FractalParameters.UserBulbFogDensity;
-        uint bgTop = FractalParameters.UserBulbBgTopColor;
-        uint bgBot = FractalParameters.UserBulbBgBottomColor;
 
         ColorMap.MaxIterations = 256;
 
@@ -809,10 +793,12 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             right.X, right.Y, right.Z, up.X, up.Y, up.Z, fovScale, 0.0, 0.0, camDist);
         LastCamera = FracturingFog.Rendering.Raymarch3DCamera.From(froxelView, width, height);   // #1733
 
+        // The legacy single-light vector (GPU fields): Light 1's direction (#2307).
+        var light1 = FractalParameters.Lighting.Light1;
         var light = Normalize3(
-            Math.Sin(FractalParameters.UserBulbLightPhi) * Math.Cos(FractalParameters.UserBulbLightTheta),
-            Math.Cos(FractalParameters.UserBulbLightPhi),
-            Math.Sin(FractalParameters.UserBulbLightPhi) * Math.Sin(FractalParameters.UserBulbLightTheta));
+            Math.Sin(light1.Phi) * Math.Cos(light1.Theta),
+            Math.Cos(light1.Phi),
+            Math.Sin(light1.Phi) * Math.Sin(light1.Theta));
 
         // Phase 1c — Lighting struct is authoritative. Legacy
         // FractalParameters.UserBulb{Light*,Ambient,Ao*,Fog*,Bg*} fields are
@@ -842,10 +828,10 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         // win whenever it was non-zero, so dialog changes did nothing).
         if (aoSamples > 0) fx.AoSamples = aoSamples;
         if (fx.AoStrength == 0) fx.AoStrength = aoStrength;
-        // Sky colours: keep legacy bg fallback so first-time bulb scenes
-        // render against the same dark sky they always have.
-        if (fx.BgTopColor == 0) fx.BgTopColor = bgTop;
-        if (fx.BgBottomColor == 0) fx.BgBottomColor = bgBot;
+        // Sky colours: a Lighting with no sky (0) gets the stock dark sky, as before #2307
+        // (the old UserBulbBg* defaults, which are LightingFxData's defaults).
+        if (fx.BgTopColor == 0) fx.BgTopColor = 0xFF202040u;
+        if (fx.BgBottomColor == 0) fx.BgBottomColor = 0xFF101020u;
 
         // DE delegate captured once for ShadingPipeline AO / shadow / volume
         // walks. Mode dispatch matches the primary raymarch above so AO walks
@@ -1449,9 +1435,8 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             // changed the key (S8, #404). Key on the whole struct's signature.
             p.Lighting.SceneSignature(),
             // The dialog's AO / fog knobs override the Lighting values when set
-            // (#536) and the bg colours are a fallback, so keep them in the key too.
+            // (#536), so keep them in the key too. (Its lights and sky are Lighting: #2307.)
             p.UserBulbAOSamples, p.UserBulbAOStrength, p.UserBulbFogDensity,
-            p.UserBulbBgTopColor, p.UserBulbBgBottomColor,
             // View + clip
             p.UserBulbFovDegrees, p.UserBulbSuperSample,
             p.UserBulbClipPlaneEnabled, p.UserBulbClipPlaneNX, p.UserBulbClipPlaneNY, p.UserBulbClipPlaneNZ, p.UserBulbClipPlaneD,

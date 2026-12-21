@@ -400,9 +400,10 @@ namespace FracturingFog.Models
         public double UserBulbCameraTheta { get; set; }
         /// <summary>UserBulb camera phi (polar, radians).</summary>
         public double UserBulbCameraPhi { get; set; }
-        /// <summary>UserBulb light theta (radians).</summary>
+        /// <summary>UserBulb light theta (radians). Saved, no longer applied on recall (#2307):
+        /// the light is Light 1 of Lighting, which <see cref="LightingOverride"/> restores.</summary>
         public double UserBulbLightTheta { get; set; }
-        /// <summary>UserBulb light phi (radians).</summary>
+        /// <summary>UserBulb light phi (radians). Saved, no longer applied on recall (#2307).</summary>
         public double UserBulbLightPhi { get; set; }
 
         // ── Lighting & FX override (Phase 10, optional) ──────────────────────
@@ -593,8 +594,8 @@ namespace FracturingFog.Models
                     p.UserBulbCameraDistance = UserBulbCameraDistance;
                     p.UserBulbCameraTheta = UserBulbCameraTheta;
                     p.UserBulbCameraPhi = UserBulbCameraPhi;
-                    p.UserBulbLightTheta = UserBulbLightTheta;
-                    p.UserBulbLightPhi = UserBulbLightPhi;
+                    // #2307 — the region's old light direction is not applied: it never rendered (the
+                    // light is Light 1 of Lighting, restored by the region's Lighting snapshot).
                 }
             }
             // Region lighting override snapshot (Phase 10) — no-op when null,

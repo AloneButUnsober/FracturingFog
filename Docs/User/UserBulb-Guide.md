@@ -373,7 +373,7 @@ the render itself.
 | Knob | Range | Default |
 |---|---|---|
 | Light theta | 0 – 360° | 45° |
-| Light phi | 1 – 179° | 60° |
+| Light phi | 1 – 179° | 81° |
 
 Drag the **L** handle on the light compass (View tab, or the render's corner when docked) to aim
 the light: top-down, the centre is straight above and the rim is level; the handle keeps the
@@ -381,15 +381,28 @@ side (above / below) it is on.
 
 L1 / L2 / L3 intensity sliders weight three directional contributions (key / fill / rim).
 
+**These are the Lighting & FX lights (#2307).** The light direction is Light 1's direction, and
+L1 / L2 / L3 are the intensities of Lights 1–3 in the **Lighting & FX** block of the Params panel.
+The dialog and that block edit the same values, so a change in one shows in the other (the dialog
+re-reads them when its window comes to the front). Light 2 and 3 are off (intensity 0) until you
+raise them; their directions, every light's colour, point / spot lights, shadows and the sky are
+set in the Lighting & FX block. The dialog's **AO** and **Fog** knobs are its own: when set they
+override the block's AO samples and fog density (#536).
+
 **Headless (#1313).** The dialog's lighting goes into a batch render as `--param` keys:
 `UserBulbLightTheta`, `UserBulbLightPhi`, `UserBulbLight1Intensity` … `UserBulbLight3Intensity`,
 `UserBulbLight1Color` … `UserBulbLight3Color`, `UserBulbLight2Theta` / `Phi`, `UserBulbLight3Theta` /
 `Phi`, `UserBulbShadowSoft`, `UserBulbAOSamples`, `UserBulbAOStrength`, `UserBulbFogDensity`,
 `UserBulbBgTopColor` and `UserBulbBgBottomColor` (angles in radians, colours as a 32-bit ARGB
 number), e.g. `--param UserBulbFogDensity=1.5`. The Control Center **Command** builder writes the
-ones that are off their default. They are settings of the dialog, not of a region: saving or
-recalling a region does not change them. Today only AO and fog change the image; the light, shadow
-and background knobs are being looked at in #2307 (the Lighting & FX block lights the bulb).
+ones that are off their default. They are not part of a region's User Bulb parameters: a region
+brings its lights back through its Lighting & FX snapshot. Since #2307 every key changes the image:
+the light, colour and direction keys set Lights 1–3 of the Lighting & FX block, `UserBulbBgTopColor`
+/ `UserBulbBgBottomColor` its sky gradient (seen when its sky backdrop is on), and
+`UserBulbShadowSoft` its shadow edge constant *k* (higher = harder; shadows need the block's shadow
+steps on). Old saves keep their look: the dialog's separate light values in older files never
+reached the image, so they are not loaded into the lights, and an older region's saved light
+direction is not applied.
 
 ### Mouse
 
