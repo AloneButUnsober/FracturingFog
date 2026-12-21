@@ -590,7 +590,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 1F | PR #2309 merged; HW pending | #2309 | #2274, #1327 (see the 1F notes). Full suite 2026-12-20: 12,022 passed, 0 failed, 18 skipped (50.5 min). Left: RTX 5080 run (§8.3); both issues close on that run. Crash fixes from testing: #2310, #2311 (PR #2314, merged). |
 | 2A | - | - | Suite-window filler. |
 | 2B | active | #2289 (merged) | #2163 merged in PR #2289; it also puts #2049's Magnetised BH, Mixmaster and BH ring on the GPU in fp64. Left: #2049's GT 710 / Intel UHD speed-ups for those three (`--odegpuprobe magbh mixmaster bhring` on the GT 710 box) and Part B beyond Hénon–Heiles, then #2249. After merge, tick P4 in #2159. |
-| 2C | - | - | - |
+| 2C | active (2026-12-21) | - | #1670 and #1671 first (session at high, user's choice); then #2224, #1672, #2018 (medium) and #2223 (xhigh). |
 | 2D | - | - | Needs a user live trace before merge. |
 | 2E | - | - | Needs a user live trace before merge. |
 | 2F | - | - | - |
@@ -617,7 +617,9 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2311 | 2026-12-20 user testing (RTX 5080): Nebulabrot Params hard crash | fixed, PR #2314 |
 | #2312 | 2026-12-20 #2310 full suite: S2302 band-target flake | 1B-style flake work (high) |
 | #2313 | 2026-12-20 #2310 full suite: S1479 Vulkan relief tiling flake | 1B-style flake work (high) |
-| #2316 | 2026-12-21 user testing after PR #2315 (#2307): User Bulb dialog sliders / numeric fields out of sync (likely `CallerMemberName` in `SetRender` / `SetCam`), saved bulbs render wrong, colour-banded balls after switching | next (harmful bug, high); 2 and 3 need repro details |
+| #2316 | 2026-12-21 user testing after PR #2315 (#2307): User Bulb dialog sliders / numeric fields out of sync (likely `CallerMemberName` in `SetRender` / `SetCam`), saved bulbs render wrong, colour-banded balls after switching | fixed, PR #2319 (merged 2026-12-21); open until the user's in-app check |
+| #2317 | 2026-12-21 user testing (#2316): User Bulb 3D GPU backend much slower than CPU | 2F / 2G (use the hardware; xhigh, needs the RTX 5080) |
+| #2318 | 2026-12-21 #2316: User Bulb render settings have no `--param` key; no Command builder gap banner | 3 (batch parity, high) |
 
 ### 9.3 Session log
 
@@ -646,6 +648,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-20 | 1F | PR #2308 merged (1E done). #2274 and #1327 on `perf/vulkan-device-local-1f`: shared `VulkanBuffers` with per-buffer residency for all Vulkan kernels; `--vkmemprobe` (new). GT 710: ODE trace 1.23x, ODE probe fp32 523 -> 254 ms, raymarches compute-bound (within 5 %); byte-identical in every layout. Full suite: 12,022 passed, 0 failed, 18 skipped (50.5 min). | PR; the 5080 run (§8.3). |
 | 2026-12-20 | bug | PR #2309 merged (1F). #2310 filed and fixed on `fix/physics-lab-picker-recursion-2310`: the Physics Lab's hard crash on the RTX 5080 was a stack overflow (0xc00000fd in coreclr, from the event log; the cycle from a console run): the picker's TwoWay write-back of the rebuilt list's equal `UserSysPickItem` passed `Picked`'s reference guard (while `RaiseAndSetIfChanged` compares values), opened the system again, and the reload re-raised `IsStart`, whose layout rebuild re-parented the picker: 300 levels. Fix: value guard (Lab and Params pickers), no open inside an open, `IsStart` raised only on change. Also #2311 (Nebulabrot Params crash: `Math.Clamp` with a negative bound inside `IterationBands.Render`) fixed on the same branch; flake #2312 (S2302) filed from its suite run. | PR; the 5080 check (§8.3). |
 | 2026-12-21 | #2307 | PR #2314 merged (#2310, #2311). #2307 on `fix/userbulb-dialog-lighting-2307` (user chose: the dialog edits Lighting & FX directly): the dialog's light / colour / direction / shadow / sky fields are `[JsonIgnore]` aliases of `FractalParameters.Lighting`; old saved values (never rendered) are not loaded, and region recall no longer applies the old light direction (Light 1 rides the region's Lighting snapshot); the dialog re-reads its lights on activation. Headless smoke: `--param UserBulbLightTheta=2.5` and the other keys now change the bytes. | Full suite, PR. |
+| 2026-12-21 | #2316 | PR #2315 merged (#2307). #2316 on `fix/userbulb-slider-sync-2316`, PR #2319 (merged): slider / number-box sync (`[CallerMemberName]` forwarded by `SetRender` / `SetCam`; same in the ASCII FX panel); `UnclampedSlider` (a TwoWay Slider wrote its clamped value back on bind, cutting saved values); a saved bulb resets the settings it does not carry (`UserBulbEntry.ApplyTo`, shared with `--equation`); Mandelbox built-in settings. Filed #2317, #2318. Full suite: 12,063 passed, 0 failed, 8 skipped (52 min). | 2C: #1670, #1671 at high. |
 
 ### 9.4 Active feature epics and WIP overrides
 
