@@ -87,6 +87,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// wall-clock timing in that case.</summary>
     public Func<IBeatSource?>? StartAudioReactive { get; set; }
 
+    /// <summary>#1670 — relaunch Fracturing Fog at the current view (the Environment panel's
+    /// Restart). Set by the bootstrap; resolves false when the restart was cancelled or could
+    /// not start.</summary>
+    public Func<Task<bool>>? RestartAppAsync { get; set; }
+
     /// <summary>Companion to <see cref="StartAudioReactive"/>: host stops
     /// the AudioEngine when the slideshow ends.</summary>
     public Action? StopAudioReactive { get; set; }

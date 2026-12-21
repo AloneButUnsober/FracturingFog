@@ -11,6 +11,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Reactive;
+using System.Threading.Tasks;
 using ReactiveUI;
 using FracturingFog.Cli;
 
@@ -130,14 +131,25 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
     private string _search = "";
     private bool _showAdvanced;
     private string _status = "";
+    private readonly Func<Task<bool>>? _restart;
+    private readonly Action _clearSafeMode;
+    private EnvLaunchPlan? _plan;
+    private bool _restarting;
 
     /// <param name="path">The settings file (default <see cref="EnvironmentSettings.DefaultPath"/>).</param>
     /// <param name="launchSaved">The saved values this process started with (default
     /// <see cref="EnvironmentSettings.StartupSaved"/>, or the file when startup didn't apply).</param>
     /// <param name="current">A switch's state in this process (default <see cref="EnvironmentSettings.Current"/>).</param>
+    /// <param name="restart">#1670 — relaunch FF at the current view; null hides Restart.</param>
+    /// <param name="launchPlan">#1671 — what this launch skipped (default <see cref="EnvSafeMode.Current"/>).</param>
+    /// <param name="clearSafeMode">#1671 — turn the skipped risky switches back on (default <see cref="EnvSafeMode.Clear"/>).</param>
     public EnvironmentPanelViewModel(string? path = null, IReadOnlyCollection<EnvSetting>? launchSaved = null,
-        Func<string, EnvVarState>? current = null)
+        Func<string, EnvVarState>? current = null, Func<Task<bool>>? restart = null,
+        EnvLaunchPlan? launchPlan = null, Action? clearSafeMode = null)
     {
+        _restart = restart;
+        _plan = launchPlan ?? EnvSafeMode.Current;
+        _clearSafeMode = clearSafeMode ?? (() => EnvSafeMode.Clear());
         _path = path ?? EnvironmentSettings.DefaultPath;
         _fileSaved = ToMap(EnvironmentSettings.Load(_path));
         _launchSaved = launchSaved != null ? ToMap(launchSaved)
@@ -150,7 +162,51 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
         SaveCommand = ReactiveCommand.Create(Save);
         RevertCommand = ReactiveCommand.Create(Revert);
         ResetAllCommand = ReactiveCommand.Create(ResetAll);
+        RestartCommand = ReactiveCommand.CreateFromTask(RestartAsync);
+        ReenableRiskyCommand = ReactiveCommand.CreateFromTask(ReenableRiskyAsync);
         Refilter();
+    }
+
+    public ReactiveCommand<Unit, Unit> RestartCommand { get; }
+    public ReactiveCommand<Unit, Unit> ReenableRiskyCommand { get; }
+
+    /// <summary>#1670 — Restart is offered (the shell can relaunch).</summary>
+    public bool CanRestart => _restart != null;
+
+    /// <summary>#1671 — why this launch skipped saved switches (safe mode or Shift), or null.</summary>
+    public string? SafeModeText => _plan?.Notice;
+    public bool IsSafeMode => _plan?.Safe != null && _plan.Skipped.Count > 0 && !_plan.ShiftSkipped;
+    public bool HasSafeModeText => SafeModeText != null;
+
+    /// <summary>#1670 — save pending edits, then relaunch at the current view.</summary>
+    public async Task RestartAsync()
+    {
+        if (_restart == null || _restarting) return;
+        if (HasUnsavedChanges)
+        {
+            Save();
+            if (HasUnsavedChanges) return;   // not saved: Save says why
+        }
+        _restarting = true;
+        try
+        {
+            Status = "Restarting…";
+            if (!await _restart()) Status = "Restart cancelled: Fracturing Fog stays open.";
+        }
+        finally { _restarting = false; }
+    }
+
+    /// <summary>#1671 — the safe-mode banner's button: the risky switches apply again from
+    /// the next launch (now, through Restart, when the shell can relaunch).</summary>
+    public async Task ReenableRiskyAsync()
+    {
+        _clearSafeMode();
+        _plan = null;
+        this.RaisePropertyChanged(nameof(SafeModeText));
+        this.RaisePropertyChanged(nameof(IsSafeMode));
+        this.RaisePropertyChanged(nameof(HasSafeModeText));
+        Status = "The skipped switches apply again from the next launch.";
+        if (_restart != null) await RestartAsync();
     }
 
     public IReadOnlyList<EnvVarRowViewModel> AllRows { get; }
@@ -185,8 +241,9 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
     /// <summary>The saved file differs from what this process started with.</summary>
     public bool RestartNeeded => !MapsEqual(_fileSaved, _launchSaved);
 
-    public string RestartText =>
-        "Saved switches take effect the next time Fracturing Fog starts. Close and reopen it to apply them.";
+    public string RestartText => _restart != null
+        ? "Saved switches take effect the next time Fracturing Fog starts. Restart applies them now and reopens at the same view."
+        : "Saved switches take effect the next time Fracturing Fog starts. Close and reopen it to apply them.";
 
     public IReadOnlyList<EnvSetting> Pending() =>
         AllRows.Where(r => r.PendingValue != null).Select(r => new EnvSetting(r.Name, r.PendingValue!)).ToList();

@@ -200,3 +200,19 @@ exact path. For testing; leave them off.
 The `FF_*` environment settings Fracturing Fog reads, with their current values. Change
 one, then **Save**; **Revert** drops unsaved edits and **Reset all to default** clears them.
 **Show developer switches** also lists the probe, test and diagnostic ones.
+
+### Restart
+
+Most switches are read once, when Fracturing Fog starts. **Restart** saves your changes and
+relaunches Fracturing Fog with them, back at the view you were on: the same fractal, place, zoom,
+equation and look. If the Color Theme Editor or the Scene Editor has unsaved changes, it asks
+first; **No** keeps Fracturing Fog open. A switch set outside Fracturing Fog (in the shell or a
+shortcut) still wins after the restart.
+
+### Safe mode
+
+Switches marked **DANGER** can hang or reset the graphics driver. When a launch uses one and does
+not reach its first picture (a crash or a hang), or the graphics driver resets during the session,
+the next launch leaves those switches off and says why in the status bar and here. **Turn them
+back on** applies them again (and restarts, when it can). Hold **Shift** while Fracturing Fog
+starts to skip every saved switch for that one launch.

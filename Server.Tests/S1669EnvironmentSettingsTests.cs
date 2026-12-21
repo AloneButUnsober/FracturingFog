@@ -68,7 +68,7 @@ public sealed class S1669EnvironmentSettingsTests : IDisposable
     public void Program_AppliesSavedSwitches_OnlyOnTheInteractivePath_AfterTheHeadlessEntries()
     {
         string src = File.ReadAllText(Path.Combine(RepoRoot(), "Program.cs"));
-        int apply = src.IndexOf("EnvironmentSettings.ApplyAtStartup()", StringComparison.Ordinal);
+        int apply = src.IndexOf("EnvironmentSettings.ApplyAtStartup(", StringComparison.Ordinal);   // #1671 passes Shift
         Assert.True(apply > 0, "Program.Main must call EnvironmentSettings.ApplyAtStartup()");
         foreach (string headless in new[] { "\"--batch\"", "\"--server\"", "\"--worker\"" })
             Assert.True(src.IndexOf(headless, StringComparison.Ordinal) < apply, $"{headless} must return before the apply");

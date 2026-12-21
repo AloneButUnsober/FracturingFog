@@ -330,7 +330,15 @@ namespace FracturingFog.Hosting
                 }
             }
             if (region == null) return false;
+            return ApplyRegion(region, state);
+        }
 
+        /// <summary>Applies <paramref name="region"/> (a library region, or a #1670 restart
+        /// hand-off) to <paramref name="state"/>: geometry, type, source-compiled equation,
+        /// family params, quality and the region-jump iteration count.</summary>
+        public bool ApplyRegion(FractalRegion region, FractalViewState state)
+        {
+            if (region == null || state == null) return false;
             state.CenterX  = region.CenterX;  state.CenterXLo = region.CenterXLo;
             state.CenterX2 = region.CenterX2; state.CenterX3  = region.CenterX3;
             state.CenterY  = region.CenterY;  state.CenterYLo = region.CenterYLo;
@@ -800,6 +808,15 @@ namespace FracturingFog.Hosting
         /// caller to fill. Shared by <see cref="SaveCurrentAsRegion"/> and the
         /// Region Editor's "Capture current view" (Phase R3).
         /// </summary>
+        /// <summary>#1670 — the live view as an unnamed region (geometry, type, equation identity,
+        /// family params, Relief 3D, Lighting &amp; FX), for the restart hand-off.</summary>
+        public FractalRegion CaptureLiveRegion(FractalViewState state)
+        {
+            var region = BuildGeometryFromLiveState(state);
+            region.Name = "(restart hand-off)";
+            return region;
+        }
+
         private static FractalRegion BuildGeometryFromLiveState(FractalViewState state)
         {
             var p = state.FractalParameters;

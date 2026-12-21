@@ -107,14 +107,19 @@ namespace FracturingFog.Cli
         /// <summary>The interactive shell's startup hook: load the saved values from
         /// <see cref="DefaultPath"/> and apply them to this process. Never throws: a
         /// failure leaves the environment as it was.</summary>
-        public static void ApplyAtStartup()
+        /// <param name="shiftHeld">#1671 — Shift held at startup: skip every saved switch
+        /// for this launch. Risky switches are also skipped while safe mode is in force
+        /// (<see cref="EnvSafeMode"/>).</param>
+        public static void ApplyAtStartup(bool shiftHeld = false)
         {
             try
             {
                 var saved = Load(DefaultPath);
                 StartupSaved = saved;
-                StartupStates = Apply(saved, Environment.GetEnvironmentVariable,
+                var plan = EnvSafeMode.Decide(saved, shiftHeld);
+                StartupStates = Apply(plan.ToApply, Environment.GetEnvironmentVariable,
                     (n, v) => Environment.SetEnvironmentVariable(n, v));
+                if (plan.Notice is { } notice) Console.Error.WriteLine("[env] " + notice);
                 AppliedAtStartup = true;
             }
             catch (Exception ex)
