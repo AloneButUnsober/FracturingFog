@@ -78,6 +78,7 @@ public sealed class SceneTimelineCanvas : Control
     private DragKind _drag;
     private SceneShotRowViewModel? _dragShot;
     private CameraKeyRowViewModel? _dragCamKey;
+    private View2DKeyRowViewModel? _dragCam2DKey;   // #2224
     private SceneGlobalTrackRowViewModel? _dragTrack;
     private SceneGlobalKeyRowViewModel? _dragGlobalKey;
     private (double Top, double Height) _dragLane;
@@ -376,9 +377,25 @@ public sealed class SceneTimelineCanvas : Control
         // The selected shot's span, faintly.
         double x0 = _scale.X(slot.Start), x1 = _scale.X(slot.End);
         ctx.FillRectangle(new SolidColorBrush(Color.Parse("#232323")), new Rect(x0, lane.Y + 3, Math.Max(0, x1 - x0), lane.Height - 6));
+        if (row.Supports2DCamera)   // #2224 — a 2-D shot's 2D keys
+        {
+            if (row.Camera2DKeys.Count == 0)
+            {
+                ctx.DrawText(Label("2D shot: Capture view as key to start a zoom", 10.5, Dim), new Point(Math.Max(6, x0 + 6), lane.Y + 8));
+                return;
+            }
+            double cy2 = lane.Y + lane.Height / 2;
+            foreach (var k in row.Camera2DKeys)
+            {
+                double x = _scale.X(slot.Start + Math.Min(k.Time, slot.Duration));
+                bool sel = ReferenceEquals(k, _vm.SelectedCamera2DKey);
+                DrawDiamond(ctx, new Point(x, cy2), sel ? 8 : 7, sel ? Yellow : KeyFill);
+            }
+            return;
+        }
         if (!row.Supports3DCamera)
         {
-            ctx.DrawText(Label("2D shot: no camera keys", 10.5, Dim), new Point(Math.Max(6, x0 + 6), lane.Y + 8));
+            ctx.DrawText(Label("no camera keys for this shot", 10.5, Dim), new Point(Math.Max(6, x0 + 6), lane.Y + 8));
             return;
         }
         if (row.CameraKeys.Count == 0)
@@ -555,6 +572,28 @@ public sealed class SceneTimelineCanvas : Control
         if (_vm?.SelectedShot is not { } row) return;
         var slot = slots.FirstOrDefault(s => ReferenceEquals(s.Row, row));
         if (slot.Row == null) return;
+        if (row.Supports2DCamera)   // #2224
+        {
+            foreach (var k in row.Camera2DKeys)
+            {
+                double x = _scale.X(slot.Start + Math.Min(k.Time, slot.Duration));
+                if (Math.Abs(p.X - x) <= 8)
+                {
+                    _vm.SelectCamera2DKey(row, k);
+                    _drag = DragKind.CameraKey;
+                    _dragShot = row;
+                    _dragCam2DKey = k;
+                    _slotStart = slot.Start;
+                    return;
+                }
+            }
+            double t2 = _scale.Seconds(p.X);
+            if (e.ClickCount >= 2 && t2 >= slot.Start && t2 <= slot.End)
+                _vm.AddCamera2DKeyAt(row, t2 - slot.Start);
+            else
+                _vm.SelectedCamera2DKey = null;
+            return;
+        }
         foreach (var k in row.CameraKeys)
         {
             double x = _scale.X(slot.Start + Math.Min(k.Time, slot.Duration));
@@ -629,6 +668,9 @@ public sealed class SceneTimelineCanvas : Control
             case DragKind.CameraKey when _dragShot != null && _dragCamKey != null:
                 _vm.RetimeCameraKey(_dragShot, _dragCamKey, t - _slotStart);
                 break;
+            case DragKind.CameraKey when _dragShot != null && _dragCam2DKey != null:
+                _vm.RetimeCamera2DKey(_dragShot, _dragCam2DKey, t - _slotStart);
+                break;
             case DragKind.GlobalKey when _dragTrack != null && _dragGlobalKey != null:
                 _vm.MoveGlobalKey(_dragTrack, _dragGlobalKey, t, YValue(_dragTrack, p.Y, _dragLane.Top, _dragLane.Height));
                 break;
@@ -647,6 +689,7 @@ public sealed class SceneTimelineCanvas : Control
         _drag = DragKind.None;
         _dragShot = null;
         _dragCamKey = null;
+        _dragCam2DKey = null;
         _dragTrack = null;
         _dragGlobalKey = null;
         _reorderMoved = false;

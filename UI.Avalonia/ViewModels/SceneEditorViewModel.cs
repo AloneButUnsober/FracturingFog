@@ -878,8 +878,38 @@ public sealed class SceneShotRowViewModel : ReactiveObject
         _onChanged();
     }
 
-    private void AddView2DKeyRow(View2DKey key)
-        => Camera2DKeys.Add(new View2DKeyRowViewModel(key, _onChanged, RemoveView2DKey));
+    private View2DKeyRowViewModel AddView2DKeyRow(View2DKey key)
+    {
+        var row = new View2DKeyRowViewModel(key, _onChanged, RemoveView2DKey);
+        Camera2DKeys.Add(row);
+        return row;
+    }
+
+    /// <summary>#2224 — add a 2D key at <paramref name="time"/> (shot seconds) holding
+    /// the pose the keys already play there (<see cref="ZoomPathEditing.InsertAt"/>), so
+    /// adding it leaves the zoom as it was. Null with no keys yet: there is no played
+    /// pose to hold (the shot shows its region's framing; Capture view as key starts
+    /// the path).</summary>
+    public View2DKeyRowViewModel? AddView2DKeyAtTime(double time)
+    {
+        if (BuildView2DTrack() is not { } track) return null;
+        var key = ZoomPathEditing.InsertAt(track, time);
+        var row = AddView2DKeyRow(key.Clone());
+        SortView2DKeys();
+        _onChanged();
+        return row;
+    }
+
+    /// <summary>#2224 — keep <see cref="Camera2DKeys"/> in time order (lane drags).</summary>
+    public void SortView2DKeys()
+    {
+        var sorted = Camera2DKeys.OrderBy(k => k.Time).ToList();
+        for (int i = 0; i < sorted.Count; i++)
+        {
+            int at = Camera2DKeys.IndexOf(sorted[i]);
+            if (at != i) Camera2DKeys.Move(at, i);
+        }
+    }
 
     private void RemoveView2DKey(View2DKeyRowViewModel row)
     {

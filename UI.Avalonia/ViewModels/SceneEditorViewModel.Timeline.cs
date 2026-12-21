@@ -465,6 +465,26 @@ public sealed partial class SceneEditorViewModel
         return key;
     }
 
+    /// <summary>#2224 — add a 2D key on a 2-D shot's Camera lane at
+    /// <paramref name="localSeconds"/>, on the zoom the keys already play there.
+    /// Null for a shot without 2D camera or with no 2D keys yet.</summary>
+    public View2DKeyRowViewModel? AddCamera2DKeyAt(SceneShotRowViewModel row, double localSeconds)
+    {
+        if (!row.Supports2DCamera) return null;
+        double t = Math.Clamp(Snap(localSeconds), 0, Math.Max(0, row.DurationSeconds));
+        if (row.AddView2DKeyAtTime(t) is not { } key) return null;
+        SelectCamera2DKey(row, key);
+        return key;
+    }
+
+    /// <summary>#2224 — drag a 2D key along the Camera lane (shot seconds).</summary>
+    public void RetimeCamera2DKey(SceneShotRowViewModel row, View2DKeyRowViewModel key, double localSeconds)
+    {
+        double t = Math.Clamp(Snap(localSeconds), 0, Math.Max(0, row.DurationSeconds));
+        if (Math.Abs(key.Time - t) > 1e-9) key.Time = t;
+        row.SortView2DKeys();
+    }
+
     /// <summary>Add a key to <paramref name="track"/> at <paramref name="time"/>
     /// (scene seconds) holding the track's current value there (or
     /// <paramref name="value"/> when given).</summary>
@@ -492,6 +512,12 @@ public sealed partial class SceneEditorViewModel
     /// <summary>Remove the selected camera key or global-track key.</summary>
     public void RemoveSelectedKey()
     {
+        if (SelectedCamera2DKey is { } k2 && SelectedShot is { } row2 && row2.Camera2DKeys.Contains(k2))
+        {
+            k2.RemoveCommand.Execute().Subscribe();
+            SelectedCamera2DKey = null;
+            return;
+        }
         if (SelectedCameraKey is { } ck && SelectedShot is { } row && row.CameraKeys.Contains(ck))
         {
             ck.RemoveCommand.Execute().Subscribe();
@@ -582,6 +608,15 @@ public sealed partial class SceneEditorViewModel
         }
     }
 
+    private View2DKeyRowViewModel? _selectedCamera2DKey;
+    /// <summary>#2224 — the 2D key picked on a 2-D shot's Camera lane (edited in the
+    /// shot's Camera (2D) section, so the Shot tab stays in front).</summary>
+    public View2DKeyRowViewModel? SelectedCamera2DKey
+    {
+        get => _selectedCamera2DKey;
+        set { this.RaiseAndSetIfChanged(ref _selectedCamera2DKey, value); RaiseKeySelection(); }
+    }
+
     private SceneGlobalTrackRowViewModel? _selectedGlobalTrack;
     public SceneGlobalTrackRowViewModel? SelectedGlobalTrack
     {
@@ -617,7 +652,7 @@ public sealed partial class SceneEditorViewModel
     /// <summary>Select a shot (clip click).</summary>
     public void SelectShot(SceneShotRowViewModel row)
     {
-        if (!ReferenceEquals(SelectedShot, row)) SelectedCameraKey = null;
+        if (!ReferenceEquals(SelectedShot, row)) { SelectedCameraKey = null; SelectedCamera2DKey = null; }
         SelectedShot = row;
         SelectedGlobalKey = null;
         InspectorTab = 0;
@@ -628,14 +663,26 @@ public sealed partial class SceneEditorViewModel
     {
         SelectedShot = row;
         SelectedGlobalKey = null;
+        SelectedCamera2DKey = null;
         SelectedCameraKey = key;
         InspectorTab = 1;
     }
 
     /// <summary>Select a global-track key (dot click).</summary>
+    /// <summary>#2224 — select a 2D key (diamond click on a 2-D shot's lane).</summary>
+    public void SelectCamera2DKey(SceneShotRowViewModel row, View2DKeyRowViewModel key)
+    {
+        SelectedShot = row;
+        SelectedGlobalKey = null;
+        SelectedCameraKey = null;
+        SelectedCamera2DKey = key;
+        InspectorTab = 0;
+    }
+
     public void SelectGlobalKey(SceneGlobalTrackRowViewModel track, SceneGlobalKeyRowViewModel key)
     {
         SelectedCameraKey = null;
+        SelectedCamera2DKey = null;
         SelectedGlobalTrack = track;
         SelectedGlobalKey = key;
         InspectorTab = 1;
@@ -652,7 +699,8 @@ public sealed partial class SceneEditorViewModel
                 int k = row.Camera2DKeys.Count;
                 return k == 0
                     ? "No 2D keys: the shot holds its region's framing. Capture view as key or + Key to zoom."
-                    : $"{k} 2D key{(k == 1 ? "" : "s")} · {InterpolationLabel(row.Camera2DInterpolation)}";
+                    : $"{k} 2D key{(k == 1 ? "" : "s")} · {InterpolationLabel(row.Camera2DInterpolation)}"
+                      + " · on the Camera lane: double-click adds, drag retimes, Delete removes";
             }
             if (!row.Supports3DCamera) return "";
             int n = row.CameraKeys.Count;

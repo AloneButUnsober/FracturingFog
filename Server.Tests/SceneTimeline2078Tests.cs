@@ -328,6 +328,80 @@ public sealed class SceneTimeline2078Tests
         Assert.Null(vm.AddCameraKeyAt(vm.Shots[0], 1));
     }
 
+    // ── #2224: a 2-D shot's 2D keys on the Camera lane ──────────────────────
+
+    private static SceneShotRowViewModel ZoomShot(SceneEditorViewModel vm)
+    {
+        var row = vm.Shots[0];
+        row.FractalType = FractalType.Mandelbrot;
+        row.DurationSeconds = 6;
+        var t = new View2DTrack { Interpolation = CameraInterpolation.Linear };
+        t.Keys.Add(new View2DKey { Time = 0, CenterX = "-0.75", CenterY = "0.1", ZoomLog10 = 0 });
+        t.Keys.Add(new View2DKey { Time = 4, CenterX = "-0.75", CenterY = "0.1", ZoomLog10 = 4 });
+        row.ReplaceView2DTrack(t);
+        return row;
+    }
+
+    [Fact]
+    public void A_2D_key_added_on_the_camera_lane_does_not_move_the_zoom()
+    {
+        var vm = Editor(6);
+        var row = ZoomShot(vm);
+        Assert.True(row.Supports2DCamera);   // precondition: the lane routes to 2D keys
+        var before = row.BuildView2DTrack()!;
+        var key = vm.AddCamera2DKeyAt(row, 2.04)!;
+        Assert.Equal(2.0, key.Time, 9);
+        Assert.Equal(new[] { 0.0, 2.0, 4.0 }, row.Camera2DKeys.Select(k => k.Time));
+        Assert.Same(key, vm.SelectedCamera2DKey);
+        Assert.Null(vm.SelectedCameraKey);
+        Assert.Equal(0, vm.InspectorTab);   // edited in the shot's Camera (2D) section
+        var after = row.BuildView2DTrack()!;
+        foreach (double s in new[] { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0 })
+            Assert.Equal(before.Evaluate(s).ZoomLog10, after.Evaluate(s).ZoomLog10, 9);
+        Assert.Contains("Camera lane", vm.CameraSummary);
+    }
+
+    [Fact]
+    public void A_2D_key_drags_retime_in_order_and_Delete_removes_it()
+    {
+        var vm = Editor(6);
+        var row = ZoomShot(vm);
+        var first = row.Camera2DKeys[0];
+        vm.RetimeCamera2DKey(row, first, 5.03);
+        Assert.Equal(new[] { 4.0, 5.0 }, row.Camera2DKeys.Select(k => k.Time));
+        Assert.Same(first, row.Camera2DKeys[1]);
+        vm.RetimeCamera2DKey(row, first, 60);
+        Assert.Equal(6.0, first.Time, 9);   // inside the shot
+        Assert.Equal(new[] { 4.0, 6.0 }, row.BuildView2DTrack()!.Keys.Select(k => k.Time));   // saved
+
+        vm.SelectCamera2DKey(row, first);
+        vm.RemoveSelectedKey();
+        Assert.Single(row.Camera2DKeys);
+        Assert.Null(vm.SelectedCamera2DKey);
+    }
+
+    [Fact]
+    public void No_2D_lane_key_without_a_played_zoom_or_on_a_3D_shot()
+    {
+        var vm = Editor(6);
+        var row = vm.Shots[0];
+        row.FractalType = FractalType.Mandelbrot;
+        Assert.Empty(row.Camera2DKeys);
+        Assert.Null(vm.AddCamera2DKeyAt(row, 1));   // no keys: Capture view as key starts it
+        var bulb = BulbShot(vm);
+        Assert.Null(vm.AddCamera2DKeyAt(bulb, 1));
+    }
+
+    [Fact]
+    public void Picking_a_3D_key_or_another_shot_drops_the_2D_key_selection()
+    {
+        var vm = Editor(6, 6);
+        var row = ZoomShot(vm);
+        vm.SelectCamera2DKey(row, row.Camera2DKeys[0]);
+        vm.SelectShot(vm.Shots[1]);
+        Assert.Null(vm.SelectedCamera2DKey);
+    }
+
     // ── Editor: global tracks ───────────────────────────────────────────────
 
     [Fact]
