@@ -201,6 +201,10 @@ The `FF_*` environment settings Fracturing Fog reads, with their current values.
 one, then **Save**; **Revert** drops unsaved edits and **Reset all to default** clears them.
 **Show developer switches** also lists the probe, test and diagnostic ones.
 
+The switches that change what is rendered also go into the **Command** builder: **Seed from
+live view** writes them as an environment prefix before the executable, so a batch run takes
+the same route.
+
 ### Restart
 
 Most switches are read once, when Fracturing Fog starts. **Restart** saves your changes and

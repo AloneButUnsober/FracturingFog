@@ -38,8 +38,11 @@ namespace FracturingFog.UI.Avalonia.ViewModels;
 
 /// <summary>Result of reading the live view as batch arguments. <paramref name="Output"/>
 /// (#2081) is the active Output profile, whose encode choice seeds <c>--encode</c> /
-/// <c>--lossless</c>; null leaves those flags alone.</summary>
-public sealed record LiveCommandSeed(IReadOnlyList<string> Args, IReadOnlyList<string> Gaps, OutputProfile? Output = null);
+/// <c>--lossless</c>; null leaves those flags alone. <paramref name="Environment"/> (#1672)
+/// is the rendering FF_* switches set in the live session, written as the command's
+/// environment prefix.</summary>
+public sealed record LiveCommandSeed(IReadOnlyList<string> Args, IReadOnlyList<string> Gaps, OutputProfile? Output = null,
+    IReadOnlyList<EnvSetting>? Environment = null);
 
 public sealed record CommandModeOption(BatchMode Mode, string Label);
 
@@ -47,11 +50,14 @@ public sealed class CommandBuilderViewModel : ViewModelBase
 {
     private readonly Func<int, int, LiveCommandSeed?>? _liveSeed;
     private readonly Action<string>? _copy;
+    private readonly Func<IReadOnlyList<EnvSetting>> _liveEnvironment;
 
-    public CommandBuilderViewModel(Func<int, int, LiveCommandSeed?>? liveSeed = null, Action<string>? copy = null)
+    public CommandBuilderViewModel(Func<int, int, LiveCommandSeed?>? liveSeed = null, Action<string>? copy = null,
+        Func<IReadOnlyList<EnvSetting>>? liveEnvironment = null)
     {
         _liveSeed = liveSeed;
         _copy = copy;
+        _liveEnvironment = liveEnvironment ?? (() => EnvPrefix.Live());
         Composer = new CommandComposer();
 
         Groups = new ObservableCollection<CommandFlagGroupViewModel>(
@@ -65,7 +71,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
 
         SeedFromLiveCommand = ReactiveCommand.Create(SeedFromLive);
         CopyCommand = ReactiveCommand.Create(Copy);
-        ResetCommand = ReactiveCommand.Create(() => { Composer.Reset(); GapWarning = ""; });
+        ResetCommand = ReactiveCommand.Create(() => { _environment = []; Composer.Reset(); GapWarning = ""; Refresh(); });
         BrowseModeValueCommand = ReactiveCommand.CreateFromTask(BrowseModeValueAsync);
         SaveScriptCommand = ReactiveCommand.CreateFromTask(SaveScriptAsync);
         // Plain subjects (not WhenAnyValue) so the VM needs no ReactiveUI bootstrap.
@@ -279,8 +285,14 @@ public sealed class CommandBuilderViewModel : ViewModelBase
             if (args.Count == 0) { firstError ??= "No batch arguments found in the pasted text."; continue; }
             try
             {
+                var env = EnvPrefix.Parse(text, shell);   // #1672 — the prefix comes back too
+                _environment = env;
                 Composer.Load(args);
-                GapWarning = "";
+                var envGaps = EnvPrefix.Gaps(_liveEnvironment(), env);
+                GapWarning = envGaps.Count > 0
+                    ? "Not represented (rendered output will differ): " + string.Join("; ", envGaps)
+                    : "";
+                Refresh();
                 int n = Composer.Emitted.Count() + Composer.Parked.Count();
                 ParseMessage = $"Loaded {n} option{(n == 1 ? "" : "s")} ({shell} quoting).";
                 ParseFailed = false;
@@ -468,7 +480,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         _runCancel = new CancellationTokenSource();
         try
         {
-            int? exit = await BatchProcessRunner.RunAsync(exe!, args,
+            int? exit = await BatchProcessRunner.RunAsync(exe!, args, _environment,
                 (text, live) => OnUi(() => { _log.Add(text, live); RunLog = _log.ToString(); ReadProgress(text); }),
                 _runCancel.Token);
             OnUi(() => RunStatus = exit switch
@@ -704,9 +716,14 @@ public sealed class CommandBuilderViewModel : ViewModelBase
     }
     public bool HasGaps => _gapWarning.Length > 0;
 
+    private IReadOnlyList<EnvSetting> _environment = [];
+    /// <summary>#1672 — the rendering switches the command sets in its environment
+    /// prefix (seeded from the live session, or read back from a pasted command).</summary>
+    public IReadOnlyList<EnvSetting> EnvironmentPrefix => _environment;
+
     private void Refresh()
     {
-        CommandText = ShellQuoting.Join(ExecutableName(), Composer.Args(), _shell);
+        CommandText = ShellQuoting.Join(ExecutableName(), Composer.Args(), _shell, _environment);
         var error = Composer.Validate();
         IsValid = error == null;
         ValidationMessage = error == null ? "Valid command — the batch parser accepts it." : error;
@@ -754,11 +771,13 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         var seed = _liveSeed?.Invoke(w, h);
         if (seed == null) return;
         _names.Clear();   // the libraries may have changed since the last look
+        _environment = seed.Environment ?? [];   // #1672
         Composer.SeedLook(seed.Args);
         if (seed.Output is { } profile) Composer.SeedOutput(profile.EncodeToken, profile.VideoLosslessToken);   // #2081
         GapWarning = seed.Gaps.Count > 0
             ? "Not represented (rendered output will differ): " + string.Join("; ", seed.Gaps)
             : "";
+        Refresh();
     }
 
     private void Copy()

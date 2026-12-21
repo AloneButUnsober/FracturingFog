@@ -2129,6 +2129,24 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
     a bare backslash escapes one character, single quotes are fully literal, and inside double quotes
     a backslash escapes only `$`, `` ` ``, `"`, `\` and newline. (The page notes a newer edition
     exists; FF follows the rules above, which it was checked against.)
+  - Since #1672 the Command builder also writes an environment prefix that sets the rendering
+    `FF_*` switches for the run (`Abstractions/Cli/EnvPrefix.cs`), and reads it back from a pasted
+    command:
+    - POSIX.1-2017 (same page as above), §2.9.1 "Simple Commands": variable assignments before
+      the command name "shall be exported for the execution environment of the command" (when the
+      name is not a special built-in or function). The bash form `FF_X=1 ./FracturingFog --batch …`.
+      Read 2026-12-21 through a fetch tool.
+    - Microsoft Learn. *about_Environment_Variables* (PowerShell), section "Use the variable syntax".
+      <https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_environment_variables>.
+      `$Env:<variable-name> = "<new-value>"` sets a variable for the session; the PowerShell form
+      `$env:FF_X='1'; FracturingFog.exe --batch …`. Read 2026-12-21 through a fetch tool (the 7.6
+      version of the page); no individual author shown.
+    - Microsoft Learn. *set* (Windows commands).
+      <https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/set_1>.
+      Syntax `set [<variable>=[<string>]]`. The page does not show the quoted `set "N=V"` form or
+      `&&` chaining that FF writes (`set "FF_X=1" && FracturingFog.exe --batch …`); that form was
+      checked on Windows 11 on 2026-12-21 (the child process received the value with no trailing
+      space). Read 2026-12-21 through a fetch tool; no individual author shown.
 - <a id="multiplicative-hashing"></a>**Multiplicative (Fibonacci) hashing** — Wikipedia contributors. *Hash function*,
   sections "Multiplicative hashing" and "Fibonacci hashing". Wikipedia, revision oldid=1384559204,
   <https://en.wikipedia.org/w/index.php?title=Hash_function&oldid=1384559204>, read 2026-12-19. Those two

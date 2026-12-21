@@ -86,8 +86,17 @@ public static class BatchProcessRunner
     /// (passed as a list — no shell parsing), streaming output lines to
     /// <paramref name="onOutput"/> (text, live). Cancellation kills the process
     /// tree. Returns the exit code, or null when cancelled.</summary>
-    public static async Task<int?> RunAsync(
+    public static Task<int?> RunAsync(
         string executable, IReadOnlyList<string> args, Action<string, bool> onOutput, CancellationToken cancel)
+        => RunAsync(executable, args, null, onOutput, cancel);
+
+    /// <summary>#1672 — as above, with the command's environment prefix: the rendering
+    /// switches in <paramref name="environment"/> are set for the run and the other
+    /// rendering switches removed, so Run takes the route the copied command takes.
+    /// Null passes this process's environment on unchanged.</summary>
+    public static async Task<int?> RunAsync(
+        string executable, IReadOnlyList<string> args, IReadOnlyList<FracturingFog.Cli.EnvSetting>? environment,
+        Action<string, bool> onOutput, CancellationToken cancel)
     {
         var psi = new ProcessStartInfo(executable)
         {
@@ -99,6 +108,7 @@ public static class BatchProcessRunner
             StandardErrorEncoding = Encoding.UTF8,
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
+        if (environment != null) ApplyEnvironment(psi.Environment, environment);
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException($"Could not start {executable}.");
         // One splitter per stream (a CR redraw belongs to its own stream), one
@@ -128,5 +138,13 @@ public static class BatchProcessRunner
         while ((n = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
             splitter.Feed(buffer.AsSpan(0, n));
         splitter.Flush();
+    }
+
+    /// <summary>#1672 — set <paramref name="env"/> and remove the other rendering switches.</summary>
+    public static void ApplyEnvironment(IDictionary<string, string?> target, IReadOnlyList<FracturingFog.Cli.EnvSetting> env)
+    {
+        foreach (var e in FracturingFog.Cli.EnvVarCatalog.All)
+            if (e.AffectsRender) target.Remove(e.Name);
+        foreach (var s in env) target[s.Name] = s.Value;
     }
 }

@@ -40,6 +40,14 @@ namespace FracturingFog.Cli
     {
         public FractalType Fractal { get; init; } = FractalType.Mandelbrot;
 
+        /// <summary>#1672 — the rendering FF_* switches the command sets in its
+        /// environment prefix (<see cref="EnvPrefix"/>).</summary>
+        public IReadOnlyList<EnvSetting> Environment { get; init; } = Array.Empty<EnvSetting>();
+
+        /// <summary>#1672 — the rendering switches set in the live session (null: not
+        /// known). One the prefix does not carry is a fidelity gap.</summary>
+        public IReadOnlyList<EnvSetting>? LiveEnvironment { get; init; }
+
         // Live authoritative coordinates. Emitted verbatim (round-trippable) so
         // the command reproduces exactly what is on screen — even when a region
         // was loaded and then panned/zoomed away from its saved coordinates.
@@ -345,11 +353,16 @@ namespace FracturingFog.Cli
         /// what <c>BatchOptions.TryParse</c> receives (#994).</summary>
         public IReadOnlyList<string> Args { get; }
 
-        public CommandBuildReport(string command, IReadOnlyList<string> args, IReadOnlyList<string> gaps)
+        /// <summary>#1672 — the switches for the environment prefix.</summary>
+        public IReadOnlyList<EnvSetting> Environment { get; }
+
+        public CommandBuildReport(string command, IReadOnlyList<string> args, IReadOnlyList<string> gaps,
+            IReadOnlyList<EnvSetting>? environment = null)
         {
             Command = command;
             Args = args;
             Gaps = gaps;
+            Environment = environment ?? Array.Empty<EnvSetting>();
         }
     }
 
@@ -699,7 +712,7 @@ namespace FracturingFog.Cli
             parts.Add(BatchFlags.Out);
             parts.Add(snap.OutputPlaceholder);
 
-            return new CommandBuildReport(Join(snap.ExecutableName, parts), parts, DetectGaps(snap));
+            return new CommandBuildReport(Join(snap.ExecutableName, parts), parts, DetectGaps(snap), snap.Environment);
         }
 
         /// <summary>Region-snapshot keys whose value a dedicated flag already
@@ -783,6 +796,7 @@ namespace FracturingFog.Cli
         public static IReadOnlyList<string> DetectGaps(BatchCommandSnapshot snap)
         {
             var gaps = new List<string>();
+            gaps.AddRange(EnvPrefix.Gaps(snap.LiveEnvironment, snap.Environment));   // #1672
             // #1861 reported views past 1e100 and exact centres here; since #1860 --x / --y
             // carry the exact centre and --zoom any depth, so neither is a gap.
             if (snap.ThemeIsUnsaved)

@@ -336,6 +336,16 @@ by the real batch parser.
   box into a text box: paste a command (from any of the three shells, or a saved script) and press
   **Parse** to load it into the rows. A command that can't be read is reported, and the rows stay
   as they were.
+- **Environment prefix** ([#1672](https://github.com/AloneButUnsober/FracturingFog/issues/1672)).
+  **Seed from live view** also takes the `FF_*` switches set in this session that change what is
+  rendered (the GPU route, perturbation, linear approximation, …) and writes them before the
+  executable, so the batch takes the same route: `$env:FF_GPU_PERTURB='1'; FracturingFog.exe --batch …`
+  (PowerShell), `set "FF_GPU_PERTURB=1" && FracturingFog.exe --batch …` (Cmd) or
+  `FF_GPU_PERTURB=1 ./FracturingFog --batch …` (Bash). **Parse pasted** reads the prefix back,
+  and the yellow banner names a rendering switch set in this session that the pasted command
+  leaves out. **Run** sets the prefix's switches and clears the other rendering switches, so it
+  renders what the copied command renders. Switches that only change speed or diagnostics are
+  left out.
 - **Checks** lists what would stop or change the render: a parser error, unmet needs and conflicts
   (each with a fix or a *Show* link), a missing output path (*Choose…*), and flags that are kept but
   unused in this mode. The yellow banner lists live effects the command can't express.
