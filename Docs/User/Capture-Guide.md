@@ -728,6 +728,10 @@ The user-code types (User Equation, Sandbox, User Bulb) need their equation:
 - `--equation NAME` loads a saved equation of that type. A User Equation brings its
   escape radius, z₀ seed, bailout condition and interior colouring with it, as
   selecting it in the editor does.
+- A saved User Bulb brings its chain and saved settings (algebra, DE mode, KIFS scale,
+  iterations, cull radius, camera, parameters, …) the same way; a setting it does not carry is
+  the default (#2316; before, `--equation` applied the bulb's source alone). `--param` still
+  overrides them.
 - `--equation-source TEXT` gives the equation itself, for one you have not saved.
   Write each newline as `\n` and a backslash as `\\`, so the command stays on one line:
 

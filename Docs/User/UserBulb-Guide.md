@@ -153,6 +153,13 @@ past a slider's end stays as typed or saved, with the slider's handle resting at
 #2316 the slider cut such a value to its end when the editor opened or changed layout, which could
 change a saved bulb.
 
+**Picking a saved bulb (#2316).** A saved bulb brings its source, chain and the settings it was
+saved with. A setting it does not carry goes back to its default: the built-in examples carry
+only what they need, and before #2316 they kept the previous bulb's Algebra, DE mode, KIFS scale,
+iterations, cull radius and parameters (the KIFS example's scale made every later bulb render as
+colour-banded balls). Two settings stay as they are: the lights (Lighting & FX's Light 1–3) and
+the CPU / GPU backend. The headless `--equation "<name>"` loads a saved bulb the same way.
+
 **Render inside the editor (#2067).** When the editor window is at least 1500 px wide, the live
 render appears inside it, to the right of the controls (drag the divider to share the space). A pill
 bar on top has **⧉ Float** (send the render back to its own window, and keep it there while you
@@ -678,6 +685,11 @@ v * 2.0 + c
 ```
 
 Iter 12 / Bailout 16 / Eps 0.0006 / Jac h 1e-3 / Cull 6.0 / Distance 8 / AO 6 / Fog 0.15.
+
+The saved **Mandelbox** example carries its own settings (#2316): Iter 16 / Bailout 100 / Cull 8.5 /
+Distance 18 / KIFS scale 2. The scale-2 box reaches about 7.7 from the centre, so a smaller cull
+radius cuts it to a ball with the box showing on it; with too few iterations or too low a bailout,
+outside points never escape and the render stops on the cull sphere.
 
 ### 8. Quaternion Julia
 

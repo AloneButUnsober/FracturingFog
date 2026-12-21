@@ -116,5 +116,75 @@ namespace FracturingFog.Models
 
         // ── Named params (UserBulbParam.Value / Min / Max) ─────────────
         public List<UserBulbParam>? Params { get; set; }
+
+        private static readonly FractalParameters Defaults = new();   // read only
+
+        /// <summary>
+        /// Apply the render fields this snapshot carries to <paramref name="p"/> (the
+        /// <see cref="FractalParameters"/> side; the editor's own animation / export knobs are
+        /// the caller's). The compiler is always pinned to Sandbox (#27 Phase 3).
+        /// <para>#2316 — with <paramref name="resetMissing"/> (loading a saved bulb), a field the
+        /// snapshot does not carry goes back to its default instead of keeping the previous
+        /// bulb's value. Built-ins carry only what they need, so before this a bulb picked after
+        /// the KIFS preset kept its KIFS scale (the scalar KIFS estimator then marched every bulb
+        /// as banded balls), after a Quat bulb kept Algebra = Quat, and kept the previous DE
+        /// mode, iterations, cull radius and parameters. Two fields are not reset: the lights
+        /// (Lighting &amp; FX's Light 1–3, shared with the rest of the app since #2307) and the
+        /// CPU / GPU backend (a device choice, not part of the bulb's look). Without it (a .fbulb
+        /// import), a missing field leaves the current value, as the file format promises.</para>
+        /// </summary>
+        public void ApplyRenderFieldsTo(FractalParameters p, bool resetMissing)
+        {
+            var d = resetMissing ? Defaults : p;
+            p.UserBulbAxisMode = AxisMode ?? d.UserBulbAxisMode;
+            p.UserBulbCompiler = UserBulbCompilerKind.Sandbox;
+            p.UserBulbDEMode = DEMode ?? d.UserBulbDEMode;
+            if (Backend is { } backend) p.UserBulbBackend = backend;
+            p.UserBulbQuatSliceW = QuatSliceW ?? d.UserBulbQuatSliceW;
+            p.UserBulbJuliaMode = JuliaMode ?? d.UserBulbJuliaMode;
+            p.UserBulbJuliaCX = JuliaCX ?? d.UserBulbJuliaCX;
+            p.UserBulbJuliaCY = JuliaCY ?? d.UserBulbJuliaCY;
+            p.UserBulbJuliaCZ = JuliaCZ ?? d.UserBulbJuliaCZ;
+            p.UserBulbJuliaCW = JuliaCW ?? d.UserBulbJuliaCW;
+            p.UserBulbCameraDistance = CameraDistance ?? d.UserBulbCameraDistance;
+            p.UserBulbCameraTheta = CameraTheta ?? d.UserBulbCameraTheta;
+            p.UserBulbCameraPhi = CameraPhi ?? d.UserBulbCameraPhi;
+            if (LightTheta is { } lt) p.UserBulbLightTheta = lt;
+            if (LightPhi is { } lp) p.UserBulbLightPhi = lp;
+            if (Light1Intensity is { } l1) p.UserBulbLight1Intensity = l1;
+            if (Light2Intensity is { } l2) p.UserBulbLight2Intensity = l2;
+            if (Light3Intensity is { } l3) p.UserBulbLight3Intensity = l3;
+            p.UserBulbAOSamples = AOSamples ?? d.UserBulbAOSamples;
+            p.UserBulbFogDensity = FogDensity ?? d.UserBulbFogDensity;
+            p.UserBulbColorDriver = ColorDriver ?? d.UserBulbColorDriver;
+            p.UserBulbOrbitTrapX = OrbitTrapX ?? d.UserBulbOrbitTrapX;
+            p.UserBulbOrbitTrapY = OrbitTrapY ?? d.UserBulbOrbitTrapY;
+            p.UserBulbOrbitTrapZ = OrbitTrapZ ?? d.UserBulbOrbitTrapZ;
+            p.UserBulbIterComponentAxis = IterComponentAxis ?? d.UserBulbIterComponentAxis;
+            p.UserBulbIterations = Iterations ?? d.UserBulbIterations;
+            p.UserBulbMaxSteps = MaxSteps ?? d.UserBulbMaxSteps;
+            p.UserBulbEpsilon = Epsilon ?? d.UserBulbEpsilon;
+            p.UserBulbBailout = Bailout ?? d.UserBulbBailout;
+            p.UserBulbJacobianH = JacobianH ?? d.UserBulbJacobianH;
+            p.UserBulbCullRadius = CullRadius ?? d.UserBulbCullRadius;
+            p.UserBulbKifsScale = KifsScale ?? d.UserBulbKifsScale;
+            p.UserBulbNonEscDEMultiplier = NonEscDEMultiplier ?? d.UserBulbNonEscDEMultiplier;
+            p.UserBulbNonEscStabilityAxis = NonEscStabilityAxis ?? d.UserBulbNonEscStabilityAxis;
+            p.UserBulbNonEscStabilityLimit = NonEscStabilityLimit ?? d.UserBulbNonEscStabilityLimit;
+            // DeBody: not here. A bulb with no body writes no field (nulls elided), so the
+            // caller that loads a saved bulb force-sets it (UserBulbEntry.ApplyTo, #281).
+            p.UserBulbFovDegrees = FovDegrees ?? d.UserBulbFovDegrees;
+            p.UserBulbClipPlaneEnabled = ClipPlaneEnabled ?? d.UserBulbClipPlaneEnabled;
+            p.UserBulbSuperSample = SuperSample ?? d.UserBulbSuperSample;
+            p.UserBulbTime = Time ?? d.UserBulbTime;
+
+            if (Params is { Count: > 0 } srcParams)
+            {
+                p.UserBulbParams.Clear();
+                foreach (var prm in srcParams) p.UserBulbParams.Add(prm.Clone());
+            }
+            else if (resetMissing)
+                p.UserBulbParams.Clear();
+        }
     }
 }

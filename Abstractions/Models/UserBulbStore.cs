@@ -81,11 +81,34 @@ namespace FracturingFog.Models
         /// FOV, Time, named params). Applied on load so switching between saved
         /// equations restores each one's own settings — not just its source.
         /// Null on legacy entries saved before this field existed (load then
-        /// leaves the current settings untouched, matching old behaviour). The
+        /// leaves the current settings untouched, matching old behaviour). A
+        /// field the snapshot omits goes back to its default on load (#2316). The
         /// nested snapshot's own <see cref="UserBulbSnapshot.Entry"/> is unused
         /// here and left empty to avoid self-reference.
         /// </summary>
         public UserBulbSnapshot? Settings { get; set; }
+
+        /// <summary>#2316 — load this saved bulb onto <paramref name="p"/>: source, name, chain
+        /// and its saved settings, a setting it does not carry going back to its default (see
+        /// <see cref="UserBulbSnapshot.ApplyRenderFieldsTo"/>). One path for the User Bulb editor
+        /// and the headless <c>--equation</c>, which before applied the source alone. A legacy
+        /// entry with no Settings leaves the current settings, as before.</summary>
+        public void ApplyTo(FractalParameters p)
+        {
+            p.UserBulbSource = Source;
+            p.UserBulbName = Name;
+            p.UserCodeOrigin = FracturingFog.Security.UserCodeOrigin.Interactive;   // the user's own library
+            p.UserBulbChain.Clear();
+            if (Chain != null)
+                foreach (var s in Chain) p.UserBulbChain.Add(s.Clone());
+            if (Settings != null)
+            {
+                Settings.ApplyRenderFieldsTo(p, resetMissing: true);
+                // #281 — force the DE body (null clears a stale one: nulls are elided in the
+                // snapshot, so absent and "explicitly none" look the same).
+                p.UserBulbDeBody = Settings.DeBody;
+            }
+        }
     }
 
     public sealed class UserBulbStore
@@ -188,6 +211,7 @@ namespace FracturingFog.Models
                     // anything changed so the user sees it on next load too.
                     bool changed = TopUpBuiltins();
                     changed |= MigrateBuiltinsToDsl();
+                    changed |= PinMandelboxSettings();   // #2316
                     if (changed)
                     {
                         // #27 Phase 5a — the DSL migration rewrites stored
@@ -295,6 +319,38 @@ namespace FracturingFog.Models
             return s;
         }
 
+        /// <summary>#2316 — the Mandelbox built-in's own settings. At the bulb defaults (8
+        /// iterations, bailout 16, cull r 2.5) most of the cull sphere never escapes in 8 steps,
+        /// so the march stopped on the sphere: a ball with the box showing on it. The scale-2 box
+        /// reaches about 7.7 from the centre (its body diagonal), so cull r 8.5 and the camera at
+        /// 18; 16 iterations and bailout 100 let outside points escape; KIFS scale 2 is the
+        /// scalar running-derivative estimator the guide recommends for Mandelbox (same
+        /// silhouette as the numerical one, about 8x faster).</summary>
+        public static UserBulbSnapshot MandelboxSettings() => new()
+        {
+            Iterations = 16,
+            Bailout = 100,
+            CullRadius = 8.5,
+            CameraDistance = 18,
+            KifsScale = 2.0,
+        };
+
+        /// <summary>#2316 — give an existing store's untouched Mandelbox built-in its settings
+        /// (seeded before them with none). Untouched = the shipped DSL body and no render
+        /// settings of its own; a user's edit or save over it is left alone.</summary>
+        private bool PinMandelboxSettings()
+        {
+            var e = GetByName("Mandelbox");
+            if (e == null || !SourcesEqual(e.Source, DslMandelbox)) return false;
+            var s = e.Settings;
+            if (s != null && (s.Iterations != null || s.CullRadius != null || s.KifsScale != null
+                              || s.Bailout != null || s.CameraDistance != null)) return false;
+            var pinned = MandelboxSettings();
+            pinned.Compiler = s?.Compiler ?? UserBulbCompilerKind.Sandbox;
+            e.Settings = pinned;
+            return true;
+        }
+
         private void SeedDefaults()
         {
             Equations.Add(new UserBulbEntry { Name = "Square triplex (z*z + c)",
@@ -308,7 +364,7 @@ namespace FracturingFog.Models
             Equations.Add(new UserBulbEntry { Name = "Abs-bulb p=8",
                 Source = DslAbs8, Settings = SandboxPin() });
             Equations.Add(new UserBulbEntry { Name = "Mandelbox",
-                Source = DslMandelbox, Settings = SandboxPin() });
+                Source = DslMandelbox, Settings = SandboxPin(MandelboxSettings()) });
             Equations.Add(new UserBulbEntry { Name = "Cosh × Sin bulb",
                 Source = DslCoshSin, Settings = SandboxPin() });
             Equations.Add(new UserBulbEntry { Name = "Animated breathing bulb (uses t)",

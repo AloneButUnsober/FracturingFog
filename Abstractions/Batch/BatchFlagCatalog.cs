@@ -474,7 +474,7 @@ namespace FracturingFog.Batch
                 Txt(BatchFlags.Region, Source, ImgVid, "Load a saved built-in or user region by name.", BatchFlagSource.Region)
                     with { Aliases = new[] { "-r" }, ConflictsWith = new[] { BatchFlags.Kfr } },
                 Txt(BatchFlags.Equation, Source, ImgVid,
-                    "UserEquation / Sandbox / UserBulb: load the saved equation of that name (a User Equation's escape radius, z0 seed, bailout and interior colouring come with it).",
+                    "UserEquation / Sandbox / UserBulb: load the saved equation of that name (a User Equation's escape radius, z0 seed, bailout and interior colouring come with it; a User Bulb's chain and saved settings, #2316).",
                     BatchFlagSource.Equation)
                     with { ConflictsWith = new[] { BatchFlags.EquationSource } },
                 Txt(BatchFlags.EquationSource, Source, ImgVid,
