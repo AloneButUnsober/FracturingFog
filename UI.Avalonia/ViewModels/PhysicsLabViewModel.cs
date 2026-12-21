@@ -72,6 +72,12 @@ public sealed class PhysicsLabViewModel : ViewModelBase
     private string _saveName = "", _status = "";
     private UserSysPickItem? _picked;
     private bool _pickSilent;
+    // #2310 — an open is running (RequestOpen → the host's OpenUserSystem → the reload); a selection
+    // written meanwhile is an echo of the layout or the list changing, not the user's pick.
+    private bool _opening, _echoDuringOpen;
+    // #2310 — the IsStart last raised: the view rebuilds its whole layout on IsStart, so it is raised
+    // only when the value changes (each open used to re-parent the picker under the picker's own commit).
+    private bool? _raisedIsStart;
 
     public PhysicsLabViewModel(FractalParameters p, Func<FractalType>? currentType = null)
         : this(() => p, currentType)
@@ -270,15 +276,20 @@ public sealed class PhysicsLabViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(Text));
         Validate();
         RefreshSystems();
-        this.RaisePropertyChanged(nameof(IsStart));
+        RaiseIsStart();
     }
 
     /// <summary>Open a system by name (picker, Examples, Start view): the next
     /// <see cref="SyncFromParams"/> replaces the editor text even when it has unapplied edits.</summary>
     public void RequestOpen(string name)
     {
+        if (_opening) { _echoDuringOpen = true; return; }   // #2310 — no open inside an open
         _pendingOpen = true;
-        OpenSystemRequested?.Invoke(name);
+        _opening = true;
+        try { OpenSystemRequested?.Invoke(name); }
+        finally { _opening = false; }
+        // An echo during the open may have moved Picked off the system the render now shows.
+        if (_echoDuringOpen) { _echoDuringOpen = false; SyncPicked(); }
     }
 
     /// <summary>Follow the live parameters: after a system was opened (always), or when the render's
@@ -366,7 +377,12 @@ public sealed class PhysicsLabViewModel : ViewModelBase
         get => _picked;
         set
         {
-            if (ReferenceEquals(_picked, value)) return;
+            // #2310 — compare as RaiseAndSetIfChanged does (UserSysPickItem is a record). It never replaces
+            // an equal item, so _picked keeps the instance first clicked while RefreshSystems rebuilds the
+            // list on every open. With a reference check the picker's write-back of the rebuilt list's
+            // (equal) instance passed, was not stored, and opened the system again; that open rebuilt the
+            // layout around the picker, which wrote back again, 300 levels deep: a stack overflow.
+            if (Equals(_picked, value)) return;
             this.RaiseAndSetIfChanged(ref _picked, value);
             this.RaisePropertyChanged(nameof(PickedLabel));
             if (!_pickSilent && value != null) RequestOpen(value.Name);
@@ -445,9 +461,18 @@ public sealed class PhysicsLabViewModel : ViewModelBase
     /// <summary>Call when the live type changed.</summary>
     public void TypeChanged()
     {
-        this.RaisePropertyChanged(nameof(IsStart));
+        RaiseIsStart();
         this.RaisePropertyChanged(nameof(CanConvert));
         RefreshSections();   // #2257
+    }
+
+    /// <summary>#2310 — raise <see cref="IsStart"/> when it changed since it was last raised.</summary>
+    private void RaiseIsStart()
+    {
+        bool now = IsStart;
+        if (_raisedIsStart == now) return;
+        _raisedIsStart = now;
+        this.RaisePropertyChanged(nameof(IsStart));
     }
 
     private void TryExample()

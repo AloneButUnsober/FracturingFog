@@ -195,7 +195,9 @@ public sealed partial class FractalParamsViewModel
         get => _usPicked;
         set
         {
-            if (ReferenceEquals(_usPicked, value)) return;
+            // #2310 — compare as RaiseAndSetIfChanged does (UserSysPickItem is a record): a write-back of
+            // the rebuilt list's equal item is the system already picked, not a request to open it.
+            if (Equals(_usPicked, value)) return;
             this.RaiseAndSetIfChanged(ref _usPicked, value);
             this.RaisePropertyChanged(nameof(UserSysPickedNote));
             if (!_usPickSilent && value != null) UserSysOpenRequested?.Invoke(value.Name);
