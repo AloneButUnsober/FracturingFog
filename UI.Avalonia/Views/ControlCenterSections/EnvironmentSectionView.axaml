@@ -65,6 +65,33 @@
             </StackPanel>
         </Border>
 
+        <!-- #2018 — named recipes: a whole set of switches at once. -->
+        <Border Classes="group" ctl:Help.Topic="cc.environment#recipes" ctl:Help.Label="Recipes">
+            <StackPanel Spacing="6" Width="560" HorizontalAlignment="Left">
+                <TextBlock Classes="section" Text="Recipes" />
+                <TextBlock Text="A recipe sets a group of switches for a route comparison or a benchmark; every switch it doesn't name goes back to default. --env-recipe NAME applies one to a batch run or a launch."
+                           Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                <ComboBox ItemsSource="{Binding RecipeNames}" SelectedItem="{Binding SelectedRecipe}" MinWidth="300" FontSize="11" />
+                <TextBlock Text="{Binding RecipeDescription}" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding RecipePreview}" Classes="meta" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Apply recipe" Command="{Binding ApplyRecipeCommand}"
+                            ToolTip.Tip="Fill the switches with this recipe (not saved yet)" />
+                    <Button Content="Apply and restart" Command="{Binding ApplyRecipeAndRestartCommand}" IsVisible="{Binding CanRestart}"
+                            ToolTip.Tip="Fill the switches with this recipe, save them and restart at the same view" />
+                    <Button Content="Delete" Command="{Binding DeleteRecipeCommand}" IsEnabled="{Binding CanEditRecipe}"
+                            ToolTip.Tip="Delete this saved recipe (built-in recipes can't be deleted)" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBox Grid.Column="0" Text="{Binding RecipeName}" Watermark="Recipe name" FontSize="11" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Content="Save as recipe" Command="{Binding SaveRecipeCommand}"
+                            ToolTip.Tip="Save the switches above as a recipe with this name" />
+                    <Button Grid.Column="2" Margin="8,0,0,0" Content="Rename" Command="{Binding RenameRecipeCommand}" IsEnabled="{Binding CanEditRecipe}"
+                            ToolTip.Tip="Give the selected saved recipe this name" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
         <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:EnvVarRowViewModel">

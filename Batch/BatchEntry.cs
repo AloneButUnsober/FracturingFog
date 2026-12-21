@@ -65,6 +65,19 @@ namespace FracturingFog.Batch
                 return 2;
             }
 
+            // #2018 — Program applied the recipe before anything read a switch; here the
+            // name is checked and the log records what applied.
+            if (!string.IsNullOrWhiteSpace(opts.EnvRecipeName))
+            {
+                if (FracturingFog.Cli.EnvRecipeLibrary.Applied == null)
+                {
+                    Console.Error.WriteLine($"batch: --env-recipe: no environment recipe named '{opts.EnvRecipeName}'. Known: "
+                        + string.Join(", ", System.Linq.Enumerable.Select(FracturingFog.Cli.EnvRecipeLibrary.All(), r => r.Name)));
+                    return 2;
+                }
+                Console.WriteLine("batch: " + FracturingFog.Cli.EnvRecipeLibrary.LogLine);
+            }
+
             // #1615 — a --kfr location fills the view (read here, after the parse).
             if (!BatchOptions.ResolveKfr(opts, out string? kfrError))
             {

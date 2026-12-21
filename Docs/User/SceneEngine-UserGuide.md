@@ -110,7 +110,7 @@ The timeline's lanes, top to bottom:
 |------|---------------|-----------------|
 | **time** | the ruler and the yellow playhead | click or drag to move the playhead |
 | **Shots** | one clip per shot, with its region's picture | click to select · drag to reorder · drag the right edge to set the duration · drag the end of the yellow stripes to set the transition · double-click to put the playhead there |
-| **Camera** | the selected shot's camera keys (diamonds) | click to select · drag to retime · double-click to add a key (it sits on the path, so the motion does not change) · **Delete** removes the selected key |
+| **Camera** | the selected shot's camera keys (diamonds); for a 2-D shot, its [2D keys](#2d-camera-track) | click to select · drag to retime · double-click to add a key (it sits on the path, so the motion does not change) · **Delete** removes the selected key |
 | **Global tracks** | one lane per look track, its curve and keys | click / drag a key (left–right = time, up–down = value) · double-click to add a key · right-click a key to remove it · **✕** removes the track |
 | **+ Global track** | — | adds a track for a look that has none yet |
 | **Audio** | the scene's audio file as a waveform | click to open the **Scene** tab |
@@ -324,6 +324,13 @@ second later and ten times closer, for you to edit. **Edit zoom path…** opens 
 editor's [Zoom path mode](#zoom-path-mode): plane and depth views, shapes
 (Straight zoom, Zoom + rotate, Zoom to minibrot), timing and the Julia morph
 import.
+
+The timeline's **Camera** lane shows a 2-D shot's keys as diamonds, as for a 3-D
+shot ([#2224](https://github.com/AloneButUnsober/FracturingFog/issues/2224)):
+click one to select it (its values are in the shot's Camera (2D) list), drag it
+to retime, **Delete** removes it, and double-click the lane to add a key holding the
+view the zoom plays at that moment, so adding it changes nothing until you edit
+it. With no keys yet, start with **Capture view as key**.
 
 Between keys the zoom changes at a **constant rate** (every second covers the
 same zoom ratio, as a Dive), and the centre moves so that the one point both

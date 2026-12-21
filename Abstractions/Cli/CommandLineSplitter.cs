@@ -188,6 +188,10 @@ namespace FracturingFog.Cli
             return tokens;
         }
 
+        /// <summary>#1672 — the line of a pasted text that holds the command
+        /// (continuations joined), as <see cref="BatchArgs"/> reads it.</summary>
+        public static string CommandLineOf(string pasted, CommandShell shell) => CommandLine(pasted, shell);
+
         // Join continuation lines, then pick the line that holds the command.
         private static string CommandLine(string pasted, CommandShell shell)
         {

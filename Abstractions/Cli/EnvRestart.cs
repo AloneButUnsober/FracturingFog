@@ -75,8 +75,10 @@ namespace FracturingFog.Cli
                 args.Add(commandLineArgs[0]);
             for (int i = 1; i < commandLineArgs.Count; i++)
             {
-                // Drop a previous hand-off: it was used up.
-                if (string.Equals(commandLineArgs[i], RestoreViewFlag, StringComparison.OrdinalIgnoreCase))
+                // Drop a previous hand-off: it was used up. #2018 — and a launch recipe: the
+                // restart applies the switches saved in the Environment panel.
+                if (string.Equals(commandLineArgs[i], RestoreViewFlag, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(commandLineArgs[i], EnvRecipeLibrary.Flag, StringComparison.OrdinalIgnoreCase))
                 {
                     i++;
                     continue;

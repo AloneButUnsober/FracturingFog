@@ -201,6 +201,10 @@ The `FF_*` environment settings Fracturing Fog reads, with their current values.
 one, then **Save**; **Revert** drops unsaved edits and **Reset all to default** clears them.
 **Show developer switches** also lists the probe, test and diagnostic ones.
 
+The switches that change what is rendered also go into the **Command** builder: **Seed from
+live view** writes them as an environment prefix before the executable, so a batch run takes
+the same route.
+
 ### Restart
 
 Most switches are read once, when Fracturing Fog starts. **Restart** saves your changes and
@@ -221,3 +225,18 @@ failure: a launch that reaches its first picture leaves everything as saved. **T
 back on** applies them again (and restarts, when it can). Hold **Shift** while Fracturing Fog
 starts to skip every saved switch for that one launch; the title bar then shows
 **[SAVED SWITCHES SKIPPED]**.
+
+### Recipes
+
+A recipe is a named set of switches for a route comparison or a benchmark: **CPU only (deep)**,
+**GPU deep: double**, **GPU deep: fp32 (float-exp)**, **LA off**, **LA forced on**, **GPU LA
+(opt-in kernels)** and **Diagnostics: GPU route log** come built in. Pick one to see what it sets
+and what it would change. **Apply recipe** fills the switches with it, and every switch it does
+not name goes back to default, so recipes never pile up. **Save** (or **Apply and restart**) then
+uses it. **Save as recipe** keeps the current switches under a name; **Rename** and **Delete** work
+on your own recipes (the built-in ones are read-only).
+
+`--env-recipe NAME` applies a recipe to a batch run, or to a launch in place of the saved switches;
+a switch set in the shell still wins. A batch run's log names the recipe and the values that
+applied, so a shared result records its route. A launch with `--env-recipe` seeds the **Command**
+builder with the same flag. **Restart** from this panel drops it and uses the saved switches.

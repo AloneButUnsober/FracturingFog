@@ -65,9 +65,15 @@ namespace FracturingFog.Cli
         /// arguments, each quoted for <paramref name="shell"/>. A quoted
         /// executable in PowerShell is invoked with the call operator (<c>&amp;</c>).</summary>
         public static string Join(string executable, IEnumerable<string> args, CommandShell shell)
+            => Join(executable, args, shell, null);
+
+        /// <summary>#1672 — as <see cref="Join(string, IEnumerable{string}, CommandShell)"/>,
+        /// led by the environment prefix that sets <paramref name="env"/> for the run
+        /// (<see cref="EnvPrefix.Format"/>).</summary>
+        public static string Join(string executable, IEnumerable<string> args, CommandShell shell, IReadOnlyList<EnvSetting>? env)
         {
             string exe = Quote(executable, shell);
-            var sb = new StringBuilder();
+            var sb = new StringBuilder(EnvPrefix.Format(env, shell));
             if (shell == CommandShell.PowerShell && exe != executable) sb.Append("& ");
             sb.Append(exe).Append(" --batch");
             foreach (var a in args) sb.Append(' ').Append(Quote(a, shell));

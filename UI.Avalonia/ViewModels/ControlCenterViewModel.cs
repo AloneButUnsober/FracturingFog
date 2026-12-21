@@ -429,8 +429,12 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
 
         var fp = vs.FractalParameters;
 
+        var liveEnv = FracturingFog.Cli.EnvPrefix.Live();   // #1672
         var snap = new FracturingFog.Cli.BatchCommandSnapshot
         {
+            Environment = liveEnv,
+            LiveEnvironment = liveEnv,
+            EnvRecipeName = FracturingFog.Cli.EnvRecipeLibrary.Applied?.Name,   // #2018
             Fractal     = main.SelectedFractalType,
             CenterX     = vs.CenterX,
             CenterY     = vs.CenterY,
@@ -558,7 +562,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         };
 
         var report = FracturingFog.Cli.BatchCommandBuilder.BuildWithReport(snap);
-        return new LiveCommandSeed(report.Args, report.Gaps, OutputProfileStore.Current);   // #2081 — encode from the Output profile
+        return new LiveCommandSeed(report.Args, report.Gaps, OutputProfileStore.Current, report.Environment);   // #2081 — encode from the Output profile
     }
 
     private static string? MatchLightingPreset(FractalParameters fp)

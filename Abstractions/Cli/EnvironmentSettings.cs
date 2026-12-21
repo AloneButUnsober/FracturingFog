@@ -110,11 +110,17 @@ namespace FracturingFog.Cli
         /// <param name="shiftHeld">#1671 — Shift held at startup: skip every saved switch
         /// for this launch. Risky switches are also skipped while safe mode is in force
         /// (<see cref="EnvSafeMode"/>).</param>
-        public static void ApplyAtStartup(bool shiftHeld = false)
+        /// <param name="recipeName">#2018 — an environment recipe to apply in place of the
+        /// saved switches for this launch (unknown: the saved switches, with a warning).</param>
+        public static void ApplyAtStartup(bool shiftHeld = false, string? recipeName = null)
         {
             try
             {
-                var saved = Load(DefaultPath);
+                var recipe = EnvRecipeLibrary.Find(recipeName);
+                if (recipeName != null && recipe == null)
+                    Console.Error.WriteLine($"[env] no environment recipe named '{recipeName}': using the saved switches.");
+                var saved = recipe?.Switches ?? Load(DefaultPath);
+                if (recipe != null) EnvRecipeLibrary.MarkApplied(recipe);
                 StartupSaved = saved;
                 var plan = EnvSafeMode.Decide(saved, shiftHeld);
                 StartupStates = Apply(plan.ToApply, Environment.GetEnvironmentVariable,

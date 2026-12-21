@@ -1850,6 +1850,7 @@ static class Program
         // MP4 output with the CLI-requested fps.
         if (args.Length > 0 && (args[0] == "--batch" || args[0] == "-b"))
         {
+            FracturingFog.Cli.EnvRecipeLibrary.ApplyFromArgs(args);   // #2018 — before anything reads a switch
             FracturingFog.Win.WindowsBootstrap.InstallBatchVideoHook();
             FracturingFog.Win.WindowsBootstrap.InstallBatchGpuHook();   // #1611
             return BatchEntry.Run(args);
@@ -1885,7 +1886,9 @@ static class Program
         // own command line and environment.
         // #1671 — Shift held while FF starts skips the saved switches for this launch; safe mode
         // (a crash or GPU reset after risky switches) skips the risky ones.
-        FracturingFog.Cli.EnvironmentSettings.ApplyAtStartup(FracturingFog.Win.KeyboardState.IsShiftDown());
+        // #2018 — --env-recipe NAME applies a recipe in place of the saved switches.
+        FracturingFog.Cli.EnvironmentSettings.ApplyAtStartup(FracturingFog.Win.KeyboardState.IsShiftDown(),
+            FracturingFog.Cli.EnvRecipeLibrary.NameFrom(args));
         // #1670 — a restart from the Environment panel hands the view over in a file.
         FracturingFog.Cli.EnvRestart.PendingRestorePath = FracturingFog.Cli.EnvRestart.RestorePathFrom(args);
 
