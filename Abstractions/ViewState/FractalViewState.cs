@@ -237,6 +237,19 @@ namespace FracturingFog.ViewState
         /// alpha. Toggling needs only a post-FX repaint, not a fresh render.</summary>
         public bool AlphaPreview { get; set; }
 
+        // ── #2223 — live view turn (2D camera track rotation) ─────────────────
+        // A turn of the picture, in degrees; positive turns it clockwise (the 2D camera
+        // track's RotationDeg). Not serialized and not part of a region: regions have no
+        // rotation, so a region jump, ResetView and SnapToFractalDefault clear it. It
+        // reaches the screen only through ViewTurn (flat 2D views; 3D and Relief 3D keep
+        // their own cameras), and ViewCamera turns input by the same angle so clicks land
+        // where the turned picture shows them. The live host renders it the way the
+        // scene export does: a square canvas turned into the frame (View2DRotation).
+
+        /// <summary>#2223 — the picture's turn in degrees (positive = clockwise). Kept as
+        /// written (a 2D track key's 400° stays 400°); <see cref="ViewTurn"/> folds it.</summary>
+        public double ViewRotationDeg { get; set; }
+
         // ── Audio view-breathe overlay (P5 #264) ──────────────────────────────
         // Transient render-time overlay, NOT part of the input/navigation state
         // and NOT serialized. ViewCamera + region save read the base Zoom /
@@ -280,6 +293,7 @@ namespace FracturingFog.ViewState
             IterLocked = false;
             LockedIterations = 0;
             PreferredIterations = 0;
+            ViewRotationDeg = 0;   // #2223
         }
 
         /// <summary>
@@ -379,6 +393,7 @@ namespace FracturingFog.ViewState
             IterLocked = false;
             LockedIterations = 0;
             PreferredIterations = 0;
+            ViewRotationDeg = 0;   // #2223
         }
 
         /// <summary>True when the active <see cref="Zoom"/> requires OD math

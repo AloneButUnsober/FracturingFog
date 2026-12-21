@@ -346,6 +346,19 @@ namespace FracturingFog.Rendering
         // dimensions before any frame has been uploaded.
         private int _currentTargetWidth;
         private int _currentTargetHeight;
+        // #2223 — the live view turn (ViewTurn). While the view is turned the calculators
+        // render a square canvas of side _turnCanvas (View2DRotation.CanvasSize of the
+        // window) at the window's pixel size, and the upload turns it into the window frame
+        // after the post-FX pipeline and before the screen-space layers (grid, watermark,
+        // selection box, HUD), as the scene export does. _currentTarget* stays the
+        // calculators' size (every buffer gate keys on it); _display* is the window.
+        private int _displayWidth;
+        private int _displayHeight;
+        private volatile int _turnCanvas;
+        private double _turnLog10;   // log10 zoom change that keeps the pixel size on the canvas (<= 0)
+        private double _turnDeg;     // the turn the calculators were last set up for (ApplyView)
+        private uint[]? _turnDstPool;       // guarded by _uploadGate
+        private uint[]? _turnPreviewPool;   // the calc thread's preview stage only
         // Pre-overlay snapshot. Mirrors _lastUploadedBuffer but is captured
         // before grid+watermark composite, so file-save paths can paint a
         // fresh watermark (via ImageExport.AddWaterMark) without double-
@@ -673,6 +686,8 @@ namespace FracturingFog.Rendering
             // gate compare frames against it.
             _currentTargetWidth = w;
             _currentTargetHeight = h;
+            _displayWidth = w;    // #2223
+            _displayHeight = h;
             // Wave 2.5 — progressive sidecars at ¼ and ½ resolution. Min
             // 64×64 to keep BLA / SA prelude math well-behaved at very small
             // window sizes. #1333 — the other DynamicResolution levels are made
@@ -1670,6 +1685,7 @@ namespace FracturingFog.Rendering
                 BandDither = s.BandDither,
                 BandDitherStrength = s.BandDitherStrength,
                 Rotate = rotate,
+                ViewTurnDeg = ViewTurn.Degrees(s),   // #2223 — the poster keeps the live view's turn
                 SurroundColor = surroundColor,
                 Path = path,
                 Format = format,
@@ -1833,8 +1849,22 @@ namespace FracturingFog.Rendering
             _calculator.CenterY5 = ViewState.CenterY5;
             _calculator.CenterY6 = ViewState.CenterY6;
             _calculator.CenterY7 = ViewState.CenterY7;
-            _calculator.Zoom = ViewState.Zoom;
-            _calculator.SetDepth(ViewState.CenterExact, ViewState.ZoomLog10);   // #1840: past OD
+            // #2223 — a turned view's canvas keeps the window's pixel size: its zoom is the
+            // view's times max(w, h) / side (View2DRotation.CanvasZoomLog10), as the export.
+            double zl = ViewState.ZoomLog10;
+            double calcZoom = ViewState.Zoom;
+            double turnLog = _turnCanvas > 0 && _calculator.Width == _turnCanvas ? _turnLog10 : 0.0;
+            if (turnLog != 0.0)
+            {
+                bool beyond = FracturingFog.ViewState.ZoomLog.BeyondDouble(zl);
+                zl += turnLog;
+                calcZoom = beyond || FracturingFog.ViewState.ZoomLog.BeyondDouble(zl)
+                    ? FracturingFog.ViewState.ZoomLog.FromLog10(zl)
+                    : ViewState.Zoom * Math.Pow(10, turnLog);
+            }
+            _turnDeg = turnLog != 0.0 ? ViewTurn.Degrees(ViewState) : 0.0;
+            _calculator.Zoom = calcZoom;
+            _calculator.SetDepth(ViewState.CenterExact, zl);   // #1840: past OD
             _calculator.Quality = ViewState.Quality;
             // Issue #96 — global interior alpha (Mandelbrot canonical path).
             _calculator.InteriorAlpha = ViewState.FractalParameters?.InteriorAlpha ?? 255;
@@ -1860,7 +1890,7 @@ namespace FracturingFog.Rendering
                 // present overwrites the faded-in offscreen buffer.
                 _calculator.MaxIterations = ViewState.PreferredIterations;
             else
-                _calculator.MaxIterations = ViewState.Quality.ComputeIterationsLog10(ViewState.ZoomLog10);   // #1836
+                _calculator.MaxIterations = ViewState.Quality.ComputeIterationsLog10(zl);   // #1836; #2223 the canvas zoom, as the export
 
             // SM-1 (#1267) — a solid frame of this exact view was rescued with a
             // higher cap on the calc thread; keep it for re-renders (theme, FX)
@@ -1910,7 +1940,7 @@ namespace FracturingFog.Rendering
         {
             _escapeCalculator.CenterX = ViewState.CenterX;
             _escapeCalculator.CenterY = ViewState.CenterY;
-            _escapeCalculator.Zoom = ViewState.Zoom;
+            _escapeCalculator.Zoom = _calculator.Zoom;   // #2223: a turned view's canvas zoom
             _escapeCalculator.Quality = ViewState.Quality;
             _escapeCalculator.MaxIterations = _calculator.MaxIterations;
             _escapeCalculator.FractalType = ViewState.FractalType;
@@ -1931,7 +1961,7 @@ namespace FracturingFog.Rendering
             _tearDropCalculator.CenterYLo = ViewState.CenterYLo;
             _tearDropCalculator.CenterY2 = ViewState.CenterY2;
             _tearDropCalculator.CenterY3 = ViewState.CenterY3;
-            _tearDropCalculator.Zoom = ViewState.Zoom;
+            _tearDropCalculator.Zoom = _calculator.Zoom;   // #2223
             _tearDropCalculator.Quality = ViewState.Quality;
             _tearDropCalculator.MaxIterations = _calculator.MaxIterations;
             _tearDropCalculator.FractalParameters = ViewState.FractalParameters!;
@@ -1989,6 +2019,7 @@ namespace FracturingFog.Rendering
         public void Trigger(bool progressive = false)
         {
             if (_disposed) return;
+            EnsureTurnCanvas();   // #2223 — before the frame is set up at the calculators' size
             InteractionTrace.Mark(TraceKind.TriggerEnter, 0, 0, (long)ViewState.FractalType);   // #1762
             if (_draftPlayback) progressive = true;   // #2078 — Draft preview: always take the fast first pass
             var trigFlags = progressive ? TriggerFlags.Progressive : TriggerFlags.None;
@@ -3382,6 +3413,19 @@ namespace FracturingFog.Rendering
                         previewSrc = _previewResamplePool;
                         pw = job.CalcW; ph = job.CalcH; pn = sn;
                     }
+                    // #2223 — a turned view's preview is a scaled canvas: turn it into the
+                    // frame at the preview's scale, as the final frame's upload does.
+                    int previewTurnSide = _turnCanvas;
+                    if (previewSrc != null && previewTurnSide > 0 && pw == ph && previewSrc.Length >= pw * ph)
+                    {
+                        var (tpw, tph) = View2DRotation.FrameSizeFor(pw, previewTurnSide, _displayWidth, _displayHeight);
+                        int tpn = tpw * tph;
+                        if (_turnPreviewPool == null || _turnPreviewPool.Length < tpn)
+                            _turnPreviewPool = GC.AllocateUninitializedArray<uint>(tpn, pinned: true);
+                        View2DRotation.ResampleInto(previewSrc, pw, _turnPreviewPool, tpw, tph, _turnDeg, parallel: true);
+                        previewSrc = _turnPreviewPool;
+                        pw = tpw; ph = tph; pn = tpn;
+                    }
                     if (previewSrc != null)
                     lock (_d3dGate)
                     {
@@ -3706,10 +3750,22 @@ namespace FracturingFog.Rendering
                     double maxUseful = useAlt ? double.PositiveInfinity
                                               : _calculator.MaxUsefulZoomLog10;
                     _lastGpuRoute = FrameGpuRoute(calc, altCalc, useAlt);   // #1173-M
+                    // #2223 — a turned view's frame reports the view's zoom and the window,
+                    // not its canvas (the menu's Zoom box reads this).
+                    double infoZoomLog10 = FrameZoomLog10(curZoom);
+                    if (_turnCanvas > 0 && curW == _turnCanvas && curH == _turnCanvas)
+                    {
+                        double tl = _turnLog10;
+                        bool beyond = FracturingFog.ViewState.ZoomLog.BeyondDouble(ViewState.ZoomLog10);
+                        curZoom = beyond ? ViewState.Zoom : curZoom / Math.Pow(10, tl);
+                        infoZoomLog10 = beyond ? ViewState.ZoomLog10 : FrameZoomLog10(curZoom);
+                        curW = _displayWidth;
+                        curH = _displayHeight;
+                    }
                     FrameCompleted?.Invoke(this, new RenderFrameInfo(
                         curCx, curCy, curZoom, curIter, ms, curW, curH,
                         hp, ViewState.IterLocked, ViewState.FractalType, lbl, maxUseful, _lastGpuRoute,
-                        FrameZoomLog10(curZoom),
+                        infoZoomLog10,
                         IterationsRaised: useAlt ? 0 : RaisedIterations(calc)));   // #1426
                 }
 
@@ -3752,18 +3808,49 @@ namespace FracturingFog.Rendering
             int w = Math.Max(1, width);
             int h = Math.Max(1, height);
             InteractionTrace.Mark(TraceKind.Resize, 0, w, h);   // #1762
-            // #1768 — stop the frame in flight, then wait for it and its upload (the buffer gate);
-            // a cancelled job leaves the calc thread at its next row or stage check.
-            lock (_calcLock) _calcCts?.Cancel();
-            bool gated = _bufferGate.TryEnterWriteLock(ResizeGateTimeoutMs);
-            if (!gated) Dbg86($"RESIZE-GATE timeout {w}x{h} (resize proceeds ungated)");
-            try { ResizeLocked(w, h); }
-            finally { if (gated) _bufferGate.ExitWriteLock(); }
+            ResizeGated(w, h);
             Trigger();
         }
 
-        private void ResizeLocked(int w, int h)
+        // The window is dw × dh. #1768 — stop the frame in flight, then wait for it and its
+        // upload (the buffer gate); a cancelled job leaves the calc thread at its next row or
+        // stage check.
+        private void ResizeGated(int dw, int dh)
         {
+            lock (_calcLock) _calcCts?.Cancel();
+            bool gated = _bufferGate.TryEnterWriteLock(ResizeGateTimeoutMs);
+            if (!gated) Dbg86($"RESIZE-GATE timeout {dw}x{dh} (resize proceeds ungated)");
+            try { ResizeLocked(dw, dh); }
+            finally { if (gated) _bufferGate.ExitWriteLock(); }
+        }
+
+        /// <summary>#2223 — switch the calculators to the turned view's square canvas (or
+        /// back to the window size) when the view's turn starts or stops applying. Runs at
+        /// the head of <see cref="Trigger"/>; a caller that holds the buffer gate's read side
+        /// (the calc thread) cannot take its write side, so the next Trigger switches.</summary>
+        private void EnsureTurnCanvas()
+        {
+            int dw = _displayWidth, dh = _displayHeight;
+            if (dw <= 0 || dh <= 0) return;
+            int want = ViewTurn.Applies(ViewState) ? View2DRotation.CanvasSize(dw, dh) : 0;
+            if (want == _turnCanvas) return;
+            if (_bufferGate.IsReadLockHeld || _bufferGate.IsUpgradeableReadLockHeld) return;
+            ResizeGated(dw, dh);
+        }
+
+        /// <summary>#2223 — true while the calculators render a turned view's canvas.</summary>
+        public bool IsViewTurned => _turnCanvas > 0;
+
+        private void ResizeLocked(int dw, int dh)
+        {
+            // #2223 — the calculators' size: the window, or a turned view's square canvas.
+            _displayWidth = dw;
+            _displayHeight = dh;
+            int turnSide = ViewTurn.Applies(ViewState) ? View2DRotation.CanvasSize(dw, dh) : 0;
+            _turnLog10 = turnSide > 0 ? View2DRotation.CanvasZoomLog10(dw, dh, turnSide) : 0.0;
+            _turnCanvas = turnSide;
+            int w = turnSide > 0 ? turnSide : dw;
+            int h = turnSide > 0 ? turnSide : dh;
             // A Trigger that slipped in before the gate (a paced render started by the frame that
             // just landed) is for the old size: cancel it and drop it from the queue.
             lock (_calcLock) _calcCts?.Cancel();
@@ -3791,7 +3878,7 @@ namespace FracturingFog.Rendering
 
             lock (_d3dGate)
             {
-                _renderer.Resize(w, h);
+                _renderer.Resize(dw, dh);   // #2223: the window, not a turned view's canvas
                 // Present once so the new back-buffer dimensions become
                 // visible immediately even before the next calc finishes.
                 long presT0 = InteractionTrace.Enabled ? InteractionTrace.Now() : 0;   // #1762
@@ -4016,8 +4103,8 @@ namespace FracturingFog.Rendering
             lock (_uploadGate)
             {
                 if (_lastFullResBuffer != null
-                    && _lastFullResWidth == _currentTargetWidth
-                    && _lastFullResHeight == _currentTargetHeight)
+                    && _lastFullResWidth == _displayWidth      // #2223: an uploaded frame is window-sized
+                    && _lastFullResHeight == _displayHeight)
                 {
                     srcBuf = _lastFullResBuffer;
                     srcW = _lastFullResWidth;
@@ -4310,6 +4397,9 @@ namespace FracturingFog.Rendering
             if (_disposed || map == null) return null;
             if (w <= 0 || h <= 0) return null;
             ColorMap = map;
+            // #2223 — a turned view's buffers are its square canvas, not a frame: no
+            // offscreen recolour (callers hard-cut; the live frame shows the new map).
+            if (_turnCanvas > 0) return null;
             IFractalCalculator? alt = SelectAltCalculator(ViewState.FractalType);
             // Same gate as ApplyColorMap: themes that need data the cached
             // buffers don't carry (orbit/interior/post-process) can't be drawn
@@ -4945,7 +5035,7 @@ namespace FracturingFog.Rendering
         private void PresentTexture(uint[] buf, int w, int h)
         {
             var shown = FracturingFog.Rendering.Lighting.StereoRender.LetterboxFullSbsForDisplay(
-                buf, w, h, _currentTargetWidth, _currentTargetHeight,
+                buf, w, h, _displayWidth, _displayHeight,   // #2223: the window
                 ref _sbsDisplayPool, out int dw, out int dh);
             _renderer.UpdateTexture(shown, dw, dh);
         }
@@ -5440,6 +5530,26 @@ namespace FracturingFog.Rendering
                 }
             }
 
+            // #2223 — a turned view: the calculators rendered its square canvas; turn it into
+            // the window frame here, after the post-FX pipeline and before the screen-space
+            // layers below (grid, watermark, selection box, HUD), which stay level. Same
+            // resample as the scene export (View2DRotation).
+            bool turnedFrame = false;
+            int turnSide = _turnCanvas;
+            if (!srcAlreadyProcessed && turnSide > 0 && w == turnSide && h == turnSide
+                && _displayWidth > 0 && _displayHeight > 0)
+            {
+                int tw = _displayWidth, th = _displayHeight, tn = tw * th;
+                if (_turnDstPool == null || _turnDstPool.Length < tn)
+                    _turnDstPool = GC.AllocateUninitializedArray<uint>(tn, pinned: true);
+                View2DRotation.ResampleInto(dst, turnSide, _turnDstPool, tw, th, _turnDeg, parallel: true);
+                dst = _turnDstPool;
+                w = tw;
+                h = th;
+                n = tn;
+                turnedFrame = true;
+            }
+
             // Snapshot pre-overlay buffer so SaveLastFrameToPng can render a fresh
             // watermark via ImageExport (instead of relying on whatever the on-screen
             // ShowWatermark toggle was at upload time). Pooled so we pay one copy per
@@ -5473,7 +5583,9 @@ namespace FracturingFog.Rendering
             double exportGuideAspect = ShowExportAspectGuide ? ExportAspectRatio : 0.0;
             // #1240 — the heatmap goes under the grid / watermark, and only
             // while the view is the one it was scored for.
-            if (ExploreHeatmap is { } heat && heat.Matches(ViewState.CenterX, ViewState.CenterY, ViewState.Zoom))
+            // #2223 — the heatmap, grid and math overlay map the plane onto a level frame:
+            // not drawn over a turned one.
+            if (!turnedFrame && ExploreHeatmap is { } heat && heat.Matches(ViewState.CenterX, ViewState.CenterY, ViewState.Zoom))
             {
                 try { _overlay.CompositeHeatmap(dst, w, h, heat); }
                 catch (Exception ex) { Console.Error.WriteLine($"[FractalRenderHost] Heatmap composite failed: {ex.Message}"); }
@@ -5486,12 +5598,13 @@ namespace FracturingFog.Rendering
                 selectionBox = _selectionBox;
                 Interlocked.Increment(ref _overlayUploads);
             }
-            if (ShowGrid || ShowWatermark || selectionBox.HasValue || exportGuideAspect > 0.0)
+            bool showGrid = ShowGrid && !turnedFrame;   // #2223
+            if (showGrid || ShowWatermark || selectionBox.HasValue || exportGuideAspect > 0.0)
             {
                 try
                 {
                     _overlay.Composite(dst, w, h, ViewState,
-                        ShowGrid, ShowWatermark, OverlayContrastLuma,
+                        showGrid, ShowWatermark, OverlayContrastLuma,
                         RegionName, ThemeName, ProgramName, ProgramVersion,
                         ActiveWatermark,
                         selectionBox, exportGuideAspect, GridLabels);
@@ -5516,7 +5629,7 @@ namespace FracturingFog.Rendering
             }
 
             // #1554 — the math overlay, over the grid / watermark.
-            if (CurrentMathOverlay(out bool moPinned) is { } mo)
+            if (!turnedFrame && CurrentMathOverlay(out bool moPinned) is { } mo)
             {
                 try
                 {
@@ -5621,7 +5734,7 @@ namespace FracturingFog.Rendering
             // it without double-stamping the overlay. Allocated lazily and
             // grown like the other pinned pools. Skip if no pre-overlay
             // snapshot was taken (recording mode suppresses it).
-            if (w == _currentTargetWidth && h == _currentTargetHeight
+            if (w == _displayWidth && h == _displayHeight   // #2223: window-sized, also when turned
                 && _lastPreOverlayBuffer != null)
             {
                 if (_lastFullResBuffer == null || _lastFullResBuffer.Length < n)
@@ -5843,8 +5956,8 @@ namespace FracturingFog.Rendering
                     // current target size so callers (slideshow cold start)
                     // can size a fade-in source. Buffer stays empty so
                     // length-guarded cross-fade paths fall through.
-                    width = _currentTargetWidth;
-                    height = _currentTargetHeight;
+                    width = _displayWidth;     // #2223: the window, also when turned
+                    height = _displayHeight;
                     return Array.Empty<uint>();
                 }
                 width = _lastUploadedWidth;

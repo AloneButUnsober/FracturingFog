@@ -90,6 +90,8 @@ namespace FracturingFog.Batch
         public const string Fit            = "--fit";
         public const string FitFrame       = "--fit-frame";
         public const string Rotate         = "--rotate";
+        // #2223 — the live view's turn (degrees, clockwise): a still renders the turned frame.
+        public const string ViewTurn       = "--view-turn";
         public const string Dpi            = "--dpi";
         // #1380 — skip the quality preset's temporal AA on a still (MSAA only).
         public const string NoTaa          = "--no-taa";

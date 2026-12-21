@@ -302,6 +302,8 @@ as cards that use the full width:
 | System | **Advanced** | Remote rendering, GPU / performance, system, and the deep-zoom diagnostics (accelerator bypasses). |
 | System | **Environment** | The `FF_*` environment switches. Probe, test and diagnostic switches are listed only with **Show developer switches** ticked. |
 
+Navigate → Location also has **Turn (°)** and **Level** (#2223): the live view's turn for a flat 2D view, set by a 2-D scene shot's camera track or typed and applied with **Go**; see the [Scene Engine guide](SceneEngine-UserGuide.md#2d-camera-track).
+
 There is no Beginner / Power mode: every section is always listed. The **Search** box at the
 top of the list filters the sections by name and contents; press **Enter** (or *Search
 everything*) to look up types, themes, regions and commands in Quick Switch (`Ctrl + K`).
@@ -1006,7 +1008,8 @@ current view at print size.
     cancel.
 
 Batch parity: `--width` / `--height`, `--dpi N`, `--rotate`, `--fit crop|more|bars` with `--fit-frame W,H` (the
-on-screen size the view was framed on), and `--watermark-name NAME`.
+on-screen size the view was framed on), and `--watermark-name NAME`. A turned live view (Navigate → Turn, #2223)
+renders turned on the poster too; its batch flag is `--view-turn DEG`.
 
 ### Remote poster (via Client dialog)
 

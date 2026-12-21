@@ -464,6 +464,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
         // "Go" button: parse the four coord textboxes and apply.
         FloatingMenu.GoClick           += (_, _) => ApplyCoordsFromMenu();
+        FloatingMenu.LevelViewClick    += (_, _) => LevelView();   // #2223
 
         // Iteration lock toggle in the menu maps onto MainViewModel state.
         // Set LockedIterations FIRST so the IterLocked setter sees the user-
@@ -620,6 +621,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 ZoomLog.Format(info.Zoom, info.ZoomLog10),   // #1836: G6, any exponent
                 info.Iterations.ToString(CultureInfo.InvariantCulture),
                 FloatingMenu.ActiveCoordField);
+            FloatingMenu.UpdateTurn(FormatTurn(s.ViewRotationDeg), FloatingMenu.ActiveCoordField);   // #2223
 
             // Pan/zoom settle → nav history. Each completed frame resets a
             // ~700ms debounce; when the user stops moving, RecordNavChange
@@ -1167,7 +1169,38 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             Main.LockedIterations = iter;
             changed = true;
         }
+        // #2223 — the live view's turn (degrees, clockwise).
+        if (FloatingMenu.Turn != FloatingMenu.LastPushedTurn
+            && TryParseTurn(FloatingMenu.Turn, out double turn)
+            && turn != Main.ViewState.ViewRotationDeg)
+        {
+            Main.ViewState.ViewRotationDeg = turn;
+            changed = true;
+        }
         if (changed) Main.RenderHost.Trigger();
+    }
+
+    // #2223 — the Turn box's text: degrees, invariant, up to 3 decimals.
+    internal static string FormatTurn(double degrees)
+        => (double.IsFinite(degrees) ? degrees : 0.0).ToString("0.###", CultureInfo.InvariantCulture);
+
+    // #2223 — a turn typed in the box (a trailing ° is fine); false for anything else.
+    internal static bool TryParseTurn(string? text, out double degrees)
+    {
+        degrees = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        string s = text.Trim().TrimEnd('°').Trim();
+        return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out degrees)
+               && double.IsFinite(degrees) && Math.Abs(degrees) <= 1e6;
+    }
+
+    /// <summary>#2223 — clear the live view's turn (Navigate → Location → Level).</summary>
+    public void LevelView()
+    {
+        FloatingMenu.UpdateTurn(FormatTurn(0));
+        if (Main.ViewState.ViewRotationDeg == 0) return;
+        Main.ViewState.ViewRotationDeg = 0;
+        Main.RenderHost.Trigger();
     }
 
     // #791 — CX/CY notation (single-value default + pipe toggle) + parsing now

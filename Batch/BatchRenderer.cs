@@ -422,6 +422,7 @@ namespace FracturingFog.Batch
                 Quality = quality,
                 FractalParameters = fp,
                 Rotate = opts.Rotate,   // #2085
+                ViewTurnDeg = opts.ViewTurn ?? 0.0,   // #2223
                 Dpi = opts.Dpi ?? 0,    // #2085 — print size metadata
                 CustomWatermark = customWm,   // #2085
                 Path = outPath,
@@ -524,6 +525,11 @@ namespace FracturingFog.Batch
                 + (opts.Rotate ? $" (rendered {renderW}x{renderH}, turned 90 degrees)" : "")
                 + (opts.Fit != PosterAspectMode.Aspect && opts.FitFrame is { } ffr
                     ? $"  fit {FracturingFog.Imaging.PosterFraming.Token(opts.Fit)} to {ffr.W}x{ffr.H}" : ""));
+            if (req.ViewTurnApplies)   // #2223
+                Console.WriteLine($"  turn    : {opts.ViewTurn!.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} degrees clockwise"
+                    + (req.MathOverlay != null ? " (the 2D math overlay is not drawn on a turned picture)" : ""));
+            else if (opts.ViewTurn is { } vtIgnored && FracturingFog.ViewState.ViewTurn.IsTurned(vtIgnored))
+                Console.WriteLine("  turn    : ignored (3D and Relief 3D keep their own cameras)");
             if (customWm != null)
                 Console.WriteLine($"  mark    : {opts.WatermarkName}");
             if (pfBrightness != 0 || pfContrast != 0 || pfAdaptive != 0 || pfGamma != 0)

@@ -26,6 +26,10 @@
 // the OD limbs, which would drop the exact centre or lose the move. Up to there every
 // method is the double / OD path it always was.
 //
+// #2223 — a turned view (ViewTurn) turns every screen offset into the plane by the same
+// angle before it is scaled, so pan, wheel zoom, focus and box zoom follow the turned
+// picture. With no turn the offsets pass through untouched (the paths are unchanged).
+//
 // DEEP-ZOOM NAVIGATION NOTE: this path is provably EXACT to 1e70 (--inputprobe,
 // and the input-math check in --navrepro: 9.5e-15 px at 4.65e64). If a user
 // reports deep-zoom "controls off / drift / jitter," it is NOT here — it is the
@@ -98,8 +102,7 @@ namespace FracturingFog.ViewState
         public FFMath.DeepComplex WorldFromScreen(double px, double py, int viewW, int viewH)
         {
             double s = Scale(viewW, viewH);
-            double ox = px - viewW * 0.5;
-            double oy = py - viewH * 0.5;
+            var (ox, oy) = Turn(px - viewW * 0.5, py - viewH * 0.5);
             return _vs.GetCenter().Translate(ox * s, oy * s);
         }
 
@@ -108,7 +111,8 @@ namespace FracturingFog.ViewState
         public ExactCentre ExactWorldFromScreen(double px, double py, int viewW, int viewH)
         {
             int prec = NavPrecision();
-            return Offset(_vs.GetCenterExact(prec), px - viewW * 0.5, py - viewH * 0.5, viewW, viewH, prec);
+            var (ox, oy) = Turn(px - viewW * 0.5, py - viewH * 0.5);
+            return Offset(_vs.GetCenterExact(prec), ox, oy, viewW, viewH, prec);
         }
 
         /// <summary>Pan by a pixel delta (drag / key pan). Positive
@@ -116,6 +120,7 @@ namespace FracturingFog.ViewState
         /// moves left — callers pass the sign they want.</summary>
         public void TranslateByPixels(double dxPx, double dyPx, int viewW, int viewH)
         {
+            (dxPx, dyPx) = Turn(dxPx, dyPx);   // #2223 — a screen delta of the turned picture
             if (ExactNavigation)
             {
                 int prec = NavPrecision();
@@ -142,8 +147,7 @@ namespace FracturingFog.ViewState
         public void ZoomAboutScreen(double px, double py, double factor,
                                     int viewW, int viewH, double zoomMin, double zoomMax)
         {
-            double ox = px - viewW * 0.5;
-            double oy = py - viewH * 0.5;
+            var (ox, oy) = Turn(px - viewW * 0.5, py - viewH * 0.5);   // #2223
             if (ExactNavigation)
             {
                 var anchorE = ExactWorldFromScreen(px, py, viewW, viewH);   // old zoom
@@ -194,6 +198,10 @@ namespace FracturingFog.ViewState
             double l = _vs.ZoomLog10 + Math.Log10(factor);
             _vs.SetZoomLog10(Math.Clamp(l, Math.Log10(zoomMin), Math.Log10(zoomMax)));
         }
+
+        // #2223 — a screen offset as the plane offset it shows (the turned view's map).
+        private (double X, double Y) Turn(double ox, double oy)
+            => ViewTurn.ToPlane(ox, oy, ViewTurn.Degrees(_vs));
 
         // Bits for exact centre moves: the exact centre's own, or what the zoom needs.
         private int NavPrecision()

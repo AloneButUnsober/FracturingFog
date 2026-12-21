@@ -243,6 +243,12 @@ namespace FracturingFog.Batch
         /// Poster form's "Turn the picture", #190).</summary>
         public bool Rotate { get; set; }
 
+        /// <summary>#2223 — <c>--view-turn DEG</c>: the picture's turn in degrees, clockwise
+        /// (the live view's Turn, a 2D camera track key's rotation). A flat 2D still renders
+        /// a square canvas at the same pixel size and turns it into the frame
+        /// (PosterRequest.ViewTurnDeg). Null = level.</summary>
+        public double? ViewTurn { get; set; }
+
         /// <summary>#2085 — <c>--dpi N</c>: pixels-per-inch stamped into the saved image
         /// so a printer scales it to the poster's physical size (the Poster form's print
         /// quality). Null = the encoder default.</summary>
@@ -979,6 +985,11 @@ namespace FracturingFog.Batch
 
                     case BatchFlags.Rotate:   // #2085
                         opts.Rotate = true;
+                        break;
+
+                    case BatchFlags.ViewTurn:   // #2223
+                        if (!NextDouble(args, ref i, a, out double vturn, out error)) return false;
+                        opts.ViewTurn = vturn;
                         break;
 
                     case BatchFlags.Dpi:   // #2085
@@ -2247,6 +2258,11 @@ namespace FracturingFog.Batch
                 { error = $"{BatchFlags.Fit}, {BatchFlags.FitFrame}, {BatchFlags.Rotate}, {BatchFlags.Dpi} and {BatchFlags.WatermarkName} are image mode only."; return false; }
             if (opts.Dpi is < 1 or > 9600)
                 { error = $"{BatchFlags.Dpi} must be 1..9600."; return false; }
+            // #2223 — the view's turn: a still only, -360..360 degrees.
+            if (opts.ViewTurn != null && opts.Mode != BatchMode.Image)
+                { error = $"{BatchFlags.ViewTurn} is image mode only (a scene's 2D camera track turns a video)."; return false; }
+            if (opts.ViewTurn is { } viewTurnDeg && (!double.IsFinite(viewTurnDeg) || viewTurnDeg < -360.0 || viewTurnDeg > 360.0))
+                { error = $"{BatchFlags.ViewTurn} must be -360..360 (degrees, clockwise)."; return false; }
             if (opts.WatermarkName != null && !opts.Watermark)
                 { error = $"{BatchFlags.WatermarkName} cannot be combined with {BatchFlags.NoWatermark}."; return false; }
             if (opts.WatermarkName != null && string.IsNullOrWhiteSpace(opts.WatermarkName))

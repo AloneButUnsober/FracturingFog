@@ -550,6 +550,11 @@ namespace FracturingFog.Batch
                 Sw(BatchFlags.Rotate, Output, BatchModes.Image,
                     "Turn the picture 90 degrees clockwise: render --height x --width and rotate it so the file is "
                     + "--width x --height with the view on its side (the Poster form's Turn the picture)."),
+                Dbl(BatchFlags.ViewTurn, Output, BatchModes.Image,
+                    "Turn the picture clockwise by this many degrees, as the live view's Turn (Control Center > Navigate) "
+                    + "or a 2D camera track key: a flat 2D view renders a square canvas at the same pixel size and turns it "
+                    + "into the frame. Ignored for 3D and Relief 3D; the 2D math overlay is not drawn on a turned picture.",
+                    min: -360, max: 360, enforced: true) with { ValueHint = "DEG", Example = "30" },
                 Int(BatchFlags.Dpi, Output, BatchModes.Image,
                     "Pixels per inch stamped into the image so a printer scales it to the poster's size "
                     + "(the Poster form's print quality, e.g. 300). Does not change the pixel size.",

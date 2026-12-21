@@ -435,6 +435,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             Environment = liveEnv,
             LiveEnvironment = liveEnv,
             EnvRecipeName = FracturingFog.Cli.EnvRecipeLibrary.Applied?.Name,   // #2018
+            ViewTurnDeg = FracturingFog.ViewState.ViewTurn.Degrees(vs),   // #2223
             Fractal     = main.SelectedFractalType,
             CenterX     = vs.CenterX,
             CenterY     = vs.CenterY,
