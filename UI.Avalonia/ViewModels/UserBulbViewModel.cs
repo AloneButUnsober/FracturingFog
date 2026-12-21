@@ -813,37 +813,18 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         try
         {
             Source = entry.Source;
-            _params.UserBulbSource = entry.Source;
-            _params.UserBulbName = entry.Name;
-            _params.UserCodeOrigin = FracturingFog.Security.UserCodeOrigin.Interactive; // user's own library
+            // #2316 — one load path with the headless --equation: source, name, chain and the
+            // bulb's saved settings, a setting it does not carry going back to its default (so
+            // the previous bulb's algebra, DE mode, KIFS scale, … never carry over).
+            entry.ApplyTo(_params);
 
-            // Mirror the saved chain into both the params and the bound
-            // ObservableCollection so the chain editor reflects what just
-            // loaded. Empty/null chain clears any prior chain.
-            _params.UserBulbChain.Clear();
+            // Mirror the loaded chain into the bound ObservableCollection (same step instances)
+            // so the chain editor reflects what just loaded.
             Chain.Clear();
-            if (entry.Chain != null)
-            {
-                foreach (var s in entry.Chain)
-                {
-                    var clone = s.Clone();
-                    _params.UserBulbChain.Add(clone);
-                    Chain.Add(clone);
-                }
-            }
+            foreach (var s in _params.UserBulbChain) Chain.Add(s);
 
-            // Restore the equation's own saved settings (axis/Julia/camera/
-            // render budget/params/Time). Legacy entries have no Settings —
-            // leave the current knobs untouched (old load behaviour).
-            if (entry.Settings != null)
-            {
-                ApplySnapshotToParams(entry.Settings);
-                // #281 — force the DE body from the entry (may be null to clear a
-                // stale body from the previously-loaded bulb; nulls are elided in
-                // the snapshot so ApplySnapshotToParams can't distinguish absent
-                // from "explicitly none").
-                _params.UserBulbDeBody = entry.Settings.DeBody;
-            }
+            // The editor-only knobs (animation speed / loop, mesh export) ride in the snapshot too.
+            if (entry.Settings != null) ApplyEditorKnobs(entry.Settings);
         }
         finally { _loadingNamedEquation = false; }
 
@@ -903,18 +884,23 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(AsPrimitive));
     }
 
-    private void SetCam(ref double field, double value, Action apply)
+    // #2316 — [CallerMemberName] here, forwarded: without it the extension below named the
+    // helper ("SetCam" / "SetRender"), so PropertyChanged never reached the controls bound to the
+    // property, and a slider and its numeric field stopped following each other.
+    private void SetCam(ref double field, double value, Action apply,
+        [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {
-        if (this.RaiseAndSetIfChangedReturnsChanged(ref field, value) && !_suppressRender)
+        if (this.RaiseAndSetIfChangedReturnsChanged(ref field, value, propertyName) && !_suppressRender)
         {
             apply();
             RenderRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    private void SetRender<T>(ref T field, T value, Action apply)
+    private void SetRender<T>(ref T field, T value, Action apply,
+        [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {
-        if (this.RaiseAndSetIfChangedReturnsChanged(ref field, value) && !_suppressRender)
+        if (this.RaiseAndSetIfChangedReturnsChanged(ref field, value, propertyName) && !_suppressRender)
         {
             apply();
             RenderRequested?.Invoke(this, EventArgs.Empty);
@@ -1068,52 +1054,19 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         Params           = _params.UserBulbParams.ConvertAll(p => p.Clone()),
     };
 
+    /// <summary>A .fbulb import: the fields the file carries; a missing one keeps its current
+    /// value (the format's promise). Loading a saved bulb goes through UserBulbEntry.ApplyTo,
+    /// which resets missing fields instead (#2316).</summary>
     private void ApplySnapshotToParams(UserBulbSnapshot s)
     {
-        if (s.AxisMode is { } axisMode)          _params.UserBulbAxisMode = axisMode;
-        // #27 Phase 3 — ignore any persisted Roslyn selector; the Sandbox DSL
-        // is the only compiler now.
-        _params.UserBulbCompiler = UserBulbCompilerKind.Sandbox;
-        if (s.DEMode is { } deMode)              _params.UserBulbDEMode = deMode;
-        if (s.Backend is { } backend)            _params.UserBulbBackend = backend;
-        if (s.QuatSliceW is { } qsw)             _params.UserBulbQuatSliceW = qsw;
-        if (s.JuliaMode is { } jm)               _params.UserBulbJuliaMode = jm;
-        if (s.JuliaCX is { } jcx)                _params.UserBulbJuliaCX = jcx;
-        if (s.JuliaCY is { } jcy)                _params.UserBulbJuliaCY = jcy;
-        if (s.JuliaCZ is { } jcz)                _params.UserBulbJuliaCZ = jcz;
-        if (s.JuliaCW is { } jcw)                _params.UserBulbJuliaCW = jcw;
-        if (s.CameraDistance is { } cd)          _params.UserBulbCameraDistance = cd;
-        if (s.CameraTheta is { } ct)             _params.UserBulbCameraTheta = ct;
-        if (s.CameraPhi is { } cp)               _params.UserBulbCameraPhi = cp;
-        if (s.LightTheta is { } lt)              _params.UserBulbLightTheta = lt;
-        if (s.LightPhi is { } lp)                _params.UserBulbLightPhi = lp;
-        if (s.Light1Intensity is { } l1)         _params.UserBulbLight1Intensity = l1;
-        if (s.Light2Intensity is { } l2)         _params.UserBulbLight2Intensity = l2;
-        if (s.Light3Intensity is { } l3)         _params.UserBulbLight3Intensity = l3;
-        if (s.AOSamples is { } ao)               _params.UserBulbAOSamples = ao;
-        if (s.FogDensity is { } fd)              _params.UserBulbFogDensity = fd;
-        if (s.ColorDriver is { } cdrv)           _params.UserBulbColorDriver = cdrv;
-        if (s.OrbitTrapX is { } tx)              _params.UserBulbOrbitTrapX = tx;
-        if (s.OrbitTrapY is { } ty)              _params.UserBulbOrbitTrapY = ty;
-        if (s.OrbitTrapZ is { } tz)              _params.UserBulbOrbitTrapZ = tz;
-        if (s.IterComponentAxis is { } ica)      _params.UserBulbIterComponentAxis = ica;
-        if (s.Iterations is { } iters)           _params.UserBulbIterations = iters;
-        if (s.MaxSteps is { } ms)                _params.UserBulbMaxSteps = ms;
-        if (s.Epsilon is { } eps)                _params.UserBulbEpsilon = eps;
-        if (s.Bailout is { } bo)                 _params.UserBulbBailout = bo;
-        if (s.JacobianH is { } jh)               _params.UserBulbJacobianH = jh;
-        if (s.CullRadius is { } cr)              _params.UserBulbCullRadius = cr;
-        if (s.KifsScale is { } kifs)             _params.UserBulbKifsScale = kifs;
-        if (s.NonEscDEMultiplier is { } nem)     _params.UserBulbNonEscDEMultiplier = nem;
-        if (s.NonEscStabilityAxis is { } nea)    _params.UserBulbNonEscStabilityAxis = nea;
-        if (s.NonEscStabilityLimit is { } nel)   _params.UserBulbNonEscStabilityLimit = nel;
-        // DeBody intentionally NOT guarded by the snapshot here — a bulb with no
-        // body writes no field (nulls elided), so switching bulbs must be able to
-        // CLEAR a stale body. LoadEquationByName force-sets it from the entry.
-        if (s.FovDegrees is { } fov)             _params.UserBulbFovDegrees = fov;
-        if (s.ClipPlaneEnabled is { } cpe)       _params.UserBulbClipPlaneEnabled = cpe;
-        if (s.SuperSample is { } ss)             _params.UserBulbSuperSample = ss;
-        if (s.Time is { } t)                     _params.UserBulbTime = t;
+        s.ApplyRenderFieldsTo(_params, resetMissing: false);
+        ApplyEditorKnobs(s);
+    }
+
+    /// <summary>The snapshot's editor-only knobs (no FractalParameters mirror): animation speed /
+    /// loop and the mesh-export settings, through the public setters so they clamp and notify.</summary>
+    private void ApplyEditorKnobs(UserBulbSnapshot s)
+    {
         // AnimSpeed / AnimLoopSeconds are VM-only (not in FractalParameters).
         // Set through the public setters so they clamp and raise change
         // notifications for the bound Speed / Loop-s controls.
@@ -1130,12 +1083,6 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         if (s.ExportCapBoundary is { } ecb)      ExportCapBoundary = ecb;
         if (s.ExportMeshingMode is { } emm)      ExportMeshingModeIndex = (int)emm;
         if (s.ExportRepair is { } erp)           ExportRepair = erp;
-
-        if (s.Params is { Count: > 0 } srcParams)
-        {
-            _params.UserBulbParams.Clear();
-            foreach (var p in srcParams) _params.UserBulbParams.Add(p.Clone());
-        }
     }
 
     /// <summary>

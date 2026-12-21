@@ -612,11 +612,12 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2296 | 2026-12-19 batch 1B RTX 5080 runs (#2278): shallow TDR bands latency-bound | 1Cb |
 | #2298 | 2026-12-19 batch 1C (#1426 measurements): SIMD periodicity check only catches power-of-2 periods | 1Cb |
 | #2302 | 2026-12-19 1Cb calibration re-run on the RTX 5080 (PR #2301): per-band tails on big high-cap frames | 1Cb |
-| #2307 | 2026-12-20 batch 1E (#1313): User Bulb dialog light / shadow / background knobs don't change the render | after 1F (wrong output, high); active 2026-12-21 |
+| #2307 | 2026-12-20 batch 1E (#1313): User Bulb dialog light / shadow / background knobs don't change the render | done 2026-12-21 (PR #2315) |
 | #2310 | 2026-12-20 user testing (RTX 5080): Physics Lab hard crash switching User Systems | fixed, PR #2314 |
 | #2311 | 2026-12-20 user testing (RTX 5080): Nebulabrot Params hard crash | fixed, PR #2314 |
 | #2312 | 2026-12-20 #2310 full suite: S2302 band-target flake | 1B-style flake work (high) |
 | #2313 | 2026-12-20 #2310 full suite: S1479 Vulkan relief tiling flake | 1B-style flake work (high) |
+| #2316 | 2026-12-21 user testing after PR #2315 (#2307): User Bulb dialog sliders / numeric fields out of sync (likely `CallerMemberName` in `SetRender` / `SetCam`), saved bulbs render wrong, colour-banded balls after switching | next (harmful bug, high); 2 and 3 need repro details |
 
 ### 9.3 Session log
 

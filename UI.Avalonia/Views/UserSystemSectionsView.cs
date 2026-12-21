@@ -187,7 +187,9 @@ public sealed class UserSystemSectionsView : UserControl
         var name = new TextBlock { Text = r.Name, VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.Gainsboro };
         ToolTip.SetTip(name, $"{r.SlotKey} · range {r.Min:G6} … {r.Max:G6} from the param line");
         g.Children.Add(name);
-        var slider = new Slider { Minimum = r.Min, Maximum = r.Max, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        // #2316 — unclamped: the number box beside it takes any value, and a plain Slider cut one
+        // outside the param line's range to its end whenever a layout rebuild re-bound it.
+        var slider = new FracturingFog.UI.Avalonia.Controls.UnclampedSlider { Minimum = r.Min, Maximum = r.Max, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
         slider.Bind(RangeBase.ValueProperty, new AvBinding(nameof(UserSysSlotRow.Value)) { Mode = AvBindingMode.TwoWay });
         Grid.SetColumn(slider, 1); g.Children.Add(slider);
         var num = new NumericUpDown { Increment = (decimal)r.Increment, FormatString = "0.######", ShowButtonSpinner = false };

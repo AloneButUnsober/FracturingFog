@@ -90,9 +90,7 @@ namespace FracturingFog.Models
                     return true;
                 case FractalType.UserBulb:
                     if (UserBulbStore.Instance.GetByName(name) is not { } ub) break;
-                    p.UserBulbSource = ub.Source;
-                    p.UserBulbName = ub.Name;
-                    p.UserCodeOrigin = FracturingFog.Security.UserCodeOrigin.Interactive;
+                    ub.ApplyTo(p);   // #2316 — chain and saved settings too, as the editor loads it
                     return true;
                 default:
                     error = $"--equation applies to UserEquation, Sandbox and UserBulb, not {t}.";
