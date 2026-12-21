@@ -126,6 +126,8 @@ namespace FracturingFog.Batch
         AudioRecipe,
         /// <summary>Saved custom watermarks (Watermark Editor, #2085).</summary>
         Watermark,
+        /// <summary>Environment recipes, built-in and saved (#2018).</summary>
+        EnvRecipe,
     }
 
     /// <summary>A flag that only has an effect while another (choice) flag
@@ -1092,6 +1094,9 @@ namespace FracturingFog.Batch
                     with { Requires = new[] { BatchFlags.Remote } },
 
                 // ── Misc ──
+                Txt(BatchFlags.EnvRecipe, Misc, BatchModes.AllLocal,
+                    "Apply a named environment recipe (a set of FF_* switches, built-in or saved in Control Center > Environment) to the run; every switch it doesn't name stays at its default unless set in the shell, which wins. The log names the switches applied.",
+                    BatchFlagSource.EnvRecipe),
                 Sw(BatchFlags.Verbose, Misc, BatchModes.All, "Print extra diagnostics, including where the run's time went (start-up, stores, render, encode).") with { Aliases = new[] { "-v" } },
                 Sw(BatchFlags.Help, Misc, BatchModes.None, "Print this reference.") with { Aliases = new[] { "-?" } },
             };

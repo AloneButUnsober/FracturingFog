@@ -164,7 +164,121 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
         ResetAllCommand = ReactiveCommand.Create(ResetAll);
         RestartCommand = ReactiveCommand.CreateFromTask(RestartAsync);
         ReenableRiskyCommand = ReactiveCommand.CreateFromTask(ReenableRiskyAsync);
+        ApplyRecipeCommand = ReactiveCommand.Create(() => { ApplyRecipe(); });
+        ApplyRecipeAndRestartCommand = ReactiveCommand.CreateFromTask(ApplyRecipeAndRestartAsync);
+        SaveRecipeCommand = ReactiveCommand.Create(() => { SaveRecipe(); });
+        RenameRecipeCommand = ReactiveCommand.Create(() => { RenameRecipe(); });
+        DeleteRecipeCommand = ReactiveCommand.Create(() => { DeleteRecipe(); });
+        ReloadRecipes(EnvRecipeLibrary.BuiltIns[0].Name);
         Refilter();
+    }
+
+    // ── #2018 recipes ────────────────────────────────────────────────────────
+
+    public ObservableCollection<string> RecipeNames { get; } = new();
+    public ReactiveCommand<Unit, Unit> ApplyRecipeCommand { get; }
+    public ReactiveCommand<Unit, Unit> ApplyRecipeAndRestartCommand { get; }
+    public ReactiveCommand<Unit, Unit> SaveRecipeCommand { get; }
+    public ReactiveCommand<Unit, Unit> RenameRecipeCommand { get; }
+    public ReactiveCommand<Unit, Unit> DeleteRecipeCommand { get; }
+
+    private string? _selectedRecipe;
+    public string? SelectedRecipe
+    {
+        get => _selectedRecipe;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedRecipe, value);
+            RaiseRecipe();
+        }
+    }
+
+    private string _recipeName = "";
+    /// <summary>The name for Save as recipe / Rename.</summary>
+    public string RecipeName
+    {
+        get => _recipeName;
+        set => this.RaiseAndSetIfChanged(ref _recipeName, value ?? "");
+    }
+
+    private EnvRecipe? Selected => EnvRecipeLibrary.Find(_selectedRecipe);
+    public string RecipeDescription => Selected is { } r
+        ? (r.Description.Length > 0 ? r.Description + " " : "") + "Sets " + (r.Switches.Count == 0 ? "nothing" : string.Join(", ", r.Switches.Select(s => $"{s.Name}={s.Value}")))
+          + "; every other switch back to default." + (EnvRecipeLibrary.IsBuiltInName(r.Name) ? " Built-in (read-only)." : "")
+        : "";
+    /// <summary>What applying the selected recipe changes in the editors.</summary>
+    public string RecipePreview
+    {
+        get
+        {
+            if (Selected is not { } r) return "";
+            var diff = EnvRecipeLibrary.Diff(Pending(), r);
+            return diff.Count == 0 ? "Applying it changes nothing: the editors match it." : "Applying it changes: " + string.Join("; ", diff);
+        }
+    }
+    public bool CanEditRecipe => _selectedRecipe != null && !EnvRecipeLibrary.IsBuiltInName(_selectedRecipe);
+
+    private void RaiseRecipe()
+    {
+        this.RaisePropertyChanged(nameof(RecipeDescription));
+        this.RaisePropertyChanged(nameof(RecipePreview));
+        this.RaisePropertyChanged(nameof(CanEditRecipe));
+    }
+
+    private void ReloadRecipes(string? select)
+    {
+        RecipeNames.Clear();
+        foreach (var r in EnvRecipeLibrary.All()) RecipeNames.Add(r.Name);
+        SelectedRecipe = select != null && RecipeNames.Contains(select) ? select : RecipeNames.FirstOrDefault();
+    }
+
+    /// <summary>Fill the editors with the selected recipe (every other switch default).
+    /// Not saved yet.</summary>
+    public bool ApplyRecipe()
+    {
+        if (Selected is not { } r) { Status = "Pick a recipe first."; return false; }
+        var map = r.Switches.ToDictionary(s => s.Name, s => s.Value, StringComparer.Ordinal);
+        foreach (var row in AllRows) row.Load(map.GetValueOrDefault(row.Name));
+        Status = $"Recipe '{r.Name}' is in the editors. Save (or Restart) to use it.";
+        RaiseState();
+        return true;
+    }
+
+    public async Task ApplyRecipeAndRestartAsync()
+    {
+        if (!ApplyRecipe()) return;
+        if (_restart == null) { Save(); return; }
+        await RestartAsync();
+    }
+
+    /// <summary>Save the editors' values as a user recipe named <see cref="RecipeName"/>.</summary>
+    public bool SaveRecipe()
+    {
+        var bad = AllRows.Where(r => r.HasError).Select(r => $"{r.Name}: {r.Error}").ToList();
+        if (bad.Count > 0) { Status = "Recipe not saved — " + string.Join("; ", bad); return false; }
+        var recipe = new EnvRecipe { Name = _recipeName.Trim(), Switches = Pending().ToList() };
+        if (!EnvRecipeLibrary.TrySaveUser(recipe, out var error)) { Status = "Recipe not saved — " + error; return false; }
+        Status = $"Saved recipe '{recipe.Name}' ({recipe.Switches.Count} switch(es)).";
+        ReloadRecipes(recipe.Name);
+        return true;
+    }
+
+    public bool RenameRecipe()
+    {
+        string? old = _selectedRecipe;
+        if (!EnvRecipeLibrary.TryRenameUser(old, _recipeName, out var error)) { Status = "Not renamed — " + error; return false; }
+        Status = $"Renamed '{old}' to '{_recipeName.Trim()}'.";
+        ReloadRecipes(_recipeName.Trim());
+        return true;
+    }
+
+    public bool DeleteRecipe()
+    {
+        string? name = _selectedRecipe;
+        if (!CanEditRecipe || !EnvRecipeLibrary.DeleteUser(name)) { Status = "Built-in recipes can't be deleted."; return false; }
+        Status = $"Deleted recipe '{name}'.";
+        ReloadRecipes(null);
+        return true;
     }
 
     public ReactiveCommand<Unit, Unit> RestartCommand { get; }
@@ -284,6 +398,7 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
 
     private void RaiseState()
     {
+        this.RaisePropertyChanged(nameof(RecipePreview));
         this.RaisePropertyChanged(nameof(HasUnsavedChanges));
         this.RaisePropertyChanged(nameof(RestartNeeded));
     }

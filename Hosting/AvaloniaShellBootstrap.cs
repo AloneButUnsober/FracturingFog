@@ -3960,6 +3960,8 @@ namespace FracturingFog.Hosting
                         return global::FracturingFog.Models.AnimationLibrary.Instance.Animations.Select(a => a.Name).ToList();
                     case global::FracturingFog.Batch.BatchFlagSource.AudioRecipe:   // #1434
                         return global::FracturingFog.Audio.AudioRecipeLibrary.All().Select(r => r.Name).ToList();
+                    case global::FracturingFog.Batch.BatchFlagSource.EnvRecipe:   // #2018
+                        return global::FracturingFog.Cli.EnvRecipeLibrary.All().Select(r => r.Name).ToList();
                     case global::FracturingFog.Batch.BatchFlagSource.Watermark:   // #2085
                         return global::FracturingFog.Models.UserWatermarkStore.Instance.EnumerateNames().ToList();
                     case global::FracturingFog.Batch.BatchFlagSource.Equation:   // #1249

@@ -450,6 +450,10 @@ namespace FracturingFog.Batch
         /// region's lighting and under the individual lighting flags.</summary>
         public string? LightingPresetName { get; set; }
 
+        /// <summary>#2018 — the environment recipe applied to this run (Program applies it
+        /// before the parse; BatchEntry checks the name).</summary>
+        public string? EnvRecipeName { get; set; }
+
         /// <summary>Saved animation name (#998), played across a video's frames.</summary>
         public string? AnimationName { get; set; }
 
@@ -1330,6 +1334,11 @@ namespace FracturingFog.Batch
                     case BatchFlags.LightingPreset:
                         if (!Next(args, ref i, a, out string lpv, out error)) return false;
                         opts.LightingPresetName = lpv;
+                        break;
+
+                    case BatchFlags.EnvRecipe:   // #2018
+                        if (!Next(args, ref i, a, out string envRecipeValue, out error)) return false;
+                        opts.EnvRecipeName = envRecipeValue;
                         break;
 
                     case BatchFlags.Animation:

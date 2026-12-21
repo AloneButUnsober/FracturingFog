@@ -293,6 +293,9 @@ namespace FracturingFog.Batch
         // block before the individual lighting flags (#998).
         public const string LightingPreset        = "--lighting-preset";
 
+        // #2018 — a named environment recipe (FF_* switch set) applied to the run.
+        public const string EnvRecipe             = "--env-recipe";
+
         // Stereo output (#1012, epic #1014): side-by-side pairs (Fake depth-
         // parallax warp / True two-eye render) and single-image autostereograms.
         // Applied onto the lighting block after --lighting-preset, like the

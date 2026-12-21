@@ -48,6 +48,10 @@ namespace FracturingFog.Cli
         /// known). One the prefix does not carry is a fidelity gap.</summary>
         public IReadOnlyList<EnvSetting>? LiveEnvironment { get; init; }
 
+        /// <summary>#2018 — the environment recipe the live session was launched with
+        /// (emitted as --env-recipe; the prefix still spells out its switches).</summary>
+        public string? EnvRecipeName { get; init; }
+
         // Live authoritative coordinates. Emitted verbatim (round-trippable) so
         // the command reproduces exactly what is on screen — even when a region
         // was loaded and then panned/zoomed away from its saved coordinates.
@@ -640,6 +644,13 @@ namespace FracturingFog.Cli
             {
                 parts.Add(BatchFlags.LightingPreset);
                 parts.Add(snap.LightingPresetName!);
+            }
+
+            // #2018 — the launch's environment recipe, so the log names the route.
+            if (!string.IsNullOrWhiteSpace(snap.EnvRecipeName))
+            {
+                parts.Add(BatchFlags.EnvRecipe);
+                parts.Add(snap.EnvRecipeName!);
             }
 
             // Per-light fog contribution mask (roadmap S6, #408) — only when it

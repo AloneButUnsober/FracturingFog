@@ -567,6 +567,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         BatchFlagSource.Animation        => "saved animations",
         BatchFlagSource.AudioRecipe      => "audio recipe presets",
         BatchFlagSource.Watermark        => "saved watermarks",
+        BatchFlagSource.EnvRecipe        => "environment recipes",
         BatchFlagSource.Equation         => FilterFractal(source) is FractalType ef ? $"saved {ef} equations" : "saved equations",
         _                                => "saved names",
     };
