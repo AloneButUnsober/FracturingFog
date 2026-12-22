@@ -30,12 +30,17 @@ how many frames are ready ahead.
 - **When a frame is not ready:** *Wait for it* holds the picture until the next frame is
   rendered, so the animation stays smooth but slower than real time while it warms up.
   *Skip it* keeps real time and skips frames that are not ready yet.
+- **Render cached frames:** *As the live view* (the default) renders each frame the way
+  the live view plays the animation: a physics family traces in the live precision, on the
+  GPU when GPU compute (`Ctrl+G`) is on, which is what makes the cache fast on a strong
+  graphics card. *As a batch video* renders the exact frame `--batch --animation` writes
+  (full precision, the region's own GPU render switch): slower, often far slower for the
+  physics families, but the frames match a saved video pixel for pixel.
 - **Cache budget (MB):** the most memory the cache may use. A loop that does not fit is
   played straight: frames behind the playhead are dropped to make room and rendered again
   on the next pass. The line underneath shows how many 1920x1080 frames the budget holds.
 - **Frames per second:** the frame rate of cached playback. Frame *k* is the animation at
-  *k* / fps seconds, the same frame a batch video (`--batch --animation`, `--fps`) renders
-  at that time.
+  *k* / fps seconds, the time a batch video (`--batch --animation`, `--fps`) renders it at.
 
 Any change to the view or a setting (pan, zoom, theme, a parameter, the window size)
 starts a fresh cache, and no frame of the old settings is shown after the change. The

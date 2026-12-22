@@ -53,7 +53,8 @@ public sealed class S2198AnimationLookAheadHostTests
     // The batch video's frame k: a fresh parameter object posed with ApplyAt(fp, k / fps).
     private static List<uint[]> BatchFrames(FractalRenderHost host, AnimationData a, Func<FractalParameters> baseParams, int count)
     {
-        var req = host.CreatePosterRequest(W, H, false, string.Empty, ImageFileFormat.Png);
+        // A video frame runs no temporal AA (#1380 is for stills).
+        var req = host.CreatePosterRequest(W, H, false, string.Empty, ImageFileFormat.Png) with { TemporalAa = false };
         var frames = new List<uint[]>();
         for (int k = 0; k < count; k++)
         {
@@ -117,6 +118,72 @@ public sealed class S2198AnimationLookAheadHostTests
 
         host.StopAnimationLookAhead();
         Assert.False(host.IsAnimationLookAheadActive);
+    }
+
+    // The live smoke on an RTX 5080: cached frames went through the export defaults (the
+    // region's GPU render switch, so a physics family traced on the CPU in fp64, and temporal
+    // AA), far slower than the live view's fp32 GPU frames. Live = as the live view plays the
+    // animation; Final = the batch video's frame. Neither runs temporal AA.
+    [Fact]
+    public void Live_Frames_Render_As_The_Live_View_And_Final_Frames_As_The_Batch_Video()
+    {
+        var state = new FractalViewState
+        {
+            FractalType = FractalType.SpinningBinaryBasins, FractalParameters = new FractalParameters(),
+            CenterX = -1.18, CenterY = -1.11, Zoom = 4.0, Quality = QualityPreset.High,
+        };
+        using var host = new FractalRenderHost(new CapturingRenderer(), state, W, H, ColorPalette.BuiltIns[0]);
+        host.LivePhysicsPrecision = LivePrecision.Single;
+        foreach (bool gpu in new[] { true, false })
+        {
+            host.UseGpuCompute = gpu;   // without a GPU (the test host) it stays off
+            bool on = host.UseGpuCompute;
+            var live = host.LookAheadRequest(W, H, AnimationLookAheadQuality.Live);
+            Assert.Equal((false, true, LivePrecision.Single, (bool?)on),
+                (live.TemporalAa, live.LiveFrame, live.LivePrecision, live.GpuComputeAllowed));
+            var calc = Assert.IsAssignableFrom<ILiveFrameCalculator>(PosterRenderer.BuildCaptureCalculator(live));
+            Assert.Equal((true, LivePrecision.Single, (bool?)on), (calc.LiveFrame, calc.LivePrecision, calc.GpuComputeAllowed));
+        }
+        var final = host.LookAheadRequest(W, H, AnimationLookAheadQuality.Final);
+        Assert.Equal((false, false, (bool?)null), (final.TemporalAa, final.LiveFrame, final.GpuComputeAllowed));
+        var fcalc = Assert.IsAssignableFrom<ILiveFrameCalculator>(PosterRenderer.BuildCaptureCalculator(final));
+        Assert.Equal((false, (bool?)null), (fcalc.LiveFrame, fcalc.GpuComputeAllowed));
+        // The precondition the fix rests on: an export still does ask for temporal AA.
+        Assert.True(host.CreatePosterRequest(W, H, false, string.Empty, ImageFileFormat.Png).TemporalAa);
+    }
+
+    // Final frames equal the batch video's frames also under a preset with temporal AA
+    // (High: 16 temporal samples; the Mandelbrot path runs it), which the export request
+    // would have added. A batch video
+    // frame is the export request without temporal AA (BatchRenderer.RenderOneFrame runs
+    // none; --animcacheprobe checks the cache against it directly).
+    [Fact]
+    public void Final_Frames_Equal_The_Batch_Video_Under_A_Temporal_AA_Preset()
+    {
+        static FractalParameters P() => new() { EscapeIterationScale = 1.0 };
+        var state = new FractalViewState
+        {
+            FractalType = FractalType.Mandelbrot, FractalParameters = P(), CenterX = -0.5, CenterY = 0, Zoom = 1.0,
+            Quality = QualityPreset.High,
+        };
+        using var host = new FractalRenderHost(new CapturingRenderer(), state, W, H, ColorPalette.BuiltIns[0]);
+        Assert.True(QualityPreset.High.TaaMaxSamples > 1);
+        var a = new AnimationData
+        {
+            Name = "scale",
+            Tracks = { new AnimationTrack { ParamName = "EscapeIterationScale", Mode = AnimationMode.Sine, FrequencyHz = 1, Min = 0.5, Max = 1.5 } },
+        };
+        var req = host.LookAheadRequest(W, H, AnimationLookAheadQuality.Final);
+        var still = host.CreatePosterRequest(W, H, false, string.Empty, ImageFileFormat.Png);
+        var video = BatchFrames(host, a, P, 8);
+        bool stillDiffers = false;
+        foreach (int k in new[] { 0, 3, 7 })
+        {
+            var cached = AnimationLookAheadFrames.Render(req, a, k, Fps, CancellationToken.None);
+            Assert.True(cached.SequenceEqual(video[k]), $"frame {k} differs from the batch video frame");
+            stillDiffers |= !AnimationLookAheadFrames.Render(still, a, k, Fps, CancellationToken.None).SequenceEqual(video[k]);
+        }
+        Assert.True(stillDiffers, "temporal AA left the frames unchanged: the test does not tell the requests apart");
     }
 
     // Mandelbrot recolours a theme change from its cached buffers without a Trigger: the

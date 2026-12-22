@@ -49,7 +49,7 @@ namespace FracturingFog.Rendering
             try
             {
                 var player = new AnimationLookAheadPlayer(
-                    () => BuildLookAheadSource(anim, fps),
+                    () => BuildLookAheadSource(anim, fps, settings.LookAheadQuality),
                     (px, w, h) => { if (!_disposed) PresentBuffer(px, w, h); },
                     anim, settings, RaiseStatus);
                 lock (_lookAheadLock) _lookAhead = player;
@@ -102,26 +102,48 @@ namespace FracturingFog.Rendering
             return null;
         }
 
-        private AnimationLookAheadPlayer.Source BuildLookAheadSource(AnimationData data, double fps)
+        private AnimationLookAheadPlayer.Source BuildLookAheadSource(AnimationData data, double fps,
+            AnimationLookAheadQuality quality = AnimationLookAheadQuality.Live)
         {
             int w = _displayWidth, h = _displayHeight;
             if (w <= 0 || h <= 0) throw new InvalidOperationException("the window has no size");
             // Relief 3D turned on mid-play: the cache pauses (live frames show) until it is off.
             if (ViewState.FractalParameters.Relief2DEnabled)
                 throw new InvalidOperationException("Relief 3D is on; playing live until it is off");
+            var req = LookAheadRequest(w, h, quality);
+            string? fingerprint = AnimationLookAheadFrames.Fingerprint(req);
+            return new AnimationLookAheadPlayer.Source(w, h, fingerprint,
+                (frame, ct) => AnimationLookAheadFrames.Render(req, data, frame, fps, ct));
+        }
+
+        /// <summary>The base request every look-ahead frame of the current view renders from
+        /// (before the pose). Public for the tests and the probe.</summary>
+        public PosterRequest LookAheadRequest(int w, int h, AnimationLookAheadQuality quality)
+        {
             var req = CreatePosterRequest(w, h, rotate: false, path: string.Empty, ImageFileFormat.Png);
             // Snapshot the parameters: the frames must not see later edits (a change
             // notice rebuilds the source instead), and no watermark is drawn on screen.
+            // No temporal AA: the live view gathers it only on a still view, and a batch
+            // video frame never runs it (#1380 is for stills), so neither quality wants it.
             req = req with
             {
                 FractalParameters = (req.FractalParameters ?? new FractalParameters()).Clone(),
                 Watermark = string.Empty,
                 SubText = string.Empty,
                 CustomWatermark = null,
+                TemporalAa = false,
             };
-            string? fingerprint = AnimationLookAheadFrames.Fingerprint(req);
-            return new AnimationLookAheadPlayer.Source(w, h, fingerprint,
-                (frame, ct) => AnimationLookAheadFrames.Render(req, data, frame, fps, ct));
+            // Live: render as the live view plays an animation (physics families in the live
+            // precision, on the GPU when Ctrl+G allows). Final: the batch video's frame (the
+            // region's own GPU render switch and the family's full precision).
+            if (quality == AnimationLookAheadQuality.Live)
+                req = req with
+                {
+                    LiveFrame = true,
+                    LivePrecision = LivePhysicsPrecision,
+                    GpuComputeAllowed = UseGpuCompute,
+                };
+            return req;
         }
     }
 }

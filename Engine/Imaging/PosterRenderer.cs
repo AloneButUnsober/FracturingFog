@@ -136,6 +136,20 @@ namespace FracturingFog.Imaging
         /// video / scene frames, probes and previews (the default).</summary>
         public bool TemporalAa { get; init; }
 
+        /// <summary>#2198 — render the frame as a live playback frame: a physics family
+        /// (<see cref="FracturingFog.Rendering.ILiveFrameCalculator"/>) may then trace in
+        /// <see cref="LivePrecision"/> (fp32 on the GPU), as the live view plays an
+        /// animation. Off for stills, videos and the batch (the default: unchanged).</summary>
+        public bool LiveFrame { get; init; }
+
+        /// <summary>#2198 — the live precision of a <see cref="LiveFrame"/> (the host's
+        /// <c>LivePhysicsPrecision</c>).</summary>
+        public FracturingFog.LivePrecision LivePrecision { get; init; }
+
+        /// <summary>#2198 — the live host's GPU compute switch (Ctrl+G) for a physics family;
+        /// null (the default) = the region's GPU render switch, as every export.</summary>
+        public bool? GpuComputeAllowed { get; init; }
+
         /// <summary>S2 (#389) — output-stage view transform / tonemap, parity with
         /// <c>ViewState.ViewTransform</c>. Default None = identity (byte-identical).</summary>
         public ViewTransform ViewTransform { get; init; } = ViewTransform.None;
@@ -1729,6 +1743,14 @@ namespace FracturingFog.Imaging
                     break;
             }
             FracturingFog.Rendering.HeadlessGpu.Attach(c);   // #1611 — batch on the GPU
+            // #2198 — a look-ahead frame renders as the live view plays it (live precision,
+            // the host's GPU compute switch). The defaults leave every other caller as before.
+            if (c is FracturingFog.Rendering.ILiveFrameCalculator lf && (req.LiveFrame || req.GpuComputeAllowed != null))
+            {
+                lf.LiveFrame = req.LiveFrame;
+                lf.LivePrecision = req.LivePrecision;
+                lf.GpuComputeAllowed = req.GpuComputeAllowed;
+            }
             return c;
         }
     }

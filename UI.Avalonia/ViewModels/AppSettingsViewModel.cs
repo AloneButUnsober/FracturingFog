@@ -25,6 +25,7 @@ public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
     private int _ceilingOverride;
     private bool _lookAheadEnabled;
     private int _lookAheadModeIndex;
+    private int _lookAheadQualityIndex;
     private int _lookAheadBudgetMb;
     private int _lookAheadFps;
 
@@ -34,6 +35,7 @@ public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
         _ceilingOverride = Math.Clamp(s.AnimatedParamCeilingOverride, 0, CeilingMax);
         _lookAheadEnabled = s.LookAheadEnabled;                                       // #2198
         _lookAheadModeIndex = s.LookAheadMode == AnimationLookAheadMode.Drop ? 1 : 0;
+        _lookAheadQualityIndex = s.LookAheadQuality == AnimationLookAheadQuality.Final ? 1 : 0;
         _lookAheadBudgetMb = Math.Clamp(s.LookAheadBudgetMb, AnimationSettings.MinLookAheadBudgetMb, AnimationSettings.MaxLookAheadBudgetMb);
         _lookAheadFps = Math.Clamp(s.LookAheadFps, AnimationSettings.MinLookAheadFps, AnimationSettings.MaxLookAheadFps);
 
@@ -96,6 +98,20 @@ public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
         set => this.RaiseAndSetIfChanged(ref _lookAheadModeIndex, value == 1 ? 1 : 0);
     }
 
+    /// <summary>#2198 — the choices for <see cref="LookAheadQualityIndex"/> (Live, Final).</summary>
+    public string[] LookAheadQualityChoices { get; } =
+    {
+        "As the live view (fast)",
+        "As a batch video (exact, slower)",
+    };
+
+    /// <summary>#2198 — 0 = <see cref="AnimationLookAheadQuality.Live"/>, 1 = Final.</summary>
+    public int LookAheadQualityIndex
+    {
+        get => _lookAheadQualityIndex;
+        set => this.RaiseAndSetIfChanged(ref _lookAheadQualityIndex, value == 1 ? 1 : 0);
+    }
+
     /// <summary>#2198 — the cache's memory budget in MB.</summary>
     public int LookAheadBudgetMb
     {
@@ -146,6 +162,7 @@ public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
             LookAheadMode = _lookAheadModeIndex == 1 ? AnimationLookAheadMode.Drop : AnimationLookAheadMode.Wait,
             LookAheadBudgetMb = _lookAheadBudgetMb,
             LookAheadFps = _lookAheadFps,
+            LookAheadQuality = _lookAheadQualityIndex == 1 ? AnimationLookAheadQuality.Final : AnimationLookAheadQuality.Live,
         };
         CloseRequested?.Invoke(this, true);
     }

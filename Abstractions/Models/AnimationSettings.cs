@@ -40,12 +40,27 @@ namespace FracturingFog.Models
         /// <c>--fps</c>: frame k is the pose at k / fps).</summary>
         public int LookAheadFps { get; set; } = DefaultLookAheadFps;
 
+        /// <summary>#2198 — how cached frames render: as the live view plays them (fast:
+        /// physics families in fp32 on the GPU, no temporal AA), or as a batch video renders
+        /// them (the same pixels as <c>--batch --animation</c>, often far slower).</summary>
+        public AnimationLookAheadQuality LookAheadQuality { get; set; } = AnimationLookAheadQuality.Live;
+
         public const int DefaultLookAheadBudgetMb = 1024;
         public const int MinLookAheadBudgetMb = 64;
         public const int MaxLookAheadBudgetMb = 65536;
         public const int DefaultLookAheadFps = 30;
         public const int MinLookAheadFps = 1;
         public const int MaxLookAheadFps = 120;
+    }
+
+    /// <summary>#2198 — how look-ahead frames render.</summary>
+    public enum AnimationLookAheadQuality
+    {
+        /// <summary>As the live view plays the animation (live precision, GPU compute switch,
+        /// spatial AA, no temporal AA).</summary>
+        Live,
+        /// <summary>As a batch video renders the frame (same pixels as <c>--batch --animation</c>).</summary>
+        Final,
     }
 
     /// <summary>#2198 — cached playback when the next frame is not ready.</summary>

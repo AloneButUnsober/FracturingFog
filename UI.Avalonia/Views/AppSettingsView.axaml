@@ -49,6 +49,13 @@
                               SelectedIndex="{Binding LookAheadModeIndex, Mode=TwoWay}"
                               MinWidth="200" />
                 </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Render cached frames:" Width="180"
+                               Foreground="White" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding LookAheadQualityChoices}"
+                              SelectedIndex="{Binding LookAheadQualityIndex, Mode=TwoWay}"
+                              MinWidth="200" />
+                </StackPanel>
                 <ctl:LabeledNumericField Label="Cache budget (MB):"
                                          LabelWidth="180"
                                          Minimum="64" Maximum="65536" Increment="256" FormatString="F0"

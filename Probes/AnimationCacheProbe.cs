@@ -6,8 +6,10 @@
 //   - parity: cached frames (AnimationLookAheadFrames, the poster renderer) against the batch
 //     video's own frame render (BatchRenderer.RenderOneFrame with the pose ApplyAt(fp, k / fps),
 //     as `--batch --animation` renders each frame) at several frame times; pixels that differ;
-//   - warm-up: one frame's render time and the time until the whole loop is cached, with the
-//     frames shown meanwhile (Wait mode);
+//   - frame cost: one frame rendered as the live view plays it (Live: live precision, the GPU
+//     allowed, as the host's Ctrl+G switch) and as the batch video renders it (Final);
+//   - warm-up: the time until the whole loop is cached, with the frames shown meanwhile (Wait
+//     mode), in the quality FF_ANIMCACHE_QUALITY names (live, the default, or final);
 //   - playback: frames shown a second once the loop is cached, against the frame rate.
 // FF_ANIMCACHE_TYPE picks another family by name (a track on HenonHeilesEnergy needs a
 // Henon-Heiles view; the other families get the probe's default animation only if they share
@@ -56,6 +58,11 @@ namespace FracturingFog
                 Path = string.Empty, Format = ImageFileFormat.Png,
             };
 
+            // The GPU trace backends the live app installs at start-up (WindowsBootstrap): without
+            // them a Live frame could only trace on the CPU and the comparison would mean nothing.
+            FracturingFog.Calculators.Gpu.OdeTraceBackends.D3D11Factory ??= () => OdeD3D11Kernel.TryCreateWithOwnDevice();
+            FracturingFog.Calculators.Gpu.BlackHoleTraceBackends.D3D11Factory ??= () => BlackHoleD3D11Kernel.TryCreateWithOwnDevice();
+
             Console.WriteLine($"animcacheprobe: {type} {w}x{h}, \"{anim.Name}\" at {fps} frames/s");
             int loop = AnimationLoop.LoopFrames(anim, fps);
             Console.WriteLine($"  loop          : {loop} frames ({AnimationLoop.LoopSeconds(anim):0.###} s)");
@@ -81,6 +88,32 @@ namespace FracturingFog
             }
             Console.WriteLine($"  parity        : {(worstDiff == 0 ? "exact" : "DIFFERS")} ({sw.Elapsed.TotalSeconds:F1} s)");
 
+            // ── One frame's cost in each quality (the host's FractalRenderHost.LookAheadRequest) ──
+            PosterRequest LiveReq(FractalParameters p) => Req(p) with
+            {
+                LiveFrame = true, LivePrecision = LivePrecision.Auto, GpuComputeAllowed = true,
+            };
+            double FrameMs(Func<FractalParameters, PosterRequest> make)
+            {
+                AnimationLookAheadFrames.Render(make(BaseParams()), anim, 1, fps, CancellationToken.None);   // warm (GPU device, JIT)
+                var c = Stopwatch.StartNew();
+                for (int k = 2; k < 5; k++) AnimationLookAheadFrames.Render(make(BaseParams()), anim, k, fps, CancellationToken.None);
+                return c.Elapsed.TotalMilliseconds / 3;
+            }
+            double finalMs = FrameMs(Req), liveMs = FrameMs(LiveReq);
+            static string Route(PosterRequest r)
+            {
+                var c = PosterRenderer.BuildCaptureCalculator(r);
+                if (c == null) return "Mandelbrot path";
+                c.Calculate(CancellationToken.None);
+                return c is FracturingFog.Render.IGpuRouteSource g ? $"{g.LastGpuRoute.State}: {g.LastGpuRoute.Reason}" : "no GPU route";
+            }
+            Console.WriteLine($"  frame cost    : Live {liveMs:F0} ms ({Route(LiveReq(BaseParams()))}), "
+                + $"Final {finalMs:F0} ms ({Route(Req(BaseParams()))}); {finalMs / Math.Max(0.001, liveMs):F1}x");
+            bool useFinal = string.Equals(Environment.GetEnvironmentVariable("FF_ANIMCACHE_QUALITY"), "final", StringComparison.OrdinalIgnoreCase);
+            Func<FractalParameters, PosterRequest> warmReq = useFinal ? Req : LiveReq;
+            Console.WriteLine($"  warm-up in    : {(useFinal ? "Final" : "Live")} quality");
+
             // ── Warm-up and playback ─────────────────────────────────────────
             var presents = new List<double>();
             var clock = Stopwatch.StartNew();
@@ -92,7 +125,7 @@ namespace FracturingFog
             };
             using var player = new AnimationLookAheadPlayer(
                 () => new AnimationLookAheadPlayer.Source(w, h, "probe",
-                    (k, ct) => AnimationLookAheadFrames.Render(Req(BaseParams()), anim, k, fps, ct)),
+                    (k, ct) => AnimationLookAheadFrames.Render(warmReq(BaseParams()), anim, k, fps, ct)),
                 (_, _, _) => { lock (presents) presents.Add(clock.Elapsed.TotalSeconds); },
                 anim, settings);
 
