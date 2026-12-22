@@ -344,13 +344,23 @@ The deep-zoom engine takes over by itself as a key's depth needs it (perturbatio
 then arbitrary precision past 1e100), in the live preview and the export alike;
 each key's iteration count is at least what the quality preset gives at its zoom.
 
-> [!NOTE]
-> The **live view** plays the centre and zoom; the **rotation** appears in the
-> export (Export… and `--batch --mode scene`) — the live render surface can't
-> turn its picture yet
-> ([#2223](https://github.com/AloneButUnsober/FracturingFog/issues/2223)). A
-> turned export frame is rendered on a square canvas that covers the turned
-> frame at the same pixel size, then resampled.
+**Turning keys in the live view.** Previewing or playing a 2-D shot turns the live
+picture with the track, and scrubbing the timeline holds the turn of that moment
+(since [#2223](https://github.com/AloneButUnsober/FracturingFog/issues/2223);
+before it, only the export turned the picture). **Capture view as key** records the
+live turn with the centre and zoom. The turn stays on the live view after the shot
+stops: pan and zoom follow the turned picture, the turn shows in **Control Center →
+Navigate → Location → Turn (°)** (type a value and press **Go** to set it), and
+**Level** clears it. Loading a region, **Home** and picking a fractal type also level
+the view, since regions have no rotation.
+
+A turned frame, live or exported, is rendered on a square canvas that covers the
+turned frame at the same pixel size, then resampled into the frame. So a turned
+live view computes about twice the pixels of a level one, and the coordinate grid,
+the Explore heatmap and the 2D math overlay are not drawn over a turned picture
+(they map the plane onto a level frame). The turn applies to flat 2D views; 3D types
+and Relief 3D keep their own cameras. A still of a turned view keeps the turn: the
+Poster form renders it, and the Command panel carries it as `--view-turn DEG`.
 
 ---
 

@@ -181,6 +181,8 @@ FracturingFog.exe --batch --region "Seahorse Valley" --width 7200 --height 10800
 `--fit-frame` is the on-screen size the view was framed on. `--fit` has no effect without it. Other flags:
 
 - `--rotate` is *Turn the picture 90°*.
+- `--view-turn DEG` turns the view by any angle, clockwise, as the live view's **Turn (°)**
+  (Control Center → Navigate, #2223). It is a still's flag; a scene's 2D camera track turns a video.
 - `--watermark-name NAME` uses a saved watermark.
 
 ### Remote poster

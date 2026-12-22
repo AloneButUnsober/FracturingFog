@@ -78,7 +78,8 @@ namespace FracturingFog.Abstractions.Animation
         public bool IsRotated => SysMath.IEEERemainder(RotationDeg, 360.0) != 0.0;
 
         /// <summary>Write the pose onto a view state: the OD limbs (and the exact centre
-        /// past <see cref="ExactCentreZoomLog10"/>) and the zoom (its log past double).</summary>
+        /// past <see cref="ExactCentreZoomLog10"/>), the zoom (its log past double) and
+        /// (#2223) the turn, which the live view now shows.</summary>
         public void ApplyTo(FractalViewState view)
         {
             ArgumentNullException.ThrowIfNull(view);
@@ -86,6 +87,7 @@ namespace FracturingFog.Abstractions.Animation
             else view.SetCenter(Centre.ToDeep());
             if (ZoomLog.BeyondDouble(ZoomLog10)) view.SetZoomLog10(ZoomLog10);
             else view.Zoom = SysMath.Pow(10, ZoomLog10);
+            view.ViewRotationDeg = double.IsFinite(RotationDeg) ? RotationDeg : 0.0;
         }
     }
 
@@ -146,14 +148,17 @@ namespace FracturingFog.Abstractions.Animation
         }
 
         /// <summary>A key at <paramref name="time"/> holding the view's centre (exact, at
-        /// the precision its zoom needs) and zoom.</summary>
-        public static View2DKey KeyFromView(FractalViewState view, double time, double rotationDeg = 0.0)
+        /// the precision its zoom needs), zoom and (#2223) turn: the view's own
+        /// <see cref="FractalViewState.ViewRotationDeg"/> unless
+        /// <paramref name="rotationDeg"/> is given.</summary>
+        public static View2DKey KeyFromView(FractalViewState view, double time, double? rotationDeg = null)
         {
             ArgumentNullException.ThrowIfNull(view);
             double l = view.ZoomLog10;
             int prec = SysMath.Max(view.CenterExact?.Precision ?? 0, BigFloat.PrecisionForZoom(l));
             var (x, y) = view.GetCenterExact(prec).ToStrings();
-            return new View2DKey { Time = time, CenterX = x, CenterY = y, ZoomLog10 = l, RotationDeg = rotationDeg };
+            double rot = rotationDeg ?? view.ViewRotationDeg;
+            return new View2DKey { Time = time, CenterX = x, CenterY = y, ZoomLog10 = l, RotationDeg = double.IsFinite(rot) ? rot : 0.0 };
         }
 
         /// <summary>
@@ -259,7 +264,8 @@ namespace FracturingFog.Abstractions.Animation
     /// <summary>
     /// #2188 — drives a <see cref="View2DTrack"/> on a live <see cref="FractalViewState"/>
     /// through the animation bus (render-completion gated, as the 3D camera). Writes the
-    /// centre and zoom; the rotation is the export's (the live view has no rotation yet).
+    /// centre, zoom and (#2223) turn: the live host renders the turned frame as the
+    /// export does.
     /// </summary>
     public sealed class View2DTrackAnimator : IParameterAnimator
     {

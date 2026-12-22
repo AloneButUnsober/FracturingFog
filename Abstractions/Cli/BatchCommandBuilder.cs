@@ -52,6 +52,10 @@ namespace FracturingFog.Cli
         /// (emitted as --env-recipe; the prefix still spells out its switches).</summary>
         public string? EnvRecipeName { get; init; }
 
+        /// <summary>#2223 — the live view's turn in degrees (ViewTurn.Degrees: 0 when it
+        /// does not apply); emitted as --view-turn.</summary>
+        public double ViewTurnDeg { get; init; }
+
         // Live authoritative coordinates. Emitted verbatim (round-trippable) so
         // the command reproduces exactly what is on screen — even when a region
         // was loaded and then panned/zoomed away from its saved coordinates.
@@ -651,6 +655,13 @@ namespace FracturingFog.Cli
             {
                 parts.Add(BatchFlags.EnvRecipe);
                 parts.Add(snap.EnvRecipeName!);
+            }
+
+            // #2223 — the live view's turn: a still renders the turned frame.
+            if (FracturingFog.ViewState.ViewTurn.IsTurned(snap.ViewTurnDeg))
+            {
+                parts.Add(BatchFlags.ViewTurn);
+                parts.Add(Num(FracturingFog.ViewState.ViewTurn.Fold(snap.ViewTurnDeg)));
             }
 
             // Per-light fog contribution mask (roadmap S6, #408) — only when it

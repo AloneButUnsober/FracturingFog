@@ -43,6 +43,14 @@ notation** shows and copies the centre as exact limbs (`Hi|Lo|…`) for deep zoo
 accepts either form. **Flip Y** turns the imaginary axis over. **Copy** puts the location
 on the clipboard, and **Import .kfr…** opens a Kalles Fraktaler location.
 
+**Turn (°)** turns the picture clockwise by that many degrees (type it and press **Go**);
+**Level** turns it back. A 2-D scene shot's camera track sets it while it plays or when you
+scrub, and **Capture view as key** records it. Pan and zoom follow the turned picture. It
+applies to flat 2D views only (3D and Relief 3D have their own cameras), regions don't
+store it (loading one levels the view), and the grid, heatmap and 2D math overlay are hidden
+while the picture is turned. A still keeps it (`--view-turn`). See the
+[Scene Engine guide](../../User/SceneEngine-UserGuide.md#2d-camera-track).
+
 ### Regions
 
 The saved places for this fractal type (**All types** lists every region). Pick one to go

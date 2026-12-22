@@ -9,7 +9,9 @@
 // bilinearly into the frame. The canvas side is the frame's diagonal, so any angle fits.
 // Render-then-rotate with bilinear resampling is common practice; its primary source is
 // not identified (Docs/Resources-Bibliography.md, "Citations awaiting verification",
-// #2188). Live view rotation is #2223.
+// #2188). #2223 — the live view uses the same canvas and the same resample (rows in
+// parallel, into a pooled buffer), so a live turned frame and an exported one sample
+// their canvases identically.
 
 using System;
 
@@ -41,15 +43,26 @@ namespace FracturingFog.Imaging
         /// </summary>
         public static uint[] Resample(uint[] canvas, int d, int w, int h, double rotationDeg)
         {
-            ArgumentNullException.ThrowIfNull(canvas);
-            if (canvas.Length < d * d) throw new ArgumentException("Canvas is smaller than d².", nameof(canvas));
             var dst = new uint[w * h];
+            ResampleInto(canvas, d, dst, w, h, rotationDeg, parallel: false);
+            return dst;
+        }
+
+        /// <summary>#2223 — <see cref="Resample"/> into <paramref name="dst"/> (at least
+        /// <paramref name="w"/>·<paramref name="h"/>), rows in parallel when
+        /// <paramref name="parallel"/>. Each pixel is computed the same way either way.</summary>
+        public static void ResampleInto(uint[] canvas, int d, uint[] dst, int w, int h, double rotationDeg, bool parallel)
+        {
+            ArgumentNullException.ThrowIfNull(canvas);
+            ArgumentNullException.ThrowIfNull(dst);
+            if (canvas.Length < d * d) throw new ArgumentException("Canvas is smaller than d².", nameof(canvas));
+            if (dst.Length < (long)w * h) throw new ArgumentException("Destination is smaller than w×h.", nameof(dst));
             double th = rotationDeg * Math.PI / 180.0;
             double c = Math.Cos(th), s = Math.Sin(th);
             double half = d * 0.5 - 0.5;
             // Screen offset v (x right, y down) shows the canvas at e^(-iθ)·v: turning the
             // picture clockwise by θ.
-            for (int y = 0; y < h; y++)
+            void Row(int y)
             {
                 double vy = y + 0.5 - h * 0.5;
                 int row = y * w;
@@ -61,7 +74,20 @@ namespace FracturingFog.Imaging
                     dst[row + x] = Bilinear(canvas, d, ux, uy);
                 }
             }
-            return dst;
+            if (parallel && (long)w * h >= 64 * 1024)
+                System.Threading.Tasks.Parallel.For(0, h, Row);
+            else
+                for (int y = 0; y < h; y++) Row(y);
+        }
+
+        /// <summary>#2223 — the frame size a <paramref name="side"/>² canvas (or a scaled
+        /// preview of one) turns into, for a <paramref name="w"/>×<paramref name="h"/> frame
+        /// whose full canvas is <paramref name="d"/>²: the frame at the same scale.</summary>
+        public static (int W, int H) FrameSizeFor(int side, int d, int w, int h)
+        {
+            if (side >= d || d <= 0) return (w, h);
+            double k = (double)side / d;
+            return (Math.Max(1, (int)Math.Round(w * k)), Math.Max(1, (int)Math.Round(h * k)));
         }
 
         private static uint Bilinear(uint[] img, int d, double x, double y)

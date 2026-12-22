@@ -203,11 +203,15 @@ public static class AnimationBusHost
         }
 
         // #2188 — a 2D shot's camera track moves the live view's centre and zoom (the
-        // deep-zoom engine takes over past double / OD as the view gets there). The
-        // rotation is the export's: the live surface has no view rotation yet.
+        // deep-zoom engine takes over past double / OD as the view gets there), and
+        // (#2223) its turn, which the live host renders as the export does. The track's
+        // opening pose goes on at once, so the shot's first frame is not the region's
+        // level view.
         if (view != null && shot.Camera2D is { Keys.Count: > 0 } track2D
             && !FracturingFog.ViewState.FractalViewState.IsThreeD(cameraType))
         {
+            try { track2D.Evaluate(0.0).ApplyTo(view); }
+            catch (FormatException) { /* an unreadable key: the animator stops on it too */ }
             _bus.RegisterDynamic(new View2DTrackAnimator(track2D, view) { Loop = true });
         }
 

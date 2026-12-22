@@ -2586,6 +2586,10 @@ entry above completed or corrected.
   efficient zooming and panning", IEEE Symposium on Information Visualization (InfoVis), 2003 — authors,
   title, venue and year written from memory and not yet checked against the paper; no pages or DOI are
   given for that reason.
+  #2223 (the live view's turn: `Abstractions/ViewState/ViewTurn.cs`, the render host's canvas mode,
+  `PosterRequest.ViewTurnDeg` / `--view-turn`) adds no new source: the live view and stills reuse (2)
+  render-then-rotate with the same canvas and resample, and input turns each screen offset into the plane
+  with the same similarity's rotation (a plane rotation matrix, textbook linear algebra). Added 2026-12-21.
 
 - **Ramer 1972 / Douglas & Peucker 1973 (#2079)** — authors, titles, journals and years as
   listed under *Polyline simplification* above; the volume, issue and page numbers of both papers

@@ -33,7 +33,7 @@
         <Border Classes="group" ctl:Help.Topic="cc.navigate#location" ctl:Help.Label="Location">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="Location" />
-                <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
                     <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="CX:" VerticalAlignment="Center" />
                     <TextBox   Classes="coord loc" Grid.Row="0" Grid.Column="1" Text="{Binding Menu.CX, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="CY:" VerticalAlignment="Center" />
@@ -49,6 +49,14 @@
                     <TextBlock Classes="label" Grid.Row="4" Grid.Column="0" Text="Quality:" VerticalAlignment="Center" />
                     <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Menu.QualityNames}" SelectedItem="{Binding Menu.SelectedQuality}"
                               HorizontalAlignment="Stretch" />
+                    <!-- #2223 — the live view's turn (2D views; a 2D camera track key's rotation) -->
+                    <TextBlock Classes="label" Grid.Row="5" Grid.Column="0" Text="Turn (°):" VerticalAlignment="Center" />
+                    <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Classes="coord loc" Text="{Binding Menu.Turn, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip.Tip="Turn the picture clockwise by this many degrees, then press Go. Flat 2D views only; regions don't store it. Capture view as key records it on a 2D shot." />
+                        <Button Grid.Column="1" Classes="action neutral" Content="Level" Command="{Binding Menu.LevelViewCommand}"
+                                ToolTip.Tip="Clear the turn: the picture goes back to level" />
+                    </Grid>
                 </Grid>
                 <CheckBox Content="Pipe notation (FF-native limbs)" IsChecked="{Binding Menu.UsePipeNotation}"
                           ToolTip.Tip="Off (default): show/copy CX/CY as a single decimal value. On: show/copy pipe-delimited limbs (Hi|Lo|…) for lossless deep-zoom precision. Paste accepts either." />

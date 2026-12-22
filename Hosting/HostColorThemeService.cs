@@ -347,6 +347,7 @@ namespace FracturingFog.Hosting
             state.CenterY4 = region.CenterY4; state.CenterY5 = region.CenterY5; state.CenterY6 = region.CenterY6; state.CenterY7 = region.CenterY7;
             if (region.CentreExact is { } exact) state.SetCenterExact(exact);   // #1832: the exact centre, where the region has one
             region.CopyZoomTo(state);   // #1836: Zoom when > 0, or the log past double
+            state.ViewRotationDeg = 0;  // #2223: regions have no turn (a scene shot's 2D track sets it after)
             state.FractalType = region.FractalType;
             // Source-compiled types (UserEquation / Sandbox / UserBulb) carry
             // their equation by name in the region. Pull the live source from the

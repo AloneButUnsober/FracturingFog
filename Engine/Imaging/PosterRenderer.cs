@@ -164,6 +164,20 @@ namespace FracturingFog.Imaging
         /// (portrait output / explicit rotate request).</summary>
         public bool Rotate { get; init; }
 
+        /// <summary>#2223 — the picture's turn in degrees (positive = clockwise), the live
+        /// view's turn (<c>--view-turn</c>). A flat 2D view renders a square canvas at the
+        /// same pixel size and turns it into the frame after the display pipeline
+        /// (<see cref="View2DRotation"/>), as the live view and the scene export do.
+        /// 0 = level. Ignored for 3D, Relief 3D and cluster tiles.</summary>
+        public double ViewTurnDeg { get; init; }
+
+        /// <summary>#2223 — true when <see cref="ViewTurnDeg"/> turns this render.</summary>
+        public bool ViewTurnApplies
+            => FracturingFog.ViewState.ViewTurn.IsTurned(ViewTurnDeg)
+               && !FracturingFog.ViewState.FractalViewState.IsThreeD(FractalType)
+               && !(FractalParameters?.Relief2DEnabled ?? false)
+               && ImageWidth <= 0;
+
         // ── #610 letterbox padding ─────────────────────────────────────────
         /// <summary>#610 — when both are &gt; 0 and smaller than <see cref="Width"/>
         /// / <see cref="Height"/>, the scene is rendered into this INNER rect
@@ -390,6 +404,25 @@ namespace FracturingFog.Imaging
         private static uint[] RenderDisplayBuffer(PosterRequest req, CancellationToken token,
             out int w, out int h, out long elapsedMs)
         {
+            // #2223 — a turned view: render the square canvas that covers the turned frame at
+            // the same pixel size (zoom x max(w, h) / side), run the display pipeline on it,
+            // then turn it into the frame. The watermark, QR and file write that follow stay
+            // level, as the live view's screen-space layers.
+            if (req.ViewTurnApplies)
+            {
+                int side = View2DRotation.CanvasSize(req.Width, req.Height);
+                double t = View2DRotation.CanvasZoomLog10(req.Width, req.Height, side);
+                double czl = double.IsNaN(req.ZoomLog10) ? double.NaN : req.ZoomLog10 + t;
+                double cz = double.IsNaN(czl) ? req.Zoom * Math.Pow(10, t) : FracturingFog.ViewState.ZoomLog.FromLog10(czl);
+                var canvasReq = req with { Width = side, Height = side, Zoom = cz, ZoomLog10 = czl, ViewTurnDeg = 0 };
+                uint[] canvas = RenderDisplayBuffer(canvasReq, token, out int cw, out int ch, out elapsedMs);
+                if (cw != side || ch != side) { w = cw; h = ch; return canvas; }
+                var turned = new uint[req.Width * req.Height];
+                View2DRotation.ResampleInto(canvas, side, turned, req.Width, req.Height, req.ViewTurnDeg, parallel: true);
+                w = req.Width; h = req.Height;
+                return turned;
+            }
+
             // #1815 — a Mandelbrot cluster tile with the flat 2D SSAO on: render the tile grown
             // by the pass's reach (clamped to the frame), run everything on that, and crop. The
             // pass reads neighbours, so this is what makes the tile's pixels the whole frame's.
@@ -955,6 +988,24 @@ namespace FracturingFog.Imaging
             return (uint[])RenderDisplayBuffer(req, token, out w, out h, out _).Clone();
         }
 
+        /// <summary>#2085 / #2223 — the Poster form's preview: the saved file's pixels
+        /// without the watermark, QR and math overlay. It is the display buffer Save
+        /// writes (so the grade, post-FX and a turned view's turn, #2223, are in it),
+        /// turned 90° clockwise when <see cref="PosterRequest.Rotate"/> is set, as
+        /// <see cref="WritePoster"/> turns the file; <paramref name="w"/> ×
+        /// <paramref name="h"/> are the turned size.</summary>
+        public static uint[] RenderPreviewPixels(PosterRequest req, CancellationToken token, out int w, out int h)
+        {
+            uint[] display = RenderDisplayPixels(req, token, out int dw, out int dh);
+            if (!req.Rotate) { w = dw; h = dh; return display; }
+            var turned = new uint[display.Length];
+            for (int y = 0; y < dh; y++)
+                for (int x = 0; x < dw; x++)
+                    turned[x * dh + (dh - 1 - y)] = display[y * dw + x];
+            w = dh; h = dw;
+            return turned;
+        }
+
         /// <summary>Render the composed scene buffer as a straight pixel array —
         /// calculator colour + relief, no output post-pipeline — cloned so the
         /// caller owns it (roadmap S1, #389; the AOV export orchestrator captures
@@ -1028,6 +1079,7 @@ namespace FracturingFog.Imaging
         public static void ApplyMathOverlay(PosterRequest req, uint[] buffer, int w, int h)
         {
             if (req.MathOverlay is not { } mo) return;
+            if (req.ViewTurnApplies) return;   // #2223 — it maps the plane onto a level frame
             var juliaC = req.FractalParameters?.EffectiveJuliaC ?? System.Numerics.Complex.Zero;
             FracturingFog.Rendering.MathOverlayRenderer.Draw(buffer, w, h, req.CenterX, req.CenterY, req.Zoom,
                 req.FractalType, juliaC, mo, pinned: true);

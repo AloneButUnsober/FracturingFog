@@ -52,6 +52,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
         CloseCommand            = MakeCmd(() => CloseClick?.Invoke(this, EventArgs.Empty));
         CopyCoordsCommand       = MakeCmd(() => CopyCoordsClick?.Invoke(this, EventArgs.Empty));
         GoCommand               = MakeCmd(() => GoClick?.Invoke(this, EventArgs.Empty));
+        LevelViewCommand        = MakeCmd(() => LevelViewClick?.Invoke(this, EventArgs.Empty));   // #2223
         FlipCommand             = MakeCmd(() => FlipClick?.Invoke(this, EventArgs.Empty));
         SaveViewCommand         = MakeCmd(() => SaveViewClick?.Invoke(this, EventArgs.Empty));
         DeleteRegionCommand     = MakeCmd(() => DeleteRegionClick?.Invoke(this, EventArgs.Empty));
@@ -564,6 +565,22 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     public string? LastPushedCY   { get; private set; }
     public string? LastPushedZoom { get; private set; }
     public string? LastPushedIter { get; private set; }
+
+    // #2223 — the live view's turn in degrees (positive = clockwise), shown and set in
+    // Navigate → Location. Go applies an edited value; Level clears it.
+    private string _turn = "0";
+    public string Turn { get => _turn; set => this.RaiseAndSetIfChanged(ref _turn, value); }
+
+    /// <summary>#2223 — the last turn text the host pushed (Go skips an untouched box).</summary>
+    public string? LastPushedTurn { get; private set; }
+
+    /// <summary>#2223 — push the live turn into the Turn box (skipped while it has focus).</summary>
+    public void UpdateTurn(string turn, string? activeField = null)
+    {
+        if (activeField == nameof(Turn)) return;
+        Turn = turn;
+        LastPushedTurn = turn;
+    }
 
     // ── Post-FX sliders ───────────────────────────────────────────────────
 
@@ -1332,6 +1349,8 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> CloseCommand { get; }
     public ReactiveCommand<Unit, Unit> CopyCoordsCommand { get; }
     public ReactiveCommand<Unit, Unit> GoCommand { get; }
+    /// <summary>#2223 — clear the live view's turn.</summary>
+    public ReactiveCommand<Unit, Unit> LevelViewCommand { get; }
     public ReactiveCommand<Unit, Unit> FlipCommand { get; }
     public ReactiveCommand<Unit, Unit> SaveViewCommand { get; }
     public ReactiveCommand<Unit, Unit> DeleteRegionCommand { get; }
@@ -1382,6 +1401,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     public event EventHandler? CloseClick;
     public event EventHandler? CopyCoordsClick;
     public event EventHandler? GoClick;
+    public event EventHandler? LevelViewClick;   // #2223
     public event EventHandler? FlipClick;
     public event EventHandler? SaveViewClick;
     public event EventHandler? DeleteRegionClick;
