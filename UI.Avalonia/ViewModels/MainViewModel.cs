@@ -119,7 +119,12 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         // already on its way to the screen (forcing would cancel it).
         _interactivePacer = new FracturingFog.Render.InteractiveTriggerPacer(FirePacedRender,
             keepInFlight: () => _renderHost.KeepInFlightFrame);
-        _renderHost.FrameLanded += (_, _) => _interactivePacer.FrameDone();
+        // #2328 — only a landing of the latest Trigger: a follow-on stage or a kept 3D frame of
+        // an older one is not the paced render, and counting it kept two paced jobs in flight.
+        _renderHost.FrameLanded += (_, e) =>
+        {
+            if (FracturingFog.Render.FrameLandedEventArgs.CountsForPacer(e)) _interactivePacer.FrameDone();
+        };
         _uiLagProbe = FracturingFog.UI.Avalonia.Services.UiLagProbe.StartIfTracing();   // #1762
         _overlayContrastLuma = _renderHost.OverlayContrastLuma;
 

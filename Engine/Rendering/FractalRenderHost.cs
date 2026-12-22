@@ -789,6 +789,11 @@ namespace FracturingFog.Rendering
         // "Calculating…" and its own frame (or its own cancel) will settle it.
         private bool IsLatestTrigger(in FrameJob job) => job.TriggerGen == Interlocked.Read(ref _triggerGen);
 
+        // #2328 — a landing answers the latest Trigger unless a newer one has started since its
+        // job was made (a follow-on stage, or a 3D frame kept running across a Trigger).
+        private FrameLandedEventArgs LandedArgs(in FrameJob job)
+            => IsLatestTrigger(in job) ? FrameLandedEventArgs.Latest : FrameLandedEventArgs.Older;
+
         /// <summary>#1932 — the last exception a frame's calculation threw (null: none since
         /// the host started). Diagnostics and tests: the frame itself ends with
         /// <see cref="RenderCancelled"/>.</summary>
@@ -2548,7 +2553,7 @@ namespace FracturingFog.Rendering
                     if (stereoLanded)
                     {
                         InteractionTrace.Mark(TraceKind.Landed, job.Seq, 0);   // #1762
-                        FrameLanded?.Invoke(this, EventArgs.Empty);   // #1757
+                        FrameLanded?.Invoke(this, LandedArgs(in job));   // #1757 / #2328
                     }
                     else InteractionTrace.Mark(TraceKind.Dropped, job.Seq, (long)DropReason.FinalSuperseded);
                     _lastGpuRoute = FrameGpuRoute(_calculator, altCalc, useAlt: true);   // #1173-M
@@ -3497,7 +3502,7 @@ namespace FracturingFog.Rendering
                 if (previewPixels > 0)
                 {
                     InteractionTrace.Mark(TraceKind.Landed, job.Seq, level);   // #1762
-                    FrameLanded?.Invoke(this, EventArgs.Empty);   // #1757 — the preview is on screen
+                    FrameLanded?.Invoke(this, LandedArgs(in job));   // #1757 — the preview is on screen (#2328: whose)
                 }
                 AnimationFrameUploaded?.Invoke(this, EventArgs.Empty);
 
@@ -3725,7 +3730,7 @@ namespace FracturingFog.Rendering
                 if (finalLanded)
                 {
                     InteractionTrace.Mark(TraceKind.Landed, job.Seq, 0);   // #1762
-                    FrameLanded?.Invoke(this, EventArgs.Empty);   // #1757
+                    FrameLanded?.Invoke(this, LandedArgs(in job));   // #1757 / #2328
                 }
                 else InteractionTrace.Mark(TraceKind.Dropped, job.Seq, (long)DropReason.FinalSuperseded);
 

@@ -319,7 +319,8 @@ namespace FracturingFog.Render
         /// <summary>#1757 — raised when a frame job's image reaches the screen (a progressive
         /// preview, a final, a stereo pair): not for a cancelled or superseded frame, unlike
         /// <see cref="AnimationFrameUploaded"/>. Paces interactive renders. May fire on a
-        /// background thread.</summary>
+        /// background thread. #2328: the event data is a <see cref="FrameLandedEventArgs"/>,
+        /// saying whether the frame answers the latest Trigger (the pacer counts only those).</summary>
         event EventHandler? FrameLanded;
 
         /// <summary>#1759 — the frame in the pipeline is cheap enough, or far enough along (calculated,
