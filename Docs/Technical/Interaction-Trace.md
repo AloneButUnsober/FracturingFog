@@ -168,7 +168,10 @@ What it says about the remaining slices:
   per frame, so S2 alone won't raise them.
 - **S3 (#1759):** few 2D frames were cancelled while dragging, because the S1 pacer already keeps
   the view still under a frame. Wheel zoom is a different story: it isn't paced, and it cancels
-  frame after frame (#1769).
+  frame after frame (#1769). Since #1769 a wheel step (any `RenderHint.Full`) is a paced
+  progressive request; in `S1769WheelBurstPacingTests` (36 steps 42 ms apart over 190 ms frames)
+  the old coalesce showed 0 new images in 1.5 s and the pacer 16–18 a second, longest gap about
+  140 ms. A live re-trace is still to come.
 - **S4 (#1760):** Math Plane 3D already runs at the refresh rate (2.2 ms calc).
 - **S7 (#1763):** the post pipeline is 0.7–1.0 ms. That is small next to a 15 ms calculation.
 - **Resize (#1768):** blocks the UI thread up to 195 ms a step. 41 of 116 frames calculated at

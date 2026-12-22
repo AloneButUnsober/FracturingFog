@@ -903,6 +903,13 @@ at every zoom level, Blackhole-Sun-class regions are mostly inside-set
   `Trigger()` after the burst settles. Covers wheel-zoom AND keyboard
   W/S key-repeat at shallow zoom. Single-click feedback unaffected
   because the leading edge always fires.
+  **Superseded by #1769 (2026-12-22):** the leading edge fired a Trigger
+  about every 85 ms of a steady burst, and each one cancelled the 2D frame
+  in flight, so frames slower than that never landed (a 1071 ms gap in the
+  S6 trace, `Interaction-Trace.md`). `RenderHint.Full` now goes through the
+  #1757 `InteractiveTriggerPacer` as a progressive request, as drags do;
+  the coalesce timer is gone, and the last step's progressive chain is the
+  settle.
 - **C (Feigenbaum-class chop interim)** — `FractalRenderHost.Video.cs`
   added `_videoIterCap` adaptive multiplier (range
   `VideoIterCapMin`=0.40 to `VideoIterCapMax`=1.00). Each
