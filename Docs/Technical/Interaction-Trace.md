@@ -426,6 +426,37 @@ committed rather than after its Present returns would save up to one period per 
 when a stage is cheaper than a period. It needs the upload barrier as a count again (the first
 #1758 build had it), for at most a period off a chain's settle time.
 
+## Live reading: #2328 (2026-12-22, RTX 5080 locally, GT 710 over RDP)
+
+The user traced `perf/present-overlap-1758` (pacer on `FrameLanded`, the #2328 filter) on both
+machines: 2D Mandelbrot pans and Mandelbulb orbits, Release.
+
+| Machine | Interaction | Frames shown / s | Calc median | Present median | Handler to screen p50 / p95 | Kept in flight |
+|---|---|---|---|---|---|---|
+| RTX 5080 | 2D pan, cheap (2) | 94–98 (input 96 moves/s) | ~1 ms | 0.2 ms | 1 / 2–8 ms | 0 |
+| RTX 5080 | 2D pan, previews (3) | 48–60 | 12 ms preview, 33–42 ms final | 0.3 ms | 21–22 / 31–33 ms | 0 |
+| RTX 5080 | Mandelbulb orbit (4) | 35–43 | 20–22 ms preview | 0.3–0.9 ms | 31–35 / 43–46 ms | 0–1 |
+| GT 710, RDP | 2D pan, no preview (3) | 22–31 | 29 ms final | 0.4 ms | 42–49 / 57–85 ms | 0 |
+| GT 710, RDP | 2D pan, previews (1) | 28 | 18 ms preview | 0.6 ms | 41 / 50 ms | 0 |
+| GT 710, RDP | Mandelbulb orbit (3) | 30–32 | 19 ms preview | 9–12 ms | 39–44 / 53–62 ms | 0–4 |
+
+What it says:
+- **#2328 holds on both machines.** Pairing each 3D Trigger with what started it: of the Triggers
+  the pacer fired on a landing, 0 of 189 (GT 710) and 0 of 228 (RTX 5080) found a job in flight.
+  The few kept ones (5 and 2) were idle starts at the beginning of a drag, queued behind a running
+  stage, as intended. Before the fix the overlap build kept 46 of 48 on the GT 710.
+- **Mandelbulb latency on the GT 710 over RDP** fell from 95–107 / 113–121 ms (the first #1758
+  build, two jobs deep) to 39–44 / 53–62 ms, at the same 30–32 frames a second (RDP's rate).
+- **The RTX 5080 never waits in Present** (0.2–0.9 ms): its display takes frames faster than these
+  drags make them. Cheap 2D pans follow the mouse one Trigger per move (245 of 245 requests found
+  the pacer idle). Mandelbulb is calculation-bound at 20–22 ms previews.
+- The long gaps in both traces are pauses between drags: each drag's first request reaches the
+  screen 10–30 ms after it arrives, or after cancelling the previous release's full-resolution
+  final (~1.1 s for Mandelbulb on both machines).
+- The analyzer's S2 hints suggested the overlap; they now say a long Present is the display's
+  rate (#1758), and a long barrier wait points at two jobs in flight (#2328). Occupancy shares are
+  no longer printed for windows under 50 ms (they read as thousands of per cent).
+
 ## Files
 
 - `Abstractions/Render/InteractionTrace.cs`: switch, record kinds and the ring writer.

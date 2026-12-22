@@ -277,10 +277,14 @@ def analyse_segment(win, s0, s1, types, g_cstart=None, g_ustart=None):
     res['input_not_shown'] = unshown
 
     # == Occupancy over the input window ==
-    span = max(1.0, (s1 - s0))
-    res['calc_busy_pct'] = round(100.0 * busy / span, 1)
-    res['barrier_wait_pct'] = round(100.0 * sum(barrier) / span, 1)
-    res['present_busy_pct'] = round(100.0 * present_busy / span, 1)
+    # Not for a window under 50 ms (a lone Trigger with no input): a share of almost nothing
+    # printed as thousands of per cent.
+    span = s1 - s0
+    def pct(x):
+        return round(100.0 * x / span, 1) if span >= 50_000 else None
+    res['calc_busy_pct'] = pct(busy)
+    res['barrier_wait_pct'] = pct(sum(barrier))
+    res['present_busy_pct'] = pct(present_busy)
     # -- Window resize --
     # A resize presents the resized swap chain (Present stage -2), then re-renders. A frame begun
     # before that present and shown after it was calculated for the old size and is stretched
@@ -342,19 +346,22 @@ def hints(r):
         h.append(f'S5: the move handler takes {hm95:.1f} ms (p95) on the UI thread.')
     if lag95 is not None and lag95 > 8:
         h.append(f'S5: work posted to the UI thread waited {lag95:.1f} ms (p95).')
-    bw = r.get('barrier_wait_pct', 0)
+    bw = r.get('barrier_wait_pct') or 0
     if bw > 10:
         b50 = _g(r, 'upload_barrier_ms', 'p50') or 0
         h.append(f'S2: the calc thread spent {bw:.0f}% of the drag waiting for the previous upload/Present '
-                 f'({b50:.1f} ms median); a second upload buffer would overlap that.')
-    pb, cb = r.get('present_busy_pct', 0), r.get('calc_busy_pct', 0)
+                 f'({b50:.1f} ms median). With the pacer released at landing (#1757) that wait should be short; '
+                 f'a long one means two jobs were in flight (#2328) or a non-paced Trigger.')
+    pb, cb = r.get('present_busy_pct') or 0, r.get('calc_busy_pct') or 0
     pres50 = _g(r, 'present_ms', 'preview', 'p50') or _g(r, 'present_ms', 'final', 'p50')
     calc50 = _g(r, 'calc_ms', 'preview', 'p50') or _g(r, 'calc_ms', 'final', 'p50')
     if pb > 50 and cb < 50 and pres50 and calc50 and r.get('landed_per_s'):
-        est = 1000.0 / max(pres50, calc50)
-        h.append(f'S2: calculation and Present run one after the other: Present is busy {pb:.0f}% of the drag, '
-                 f'the calc thread {cb:.0f}%. Overlapping them (calc {calc50:.1f} ms, Present {pres50:.1f} ms, median) '
-                 f'could take {r["landed_per_s"]:.0f} frames/s toward {est:.0f}.')
+        # #1758 (measured 2026-12-22): a Present that blocks this long is waiting for the display
+        # (vsync, or an RDP session's ~32 frames a second). The next calculation already runs while
+        # the queued frame waits, so overlapping them adds latency, not frames.
+        h.append(f'Display-bound: Present is busy {pb:.0f}% of the drag (median {pres50:.1f} ms), the calc thread '
+                 f'{cb:.0f}% (median {calc50:.1f} ms). About {r["landed_per_s"]:.0f} frames/s is the display\'s '
+                 f'rate here (vsync or a remote session), not headroom: see #1758.')
     if r.get('view') == '2D' and (r.get('cancelled_in_flight', 0) or r.get('calc_cancelled', 0)):
         h.append(f"S3: {r.get('calc_cancelled', 0)} 2D frames were cancelled mid-calculation "
                  f"({r.get('cancelled_in_flight', 0)} by a Trigger); a view snapshot would let them finish.")
@@ -384,6 +391,9 @@ def hints(r):
         h.append('No bottleneck past the thresholds.')
     return h
 
+
+def _pct(v):
+    return '-' if v is None else f'{v}%'
 
 def fmt(s, unit='ms'):
     if not s or s.get('n', 0) == 0:
@@ -415,15 +425,15 @@ def report(res):
         lines.append(f"  Trigger      {r['triggers']} ({r['triggers_per_s']}/s), {fmt(r['trigger_ms'])}; ApplyView {fmt(r['apply_view_ms'])}")
         lines.append(f"               on UI thread {r['trigger_on_ui_thread']}, kept in flight {r['kept_in_flight']}, cancelled in flight {r['cancelled_in_flight']}")
         lines.append(f"  queue wait   {fmt(r['queue_wait_ms'])}")
-        lines.append(f"  barrier wait {fmt(r['upload_barrier_ms'])}  ({r['barrier_wait_pct']}% of the drag)")
+        lines.append(f"  barrier wait {fmt(r['upload_barrier_ms'])}  ({_pct(r['barrier_wait_pct'])} of the drag)")
         for k, v in r['calc_ms'].items():
             lines.append(f"  calc {k:<8}{fmt(v)}")
-        lines.append(f"  calc cancelled {r['calc_cancelled']}, calc busy {r['calc_busy_pct']}% of the drag")
+        lines.append(f"  calc cancelled {r['calc_cancelled']}, calc busy {_pct(r['calc_busy_pct'])} of the drag")
         lines.append(f"  pool delay   {fmt(r['pool_delay_ms'])}")
         lines.append(f"  post pipe    {fmt(r['post_pipeline_ms'])}")
         for k, v in r['present_ms'].items():
             lines.append(f"  present {k:<8}{fmt(v)}")
-        lines.append(f"  upload total {fmt(r['upload_ms'])}; present busy {r['present_busy_pct']}% of the drag")
+        lines.append(f"  upload total {fmt(r['upload_ms'])}; present busy {_pct(r['present_busy_pct'])} of the drag")
         lines.append(f"  landed       {r['landed']} ({r['landed_during_input']} during input, {r['landed_per_s']}/s), gaps {fmt(r['landed_gap_ms'])}")
         lines.append(f"  dropped      {r['dropped'] or '-'}")
         lines.append(f"  to screen    handler->screen {fmt(r['handler_to_screen_ms'])}")
