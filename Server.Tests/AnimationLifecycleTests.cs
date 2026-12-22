@@ -24,6 +24,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(AnimationBusHostCollection.Name)]   // #2198: the static AnimationBusHost
 public sealed class AnimationLifecycleTests
 {
     // ── AnimationBaseline (pure) ─────────────────────────────────────────────

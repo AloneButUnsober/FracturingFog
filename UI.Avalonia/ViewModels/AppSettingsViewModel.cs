@@ -23,11 +23,19 @@ namespace FracturingFog.UI.Avalonia.ViewModels;
 public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
 {
     private int _ceilingOverride;
+    private bool _lookAheadEnabled;
+    private int _lookAheadModeIndex;
+    private int _lookAheadBudgetMb;
+    private int _lookAheadFps;
 
     public AppSettingsViewModel(AnimationSettings? current)
     {
         var s = current ?? new AnimationSettings();
         _ceilingOverride = Math.Clamp(s.AnimatedParamCeilingOverride, 0, CeilingMax);
+        _lookAheadEnabled = s.LookAheadEnabled;                                       // #2198
+        _lookAheadModeIndex = s.LookAheadMode == AnimationLookAheadMode.Drop ? 1 : 0;
+        _lookAheadBudgetMb = Math.Clamp(s.LookAheadBudgetMb, AnimationSettings.MinLookAheadBudgetMb, AnimationSettings.MaxLookAheadBudgetMb);
+        _lookAheadFps = Math.Clamp(s.LookAheadFps, AnimationSettings.MinLookAheadFps, AnimationSettings.MaxLookAheadFps);
 
         // Show the user what "Auto (0)" resolves to on this machine so the
         // override isn't a blind number. Both the 2D and 3D-raymarched
@@ -67,6 +75,63 @@ public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
         set => this.RaiseAndSetIfChanged(ref _ceilingOverride, Math.Clamp(value, 0, CeilingMax));
     }
 
+    /// <summary>#2198 — play recalled regions' animations from the look-ahead cache.</summary>
+    public bool LookAheadEnabled
+    {
+        get => _lookAheadEnabled;
+        set => this.RaiseAndSetIfChanged(ref _lookAheadEnabled, value);
+    }
+
+    /// <summary>#2198 — the choices for <see cref="LookAheadModeIndex"/> (Wait, Drop).</summary>
+    public string[] LookAheadModeChoices { get; } =
+    {
+        "Wait for it (smooth)",
+        "Skip it (real time)",
+    };
+
+    /// <summary>#2198 — 0 = <see cref="AnimationLookAheadMode.Wait"/>, 1 = Drop.</summary>
+    public int LookAheadModeIndex
+    {
+        get => _lookAheadModeIndex;
+        set => this.RaiseAndSetIfChanged(ref _lookAheadModeIndex, value == 1 ? 1 : 0);
+    }
+
+    /// <summary>#2198 — the cache's memory budget in MB.</summary>
+    public int LookAheadBudgetMb
+    {
+        get => _lookAheadBudgetMb;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _lookAheadBudgetMb,
+                Math.Clamp(value, AnimationSettings.MinLookAheadBudgetMb, AnimationSettings.MaxLookAheadBudgetMb));
+            this.RaisePropertyChanged(nameof(LookAheadBudgetText));
+        }
+    }
+
+    /// <summary>#2198 — cached playback's frames per second.</summary>
+    public int LookAheadFps
+    {
+        get => _lookAheadFps;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _lookAheadFps,
+                Math.Clamp(value, AnimationSettings.MinLookAheadFps, AnimationSettings.MaxLookAheadFps));
+            this.RaisePropertyChanged(nameof(LookAheadBudgetText));
+        }
+    }
+
+    /// <summary>#2198 — what the budget holds: frames and seconds at 1920x1080.</summary>
+    public string LookAheadBudgetText
+    {
+        get
+        {
+            long frame = 1920L * 1080 * 4;
+            long frames = (long)_lookAheadBudgetMb * 1024 * 1024 / frame;
+            double secs = frames / (double)Math.Max(1, _lookAheadFps);
+            return $"Holds {frames} frames at 1920x1080 ({secs:0.#} s at {_lookAheadFps} frames/s); a loop longer than that is re-rendered as it plays.";
+        }
+    }
+
     public ReactiveCommand<Unit, Unit> OkCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
 
@@ -74,7 +139,14 @@ public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
     /// the view to close with success.</summary>
     public void Commit()
     {
-        Result = new AnimationSettings { AnimatedParamCeilingOverride = _ceilingOverride };
+        Result = new AnimationSettings
+        {
+            AnimatedParamCeilingOverride = _ceilingOverride,
+            LookAheadEnabled = _lookAheadEnabled,                                      // #2198
+            LookAheadMode = _lookAheadModeIndex == 1 ? AnimationLookAheadMode.Drop : AnimationLookAheadMode.Wait,
+            LookAheadBudgetMb = _lookAheadBudgetMb,
+            LookAheadFps = _lookAheadFps,
+        };
         CloseRequested?.Invoke(this, true);
     }
 }

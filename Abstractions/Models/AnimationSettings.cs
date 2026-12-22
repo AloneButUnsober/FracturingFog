@@ -21,5 +21,39 @@ namespace FracturingFog.Models
         /// value pins the ceiling regardless of hardware; the bus drops the
         /// most expensive tracks beyond it.</summary>
         public int AnimatedParamCeilingOverride { get; set; }
+
+        /// <summary>#2198 — play a region's animation from a look-ahead frame cache: the
+        /// next frames render in the background and playback shows cached frames, so a
+        /// heavy animation plays at <see cref="LookAheadFps"/> once its loop is cached.
+        /// Off by default (the animation plays live, frame by frame).</summary>
+        public bool LookAheadEnabled { get; set; }
+
+        /// <summary>#2198 — what playback does when the next frame is not cached yet:
+        /// wait for it (smooth, slower than real time) or skip ahead (real time).</summary>
+        public AnimationLookAheadMode LookAheadMode { get; set; } = AnimationLookAheadMode.Wait;
+
+        /// <summary>#2198 — most memory the frame cache may hold, in MB. Frames past it
+        /// are evicted (those furthest behind the playhead first).</summary>
+        public int LookAheadBudgetMb { get; set; } = DefaultLookAheadBudgetMb;
+
+        /// <summary>#2198 — frames a second of cached playback (the batch video's
+        /// <c>--fps</c>: frame k is the pose at k / fps).</summary>
+        public int LookAheadFps { get; set; } = DefaultLookAheadFps;
+
+        public const int DefaultLookAheadBudgetMb = 1024;
+        public const int MinLookAheadBudgetMb = 64;
+        public const int MaxLookAheadBudgetMb = 65536;
+        public const int DefaultLookAheadFps = 30;
+        public const int MinLookAheadFps = 1;
+        public const int MaxLookAheadFps = 120;
+    }
+
+    /// <summary>#2198 — cached playback when the next frame is not ready.</summary>
+    public enum AnimationLookAheadMode
+    {
+        /// <summary>Hold the current frame until the next one is cached (smooth).</summary>
+        Wait,
+        /// <summary>Keep real time and skip frames that are not cached yet.</summary>
+        Drop,
     }
 }

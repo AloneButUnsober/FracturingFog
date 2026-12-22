@@ -23,6 +23,7 @@ using FakeService = FracturingFog.Server.Tests.AnimationLifecycleTests.FakeServi
 
 namespace FracturingFog.Server.Tests;
 
+[Collection(AnimationBusHostCollection.Name)]   // #2198: the static AnimationBusHost
 public sealed class AnimationEditor2080Tests
 {
     // ── Shared sampler = what the animators play ───────────────────────────

@@ -1562,7 +1562,8 @@ namespace FracturingFog.Batch
         // fp: per-family parameters (#947 — region snapshot + CLI; null = defaults).
         // limbs: region whose QD centre limbs ride along for deep non-Mandelbrot
         // zooms (CalcGen / TearDrop); null = double centre only.
-        private static uint[] RenderOneFrame(
+        // #2198 — internal: --animcacheprobe checks the look-ahead cache's frames against it.
+        internal static uint[] RenderOneFrame(
             FractalType frType, int w, int h,
             double cx, double cy, double zoom, int iter,
             IColorMap theme, QualityPreset quality, int adaptive = 0,

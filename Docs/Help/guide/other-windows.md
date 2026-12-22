@@ -14,10 +14,40 @@ Smaller windows that don't have a guide of their own.
 
 ## App Settings
 
-Control Center → Advanced → **App Settings…**. Today it holds one setting: the
-**Animation** ceiling, how many animation tracks play at once. A positive value pins the
-ceiling on any hardware; 0 uses the default for this computer, shown underneath. Past the
-ceiling the most expensive tracks are dropped so playback stays smooth.
+Control Center → Advanced → **App Settings…**. It holds the **Animation** settings.
+
+**Animated-param ceiling:** how many animation tracks play at once. A positive value pins
+the ceiling on any hardware; 0 uses the default for this computer, shown underneath. Past
+the ceiling the most expensive tracks are dropped so playback stays smooth.
+
+**Play region animations from a look-ahead cache** (off by default, #2198). When you recall
+a region that has an animation, the next frames are rendered in the background and played
+from memory. Once the whole loop is cached it plays at full speed with no more rendering.
+A heavy physics animation that renders one frame every second or two then plays at 30
+frames a second after its warm-up. The status bar shows how much of the loop is cached and
+how many frames are ready ahead.
+
+- **When a frame is not ready:** *Wait for it* holds the picture until the next frame is
+  rendered, so the animation stays smooth but slower than real time while it warms up.
+  *Skip it* keeps real time and skips frames that are not ready yet.
+- **Cache budget (MB):** the most memory the cache may use. A loop that does not fit is
+  played straight: frames behind the playhead are dropped to make room and rendered again
+  on the next pass. The line underneath shows how many 1920x1080 frames the budget holds.
+- **Frames per second:** the frame rate of cached playback. Frame *k* is the animation at
+  *k* / fps seconds, the same frame a batch video (`--batch --animation`, `--fps`) renders
+  at that time.
+
+Any change to the view or a setting (pan, zoom, theme, a parameter, the window size)
+starts a fresh cache, and no frame of the old settings is shown after the change. The
+animation's loop is the time after which all its tracks are back at the start together;
+when that is not a whole number of frames, the animation plays straight with look-ahead
+only.
+
+The cache is used only for an animation that a recalled region plays. Slideshows, scenes,
+videos and the Animation Editor's live preview play live as before, and starting one stops
+the cache. Views with Relief 3D play live, because the relief reads the frame on screen.
+The cached frames are rendered like a saved image at the window's size, so screen overlays
+(grid, watermark) are not drawn over them.
 
 ## Text art (ASCII FX)
 
