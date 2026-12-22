@@ -490,6 +490,25 @@ What it says:
   rate (#1758), and a long barrier wait points at two jobs in flight (#2328). Occupancy shares are
   no longer printed for windows under 50 ms (they read as thousands of per cent).
 
+## Survey of the other interactions (#1764, 2026-12-22)
+
+Host-level probes in Release with the flip-queue vsync display at 60 Hz (`FlipQueueDisplay`), edits
+or moves 8 ms apart, as a slider or pointer drag sends them. Resize was measured live earlier
+(#1768, above) and wheel bursts in batch 2D (#1769).
+
+| Interaction | Result | Follow-up |
+|---|---|---|
+| Box zoom (right-drag) | 0 ms on the UI thread per move; the selection-box worker repaints once per vblank (29 repaints in 480 ms, gaps 16.7 ms, 1080p and 4K); release 0.2 ms | none |
+| Fractal type switch (toolbar) | one Trigger, one calculation, nothing cancelled; first frame in 140-340 ms for the 2D types, 0.6 s (1080p) / 2.0 s (4K) for Mandelbulb, which is calculation cost | none |
+| Brightness / contrast / gamma slider | each setter runs the whole post pipeline and the Present on the UI thread: 16.7 ms a tick (the Present waits for the vblank); 60 ticks took 1000 ms instead of 480 | #2332 |
+| Colour edits, Mandelbrot | the cheap recolour runs on the UI thread: p50 22 ms, p95 120 ms, max 184 ms per edit at 1080p; 60 edits took 2.0 s | #2332 |
+| Colour edits, other types | a direct, unpaced `Trigger()` per edit: Burning Ship 57 of 60 calculations cancelled and no frame shown during the edits; Mandelbulb 1 frame (3D keep-in-flight) | #2333 |
+| Parameter sliders (Control Center, menus) | the same direct `RenderHost.Trigger()` (about 15 sites in `ShellViewModel` alone); not measured, read from the code | #2333 |
+
+Not covered by a probe: region recall (a one-shot Trigger like the type switch) and any of these on
+a large live window. The user's 2E live traces cover the drags; a live trace of a colour or grade
+slider drag would confirm #2332 / #2333 on real displays.
+
 ## Files
 
 - `Abstractions/Render/InteractionTrace.cs`: switch, record kinds and the ring writer.
