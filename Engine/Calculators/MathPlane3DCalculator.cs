@@ -334,7 +334,7 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
         ct.ThrowIfCancellationRequested();
 
         // Pass 1: opaque into colour + depth.
-        RasterizeAll(opaque, ColorBuffer, ZBuffer, w, h);
+        RasterizeAll(opaque, ColorBuffer, ZBuffer, w, h);   // #1760: row bands in parallel
         ct.ThrowIfCancellationRequested();
         var fx = _p.Lighting;
         if (DepthRequested) fx.OverlayDepth = true;   // #1734 — the 3D math overlay wants the depth
@@ -342,7 +342,7 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
 
         // Pass 2 (prepared): back-to-front order and the nearest translucent depth per pixel.
         var sorted = SortBackToFront(translucent);
-        foreach (var t in sorted) RasterizeNearest(t, ZBuffer, TranslucentBuffer, w, h);
+        RasterizeNearestAll(sorted, ZBuffer, TranslucentBuffer, w, h);
         bool anyTranslucent = sorted.Count > 0;
 
         var handle = GCHandle.Alloc(ColorBuffer, GCHandleType.Pinned);
@@ -357,7 +357,7 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
             canvas.Flush();
             if (anyTranslucent)
             {
-                foreach (var t in sorted) RasterizeBlend(t, ColorBuffer, ZBuffer, w, h);
+                RasterizeBlendAll(sorted, ColorBuffer, ZBuffer, w, h);
                 DrawScene(canvas, cam, scene, extent, ui, Phase.Front, anyTranslucent);
             }
             DrawScene(canvas, cam, scene, extent, ui, Phase.Labels, anyTranslucent);
@@ -656,16 +656,46 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
 
     // ── Triangles ────────────────────────────────────────────────────────────
 
-    /// <summary>Rasterize <paramref name="tris"/> into colour + 1/z depth (nearer = larger 1/z).</summary>
+    // #1760 — the three raster passes split the image into row bands, one task each. Every band
+    // scans every triangle in list order but writes only its own rows, so each pixel sees the same
+    // fragments in the same order as the serial loop: the result is byte-identical. (The per-pixel
+    // depth test and the back-to-front blend are order-dependent; banding by rows keeps the order.)
+    // Bands are small (4 per core, at least 16 rows) so a scene in the middle rows still spreads
+    // over every core: Parallel.For hands them out as cores free up.
+    private const int MinBandRows = 16;
+
+    // A short list (the default scene's arrowheads: 60) costs less than the hand-off.
+    private const int MinBandTriangles = 128;
+
+    private static void ForBands(int h, int triangles, Action<int, int> band)
+    {
+        int n = Environment.ProcessorCount < 2 || triangles < MinBandTriangles ? 1
+              : Math.Min(4 * Environment.ProcessorCount, h / MinBandRows);
+        if (n <= 1) { band(0, h); return; }
+        System.Threading.Tasks.Parallel.For(0, n, k => band((int)((long)k * h / n), (int)((long)(k + 1) * h / n)));
+    }
+
+    /// <summary>Rasterize <paramref name="tris"/> into colour + 1/z depth (nearer = larger 1/z);
+    /// the same pixels as <see cref="Rasterize"/> on each in turn (#1760: row bands in parallel).</summary>
     public static void RasterizeAll(IReadOnlyList<ScreenTriangle> tris, uint[] color, float[] depth, int w, int h)
     {
-        foreach (var t in tris) Rasterize(t, color, depth, w, h);
+        if (tris.Count == 0) return;
+        ForBands(h, tris.Count, (lo, hi) =>
+        {
+            Fragment f = (int i, double iz, uint c) =>
+            {
+                if (iz <= depth[i]) return;
+                depth[i] = (float)iz;
+                color[i] = 0xFF000000u | (c & 0xFFFFFF);
+            };
+            for (int k = 0; k < tris.Count; k++) Scan(tris[k], w, lo, hi, f);
+        });
     }
 
     /// <summary>Fill one triangle: pixel centres inside it (top-left rule on shared edges)
     /// whose interpolated 1/z beats the depth buffer.</summary>
     public static void Rasterize(in ScreenTriangle t, uint[] color, float[] depth, int w, int h)
-        => Scan(t, w, h, (int i, double iz, uint c) =>
+        => Scan(t, w, 0, h, (int i, double iz, uint c) =>
         {
             if (iz <= depth[i]) return;
             depth[i] = (float)iz;
@@ -675,15 +705,48 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
     /// <summary>#1714 — blend one translucent triangle over <paramref name="color"/> where it is
     /// in front of the opaque depth (no depth write): out = src·a + dst·(1 − a).</summary>
     public static void RasterizeBlend(in ScreenTriangle t, uint[] color, float[] depth, int w, int h)
-        => Scan(t, w, h, (int i, double iz, uint c) =>
+        => Scan(t, w, 0, h, (int i, double iz, uint c) =>
         {
             if (iz <= depth[i]) return;
             color[i] = Blend(color[i], c);
         });
 
-    // The nearest translucent fragment per pixel that passes the opaque depth test.
-    private static void RasterizeNearest(in ScreenTriangle t, float[] depth, float[] nearest, int w, int h)
-        => Scan(t, w, h, (int i, double iz, uint c) =>
+    /// <summary>#1760 — <see cref="RasterizeBlend"/> for each triangle in turn (back to front), in
+    /// row bands: byte-identical to the serial loop.</summary>
+    public static void RasterizeBlendAll(IReadOnlyList<ScreenTriangle> tris, uint[] color, float[] depth, int w, int h)
+    {
+        if (tris.Count == 0) return;
+        ForBands(h, tris.Count, (lo, hi) =>
+        {
+            Fragment f = (int i, double iz, uint c) =>
+            {
+                if (iz <= depth[i]) return;
+                color[i] = Blend(color[i], c);
+            };
+            for (int k = 0; k < tris.Count; k++) Scan(tris[k], w, lo, hi, f);
+        });
+    }
+
+    /// <summary>The nearest translucent fragment per pixel that passes the opaque depth test
+    /// (#1760: in row bands).</summary>
+    public static void RasterizeNearestAll(IReadOnlyList<ScreenTriangle> tris, float[] depth, float[] nearest, int w, int h)
+    {
+        if (tris.Count == 0) return;
+        ForBands(h, tris.Count, (lo, hi) =>
+        {
+            Fragment f = (int i, double iz, uint c) =>
+            {
+                if (iz <= depth[i] || iz <= nearest[i]) return;
+                nearest[i] = (float)iz;
+            };
+            for (int k = 0; k < tris.Count; k++) Scan(tris[k], w, lo, hi, f);
+        });
+    }
+
+    /// <summary>One triangle's nearest-translucent pass (the serial reference of
+    /// <see cref="RasterizeNearestAll"/>).</summary>
+    public static void RasterizeNearest(in ScreenTriangle t, float[] depth, float[] nearest, int w, int h)
+        => Scan(t, w, 0, h, (int i, double iz, uint c) =>
         {
             if (iz <= depth[i] || iz <= nearest[i]) return;
             nearest[i] = (float)iz;
@@ -700,8 +763,8 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
     private delegate void Fragment(int index, double invZ, uint color);
 
     // Visit the pixel centres inside a triangle (top-left rule), with 1/z and the vertex
-    // colours interpolated (screen-linear barycentrics).
-    private static void Scan(in ScreenTriangle t, int w, int h, Fragment frag)
+    // colours interpolated (screen-linear barycentrics); only rows yLo..yHi-1 (#1760: a band).
+    private static void Scan(in ScreenTriangle t, int w, int yLo, int yHi, Fragment frag)
     {
         var a = t.A; var b = t.B; var c = t.C;
         uint ca = t.Color, cb = t.ColorB, cc = t.ColorC;
@@ -710,8 +773,8 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
         if (area < 0) { (b, c) = (c, b); (cb, cc) = (cc, cb); area = -area; }
         int x0 = Math.Max(0, (int)Math.Floor(Math.Min(a.X, Math.Min(b.X, c.X))));
         int x1 = Math.Min(w - 1, (int)Math.Ceiling(Math.Max(a.X, Math.Max(b.X, c.X))));
-        int y0 = Math.Max(0, (int)Math.Floor(Math.Min(a.Y, Math.Min(b.Y, c.Y))));
-        int y1 = Math.Min(h - 1, (int)Math.Ceiling(Math.Max(a.Y, Math.Max(b.Y, c.Y))));
+        int y0 = Math.Max(yLo, (int)Math.Floor(Math.Min(a.Y, Math.Min(b.Y, c.Y))));
+        int y1 = Math.Min(yHi - 1, (int)Math.Ceiling(Math.Max(a.Y, Math.Max(b.Y, c.Y))));
         if (x0 > x1 || y0 > y1) return;
         bool flatColor = ca == cb && ca == cc;
 
