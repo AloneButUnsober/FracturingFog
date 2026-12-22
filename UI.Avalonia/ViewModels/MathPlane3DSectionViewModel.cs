@@ -641,14 +641,43 @@ public sealed partial class MathPlane3DSectionViewModel : ViewModelBase, IPointe
         });
     }
 
+    private static readonly string[] MapPropertyNames =
+    {
+        nameof(MapEnabled), nameof(M11), nameof(M12), nameof(M13), nameof(M21), nameof(M22), nameof(M23),
+        nameof(M31), nameof(M32), nameof(M33), nameof(T), nameof(Interpolation), nameof(MapReadout),
+    };
+
     private void RaiseParams()
     {
-        foreach (var n in new[] { nameof(MapEnabled), nameof(M11), nameof(M12), nameof(M13), nameof(M21), nameof(M22), nameof(M23),
-                                  nameof(M31), nameof(M32), nameof(M33), nameof(T), nameof(Interpolation), nameof(MapReadout), nameof(CameraReadout),
-                                  nameof(CameraAngles) })
-            this.RaisePropertyChanged(n);
+        RaiseMap();
+        RaiseCamera();
+    }
+
+    // #1761 — the map block and the camera are raised apart, and each records what the bindings
+    // were last told (a signature), so a frame refresh re-raises only what changed since.
+    private void RaiseMap()
+    {
+        _mapSig = MapSig();
+        foreach (var n in MapPropertyNames) this.RaisePropertyChanged(n);
         SyncMapPreset();   // #2088
     }
+
+    private void RaiseCamera()
+    {
+        _cameraSig = CameraSig();
+        this.RaisePropertyChanged(nameof(CameraReadout));
+        this.RaisePropertyChanged(nameof(CameraAngles));
+    }
+
+    private readonly record struct MapSignature(bool On, Mat3 M, double T, MathPlaneInterpolation Interp);
+    private readonly record struct CameraSignature(double Distance, double Theta, double Phi, double X, double Y, double Z, double Zoom);
+    private MapSignature? _mapSig;
+    private CameraSignature? _cameraSig;
+    private double? _scriptTimeSig;
+    private bool? _activeSig;
+    private MapSignature MapSig() => new(P.MathPlane3DMapOn, MathPlane3DMap.Matrix(P), P.MathPlane3DT, P.MathPlane3DInterpolation);
+    private CameraSignature CameraSig() => new(P.MathPlane3DCameraDistance, P.MathPlane3DCameraTheta, P.MathPlane3DCameraPhi,
+                                               P.MathPlane3DTargetX, P.MathPlane3DTargetY, P.MathPlane3DTargetZ, _view.Zoom);
 
     // ── Scene text ──
 
@@ -676,10 +705,35 @@ public sealed partial class MathPlane3DSectionViewModel : ViewModelBase, IPointe
     /// keyframed camera). Cheap when the scene text did not change.</summary>
     public void Refresh()
     {
-        this.RaisePropertyChanged(nameof(IsActive));
-        this.RaisePropertyChanged(nameof(IsInactive));
+        RaiseActive();
         RaiseParams();
         RaiseScriptTime();   // #2217 — the script time may have moved (recall, animation, a scene shot)
+        ReloadIfSceneChanged();
+    }
+
+    /// <summary>#1761 — the refresh after each finished frame: re-raise only what changed since the
+    /// bindings were last told, and nothing past IsActive for an inactive section. A drag finishes
+    /// a frame per refresh; the full <see cref="Refresh"/> raised about 21 properties each time.</summary>
+    public void RefreshForFrame()
+    {
+        bool active = IsActive;
+        if (_activeSig != active) RaiseActive();
+        if (!active) return;
+        if (_mapSig != MapSig()) RaiseMap();
+        if (_cameraSig != CameraSig()) RaiseCamera();
+        if (_scriptTimeSig != ScriptTime) RaiseScriptTime();
+        ReloadIfSceneChanged();
+    }
+
+    private void RaiseActive()
+    {
+        _activeSig = IsActive;
+        this.RaisePropertyChanged(nameof(IsActive));
+        this.RaisePropertyChanged(nameof(IsInactive));
+    }
+
+    private void ReloadIfSceneChanged()
+    {
         string text = P.MathPlane3DScene ?? "";
         if (text == _lastText) return;
         _lastText = text;
@@ -907,7 +961,10 @@ public sealed partial class MathPlane3DSectionViewModel : ViewModelBase, IPointe
         {
             var (th, ph) = MathPlane3DSceneEdit.Orbit(_orbitStart.Theta, _orbitStart.Phi, e.X - _orbitFrom.X, e.Y - _orbitFrom.Y,
                                                       e.ClientWidth, e.ClientHeight);
-            SetParams(p => { p.MathPlane3DCameraTheta = th; p.MathPlane3DCameraPhi = ph; });
+            // #1761 — an orbit moves the camera only: raise its two properties, not the map block.
+            (P.MathPlane3DCameraTheta, P.MathPlane3DCameraPhi) = (th, ph);
+            RaiseCamera();
+            _trigger();
             return;
         }
         if (MoveToolPress(e)) return;   // #2088: a vector / segment being drawn

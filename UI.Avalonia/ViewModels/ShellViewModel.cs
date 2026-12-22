@@ -122,6 +122,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// Null only if the host doesn't implement it.</summary>
     private readonly ILiveRecordingController? _liveRec;
 
+    private int _mathRefreshPosted;   // #1761 — a frame refresh is waiting on the UI thread
+
     public ShellViewModel(
         IFractalRenderHost renderHost,
         IFractalInputController input,
@@ -152,7 +154,17 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         MathPlane.StudioRequested += () => IsMathStudioVisible = true;   // #2087
         MathPlane.ReturnRequested += () => ReturnToPhysicsLab();   // #2256
         MathPlane3D.StudioRequested += () => IsMathStudio3DVisible = true;   // #2088
-        renderHost.FrameCompleted += (_, _) => Dispatcher.UIThread.Post(() => { MathPlane.Refresh(); MathPlane3D.Refresh(); });
+        // #1761 — after each finished frame, re-raise only what changed, and at most one refresh
+        // waits on the UI thread at a time (a fast drag finishes frames faster than it drains).
+        renderHost.FrameCompleted += (_, _) =>
+        {
+            if (System.Threading.Interlocked.Exchange(ref _mathRefreshPosted, 1) != 0) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                System.Threading.Volatile.Write(ref _mathRefreshPosted, 0);
+                MathPlane.RefreshForFrame(); MathPlane3D.RefreshForFrame();
+            });
+        };
         Main.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.SelectedFractalType))

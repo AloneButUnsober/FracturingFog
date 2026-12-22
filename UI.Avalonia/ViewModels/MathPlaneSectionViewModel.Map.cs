@@ -68,8 +68,16 @@ public sealed partial class MathPlaneSectionViewModel
         _trigger();
     }
 
+    // #1761 — what the bindings were last told about the map (see RefreshForFrame).
+    private readonly record struct MapSignature(MathPlaneMapMode Mode, double M11, double M12, double M21, double M22,
+                                                double T, MathPlaneInterpolation Interp);
+    private MapSignature? _mapSig;
+    private MapSignature MapSig() => new(P.MathPlaneMapMode, P.MathPlaneM11, P.MathPlaneM12, P.MathPlaneM21, P.MathPlaneM22,
+                                         P.MathPlaneT, P.MathPlaneInterpolation);
+
     public void RaiseMapProperties()
     {
+        _mapSig = MapSig();
         this.RaisePropertyChanged(nameof(MapEnabled));
         this.RaisePropertyChanged(nameof(M11));
         this.RaisePropertyChanged(nameof(M12));

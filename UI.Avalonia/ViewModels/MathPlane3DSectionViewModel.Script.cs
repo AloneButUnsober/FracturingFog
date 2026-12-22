@@ -147,6 +147,7 @@ public sealed partial class MathPlane3DSectionViewModel : IMathPlaneScriptStrip
 
     private void RaiseScriptTime()
     {
+        _scriptTimeSig = ScriptTime;   // #1761
         this.RaisePropertyChanged(nameof(ScriptTime));
         this.RaisePropertyChanged(nameof(ScriptReadout));
         this.RaisePropertyChanged(nameof(MidScript));

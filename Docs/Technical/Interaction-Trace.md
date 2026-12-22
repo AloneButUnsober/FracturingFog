@@ -194,6 +194,15 @@ What it says about the remaining slices:
   in a period, and releasing it at the Present adds a period of latency for the same rate. The
   rework found #2328 instead (the pacer counted a follow-on stage's landing as its own). See
   *#1758 rework: measured with a vsync model* below.
+- **S5 (#1761), done (2026-12-22):** the live traces of both machines show the UI thread idle
+  during drags (move handler p95 under 0.1 ms, posted work waits p95 about 1 ms), so S5 trims work
+  that grows with open UI rather than raising the frame rate. Counted in `S1761UiChurnTests`: a
+  Math Plane 3D orbit move raised 15 property changes (the whole map block) and now raises the
+  camera's 2; each finished frame refreshed both Math Plane sections (49 changes, the inactive one
+  included) and now re-raises only what changed since the bindings were last told (0 when nothing
+  did), with at most one refresh waiting on the UI thread. The status bar was left as it is: a
+  Trigger re-sets the same "Calculating…" text (no change raised), and the frame text only
+  alternates with it when a full frame over 250 ms finishes mid-drag, which neither trace showed.
 - **S4 (#1760):** Math Plane 3D already runs at the refresh rate (2.2 ms calc).
 - **S7 (#1763):** the post pipeline is 0.7–1.0 ms. That is small next to a 15 ms calculation.
 - **Resize (#1768):** blocks the UI thread up to 195 ms a step. 41 of 116 frames calculated at
