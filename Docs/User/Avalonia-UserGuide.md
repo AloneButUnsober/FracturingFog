@@ -1009,7 +1009,7 @@ current view at print size.
 
 Batch parity: `--width` / `--height`, `--dpi N`, `--rotate`, `--fit crop|more|bars` with `--fit-frame W,H` (the
 on-screen size the view was framed on), and `--watermark-name NAME`. A turned live view (Navigate → Turn, #2223)
-renders turned on the poster too; its batch flag is `--view-turn DEG`.
+renders turned on the poster too, in the preview and the saved file; its batch flag is `--view-turn DEG`.
 
 ### Remote poster (via Client dialog)
 

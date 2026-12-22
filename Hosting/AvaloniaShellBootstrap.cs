@@ -4783,7 +4783,9 @@ namespace FracturingFog.Hosting
         }
 
         // Render a (capped) job through the export path and return it as the file
-        // will look: turned when the job turns. The watermark is drawn on save only.
+        // will look: the display buffer Save writes (grade, post-FX and the live
+        // view's turn, #2223), turned when the job turns. The watermark, QR and math
+        // overlay are drawn on save only.
         private static async Task<PosterPreviewPixels?> RenderPosterPreviewAsync(
             ShellViewModel shell, FracturingFog.Imaging.PosterJob job, CancellationToken ct)
         {
@@ -4798,15 +4800,8 @@ namespace FracturingFog.Hosting
                 return await Task.Run(() =>
                 {
                     var sw = System.Diagnostics.Stopwatch.StartNew();
-                    var buf = PosterRenderer.RenderToPixels(req, ct, out int w, out int h);
-                    long ms = sw.ElapsedMilliseconds;
-                    if (!job.Rotate) return new PosterPreviewPixels(buf, w, h, ms);
-                    // 90° clockwise, as PosterRenderer turns the saved file.
-                    var turned = new uint[buf.Length];
-                    for (int y = 0; y < h; y++)
-                        for (int x = 0; x < w; x++)
-                            turned[x * h + (h - 1 - y)] = buf[y * w + x];
-                    return new PosterPreviewPixels(turned, h, w, ms);
+                    var px = PosterRenderer.RenderPreviewPixels(req, ct, out int w, out int h);
+                    return new PosterPreviewPixels(px, w, h, sw.ElapsedMilliseconds);
                 }, ct);
             }
             finally { busy.Dispose(); }

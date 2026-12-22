@@ -988,6 +988,24 @@ namespace FracturingFog.Imaging
             return (uint[])RenderDisplayBuffer(req, token, out w, out h, out _).Clone();
         }
 
+        /// <summary>#2085 / #2223 — the Poster form's preview: the saved file's pixels
+        /// without the watermark, QR and math overlay. It is the display buffer Save
+        /// writes (so the grade, post-FX and a turned view's turn, #2223, are in it),
+        /// turned 90° clockwise when <see cref="PosterRequest.Rotate"/> is set, as
+        /// <see cref="WritePoster"/> turns the file; <paramref name="w"/> ×
+        /// <paramref name="h"/> are the turned size.</summary>
+        public static uint[] RenderPreviewPixels(PosterRequest req, CancellationToken token, out int w, out int h)
+        {
+            uint[] display = RenderDisplayPixels(req, token, out int dw, out int dh);
+            if (!req.Rotate) { w = dw; h = dh; return display; }
+            var turned = new uint[display.Length];
+            for (int y = 0; y < dh; y++)
+                for (int x = 0; x < dw; x++)
+                    turned[x * dh + (dh - 1 - y)] = display[y * dw + x];
+            w = dh; h = dw;
+            return turned;
+        }
+
         /// <summary>Render the composed scene buffer as a straight pixel array —
         /// calculator colour + relief, no output post-pipeline — cloned so the
         /// caller owns it (roadmap S1, #389; the AOV export orchestrator captures

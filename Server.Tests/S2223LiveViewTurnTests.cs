@@ -10,6 +10,7 @@
 // frame at the window size.
 
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using FracturingFog.Abstractions.Animation;
@@ -256,6 +257,57 @@ public sealed class S2223LiveViewTurnTests
                 if (MaxDiff(up[y * W + x], down[(H - 1 - y) * W + (W - 1 - x)]) <= 3) close++;
         Assert.True(close >= W * H * 0.97, $"{close} of {W * H}");
         Assert.NotEqual(up, down);
+    }
+
+    [Fact]
+    public void The_poster_preview_shows_the_turn_and_matches_the_saved_file()
+    {
+        // The form's preview renders through RenderPreviewPixels. Before, it used the
+        // composed buffer, which has no turn, so a turned view previewed level.
+        const int W = 64, H = 40;
+        var level = PosterRenderer.RenderPreviewPixels(Still(W, H, 0), CancellationToken.None, out _, out _);
+        var turned = PosterRenderer.RenderPreviewPixels(Still(W, H, 180), CancellationToken.None, out int w1, out int h1);
+        Assert.Equal((W, H), (w1, h1));
+        int close = 0;
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+                if (MaxDiff(level[y * W + x], turned[(H - 1 - y) * W + (W - 1 - x)]) <= 3) close++;
+        Assert.True(close >= W * H * 0.97, $"{close} of {W * H}");
+
+        // The saved file (no watermark) is the preview, pixel for pixel; with Rotate both
+        // are the turned view turned 90° clockwise into portrait.
+        string dir = Path.Combine(Path.GetTempPath(), "ff-s2223-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            foreach (bool rotate in new[] { false, true })
+            {
+                var req = Still(W, H, 30) with { Rotate = rotate, Path = Path.Combine(dir, $"p{rotate}.png") };   // Still has no watermark text
+                var preview = PosterRenderer.RenderPreviewPixels(req, CancellationToken.None, out int pw, out int ph);
+                Assert.Equal(rotate ? (H, W) : (W, H), (pw, ph));
+                PosterRenderer.RenderToFile(req, CancellationToken.None);
+                var (file, fw, fh) = ReadPng(req.Path);
+                Assert.Equal((pw, ph), (fw, fh));
+                int same = 0;
+                for (int i = 0; i < preview.Length; i++)
+                    if (MaxDiff(preview[i], file[i]) <= 1) same++;
+                Assert.True(same >= preview.Length * 0.999, $"rotate={rotate}: {same} of {preview.Length}");
+            }
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    private static (uint[] Px, int W, int H) ReadPng(string path)
+    {
+        using var bmp = SkiaSharp.SKBitmap.Decode(path);
+        var px = new uint[bmp.Width * bmp.Height];
+        for (int y = 0; y < bmp.Height; y++)
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                px[y * bmp.Width + x] = (uint)(c.Alpha << 24 | c.Red << 16 | c.Green << 8 | c.Blue);
+            }
+        return (px, bmp.Width, bmp.Height);
     }
 
     [Fact]
