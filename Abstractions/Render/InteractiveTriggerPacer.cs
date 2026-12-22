@@ -19,6 +19,10 @@
 //     land, however slow: firing again every MaxWaitMs cancelled each new 2D frame in turn (a live
 //     2D drag with 100-230 ms frames showed one image in 1.2 s, #1757's first build);
 //   - HardStaleMs is the last resort for a frame whose landing is never reported.
+//   - #1759: the host may say the frame in flight is worth keeping (a cheap frame or preview
+//     stage, or a calculated frame on its way to the screen). A forced start would cancel it, so
+//     the force waits while that holds, checked again every KeepRecheckMs, up to HardStaleMs. A
+//     wheel burst over 47 ms frames had 17 of 36 renders cancel a frame due within milliseconds.
 // A cancelled frame does not count as landed: releasing on it cancelled the frame just started.
 // Timers only serve these bounds; the cadence comes from frames landing, so Windows' ~15.6 ms
 // timer granularity doesn't set the frame rate.
@@ -33,8 +37,11 @@ namespace FracturingFog.Render
     {
         public const int DefaultMaxWaitMs = 50;
         public const int DefaultHardStaleMs = 2000;
+        /// <summary>#1759 — how soon a force held back by the keep test is tried again.</summary>
+        public const int KeepRecheckMs = 16;
 
         private readonly Action<bool> _fire;
+        private readonly Func<bool>? _keepInFlight;
         private readonly Func<long> _nowMs;
         private readonly int _maxWaitMs, _hardStaleMs;
         private readonly object _gate = new();
@@ -49,10 +56,14 @@ namespace FracturingFog.Render
         /// <param name="hardStaleMs">Age after which it is forced even after a forced start (a frame
         /// whose landing was never reported).</param>
         /// <param name="nowMs">Clock in milliseconds (tests pass a fake).</param>
+        /// <param name="keepInFlight">#1759 — true while the frame in flight should be let land rather
+        /// than cancelled by a forced start (the host's <c>KeepInFlightFrame</c>). Null = never.</param>
         public InteractiveTriggerPacer(Action<bool> fire, int maxWaitMs = DefaultMaxWaitMs,
-                                       int hardStaleMs = DefaultHardStaleMs, Func<long>? nowMs = null)
+                                       int hardStaleMs = DefaultHardStaleMs, Func<long>? nowMs = null,
+                                       Func<bool>? keepInFlight = null)
         {
             _fire = fire ?? throw new ArgumentNullException(nameof(fire));
+            _keepInFlight = keepInFlight;
             _maxWaitMs = Math.Max(1, maxWaitMs);
             _hardStaleMs = Math.Max(_maxWaitMs, hardStaleMs);
             _nowMs = nowMs ?? (() => Environment.TickCount64);
@@ -72,7 +83,7 @@ namespace FracturingFog.Render
                 if (_disposed) return;
                 long now = _nowMs();
                 if (!_inFlight) { Start(now, forced: false); fireNow = true; decision = 0; }
-                else if (now - _inFlightSinceMs >= ForceAfterMs) { _pending = false; Start(now, forced: true); fireNow = true; decision = 1; }
+                else if (now - _inFlightSinceMs >= ForceAfterMs && !Keep(now)) { _pending = false; Start(now, forced: true); fireNow = true; decision = 1; }
                 else
                 {
                     _pending = true;
@@ -127,8 +138,22 @@ namespace FracturingFog.Render
             Disarm();
         }
 
+        // #1759 — the frame in flight is worth keeping, and isn't HardStaleMs old yet.
+        private bool Keep(long now)
+        {
+            if (_keepInFlight == null || now - _inFlightSinceMs >= _hardStaleMs) return false;
+            try { return _keepInFlight(); }
+            catch { return false; }   // a failing host check must not hold renders back
+        }
+
+        // Wake at the force deadline; past it (the keep test held the force back), recheck soon,
+        // never later than HardStaleMs.
         private void Arm(long now)
-            => _watchdog.Change(Math.Max(1, ForceAfterMs - (now - _inFlightSinceMs)), Timeout.Infinite);
+        {
+            long age = now - _inFlightSinceMs;
+            long due = age < ForceAfterMs ? ForceAfterMs - age : Math.Min(KeepRecheckMs, _hardStaleMs - age);
+            _watchdog.Change(Math.Max(1, due), Timeout.Infinite);
+        }
 
         private void Disarm() => _watchdog.Change(Timeout.Infinite, Timeout.Infinite);
 
@@ -139,7 +164,7 @@ namespace FracturingFog.Render
             {
                 if (_disposed || !_pending || !_inFlight) return;
                 long now = _nowMs();
-                if (now - _inFlightSinceMs < ForceAfterMs) { Arm(now); return; }
+                if (now - _inFlightSinceMs < ForceAfterMs || Keep(now)) { Arm(now); return; }
                 p = _pendingProgressive;
                 _pending = false;
                 Start(now, forced: true);

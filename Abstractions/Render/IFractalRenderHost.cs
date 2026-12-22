@@ -322,6 +322,11 @@ namespace FracturingFog.Render
         /// background thread.</summary>
         event EventHandler? FrameLanded;
 
+        /// <summary>#1759 — the frame in the pipeline is cheap enough, or far enough along (calculated,
+        /// on its way to the screen), to let land rather than cancel with a newer render. The
+        /// interactive pacer asks before forcing a render over the frame in flight.</summary>
+        bool KeepInFlightFrame => false;
+
         /// <summary>Raised when the host wants the status bar updated with
         /// a string ("Calculating…", "Quality → Ultra (zoom 1.2e22)", etc.).</summary>
         event EventHandler<string>? StatusRequested;

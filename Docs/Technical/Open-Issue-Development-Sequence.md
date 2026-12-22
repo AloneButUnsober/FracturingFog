@@ -436,6 +436,15 @@ Order from the epic (#1756), with the user-visible bug first:
 
 - Epic method: measure before and after, mutation checks, **a live trace from the user
   before merging**. Plan the PR around the user's availability.
+- 2D notes (2026-12-21): #1769 sends every `RenderHint.Full` through the pacer (the coalesce
+  timer is gone). #1759 was done another way, by the user's choice: the pacer asks the host
+  `KeepInFlightFrame` before forcing a start, and no per-calculator snapshot is needed for paced
+  input. #1758 needed no ping-pong buffer (the upload barrier as a count, freed at the Present,
+  the pacer released on a new `FramePresenting`), but the live trace (2026-12-22, GT 710 box)
+  showed it adds one to two display periods of latency where Present is the limit, for no gain in
+  rate. By the user's choice it was split off: reverted on this branch and reworked on
+  `perf/present-overlap-1758`. Measurements are in `Interaction-Trace.md` (S2 / S3 bullets and
+  *Live reading: batch 2D*). Bugs from the trace: #2325, #2326.
 
 ### 2E — Interactivity II: UI thread and secondary paths (high; 2 suites)
 
@@ -590,8 +599,8 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 1F | PR #2309 merged; HW pending | #2309 | #2274, #1327 (see the 1F notes). Full suite 2026-12-20: 12,022 passed, 0 failed, 18 skipped (50.5 min). Left: RTX 5080 run (§8.3); both issues close on that run. Crash fixes from testing: #2310, #2311 (PR #2314, merged). |
 | 2A | - | - | Suite-window filler. |
 | 2B | active | #2289 (merged) | #2163 merged in PR #2289; it also puts #2049's Magnetised BH, Mixmaster and BH ring on the GPU in fp64. Left: #2049's GT 710 / Intel UHD speed-ups for those three (`--odegpuprobe magbh mixmaster bhring` on the GT 710 box) and Part B beyond Hénon–Heiles, then #2249. After merge, tick P4 in #2159. |
-| 2C | done (2026-12-21) | #2321, #2322 | #1670 and #1671 done (PR #2321, at high, user's choice). #2224, #1672, #2018 done (PR #2322, medium); Env epic #1667 closed. #2223 done on `feat/live-rotation-2d-2223` (xhigh): closes #2077 on merge. |
-| 2D | - | - | Needs a user live trace before merge. |
+| 2C | done (2026-12-21) | #2321, #2322, #2324 | #1670 and #1671 done (PR #2321, at high, user's choice). #2224, #1672, #2018 done (PR #2322, medium); Env epic #1667 closed. #2223 done (PR #2324, xhigh, with the poster preview fix); #2223 and #2077 closed. |
+| 2D | active: #1769 + #1759 in review; #1758 reworked | - | Live trace 2026-12-22 (GT 710): #1769 and #1759 hold; #1758 adds latency, split off by the user's choice (reverted on `perf/frame-pipeline-2d`, rework on `perf/present-overlap-1758`). Filed #2325 (final frame slow to cancel), #2326 (DynamicResolution level 0 on ~95 ms pans). Full suite after the split 2026-12-22: 12,146 passed, 0 failed, 18 skipped (51 min). Left: the PR for #1769 and #1759 (opened); #1758 rework (overlap only when calculation is the bottleneck; count only the paced frame's Present) and its own live trace. |
 | 2E | - | - | Needs a user live trace before merge. |
 | 2F | - | - | - |
 | 2G | - | - | After 2F. |
@@ -652,6 +661,8 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-21 | 2C | #1670 and #1671 on `feat/env-restart-safe-2c`, PR #2321 (merged): Environment panel Restart with a view hand-off file (`--restore-view`), safe mode for Danger switches (launch marker cleared on the first frame; a leftover marker or a recorded GPU reset skips them; Shift skips all saved switches). Smoke test found two bugs, fixed in the PR: owned windows that hide on close vetoed the main window's close (now `CloseForShutdown` + `Shutdown`), and the child inherited the saved values as shell values (now removed from its environment); title badge [SAFE MODE]. Full suite: 12,078 passed, 1 failed (GIF temp-file lock, filed #2320), 8 skipped (48 min). | 2C: #2224 at medium. |
 | 2026-12-21 | 2C | #2224, #1672, #2018 on `feat/scene-camera-lane-2d-2224` (one commit per issue, medium): Scene timeline Camera lane draws, adds (on the played zoom), retimes and deletes a 2-D shot's 2D keys; Command builder environment prefix for rendering `FF_*` switches (PowerShell / Cmd / Bash, parsed back, gap banner, Run applies it; `EnvPrefix`); environment recipes (7 built-ins, user recipes in env-recipes.json, panel Recipes group, `--env-recipe` on batch and launch with a log line; recipe JSON export not done). Full suite: 12,117 passed, 1 failed (S2302 band target, known flake #2312), 8 skipped (52 min). | 2C: #2223 (xhigh) left; Env epic #1667 S1-S6 done. |
 | 2026-12-21 | 2C | PR #2322 merged (#2224, #1672, #2018; Command panel now shows the environment prefix as tokens); #1667 closed. #2223 on `feat/live-rotation-2d-2223` (xhigh): live view turn (`FractalViewState.ViewRotationDeg`, `ViewTurn`): the host renders a square canvas at the window's pixel size and turns it after post-FX (same resample as the export); ViewCamera turns input; Navigate Turn / Level; Capture view as key keeps the turn; stills via `PosterRequest.ViewTurnDeg` and `--view-turn`. Full suite: 12,146 passed, 2 failed (S2302 #2312 and S2160 #2323, both timing flakes, pass 3 of 3 alone), 8 skipped (51 min). | 2C done; next 2D (xhigh, needs a user live trace) or 2E. |
+| 2026-12-21 | 2D | PR #2324 merged (#2223 with the poster preview fix; #2223 and #2077 closed). 2D on `perf/frame-pipeline-2d` (xhigh), one commit per issue. #1769: wheel / key-repeat zoom steps go through the pacer (test burst over 190 ms frames: 0 → 16–18 images/s). #1759: pacer keep test `KeepInFlightFrame` (preview stage, cheap last frame, or uploading), user chose the small fix over snapshots. #1758: barrier count freed at the Present plus `FramePresenting` (14 ms Present stub: cheap drags 31 → 60 images/s, paced and unpaced, whole frames only). Mutation checks for each. Full suite: 12,157 passed, 2 failed (#2312 flake; S2125 slow list, fixed), 8 skipped (52 min). | User live trace (`FF_INTERACTION_TRACE=1`: wheel burst, 2D pan, 3D drag, Math Plane drag), then push and open the PR; then 2E (high). |
+| 2026-12-22 | 2D | User live trace on the GT 710 box (Debug and Release): wheel bursts no longer go near 1 s (one 773 ms gap from a final that took ~890 ms to stop, #2325); pans with level-2 previews 28-32/s; at one view DynamicResolution started ~95 ms pan frames at level 0 and the pacer cancelled two thirds just before they finished (#2326). #1758: Present takes a full ~31 ms period there, so the overlap only added latency (Math Plane ~75 ms, Mandelbulb ~106 ms handler to screen, two paced frames in flight). User chose to split: #1758 reverted on `perf/frame-pipeline-2d`, kept on `perf/present-overlap-1758` for rework. | Full suite, then the PR for #1769 and #1759; then the #1758 rework (xhigh) with a live trace on both machines, or 2E. |
 
 ### 9.4 Active feature epics and WIP overrides
 

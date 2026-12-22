@@ -263,6 +263,32 @@ namespace FracturingFog.Rendering
         /// drained polls it, rather than waiting a fixed time after the last frame.</summary>
         public bool IsQuiescent => _calcQueue.Count == 0 && _calcIdle.IsSet && _uploadIdle.IsSet;
 
+        /// <summary>#1759 — the frame in the pipeline is worth letting land: a progressive preview
+        /// stage or a frame whose last full render took at most <see cref="FinishInFlightMaxMs"/>
+        /// (the #1754 keep-in-flight test), or a calculated frame on its way to the screen. A
+        /// Trigger now would cancel it (Trigger cancels the job's token, and the upload drops a
+        /// cancelled frame before its Present), so the interactive pacer waits for it instead of
+        /// forcing a newer render. 2D frames can't be kept by Trigger itself (their calculators
+        /// read the view per row); waiting changes no view under them.</summary>
+        public bool KeepInFlightFrame
+        {
+            get
+            {
+                if (!_calcIdle.IsSet)
+                {
+                    int stage = _inFlightStage;
+                    double last = _hudLastFrameMs;
+                    return stage > 0 || (stage == 0 && last > 0 && last <= FinishInFlightMaxMs);
+                }
+                return !_uploadIdle.IsSet;
+            }
+        }
+
+        /// <summary>#1759 — Triggers that cancelled a frame still being calculated (diagnostics
+        /// and tests; the interaction trace's "cancelled in flight").</summary>
+        public long InFlightCancels => Interlocked.Read(ref _inFlightCancels);
+        private long _inFlightCancels;
+
         // Serialises every call into the D3D11 ImmediateContext. The
         // immediate context is NOT thread-safe; before this lock landed,
         // resize on the UI thread could overlap with UpdateTexture from a
@@ -2076,7 +2102,10 @@ namespace FracturingFog.Rendering
                 else
                 {
                     if (prev != null && !prev.IsCancellationRequested && !_calcIdle.IsSet)
+                    {
                         trigFlags |= TriggerFlags.CancelledInFlight;   // #1762
+                        Interlocked.Increment(ref _inFlightCancels);   // #1759
+                    }
                     prev?.Cancel();
                 }
                 cts = _calcCts;

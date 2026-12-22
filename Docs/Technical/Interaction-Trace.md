@@ -168,7 +168,25 @@ What it says about the remaining slices:
   per frame, so S2 alone won't raise them.
 - **S3 (#1759):** few 2D frames were cancelled while dragging, because the S1 pacer already keeps
   the view still under a frame. Wheel zoom is a different story: it isn't paced, and it cancels
-  frame after frame (#1769).
+  frame after frame (#1769). Since #1769 a wheel step (any `RenderHint.Full`) is a paced
+  progressive request; in `S1769WheelBurstPacingTests` (36 steps 42 ms apart over 190 ms frames)
+  the old coalesce showed 0 new images in 1.5 s and the pacer 16–18 a second, longest gap about
+  140 ms. A live re-trace is still to come.
+- **S3 (#1759), done another way:** after #1769, traces of paced wheel bursts and pans in a test
+  harness (2D Mandelbrot and Burning Ship, frames of 31–191 ms) showed 0–17 Triggers that
+  cancelled a 2D frame in 1.5 s. The pacer forced none of the Mandelbrot ones: they were
+  progressive stages superseded by the next step, already out of date. The forced ones (Burning
+  Ship, no preview: 4–6) cancel the frame in flight, even a calculated one being uploaded.
+  So instead of per-calculator view snapshots, the pacer asks the host
+  (`KeepInFlightFrame`: a preview stage, a frame whose last full render took ≤ 50 ms, or a frame
+  being uploaded) and holds the force while that holds, up to HardStaleMs. Forced cancels fell
+  from 4–6 to 2 in those runs. Non-paced Triggers still cancel 2D frames.
+- **S2 (#1758), tried and moved to its own branch:** freeing the calculators' buffers at the
+  Present (the upload barrier as a count, no second buffer needed) and releasing the pacer there
+  doubled cheap drags in the test (14 ms Present stub: 31 → 60 images/s). The live trace on the
+  GT 710 box showed it adds one to two display periods of latency where Present is the limit, for
+  no gain in rate (see *Live reading: batch 2D* below). It is reworked on
+  `perf/present-overlap-1758`; this branch keeps the pacer on `FrameLanded`.
 - **S4 (#1760):** Math Plane 3D already runs at the refresh rate (2.2 ms calc).
 - **S7 (#1763):** the post pipeline is 0.7–1.0 ms. That is small next to a 15 ms calculation.
 - **Resize (#1768):** blocks the UI thread up to 195 ms a step. 41 of 116 frames calculated at
@@ -305,6 +323,42 @@ view.
 - the constructor and a resize allocate 81 MB instead of 634 MB;
 - a type first used after a resize and a colour change renders byte-equal to a fresh host;
 - a calculator that was made, then recoloured and resized, renders byte-equal to a fresh host too.
+
+## Live reading: batch 2D (2026-12-22, GT 710 box, Debug and Release)
+
+The user traced the `perf/frame-pipeline-2d` build (#1769, #1759, #1758) on the i5-13420H +
+GT 710 machine: wheel bursts and pans on 2D Mandelbrot, Mandelbulb and Mirror Spheres orbits, and
+Math Plane drags. Release figures below; Debug matches.
+
+| Interaction | Frames shown / s | Longest gap | Calc median | Present median | Handler to screen p50 / p95 |
+|---|---|---|---|---|---|
+| 2D wheel bursts (9) | 10–18 (5 once) | 78–307 ms (773 ms once, see below) | 18–37 ms preview, 33–99 ms final | 0.3–0.4 ms | 27–48 / 32–88 ms (282 / 722 once) |
+| 2D pan, level-2 previews (2) | 28–32 | 105–177 ms | 27 ms preview | 0.3–0.4 ms | 35–36 / 59–83 ms |
+| 2D pan at a ~95 ms view (2) | 10–11 | 253–287 ms | 2–4 ms preview, ~95 ms level 0 | 0.4 ms | 102–108 / 193–201 ms |
+| Mandelbulb orbit (10) | 30–38 (8 in one 0.7 s orbit) | 31–134 ms (500 once) | ~5 ms preview (plus ~26 ms barrier wait) | 30–31 ms | 95–107 / 113–121 ms |
+| Math Plane drag (2) | 31–32 | 146–226 ms | 0.8 ms | 30 ms | 73–75 / 91 ms |
+
+What it says:
+- **#1769 holds.** No wheel burst came near the old 1071 ms gap from cancelled frames. The one
+  773 ms gap was a full-resolution final that took about 890 ms to stop after a wheel Trigger
+  cancelled it (#2325). The pacer had already started the next render.
+- **#2326:** at one view, DynamicResolution started ~95 ms pan frames at level 0 (no preview). The
+  pacer forced two of three of them about 87 ms in, just before they finished. At another view the
+  same pans started at level 2 and ran at 28–32/s with no cancels.
+- **#1758 adds latency on this machine.** Here a Present takes a whole ~31 ms display period
+  whenever frames arrive back to back (a 2D frame that arrives late presents in 0.4 ms). The
+  display gives about 32 frames a second at most. Releasing the pacer at `FramePresenting`
+  overlaps the next calculation with that Present, as designed. But the finished frame then waits
+  for the current Present before its own: Math Plane's upload takes 60 ms (30 waiting, 30
+  presenting), so handler to screen is about 75 ms for no gain in rate. Mandelbulb is worse: the
+  pacer counts any frame's `FramePresenting`, so two paced frames stay in flight. Its calculation
+  is about 5 ms, but each job waits about 26 ms on the upload barrier (held by the upload waiting
+  for the gate), and a Trigger reaches the screen about 93 ms later, three display periods. The
+  test stub's fixed 14 ms Present overstated the gain: a vsync'd Present waits only until the next
+  vblank, so a serial pipeline already runs at the display rate when calculation fits in a period.
+  So #1758 was split off the batch: the PR for #1769 and #1759 keeps the pacer on `FrameLanded`,
+  and the overlap is reworked on `perf/present-overlap-1758` (overlap only when calculation is the
+  bottleneck, and count only the paced frame's own Present).
 
 ## Files
 
