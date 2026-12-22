@@ -140,7 +140,9 @@ analyser on the development machine:
 Since S1, the pacer starts the next render only when a frame lands, and a frame lands only after
 its Present. So calculation and Present run one after the other, never at the same time. That is
 the S2 headroom (#1758): overlapping the next calculation with the current Present. It needs a
-second upload buffer and a pacer release at upload start, not at landing.
+second upload buffer and a pacer release at upload start, not at landing. (Measured as a no-go
+for paced input in 2026-12: see *#1758 rework: measured with a vsync model* below. A vsync'd
+Present blocks only until the next vblank, so the serial pipeline already overlaps enough.)
 
 ## First live reading (2026-11-13, user's machine, about 1280×744, 60 Hz)
 
@@ -187,6 +189,11 @@ What it says about the remaining slices:
   GT 710 box showed it adds one to two display periods of latency where Present is the limit, for
   no gain in rate (see *Live reading: batch 2D* below). It is reworked on
   `perf/present-overlap-1758`; this branch keeps the pacer on `FrameLanded`.
+- **S2 (#1758), rework result: no-go.** With a test display that blocks like a vsync'd flip swap
+  chain, the pacer released at landing already shows a new frame every refresh while frames fit
+  in a period, and releasing it at the Present adds a period of latency for the same rate. The
+  rework found #2328 instead (the pacer counted a follow-on stage's landing as its own). See
+  *#1758 rework: measured with a vsync model* below.
 - **S4 (#1760):** Math Plane 3D already runs at the refresh rate (2.2 ms calc).
 - **S7 (#1763):** the post pipeline is 0.7–1.0 ms. That is small next to a 15 ms calculation.
 - **Resize (#1768):** blocks the UI thread up to 195 ms a step. 41 of 116 frames calculated at
@@ -324,11 +331,15 @@ view.
 - a type first used after a resize and a colour change renders byte-equal to a fresh host;
 - a calculator that was made, then recoloured and resized, renders byte-equal to a fresh host too.
 
-## Live reading: batch 2D (2026-12-22, GT 710 box, Debug and Release)
+## Live reading: batch 2D (2026-12-22, GT 710 box over RDP, Debug and Release)
 
 The user traced the `perf/frame-pipeline-2d` build (#1769, #1759, #1758) on the i5-13420H +
 GT 710 machine: wheel bursts and pans on 2D Mandelbrot, Mandelbulb and Mirror Spheres orbits, and
 Math Plane drags. Release figures below; Debug matches.
+
+Correction (2026-12-22, after the trace): the session ran over Remote Desktop. RDP delivers about
+30–32 frames a second, so the ~31 ms "display period" below is RDP's pacing, not the GT 710's
+display. The reasoning holds with that period; a local 60 Hz display has a 16.7 ms one.
 
 | Interaction | Frames shown / s | Longest gap | Calc median | Present median | Handler to screen p50 / p95 |
 |---|---|---|---|---|---|
@@ -345,7 +356,7 @@ What it says:
 - **#2326:** at one view, DynamicResolution started ~95 ms pan frames at level 0 (no preview). The
   pacer forced two of three of them about 87 ms in, just before they finished. At another view the
   same pans started at level 2 and ran at 28–32/s with no cancels.
-- **#1758 adds latency on this machine.** Here a Present takes a whole ~31 ms display period
+- **#1758 adds latency on this machine.** Here (over RDP) a Present takes a whole ~31 ms period
   whenever frames arrive back to back (a 2D frame that arrives late presents in 0.4 ms). The
   display gives about 32 frames a second at most. Releasing the pacer at `FramePresenting`
   overlaps the next calculation with that Present, as designed. But the finished frame then waits
@@ -359,6 +370,92 @@ What it says:
   So #1758 was split off the batch: the PR for #1769 and #1759 keeps the pacer on `FrameLanded`,
   and the overlap is reworked on `perf/present-overlap-1758` (overlap only when calculation is the
   bottleneck, and count only the paced frame's own Present).
+- Later finding (#2328): two paced frames in flight on Mandelbulb is not only an overlap effect.
+  With the pacer on `FrameLanded` too, a follow-on stage's landing was counted as the paced
+  frame's, so 3D drags ran two paced jobs deep. Fixed on `perf/present-overlap-1758`.
+
+## #1758 rework: measured with a vsync model (2026-12-22)
+
+The first #1758 build was tested against a stub whose Present always slept 14 ms. A vsync'd flip
+swap chain does not do that: with one frame queued, a Present returns at once when the queue slot
+is free (the frame is shown at the next vblank) and blocks only while a frame is still queued,
+until that frame is shown. `Server.Tests/FlipQueueDisplay.cs` models this. It matches both live
+traces: a late frame presents in under a millisecond, frames that come back to back block for up
+to one period.
+
+With that model, the next calculation already overlaps the queued frame's wait: frame k+1 is
+calculated while frame k waits in the queue for its vblank. So:
+- **Frames cheaper than a period:** the pacer released at landing (serial) shows a new frame on
+  every refresh. Releasing it at the Present (overlap) shows the same frames one period later.
+- **Frames dearer than a period:** the queue slot is free when each frame arrives, a Present does
+  not block, and there is nothing to overlap. Both release points give the same rate and latency.
+
+A probe (host test, 2D Mandelbrot pan, 160 moves 6 ms apart, pacer driven directly) measured the
+distinct frames shown and the time from the newest move a frame includes to its vblank:
+
+| Frame cost | Period | Serial: frames/s, latency p50 / p95 | Overlap: frames/s, latency p50 / p95 |
+|---|---|---|---|
+| 2.6 ms | 6.9 ms (144 Hz) | 60 / s, 17 / 20 ms | 63 / s, 22 / 26 ms |
+| 2.6 ms | 16.7 ms (60 Hz) | 29 / s (*), 36 / 39 ms | 29 / s (*), 52 / 56 ms |
+| 2.6 ms | 31 ms (RDP) | 17 / s (*), 65 / 68 ms | 18 / s (*), 94 / 98 ms |
+| 38 ms | 16.7 ms | 39 / s, 34 / 57 ms | 39 / s, 36 / 57 ms |
+| 38 ms | 31 ms | 29 / s, 63 / 68 ms | 29 / s, 65 / 97 ms |
+| 80 ms | 16.7 ms | 8 / s, 102 / 111 ms | 8 / s, 93 / 99 ms |
+| 80 ms | 31 ms | 7 / s, 104 / 122 ms | 7 / s, 87 / 124 ms |
+
+(*) Undercounted: at that window size moves of under a pixel gave equal images (73 distinct for
+161 views). Through MainViewModel with one-pixel moves (`S1758FlipQueuePacingTests`) the serial
+pacer shows 58–60 new frames a second at 60 Hz and 31–32 at 31 ms. The 80 ms rows are noise
+either way: one frame per many moves.
+
+A Mandelbulb orbit (1280×744 Draft, 100 moves 20 ms apart) gave serial 42 / s and overlap 38 / s
+at 60 Hz, and 32 / s each at 31 ms.
+
+Result: no-go for paced input; the pacer stays on `FrameLanded`. Two things came out of it:
+- **#2328:** on that Mandelbulb run with the serial pacer, 74 of 83 Triggers found a job in flight.
+  The pacer counted any landing as its own frame's: a chain's follow-on stage, started while no
+  move was pending, landed while the paced Trigger queued behind it, and the pacer fired again.
+  `FrameLanded` now passes `FrameLandedEventArgs` (`AnswersLatestTrigger`, from the host's
+  Trigger generation) and MainViewModel counts only those landings. `S2328PacerLatestTriggerTests`:
+  0 of 42–48 paced Triggers keep a job in flight (39 of 43 with the filter removed).
+- **`S1758FlipQueuePacingTests`** guards the serial result: a cheap pan through MainViewModel shows
+  a new frame on at least 80 % of refreshes at 60 Hz and at 31 ms.
+
+Left as an idea, not measured: starting a progressive chain's next stage when the preview is
+committed rather than after its Present returns would save up to one period per stage, and only
+when a stage is cheaper than a period. It needs the upload barrier as a count again (the first
+#1758 build had it), for at most a period off a chain's settle time.
+
+## Live reading: #2328 (2026-12-22, RTX 5080 locally, GT 710 over RDP)
+
+The user traced `perf/present-overlap-1758` (pacer on `FrameLanded`, the #2328 filter) on both
+machines: 2D Mandelbrot pans and Mandelbulb orbits, Release.
+
+| Machine | Interaction | Frames shown / s | Calc median | Present median | Handler to screen p50 / p95 | Kept in flight |
+|---|---|---|---|---|---|---|
+| RTX 5080 | 2D pan, cheap (2) | 94–98 (input 96 moves/s) | ~1 ms | 0.2 ms | 1 / 2–8 ms | 0 |
+| RTX 5080 | 2D pan, previews (3) | 48–60 | 12 ms preview, 33–42 ms final | 0.3 ms | 21–22 / 31–33 ms | 0 |
+| RTX 5080 | Mandelbulb orbit (4) | 35–43 | 20–22 ms preview | 0.3–0.9 ms | 31–35 / 43–46 ms | 0–1 |
+| GT 710, RDP | 2D pan, no preview (3) | 22–31 | 29 ms final | 0.4 ms | 42–49 / 57–85 ms | 0 |
+| GT 710, RDP | 2D pan, previews (1) | 28 | 18 ms preview | 0.6 ms | 41 / 50 ms | 0 |
+| GT 710, RDP | Mandelbulb orbit (3) | 30–32 | 19 ms preview | 9–12 ms | 39–44 / 53–62 ms | 0–4 |
+
+What it says:
+- **#2328 holds on both machines.** Pairing each 3D Trigger with what started it: of the Triggers
+  the pacer fired on a landing, 0 of 189 (GT 710) and 0 of 228 (RTX 5080) found a job in flight.
+  The few kept ones (5 and 2) were idle starts at the beginning of a drag, queued behind a running
+  stage, as intended. Before the fix the overlap build kept 46 of 48 on the GT 710.
+- **Mandelbulb latency on the GT 710 over RDP** fell from 95–107 / 113–121 ms (the first #1758
+  build, two jobs deep) to 39–44 / 53–62 ms, at the same 30–32 frames a second (RDP's rate).
+- **The RTX 5080 never waits in Present** (0.2–0.9 ms): its display takes frames faster than these
+  drags make them. Cheap 2D pans follow the mouse one Trigger per move (245 of 245 requests found
+  the pacer idle). Mandelbulb is calculation-bound at 20–22 ms previews.
+- The long gaps in both traces are pauses between drags: each drag's first request reaches the
+  screen 10–30 ms after it arrives, or after cancelling the previous release's full-resolution
+  final (~1.1 s for Mandelbulb on both machines).
+- The analyzer's S2 hints suggested the overlap; they now say a long Present is the display's
+  rate (#1758), and a long barrier wait points at two jobs in flight (#2328). Occupancy shares are
+  no longer printed for windows under 50 ms (they read as thousands of per cent).
 
 ## Files
 

@@ -432,7 +432,7 @@ Order from the epic (#1756), with the user-visible bug first:
 |---|---|---|
 | 1 | #1769 | Wheel-zoom bursts: gaps up to 1 s. |
 | 2 | #1759 | S3: 2D calculators snapshot their view so 2D frames can finish in flight. |
-| 3 | #1758 | S2: overlap the next calculation with Present (ping-pong upload buffer). |
+| 3 | #1758 | S2: overlap the next calculation with Present (ping-pong upload buffer). Reworked: measured as a no-go; fix #2328 instead. |
 
 - Epic method: measure before and after, mutation checks, **a live trace from the user
   before merging**. Plan the PR around the user's availability.
@@ -445,6 +445,13 @@ Order from the epic (#1756), with the user-visible bug first:
   rate. By the user's choice it was split off: reverted on this branch and reworked on
   `perf/present-overlap-1758`. Measurements are in `Interaction-Trace.md` (S2 / S3 bullets and
   *Live reading: batch 2D*). Bugs from the trace: #2325, #2326.
+- 2D rework notes (2026-12-22): the GT 710 trace was over RDP, which presents at ~32/s, so its
+  ~31 ms Present was RDP's pacing. With a test display that blocks like a vsync'd flip swap chain
+  (`FlipQueueDisplay`), the pacer released at landing already shows a new frame every refresh
+  while frames fit in a period, and the overlap only adds a period of latency: #1758 is a no-go
+  for paced input (*#1758 rework* in `Interaction-Trace.md`). The rework found #2328 (the pacer
+  counted a follow-on stage's landing as its own, so 3D drags kept two paced jobs in flight),
+  fixed on `perf/present-overlap-1758` with a guard test for the serial result.
 
 ### 2E — Interactivity II: UI thread and secondary paths (high; 2 suites)
 
@@ -600,7 +607,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2A | - | - | Suite-window filler. |
 | 2B | active | #2289 (merged) | #2163 merged in PR #2289; it also puts #2049's Magnetised BH, Mixmaster and BH ring on the GPU in fp64. Left: #2049's GT 710 / Intel UHD speed-ups for those three (`--odegpuprobe magbh mixmaster bhring` on the GT 710 box) and Part B beyond Hénon–Heiles, then #2249. After merge, tick P4 in #2159. |
 | 2C | done (2026-12-21) | #2321, #2322, #2324 | #1670 and #1671 done (PR #2321, at high, user's choice). #2224, #1672, #2018 done (PR #2322, medium); Env epic #1667 closed. #2223 done (PR #2324, xhigh, with the poster preview fix); #2223 and #2077 closed. |
-| 2D | active: #1769 + #1759 in review; #1758 reworked | - | Live trace 2026-12-22 (GT 710): #1769 and #1759 hold; #1758 adds latency, split off by the user's choice (reverted on `perf/frame-pipeline-2d`, rework on `perf/present-overlap-1758`). Filed #2325 (final frame slow to cancel), #2326 (DynamicResolution level 0 on ~95 ms pans). Full suite after the split 2026-12-22: 12,146 passed, 0 failed, 18 skipped (51 min). Left: the PR for #1769 and #1759 (opened); #1758 rework (overlap only when calculation is the bottleneck; count only the paced frame's Present) and its own live trace. |
+| 2D | active: #1769 + #1759 merged (PR #2327); #1758 measured no-go, #2328 fixed and live-traced on both machines (`perf/present-overlap-1758`) | #2327 | Live trace 2026-12-22 (GT 710): #1769 and #1759 hold; #1758 adds latency, split off by the user's choice (reverted on `perf/frame-pipeline-2d`, rework on `perf/present-overlap-1758`). Filed #2325 (final frame slow to cancel), #2326 (DynamicResolution level 0 on ~95 ms pans). Full suite after the split 2026-12-22: 12,146 passed, 0 failed, 18 skipped (51 min). Left: the PR for #1769 and #1759 (opened); #1758 rework (overlap only when calculation is the bottleneck; count only the paced frame's Present) and its own live trace. |
 | 2E | - | - | Needs a user live trace before merge. |
 | 2F | - | - | - |
 | 2G | - | - | After 2F. |
@@ -629,6 +636,9 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2316 | 2026-12-21 user testing after PR #2315 (#2307): User Bulb dialog sliders / numeric fields out of sync (likely `CallerMemberName` in `SetRender` / `SetCam`), saved bulbs render wrong, colour-banded balls after switching | fixed, PR #2319 (merged 2026-12-21); open until the user's in-app check |
 | #2317 | 2026-12-21 user testing (#2316): User Bulb 3D GPU backend much slower than CPU | 2F / 2G (use the hardware; xhigh, needs the RTX 5080) |
 | #2318 | 2026-12-21 #2316: User Bulb render settings have no `--param` key; no Command builder gap banner | 3 (batch parity, high) |
+| #2325 | 2026-12-22 batch 2D live trace: a cancelled full-resolution final took ~890 ms to stop | 2E or later (high) |
+| #2326 | 2026-12-22 batch 2D live trace: DynamicResolution starts ~95 ms pan frames at level 0; the pacer cancels most | 2E or later (high) |
+| #2328 | 2026-12-22 #1758 rework: the pacer counted a follow-on stage's landing as its own (two paced jobs on 3D drags) | 2D, fixed on `perf/present-overlap-1758` |
 
 ### 9.3 Session log
 
@@ -663,6 +673,8 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-21 | 2C | PR #2322 merged (#2224, #1672, #2018; Command panel now shows the environment prefix as tokens); #1667 closed. #2223 on `feat/live-rotation-2d-2223` (xhigh): live view turn (`FractalViewState.ViewRotationDeg`, `ViewTurn`): the host renders a square canvas at the window's pixel size and turns it after post-FX (same resample as the export); ViewCamera turns input; Navigate Turn / Level; Capture view as key keeps the turn; stills via `PosterRequest.ViewTurnDeg` and `--view-turn`. Full suite: 12,146 passed, 2 failed (S2302 #2312 and S2160 #2323, both timing flakes, pass 3 of 3 alone), 8 skipped (51 min). | 2C done; next 2D (xhigh, needs a user live trace) or 2E. |
 | 2026-12-21 | 2D | PR #2324 merged (#2223 with the poster preview fix; #2223 and #2077 closed). 2D on `perf/frame-pipeline-2d` (xhigh), one commit per issue. #1769: wheel / key-repeat zoom steps go through the pacer (test burst over 190 ms frames: 0 → 16–18 images/s). #1759: pacer keep test `KeepInFlightFrame` (preview stage, cheap last frame, or uploading), user chose the small fix over snapshots. #1758: barrier count freed at the Present plus `FramePresenting` (14 ms Present stub: cheap drags 31 → 60 images/s, paced and unpaced, whole frames only). Mutation checks for each. Full suite: 12,157 passed, 2 failed (#2312 flake; S2125 slow list, fixed), 8 skipped (52 min). | User live trace (`FF_INTERACTION_TRACE=1`: wheel burst, 2D pan, 3D drag, Math Plane drag), then push and open the PR; then 2E (high). |
 | 2026-12-22 | 2D | User live trace on the GT 710 box (Debug and Release): wheel bursts no longer go near 1 s (one 773 ms gap from a final that took ~890 ms to stop, #2325); pans with level-2 previews 28-32/s; at one view DynamicResolution started ~95 ms pan frames at level 0 and the pacer cancelled two thirds just before they finished (#2326). #1758: Present takes a full ~31 ms period there, so the overlap only added latency (Math Plane ~75 ms, Mandelbulb ~106 ms handler to screen, two paced frames in flight). User chose to split: #1758 reverted on `perf/frame-pipeline-2d`, kept on `perf/present-overlap-1758` for rework. | Full suite, then the PR for #1769 and #1759; then the #1758 rework (xhigh) with a live trace on both machines, or 2E. |
+| 2026-12-22 | 2D | PR #2327 merged (#1769, #1759 closed). #1758 rework on `perf/present-overlap-1758` (xhigh). Correction: the GT 710 live trace was over RDP (~32 frames/s), so its ~31 ms Present was RDP pacing; the RTX 5080 box is local. A flip-queue vsync test display (`FlipQueueDisplay`) shows the pacer released at landing already gives a new frame every refresh while frames fit in a period (probe, 2D pan at 60 Hz: serial 36 ms vs overlap 52 ms from move to vblank, same rate; 31 ms period: 65 vs 94 ms), so #1758 is a no-go for paced input. Found and fixed #2328: the pacer counted a follow-on stage's landing as its own (Mandelbulb: 74 of 83 Triggers two jobs deep); `FrameLanded` now passes `FrameLandedEventArgs.AnswersLatestTrigger`. Tests `S2328PacerLatestTriggerTests` (0 of 42-48 kept; mutant 39 of 43) and `S1758FlipQueuePacingTests` (58-60/s at 60 Hz; every-second-landing mutant 31/s). Full suite: 12,149 passed, 1 failed (S2302, flake #2312, 3/3 alone), 18 skipped (54 min). | User live traces (Mandelbulb orbit, 2D pan) on the RTX 5080 locally and the GT 710 over RDP; then PR (closes #2328; #1758 closed as measured no-go, user's call). |
+| 2026-12-22 | 2D | Branch pushed; user live traces on both machines (`perf/present-overlap-1758`, Release). #2328 holds: of 3D Triggers the pacer fired on a landing, 0 of 189 (GT 710 over RDP) and 0 of 228 (RTX 5080, local) kept a job in flight; GT 710 Mandelbulb handler to screen 39-44 / 53-62 ms (was 95-107 / 113-121 in the overlap build) at RDP's 30-32/s; RTX 5080 cheap pans 94-98/s following the mouse, Mandelbulb 35-43/s calc-bound, Present never waits. Analyzer: S2 hints no longer suggest the overlap; no occupancy % for windows under 50 ms. | Push and the PR (closes #2328); close #1758 as measured no-go (user's call); then 2E (high). |
 
 ### 9.4 Active feature epics and WIP overrides
 
