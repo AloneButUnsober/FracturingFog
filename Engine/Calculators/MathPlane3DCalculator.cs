@@ -656,40 +656,69 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
 
     // ── Triangles ────────────────────────────────────────────────────────────
 
-    // #1760 — the three raster passes split the image into row bands, one task each. Every band
-    // scans every triangle in list order but writes only its own rows, so each pixel sees the same
-    // fragments in the same order as the serial loop: the result is byte-identical. (The per-pixel
-    // depth test and the back-to-front blend are order-dependent; banding by rows keeps the order.)
-    // Bands are small (4 per core, at least 16 rows) so a scene in the middle rows still spreads
-    // over every core: Parallel.For hands them out as cores free up.
+    // #1760 — the three raster passes split the image into row bands, one task each. The triangles
+    // are first binned to the bands their rows touch, keeping list order, so every band scans its
+    // triangles in the serial loop's order and writes only its own rows: each pixel sees the same
+    // fragments in the same order, and the result is byte-identical. (The per-pixel depth test and
+    // the back-to-front blend are order-dependent; banding by rows keeps the order.) Binning first
+    // matters: a band setting up every triangle of a 13 K-triangle mesh cost more than it saved
+    // (a Debug drag fell from 20 to 12 frames/s). Bands are small (2 per core, at least 16 rows) so
+    // a scene in the middle rows still spreads over every core.
     private const int MinBandRows = 16;
 
     // A short list (the default scene's arrowheads: 60) costs less than the hand-off.
     private const int MinBandTriangles = 128;
 
-    private static void ForBands(int h, int triangles, Action<int, int> band)
+    private static void ScanBanded(IReadOnlyList<ScreenTriangle> tris, int w, int h, Func<Fragment> fragment)
     {
-        int n = Environment.ProcessorCount < 2 || triangles < MinBandTriangles ? 1
-              : Math.Min(4 * Environment.ProcessorCount, h / MinBandRows);
-        if (n <= 1) { band(0, h); return; }
-        System.Threading.Tasks.Parallel.For(0, n, k => band((int)((long)k * h / n), (int)((long)(k + 1) * h / n)));
+        int count = tris.Count;
+        if (count == 0 || h <= 0) return;
+        int n = Environment.ProcessorCount < 2 || count < MinBandTriangles ? 1
+              : Math.Min(2 * Environment.ProcessorCount, h / MinBandRows);
+        if (n <= 1)
+        {
+            var f = fragment();
+            for (int k = 0; k < count; k++) Scan(tris[k], w, 0, h, f);
+            return;
+        }
+        int Lo(int b) => (int)((long)b * h / n);
+        int BandOf(int y)
+        {
+            int b = (int)((long)y * n / h);
+            while (b + 1 < n && Lo(b + 1) <= y) b++;
+            while (b > 0 && Lo(b) > y) b--;
+            return b;
+        }
+        var bins = new List<int>[n];
+        for (int b = 0; b < n; b++) bins[b] = new List<int>(count / n + 16);
+        for (int k = 0; k < count; k++)
+        {
+            var t = tris[k];
+            double ymin = Math.Min(t.A.Y, Math.Min(t.B.Y, t.C.Y)), ymax = Math.Max(t.A.Y, Math.Max(t.B.Y, t.C.Y));
+            // Non-finite corners give a non-finite area, which Scan skips; off-screen rows draw nothing.
+            if (!double.IsFinite(ymin) || !double.IsFinite(ymax) || Math.Ceiling(ymax) < 0 || Math.Floor(ymin) > h - 1) continue;
+            int b0 = BandOf((int)Math.Clamp(Math.Floor(ymin), 0, h - 1));
+            int b1 = BandOf((int)Math.Clamp(Math.Ceiling(ymax), 0, h - 1));
+            for (int b = b0; b <= b1; b++) bins[b].Add(k);
+        }
+        System.Threading.Tasks.Parallel.For(0, n, b =>
+        {
+            var f = fragment();
+            int lo = Lo(b), hi = Lo(b + 1);
+            foreach (int k in bins[b]) Scan(tris[k], w, lo, hi, f);
+        });
     }
 
     /// <summary>Rasterize <paramref name="tris"/> into colour + 1/z depth (nearer = larger 1/z);
     /// the same pixels as <see cref="Rasterize"/> on each in turn (#1760: row bands in parallel).</summary>
     public static void RasterizeAll(IReadOnlyList<ScreenTriangle> tris, uint[] color, float[] depth, int w, int h)
     {
-        if (tris.Count == 0) return;
-        ForBands(h, tris.Count, (lo, hi) =>
-        {
-            Fragment f = (int i, double iz, uint c) =>
+        ScanBanded(tris, w, h, () => (int i, double iz, uint c) =>
             {
                 if (iz <= depth[i]) return;
                 depth[i] = (float)iz;
                 color[i] = 0xFF000000u | (c & 0xFFFFFF);
-            };
-            for (int k = 0; k < tris.Count; k++) Scan(tris[k], w, lo, hi, f);
-        });
+            });
     }
 
     /// <summary>Fill one triangle: pixel centres inside it (top-left rule on shared edges)
@@ -715,32 +744,22 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
     /// row bands: byte-identical to the serial loop.</summary>
     public static void RasterizeBlendAll(IReadOnlyList<ScreenTriangle> tris, uint[] color, float[] depth, int w, int h)
     {
-        if (tris.Count == 0) return;
-        ForBands(h, tris.Count, (lo, hi) =>
-        {
-            Fragment f = (int i, double iz, uint c) =>
+        ScanBanded(tris, w, h, () => (int i, double iz, uint c) =>
             {
                 if (iz <= depth[i]) return;
                 color[i] = Blend(color[i], c);
-            };
-            for (int k = 0; k < tris.Count; k++) Scan(tris[k], w, lo, hi, f);
-        });
+            });
     }
 
     /// <summary>The nearest translucent fragment per pixel that passes the opaque depth test
     /// (#1760: in row bands).</summary>
     public static void RasterizeNearestAll(IReadOnlyList<ScreenTriangle> tris, float[] depth, float[] nearest, int w, int h)
     {
-        if (tris.Count == 0) return;
-        ForBands(h, tris.Count, (lo, hi) =>
-        {
-            Fragment f = (int i, double iz, uint c) =>
+        ScanBanded(tris, w, h, () => (int i, double iz, uint c) =>
             {
                 if (iz <= depth[i] || iz <= nearest[i]) return;
                 nearest[i] = (float)iz;
-            };
-            for (int k = 0; k < tris.Count; k++) Scan(tris[k], w, lo, hi, f);
-        });
+            });
     }
 
     /// <summary>One triangle's nearest-translucent pass (the serial reference of
