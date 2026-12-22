@@ -436,6 +436,12 @@ Order from the epic (#1756), with the user-visible bug first:
 
 - Epic method: measure before and after, mutation checks, **a live trace from the user
   before merging**. Plan the PR around the user's availability.
+- 2D notes (2026-12-21): #1769 sends every `RenderHint.Full` through the pacer (the coalesce
+  timer is gone). #1759 was done another way, by the user's choice: the pacer asks the host
+  `KeepInFlightFrame` before forcing a start, and no per-calculator snapshot is needed for paced
+  input. #1758 needed no ping-pong buffer: the upload barrier is now a count, freed at the
+  Present, and the pacer is released on the new `FramePresenting`. Measurements are in
+  `Interaction-Trace.md` (S2 / S3 bullets).
 
 ### 2E — Interactivity II: UI thread and secondary paths (high; 2 suites)
 
@@ -590,8 +596,8 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 1F | PR #2309 merged; HW pending | #2309 | #2274, #1327 (see the 1F notes). Full suite 2026-12-20: 12,022 passed, 0 failed, 18 skipped (50.5 min). Left: RTX 5080 run (§8.3); both issues close on that run. Crash fixes from testing: #2310, #2311 (PR #2314, merged). |
 | 2A | - | - | Suite-window filler. |
 | 2B | active | #2289 (merged) | #2163 merged in PR #2289; it also puts #2049's Magnetised BH, Mixmaster and BH ring on the GPU in fp64. Left: #2049's GT 710 / Intel UHD speed-ups for those three (`--odegpuprobe magbh mixmaster bhring` on the GT 710 box) and Part B beyond Hénon–Heiles, then #2249. After merge, tick P4 in #2159. |
-| 2C | done (2026-12-21) | #2321, #2322 | #1670 and #1671 done (PR #2321, at high, user's choice). #2224, #1672, #2018 done (PR #2322, medium); Env epic #1667 closed. #2223 done on `feat/live-rotation-2d-2223` (xhigh): closes #2077 on merge. |
-| 2D | - | - | Needs a user live trace before merge. |
+| 2C | done (2026-12-21) | #2321, #2322, #2324 | #1670 and #1671 done (PR #2321, at high, user's choice). #2224, #1672, #2018 done (PR #2322, medium); Env epic #1667 closed. #2223 done (PR #2324, xhigh, with the poster preview fix); #2223 and #2077 closed. |
+| 2D | code done, live trace pending | - | #1769, #1759, #1758 on `perf/frame-pipeline-2d`, one commit each (see the 2D notes). Full suite 2026-12-21: 12,157 passed, 2 failed, 8 skipped (52 min); S2302 is #2312 (passes 3/3 alone), S2125 listed the batch's new slow tests (fixed). Left: the user's live trace (wheel burst, pan, drag), then the PR. |
 | 2E | - | - | Needs a user live trace before merge. |
 | 2F | - | - | - |
 | 2G | - | - | After 2F. |
@@ -652,6 +658,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-21 | 2C | #1670 and #1671 on `feat/env-restart-safe-2c`, PR #2321 (merged): Environment panel Restart with a view hand-off file (`--restore-view`), safe mode for Danger switches (launch marker cleared on the first frame; a leftover marker or a recorded GPU reset skips them; Shift skips all saved switches). Smoke test found two bugs, fixed in the PR: owned windows that hide on close vetoed the main window's close (now `CloseForShutdown` + `Shutdown`), and the child inherited the saved values as shell values (now removed from its environment); title badge [SAFE MODE]. Full suite: 12,078 passed, 1 failed (GIF temp-file lock, filed #2320), 8 skipped (48 min). | 2C: #2224 at medium. |
 | 2026-12-21 | 2C | #2224, #1672, #2018 on `feat/scene-camera-lane-2d-2224` (one commit per issue, medium): Scene timeline Camera lane draws, adds (on the played zoom), retimes and deletes a 2-D shot's 2D keys; Command builder environment prefix for rendering `FF_*` switches (PowerShell / Cmd / Bash, parsed back, gap banner, Run applies it; `EnvPrefix`); environment recipes (7 built-ins, user recipes in env-recipes.json, panel Recipes group, `--env-recipe` on batch and launch with a log line; recipe JSON export not done). Full suite: 12,117 passed, 1 failed (S2302 band target, known flake #2312), 8 skipped (52 min). | 2C: #2223 (xhigh) left; Env epic #1667 S1-S6 done. |
 | 2026-12-21 | 2C | PR #2322 merged (#2224, #1672, #2018; Command panel now shows the environment prefix as tokens); #1667 closed. #2223 on `feat/live-rotation-2d-2223` (xhigh): live view turn (`FractalViewState.ViewRotationDeg`, `ViewTurn`): the host renders a square canvas at the window's pixel size and turns it after post-FX (same resample as the export); ViewCamera turns input; Navigate Turn / Level; Capture view as key keeps the turn; stills via `PosterRequest.ViewTurnDeg` and `--view-turn`. Full suite: 12,146 passed, 2 failed (S2302 #2312 and S2160 #2323, both timing flakes, pass 3 of 3 alone), 8 skipped (51 min). | 2C done; next 2D (xhigh, needs a user live trace) or 2E. |
+| 2026-12-21 | 2D | PR #2324 merged (#2223 with the poster preview fix; #2223 and #2077 closed). 2D on `perf/frame-pipeline-2d` (xhigh), one commit per issue. #1769: wheel / key-repeat zoom steps go through the pacer (test burst over 190 ms frames: 0 → 16–18 images/s). #1759: pacer keep test `KeepInFlightFrame` (preview stage, cheap last frame, or uploading), user chose the small fix over snapshots. #1758: barrier count freed at the Present plus `FramePresenting` (14 ms Present stub: cheap drags 31 → 60 images/s, paced and unpaced, whole frames only). Mutation checks for each. Full suite: 12,157 passed, 2 failed (#2312 flake; S2125 slow list, fixed), 8 skipped (52 min). | User live trace (`FF_INTERACTION_TRACE=1`: wheel burst, 2D pan, 3D drag, Math Plane drag), then push and open the PR; then 2E (high). |
 
 ### 9.4 Active feature epics and WIP overrides
 
