@@ -73,7 +73,6 @@ public sealed class S1758PacedPresentOverlapTests
         Assert.Fail("the render host did not settle in 20 s");
     }
 
-    [Trait(TestSpeed.Name, TestSpeed.Slow)]
     [Fact]
     public void A_paced_drag_calculates_the_next_frame_during_the_present()
     {
