@@ -44,7 +44,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSource,
+public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
@@ -109,6 +109,10 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
     public bool SupportsZoomPan => true;
     public FractalParameters FractalParameters { get; set; } = new();
 
+    /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
+    public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
+    /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
+    public string? SubRectRefusal => MaskExact ? null : "solid blocks fill each block from its traced ring";
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private HenonHeilesCalculator? _preview;
@@ -160,6 +164,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
         bool shade = p.HenonHeilesShadeExits;
 
         int width = Width, height = Height;
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
         LastSolidFilled = 0;
@@ -183,7 +188,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
         }
         void Pixel(int x, int y, Span<double> s)
         {
-            var (a, b) = PlaneAt(x + 0.5, y + 0.5, width, height, cx, cy, zoom);
+            var (a, b) = PlaneAt(x + offX + 0.5, y + offY + 0.5, frameW, frameH, cx, cy, zoom);
             Store(y * width + x, scene.Trace(a, b, s));
         }
 
@@ -196,7 +201,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, IHeightFieldSour
             job, width, height, mask,
             (idx, st) =>
             {
-                var (a, b) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+                var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return scene.LaunchState(a, b, st) && st[0] * st[0] + st[1] * st[1] <= exit2;
             },
             (idx, r, i) => Store(idx, HenonHeilesGpu.OutcomeOf(r, i)),

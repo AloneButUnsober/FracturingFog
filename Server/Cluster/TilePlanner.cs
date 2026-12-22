@@ -24,6 +24,14 @@
 // (LSystem, IFS, StrangeAttractor, Mandelbulb*, TearDrop) are refused
 // at planning time — distributed rendering for those types lands in
 // a later phase.
+//
+// #2199 (U3 of #2195) — PlanImageSubRect: the tiles of a family whose
+// calculator renders an exact sub-rectangle (ISubRectRender in the Engine:
+// the physics / basin families) keep the image's centre, zoom and size and
+// carry their place in it (ImageWidth / ImageHeight + SubRectOffsetX / Y),
+// so each tile is the same pixels of the whole frame, byte for byte. The
+// master decides which requests qualify through a host-wired policy
+// (ClusterCoordinator.SubRectPolicy); the worker checks again.
 
 using System;
 using System.Collections.Generic;
@@ -206,6 +214,72 @@ public static class TilePlanner
                 // grid of mini-watermarks in the merged artifact.
                 tileReq.SuppressDecorations = true;
 
+                tiles.Add(new TileJobDto
+                {
+                    TileId      = tileId++,
+                    OffsetX     = offX,
+                    OffsetY     = offY,
+                    ImageWidth  = W,
+                    ImageHeight = H,
+                    Render      = tileReq,
+                });
+            }
+        }
+
+        return new Plan
+        {
+            ImageWidth       = W,
+            ImageHeight      = H,
+            TileTargetPixels = target,
+            Columns          = cols,
+            Rows             = rows,
+            Tiles            = tiles,
+        };
+    }
+
+    /// <summary>#2199 — the tiles of an image whose family renders exact sub-rectangles: the
+    /// same grid as <see cref="PlanImage"/>, but every tile keeps the image's own centre, zoom
+    /// and region (no per-tile geometry) and says where it sits (ImageWidth / ImageHeight,
+    /// SubRectOffsetX / Y). Centre and zoom may be absent (a named or inline region supplies
+    /// them): the worker resolves them exactly as a single-server render would.</summary>
+    public static Plan PlanImageSubRect(
+        RenderRequestDto request, int tilePixelsHint,
+        IReadOnlyList<int>? workerPrefHints = null,
+        double medianMsPerKilopixel = 0,
+        double targetTileMs = DefaultTargetTileMs)
+    {
+        if (request.Width <= 0 || request.Height <= 0)
+            throw new ArgumentException(
+                $"invalid image dims {request.Width}×{request.Height}");
+
+        int target = PickTargetPixels(tilePixelsHint, workerPrefHints, medianMsPerKilopixel, targetTileMs);
+        int W = request.Width, H = request.Height;
+        int cols = Math.Max(1, (W + target - 1) / target);
+        int rows = Math.Max(1, (H + target - 1) / target);
+
+        var tiles = new List<TileJobDto>(cols * rows);
+        int tileId = 0;
+        for (int row = 0; row < rows; row++)
+        {
+            int offY = row * target;
+            int tH = Math.Min(target, H - offY);
+            for (int col = 0; col < cols; col++)
+            {
+                int offX = col * target;
+                int tW = Math.Min(target, W - offX);
+                var tileReq = CloneRequest(request);
+                tileReq.Width = tW;
+                tileReq.Height = tH;
+                tileReq.ImageWidth = W;
+                tileReq.ImageHeight = H;
+                tileReq.SubRectOffsetX = offX;
+                tileReq.SubRectOffsetY = offY;
+                // As PlanImage: inline result, image mode, no shared output name, decorations
+                // once at merge time.
+                tileReq.ReturnMode = "inline";
+                tileReq.Mode = "image";
+                tileReq.OutputName = null;
+                tileReq.SuppressDecorations = true;
                 tiles.Add(new TileJobDto
                 {
                     TileId      = tileId++,

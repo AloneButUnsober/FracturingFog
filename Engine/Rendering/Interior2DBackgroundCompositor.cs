@@ -58,6 +58,16 @@ namespace FracturingFog.Rendering
         /// The single gate + mode/backdrop selection both <see cref="Composite"/>
         /// and <see cref="CompositeLinear"/> route through, so the two blend spaces
         /// can never disagree on WHICH pixels composite over WHAT.</summary>
+        /// <summary>#2199 — true when the backdrop composite (if any) is the same at every
+        /// pixel: no composite, a transparent or solid backdrop. The checkerboard, gradient and
+        /// image backdrops depend on the pixel's place in the frame, so a cluster sub-rect tile
+        /// (which composites its own buffer) would place them wrongly.</summary>
+        public static bool PositionIndependent(FractalParameters p, uint inSetArgb)
+        {
+            if (!TryResolveBackdrop(p, inSetArgb, alphaPreview: false, out _)) return true;
+            return p.Interior2DBackground is Interior2DBackgroundMode.SolidColor or Interior2DBackgroundMode.Transparent;
+        }
+
         private static bool TryResolveBackdrop(
             FractalParameters p, uint inSetArgb, bool alphaPreview, out Backdrop bd)
         {

@@ -42,7 +42,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource,
+public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
@@ -86,6 +86,10 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
     public bool SupportsZoomPan => true;
     public FractalParameters FractalParameters { get; set; } = new();
 
+    /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
+    public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
+    /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
+    public string? SubRectRefusal => null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private ThreeBodyCalculator? _preview;
@@ -133,6 +137,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
         double shadeRef = lagrange ? scene.NewtonIterations : Math.Log(1.0 + scene.TimeCap);
 
         int width = Width, height = Height;
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
 
@@ -163,7 +168,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
         }
         void Pixel(int idx, Span<double> s)
         {
-            var (px, py) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+            var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
             Store(idx, px, py, scene.Trace(px, py, s));
         }
 
@@ -180,12 +185,12 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, IHeightFieldSource
                 width, height, mask,
                 (idx, st) =>
                 {
-                    var (px, py) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+                    var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                     return scene.LaunchState(px, py, st) && px * px + py * py <= esc2;
                 },
                 (idx, res, i) =>
                 {
-                    var (px, py) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+                    var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                     Store(idx, px, py, ThreeBodyGpu.OutcomeOf(res, i));
                 },
                 idx => { Span<double> s = stackalloc double[4]; Pixel(idx, s); },

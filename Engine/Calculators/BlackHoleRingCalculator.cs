@@ -33,7 +33,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSource,
+public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
@@ -66,6 +66,10 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSo
     public bool SupportsZoomPan => true;
     public FractalParameters FractalParameters { get; set; } = new();
 
+    /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
+    public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
+    /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
+    public string? SubRectRefusal => FractalParameters.BhRingView == BlackHoleRingView.Fates ? null : "the section view plots orbits seeded across the whole frame";
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private BlackHoleRingCalculator? _preview;
@@ -112,14 +116,15 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSo
         var p = FractalParameters;
         var scene = BhRingScene.Build(p);
         int w = Width, h = Height;
+        var (frameW, frameH, offX, offY) = Frame.Resolve(w, h);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom, vs = scene.VelocityScale;
-        double pitch = FracturingFog.ViewState.ViewCamera.PixelPitch(w, h, zoom);
+        double pitch = FracturingFog.ViewState.ViewCamera.PixelPitch(frameW, frameH, zoom);   // #2199: the frame's
 
         // λ on the equator per column (launches are on z = 0; λ depends on r only).
         var lamCol = new double[w];
         Parallel.For(0, w, new ParallelOptions { CancellationToken = ct }, x =>
         {
-            double r = cx + (x + 0.5 - w * 0.5) * pitch;
+            double r = cx + (x + offX + 0.5 - frameW * 0.5) * pitch;
             lamCol[x] = r > BhRingSystem.CaptureR ? scene.EquatorLambda(r) : double.NaN;
         });
         if (ct.IsCancellationRequested) return;
@@ -133,6 +138,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSo
     private void Fates(BhRingScene scene, double[] lamCol, CancellationToken ct)
     {
         int w = Width, h = Height;
+        var (frameW, frameH, offX, offY) = Frame.Resolve(w, h);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom, vs = scene.VelocityScale;
         var billiard = ColorMap as IBilliardColorMap;
         ColorMap.MaxIterations = MaxIterations;
@@ -152,14 +158,14 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSo
         bool Launch(int idx, Span<double> s)
         {
             int x = idx % w;
-            var (r, ur) = PlaneAt(x + 0.5, idx / w + 0.5, w, h, cx, cy, zoom, vs);
+            var (r, ur) = PlaneAt(x + offX + 0.5, idx / w + offY + 0.5, frameW, frameH, cx, cy, zoom, vs);
             return double.IsFinite(lamCol[x]) && scene.LaunchState(r, ur, s, lamCol[x]);
         }
         void Pixel(int idx, Span<double> s)
         {
             if (!Launch(idx, s))
             {
-                var (r, _) = PlaneAt(idx % w + 0.5, idx / w + 0.5, w, h, cx, cy, zoom, vs);
+                var (r, _) = PlaneAt(idx % w + offX + 0.5, idx / w + offY + 0.5, frameW, frameH, cx, cy, zoom, vs);
                 var (col, g) = NoLaunch(r);
                 GateBuffer[idx] = g; SmoothBuffer[idx] = 0f; ColorBuffer[idx] = col;
                 return;
@@ -194,6 +200,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSo
     private void Section(BhRingScene scene, double[] lamCol, BlackHoleRingColour mode, CancellationToken ct)
     {
         int w = Width, h = Height;
+        var (frameW, frameH, offX, offY) = Frame.Resolve(w, h);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom, vs = scene.VelocityScale;
         double pitch = FracturingFog.ViewState.ViewCamera.PixelPitch(w, h, zoom);
 
@@ -204,7 +211,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, IHeightFieldSo
             for (int x = 0; x < w; x++)
             {
                 int idx = y * w + x;
-                var (r, ur) = PlaneAt(x + 0.5, y + 0.5, w, h, cx, cy, zoom, vs);
+                var (r, ur) = PlaneAt(x + offX + 0.5, y + offY + 0.5, frameW, frameH, cx, cy, zoom, vs);
                 bool inside = double.IsFinite(lamCol[x]) && scene.LaunchState(r, ur, s, lamCol[x]);
                 var (col, g) = inside ? (InsideColor, (sbyte)-1) : NoLaunch(r);
                 ColorBuffer[idx] = col;

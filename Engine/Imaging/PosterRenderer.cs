@@ -762,6 +762,15 @@ namespace FracturingFog.Imaging
             float[]? reliefField = ResolveReliefField(req, req.Width, req.Height, token, out int reliefFw, out int reliefFh);
 
             IFractalCalculator? alt = BuildCaptureCalculator(req);
+            // #2199 — a cluster sub-rect tile of a family with its own geometry: render the tile's
+            // pixels of the whole frame, or refuse (never a tile that differs from the frame).
+            if (alt != null && req.ImageWidth > 0 && req.ImageHeight > 0)
+            {
+                if (alt is FracturingFog.Rendering.ISubRectRender sr)
+                    sr.Frame = new FracturingFog.Rendering.SubRectFrame(req.ImageWidth, req.ImageHeight, req.SubRectOffsetX, req.SubRectOffsetY);
+                if (SubRectTiling.Refusal(req, alt) is { } why)
+                    throw new InvalidOperationException($"cluster sub-rect tile refused: {why}");
+            }
             // #1735 — the 3D math overlay asks the raymarcher for its depth (image unchanged).
             if (overlay3D != null) RequestOverlayDepth(alt);
             // #1012 — True stereo on a 3D raymarcher: both eye renders; the composed

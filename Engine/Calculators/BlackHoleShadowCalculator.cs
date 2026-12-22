@@ -46,7 +46,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightFieldSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Render.IGpuRouteSource,
+public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Render.IGpuRouteSource,
     FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Rendering.ILiveFrameCalculator
 {
     /// <summary>#1969 — adaptive anti-aliasing: with a mask (Width x Height bytes) the CPU trace
@@ -66,7 +66,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
             bool fate = p.BlackHoleChannel == BlackHoleChannel.Fate;
             if (p.BlackHoleSolidBlocks && fate) return false;
             return !(p.BlackHoleDdEdges && fate && p.BlackHoleLayout != BlackHoleLayout.UserLens
-                     && Scene.PastDoublePrecision(PixelPitch(Width, Height, Zoom)));
+                     && Scene.PastDoublePrecision(FramePitch));
         }
     }
 
@@ -91,6 +91,10 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
     /// double precision can resolve.</summary>
     public string? LastPrecisionLabel { get; private set; }
 
+    /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
+    public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
+    /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
+    public string? SubRectRefusal => SubRectRefusalFor(FractalParameters);
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
 
@@ -169,6 +173,24 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
     private bool _isPreviewChild;   // the drag preview's smaller sibling skips the double-double edges
 
     /// <summary>#1926 — why a frame with GPU compute on still traces on the CPU (null = it may use the GPU).</summary>
+    /// <summary>#2199 — the pixel pitch of the frame (the whole frame for a cluster sub-rect tile).</summary>
+    private double FramePitch
+    {
+        get { var (fw, fh, _, _) = Frame.Resolve(Width, Height); return PixelPitch(fw, fh, Zoom); }
+    }
+
+    /// <summary>#2199 — why a cluster sub-rect tile of this frame would differ from the same
+    /// pixels of the whole frame, or null: passes that read neighbours (<see cref="MaskExact"/>)
+    /// and the GPU trace (it builds the rays of a whole frame).</summary>
+    private string? SubRectRefusalFor(FractalParameters p)
+    {
+        if (!MaskExact)
+            return p.BlackHoleSolidBlocks && p.BlackHoleChannel == BlackHoleChannel.Fate
+                ? "solid blocks fill each block from its traced ring"
+                : "the double-double edge fix-up follows fate edges across the whole frame";
+        return p.Lighting.UseGpuRender ? "the GPU trace renders whole frames" : null;
+    }
+
     public static string? CpuOnlyReason(FractalParameters p)
     {
         if (p.BlackHoleLayout == BlackHoleLayout.UserLens) return "a user lens (#1995) runs on the CPU";
@@ -400,7 +422,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
         if (ct.IsCancellationRequested) return;
         // #1927 part 2 — past double precision, retrace the fate edges in double-double.
         var p = FractalParameters;
-        double pitch = PixelPitch(Width, Height, Zoom);
+        double pitch = FramePitch;   // #2199: the frame's
         // (Not for a user lens: the double-double trace is the hole sum's.)
         if (!_isPreviewChild && p.BlackHoleDdEdges && p.BlackHoleChannel == BlackHoleChannel.Fate
             && p.BlackHoleLayout != BlackHoleLayout.UserLens && Scene.PastDoublePrecision(pitch))
@@ -511,7 +533,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
     private void CalculateMain(CancellationToken ct)
     {
         var p = FractalParameters;
-        double framePitch = PixelPitch(Width, Height, Zoom);
+        double framePitch = FramePitch;   // #2199: the frame's, for a cluster tile
         var scene = Scene.Build(p, Zoom, framePitch);
         LastPrecisionLabel = Scene.PastDoublePrecision(framePitch)
             ? "past fp64: edges approximate"
@@ -536,6 +558,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
         double scale = ChannelPaletteScale * (double.IsFinite(p.BlackHoleChannelScale) ? Math.Clamp(p.BlackHoleChannelScale, 0.01, 100.0) : 1.0);
 
         int width = Width, height = Height;
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var colorMap = ColorMap;
 
@@ -654,7 +677,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
         }
         double DeflectionFrom(Scene sc, int x, int y, ReadOnlySpan<double> fin)
         {
-            var (u, v) = PlaneAt(x + 0.5, y + 0.5, width, height, cx, cy, zoom);
+            var (u, v) = PlaneAt(x + offX + 0.5, y + offY + 0.5, frameW, frameH, cx, cy, zoom);
             var (lx, ly, lz) = sc.Camera.Direction(u, v);
             double pm = Math.Sqrt(fin[3] * fin[3] + fin[4] * fin[4] + fin[5] * fin[5]);
             if (!(pm > 0)) return double.NaN;
@@ -681,7 +704,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
                     int y = rr * MeasureRowStride;
                     for (int x = 0; x < width; x++)
                     {
-                        var (u, v) = PlaneAt(x + 0.5, y + 0.5, width, height, cx, cy, zoom);
+                        var (u, v) = PlaneAt(x + offX + 0.5, y + offY + 0.5, frameW, frameH, cx, cy, zoom);
                         scene.Trace(u, v, s, needChannels);
                     }
                     Interlocked.Increment(ref rows);
@@ -697,7 +720,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, IHeightField
         // One pixel: trace, record the fate, colour it.
         void Pixel(int x, int y, Span<double> s)
         {
-            var (u, v) = PlaneAt(x + 0.5, y + 0.5, width, height, cx, cy, zoom);
+            var (u, v) = PlaneAt(x + offX + 0.5, y + offY + 0.5, frameW, frameH, cx, cy, zoom);
             var (o, sys) = scene.Trace(u, v, s, needChannels);
             int idx = y * width + x;
             int gate = o.Fate switch

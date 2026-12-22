@@ -35,7 +35,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, IHeightFieldSource,
+public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
@@ -73,6 +73,10 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, IHeightF
     public bool SupportsZoomPan => true;
     public FractalParameters FractalParameters { get; set; } = new();
 
+    /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
+    public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
+    /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
+    public string? SubRectRefusal => null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private MagnetisedBlackHoleCalculator? _preview;
@@ -116,6 +120,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, IHeightF
         double shadeRef = Math.Log(1.0 + scene.TimeCap);
 
         int width = Width, height = Height;
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
 
@@ -143,7 +148,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, IHeightF
         }
         void Pixel(int idx, Span<double> s)
         {
-            var (a, c) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+            var (a, c) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
             Store(idx, scene.Trace(a, c, s));
         }
 
@@ -154,7 +159,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, IHeightF
             width, height, mask,
             (idx, st) =>
             {
-                var (a, c) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+                var (a, c) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return MagnetisedBhGpu.Launch(scene, a, c, st);
             },
             (idx, res, i) => Store(idx, MagnetisedBhGpu.OutcomeOf(res, i)),

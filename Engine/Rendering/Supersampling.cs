@@ -686,9 +686,11 @@ namespace FracturingFog.Rendering
             {
                 _calc = calc;
                 _sub = calc as ISubPixelJitter;
-                _scale = (3.5 / Math.Max(calc.Width, calc.Height)) / calc.Zoom;
+                // #2199 — a cluster sub-rect tile jitters by the whole frame's pixel, not the tile's.
+                var (fw, fh, _, _) = calc is ISubRectRender sr ? sr.Frame.Resolve(calc.Width, calc.Height) : (calc.Width, calc.Height, 0, 0);
+                _scale = (3.5 / Math.Max(fw, fh)) / calc.Zoom;
                 // Past double the exact centre moves by the log zoom's pixel (#1921 / #1957: IDeepZoom).
-                _pxLog10 = Math.Log10(3.5 / Math.Max(calc.Width, calc.Height))
+                _pxLog10 = Math.Log10(3.5 / Math.Max(fw, fh))
                          - (calc is IDeepZoom dz ? dz.ZoomLog10 : Math.Log10(calc.Zoom));
                 _cx0 = calc.CenterX; _cy0 = calc.CenterY;
                 if (calc is IDeepCentre d) { _deep = d; _c0 = d.GetDeepCentre(); _e0 = d.CenterExact; }

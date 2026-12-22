@@ -205,6 +205,24 @@ public sealed class WorkerRegisterDto {
 - Merge: master holds a `MemoryMappedFile` for the final RGBA buffer, each
   tile writes into its rect, atomic on completion. PNG encode runs once at
   the end via `PngSequenceWriter`/Skia.
+- **Exact sub-rect tiles (#2199, U3 of #2195).** Families with their own
+  pixel mapping (the physics / basin families: `ViewCamera.PixelPitch`, y up,
+  the Wada camera) cannot be tiled by centre / zoom deltas without round-off.
+  Their calculators implement `ISubRectRender` (`Engine/Rendering/SubRectRender.cs`):
+  the buffer is the tile, `Frame` gives the whole frame's size and the tile's
+  offset, and every pixel maps through the frame, so a tile is the same bytes
+  as those pixels of the whole frame. The master plans them with
+  `TilePlanner.PlanImageSubRect` (tiles keep the image's centre, zoom and
+  region and carry `ImageWidth/Height` + `SubRectOffsetX/Y`) when
+  `ClusterCoordinator.SubRectPolicy` (wired by `ClusterEntry` to
+  `HostFractalRenderEngine.SubRectRefusal` → `Engine/Imaging/SubRectTiling.cs`)
+  accepts the request. Refused: settings whose passes read neighbours or the
+  whole frame (solid blocks, the black hole DD edge fix-up, the ring section
+  view, Relief 3D, adaptive AA, adaptive HE, moiré, position-dependent
+  backdrops, stereo / depth outputs) and the whole-frame GPU traces (black
+  hole shadow, mirror spheres). The worker checks again before it renders a
+  tile (`PosterRenderer.RenderComposedBuffer`). Parity: `S2199SubRectTileParityTests`.
+  Image jobs only; video / slideshow keep the classic allow-list.
 
 ### Slideshow
 - Each slide is an independent render job. Trivial map/reduce — one tile
