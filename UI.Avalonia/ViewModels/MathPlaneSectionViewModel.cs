@@ -362,10 +362,37 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
     /// recall, the params window, a type switch). Cheap when nothing changed.</summary>
     public void Refresh()
     {
-        this.RaisePropertyChanged(nameof(IsActive));
-        this.RaisePropertyChanged(nameof(IsInactive));
+        RaiseActive();
         RaiseMapProperties();   // #1552 — region recall / batch-style param edits
         RaiseScriptTime();      // #1698 — the script time may have moved (recall, animation)
+        ReloadIfSceneChanged();
+    }
+
+    /// <summary>#1761 — the refresh after each finished frame: re-raise only what changed since the
+    /// bindings were last told, and nothing past IsActive for an inactive section (the full
+    /// <see cref="Refresh"/> raised about 28 properties per frame, Math Plane in view or not).</summary>
+    public void RefreshForFrame()
+    {
+        bool active = IsActive;
+        if (_activeSig != active) RaiseActive();
+        if (!active) return;
+        if (_mapSig != MapSig()) RaiseMapProperties();
+        if (_scriptTimeSig != ScriptTime) RaiseScriptTime();
+        ReloadIfSceneChanged();
+    }
+
+    private bool? _activeSig;
+    private double? _scriptTimeSig;
+
+    private void RaiseActive()
+    {
+        _activeSig = IsActive;
+        this.RaisePropertyChanged(nameof(IsActive));
+        this.RaisePropertyChanged(nameof(IsInactive));
+    }
+
+    private void ReloadIfSceneChanged()
+    {
         string text = _view.FractalParameters.MathPlaneScene ?? "";
         if (text == _lastText) return;
         _lastText = text;

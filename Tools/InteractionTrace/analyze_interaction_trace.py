@@ -31,6 +31,14 @@ KINDS = {
     6: 'PacerFire', 7: 'TriggerEnter', 8: 'TriggerExit', 9: 'CalcStart', 10: 'UploadBarrier',
     11: 'CalcEnd', 12: 'UploadQueued', 13: 'UploadStart', 14: 'PostPipeline', 15: 'Present',
     16: 'Landed', 17: 'Dropped', 18: 'UploadEnd', 19: 'UiLag', 20: 'Resize', 21: 'StartupPhase',
+    22: 'PostStage',
+}
+# #1763 -- PostStage A values (Abstractions/Render/InteractionTrace.cs, append-only); B = us.
+POST_STAGES = {
+    1: 'relief', 2: 'grade/copy', 3: 'relief post', 4: 'view transform', 5: 'debug HUD',
+    6: 'interior composite', 7: 'moire', 8: 'stereo', 9: 'turn', 10: 'pre-overlay snapshot',
+    11: 'heatmap', 12: 'grid/watermark/box', 13: 'math overlay 3D', 14: 'math overlay',
+    15: 'transition', 16: 'perf HUD', 17: 'full-res snapshot', 18: 'depth lookup',
 }
 # What starts or extends an interaction. A bare pointer move is not one: the mouse hovering over
 # the image moves without rendering anything.
@@ -223,6 +231,12 @@ def analyse_segment(win, s0, s1, types, g_cstart=None, g_ustart=None):
     res['pool_delay_ms'] = summary([r.t - uq[r.seq].t for r in by['UploadStart'] if r.seq in uq], 1e-3)
     res['upload_ms'] = summary([r.t - ustart[r.seq].t for r in by['UploadEnd'] if r.seq in ustart], 1e-3)
     res['post_pipeline_ms'] = summary([r.a for r in by['PostPipeline']], 1e-3)
+    # #1763 -- the post pipeline per stage (in pipeline order); stages that never took 50 us left out.
+    st = defaultdict(list)
+    for r in by['PostStage']:
+        st[r.a].append(r.b)
+    res['post_stages_ms'] = {POST_STAGES.get(k, str(k)): summary(v, 1e-3)
+                             for k, v in sorted(st.items()) if max(v) >= 50}
     pres = defaultdict(list)
     for r in by['Present']:
         pres['final' if r.b == 0 else ('preview' if r.b > 0 else 'other')].append(r.a)
@@ -431,6 +445,8 @@ def report(res):
         lines.append(f"  calc cancelled {r['calc_cancelled']}, calc busy {_pct(r['calc_busy_pct'])} of the drag")
         lines.append(f"  pool delay   {fmt(r['pool_delay_ms'])}")
         lines.append(f"  post pipe    {fmt(r['post_pipeline_ms'])}")
+        for k, v in r.get('post_stages_ms', {}).items():
+            lines.append(f"    {k:<21}{fmt(v)}")
         for k, v in r['present_ms'].items():
             lines.append(f"  present {k:<8}{fmt(v)}")
         lines.append(f"  upload total {fmt(r['upload_ms'])}; present busy {_pct(r['present_busy_pct'])} of the drag")
@@ -464,6 +480,8 @@ t_us,thread,kind,seq,a,b
 121300,7,CalcEnd,5,0,0
 121400,7,UploadQueued,5,0,0
 122400,9,UploadStart,5,0,0
+124300,9,PostStage,5,2,600
+124350,9,PostStage,5,7,10
 124400,9,PostPipeline,5,2000,0
 138400,9,Present,5,14000,0
 138500,9,Landed,5,0,0
@@ -514,7 +532,7 @@ def selftest():
             ok = False
             print(f'FAIL {name}: got {got!r}, want {want!r}')
 
-    check('records', len(rows), 41)   # a hover move at 50 ms is not an interaction
+    check('records', len(rows), 43)   # a hover move at 50 ms is not an interaction
     check('startup', [(p['phase'], p['at_ms'], p['step_ms']) for p in res['startup']],
           [('Main entered', 120.0, 120.0), ('render host created', 950.5, 830.5),
            ('splash dismissed', 2400.0, 1449.5)])   # the -1 (unknown start) record is left out
@@ -542,6 +560,7 @@ def selftest():
     check('barrier', r['upload_barrier_ms']['max'], 3.0)
     check('pool delay', r['pool_delay_ms']['max'], 1.0)
     check('post', r['post_pipeline_ms']['max'], 2.0)
+    check('post stages', {k: v['max'] for k, v in r['post_stages_ms'].items()}, {'grade/copy': 0.6})   # moire 10 us left out
     check('present final', r['present_ms']['final']['max'], 14.0)
     check('landed', r['landed'], 1)
     check('dropped', r['dropped'], {'cancelled': 1})

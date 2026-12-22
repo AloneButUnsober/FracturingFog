@@ -89,6 +89,33 @@ namespace FracturingFog.Render
         /// B = µs since the process started (Process.StartTime), so the time before the trace
         /// itself started is counted too.</summary>
         StartupPhase = 21,
+        /// <summary>#1763 — one stage of an upload's post pipeline ran. A = the stage
+        /// (<see cref="PostStage"/>), B = µs (every stage is marked, a skipped one with ~0).</summary>
+        PostStage = 22,
+    }
+
+    /// <summary>#1763 — <see cref="TraceKind.PostStage"/> A: the upload post-pipeline stages, in
+    /// pipeline order. Append new ones at the end so old logs still parse.</summary>
+    public enum PostStage
+    {
+        Relief = 1,
+        Grade = 2,
+        ReliefPost = 3,
+        ViewTransform = 4,
+        DebugHud = 5,
+        InteriorComposite = 6,
+        Moire = 7,
+        Stereo = 8,
+        Turn = 9,
+        PreOverlaySnapshot = 10,
+        Heatmap = 11,
+        Overlay = 12,
+        MathOverlay3D = 13,
+        MathOverlay = 14,
+        Transition = 15,
+        PerfHud = 16,
+        FullResSnapshot = 17,
+        DepthLookup = 18,
     }
 
     /// <summary>#1773 — <see cref="TraceKind.StartupPhase"/> A: the startup steps, in the order

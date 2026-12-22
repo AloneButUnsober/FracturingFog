@@ -36,6 +36,11 @@ public readonly record struct MathPlane3DCamera(
     /// foreground).</summary>
     public double NearClip { get; init; } = Near;
 
+    /// <summary>#1760 — a sub-pixel shift of the image (pixels; the principal point moves by it).
+    /// The quality AA renders the view at a grid of shifts and averages them; 0 otherwise.</summary>
+    public double ShiftX { get; init; }
+    public double ShiftY { get; init; }
+
     public const double VerticalFovDegrees = 45.0;
 
     /// <summary>#2088 — the polar angle the view cube's Top / Bottom use: just off the pole,
@@ -120,7 +125,7 @@ public readonly record struct MathPlane3DCamera(
     /// <summary>A view-space point to the screen; null behind the near plane.</summary>
     public Projected3D? FromView(double vx, double vy, double vz)
         => vz <= NearClip ? null
-         : new Projected3D(Width * 0.5 + Focal * vx / vz, Height * 0.5 - Focal * vy / vz, 1.0 / vz);
+         : new Projected3D(Width * 0.5 + ShiftX + Focal * vx / vz, Height * 0.5 + ShiftY - Focal * vy / vz, 1.0 / vz);
 
     /// <summary>A world point to the screen; null behind the near plane.</summary>
     public Projected3D? Project(double x, double y, double z)
@@ -134,7 +139,7 @@ public readonly record struct MathPlane3DCamera(
     /// at view depth 1.</summary>
     public (double X, double Y, double Z) RayDirection(double px, double py)
     {
-        double vx = (px - Width * 0.5) / Focal, vy = -(py - Height * 0.5) / Focal;
+        double vx = (px - Width * 0.5 - ShiftX) / Focal, vy = -(py - Height * 0.5 - ShiftY) / Focal;
         return (Right.X * vx + Up.X * vy + Forward.X,
                 Right.Y * vx + Up.Y * vy + Forward.Y,
                 Right.Z * vx + Up.Z * vy + Forward.Z);

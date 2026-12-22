@@ -54,6 +54,7 @@ the #86 trace and the newest-wins gate use. The header names the fractal types.
 | `UploadBarrier` | calc thread waited for the previous upload | wait, µs | |
 | `UploadQueued` / `UploadStart` / `UploadEnd` | upload hand-off to the thread pool | stage | |
 | `PostPipeline` | final frame's post-FX, overlays and HUD | µs | |
+| `PostStage` | one stage of that post pipeline (#1763) | the stage: 1 relief, 2 grade / copy, 3 relief post, 4 view transform, 5 debug HUD, 6 interior composite, 7 moiré, 8 stereo, 9 turn, 10 pre-overlay snapshot, 11 heatmap, 12 grid / watermark / selection box, 13 3D math overlay, 14 math overlay, 15 transition, 16 perf HUD, 17 full-res snapshot (after Present), 18 depth lookup | µs (every stage is marked; a skipped one shows about 0) |
 | `Present` | `UpdateTexture` + `Render` (a vsync'd Present blocks here) | µs | stage; -1 re-present, -2 resize, -3 external buffer |
 | `Landed` | the host's `FrameLanded` | stage | |
 | `Dropped` | calculated but not shown | 1 cancelled, 2 final superseded, 3 preview superseded | |
@@ -96,8 +97,8 @@ interaction it gives the p50 / p95 / max of:
   thread, and frames kept or cancelled in flight.
 - **Calc thread.** Queue wait from Trigger to calc start, upload-barrier wait, calculation time
   for previews and finals, cancelled frames, and the share of the drag the calc thread was busy.
-- **Upload.** Thread-pool delay, post pipeline, Present time by stage, total upload time, and the
-  share of the drag Present was busy.
+- **Upload.** Thread-pool delay, post pipeline (and each of its stages that took 50 µs or more,
+  #1763), Present time by stage, total upload time, and the share of the drag Present was busy.
 - **Screen.** Frames landed and per second, the gaps between them, and frames dropped by reason.
 - **Input to screen.** For each move made with a button held (or, when there are none, each
   render request), the time until the first landed frame that comes from a Trigger started after
@@ -194,8 +195,40 @@ What it says about the remaining slices:
   in a period, and releasing it at the Present adds a period of latency for the same rate. The
   rework found #2328 instead (the pacer counted a follow-on stage's landing as its own). See
   *#1758 rework: measured with a vsync model* below.
-- **S4 (#1760):** Math Plane 3D already runs at the refresh rate (2.2 ms calc).
+- **S5 (#1761), done (2026-12-22):** the live traces of both machines show the UI thread idle
+  during drags (move handler p95 under 0.1 ms, posted work waits p95 about 1 ms), so S5 trims work
+  that grows with open UI rather than raising the frame rate. Counted in `S1761UiChurnTests`: a
+  Math Plane 3D orbit move raised 15 property changes (the whole map block) and now raises the
+  camera's 2; each finished frame refreshed both Math Plane sections (49 changes, the inactive one
+  included) and now re-raises only what changed since the bindings were last told (0 when nothing
+  did), with at most one refresh waiting on the UI thread. The status bar was left as it is: a
+  Trigger re-sets the same "Calculating…" text (no change raised), and the frame text only
+  alternates with it when a full frame over 250 ms finishes mid-drag, which neither trace showed.
+- **S4 (#1760):** Math Plane 3D already runs at the refresh rate (2.2 ms calc) on Draft.
+- **S4 (#1760), done (2026-12-22):** on High, Ultra and Extreme the host supersampled every Math
+  Plane 3D frame 4–16 times, drags included, and the AA did nothing: the jitter moved the centre,
+  which the Math Plane 3D camera never reads. The calculator now shifts its projection by the
+  jitter (`ISubPixelJitter`), and an interactive frame skips the AA (`IDeferAaWhileInteractive`):
+  an AA settle of the same view follows it and any new move cancels the settle. In
+  `S1760MathPlane3DDragAaTests` a torus orbit drag on High lands frames at the Draft rate (22/s
+  each in Debug). The raster passes run in row bands, byte-identical to the serial loop
+  (`S1760ParallelRasterTests`). 1080p frame, before → after: torus 13.6 → 8.3 ms, Mandelbulb mesh
+  54 → 21 ms; at 4K 47 → 21 and 181 → 54 ms. Cosmic Web and User System volume have the same
+  no-op AA: #2330.
 - **S7 (#1763):** the post pipeline is 0.7–1.0 ms. That is small next to a 15 ms calculation.
+- **S7 (#1763), done (2026-12-22):** each stage is now traced (`PostStage`). With every overlay and
+  post option off the pipeline was three full-frame copies: the neutral-grade copy, the pre-overlay
+  snapshot and the full-res snapshot, 0.6 ms each at 1080p and 2.5 ms at 4K. The full-res snapshot
+  now swaps buffers with the snapshot pool, and the two copies left run in parallel chunks (memory
+  bound: 2.5 → 2.0 ms at 4K). Stages summed, before → after: 1080p plain 1.86 → 1.06 ms, grid and
+  watermark 2.45 → 1.59, everything on 4.84 → 3.22; 4K plain 7.47 → 4.10, grid and watermark
+  8.16 → 5.17, everything on 9.91 → 6.63. The no-op stages (interior composite, moiré) already
+  returned without touching the buffer. Left as they are: the grade copy and the snapshot are
+  needed while anything draws on the frame (removing the snapshot copy on overlay-free frames would
+  give one buffer three roles); grid and watermark (0.65 ms at 1080p, 1.1 ms at 4K) stay on the CPU,
+  as GPU compositing would need per-backend overlay code for about 1 ms. `S1763UploadPipelineTests`
+  checks a fresh frame, a post-FX repaint and a selection-box repaint byte for byte over a matrix of
+  grade, view-transform and overlay settings.
 - **Resize (#1768):** blocks the UI thread up to 195 ms a step. 41 of 116 frames calculated at
   the old size were shown after the swap chain was resized (the flashing). 6 uploads were reading
   the calculator's buffers when a resize swapped them (the likely cause of the banding).
@@ -456,6 +489,25 @@ What it says:
 - The analyzer's S2 hints suggested the overlap; they now say a long Present is the display's
   rate (#1758), and a long barrier wait points at two jobs in flight (#2328). Occupancy shares are
   no longer printed for windows under 50 ms (they read as thousands of per cent).
+
+## Survey of the other interactions (#1764, 2026-12-22)
+
+Host-level probes in Release with the flip-queue vsync display at 60 Hz (`FlipQueueDisplay`), edits
+or moves 8 ms apart, as a slider or pointer drag sends them. Resize was measured live earlier
+(#1768, above) and wheel bursts in batch 2D (#1769).
+
+| Interaction | Result | Follow-up |
+|---|---|---|
+| Box zoom (right-drag) | 0 ms on the UI thread per move; the selection-box worker repaints once per vblank (29 repaints in 480 ms, gaps 16.7 ms, 1080p and 4K); release 0.2 ms | none |
+| Fractal type switch (toolbar) | one Trigger, one calculation, nothing cancelled; first frame in 140-340 ms for the 2D types, 0.6 s (1080p) / 2.0 s (4K) for Mandelbulb, which is calculation cost | none |
+| Brightness / contrast / gamma slider | each setter runs the whole post pipeline and the Present on the UI thread: 16.7 ms a tick (the Present waits for the vblank); 60 ticks took 1000 ms instead of 480 | #2332 |
+| Colour edits, Mandelbrot | the cheap recolour runs on the UI thread: p50 22 ms, p95 120 ms, max 184 ms per edit at 1080p; 60 edits took 2.0 s | #2332 |
+| Colour edits, other types | a direct, unpaced `Trigger()` per edit: Burning Ship 57 of 60 calculations cancelled and no frame shown during the edits; Mandelbulb 1 frame (3D keep-in-flight) | #2333 |
+| Parameter sliders (Control Center, menus) | the same direct `RenderHost.Trigger()` (about 15 sites in `ShellViewModel` alone); not measured, read from the code | #2333 |
+
+Not covered by a probe: region recall (a one-shot Trigger like the type switch) and any of these on
+a large live window. The user's 2E live traces cover the drags; a live trace of a colour or grade
+slider drag would confirm #2332 / #2333 on real displays.
 
 ## Files
 

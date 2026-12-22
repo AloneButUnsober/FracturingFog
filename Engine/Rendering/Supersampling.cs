@@ -212,6 +212,16 @@ namespace FracturingFog.Rendering
         }
     }
 
+    /// <summary>#1760 — a calculator that takes the AA's sub-pixel offset directly (pixels) rather
+    /// than through CenterX / CenterY. Math Plane 3D places its camera from its own params and never
+    /// read the centre, so its 4-16 jittered samples were the same image (no AA, full cost); it
+    /// shifts its projection by this offset instead.</summary>
+    public interface ISubPixelJitter
+    {
+        double SubPixelX { get; set; }
+        double SubPixelY { get; set; }
+    }
+
     public static class Supersampling
     {
         /// <summary>A pixel stops sampling early only after this many samples (incl. sample 0).</summary>
@@ -666,6 +676,7 @@ namespace FracturingFog.Rendering
         public sealed class AltJitter
         {
             private readonly IFractalCalculator _calc;
+            private readonly ISubPixelJitter? _sub;   // #1760
             private readonly double _scale, _pxLog10, _cx0, _cy0;
             private readonly IDeepCentre? _deep;
             private readonly DeepComplex _c0;
@@ -674,6 +685,7 @@ namespace FracturingFog.Rendering
             public AltJitter(IFractalCalculator calc)
             {
                 _calc = calc;
+                _sub = calc as ISubPixelJitter;
                 _scale = (3.5 / Math.Max(calc.Width, calc.Height)) / calc.Zoom;
                 // Past double the exact centre moves by the log zoom's pixel (#1921 / #1957: IDeepZoom).
                 _pxLog10 = Math.Log10(3.5 / Math.Max(calc.Width, calc.Height))
@@ -684,6 +696,7 @@ namespace FracturingFog.Rendering
 
             public void Apply(double jx, double jy)
             {
+                if (_sub != null) { _sub.SubPixelX = jx; _sub.SubPixelY = jy; return; }   // #1760
                 if (_deep == null) { _calc.CenterX = _cx0 + jx * _scale; _calc.CenterY = _cy0 + jy * _scale; return; }
                 var c = new DeepComplex(OD.FromCenterOffset(_c0.Re, jx, _scale), OD.FromCenterOffset(_c0.Im, jy, _scale));
                 ExactCentre? e = _e0 is { } x ? x.TranslatePixels(jx, jy, _scale, _pxLog10, x.Precision) : null;
@@ -692,6 +705,7 @@ namespace FracturingFog.Rendering
 
             public void Restore()
             {
+                if (_sub != null) { _sub.SubPixelX = 0; _sub.SubPixelY = 0; return; }   // #1760
                 if (_deep == null) { _calc.CenterX = _cx0; _calc.CenterY = _cy0; return; }
                 _deep.SetDeepCentre(_c0, _e0);
             }

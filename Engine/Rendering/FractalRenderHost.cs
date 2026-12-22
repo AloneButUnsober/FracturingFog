@@ -278,6 +278,7 @@ namespace FracturingFog.Rendering
                 {
                     int stage = _inFlightStage;
                     double last = _hudLastFrameMs;
+                    if (_inFlightAaSettle) return false;   // #1760 — a refinement, never worth waiting for
                     return stage > 0 || (stage == 0 && last > 0 && last <= FinishInFlightMaxMs);
                 }
                 return !_uploadIdle.IsSet;
@@ -566,14 +567,22 @@ namespace FracturingFog.Rendering
             // #1337 — the temporal-lighting settle frame: a 3D frame rendered in full
             // (no AO / shadow reuse) after an approximate interactive one.
             public readonly bool Settle;
+            // #1760 — an interactive frame of a calculator that defers its quality AA while the
+            // view moves (IDeferAaWhileInteractive): rendered at one sample, then followed by
+            // an AA settle of the same view (AaSettle) unless a newer Trigger supersedes it.
+            public readonly bool DeferAa;
+            public readonly bool AaSettle;
 
             public FrameJob(CancellationToken token, MandelbrotCalculator calc,
                 IFractalCalculator? altCalc, Stopwatch sw,
                 uint[]? staleBuf, int staleW, int staleH, int calcW, int calcH,
                 long seq, long triggerGen,
-                int taaSampleIndex = 0, int progressiveStage = 0, bool settle = false)
+                int taaSampleIndex = 0, int progressiveStage = 0, bool settle = false,
+                bool deferAa = false, bool aaSettle = false)
             {
                 Settle = settle;
+                DeferAa = deferAa;
+                AaSettle = aaSettle;
                 TriggerGen = triggerGen;
                 Token = token; Calc = calc; AltCalc = altCalc; Sw = sw;
                 StaleBuf = staleBuf; StaleW = staleW; StaleH = staleH;
@@ -995,6 +1004,8 @@ namespace FracturingFog.Rendering
         // #1754 — the progressive stage of the job on the calc thread (-1 = idle). A preview stage
         // is sized by DynamicResolution to fit the interactive frame budget, so it is always finished.
         private volatile int _inFlightStage = -1;
+        // #1760 — the job on the calc thread is an AA settle (see FrameJob.AaSettle).
+        private volatile bool _inFlightAaSettle;
 
         /// <summary>Clear the perf HUD's rolling buffers + reset the
         /// GC-rate baseline. Used to start a clean capture window when
@@ -1134,6 +1145,18 @@ namespace FracturingFog.Rendering
                 staleBuf: null, staleW: 0, staleH: 0, calcW: job.CalcW, calcH: job.CalcH,
                 seq: Interlocked.Increment(ref _uploadSeq), triggerGen: job.TriggerGen, settle: true);
             TryEnqueueFollowOn(in next);   // #1754 — never blocks; a newer job supersedes us
+        }
+
+        /// <summary>#1760 — after an interactive frame that skipped its quality AA reaches the
+        /// screen, queue the same view with AA (superseded by any new Trigger: the pacer's next
+        /// move is started from FrameLanded, before this runs, so a drag never waits for it).</summary>
+        private void TryScheduleAaSettle(in FrameJob job)
+        {
+            if (job.Token.IsCancellationRequested) return;
+            var next = new FrameJob(job.Token, job.Calc, job.AltCalc, Stopwatch.StartNew(),
+                staleBuf: null, staleW: 0, staleH: 0, calcW: job.CalcW, calcH: job.CalcH,
+                seq: Interlocked.Increment(ref _uploadSeq), triggerGen: job.TriggerGen, aaSettle: true);
+            TryEnqueueFollowOn(in next);
         }
 
         /// <summary>#1754 — queue a follow-on job (the next preview stage, a TAA sample, a temporal
@@ -2093,8 +2116,10 @@ namespace FracturingFog.Rendering
                 // full frame is judged by the last full frame (a live trace at 1280x744 had every
                 // Mandelbulb preview cancelled because the full frame cost more than the cutoff).
                 int inFlightStage = _inFlightStage;
-                bool cheapInFlight = inFlightStage > 0
-                    || (inFlightStage == 0 && _hudLastFrameMs > 0 && _hudLastFrameMs <= FinishInFlightMaxMs);
+                // #1760 — an AA settle in flight is the slow refinement of a view the user moved
+                // on from: cancel it, never queue behind it.
+                bool cheapInFlight = !_inFlightAaSettle && (inFlightStage > 0
+                    || (inFlightStage == 0 && _hudLastFrameMs > 0 && _hudLastFrameMs <= FinishInFlightMaxMs));
                 bool finishInFlight = prev != null && !prev.IsCancellationRequested && !_calcIdle.IsSet
                     && sameType && ViewState.Is3D && cheapInFlight;
                 _calcCts = new CancellationTokenSource();
@@ -2237,10 +2262,14 @@ namespace FracturingFog.Rendering
             // (wheel zoom, key-repeat) collapses to the freshest job before
             // the calc thread can pick a stale one up.
             long seq0 = System.Threading.Interlocked.Increment(ref _uploadSeq);
+            // #1760 — an interactive (paced / progressive) full frame of a calculator that opts in
+            // skips its quality AA; an AA settle of the same view follows once it lands.
+            bool deferAa = progressive && progressiveStage == 0 && useAlt
+                && altCalc is IDeferAaWhileInteractive && (altCalc.Quality?.AaSamples ?? 1) > 1;
             var job = new FrameJob(token, calc, useAlt ? altCalc : null, sw,
                 staleBuf, staleW, staleH, calcW, calcH,
                 seq: seq0, triggerGen: triggerGen,
-                taaSampleIndex: 0, progressiveStage: progressiveStage);
+                taaSampleIndex: 0, progressiveStage: progressiveStage, deferAa: deferAa);
             Dbg86($"TRIGGER seq={seq0} progressive={progressive} stage={progressiveStage} " +
                   $"zoom={ViewState.Zoom:0e+0} staleBuf={(staleBuf != null ? $"{staleW}x{staleH}" : "none")}");
             while (_calcQueue.TryTake(out _)) { }
@@ -2271,6 +2300,7 @@ namespace FracturingFog.Rendering
                     // #1392 — a 3D frame's OIDN pass defers to the background session.
                     FracturingFog.Imaging.OidnAsync.Scope? oidn = LiveOidnOnCalc(in job) ? _oidnAsync.Enter(job.Seq) : null;
                     _inFlightStage = job.ProgressiveStage;   // #1754
+                    _inFlightAaSettle = job.AaSettle;   // #1760
                     InteractionTrace.Mark(TraceKind.CalcStart, job.Seq, job.ProgressiveStage);   // #1762
                     // #1754 — don't overwrite the buffers the previous frame's upload is still
                     // reading. Waited before taking the buffer gate (#1768): a Resize waiting for
@@ -2297,7 +2327,7 @@ namespace FracturingFog.Rendering
                         _bufferGate.ExitReadLock();
                         InteractionTrace.Mark(TraceKind.CalcEnd, job.Seq, job.ProgressiveStage,
                             job.Token.IsCancellationRequested ? 1 : 0);   // #1762
-                        _inFlightStage = -1; oidn?.Dispose(); _calcIdle.Set();
+                        _inFlightStage = -1; _inFlightAaSettle = false; oidn?.Dispose(); _calcIdle.Set();
                     }
                 }
             }
@@ -2630,7 +2660,7 @@ namespace FracturingFog.Rendering
                 else if (altCalc!.SupportsZoomPan)
                 {
                     int aaSamples = altCalc.Quality?.AaSamples ?? 1;
-                    if (aaSamples > 1 && !token.IsCancellationRequested)
+                    if (aaSamples > 1 && !token.IsCancellationRequested && !job.DeferAa)   // #1760
                         LastSupersample = Supersampling.AccumulateAlt(altCalc, aaSamples, token, frameEq);
                 }
 
@@ -3813,6 +3843,7 @@ namespace FracturingFog.Rendering
                 // continuation before it runs. Skipped for alt calcs (TAA
                 // currently restricted to the canonical Mandelbrot path).
                 if (useAlt) TryScheduleTemporalSettle(in job);   // #1337
+                if (useAlt && job.DeferAa) TryScheduleAaSettle(in job);   // #1760
                 if (!useAlt)
                 {
                     bool more = TryScheduleNextTaaSample(in job, out bool held);
@@ -5156,6 +5187,31 @@ namespace FracturingFog.Rendering
             UploadProcessedBufferCore(src, w, h, srcAlreadyProcessed, null);
         }
 
+        /// <summary>#1763 — copy the first <paramref name="n"/> pixels; a large frame in parallel
+        /// chunks (one core's memcpy does ~13 GB/s, well under the memory's bandwidth).</summary>
+        internal static void CopyPixels(uint[] src, uint[] dst, int n)
+        {
+            const int MinParallel = 1 << 18;   // 256 K px (~512x512): below, one copy is cheaper
+            int parts = Math.Min(Environment.ProcessorCount, n / (MinParallel / 4));
+            if (n < MinParallel || parts < 2) { Array.Copy(src, dst, n); return; }
+            Parallel.For(0, parts, k =>
+            {
+                int lo = (int)((long)k * n / parts), hi = (int)((long)(k + 1) * n / parts);
+                Array.Copy(src, lo, dst, lo, hi - lo);
+            });
+        }
+
+        /// <summary>#1763 — trace one post-pipeline stage: the µs since <paramref name="t"/> (0 = the
+        /// trace is off: nothing to do), then start the next stage's clock.</summary>
+        private void Stage(PostStage stage, ref long t)
+        {
+            if (t == 0) return;
+            long now = InteractionTrace.Now();
+            InteractionTrace.Mark(TraceKind.PostStage, _lastPresentedUploadSeq, (long)stage,
+                (now - t) * 1_000_000 / Stopwatch.Frequency);
+            t = now;
+        }
+
         // denoised (#1392): a 3D frame's background OIDN result, shown in place of src.
         private void UploadProcessedBufferCore(uint[] src, int w, int h, bool srcAlreadyProcessed, uint[]? denoised)
         {
@@ -5176,9 +5232,11 @@ namespace FracturingFog.Rendering
                 _autostereoSeqResetPending = false;
                 lock (_uploadGate) _autostereoSeq.Reset();
             }
+            long st = InteractionTrace.Enabled ? InteractionTrace.Now() : 0;   // #1763 — per-stage times
             // #1009 — resolve before any pass swaps src for a scratch buffer.
             float[]? depthStereo3D = srcAlreadyProcessed ? null : DepthStereoDepthFor(src, w, h);
             if (!srcAlreadyProcessed) CaptureOverlay3DFrame(src, w, h);   // #1734 — before src is swapped
+            Stage(PostStage.DepthLookup, ref st);
             if (denoised != null) src = denoised;   // #1392 — after the depth lookup (it keys on the calc's buffer)
             int n = w * h;
             long uploadStart = ShowPerfHud ? Stopwatch.GetTimestamp() : 0;
@@ -5322,6 +5380,8 @@ namespace FracturingFog.Rendering
                 }
             }
 
+            Stage(PostStage.Relief, ref st);
+
             int brightness = ViewState.Brightness;
             int contrast = ViewState.Contrast;
             int gamma = ViewState.Gamma;
@@ -5395,8 +5455,10 @@ namespace FracturingFog.Rendering
             }
             else
             {
-                Array.Copy(src, dst, n);
+                CopyPixels(src, dst, n);   // #1763 — in parallel
             }
+
+            Stage(PostStage.Grade, ref st);
 
             // S12 (#652) — relief STAGE-2 post chain. Relief renders through
             // HeightfieldRaymarch2D (not a calculator), so it never ran the whole-buffer
@@ -5417,6 +5479,8 @@ namespace FracturingFog.Rendering
                 if (FracturingFog.Imaging.ReliefScreenSpacePost.ApplyStage2(dst, reliefPostAov, w, h, in reliefFx))
                     reliefHdrBeauty = null;
             }
+
+            Stage(PostStage.ReliefPost, ref st);
 
             // S2 (#389/#396) — output-stage view transform (tonemap). The final display
             // encode, layered on top of brightness/contrast/gamma. None = no-op, so
@@ -5468,6 +5532,8 @@ namespace FracturingFog.Rendering
                 }
             }
 
+            Stage(PostStage.ViewTransform, ref st);
+
             // Lighting-FX debug HUD (Phase 19) for Relief 3D. The 3D raymarcher
             // calculators bake the HUD into their ColorBuffer as the last step;
             // the oblique-relief path renders through HeightfieldRaymarch2D (not a
@@ -5491,6 +5557,8 @@ namespace FracturingFog.Rendering
                 }
             }
 
+            Stage(PostStage.DebugHud, ref st);
+
             // F10.5 / issue #96 — composite translucent 2D pixels (interior alpha
             // AND per-colour-stop exterior alpha) over the theme's chosen
             // Interior2DBackground. The swap-chain present ignores the alpha channel,
@@ -5508,6 +5576,8 @@ namespace FracturingFog.Rendering
                     _calculator?.ColorMap?.InSetColor ?? 0xFF000000u,
                     ViewState.AlphaPreview, srcAlreadyProcessed);
 
+            Stage(PostStage.InteriorComposite, ref st);
+
             // #1488 — coprime moiré, a screen-space layer over the composited frame.
             // Same choke point as PosterRenderer / the batch frames; snapshots
             // (srcAlreadyProcessed) already carry it. Strength 0 = no-op.
@@ -5517,6 +5587,8 @@ namespace FracturingFog.Rendering
                 FracturingFog.Rendering.CoprimeMoire.Apply(dst, w, h, in moireFx,
                     ViewState.CenterX, ViewState.CenterY, ViewState.Zoom);   // #1633 view for the anchor
             }
+
+            Stage(PostStage.Moire, ref st);
 
             // S12.5 (#652) — relief STEREO (side-by-side). Relief has no per-eye camera
             // (the 3D true-stereo path keys on ViewState.Is3D), so it reuses the single
@@ -5564,6 +5636,8 @@ namespace FracturingFog.Rendering
                 }
             }
 
+            Stage(PostStage.Stereo, ref st);
+
             // #2223 — a turned view: the calculators rendered its square canvas; turn it into
             // the window frame here, after the post-FX pipeline and before the screen-space
             // layers below (grid, watermark, selection box, HUD), which stay level. Same
@@ -5584,6 +5658,8 @@ namespace FracturingFog.Rendering
                 turnedFrame = true;
             }
 
+            Stage(PostStage.Turn, ref st);
+
             // Snapshot pre-overlay buffer so SaveLastFrameToPng can render a fresh
             // watermark via ImageExport (instead of relying on whatever the on-screen
             // ShowWatermark toggle was at upload time). Pooled so we pay one copy per
@@ -5598,7 +5674,7 @@ namespace FracturingFog.Rendering
                 if (_uploadPrePool == null || _uploadPrePool.Length < n)
                     _uploadPrePool = GC.AllocateUninitializedArray<uint>(n, pinned: true);
                 var pre = _uploadPrePool;
-                Array.Copy(dst, pre, n);
+                CopyPixels(dst, pre, n);   // #1763 — in parallel
                 _lastPreOverlayBuffer = pre;
             }
             else
@@ -5608,6 +5684,7 @@ namespace FracturingFog.Rendering
             // Real render: the pre-overlay snapshot (or ColorBuffer) is now the
             // authoritative ASCII source again.
             _lastUploadExternal = false;
+            Stage(PostStage.PreOverlaySnapshot, ref st);
 
             // Composite grid + watermark on top of the post-FX buffer so the
             // overlay survives every backend (Windows HWND swap-chain
@@ -5624,6 +5701,7 @@ namespace FracturingFog.Rendering
                 try { _overlay.CompositeHeatmap(dst, w, h, heat); }
                 catch (Exception ex) { Console.Error.WriteLine($"[FractalRenderHost] Heatmap composite failed: {ex.Message}"); }
             }
+            Stage(PostStage.Heatmap, ref st);
             // #1269 — snapshot the box and count this upload together, so the
             // selection-box worker knows whether it drew the latest box.
             (int X, int Y, int W, int H)? selectionBox;
@@ -5650,6 +5728,8 @@ namespace FracturingFog.Rendering
                 }
             }
 
+            Stage(PostStage.Overlay, ref st);
+
             // #1734 — the math overlay on a 3D view, on the frame it was captured with (same size:
             // a stereo side-by-side frame is wider and is not drawn on).
             if (MathOverlayEnabled && ViewState.Is3D && _overlay3DFrame is { } of && of.Width == w && of.Height == h)
@@ -5662,6 +5742,8 @@ namespace FracturingFog.Rendering
                 catch (Exception ex) { Console.Error.WriteLine($"[FractalRenderHost] 3D math overlay failed: {ex.Message}"); }
             }
 
+            Stage(PostStage.MathOverlay3D, ref st);
+
             // #1554 — the math overlay, over the grid / watermark.
             if (!turnedFrame && CurrentMathOverlay(out bool moPinned) is { } mo)
             {
@@ -5673,10 +5755,14 @@ namespace FracturingFog.Rendering
                 catch (Exception ex) { Console.Error.WriteLine($"[FractalRenderHost] Math overlay failed: {ex.Message}"); }
             }
 
+            Stage(PostStage.MathOverlay, ref st);
+
             // #988 — slideshow region cross-fade: blend the frozen outgoing frame
             // over the live one (after grid/watermark so the labels fade too,
             // before the perf HUD so it stays readable). No-op when inactive.
             ApplyTransitionOverlay(dst, w, h);
+
+            Stage(PostStage.Transition, ref st);
 
             // Perf HUD: composited last so it sits above grid + watermark.
             // Standalone of those toggles — user wants timings even on a
@@ -5721,6 +5807,8 @@ namespace FracturingFog.Rendering
                 }
             }
 
+            Stage(PostStage.PerfHud, ref st);
+
             // Stop the upload-ms clock here so its value reflects only
             // post-FX + overlay + HUD CPU work, separate from the GPU
             // upload + present cost which is measured below.
@@ -5760,6 +5848,7 @@ namespace FracturingFog.Rendering
             _lastPresentedWidth = w;
             _lastPresentedHeight = h;
 
+            if (st != 0) st = InteractionTrace.Now();   // #1763 — Present is traced on its own
             // S-X9d (2026-06-27) — keep a separate full-res snapshot for the
             // stale-upload fallback. Updated only when this frame matches the
             // current target dims so progressive ¼/½ previews don't clobber
@@ -5771,12 +5860,21 @@ namespace FracturingFog.Rendering
             if (w == _displayWidth && h == _displayHeight   // #2223: window-sized, also when turned
                 && _lastPreOverlayBuffer != null)
             {
-                if (_lastFullResBuffer == null || _lastFullResBuffer.Length < n)
-                    _lastFullResBuffer = GC.AllocateUninitializedArray<uint>(n, pinned: true);
-                Array.Copy(_lastPreOverlayBuffer, _lastFullResBuffer, n);
+                // #1763 — swap instead of copying (it was a third full-frame copy: 2.5 ms at 4K).
+                // The snapshot just taken becomes the full-res one, and the old full-res buffer
+                // is the pool the next upload snapshots into, so the two are never the same
+                // array: a preview-size upload writes the pool and leaves this one alone.
+                // Everything reading either buffer does so under _uploadGate.
+                if (!ReferenceEquals(_lastFullResBuffer, _lastPreOverlayBuffer))
+                {
+                    var oldFull = _lastFullResBuffer;
+                    _lastFullResBuffer = _lastPreOverlayBuffer;
+                    _uploadPrePool = oldFull;
+                }
                 _lastFullResWidth = w;
                 _lastFullResHeight = h;
             }
+            Stage(PostStage.FullResSnapshot, ref st);
             } // _uploadGate
 
             // Every upload path funnels through here — full calculations, the

@@ -34,6 +34,16 @@ namespace FracturingFog.Rendering;
 /// nearest-upscale it into its full-size ColorBuffer. The host's interactive
 /// preview stage (DynamicResolution) sets both for one Calculate, then clears them,
 /// so the final frame is the unchanged full render.</summary>
+/// <summary>#1760 — a calculator whose quality AA (the host's jittered supersampling at High,
+/// Ultra and Extreme: 4-16 full re-renders) is skipped on interactive frames. A paced drag or
+/// progressive frame renders at one sample and the host follows it with an AA settle of the same
+/// view, superseded by any newer Trigger. For cheap rasterisers (Math Plane 3D: 4-54 ms a sample
+/// at 1080p, 64-240 ms with 4x AA) that keeps drags at the Draft rate; the raymarchers use their
+/// low-res preview instead (#1373).</summary>
+public interface IDeferAaWhileInteractive
+{
+}
+
 public interface ILowResPreviewCalculator
 {
     /// <summary>Render the next frame at the preview scale.</summary>
