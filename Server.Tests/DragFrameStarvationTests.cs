@@ -109,9 +109,7 @@ public sealed class DragFrameStarvationTests
     [InlineData(Case.MathPlane3DHeavy)]
     [InlineData(Case.Mandelbrot2DPan)]
     [InlineData(Case.Mandelbulb3DProgressive)]
-    public void ADrag_KeepsShowingWholeFrames(Case c) => DragShowsWholeFrames(c, minFps: 15);
-
-    private void DragShowsWholeFrames(Case c, double minFps)
+    public void ADrag_KeepsShowingWholeFrames(Case c)
     {
         var (_, _, moveMs, moves) = Setup(c);
         bool progressive = c == Case.Mandelbulb3DProgressive;   // a right-drag's RenderHint.Fast
@@ -145,27 +143,15 @@ public sealed class DragFrameStarvationTests
         string? timing = null;
         for (int attempt = 1; attempt <= 3; attempt++)
         {
-            timing = Drag(c, attempt, moveMs, moves, progressive, settled, minFps);
+            timing = Drag(c, attempt, moveMs, moves, progressive, settled);
             if (timing == null) return;
             _out.WriteLine($"{c} #{attempt}: timing check failed ({timing}), dragging again");
         }
         Assert.Fail($"{c}: in all three drags: {timing}");
     }
 
-    // #1758 — the next calculation overlaps the Present: the upload releases the calculators'
-    // buffers once the image is in the renderer's texture, not after the vsync wait. With the
-    // stub's 14 ms Present (about one 15.6 ms Windows timer tick) and a few ms of calculation, a
-    // cheap drag showed about 31 new images a second (calculation and Present in series: two
-    // ticks a frame); overlapped it shows about 60. Whole frames are checked as above.
-    [Trait(TestSpeed.Name, TestSpeed.Slow)]
-    [Theory]
-    [InlineData(Case.MathPlane3DCheap)]
-    [InlineData(Case.Mandelbrot2DPan)]
-    public void ACheapDrag_OverlapsTheNextCalculationWithThePresent(Case c)
-        => DragShowsWholeFrames(c, minFps: 45);
-
     // One drag; returns the failed timing check, or null. The whole-frame check asserts.
-    private string? Drag(Case c, int attempt, int moveMs, int moves, bool progressive, HashSet<string> settled, double minFps)
+    private string? Drag(Case c, int attempt, int moveMs, int moves, bool progressive, HashSet<string> settled)
     {
         var (h2, r2, vs2) = NewHost(c);
         using (h2)
@@ -210,7 +196,7 @@ public sealed class DragFrameStarvationTests
                 Assert.True(settled.Contains(Key(s.Frame)), $"{c}: a shown image is not the settled frame of any dragged view");
 
             // New images keep reaching the screen while the pointer moves.
-            return !(fps >= minFps) ? $"{fresh.Count} new images in {dragMs:0} ms of dragging ({fps:0}/s, need {minFps:0})"
+            return !(fps >= 15) ? $"{fresh.Count} new images in {dragMs:0} ms of dragging ({fps:0}/s)"
                  : !(maxGap < 150) ? $"a {maxGap:0} ms gap with no new image during the drag ({fresh.Count} shown)"
                  : null;
         }

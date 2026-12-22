@@ -141,8 +141,6 @@ Since S1, the pacer starts the next render only when a frame lands, and a frame 
 its Present. So calculation and Present run one after the other, never at the same time. That is
 the S2 headroom (#1758): overlapping the next calculation with the current Present. It needs a
 second upload buffer and a pacer release at upload start, not at landing.
-(#1758 found the second buffer unneeded: `_uploadGate` already keeps the next upload off the
-pooled buffer until the Present ends. See the S2 result below.)
 
 ## First live reading (2026-11-13, user's machine, about 1280×744, 60 Hz)
 
@@ -183,20 +181,12 @@ What it says about the remaining slices:
   (`KeepInFlightFrame`: a preview stage, a frame whose last full render took ≤ 50 ms, or a frame
   being uploaded) and holds the force while that holds, up to HardStaleMs. Forced cancels fell
   from 4–6 to 2 in those runs. Non-paced Triggers still cancel 2D frames.
-- **S2 (#1758), result:** the upload now frees the calculators' buffers as soon as the image is
-  in the renderer's texture (every renderer copies in `UpdateTexture`), and the host raises
-  `FramePresenting` there. MainViewModel's pacer is released by that event, not by
-  `FrameLanded`, so the next frame calculates while this one waits for vsync. The tear #1754 saw
-  with an early release came from the barrier being one event. Upload k's late `Set` ran after
-  upload k+1 had been queued (`Reset`), and the calc thread then overwrote buffers upload k+1 was
-  still reading. The barrier is now a count of uploads still reading, and each upload releases its
-  read once. A preview's `_lastPresentedBuffer` snapshot is now taken before the Present. With
-  the test stub's 14 ms Present, cheap drags went from about 31 to about 60 new images a second,
-  paced and unpaced (`DragFrameStarvationTests`, `S1758PacedPresentOverlapTests`), with whole
-  frames only. Mutation checks: the one-event barrier with early release shows torn frames;
-  releasing after the Present, or pacing on `FrameLanded`, drops back to 31/s. Calc-bound drags
-  gain little, as the first reading predicted. A live trace should show Present and calculation
-  overlapping on Math Plane.
+- **S2 (#1758), tried and moved to its own branch:** freeing the calculators' buffers at the
+  Present (the upload barrier as a count, no second buffer needed) and releasing the pacer there
+  doubled cheap drags in the test (14 ms Present stub: 31 → 60 images/s). The live trace on the
+  GT 710 box showed it adds one to two display periods of latency where Present is the limit, for
+  no gain in rate (see *Live reading: batch 2D* below). It is reworked on
+  `perf/present-overlap-1758`; this branch keeps the pacer on `FrameLanded`.
 - **S4 (#1760):** Math Plane 3D already runs at the refresh rate (2.2 ms calc).
 - **S7 (#1763):** the post pipeline is 0.7–1.0 ms. That is small next to a 15 ms calculation.
 - **Resize (#1768):** blocks the UI thread up to 195 ms a step. 41 of 116 frames calculated at
@@ -333,6 +323,42 @@ view.
 - the constructor and a resize allocate 81 MB instead of 634 MB;
 - a type first used after a resize and a colour change renders byte-equal to a fresh host;
 - a calculator that was made, then recoloured and resized, renders byte-equal to a fresh host too.
+
+## Live reading: batch 2D (2026-12-22, GT 710 box, Debug and Release)
+
+The user traced the `perf/frame-pipeline-2d` build (#1769, #1759, #1758) on the i5-13420H +
+GT 710 machine: wheel bursts and pans on 2D Mandelbrot, Mandelbulb and Mirror Spheres orbits, and
+Math Plane drags. Release figures below; Debug matches.
+
+| Interaction | Frames shown / s | Longest gap | Calc median | Present median | Handler to screen p50 / p95 |
+|---|---|---|---|---|---|
+| 2D wheel bursts (9) | 10–18 (5 once) | 78–307 ms (773 ms once, see below) | 18–37 ms preview, 33–99 ms final | 0.3–0.4 ms | 27–48 / 32–88 ms (282 / 722 once) |
+| 2D pan, level-2 previews (2) | 28–32 | 105–177 ms | 27 ms preview | 0.3–0.4 ms | 35–36 / 59–83 ms |
+| 2D pan at a ~95 ms view (2) | 10–11 | 253–287 ms | 2–4 ms preview, ~95 ms level 0 | 0.4 ms | 102–108 / 193–201 ms |
+| Mandelbulb orbit (10) | 30–38 (8 in one 0.7 s orbit) | 31–134 ms (500 once) | ~5 ms preview (plus ~26 ms barrier wait) | 30–31 ms | 95–107 / 113–121 ms |
+| Math Plane drag (2) | 31–32 | 146–226 ms | 0.8 ms | 30 ms | 73–75 / 91 ms |
+
+What it says:
+- **#1769 holds.** No wheel burst came near the old 1071 ms gap from cancelled frames. The one
+  773 ms gap was a full-resolution final that took about 890 ms to stop after a wheel Trigger
+  cancelled it (#2325). The pacer had already started the next render.
+- **#2326:** at one view, DynamicResolution started ~95 ms pan frames at level 0 (no preview). The
+  pacer forced two of three of them about 87 ms in, just before they finished. At another view the
+  same pans started at level 2 and ran at 28–32/s with no cancels.
+- **#1758 adds latency on this machine.** Here a Present takes a whole ~31 ms display period
+  whenever frames arrive back to back (a 2D frame that arrives late presents in 0.4 ms). The
+  display gives about 32 frames a second at most. Releasing the pacer at `FramePresenting`
+  overlaps the next calculation with that Present, as designed. But the finished frame then waits
+  for the current Present before its own: Math Plane's upload takes 60 ms (30 waiting, 30
+  presenting), so handler to screen is about 75 ms for no gain in rate. Mandelbulb is worse: the
+  pacer counts any frame's `FramePresenting`, so two paced frames stay in flight. Its calculation
+  is about 5 ms, but each job waits about 26 ms on the upload barrier (held by the upload waiting
+  for the gate), and a Trigger reaches the screen about 93 ms later, three display periods. The
+  test stub's fixed 14 ms Present overstated the gain: a vsync'd Present waits only until the next
+  vblank, so a serial pipeline already runs at the display rate when calculation fits in a period.
+  So #1758 was split off the batch: the PR for #1769 and #1759 keeps the pacer on `FrameLanded`,
+  and the overlap is reworked on `perf/present-overlap-1758` (overlap only when calculation is the
+  bottleneck, and count only the paced frame's own Present).
 
 ## Files
 

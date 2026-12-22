@@ -322,13 +322,6 @@ namespace FracturingFog.Render
         /// background thread.</summary>
         event EventHandler? FrameLanded;
 
-        /// <summary>#1758 — a frame job's image (a preview, a final, a stereo pair) is in the
-        /// renderer's texture and its Present is next (after it, for the stereo path). The
-        /// calculators may already compute the next frame, so the interactive pacer releases the
-        /// next render here, overlapping it with the vsync wait. Raised on a thread-pool thread,
-        /// once per frame that reaches the screen, before or around its <see cref="FrameLanded"/>.</summary>
-        event EventHandler? FramePresenting;
-
         /// <summary>#1759 — the frame in the pipeline is cheap enough, or far enough along (calculated,
         /// on its way to the screen), to let land rather than cancel with a newer render. The
         /// interactive pacer asks before forcing a render over the frame in flight.</summary>

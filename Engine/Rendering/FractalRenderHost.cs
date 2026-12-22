@@ -261,7 +261,7 @@ namespace FracturingFog.Rendering
         /// <summary>#1823 — no frame queued, calculating or uploading (its Present and
         /// FrameLanded included). Test / diagnostic use: a caller that needs the pipeline
         /// drained polls it, rather than waiting a fixed time after the last frame.</summary>
-        public bool IsQuiescent => _calcQueue.Count == 0 && _calcIdle.IsSet && Volatile.Read(ref _uploadsInFlight) == 0;
+        public bool IsQuiescent => _calcQueue.Count == 0 && _calcIdle.IsSet && _uploadIdle.IsSet;
 
         /// <summary>#1759 — the frame in the pipeline is worth letting land: a progressive preview
         /// stage or a frame whose last full render took at most <see cref="FinishInFlightMaxMs"/>
@@ -280,7 +280,7 @@ namespace FracturingFog.Rendering
                     double last = _hudLastFrameMs;
                     return stage > 0 || (stage == 0 && last > 0 && last <= FinishInFlightMaxMs);
                 }
-                return Volatile.Read(ref _uploadsInFlight) > 0;
+                return !_uploadIdle.IsSet;
             }
         }
 
@@ -604,16 +604,12 @@ namespace FracturingFog.Rendering
         {
             ctx.Host._bufferGate.EnterReadLock();   // #1768 — a Resize waits for this upload
             InteractionTrace.Mark(TraceKind.UploadStart, ctx.Job.Seq, ctx.Job.ProgressiveStage);   // #1762
-            t_uploadReadHolder = ctx.Host;   // #1758 — this upload's read of the calculators' buffers
-            t_presentSignalHolder = ctx.Host;
             try { ctx.Host.RunFrameJobUpload(ctx.Job, ctx.Ms, ctx.StartTicks, ctx.Equalizer); }
             finally
             {
                 InteractionTrace.Mark(TraceKind.UploadEnd, ctx.Job.Seq, ctx.Job.ProgressiveStage);   // #1762
                 ctx.Host._bufferGate.ExitReadLock();
-                t_presentSignalHolder = null;
-                ctx.Host.EndUploadRead();   // #1754 / #1758 — if the Present didn't release it already
-                Interlocked.Decrement(ref ctx.Host._uploadsInFlight);
+                ctx.Host._uploadIdle.Set();   // #1754 — the calc thread may write again
             }
         };
 
@@ -626,52 +622,7 @@ namespace FracturingFog.Rendering
         // earlier lets the next upload refill the pooled dst buffer while this one is still being
         // copied to the texture (a torn frame, caught by DragFrameStarvationTests). Bounded so a
         // wedged upload can't stall rendering.
-        // #1758 — released at the Present instead: once the frame is copied into the renderer's
-        // texture (UpdateTexture copies; every renderer does), its upload reads no calculator buffer
-        // again, so the next frame calculates while this one waits for vsync. With one event, an
-        // early release tears (DragFrameStarvationTests catch it, as #1754 saw): upload k's late
-        // Set can run after upload k+1 was queued (Reset), and the calc thread then overwrites
-        // buffers upload k+1 is still reading. The barrier is now a count of uploads still reading
-        // (set at zero), and each upload releases its read exactly once. The pooled dst needs no second buffer:
-        // _uploadGate serialises uploads through their Present, so upload k+1 can't refill it early.
         private readonly ManualResetEventSlim _uploadIdle = new(true);
-        private int _uploadReaders;                                // #1758 — guarded by _uploadReadersLock
-        private readonly object _uploadReadersLock = new();
-        private int _uploadsInFlight;                              // #1758 — queued and not finished (Present included)
-        [ThreadStatic] private static FractalRenderHost? t_uploadReadHolder;     // #1758 — this thread's unreleased read
-        [ThreadStatic] private static FractalRenderHost? t_presentSignalHolder;  // #1758 — FramePresenting not yet raised
-
-        // #1758 — this thread's upload is done reading the calculators' buffers (once per upload).
-        private void EndUploadRead()
-        {
-            if (!ReferenceEquals(t_uploadReadHolder, this)) return;
-            t_uploadReadHolder = null;
-            lock (_uploadReadersLock)
-                if (--_uploadReaders <= 0) { _uploadReaders = 0; _uploadIdle.Set(); }   // the calc thread may write again
-        }
-
-        // #1758 — the frame job's image is in the renderer's texture, its Present next: free the
-        // calculators' buffers and tell the pacer (FramePresenting), once per upload. A no-op off a
-        // frame job's upload thread (repaints, the calc thread's stereo path).
-        private void FrameCommitted()
-        {
-            if (!ReferenceEquals(t_presentSignalHolder, this)) return;
-            t_presentSignalHolder = null;
-            EndUploadRead();
-            RaiseFramePresenting();
-        }
-
-        // #1758 — on the thread pool: a handler (the pacer's next Trigger) must not run inside the
-        // upload's locks.
-        private void RaiseFramePresenting()
-        {
-            if (FramePresenting == null) return;
-            ThreadPool.UnsafeQueueUserWorkItem(static h =>
-            {
-                try { h.FramePresenting?.Invoke(h, EventArgs.Empty); }
-                catch (Exception ex) { Console.Error.WriteLine($"[FractalRenderHost] FramePresenting handler failed: {ex.Message}"); }
-            }, this, preferLocal: false);
-        }
 
         // #1768 — the buffer gate. A frame job on the calc thread and its upload on the thread pool
         // read the calculators' buffers and dimensions; Resize reallocates them. Both hold the gate
@@ -686,9 +637,7 @@ namespace FracturingFog.Rendering
 
         private void QueueUpload(in UploadCtx ctx)
         {
-            lock (_uploadReadersLock)   // #1758
-                if (_uploadReaders++ == 0) _uploadIdle.Reset();
-            Interlocked.Increment(ref _uploadsInFlight);
+            _uploadIdle.Reset();
             InteractionTrace.Mark(TraceKind.UploadQueued, ctx.Job.Seq, ctx.Job.ProgressiveStage);   // #1762
             ThreadPool.UnsafeQueueUserWorkItem(s_uploadCallback, ctx, preferLocal: false);
         }
@@ -823,7 +772,6 @@ namespace FracturingFog.Rendering
         public event EventHandler? FrameBufferChanged;
         public event EventHandler? AnimationFrameUploaded;
         public event EventHandler? FrameLanded;   // #1757
-        public event EventHandler? FramePresenting;   // #1758
         public event EventHandler<string>? StatusRequested;
         public event EventHandler? ColorMapChanged;
         public event EventHandler? RenderCancelled;
@@ -2600,7 +2548,6 @@ namespace FracturingFog.Rendering
                     if (stereoLanded)
                     {
                         InteractionTrace.Mark(TraceKind.Landed, job.Seq, 0);   // #1762
-                        RaiseFramePresenting();   // #1758 — the calc thread's stereo upload: after its Present
                         FrameLanded?.Invoke(this, EventArgs.Empty);   // #1757
                     }
                     else InteractionTrace.Mark(TraceKind.Dropped, job.Seq, (long)DropReason.FinalSuperseded);
@@ -3508,31 +3455,11 @@ namespace FracturingFog.Rendering
                         previewSrc = _turnPreviewPool;
                         pw = tpw; ph = tph; pn = tpn;
                     }
-                    // S-X9g (2026-06-27) — snapshot the preview buffer into
-                    // _lastPresentedBuffer so the next stale-upload (e.g.
-                    // pan-stop debounce Trigger) re-paints the panned preview
-                    // instead of the pre-pan full-res frame held in
-                    // _lastUploadedBuffer. Snapshot the RELIEF-applied buffer so
-                    // the debounce repaint stays 3D too. Pinned pool grows lazily.
-                    // #1758 — taken before the Present, which then shows the snapshot:
-                    // previewSrc may be a calculator's own buffer, which the next frame
-                    // may overwrite once the image is in the texture (FrameCommitted).
-                    if (pn > 0 && previewSrc != null && previewSrc.Length >= pn)
-                    {
-                        if (_uploadPreviewPool == null || _uploadPreviewPool.Length < pn)
-                            _uploadPreviewPool = GC.AllocateUninitializedArray<uint>(pn, pinned: true);
-                        Array.Copy(previewSrc, _uploadPreviewPool, pn);
-                        previewSrc = _uploadPreviewPool;
-                        _lastPresentedBuffer = _uploadPreviewPool;
-                        _lastPresentedWidth = pw;
-                        _lastPresentedHeight = ph;
-                    }
                     if (previewSrc != null)
                     lock (_d3dGate)
                     {
                         long presT0 = InteractionTrace.Enabled ? InteractionTrace.Now() : 0;   // #1762
                         _renderer.UpdateTexture(previewSrc, pw, ph);
-                        FrameCommitted();   // #1758 — copied: the next frame may calculate during the Present
                         _renderer.Render();
                         if (presT0 != 0) InteractionTrace.Mark(TraceKind.Present, job.Seq, InteractionTrace.MicrosSince(presT0), level);
                         // #1333 — timed at the present: the next drag step cancels
@@ -3545,6 +3472,21 @@ namespace FracturingFog.Rendering
                         }
                     }
 
+                    // S-X9g (2026-06-27) — snapshot the preview buffer into
+                    // _lastPresentedBuffer so the next stale-upload (e.g.
+                    // pan-stop debounce Trigger) re-paints the panned preview
+                    // instead of the pre-pan full-res frame held in
+                    // _lastUploadedBuffer. Snapshot the RELIEF-applied buffer so
+                    // the debounce repaint stays 3D too. Pinned pool grows lazily.
+                    if (pn > 0 && previewSrc != null && previewSrc.Length >= pn)
+                    {
+                        if (_uploadPreviewPool == null || _uploadPreviewPool.Length < pn)
+                            _uploadPreviewPool = GC.AllocateUninitializedArray<uint>(pn, pinned: true);
+                        Array.Copy(previewSrc, _uploadPreviewPool, pn);
+                        _lastPresentedBuffer = _uploadPreviewPool;
+                        _lastPresentedWidth = pw;
+                        _lastPresentedHeight = ph;
+                    }
                     }
                 }
                 // #1333 — the whole stage (calculation + preview relief + upload) is
@@ -3555,7 +3497,6 @@ namespace FracturingFog.Rendering
                 if (previewPixels > 0)
                 {
                     InteractionTrace.Mark(TraceKind.Landed, job.Seq, level);   // #1762
-                    FrameCommitted();   // #1758 — if the Present didn't signal it
                     FrameLanded?.Invoke(this, EventArgs.Empty);   // #1757 — the preview is on screen
                 }
                 AnimationFrameUploaded?.Invoke(this, EventArgs.Empty);
@@ -3784,7 +3725,6 @@ namespace FracturingFog.Rendering
                 if (finalLanded)
                 {
                     InteractionTrace.Mark(TraceKind.Landed, job.Seq, 0);   // #1762
-                    FrameCommitted();   // #1758 — if the Present didn't signal it
                     FrameLanded?.Invoke(this, EventArgs.Empty);   // #1757
                 }
                 else InteractionTrace.Mark(TraceKind.Dropped, job.Seq, (long)DropReason.FinalSuperseded);
@@ -5795,7 +5735,6 @@ namespace FracturingFog.Rendering
             lock (_d3dGate)
             {
                 PresentTexture(dst, w, h);
-                FrameCommitted();   // #1758 — a frame job's final: the next frame may calculate during the Present
                 _renderer.Render();
             }
             if (tracePresentT0 != 0)
