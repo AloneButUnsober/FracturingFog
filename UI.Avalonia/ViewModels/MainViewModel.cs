@@ -115,7 +115,10 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         // #1757 — a frame reaching the screen releases the next paced render. Not a cancelled
         // frame: on 2D the released render would cancel the frame just started (a live 2D drag
         // with 100-230 ms frames showed one image in 1.2 s that way).
-        _interactivePacer = new FracturingFog.Render.InteractiveTriggerPacer(FirePacedRender);
+        // #1759 — a forced render waits while the host says the frame in flight is cheap or
+        // already on its way to the screen (forcing would cancel it).
+        _interactivePacer = new FracturingFog.Render.InteractiveTriggerPacer(FirePacedRender,
+            keepInFlight: () => _renderHost.KeepInFlightFrame);
         _renderHost.FrameLanded += (_, _) => _interactivePacer.FrameDone();
         _uiLagProbe = FracturingFog.UI.Avalonia.Services.UiLagProbe.StartIfTracing();   // #1762
         _overlayContrastLuma = _renderHost.OverlayContrastLuma;

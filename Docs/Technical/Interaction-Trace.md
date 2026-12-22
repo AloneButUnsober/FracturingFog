@@ -172,6 +172,15 @@ What it says about the remaining slices:
   progressive request; in `S1769WheelBurstPacingTests` (36 steps 42 ms apart over 190 ms frames)
   the old coalesce showed 0 new images in 1.5 s and the pacer 16–18 a second, longest gap about
   140 ms. A live re-trace is still to come.
+- **S3 (#1759), done another way:** after #1769, traces of paced wheel bursts and pans in a test
+  harness (2D Mandelbrot and Burning Ship, frames of 31–191 ms) showed 0–17 Triggers that
+  cancelled a 2D frame in 1.5 s. The pacer forced none of the Mandelbrot ones: they were
+  progressive stages superseded by the next step, already out of date. The forced ones (Burning
+  Ship, no preview: 4–6) cancel the frame in flight, even a calculated one being uploaded.
+  So instead of per-calculator view snapshots, the pacer asks the host
+  (`KeepInFlightFrame`: a preview stage, a frame whose last full render took ≤ 50 ms, or a frame
+  being uploaded) and holds the force while that holds, up to HardStaleMs. Forced cancels fell
+  from 4–6 to 2 in those runs. Non-paced Triggers still cancel 2D frames.
 - **S4 (#1760):** Math Plane 3D already runs at the refresh rate (2.2 ms calc).
 - **S7 (#1763):** the post pipeline is 0.7–1.0 ms. That is small next to a 15 ms calculation.
 - **Resize (#1768):** blocks the UI thread up to 195 ms a step. 41 of 116 frames calculated at
