@@ -236,6 +236,11 @@ the matching chip on.
 
 The camera is part of the parameters, so regions, the Scene Engine and video keyframes carry it.
 
+**Anti-aliasing while you drag (#1760).** On High, Ultra and Extreme each frame is rendered 4 or 16 times at
+sub-pixel offsets and averaged. While you orbit or drag a handle the scene renders once a frame, at the Draft
+rate, and the anti-aliased frame follows as soon as you stop. Exports and `--batch` always render with the
+quality's anti-aliasing.
+
 ## Math Studio 3D (#2088)
 
 **Open Math Studio 3D** (in the Control Center section, or **⋯** in the panel) opens Math Plane 3D in its own

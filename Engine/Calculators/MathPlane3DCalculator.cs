@@ -97,7 +97,9 @@ public sealed class MathPlane3DSurfaceMesh
     public (double X, double Y, double Z) At(int i, int j) => Vertices[j * (N + 1) + i];
 }
 
-public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource
+public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource,
+    FracturingFog.Rendering.IDeferAaWhileInteractive,   // #1760 — drag frames skip the quality AA; the host settles with it
+    FracturingFog.Rendering.ISubPixelJitter   // #1760 — the AA's sub-pixel shift moves the projection
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -111,6 +113,10 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
     /// <summary>Unused: the scene carries its own colours.</summary>
     public IColorMap ColorMap { get; set; } = new HsvPalette();
     public bool SupportsZoomPan => true;
+    /// <summary>#1760 — the quality AA's sub-pixel offset (pixels; 0 = none): the image is shifted
+    /// by minus it, so sample k sees each pixel at (i + 0.5 + offset).</summary>
+    public double SubPixelX { get; set; }
+    public double SubPixelY { get; set; }
     public FractalParameters FractalParameters { get; set; } = new();
 
     /// <summary>The scene parse error of the last render, or null.</summary>
@@ -293,6 +299,7 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
             }
         }
         var cam = CameraFor(_p, Zoom, w, h);
+        if (SubPixelX != 0 || SubPixelY != 0) cam = cam with { ShiftX = -SubPixelX, ShiftY = -SubPixelY };   // #1760
         if (StereoEyeOffset != 0)
         {
             double o = StereoEyeOffset;

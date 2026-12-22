@@ -98,6 +98,10 @@ Camera: orbit with left-drag on empty space or right-drag,
 wheel to zoom, the view cube (Front / Side / Top / Iso), Frame
 selection (F), Reset view for the default orbit.
 
+While you orbit or drag on High, Ultra or Extreme, frames render
+without anti-aliasing so the view keeps up; the anti-aliased
+frame follows when you stop (#1760).
+
 Export: Export mesh... saves the visible surfaces, as the view
 shows them, as .glb / .gltf (colours) or .stl (for printing).
 

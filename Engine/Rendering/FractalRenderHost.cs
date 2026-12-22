@@ -278,6 +278,7 @@ namespace FracturingFog.Rendering
                 {
                     int stage = _inFlightStage;
                     double last = _hudLastFrameMs;
+                    if (_inFlightAaSettle) return false;   // #1760 — a refinement, never worth waiting for
                     return stage > 0 || (stage == 0 && last > 0 && last <= FinishInFlightMaxMs);
                 }
                 return !_uploadIdle.IsSet;
@@ -566,14 +567,22 @@ namespace FracturingFog.Rendering
             // #1337 — the temporal-lighting settle frame: a 3D frame rendered in full
             // (no AO / shadow reuse) after an approximate interactive one.
             public readonly bool Settle;
+            // #1760 — an interactive frame of a calculator that defers its quality AA while the
+            // view moves (IDeferAaWhileInteractive): rendered at one sample, then followed by
+            // an AA settle of the same view (AaSettle) unless a newer Trigger supersedes it.
+            public readonly bool DeferAa;
+            public readonly bool AaSettle;
 
             public FrameJob(CancellationToken token, MandelbrotCalculator calc,
                 IFractalCalculator? altCalc, Stopwatch sw,
                 uint[]? staleBuf, int staleW, int staleH, int calcW, int calcH,
                 long seq, long triggerGen,
-                int taaSampleIndex = 0, int progressiveStage = 0, bool settle = false)
+                int taaSampleIndex = 0, int progressiveStage = 0, bool settle = false,
+                bool deferAa = false, bool aaSettle = false)
             {
                 Settle = settle;
+                DeferAa = deferAa;
+                AaSettle = aaSettle;
                 TriggerGen = triggerGen;
                 Token = token; Calc = calc; AltCalc = altCalc; Sw = sw;
                 StaleBuf = staleBuf; StaleW = staleW; StaleH = staleH;
@@ -995,6 +1004,8 @@ namespace FracturingFog.Rendering
         // #1754 — the progressive stage of the job on the calc thread (-1 = idle). A preview stage
         // is sized by DynamicResolution to fit the interactive frame budget, so it is always finished.
         private volatile int _inFlightStage = -1;
+        // #1760 — the job on the calc thread is an AA settle (see FrameJob.AaSettle).
+        private volatile bool _inFlightAaSettle;
 
         /// <summary>Clear the perf HUD's rolling buffers + reset the
         /// GC-rate baseline. Used to start a clean capture window when
@@ -1134,6 +1145,18 @@ namespace FracturingFog.Rendering
                 staleBuf: null, staleW: 0, staleH: 0, calcW: job.CalcW, calcH: job.CalcH,
                 seq: Interlocked.Increment(ref _uploadSeq), triggerGen: job.TriggerGen, settle: true);
             TryEnqueueFollowOn(in next);   // #1754 — never blocks; a newer job supersedes us
+        }
+
+        /// <summary>#1760 — after an interactive frame that skipped its quality AA reaches the
+        /// screen, queue the same view with AA (superseded by any new Trigger: the pacer's next
+        /// move is started from FrameLanded, before this runs, so a drag never waits for it).</summary>
+        private void TryScheduleAaSettle(in FrameJob job)
+        {
+            if (job.Token.IsCancellationRequested) return;
+            var next = new FrameJob(job.Token, job.Calc, job.AltCalc, Stopwatch.StartNew(),
+                staleBuf: null, staleW: 0, staleH: 0, calcW: job.CalcW, calcH: job.CalcH,
+                seq: Interlocked.Increment(ref _uploadSeq), triggerGen: job.TriggerGen, aaSettle: true);
+            TryEnqueueFollowOn(in next);
         }
 
         /// <summary>#1754 — queue a follow-on job (the next preview stage, a TAA sample, a temporal
@@ -2093,8 +2116,10 @@ namespace FracturingFog.Rendering
                 // full frame is judged by the last full frame (a live trace at 1280x744 had every
                 // Mandelbulb preview cancelled because the full frame cost more than the cutoff).
                 int inFlightStage = _inFlightStage;
-                bool cheapInFlight = inFlightStage > 0
-                    || (inFlightStage == 0 && _hudLastFrameMs > 0 && _hudLastFrameMs <= FinishInFlightMaxMs);
+                // #1760 — an AA settle in flight is the slow refinement of a view the user moved
+                // on from: cancel it, never queue behind it.
+                bool cheapInFlight = !_inFlightAaSettle && (inFlightStage > 0
+                    || (inFlightStage == 0 && _hudLastFrameMs > 0 && _hudLastFrameMs <= FinishInFlightMaxMs));
                 bool finishInFlight = prev != null && !prev.IsCancellationRequested && !_calcIdle.IsSet
                     && sameType && ViewState.Is3D && cheapInFlight;
                 _calcCts = new CancellationTokenSource();
@@ -2237,10 +2262,14 @@ namespace FracturingFog.Rendering
             // (wheel zoom, key-repeat) collapses to the freshest job before
             // the calc thread can pick a stale one up.
             long seq0 = System.Threading.Interlocked.Increment(ref _uploadSeq);
+            // #1760 — an interactive (paced / progressive) full frame of a calculator that opts in
+            // skips its quality AA; an AA settle of the same view follows once it lands.
+            bool deferAa = progressive && progressiveStage == 0 && useAlt
+                && altCalc is IDeferAaWhileInteractive && (altCalc.Quality?.AaSamples ?? 1) > 1;
             var job = new FrameJob(token, calc, useAlt ? altCalc : null, sw,
                 staleBuf, staleW, staleH, calcW, calcH,
                 seq: seq0, triggerGen: triggerGen,
-                taaSampleIndex: 0, progressiveStage: progressiveStage);
+                taaSampleIndex: 0, progressiveStage: progressiveStage, deferAa: deferAa);
             Dbg86($"TRIGGER seq={seq0} progressive={progressive} stage={progressiveStage} " +
                   $"zoom={ViewState.Zoom:0e+0} staleBuf={(staleBuf != null ? $"{staleW}x{staleH}" : "none")}");
             while (_calcQueue.TryTake(out _)) { }
@@ -2271,6 +2300,7 @@ namespace FracturingFog.Rendering
                     // #1392 — a 3D frame's OIDN pass defers to the background session.
                     FracturingFog.Imaging.OidnAsync.Scope? oidn = LiveOidnOnCalc(in job) ? _oidnAsync.Enter(job.Seq) : null;
                     _inFlightStage = job.ProgressiveStage;   // #1754
+                    _inFlightAaSettle = job.AaSettle;   // #1760
                     InteractionTrace.Mark(TraceKind.CalcStart, job.Seq, job.ProgressiveStage);   // #1762
                     // #1754 — don't overwrite the buffers the previous frame's upload is still
                     // reading. Waited before taking the buffer gate (#1768): a Resize waiting for
@@ -2297,7 +2327,7 @@ namespace FracturingFog.Rendering
                         _bufferGate.ExitReadLock();
                         InteractionTrace.Mark(TraceKind.CalcEnd, job.Seq, job.ProgressiveStage,
                             job.Token.IsCancellationRequested ? 1 : 0);   // #1762
-                        _inFlightStage = -1; oidn?.Dispose(); _calcIdle.Set();
+                        _inFlightStage = -1; _inFlightAaSettle = false; oidn?.Dispose(); _calcIdle.Set();
                     }
                 }
             }
@@ -2630,7 +2660,7 @@ namespace FracturingFog.Rendering
                 else if (altCalc!.SupportsZoomPan)
                 {
                     int aaSamples = altCalc.Quality?.AaSamples ?? 1;
-                    if (aaSamples > 1 && !token.IsCancellationRequested)
+                    if (aaSamples > 1 && !token.IsCancellationRequested && !job.DeferAa)   // #1760
                         LastSupersample = Supersampling.AccumulateAlt(altCalc, aaSamples, token, frameEq);
                 }
 
@@ -3813,6 +3843,7 @@ namespace FracturingFog.Rendering
                 // continuation before it runs. Skipped for alt calcs (TAA
                 // currently restricted to the canonical Mandelbrot path).
                 if (useAlt) TryScheduleTemporalSettle(in job);   // #1337
+                if (useAlt && job.DeferAa) TryScheduleAaSettle(in job);   // #1760
                 if (!useAlt)
                 {
                     bool more = TryScheduleNextTaaSample(in job, out bool held);

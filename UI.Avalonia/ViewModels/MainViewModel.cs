@@ -1294,11 +1294,13 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>#1757 — a render for a pointer-driven change (a Math Plane editor drag or orbit),
-    /// paced to the pipeline like the pan and orbit drags.</summary>
+    /// paced to the pipeline like the pan and orbit drags. #1760: progressive, as it is an
+    /// interactive frame: Math Plane 3D then skips its quality AA and the host settles the view
+    /// with it (Math Plane has no preview stages, so nothing else changes).</summary>
     public void RequestInteractiveRender()
     {
         FracturingFog.Render.InteractionTrace.Mark(FracturingFog.Render.TraceKind.RenderHint, a: 2);   // #1762
-        _interactivePacer.Request(progressive: false);
+        _interactivePacer.Request(progressive: true);
     }
 
     /// <summary>#1757 — the paced render: may run on the upload thread that reported the previous
