@@ -216,7 +216,7 @@ public sealed class InteractiveTriggerPacerTests
 
             int triggers = 0;
             using var pacer = new InteractiveTriggerPacer(p => { Interlocked.Increment(ref triggers); host.Trigger(p); });
-            host.FrameLanded += (_, _) => pacer.FrameDone();
+            host.FramePresenting += (_, _) => pacer.FrameDone();   // #1758: as MainViewModel wires it
 
             var caller = new long[Moves];
             long start = Stopwatch.GetTimestamp(), tick = Stopwatch.Frequency * MoveMs / 1000;
@@ -287,12 +287,12 @@ public sealed class InteractiveTriggerPacerTests
         {
             var input = new FracturingFog.Input.FractalInputController(vs);
             // Frame completion must drive the pacer: a render started from inside the host's
-            // FrameLanded (the MainViewModel's handler, bracketed by these two) is
+            // FramePresenting (#1758; the MainViewModel's handler, bracketed by these two) is
             // frame-driven; one started from the watchdog timer is not. Load-independent, unlike a
             // render count.
-            host.FrameLanded += (_, _) => t_inFrameDone = true;
+            host.FramePresenting += (_, _) => t_inFrameDone = true;
             using var vm = new FracturingFog.UI.Avalonia.ViewModels.MainViewModel(host, input);
-            host.FrameLanded += (_, _) => t_inFrameDone = false;
+            host.FramePresenting += (_, _) => t_inFrameDone = false;
             var first = new AutoResetEvent(false);
             host.FrameCompleted += (_, _) => first.Set();
             host.Trigger();

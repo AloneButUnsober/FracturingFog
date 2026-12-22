@@ -195,7 +195,7 @@ public sealed class InteractionTraceTests : IDisposable
 
             using var pacer = new InteractiveTriggerPacer(p => { Interlocked.Increment(ref fired); host.Trigger(p); });
             host.FrameLanded += (_, _) => Interlocked.Increment(ref landed);
-            host.FrameLanded += (_, _) => pacer.FrameDone();
+            host.FramePresenting += (_, _) => pacer.FrameDone();   // #1758: as MainViewModel wires it
             int renders0;
             using (InteractionTrace.Start(path))
             {

@@ -141,6 +141,8 @@ Since S1, the pacer starts the next render only when a frame lands, and a frame 
 its Present. So calculation and Present run one after the other, never at the same time. That is
 the S2 headroom (#1758): overlapping the next calculation with the current Present. It needs a
 second upload buffer and a pacer release at upload start, not at landing.
+(#1758 found the second buffer unneeded: `_uploadGate` already keeps the next upload off the
+pooled buffer until the Present ends. See the S2 result below.)
 
 ## First live reading (2026-11-13, user's machine, about 1280×744, 60 Hz)
 
@@ -181,6 +183,20 @@ What it says about the remaining slices:
   (`KeepInFlightFrame`: a preview stage, a frame whose last full render took ≤ 50 ms, or a frame
   being uploaded) and holds the force while that holds, up to HardStaleMs. Forced cancels fell
   from 4–6 to 2 in those runs. Non-paced Triggers still cancel 2D frames.
+- **S2 (#1758), result:** the upload now frees the calculators' buffers as soon as the image is
+  in the renderer's texture (every renderer copies in `UpdateTexture`), and the host raises
+  `FramePresenting` there. MainViewModel's pacer is released by that event, not by
+  `FrameLanded`, so the next frame calculates while this one waits for vsync. The tear #1754 saw
+  with an early release came from the barrier being one event. Upload k's late `Set` ran after
+  upload k+1 had been queued (`Reset`), and the calc thread then overwrote buffers upload k+1 was
+  still reading. The barrier is now a count of uploads still reading, and each upload releases its
+  read once. A preview's `_lastPresentedBuffer` snapshot is now taken before the Present. With
+  the test stub's 14 ms Present, cheap drags went from about 31 to about 60 new images a second,
+  paced and unpaced (`DragFrameStarvationTests`, `S1758PacedPresentOverlapTests`), with whole
+  frames only. Mutation checks: the one-event barrier with early release shows torn frames;
+  releasing after the Present, or pacing on `FrameLanded`, drops back to 31/s. Calc-bound drags
+  gain little, as the first reading predicted. A live trace should show Present and calculation
+  overlapping on Math Plane.
 - **S4 (#1760):** Math Plane 3D already runs at the refresh rate (2.2 ms calc).
 - **S7 (#1763):** the post pipeline is 0.7–1.0 ms. That is small next to a 15 ms calculation.
 - **Resize (#1768):** blocks the UI thread up to 195 ms a step. 41 of 116 frames calculated at

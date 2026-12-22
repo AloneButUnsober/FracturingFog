@@ -8,7 +8,9 @@
 // every pointer move ran Trigger's view and setup work and queued a job that was then
 // superseded unseen. The pacer lets one paced render be in flight at a time. Moves that arrive
 // meanwhile collapse into one pending request (the latest wins), fired when a frame reaches the
-// screen (the host's FrameLanded). So renders follow what the pipeline delivers — about the
+// screen (the host's FrameLanded; since #1758 its FramePresenting, raised when the frame is in
+// the texture and its Present begins, so the next frame calculates during the vsync wait).
+// So renders follow what the pipeline delivers — about the
 // display refresh when Present waits for vsync — and the view never changes under a frame
 // being calculated (a 2D frame is then neither torn nor cancelled).
 //
