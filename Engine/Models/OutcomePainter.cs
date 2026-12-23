@@ -8,6 +8,8 @@
 //   • a categorical (billiard) theme gets the fate, the family's drive as bounces and its 0..1 time;
 //   • a channel other than the fate (PhysicsColourBy, #2262: time, steps, final angle) goes through the
 //     active palette, or, with PhysicsShadeFates, becomes brightness stripes on the fate's colour;
+//   • a chaos indicator (#2149: MEGNO, FLI, FTLE) has its own fixed scale (ChaosColours); a frame that did not
+//     compute it (a view without the tangent equations) keeps the fate colours;
 //   • else no fate = the theme's interior colour, a fate = its Okabe-Ito colour (BilliardColorHelper)
 //     times the family's shade (darker for later outcomes); CategoryColors (#2267) replaces a fate's
 //     colour, over a categorical theme too, and CategoryShade the strength of the shade.
@@ -16,6 +18,7 @@
 using System;
 
 using FracturingFog.Interefaces;
+using FracturingFog.Scattering;
 
 namespace FracturingFog.Models;
 
@@ -37,6 +40,7 @@ public sealed class OutcomePainter
     private readonly CategoryColours _cat;
     private readonly uint _none;
     private readonly TwoChannelFrame? _two;   // #2266
+    private readonly ChaosIndicator _chaos;   // #2149
 
     /// <summary>Set up a frame's colours (also sets the theme's MaxIterations). With <paramref name="pixels"/>
     /// (the frame's size) an equalising two-channel theme works too: pass <see cref="Paint"/> the pixel and
@@ -53,7 +57,15 @@ public sealed class OutcomePainter
         _billiard = map as IBilliardColorMap;
         _none = map.InSetColor | 0xFF000000u;
         _two = pixels > 0 ? TwoChannelFrame.For(map, pixels) : null;
+        _chaos = ChaosColours.Of(colouring.By);
+        NeedsChaos = ChaosColours.Needed(_chaos, map);
     }
+
+    /// <summary>#2149 — the frame's colours read a chaos indicator: trace the tangent vector along.</summary>
+    public bool NeedsChaos { get; }
+
+    /// <summary>#2149 — this thread's tangent trace, cleared, for the next launch (null: not needed).</summary>
+    public ChaosTrace? Chaos() => NeedsChaos ? ChaosTrace.ForThread.Clear() : null;
 
     /// <summary>One outcome's colour. <paramref name="bounces"/> of <paramref name="maxBounces"/> and
     /// <paramref name="path"/> are what a billiard theme sees; <paramref name="shade"/> is the brightness
@@ -66,7 +78,10 @@ public sealed class OutcomePainter
             if (idx >= 0) _two?.Record(idx, in o);
             return Outcome(_outcome, in o);
         }
-        if (_c.By != PhysicsColourBy.Fate)
+        if (_chaos != ChaosIndicator.None && s.HasChaos)
+            return ChaosColours.Paint(_chaos, new ChaosValues(s.Megno, s.Fli, s.Ftle), _c.Scale, _c.ShadeFates, s.Fate, s.FateCount,
+                                      _cat.Has(s.Fate) ? null : _billiard, _cat.Base(s.Fate, BilliardColorHelper.GateColor(s.Fate)), _none);
+        if (_c.By != PhysicsColourBy.Fate && _chaos == ChaosIndicator.None)
         {
             double raw = _c.By switch
             {
@@ -166,11 +181,21 @@ public sealed class OutcomePainter
         => unchecked((uint)map.MapOutcome(in s)) | 0xFF000000u;
 
     /// <summary>#2261 — the outcome record of a built-in family: no classify rule, monitors or declared
-    /// energy (those inputs read 0). <paramref name="state"/> is the final state.</summary>
-    public static OutcomeSample Sample(int fate, int fateCount, double time, double timeNorm, int steps, ReadOnlySpan<double> state)
-        => new()
+    /// energy (those inputs read 0). <paramref name="state"/> is the final state; <paramref name="chaos"/> the
+    /// chaos indicators when the frame computed them (#2149).</summary>
+    public static OutcomeSample Sample(int fate, int fateCount, double time, double timeNorm, int steps, ReadOnlySpan<double> state,
+                                       ChaosValues? chaos = null)
+        => WithChaos(new()
         {
             Fate = fate, FateCount = fateCount, Time = time, TimeNorm = timeNorm, Steps = steps,
             StateCount = state.Length, State = OutcomeVector.From(state),
-        };
+        }, chaos);
+
+    /// <summary>#2149 — the outcome with its chaos indicators (null: the frame did not compute them).</summary>
+    public static OutcomeSample WithChaos(OutcomeSample s, ChaosValues? chaos)
+    {
+        s.HasChaos = chaos != null;
+        (s.Megno, s.Fli, s.Ftle) = chaos is { } c ? (c.Megno, c.Fli, c.Ftle) : (0, 0, 0);
+        return s;
+    }
 }

@@ -724,7 +724,10 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   (derivatives, eq. 19.4.1), <https://dlmf.nist.gov/19.8> (Gauss's arithmetic-geometric mean, eqs. 19.8.1,
   19.8.2, 19.8.5, 19.8.6). `BlackHoleRingOrbits` (#1947) computes the complete elliptic integrals K and E of
   the Bach–Weyl ring by the AGM and dK/dk from 19.4.1 (`Engine/Scattering/BlackHoleRing.cs`); the GPU twin
-  `Engine/Scattering/BlackHoleRingGpu.cs` (#2163) runs the same AGM and derivative in HLSL.
+  `Engine/Scattering/BlackHoleRingGpu.cs` (#2163) runs the same AGM and derivative in HLSL. #2149 also uses the
+  derivatives of <https://dlmf.nist.gov/19.4> and the power series of K, eq. 19.5.1 of
+  <https://dlmf.nist.gov/19.5>, for the second derivatives of the ring's field
+  (`Engine/Scattering/TangentFields.cs`; read 2026-12-23, Version 1.2.9, release 2026-12-15).
 
 - **Comments on Levin 2000** — S. A. Hughes and N. J. Cornish, arXiv:gr-qc/0101024 and
   arXiv:gr-qc/0101041. One argues matched filtering is less affected than claimed; the other that with
@@ -1122,12 +1125,40 @@ implementing, and the "FF use" notes are the planned use, not a claim about the 
 
 - <a id="cincotta-simo-2000"></a>**P. M. Cincotta, C. Simó.** *Simple tools to study global dynamics in
   non-axisymmetric galactic potentials – I.* Astronomy and Astrophysics Supplement Series 147(2),
-  205–228, 2000. DOI [10.1051/aas:2000108](https://doi.org/10.1051/aas:2000108). Planned use: MEGNO
-  (B1 #2149).
+  205–228, 2000. DOI [10.1051/aas:2000108](https://doi.org/10.1051/aas:2000108). The paper
+  MEGNO comes from. FF use (B1 #2149): the *Megno* colouring of the physics types
+  (`Engine/Scattering/ChaosIndicators.cs`). Not opened (the publisher's page refused the request, 2026-12-23): the
+  definition and its limits were taken from the open papers below, which restate them.
 - <a id="froeschle-lega-gonczi-1997"></a>**Claude Froeschlé, Elena Lega, Robert Gonczi.** *Fast Lyapunov
   indicators. Application to asteroidal motion.* Celestial Mechanics and Dynamical Astronomy 67(1),
-  41–62, 1997. DOI [10.1023/A:1008276418601](https://doi.org/10.1023/A:1008276418601). Planned use: fast
-  Lyapunov indicator (B1 #2149).
+  41–62, 1997. DOI [10.1023/A:1008276418601](https://doi.org/10.1023/A:1008276418601). The paper the
+  fast Lyapunov indicator comes from. FF use (B1 #2149): the *Fli* colouring. Not opened (subscription): the
+  later form sup ln\|v\| with \|v(0)\| = 1 was taken from [Skokos 2010](#skokos-2010).
+- <a id="skokos-2010"></a>**Ch. Skokos.** *The Lyapunov Characteristic Exponents and their computation.* Lecture
+  Notes in Physics 790, 63–135, 2010. <https://arxiv.org/abs/0811.0882>. Read 2026-12-23: the variational
+  equations and the tangent map (eqs. 8, 11), the finite-time exponent of a deviation vector (eqs. 54, 55, 62), the
+  fast Lyapunov indicator, and that the values depend on the norm and the coordinates. FF use (#2149):
+  `Engine/Scattering/ChaosIndicators.cs`.
+- <a id="maffione-megno-2011"></a>**N. P. Maffione, C. M. Giordano, P. M. Cincotta.** *Testing a Fast Dynamical
+  Indicator: The MEGNO.* <https://arxiv.org/abs/1108.5481>. (The copy read names no journal.) Section 2 read
+  2026-12-23: MEGNO and its mean, the value 2 on quasi-periodic motion, the slope λ/2 of the mean on chaotic
+  motion and 2n for a gap growing like tⁿ. FF use (#2149): the definition FF computes and the limits its tests check.
+- <a id="hinse-christou-alvarellos-2009"></a>**Tobias C. Hinse, Apostolos A. Christou, Jose L. A. Alvarellos.**
+  *Application of the MEGNO technique to the dynamics of Jovian irregular satellites.*
+  <https://arxiv.org/abs/0907.4886>. (Read as the arXiv preprint; it is set in the MNRAS style.) Read 2026-12-23:
+  MEGNO as two extra differential equations (eq. 5), which the paper credits to Goździewski, Bois, Maciejewski and
+  Kiseleva-Eggleton (2001; not read). FF use (#2149): a second statement of the definition, and prior art for MEGNO
+  maps of a launch plane.
+- <a id="maffione-comparison-2011"></a>**N. P. Maffione, L. A. Darriba, P. M. Cincotta, C. M. Giordano.** *A
+  comparison of different indicators of chaos based on the deviation vectors. Application to symplectic mappings.*
+  <https://arxiv.org/abs/1108.2196>. (Marked on the copy as in press in Celestial Mechanics and Dynamical
+  Astronomy.) Read 2026-12-23: one set of first deviation vectors for a whole sample of launches. FF use (#2149):
+  every launch of a picture starts with the same vector.
+- <a id="hubaux-megno-2010"></a>**Ch. Hubaux, A.-S. Libert, T. Carletti.** *On the use of the MEGNO indicator with
+  the Global Symplectic Integrator.* Report naXys-06-2010, 2010. <https://arxiv.org/abs/1011.6207>. Read
+  2026-12-23 (ar5iv rendering): the recursion of MEGNO for a map (eqs. 13, 17), which the paper credits to Breiter
+  et al. (2005) and, for maps, Cincotta, Giordano and Simó (2003); neither was read. FF use (#2149): MEGNO of user
+  system maps.
 - <a id="wisdom-1983"></a>**Jack Wisdom.** *Chaotic behavior and the origin of the 3/1 Kirkwood gap.*
   Icarus 56(1), 51–74, 1983. DOI [10.1016/0019-1035(83)90127-6](https://doi.org/10.1016/0019-1035(83)90127-6).
   Planned use: Kirkwood-gap stability maps (B2 #2150).
@@ -1179,7 +1210,9 @@ the "FF use" notes are the planned use, not a claim about the paper's content.
 - <a id="benettin-1980"></a>**Giancarlo Benettin, Luigi Galgani, Antonio Giorgilli, Jean-Marie Strelcyn.**
   *Lyapunov Characteristic Exponents for smooth dynamical systems and for hamiltonian systems; a method
   for computing all of them. Part 1: Theory.* Meccanica 15(1), 9–20, 1980. DOI 10.1007/BF02128236. FF
-  use: Lyapunov spectrum by re-orthonormalised variational equations (O1).
+  use: Lyapunov spectrum by re-orthonormalised variational equations (O1). #2149 uses the same idea with one
+  vector, rescaled to length 1 after every step (as [Skokos 2010](#skokos-2010) describes it), and its test
+  compares with the gap between two orbits.
 - <a id="shadden-lekien-marsden-2005"></a>**Shawn C. Shadden, Francois Lekien, Jerrold E. Marsden.**
   *Definition and properties of Lagrangian coherent structures from finite-time Lyapunov exponents in
   two-dimensional aperiodic flows.* Physica D 212(3–4), 271–304, 2005. DOI
@@ -1678,7 +1711,8 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   sequential / diverging palettes, used for several built-in themes.
 - **Jamie R. Nuñez, Christopher R. Anderton, Ryan S. Renslow.** *Optimizing colormaps with
   consideration for color vision deficiency to enable accurate interpretation of scientific data.*
-  PLOS ONE 13(7), 2018. The Cividis colour map.
+  PLOS ONE 13(7), 2018. The Cividis colour map. Also the fixed scale of the *Fli* and *Ftle* colourings (#2149,
+  `Engine/Models/ChaosColours.cs`).
 - **Gustavo M. Machado, Manuel M. Oliveira, Leandro A. F. Fernandes.** *A physiologically-based model
   for simulation of color vision deficiency.* IEEE Transactions on Visualization and Computer Graphics
   15(6), 2009. CVD simulation and the confusability linter (`CvdAnalysis.cs`). #1591: the oracle that

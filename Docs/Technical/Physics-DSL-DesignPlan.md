@@ -584,7 +584,7 @@ more than eight params keeps the extras at their declared values.
   system's `energy` line, mapped as 16 + log10(drift) clamped to [0, 16]; channel values go
   through the theme at `PaletteColour(v · 24 · UserSysChannelScale)`, the black-hole families'
   scale. The drift is measured on both routes (the GPU route re-evaluates the energy on the host
-  from the launch state and `Final`). FTLE / FLI / MEGNO are listed disabled pending #2149; the
+  from the launch state and `Final`). FTLE / FLI / MEGNO were listed disabled until #2149 (§8.24); the
   other colouring ideas are C1-C8 (#2261-#2268).
 - **Batch**: all five keys are in the `RegionFractalParams` snapshot of both user-system types, so
   they are `--param` keys, saved with regions and with saved systems (`UserSystemEntry` captures
@@ -895,7 +895,7 @@ more than eight params keeps the extras at their declared values.
   frame pass in `Engine/Models/TwoChannelColour.cs`. Dual Orbit's bivariate modes (#1122) call the same code.
 - **Channels.** Escape-time: smooth iterations x distance estimate in pixels, or x orbit-trap distance.
   Physics, through the outcome record: fate x time, final angle x time, final angle x energy drift.
-- **Not offered: FTLE x time.** The record has no FTLE until #2149; the pair is one more enum value then.
+- **FTLE x time** came with #2149 (§8.24): the record had no FTLE before it.
 - **Equalising** needs every pixel's channels first, so a calculator records them (`TwoChannelFrame`) and paints
   at the end. Such a theme turns off the adaptive AA mask and cluster tiles (`untileable-theme`).
 - **Prior art.** Bivariate colour maps are old (Trumbo 1981) and so is histogram equalisation; the palette
@@ -1058,6 +1058,42 @@ more than eight params keeps the extras at their declared values.
   WARP was measured too. No interior pixel differs on any of the three backends, and at most one edge pixel does
   (fp32). Part of the fp32 lead is its looser tolerance: the CPU at that tolerance takes 37 ms on Duffing Wells
   and 90 ms on Driven Duffing Sections. A frame this short is timed to a few milliseconds only.
+
+### 8.24 P2 / B1 as built (#2149): variational equations and the chaos indicators
+
+- **What.** One tangent vector v per launch, v' = J(y) v for a flow and v → J(y) v for a map, carried beside the orbit
+  through the same Runge-Kutta stages. From L(t) = ln(\|v(t)\| / \|v(0)\|): MEGNO (the mean ⟨Y⟩, with Y = 2 (L − mean L)),
+  FLI (max L) and FTLE (L / T). `Engine/Scattering/ChaosIndicators.cs`; the header has the formulas and their sources.
+- **The orbit does not change.** The tangent takes no part in the error control, so steps, fate and final state are
+  the plain trace's bit for bit, on the CPU and in the kernel. v is rescaled to length 1 after every step.
+- **Where J comes from.** `RealExpression.Tangent(f, moving)`: the directional derivative as one expression, so shared
+  parts are computed once. User systems and Hamiltonians derive it from their text. The built-in families have
+  their equations written as `RealExpression` texts (`TangentFields.cs`) that a test holds against the hand-written
+  ones, so there is one derivative path. The ring's field needs second derivatives of K, from DLMF 19.4 and 19.5.
+- **Values outside the tangent.** A variable the outcome does not depend on through the motion (the carried time, a phase that
+  only counts turns) has no tangent of its own. Mixmaster's vector is kept on the tangent of its constraint. The
+  energy correction of User Hamiltonian is not part of it.
+- **GPU.** `FAM_TANGENT` compiles a second kernel per family; kernels without it are unchanged, byte for byte.
+- **FXC build time was the hard part.** Mixmaster took 80 s and Spinning Binary more than 190 s at first. What cut it:
+  one loop that forms the orbit's and the tangent's stage sums together; one shared reciprocal per denominator
+  (`RealExpressionHlsl.Emit(..., reciprocal)`) and one `sincos` per angle; the software reciprocal instead of a
+  double division; one call site for the constraint projection; the ring's field evaluated once per rate. Now, on
+  D3D11 in fp64: Hénon-Heiles and Three-Body 1 s, Spinning Binary 4 s, Magnetised Black Hole 9 s, Mixmaster 24 s, Black
+  Hole and Ring 31 s. Once per machine: the shader blob cache keeps them.
+- **Pass rule.** A pixel is off when a value differs by more than 1/255 of its colour scale. fp64: 0 interior pixels off on all
+  nine families on both routes; maps are held to twice the CPU's own floor (the launch moved by 1e-12), since a
+  chaotic map amplifies the last bit. The fp32 floor is the CPU with its state rounded to single precision after each step.
+- **Colours.** `ChaosColours`: a fixed scale each. MEGNO diverges at 2 in Okabe-Ito blue and amber; FLI and FTLE use
+  Cividis. With *hue = fate* they set the brightness, dark to bright. ColorGen reads `megno`, `fli`, `ftle`; *Two
+  Channels* has `FtleTime`. A view that cannot measure them keeps its fate colours.
+- **Not in it.** Black Hole Shadows (its own kernel); the spectrum and the largest growth over all directions
+  (#2234, on top of this path); complex maps. For z → f(z) the tangent map is multiplication by f'(z), so the
+  map recursion of MEGNO would need only the ln\|f'\| that the distance estimate already sums; an idea, not built.
+- **Checks** (`S2149ChaosIndicatorTests`, `S2149ChaosGpuTests`, `S2149ChaosColourTests`): closed forms for a free
+  particle and a saddle; tangents against central differences on random states (1e-10); the log growth against two
+  real orbits a tiny distance apart; regular orbits towards 2 and chaotic ones on a line of slope λ/2 with λ from the two-orbit
+  method; Dual Orbit's own Jacobian (#1128) against the map's; GPU against CPU by the pass rule; every family's
+  pixel against its scene's trace with the colour arithmetic written out in the test.
 
 ## 9. Prior art and credit
 

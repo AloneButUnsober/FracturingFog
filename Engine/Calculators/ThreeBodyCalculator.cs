@@ -153,7 +153,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
         var solid = SolidBlocks.For(FractalType.ThreeBodyBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
         LastSolidFilled = 0;
 
-        void Store(int idx, double px, double py, in ThreeBodyOutcome o, ReadOnlySpan<double> fin)
+        void Store(int idx, double px, double py, in ThreeBodyOutcome o, ReadOnlySpan<double> fin, ChaosValues? chaos)
         {
             if (!o.Valid)
             {
@@ -171,16 +171,17 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                 col = o.Gate < 0 ? bounded
                     : unchecked((uint)newtonMap.MapNewton(o.Gate, gateCount, (int)o.Time, scene.NewtonIterations, px, py)) | 0xFF000000u;
             else
-                col = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, t, o.Steps, fin),
+                col = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, t, o.Steps, fin, chaos),
                                   (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), Math.Atan2(fin[1], fin[0]), idx: idx);
             ColorBuffer[idx] = col;
         }
         void Pixel(int idx, Span<double> s)
         {
             var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            var o = scene.Trace(px, py, s);
+            var chaos = lagrange ? null : paint.Chaos();   // #2149: the Newton map has no trajectory
+            var o = scene.Trace(px, py, s, chaos);
             // #2261: the Lagrange view's map moves a point (x, y): there is no velocity to report.
-            Store(idx, px, py, o, lagrange ? s[..2] : s);
+            Store(idx, px, py, o, lagrange ? s[..2] : s, chaos?.Values);
         }
         void CpuPixel(int idx) { Span<double> s = stackalloc double[4]; Pixel(idx, s); }
 
@@ -193,7 +194,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
             double esc2 = scene.EscapeRadius * scene.EscapeRadius;
             var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
                 FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
-                ThreeBodyGpu.Job(scene, FractalParameters.ThreeBodyGpuPrecision == BlackHoleGpuPrecision.Single),
+                ThreeBodyGpu.Job(scene, FractalParameters.ThreeBodyGpuPrecision == BlackHoleGpuPrecision.Single, paint.NeedsChaos),
                 width, height, mask,
                 (idx, st) =>
                 {
@@ -203,7 +204,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                 (idx, res, i) =>
                 {
                     var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-                    Store(idx, px, py, ThreeBodyGpu.OutcomeOf(res, i), res.Final.AsSpan(i * 4, 4));
+                    Store(idx, px, py, ThreeBodyGpu.OutcomeOf(res, i), res.Final.AsSpan(i * 4, 4), res.ChaosOf(i));
                 },
                 CpuPixel, ct, solid);
             if (gpu.Cancelled) { LastGpuRoute = lastRoute; return; }

@@ -32,10 +32,12 @@ namespace FracturingFog.Models
     /// <param name="QuickLook">The frame was a quarter-size quick look.</param>
     /// <param name="ElapsedMs">Wall time of the frame.</param>
     /// <param name="Error">The system's error (the node-budget breakdown when it is too large), or null.</param>
+    /// <param name="NoChaos">#2149 — why a colouring by MEGNO, FLI or FTLE was not drawn (the tangent equations
+    /// are too large), or null.</param>
     public sealed record UserSystemFrameReport(
         GpuRoute Route, long Launches, long DriftCount, double DriftMedian, double DriftMax,
         double StepsMean, int StepsMax, long AtStepCap, int StepBudget,
-        bool Cancelled, bool QuickLook, double ElapsedMs, string? Error)
+        bool Cancelled, bool QuickLook, double ElapsedMs, string? Error, string? NoChaos = null)
     {
         /// <summary>The last report (null before the first User System frame).</summary>
         public static UserSystemFrameReport? Last { get; private set; }

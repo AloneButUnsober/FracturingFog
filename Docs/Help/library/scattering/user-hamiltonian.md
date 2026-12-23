@@ -61,6 +61,12 @@ from 0: the positions, then the momenta. Channel scale
 Hue = fate, brightness = this channel (PhysicsShadeFates) keeps each
 fate's colour and draws the channel as brightness stripes on it.
 
+Megno, Fli and Ftle under Colour by (#2149) show how fast launches next to
+each other part: regular motion against chaos, each on its own fixed
+scale ([Chaos indicators](../../guide/chaos-indicators.md)). They
+follow the equations of H without the small correction that keeps H at
+its value during the run.
+
 ```text
 Presets:
   User Hamiltonian - Henon-Heiles Section   the default H: the same

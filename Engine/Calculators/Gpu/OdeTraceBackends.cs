@@ -25,8 +25,9 @@ using System.Threading;
 
 namespace FracturingFog.Calculators.Gpu;
 
-/// <summary>#2049 — one family's equations for the GPU ODE template.</summary>
-public sealed record OdeFamily(string Key, int Dimension, int Channels, string Hlsl);
+/// <summary>#2049 — one family's equations for the GPU ODE template. #2149: with <paramref name="Tangent"/>
+/// the HLSL defines FAM_TANGENT and the kernel returns the chaos values too (<see cref="OdeResult.Chaos"/>).</summary>
+public sealed record OdeFamily(string Key, int Dimension, int Channels, string Hlsl, bool Tangent = false);
 
 /// <summary>#2049 — one batch of trajectories to trace.</summary>
 public sealed class OdeJob
@@ -59,6 +60,16 @@ public sealed class OdeResult
     public double[] Final { get; }
     /// <summary>Channels, Channels per item.</summary>
     public double[] Channels { get; }
+    /// <summary>#2149 — the chaos indicators, item by item (null for a family without the tangent).</summary>
+    public FracturingFog.Scattering.ChaosValues[]? Chaos { get; private set; }
+    /// <summary>#2149 — item <paramref name="i"/>'s chaos values, or null when the job did not ask for them.</summary>
+    public FracturingFog.Scattering.ChaosValues? ChaosOf(int i) => Chaos?[i];
+
+    /// <summary>#2149 — the result of a job of <paramref name="family"/>.</summary>
+    public OdeResult(int count, OdeFamily family) : this(count, family.Dimension, family.Channels)
+    {
+        if (family.Tangent) Chaos = new FracturingFog.Scattering.ChaosValues[count];
+    }
 
     public OdeResult(int count, int dim, int channels)
     {
@@ -152,7 +163,7 @@ public static class OdeTraceBackends
     {
         int dim = fam.Dimension, nch = Math.Max(1, fam.Channels);
         int w = single ? 1 : 2;
-        int stride = 2 + (1 + dim + nch) * w;
+        int stride = 2 + (1 + dim + nch + (fam.Tangent ? 4 : 0)) * w;
         static double Val(ReadOnlySpan<uint> wd, int o, bool sgl) => sgl
             ? BitConverter.Int32BitsToSingle(unchecked((int)wd[o]))
             : BitConverter.Int64BitsToDouble(unchecked((long)((ulong)wd[o] | ((ulong)wd[o + 1] << 32))));
@@ -166,6 +177,11 @@ public static class OdeTraceBackends
             r.T[item] = Val(words, o + 2, single);
             for (int k = 0; k < dim; k++) r.Final[item * dim + k] = Val(words, o + 2 + w * (1 + k), single);
             for (int k = 0; k < fam.Channels; k++) r.Channels[item * nch + k] = Val(words, o + 2 + w * (1 + dim + k), single);
+            if (fam.Tangent && r.Chaos is { } chaos)
+            {
+                double Q(ReadOnlySpan<uint> wd, int k) => Val(wd, o + 2 + w * (1 + dim + nch + k), single);
+                chaos[item] = FracturingFog.Scattering.ChaosValues.From(Q(words, 0), Q(words, 1), Q(words, 2), Q(words, 3));
+            }
         }
     }
 

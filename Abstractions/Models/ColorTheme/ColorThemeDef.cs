@@ -63,6 +63,8 @@ namespace FracturingFog.Models
         AngleTime,
         /// <summary>Final angle x energy drift; time on a system that declares no energy.</summary>
         AngleEnergy,
+        /// <summary>#2149 — finite-time Lyapunov exponent x time; the fate in its place on a type without one.</summary>
+        FtleTime,
     }
 
     /// <summary>UI-neutral mirror of <c>PrimeBandModulus</c> (#1634). Member order must

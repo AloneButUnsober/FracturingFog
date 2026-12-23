@@ -198,7 +198,7 @@ operands and yield `1.0` / `0.0`.
 | `rayGateShare` | scalar | **Billiard Rays** — how much of the pixel's ray length belongs to its dominant gate, `[0, 1]`. That gate is `fate`. ‖|
 | `rayCrossings`, `rayCrossValue` | scalar | **Billiard Rays** — crossings in the pixel, and the mean of the value picked under **Crossing colour**. ‖|
 | `rayDivergences`, `rayDivergeValue` | scalar | **Billiard Rays** — length of the parting legs in the pixel, in pixel widths, and the mean of the value picked under **Divergence colour**. ‖|
-| `ftle`, `fli`, `megno` | scalar | **Outcome** — reserved for the chaos indicators (#2149); they read `0` for now. ‖|
+| `megno`, `fli`, `ftle` | scalar | **Outcome** — the chaos indicators (#2149), raw values: how fast launches next to each other part. `megno` is near 2 on regular motion and grows on chaotic motion; `fli` is the largest log growth, from 0 up; `ftle` is the growth per unit of time (negative when the gap shrank). A theme that reads one makes the trace two to four times as long. ‖|
 
 > **† Orbit inputs (F15).** These read the *whole orbit*, not just the
 > escape point, so a program using any of them is rendered on the CPU
@@ -290,8 +290,12 @@ operands and yield `1.0` / `0.0`.
 > draw none). Pixels no ray reaches keep the background. On any other fractal
 > the `ray…` inputs read `0`.
 >
+> The chaos indicators read `0` on Black Hole Shadows, the Lagrange view of
+> Three-Body Basins and a user system whose extra equations are too large
+> ([Chaos indicators](../Help/guide/chaos-indicators.md)).
+>
 > On **User System Volume** a cell of the volume keeps only its fate and time, so
-> `steps`, `s0…`, `m0…` and `energyDrift` read `0` there; the flat User System
+> `steps`, `s0…`, `m0…`, `energyDrift` and the chaos indicators read `0` there; the flat User System
 > picture has them all. Outcome themes run on the CPU interpreter only (no GPU
 > palette, no C# export). The trace itself still runs on the GPU when GPU render
 > is on, except on Black Hole Shadows with a theme that reads the state.

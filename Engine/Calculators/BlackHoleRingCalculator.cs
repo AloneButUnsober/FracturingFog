@@ -155,13 +155,13 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
                                        CategoryColours.From(FractalType.BlackHoleRingOrbits, FractalParameters), pixels: Width * Height);
         double shadeRef = Math.Log(1.0 + scene.FateTime);
         var solid = SolidBlocks.For(FractalType.BlackHoleRingOrbits, FractalParameters, ColorMap, null, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
-        void Store(int idx, int gate, double time, int steps, ReadOnlySpan<double> fin)
+        void Store(int idx, int gate, double time, int steps, ReadOnlySpan<double> fin, ChaosValues? chaos)
         {
             GateBuffer[idx] = (sbyte)gate;
             double v = Math.Log(1.0 + time);
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / shadeRef, 0.0, 1.0);
-            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(gate, BhRingSystem.GateCount, time, t, steps, fin),
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(gate, BhRingSystem.GateCount, time, t, steps, fin, chaos),
                                            (int)(t * 64), 64, (float)t, (float)(1.0 - 0.6 * t), Math.Atan2(fin[0], fin[1]), idx: idx);   // from the axis
         }
         bool Launch(int idx, Span<double> s)
@@ -181,17 +181,19 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             }
             var sys = scene.System(scene.FateTime);
             var settings = scene.Settings;
-            var o = ScatteringIntegrator.Trace(ref sys, s, in settings);
-            Store(idx, sys.Gate, sys.Time, o.Steps, s);
+            var chaos = paint.Chaos();   // #2149
+            chaos?.Begin(scene.Tangent, s);
+            var o = ChaosIntegrator.Trace(ref sys, s, in settings, chaos);
+            Store(idx, sys.Gate, sys.Time, o.Steps, s, chaos?.Values);
         }
         void CpuPixel(int idx) { Span<double> s = stackalloc double[BlackHoleRingGpu.StateSize]; Pixel(idx, s); }
 
         // #2163 — the GPU route; pixels outside the accessible region stay on the CPU.
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
             FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
-            BlackHoleRingGpu.Job(scene),
+            BlackHoleRingGpu.Job(scene, paint.NeedsChaos),
             w, h, null, Launch,
-            (idx, res, i) => { var (gate, time) = BlackHoleRingGpu.OutcomeOf(res, i); Store(idx, gate, time, res.Steps[i], res.Final.AsSpan(i * BlackHoleRingGpu.StateSize, BlackHoleRingGpu.StateSize)); },
+            (idx, res, i) => { var (gate, time) = BlackHoleRingGpu.OutcomeOf(res, i); Store(idx, gate, time, res.Steps[i], res.Final.AsSpan(i * BlackHoleRingGpu.StateSize, BlackHoleRingGpu.StateSize), res.ChaosOf(i)); },
             CpuPixel, ct, solid);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;

@@ -123,8 +123,8 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
         bool dbl = !job.Single;
         if (dbl && !_doubles) { LastError = $"{DeviceName}: no D3D11 fp64 shader ops (use single precision)"; return null; }
         var fam = job.Family;
-        int dim = fam.Dimension, stride = OdeKernelSource.Stride(dim, fam.Channels, dbl);
-        var result = new OdeResult(job.Count, dim, fam.Channels);
+        int dim = fam.Dimension, stride = OdeKernelSource.Stride(dim, fam.Channels, dbl, fam.Tangent);
+        var result = new OdeResult(job.Count, fam);
         if (job.Count == 0) return result;
         lock (_gate)
         {
@@ -145,7 +145,7 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
                     if (ct.IsCancellationRequested) return null;
                     n = _budget.Items(fam.Key, dbl, Math.Min(chunk, job.Count - first));   // #2348: no pass past the target
                     job.Launches(first, n, launch);
-                    if (!RunChunk(cs, pSrv, launch, n, dim, stride, OdeKernelSource.StateStride(dim, fam.Channels, dbl), dbl, fam.Key, job.MaxSteps, words, ct)) return null;
+                    if (!RunChunk(cs, pSrv, launch, n, dim, stride, OdeKernelSource.StateStride(dim, fam.Channels, dbl, fam.Tangent), dbl, fam.Key, job.MaxSteps, words, ct)) return null;
                     OdeTraceBackends.Decode(words, first, n, fam, !dbl, result);
                 }
                 LastError = "";

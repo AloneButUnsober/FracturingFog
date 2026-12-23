@@ -83,6 +83,8 @@ namespace FracturingFog.Models
         AngleTime,
         /// <summary>Final angle x energy drift; time on a system that declares no energy.</summary>
         AngleEnergy,
+        /// <summary>#2149 — finite-time Lyapunov exponent x time; the fate in its place on a type without one.</summary>
+        FtleTime,
     }
 
     /// <summary>#630 — how a categorical billiard theme's secondary channel

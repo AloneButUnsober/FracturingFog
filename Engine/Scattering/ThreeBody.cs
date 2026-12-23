@@ -221,29 +221,36 @@ public sealed class ThreeBodyScene
         return true;
     }
 
+    /// <summary>#2149 — the family's variational equations with this scene's constants.</summary>
+    public TangentField Tangent => _tangent ??= new TangentField(FamilyTangents.ThreeBody, ("mu", Mu));
+    private TangentField? _tangent;
+
     /// <summary>Trace (Fates view) or iterate Newton (Lagrange view) from (x, y).
+    /// #2149: with <paramref name="chaos"/>, the Fates trace carries its tangent vector along (the
+    /// outcome is the same).
     /// <paramref name="s"/> (length ≥ 4) ends as the final state.</summary>
-    public ThreeBodyOutcome Trace(double x, double y, Span<double> s)
+    public ThreeBodyOutcome Trace(double x, double y, Span<double> s, ChaosTrace? chaos = null)
     {
-        if (View != ThreeBodyView.LagrangeBasins) return Fate(x, y, s);
+        if (View != ThreeBodyView.LagrangeBasins) return Fate(x, y, s, chaos);
         var o = Newton(ref x, ref y);
         s[0] = x; s[1] = y;   // #2261: the final point
         return o;
     }
 
-    private ThreeBodyOutcome Fate(double x, double y, Span<double> s)
+    private ThreeBodyOutcome Fate(double x, double y, Span<double> s, ChaosTrace? chaos)
     {
         var none = default(NoPathRecorder);
-        return Trace(x, y, s, ref none);
+        return Trace(x, y, s, ref none, chaos);
     }
 
     /// <summary>#1993 — the Fates trace from (x, y) with every state recorded (the launch, then
     /// each accepted step) for the Math Plane trajectory statement. Always the motion, whatever
     /// <see cref="View"/> is.</summary>
-    public ThreeBodyOutcome Trace<TRec>(double x, double y, Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    public ThreeBodyOutcome Trace<TRec>(double x, double y, Span<double> s, ref TRec rec, ChaosTrace? chaos = null) where TRec : IPathRecorder
     {
         if (!LaunchState(x, y, s)) return new ThreeBodyOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
+        chaos?.Begin(Tangent, s);
         var sys = new ThreeBodySystem
         {
             Mu = Mu, CrashRadius = CrashRadius, EscapeRadius = EscapeRadius, TimeCap = TimeCap, Gate = -1,
@@ -252,7 +259,7 @@ public sealed class ThreeBodyScene
             return new ThreeBodyOutcome { Valid = true, Gate = ThreeBodySystem.EscapeGate };
         var settings = Settings;
         var wrapped = new RecordingSystem<ThreeBodySystem, TRec>(sys, rec);
-        var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
+        var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
         sys = wrapped.Inner; rec = wrapped.Recorder;
         int gate = o.Fate is ScatterFate.Captured or ScatterFate.Escaped ? sys.Gate : -1;
         return new ThreeBodyOutcome { Valid = true, Gate = gate, Time = sys.Time, Steps = o.Steps };

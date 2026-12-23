@@ -88,6 +88,10 @@ Hue = exit, brightness = this channel (batch key PhysicsShadeFates)
 keeps each exit's colour and draws the channel as brightness stripes
 on it.
 
+Megno, Fli and Ftle under Colour by (#2149) show how fast launches next to
+each other part: regular motion against chaos, each on its own fixed
+scale ([Chaos indicators](../../guide/chaos-indicators.md)).
+
 Shade exits by escape time: on by default; off gives one flat colour
 per exit, which allows Solid blocks: each 16 x 16 tile's ring is
 traced and a tile whose ring has a single outcome is filled
@@ -126,6 +130,7 @@ Henon-Heiles - Near Escape Energy
 Henon-Heiles - High Energy
 Henon-Heiles - Escape Time
 Henon-Heiles - Parallel Launch
+Henon-Heiles - MEGNO Section
 
 Bound animations:
 Henon-Heiles: rising energy

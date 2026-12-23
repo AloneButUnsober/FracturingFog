@@ -211,19 +211,25 @@ public sealed class HenonHeilesScene
         return true;
     }
 
-    /// <summary>Trace view point (a, b). <paramref name="s"/> (length ≥ 4) ends as the final state.</summary>
-    public HenonHeilesOutcome Trace(double a, double b, Span<double> s)
+    /// <summary>#2149 — the family's variational equations with this scene's constants.</summary>
+    public TangentField Tangent => _tangent ??= new TangentField(FamilyTangents.HenonHeiles);
+    private TangentField? _tangent;
+
+    /// <summary>Trace view point (a, b). <paramref name="s"/> (length ≥ 4) ends as the final state.
+    /// #2149: with <paramref name="chaos"/>, its tangent vector is carried along (the outcome is the same).</summary>
+    public HenonHeilesOutcome Trace(double a, double b, Span<double> s, ChaosTrace? chaos = null)
     {
         var none = default(NoPathRecorder);
-        return Trace(a, b, s, ref none);
+        return Trace(a, b, s, ref none, chaos);
     }
 
     /// <summary>#1993 — <see cref="Trace(double, double, Span{double})"/> with every state recorded
     /// (the launch, then each accepted step) for the Math Plane trajectory statement.</summary>
-    public HenonHeilesOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    public HenonHeilesOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec, ChaosTrace? chaos = null) where TRec : IPathRecorder
     {
         if (!LaunchState(a, b, s)) return new HenonHeilesOutcome { Valid = false, Exit = -1 };
         rec.Record(s);
+        chaos?.Begin(Tangent, s);
         var sys = HenonHeilesSystem.Begin(s, TimeCap);
         int exit;
         int steps = 0;
@@ -235,7 +241,7 @@ public sealed class HenonHeilesScene
         {
             var settings = Settings;
             var wrapped = new RecordingSystem<HenonHeilesSystem, TRec>(sys, rec);
-            var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
+            var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
             sys = wrapped.Inner; rec = wrapped.Recorder;
             steps = o.Steps;
             exit = o.Fate == ScatterFate.Escaped ? HenonHeilesSystem.ExitOf(s[0], s[1]) : -1;

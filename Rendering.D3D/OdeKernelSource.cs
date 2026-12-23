@@ -81,6 +81,20 @@
 //     one step of the budget, and the outcome test runs after each. MaxSteps is the iteration count.
 // Families that define none of them compile to the same kernel as before.
 //
+// #2149 — FAM_TANGENT: the variational equations beside the orbit, for the chaos indicators (the twin of
+// Engine/Scattering/ChaosIndicators.cs, whose header has the definitions and their sources). The family
+// supplies
+//   void FamTangent(REAL y[DIM], REAL v[DIM], out REAL dv[DIM]);     dv/dt = J(y) v (a map: void
+//                                              FamTangentMap(y, t, v, out dv), the next tangent)
+//   void FamTangentInit(REAL y[DIM], out REAL v[DIM]);               the first vector, of length 1
+// and, with FAM_SEGMENT, void FamTangentProject(REAL y[DIM], inout REAL v[DIM]), called at the launch and at
+// every FamProject. v goes through the
+// same stages as y but not through the error test, is rescaled to length 1 after every accepted step
+// (with its derivative), and TAN_N accumulators (ln|v|, its maximum, the integrals of ln|v| and of Y,
+// the time covered) are carried between passes and written after the channels: Out gets ln|v|, the
+// maximum, the integral of Y and the time. It needs FAM_STAGE_LOOP (or FAM_MAP), which keeps each family
+// function at one call site. Families without it compile to the same kernel as before.
+//
 // #2163: the double build also carries the software double library (SoftDoubleSource: FDLIBM
 // ports of exp / log / pow / sin / cos / atan / atan2, plus tan, asin, acos, sqrt, a corrected
 // divide, floor / ceil / trunc). A family calls them through R_sin, R_cos, R_tan, R_exp, R_log,
@@ -92,9 +106,9 @@
 // Buffers: b0 = integers (item count, first pass, step budget, the step cap, strides),
 // t0 = launch states (REAL, DIM per item, chunk-local), t1 = parameters (REAL: rtol, atol,
 // initial step, then the family's FP(0..)), u0 = outcomes (uint words per item: fate |
-// (body + 1) << 4, steps, then REALs t, y[DIM], ch[NCH]; two words per double), u1 = the
-// resumable state (uint words per item: status, steps, attempts, then REALs h, t, y[DIM],
-// ch[NCH]), u2 = the Running counter (one uint).
+// (body + 1) << 4, steps, then REALs t, y[DIM], ch[NCH]; two words per double; #2149: then TAN_OUT
+// chaos values), u1 = the resumable state (uint words per item: status, steps, attempts, then REALs h,
+// t, y[DIM], ch[NCH]; #2149: then v[DIM] and the TAN_N accumulators), u2 = the Running counter (one uint).
 
 using System.Globalization;
 
@@ -109,11 +123,16 @@ public static class OdeKernelSource
     /// <summary>Parameters before the family's: rtol, atol, initial step.</summary>
     public const int HeadParams = 3;
 
-    /// <summary>Output words per item.</summary>
-    public static int Stride(int dim, int channels, bool dbl) => 2 + (1 + dim + System.Math.Max(1, channels)) * (dbl ? 2 : 1);
+    /// <summary>#2149 — chaos values per item (after the channels), and the accumulators a pass carries.</summary>
+    public const int ChaosOutputs = 4, ChaosAccumulators = 5;
+
+    /// <summary>Output words per item (<paramref name="tangent"/>: with the chaos values, #2149).</summary>
+    public static int Stride(int dim, int channels, bool dbl, bool tangent = false)
+        => 2 + (1 + dim + System.Math.Max(1, channels) + (tangent ? ChaosOutputs : 0)) * (dbl ? 2 : 1);
 
     /// <summary>Resumable-state words per item.</summary>
-    public static int StateStride(int dim, int channels, bool dbl) => 3 + (2 + dim + System.Math.Max(1, channels)) * (dbl ? 2 : 1);
+    public static int StateStride(int dim, int channels, bool dbl, bool tangent = false)
+        => 3 + (2 + dim + System.Math.Max(1, channels) + (tangent ? dim + ChaosAccumulators : 0)) * (dbl ? 2 : 1);
 
     /// <summary>A REAL literal (double with the L suffix, or float).</summary>
     public static string Lit(double v, bool dbl)
@@ -257,6 +276,65 @@ REAL SQRT(REAL a) { return sqrt(a); }
 
 {{familyHlsl}}
 
+#ifdef FAM_TANGENT
+#if !defined(FAM_STAGE_LOOP) && !defined(FAM_MAP)
+#error FAM_TANGENT needs FAM_STAGE_LOOP or FAM_MAP
+#endif
+#define TAN_N {{ChaosAccumulators}}
+// The accumulators: 0 = L = ln(|v| / |v0|), 1 = its maximum, 2 = the integral of L, 3 = the integral of
+// Y (a map: the sum of Y), 4 = the time covered; a map keeps Y itself in 2.
+// 1 / a over the whole range of a double (|v|^2 after a step may leave the float range, which RCP needs).
+#if DBL
+#define TAN_RCP(a) SD_Rcp(a)
+#else
+#define TAN_RCP(a) RCP(a)
+#endif
+REAL TanDot(REAL a[DIM], REAL b[DIM])
+{
+    REAL s = {{c(0)}};
+    [unroll] for (int i = 0; i < DIM; i++) s += a[i] * b[i];
+    return s;
+}
+// ChaosTrace.Step: v0 (derivative d0) to v1 (derivative d1) over h; returns the factor that brings v1 to
+// length 1, or 0 when the vector vanished or is not finite (the values then stay as they are).
+REAL TanStep(REAL v0[DIM], REAL d0[DIM], REAL v1[DIM], REAL d1[DIM], REAL h, inout REAL q[TAN_N])
+{
+    REAL n0 = TanDot(v0, v0), n1 = TanDot(v1, v1), p1 = TanDot(v1, d1);
+    if (!(n0 > {{c(0)}}) || !(n1 > {{c(0)}}) || !Finite(n1) || !Finite(p1)) return {{c(0)}};
+    REAL i0 = TAN_RCP(n0), i1 = TAN_RCP(n1);
+    REAL s0 = TanDot(v0, d0) * i0, s1 = p1 * i1;
+    REAL l0 = q[0], l1 = l0 + RL(0.5) * R_log(n1 * i0);
+    REAL t0 = q[4], t1 = t0 + h, u1 = TAN_RCP(t1);
+    REAL y0 = {{c(0)}}, r0 = s0;
+    if (t0 > {{c(0)}})
+    {
+        REAL u0 = TAN_RCP(t0);
+        y0 = RL(2.0) * (l0 - q[2] * u0);
+        r0 = RL(2.0) * s0 - y0 * u0;
+    }
+    q[2] += h * (RL(0.5) * (l0 + l1) + h * (s0 - s1) * {{c(1.0 / 12.0)}});
+    REAL y1 = RL(2.0) * (l1 - q[2] * u1), r1 = RL(2.0) * s1 - y1 * u1;
+    q[3] += h * (RL(0.5) * (y0 + y1) + h * (r0 - r1) * {{c(1.0 / 12.0)}});
+    q[0] = l1;
+    q[1] = max(q[1], l1);
+    q[4] = t1;
+    return R_sqrt(i1);
+}
+// ChaosTrace.MapStep: v0 to v1 in one iteration.
+REAL TanMapStep(REAL v0[DIM], REAL v1[DIM], inout REAL q[TAN_N])
+{
+    REAL n0 = TanDot(v0, v0), n1 = TanDot(v1, v1);
+    if (!(n0 > {{c(0)}}) || !(n1 > {{c(0)}}) || !Finite(n1)) return {{c(0)}};
+    REAL g = RL(0.5) * R_log(n1 * TAN_RCP(n0)), j = q[4] + {{c(1)}};
+    q[0] += g;
+    q[1] = max(q[1], q[0]);
+    q[2] = (j - {{c(1)}}) * TAN_RCP(j) * q[2] + RL(2.0) * g;
+    q[3] += q[2];
+    q[4] = j;
+    return TAN_RCP(R_sqrt(n1));
+}
+#endif
+
 #ifdef FAM_MAXSTEP_CH
 #define FAM_HMAX(yy, tt) FamMaxStepCh(yy, tt, ch)
 #elif defined(FAM_MAXSTEP_T)
@@ -334,6 +412,9 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 
     REAL y[DIM], k1[DIM], k2[DIM], k3[DIM], k4[DIM], k5[DIM], k6[DIM], k7[DIM], tmp[DIM], yn[DIM];
     REAL ch[NCH];
+#ifdef FAM_TANGENT
+    REAL v[DIM], q[TAN_N];
+#endif
     REAL rtol = P[0] > {{c(0)}} ? P[0] : {{c(1e-9)}};
     REAL atol = P[1] > {{c(0)}} ? P[1] : {{c(1e-12)}};
     int maxSteps = max(1, (int)MaxSteps);
@@ -347,6 +428,10 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         [unroll] for (int j = 0; j < NCH; j++) ch[j] = {{c(0)}};
         FamInit(y, ch);
         t = {{c(0)}};
+#ifdef FAM_TANGENT
+        FamTangentInit(y, v);
+        [unroll] for (int m = 0; m < TAN_N; m++) q[m] = {{c(0)}};
+#endif
 #if defined(FAM_MAP)
         h = {{c(0)}};   // no step size
 #elif defined(FAM_STAGE_LOOP)
@@ -364,6 +449,10 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         t = Get(State, so + 3 + RW);
         [unroll] for (int i = 0; i < DIM; i++) y[i] = Get(State, so + 3 + RW * (2 + i));
         [unroll] for (int j = 0; j < NCH; j++) ch[j] = Get(State, so + 3 + RW * (2 + DIM + j));
+#ifdef FAM_TANGENT
+        [unroll] for (int m = 0; m < DIM; m++) v[m] = Get(State, so + 3 + RW * (2 + DIM + NCH + m));
+        [unroll] for (int r = 0; r < TAN_N; r++) q[r] = Get(State, so + 3 + RW * (2 + DIM + NCH + DIM + r));
+#endif
     }
     int fate = 3, body = -1;
     bool done = true;
@@ -375,6 +464,14 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         if (budget == 0) { done = false; break; }   // resume in the next pass
         budget--;
         FamMap(y, t, yn);
+#ifdef FAM_TANGENT
+        {
+            REAL w[DIM];
+            FamTangentMap(y, t, v, w);
+            REAL g = TanMapStep(v, w, q);
+            [unroll] for (int m = 0; m < DIM; m++) v[m] = g > {{c(0)}} ? w[m] * g : {{c(0)}};
+        }
+#endif
         [unroll] for (int i = 0; i < DIM; i++) y[i] = yn[i];
         steps++;
         t += {{c(1)}};   // the iteration number: exact below 2^24 in float
@@ -385,8 +482,14 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 #elif defined(FAM_STAGE_LOOP)
     REAL ks[7][DIM];        // ks[0] = k1 ... ks[6] = k7 = f(yn)
     bool haveK1 = false;    // the FSAL k1 is at hand (false at a pass start and after a segment restart)
+#ifdef FAM_TANGENT
+    REAL kv[7][DIM], tv[DIM];   // the tangent's stages, and its stage state (after stage 6: the new v)
+#endif
 #ifdef FAM_SEGMENT
     bool segEnd = false;
+#ifdef FAM_TANGENT
+    bool fixTangent = FirstPass != 0;
+#endif
 #endif
     [loop] while (steps < maxSteps && attempts < attemptCap)
     {
@@ -396,11 +499,17 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         {
             if (!(ch[FAM_SEG_CH] > {{c(0)}})) break;   // a segment with no accepted step ends the trace
             FamProject(y);
+#ifdef FAM_TANGENT
+            fixTangent = true;
+#endif
             h = max({{c(1e-12)}}, R_div(ch[FAM_SEG_CH + 2], ch[FAM_SEG_CH]));
             ch[FAM_SEG_CH] = {{c(0)}}; ch[FAM_SEG_CH + 1] = {{c(0)}}; ch[FAM_SEG_CH + 2] = {{c(0)}};
             haveK1 = false;
             segEnd = false;
         }
+#ifdef FAM_TANGENT
+        if (fixTangent) { FamTangentProject(y, v); fixTangent = false; }   // one call site: launch and segments
+#endif
 #endif
         if (budget == 0) { done = false; break; }   // resume in the next pass
         budget--;
@@ -422,6 +531,19 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 
         [loop] for (int st = haveK1 ? 1 : 0; st < 7; st++)
         {
+#ifdef FAM_TANGENT
+            // Both sums in one loop, over one copy of the row: with a loop each FXC took three times as long.
+            REAL aj[6];
+            [unroll] for (int c = 0; c < 6; c++) aj[c] = DpA(st, c);
+            [unroll] for (int i = 0; i < DIM; i++)
+            {
+                REAL acc = {{c(0)}}, acv = {{c(0)}};
+                [unroll] for (int j = 0; j < 6; j++)
+                    if (aj[j] != {{c(0)}}) { acc += aj[j] * ks[j][i]; acv += aj[j] * kv[j][i]; }
+                tmp[i] = st == 0 ? y[i] : y[i] + h * acc;
+                tv[i] = st == 0 ? v[i] : v[i] + h * acv;
+            }
+#else
             [unroll] for (int i = 0; i < DIM; i++)
             {
                 REAL acc = {{c(0)}};
@@ -432,9 +554,14 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
                 }
                 tmp[i] = st == 0 ? y[i] : y[i] + h * acc;
             }
+#endif
             REAL kn[DIM];
             FamDeriv(tmp, kn);
             [unroll] for (int i = 0; i < DIM; i++) ks[st][i] = kn[i];
+#ifdef FAM_TANGENT
+            FamTangent(tmp, tv, kn);
+            [unroll] for (int m = 0; m < DIM; m++) kv[st][m] = kn[m];
+#endif
         }
         haveK1 = true;
 
@@ -457,6 +584,14 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 #ifdef FAM_SEGMENT
             ch[FAM_SEG_CH] += {{c(1)}};
             ch[FAM_SEG_CH + 2] += h;
+#endif
+#ifdef FAM_TANGENT
+            {
+                REAL d0[DIM], d1[DIM];
+                [unroll] for (int e = 0; e < DIM; e++) { d0[e] = kv[0][e]; d1[e] = kv[6][e]; }
+                REAL g = TanStep(v, d0, tv, d1, h, q);
+                [unroll] for (int m = 0; m < DIM; m++) { v[m] = g > {{c(0)}} ? tv[m] * g : {{c(0)}}; kv[0][m] = g > {{c(0)}} ? d1[m] * g : {{c(0)}}; }
+            }
 #endif
             [unroll] for (int i = 0; i < DIM; i++) { y[i] = tmp[i]; ks[0][i] = ks[6][i]; }
             FamObserve(y, h, ch);
@@ -544,6 +679,10 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         Put(State, so + 3 + RW, t);
         [unroll] for (int i = 0; i < DIM; i++) Put(State, so + 3 + RW * (2 + i), y[i]);
         [unroll] for (int j = 0; j < NCH; j++) Put(State, so + 3 + RW * (2 + DIM + j), ch[j]);
+#ifdef FAM_TANGENT
+        [unroll] for (int m = 0; m < DIM; m++) Put(State, so + 3 + RW * (2 + DIM + NCH + m), v[m]);
+        [unroll] for (int r = 0; r < TAN_N; r++) Put(State, so + 3 + RW * (2 + DIM + NCH + DIM + r), q[r]);
+#endif
         InterlockedAdd(Running[0], 1u);
         return;
     }
@@ -554,6 +693,12 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
     Put(Out, o + 2, t);
     [unroll] for (int i = 0; i < DIM; i++) Put(Out, o + 2 + RW * (1 + i), y[i]);
     [unroll] for (int j = 0; j < NCH; j++) Put(Out, o + 2 + RW * (1 + DIM + j), ch[j]);
+#ifdef FAM_TANGENT
+    Put(Out, o + 2 + RW * (1 + DIM + NCH), q[0]);
+    Put(Out, o + 2 + RW * (2 + DIM + NCH), q[1]);
+    Put(Out, o + 2 + RW * (3 + DIM + NCH), q[3]);
+    Put(Out, o + 2 + RW * (4 + DIM + NCH), q[4]);
+#endif
 }
 """;
     }

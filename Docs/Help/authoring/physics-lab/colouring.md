@@ -25,8 +25,11 @@ What each pixel's colour shows.
                  line, and is not a check for a system that is
                  meant to lose energy (damping) or gain it (a drive)
   FTLE, FLI, MEGNO
-                 chaos indicators; not available yet (they need the
-                 variational equations, #2149)
+                 how fast launches next to each other part (#2149):
+                 regular motion against chaos. FTLE is growth per
+                 unit of time, FLI the largest growth reached, MEGNO
+                 a mean that settles at 2 on regular motion (pale)
+                 and rises on chaotic motion (amber to brown)
 ```
 
 Time to fate, Steps and Energy drift use the active colour theme;
@@ -44,8 +47,14 @@ the channel, × 24).
 Hue = fate, brightness = this channel keeps each fate's colour and
 draws the picked channel as brightness stripes on it: one dark-light-dark
 cycle per unit of the channel at Palette scale 1. The User System Volume
-keeps only each cell's fate and time, so there Steps, Energy drift and
-Final angle have nothing to show.
+keeps only each cell's fate and time, so there Steps, Energy drift,
+Final angle, FTLE, FLI and MEGNO have nothing to show.
+
+FTLE, FLI and MEGNO have a fixed scale each, whatever the theme; a higher
+Palette scale reaches its end sooner. With Hue = fate they run each fate's
+colour from dark to bright. FF derives the extra equations from the text. If
+they pass the size limit, the section says so and the fates keep their
+colours. More: [Chaos indicators](../../guide/chaos-indicators.md).
 
 Batch: `--param UserSysColourBy=...`, `UserSysShadeByTime`,
 `UserSysChannelScale`, `PhysicsShadeFates`, `PhysicsAngleState`

@@ -58,6 +58,10 @@ palette cycles. Hue = fate, brightness = this channel
 (PhysicsShadeFates) keeps each fate's colour and draws the channel
 as brightness stripes on it.
 
+Megno, Fli and Ftle under Colour by (#2149) show how fast launches next to
+each other part: regular motion against chaos, each on its own fixed
+scale ([Chaos indicators](../../guide/chaos-indicators.md)).
+
 ### How it is computed
 
 The metric, potentials (Schwarzschild and Bach-Weyl, with complete

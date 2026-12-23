@@ -311,13 +311,13 @@ public sealed class S2261OutcomeColorGenTests
         return Assert.Single(map.Samples);
     }
 
-    private static void Same(OutcomeSample got, int fate, int fateCount, double time, int steps, ReadOnlySpan<double> state, double tol = 0)
+    private static void Same(OutcomeSample got, int fate, int fateCount, double time, int steps, ReadOnlySpan<double> state, double tol = 0, bool chaos = true)
     {
         Assert.Equal((fate, fateCount, steps, state.Length), (got.Fate, got.FateCount, got.Steps, got.StateCount));
         Assert.Equal(time, got.Time, tol);
         Assert.InRange(got.TimeNorm, 0.0, 1.0);
         for (int k = 0; k < 8; k++) Assert.Equal(k < state.Length ? state[k] : 0.0, got.State[k], tol);
-        Assert.Equal((false, 0.0, 0.0), (got.Classified, got.EnergyDrift, got.Ftle));
+        Assert.Equal((false, 0.0, chaos), (got.Classified, got.EnergyDrift, got.HasChaos));   // the values: S2149ChaosColourTests
         Assert.True(steps > 0 && state.ToArray().Any(v => v != 0));
     }
 
@@ -426,7 +426,7 @@ public sealed class S2261OutcomeColorGenTests
             var scene = BlackHoleShadowCalculator.Scene.Build(p, 0.14, BlackHoleShadowCalculator.PixelPitch(1, 1, 0.14));
             var (o, sys) = scene.Trace(x, y, s, channel != BlackHoleChannel.Fate);
             int gate = o.Fate == ScatterFate.Captured ? o.Body : o.Fate == ScatterFate.Escaped ? scene.EscapedGate : -1;
-            Same(got, gate, scene.Holes.Length + 1, Math.Max(0.0, sys.Delay), o.Steps, s);
+            Same(got, gate, scene.Holes.Length + 1, Math.Max(0.0, sys.Delay), o.Steps, s, chaos: false);   // its own kernel, no tangent
             fates.Add(gate);
         }
         Assert.True(fates.Count >= 2);

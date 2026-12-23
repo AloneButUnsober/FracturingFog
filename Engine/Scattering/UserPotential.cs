@@ -78,6 +78,21 @@ public sealed class UserPotentialModel
         return s_cache[key] = Build(potential, exitIf);
     }
 
+    private readonly TangentModel?[] _tangents = new TangentModel?[2];
+    /// <summary>#2149 — the variational equations: the forces are V's first derivatives, so these read its
+    /// second ones.</summary>
+    public TangentModel TangentOf(bool rotating)
+    {
+        int i = rotating ? 1 : 0;
+        if (_tangents[i] is { } t) return t;
+        var names = new[] { "x", "y", "vx", "vy" };
+        if (!RealExpression.TryParse(Potential.Source, names, out var v, out var err)) throw new InvalidOperationException(err);
+        RealExpression ax = v!.Derivative(0).Scale(-1), ay = v.Derivative(1).Scale(-1);
+        RealExpression vx = RealExpression.Variable(names, 2), vy = RealExpression.Variable(names, 3);
+        if (rotating) { ax = ax.Plus(vy.Scale(2)); ay = ay.Plus(vx.Scale(-2)); }
+        return _tangents[i] = new TangentModel(new[] { vx, vy, ax, ay }, new[] { 0, 1, 2, 3 });
+    }
+
     private static UserPotentialModel Build(string? potential, string? exitIf)
     {
         if (!RealExpression.TryParse(potential, PotentialVariables, out var v, out var err))
@@ -267,17 +282,24 @@ public sealed class UserPotentialScene
         return true;
     }
 
-    public UserPotentialOutcome Trace(double a, double b, Span<double> s)
+    /// <summary>#2149 — the family's variational equations with this scene's constants.</summary>
+    public TangentField Tangent => _tangent ??= new TangentField(Model.TangentOf(Rotating));
+    private TangentField? _tangent;
+
+    /// <summary>Trace view point (a, b). #2149: with <paramref name="chaos"/>, its tangent vector is carried
+    /// along (the outcome is the same).</summary>
+    public UserPotentialOutcome Trace(double a, double b, Span<double> s, ChaosTrace? chaos = null)
     {
         var none = default(NoPathRecorder);
-        return Trace(a, b, s, ref none);
+        return Trace(a, b, s, ref none, chaos);
     }
 
     /// <summary>Trace view point (a, b), recording every state (see ScatterPath.cs).</summary>
-    public UserPotentialOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    public UserPotentialOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec, ChaosTrace? chaos = null) where TRec : IPathRecorder
     {
         if (!LaunchState(a, b, s)) return new UserPotentialOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
+        chaos?.Begin(Tangent, s);
         var sys = new UserPotentialSystem
         {
             Model = Model, Rotating = Rotating, ExitRadius = ExitRadius, Sectors = Sectors, SectorOffset = SectorOffset,
@@ -290,7 +312,7 @@ public sealed class UserPotentialScene
             return new UserPotentialOutcome { Valid = true, Gate = first == ScatterFate.Escaped ? sys.Gate : -1 };
         var settings = Settings;
         var wrapped = new RecordingSystem<UserPotentialSystem, TRec>(sys, rec);
-        var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
+        var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
         sys = wrapped.Inner; rec = wrapped.Recorder;
         int gate = o.Fate == ScatterFate.Escaped ? sys.Gate : -1;
         return new UserPotentialOutcome { Valid = true, Gate = gate, Time = sys.Time, Turns = sys.Turns, Steps = o.Steps };

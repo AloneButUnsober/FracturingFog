@@ -135,7 +135,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
         var solid = SolidBlocks.For(FractalType.MagnetisedBlackHole, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
         LastSolidFilled = 0;
 
-        void Store(int idx, in MagnetisedBhOutcome o, ReadOnlySpan<double> fin)
+        void Store(int idx, in MagnetisedBhOutcome o, ReadOnlySpan<double> fin, ChaosValues? chaos)
         {
             if (!o.Valid)
             {
@@ -148,28 +148,29 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
             double v = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
-            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, MagnetisedBhSystem.GateCount, o.Time, t, o.Steps, fin),
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, MagnetisedBhSystem.GateCount, o.Time, t, o.Steps, fin, chaos),
                                            (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), fin[1], idx: idx);   // theta
         }
         void Pixel(int idx, Span<double> s)
         {
             var (a, c) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            var o = scene.Trace(a, c, s);
-            Store(idx, o, s[..stateCount]);
+            var chaos = paint.Chaos();   // #2149
+            var o = scene.Trace(a, c, s, chaos);
+            Store(idx, o, s[..stateCount], chaos?.Values);
         }
         void CpuPixel(int idx) { Span<double> s = stackalloc double[MagnetisedBhGpu.StateSize]; Pixel(idx, s); }
 
         // #2163 — the GPU route; pixels with no launch (the hole, no orbit, ℰ below the potential) stay on the CPU.
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
             FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
-            MagnetisedBhGpu.Job(scene, FractalParameters.MagBhGpuPrecision == BlackHoleGpuPrecision.Single),
+            MagnetisedBhGpu.Job(scene, FractalParameters.MagBhGpuPrecision == BlackHoleGpuPrecision.Single, paint.NeedsChaos),
             width, height, mask,
             (idx, st) =>
             {
                 var (a, c) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return MagnetisedBhGpu.Launch(scene, a, c, st);
             },
-            (idx, res, i) => Store(idx, MagnetisedBhGpu.OutcomeOf(res, i), res.Final.AsSpan(i * MagnetisedBhGpu.StateSize, stateCount)),
+            (idx, res, i) => Store(idx, MagnetisedBhGpu.OutcomeOf(res, i), res.Final.AsSpan(i * MagnetisedBhGpu.StateSize, stateCount), res.ChaosOf(i)),
             CpuPixel, ct, solid);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;

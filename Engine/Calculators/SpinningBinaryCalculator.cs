@@ -126,27 +126,28 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
         var solid = SolidBlocks.For(FractalType.SpinningBinaryBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
         LastSolidFilled = 0;
 
-        void Store(int idx, in SpinningBinaryOutcome o, ReadOnlySpan<double> fin)
+        void Store(int idx, in SpinningBinaryOutcome o, ReadOnlySpan<double> fin, ChaosValues? chaos)
         {
             GateBuffer[idx] = (sbyte)o.Gate;
             SmoothBuffer[idx] = (float)o.Orbits;
             double t = Math.Clamp(o.Orbits / Math.Max(1.0, maxOrbits), 0.0, 1.0);
-            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, SpinningBinaryScene.GateCount, o.Time, t, o.Steps, fin),
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, SpinningBinaryScene.GateCount, o.Time, t, o.Steps, fin, chaos),
                                            (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.6 * t),
                                            fin[SpinningBinarySystem.StateSize - 1], idx: idx);   // the orbital phase
         }
         void Pixel(int idx, Span<double> s)
         {
             var (t1, t2) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            var o = scene.Trace(t1, t2, s);
-            Store(idx, o, s);
+            var chaos = paint.Chaos();   // #2149
+            var o = scene.Trace(t1, t2, s, chaos);
+            Store(idx, o, s, chaos?.Values);
         }
         void CpuPixel(int idx) { Span<double> s = stackalloc double[SpinningBinarySystem.StateSize]; Pixel(idx, s); }
 
         // #2049 part 2 — the GPU route (shared ODE frame).
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
             FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
-            SpinningBinaryGpu.Job(scene, FractalParameters.SpinBinGpuPrecision == BlackHoleGpuPrecision.Single),
+            SpinningBinaryGpu.Job(scene, FractalParameters.SpinBinGpuPrecision == BlackHoleGpuPrecision.Single, paint.NeedsChaos),
             width, height, mask,
             (idx, st) =>
             {
@@ -154,7 +155,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
                 scene.LaunchState(t1, t2, st);
                 return true;
             },
-            (idx, res, i) => Store(idx, SpinningBinaryGpu.OutcomeOf(scene, res, i), res.Final.AsSpan(i * SpinningBinarySystem.StateSize, SpinningBinarySystem.StateSize)),
+            (idx, res, i) => Store(idx, SpinningBinaryGpu.OutcomeOf(scene, res, i), res.Final.AsSpan(i * SpinningBinarySystem.StateSize, SpinningBinarySystem.StateSize), res.ChaosOf(i)),
             CpuPixel, ct, solid);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;

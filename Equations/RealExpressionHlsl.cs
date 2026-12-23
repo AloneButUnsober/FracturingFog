@@ -132,9 +132,13 @@ bool US_true(REAL v) { return v != (REAL)0 && (Finite(v) || abs(v) > (REAL)0); }
         /// gives the HLSL text of variable k, or null where it may not be read (an error).
         /// Locals are named <paramref name="localPrefix"/>0, 1, ... Throws
         /// <see cref="RealExpressionTooLargeException"/> past the node budget and
-        /// <see cref="InvalidOperationException"/> for a variable that may not be read here.</summary>
+        /// <see cref="InvalidOperationException"/> for a variable that may not be read here.
+        /// #2149 — with <paramref name="reciprocal"/> (the HLSL function that gives 1 / x) a / b is written a * r
+        /// with r = 1 / b computed once per denominator, and sin and cos of one argument come from one R_sincos.
+        /// The last digit can differ from the CPU's, but a derivative divides by the same few denominators
+        /// dozens of times, and each software double function is a page of inlined code.</summary>
         public static string Emit(IReadOnlyList<RealExpression> outputs, IReadOnlyList<string> targets,
-            Func<int, string?> variable, string localPrefix, string indent, out int distinctNodes)
+            Func<int, string?> variable, string localPrefix, string indent, out int distinctNodes, string? reciprocal = null)
         {
             if (outputs.Count != targets.Count) throw new ArgumentException("One target per output.", nameof(targets));
             var roots = new RNode[outputs.Count];
@@ -144,7 +148,7 @@ bool US_true(REAL v) { return v != (REAL)0 && (Finite(v) || abs(v) > (REAL)0); }
                 throw new RealExpressionTooLargeException(canon.Count, RealExpression.MaxDistinctNodes);
             distinctNodes = canon.Count;
             var names = outputs.Count > 0 ? outputs[0].Variables : Array.Empty<string>();
-            var ctx = new Ctx(canon, roots, variable, names, localPrefix, indent);
+            var ctx = new Ctx(canon, roots, variable, names, localPrefix, indent, reciprocal);
             for (int i = 0; i < roots.Length; i++)
             {
                 var (text, _, _) = ctx.Of(roots[i]);
@@ -184,11 +188,23 @@ bool US_true(REAL v) { return v != (REAL)0 && (Finite(v) || abs(v) > (REAL)0); }
             private readonly Func<int, string?> _variable;
             private readonly IReadOnlyList<string> _names;
             private readonly string _prefix, _indent;
+            private readonly Dictionary<int, string>? _reciprocals;   // #2149: node id -> the local holding 1 / node
+            private readonly string? _reciprocal;
+            private readonly Dictionary<(string Name, int Arg), int>? _sinCos;   // #2149: the sin and cos nodes by argument
             private int _locals;
             public readonly StringBuilder Out = new();
 
-            public Ctx(RCanon canon, RNode[] roots, Func<int, string?> variable, IReadOnlyList<string> names, string prefix, string indent)
+            public Ctx(RCanon canon, RNode[] roots, Func<int, string?> variable, IReadOnlyList<string> names, string prefix, string indent,
+                       string? reciprocal)
             {
+                _reciprocal = reciprocal;
+                if (reciprocal != null)
+                {
+                    _reciprocals = new Dictionary<int, string>();
+                    _sinCos = new Dictionary<(string, int), int>();
+                    for (int id = 0; id < canon.Count; id++)
+                        if (canon.Rep[id] is RCall { Name: "sin" or "cos" } f) _sinCos[(f.Name, canon.KidIds[id][0])] = id;
+                }
                 _canon = canon; _variable = variable; _names = names; _prefix = prefix; _indent = indent;
                 _uses = new int[canon.Count];
                 _done = new (string, int, bool)?[canon.Count];
@@ -231,6 +247,39 @@ bool US_true(REAL v) { return v != (REAL)0 && (Finite(v) || abs(v) > (REAL)0); }
                 return name;
             }
 
+            /// <summary>#2149 — sin or cos of an argument whose other one is wanted too: both from one call
+            /// (null: only this one is).</summary>
+            private string? SinCos(RCall f)
+            {
+                int arg = _canon.KidIds[_canon.IdOf[f]][0];
+                if (!_sinCos!.TryGetValue(("sin", arg), out int s) || !_sinCos.TryGetValue(("cos", arg), out int c)) return null;
+                string a = Of(f.Args[0]).Text, k = _locals++.ToString(CultureInfo.InvariantCulture);
+                string sn = _prefix + "s" + k, cn = _prefix + "c" + k;
+                Out.Append(_indent).Append($"REAL {sn}, {cn}; R_sincos({a}, {sn}, {cn});\n");
+                _done[s] = (sn, 0, true);
+                _done[c] = (cn, 0, true);
+                return f.Name == "sin" ? sn : cn;
+            }
+
+            /// <summary>#2149 — 1 / node: a literal, or a local computed once. A power's or a product's comes
+            /// from its factors' reciprocals.</summary>
+            private string Reciprocal(RNode n)
+            {
+                int id = _canon.IdOf[n];
+                if (_reciprocals!.TryGetValue(id, out var have)) return have;
+                var rep = _canon.Rep[id];
+                string text;
+                if (rep is RConst c && c.Value != 0) text = Literal(1.0 / c.Value);
+                else if (rep is RBinary { Op: "*" } p) text = Local(Reciprocal(p.A) + " * " + Reciprocal(p.B));
+                else if (rep is RBinary { Op: "^", B: RConst { Value: 2 or 3 or 4 } e } q)
+                {
+                    string r = Reciprocal(q.A);
+                    text = Local(string.Join(" * ", System.Linq.Enumerable.Repeat(r, (int)e.Value)));
+                }
+                else text = Local(_reciprocal + "(" + Of(rep).Text + ")");
+                return _reciprocals[id] = text;
+            }
+
             /// <summary>The node as a name or leaf (a local when it is not one already), for a value read twice.</summary>
             private string Atom(RNode n)
             {
@@ -256,6 +305,8 @@ bool US_true(REAL v) { return v != (REAL)0 && (Finite(v) || abs(v) > (REAL)0); }
                     {
                         if (b.Op == "^") return Pow(b.A, b.B);
                         var (a, da, _) = Of(b.A);
+                        if (_reciprocals != null && b.Op == "/")
+                            return b.A is RConst { Value: 1 } ? (Reciprocal(b.B), 0) : ("(" + a + " * " + Reciprocal(b.B) + ")", da + 1);
                         var (c, dc, _) = Of(b.B);
                         int d = Math.Max(da, dc) + 1;
                         return b.Op switch
@@ -278,6 +329,7 @@ bool US_true(REAL v) { return v != (REAL)0 && (Finite(v) || abs(v) > (REAL)0); }
                     {
                         if (f.Name == "pow") return Pow(f.Args[0], f.Args[1]);
                         if (f.Name == "sqr") { string x = Atom(f.Args[0]); return ("(" + x + " * " + x + ")", 1); }
+                        if (_sinCos != null && f.Name is "sin" or "cos" && SinCos(f) is { } sc) return (sc, 0);
                         if (!s_functions.Contains(f.Name)) throw new InvalidOperationException($"Function '{f.Name}' has no GPU form.");
                         var sb = new StringBuilder("US_").Append(f.Name).Append('(');
                         int d = 0;

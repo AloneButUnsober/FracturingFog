@@ -131,7 +131,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
         var solid = SolidBlocks.For(FractalType.MixmasterBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
         LastSolidFilled = 0;
 
-        void Store(int idx, in MixmasterOutcome o, ReadOnlySpan<double> fin)
+        void Store(int idx, in MixmasterOutcome o, ReadOnlySpan<double> fin, ChaosValues? chaos)
         {
             if (!o.Valid)
             {
@@ -144,27 +144,28 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
             double v = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
-            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, MixmasterSystem.GateCount, o.Time, t, o.Steps, fin),
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, MixmasterSystem.GateCount, o.Time, t, o.Steps, fin, chaos),
                                            (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.6 * t), AnisotropyAngle(fin), idx: idx);
         }
         void Pixel(int idx, Span<double> s)
         {
             var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            var o = scene.Trace(px, py, s);
-            Store(idx, o, s);
+            var chaos = paint.Chaos();   // #2149
+            var o = scene.Trace(px, py, s, chaos);
+            Store(idx, o, s, chaos?.Values);
         }
         void CpuPixel(int idx) { Span<double> s = stackalloc double[MixmasterGpu.StateSize]; Pixel(idx, s); }
 
         // #2163 — the GPU route (double only); pixels with no launch stay on the CPU.
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
-            FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE", MixmasterGpu.Job(scene),
+            FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE", MixmasterGpu.Job(scene, paint.NeedsChaos),
             width, height, mask,
             (idx, st) =>
             {
                 var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return scene.LaunchState(px, py, st);
             },
-            (idx, res, i) => Store(idx, MixmasterGpu.OutcomeOf(res, i), res.Final.AsSpan(i * MixmasterGpu.StateSize, MixmasterGpu.StateSize)),
+            (idx, res, i) => Store(idx, MixmasterGpu.OutcomeOf(res, i), res.Final.AsSpan(i * MixmasterGpu.StateSize, MixmasterGpu.StateSize), res.ChaosOf(i)),
             CpuPixel, ct, solid);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;

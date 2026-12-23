@@ -328,8 +328,7 @@ public sealed class S2257PhysicsLabSectionsTests
             vm.UserSysTolerance = 3e-9;
             Assert.Equal("Custom", vm.UserSysToleranceChoice);
             Assert.True(vm.UserSysHasEnergy);
-            Assert.Equal(5, FractalParamsViewModel.UserSysColourings.Count(c => c.Enabled));
-            Assert.All(FractalParamsViewModel.UserSysColourings.Where(c => !c.Enabled), c => Assert.Contains("#2149", c.Description));
+            Assert.Equal(Enum.GetValues<UserSystemColourBy>().OrderBy(b => b), FractalParamsViewModel.UserSysColourings.Select(c => c.By).OrderBy(b => b));   // #2149: all of them work
         }
         finally { vm.StopAnimations(); }
     }

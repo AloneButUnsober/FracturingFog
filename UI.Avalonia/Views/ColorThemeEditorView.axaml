@@ -270,7 +270,7 @@
                               ToolTip.Tip="The shape the orbit's distance is measured to" />
                     <TextBlock Grid.Row="2" Classes="lbl" Text="Physics" />
                     <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TwoChannelPhysicsOptions}" SelectedItem="{Binding TwoChannelPhysics}" HorizontalAlignment="Stretch"
-                              ToolTip.Tip="What the two axes read on the physics types. A type without a final angle uses its fate; one without an energy uses the time." />
+                              ToolTip.Tip="What the two axes read on the physics types. A type without a final angle or a Lyapunov exponent (FtleTime) uses its fate; one without an energy uses the time." />
                     <TextBlock Grid.Row="3" Classes="lbl" Text="Palette" />
                     <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding TwoChannelPaletteOptions}" SelectedItem="{Binding TwoChannelPalette}" HorizontalAlignment="Stretch"
                               ToolTip.Tip="Corners: a square blended between four colours. GradientByLightness: the stops across, brightness up." />

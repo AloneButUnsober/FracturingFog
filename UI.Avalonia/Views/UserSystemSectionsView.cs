@@ -73,7 +73,8 @@ public sealed class UserSystemSectionsView : UserControl
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(FractalParamsViewModel.UserSysColourBy) or nameof(FractalParamsViewModel.UserSysHasEnergy))
+        if (e.PropertyName is nameof(FractalParamsViewModel.UserSysColourBy) or nameof(FractalParamsViewModel.UserSysHasEnergy)
+            or nameof(FractalParamsViewModel.UserSysChaosNote))
             SyncColourings();
     }
 
@@ -331,7 +332,7 @@ public sealed class UserSystemSectionsView : UserControl
         shadeLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsFate)));
         stack.Children.Add(shadeLine);
         var scaleLine = Row("Palette scale", Number(nameof(FractalParamsViewModel.UserSysChannelScale), 0.01, 100, 0.1, "0.###"),
-            "Palette units per unit of the channel (× 24): higher values cycle the active palette faster.");
+            "Palette units per unit of the channel (× 24): higher values cycle the active palette faster. FTLE, FLI and MEGNO: higher values reach the end of the scale sooner.");
         scaleLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
         stack.Children.Add(scaleLine);
         // #2262 — the angle variable, and hue = fate with the channel as brightness.
@@ -344,7 +345,7 @@ public sealed class UserSystemSectionsView : UserControl
         var fates = new CheckBox { Content = "Hue = fate, brightness = this channel" };
         fates.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsShadeFates)) { Mode = AvBindingMode.TwoWay });
         fates.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
-        ToolTip.SetTip(fates, "Keep each fate's colour and draw the channel as brightness stripes on it. --param PhysicsShadeFates=true");
+        ToolTip.SetTip(fates, "Keep each fate's colour and draw the channel as brightness stripes on it (FTLE, FLI, MEGNO: from dark to bright). --param PhysicsShadeFates=true");
         stack.Children.Add(fates);
         // #2049 — solid blocks (the 2D view; a launch volume has none).
         var solid = new CheckBox { Content = "Solid blocks (flat colours)" };
@@ -357,7 +358,7 @@ public sealed class UserSystemSectionsView : UserControl
         waits.Bind(TextBlock.TextProperty, new AvBinding(nameof(FractalParamsViewModel.SolidBlocksWaitingText)));
         waits.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.SolidBlocksWaiting)));
         stack.Children.Add(waits);
-        stack.Children.Add(Note("Time to fate, Steps and Energy drift use the active colour theme. FTLE / FLI / MEGNO add the variational equations (#2149)."));
+        stack.Children.Add(Note("Time to fate, Steps and Energy drift use the active colour theme. FTLE, FLI and MEGNO have a fixed scale each and take two to four times as long to trace."));
         return stack;
     }
 
@@ -370,13 +371,15 @@ public sealed class UserSystemSectionsView : UserControl
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("120,*") };
             var radio = new RadioButton
             {
-                Content = c.Label, GroupName = "usColour" + GetHashCode(), IsEnabled = c.Enabled,
+                Content = c.Label, GroupName = "usColour" + GetHashCode(),
                 IsChecked = vm != null && c.By == vm.UserSysColourBy,
             };
             var by = c.By;
-            radio.IsCheckedChanged += (_, _) => { if (radio.IsChecked == true && by is { } b && _vm != null) _vm.UserSysColourBy = b; };
+            if (by is UserSystemColourBy.Ftle or UserSystemColourBy.Fli or UserSystemColourBy.Megno)   // #2149
+                FracturingFog.UI.Avalonia.Controls.Help.SetTopic(radio, "params.chaos");
+            radio.IsCheckedChanged += (_, _) => { if (radio.IsChecked == true && _vm != null) _vm.UserSysColourBy = by; };
             g.Children.Add(radio);
-            var desc = new TextBlock { Text = c.Description, Foreground = c.Enabled ? Dim : Grey, FontSize = 11, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            var desc = new TextBlock { Text = c.Description, Foreground = Dim, FontSize = 11, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(desc, 1); g.Children.Add(desc);
             _colourings.Children.Add(g);
         }
@@ -386,6 +389,8 @@ public sealed class UserSystemSectionsView : UserControl
                 Text = "This system declares no energy (add an energy line), so every launch shows the no-fate colour.",
                 Foreground = Warn, FontSize = 11, TextWrapping = TextWrapping.Wrap,
             });
+        if (vm?.UserSysChaosNote is { Length: > 0 } why)   // #2149
+            _colourings.Children.Add(new TextBlock { Text = why, Foreground = Warn, FontSize = 11, TextWrapping = TextWrapping.Wrap });
     }
 
     // ── Integrator ──────────────────────────────────────────────────────────────────────────────

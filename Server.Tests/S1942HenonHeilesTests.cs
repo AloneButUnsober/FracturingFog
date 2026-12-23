@@ -37,6 +37,7 @@ public sealed class S1942HenonHeilesTests
     {
         "Henon-Heiles - Exit Basins", "Henon-Heiles - Poincare Section", "Henon-Heiles - Near Escape Energy",
         "Henon-Heiles - High Energy", "Henon-Heiles - Escape Time", "Henon-Heiles - Parallel Launch",
+        "Henon-Heiles - MEGNO Section",
     };
     private static readonly string[] Animations = { "Henon-Heiles: rising energy", "Henon-Heiles: turning launch" };
 
@@ -270,7 +271,8 @@ public sealed class S1942HenonHeilesTests
             };
             var poster = PosterRenderer.RenderToPixels(req, TestContext.Current.CancellationToken, out _, out _);
             Assert.True(live.ColorBuffer.SequenceEqual(poster), $"{name}: poster differs from live");
-            Assert.True(live.ExitBuffer.Distinct().Count(e => e >= 0) == 3, $"{name}: not all three exits in frame");
+            int exits = p.HenonHeilesEnergy < 1.0 / 6 ? 0 : 3;   // below the escape energy nothing leaves
+            Assert.True(live.ExitBuffer.Distinct().Count(e => e >= 0) == exits, $"{name}: not {exits} exits in frame");
         }
     }
 

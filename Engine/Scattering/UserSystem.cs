@@ -140,6 +140,24 @@ public sealed class UserSystemModel
         LaunchA = sys.LaunchA; LaunchB = sys.LaunchB; LaunchC = sys.LaunchC;
     }
 
+    private TangentModel? _tangent;
+    private string? _tangentError;
+    /// <summary>#2149 — the variational equations (a map: its tangent map), or null with
+    /// <paramref name="error"/> when they are too large to compile.</summary>
+    public TangentModel? TangentOrNull(out string? error)
+    {
+        error = Error ?? _tangentError;
+        if (_tangent != null || error != null) return _tangent;
+        try
+        {
+            var t = TangentModel.Of(System!);
+            _ = t.Function;   // compile now, so a system past the budget is found here
+            _tangent = t;
+        }
+        catch (RealExpressionTooLargeException ex) { error = _tangentError = "The variational equations are " + ex.Message; }
+        return _tangent;
+    }
+
     private static readonly ConcurrentDictionary<string, UserSystemModel> s_cache = new(StringComparer.Ordinal);
 
     /// <summary>The compiled model of <paramref name="text"/> (cached; an error model when it does not parse).</summary>
@@ -337,6 +355,8 @@ public readonly struct UserSystemOutcome
     /// <summary>#2262 — <see cref="State"/> was filled (not a launch-volume cell).</summary>
     public bool HasState { get; init; }
     public OutcomeVector Monitors { get; init; }
+    /// <summary>#2149 — the chaos indicators, when the trace carried the tangent vector (null: it did not).</summary>
+    public ChaosValues? Chaos { get; init; }
 }
 
 /// <summary>#2161 — one User System scene, built from <see cref="FractalParameters"/>.</summary>
@@ -494,10 +514,19 @@ public sealed class UserSystemScene
         return e(v);
     }
 
-    public UserSystemOutcome Trace(double a, double b, Span<double> s)
+    /// <summary>#2149 — the variational equations with this scene's params, or null when they do not
+    /// compile (<see cref="UserSystemModel.TangentOrNull"/> says why).</summary>
+    public TangentField? Tangent
+        => _tangent ??= Model.TangentOrNull(out _) is { } m ? new TangentField(m, Model.System!, ParamValues) : null;
+    private TangentField? _tangent;
+
+    /// <summary>Trace view point (a, b). #2149: with <paramref name="chaos"/>, its tangent vector is carried
+    /// along (the outcome is the same); it needs <see cref="Tangent"/>.</summary>
+    public UserSystemOutcome Trace(double a, double b, Span<double> s, ChaosTrace? chaos = null)
     {
         var none = default(NoPathRecorder);
-        return Trace(a, b, s, ref none);
+        var o = Trace(a, b, LaunchCValue, s, ref none, null, 0, chaos: chaos);
+        return chaos == null ? o : o with { Chaos = chaos.Values };
     }
 
     public UserSystemOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec) where TRec : IPathRecorder
@@ -568,14 +597,15 @@ public sealed class UserSystemScene
     };
 
     private UserSystemOutcome Trace<TRec>(double a, double b, double launchC, Span<double> s, ref TRec rec, List<double[]>? sink, int limit,
-                                          ScatterPathRecorder? path = null)
+                                          ScatterPathRecorder? path = null, ChaosTrace? chaos = null)
         where TRec : IPathRecorder
     {
         if (!LaunchState(a, b, launchC, s)) return new UserSystemOutcome { Valid = false, Gate = -1 };
         // #2257 — the declared energy at launch, for the energy-drift colouring.
         double e0 = Model.Energy != null ? EnergyAt(s, 0.0) : double.NaN;
         rec.Record(s);
-        if (Model.IsMap) return WithDrift(Iterate(s, ref rec, path), e0, s);
+        chaos?.Begin(Tangent!, s);
+        if (Model.IsMap) return WithDrift(Iterate(s, ref rec, path, chaos), e0, s);
         var sys = NewSystem(s, sink, limit, path);
         sys.RecordPath(s);
         if (double.IsNaN(sys.SectionPeriod)) return WithDrift(new UserSystemOutcome { Valid = true, Gate = -1 }, e0, s);
@@ -584,7 +614,7 @@ public sealed class UserSystemScene
             return WithDrift(new UserSystemOutcome { Valid = true, Gate = first == ScatterFate.Escaped ? sys.Gate : -1 }, e0, s);
         var wrapped = new RecordingSystem<UserSystemSystem, TRec>(sys, rec);
         var settings = Settings;
-        var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
+        var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
         rec = wrapped.Recorder;
         var end = wrapped.Inner;
         int gate = o.Fate == ScatterFate.Escaped ? end.Gate : -1;
@@ -628,7 +658,7 @@ public sealed class UserSystemScene
 
     /// <summary>#2165 — a discrete map: iterate the map lines (all from the old state) up to the time
     /// limit (= the number of iterations), with the same fate checks after every iteration, t = its number.</summary>
-    private UserSystemOutcome Iterate<TRec>(Span<double> s, ref TRec rec, ScatterPathRecorder? path = null) where TRec : IPathRecorder
+    private UserSystemOutcome Iterate<TRec>(Span<double> s, ref TRec rec, ScatterPathRecorder? path = null, ChaosTrace? chaos = null) where TRec : IPathRecorder
     {
         int cap = MapIterations;
         var sys = NewSystem(s, null, 0, path);
@@ -644,6 +674,7 @@ public sealed class UserSystemScene
         int steps = 0;
         while (steps < cap)
         {
+            chaos?.MapStep(s, steps);
             for (int k = 0; k < n; k++) v[k] = s[k];
             v[n] = steps;
             Model.Rates.Evaluate(v, o);

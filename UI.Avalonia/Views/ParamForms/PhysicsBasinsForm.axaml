@@ -419,12 +419,12 @@
                 <ComboBox Grid.Row="1" Grid.Column="1"
                           ItemsSource="{Binding HenonHeilesChannels}"
                           SelectedItem="{Binding HenonHeilesChannel, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="Exit: which channel the particle leaves through. EscapeTime: how long it stays. TurningPoints: how often it turns back. SaddleDistance: how close it passes a saddle. FinalAngle: the direction it ends up in, one turn on the blue-amber Phase Wheel." />
+                          ToolTip.Tip="Exit: which channel the particle leaves through. EscapeTime: how long it stays. TurningPoints: how often it turns back. SaddleDistance: how close it passes a saddle. FinalAngle: the direction it ends up in, one turn on the blue-amber Phase Wheel. Megno, Fli, Ftle: how fast launches next to each other part, each on its own fixed scale (Megno: pale at 2 = regular, amber to brown = chaotic). They take two to four times as long." />
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Channel scale:" VerticalAlignment="Center" IsVisible="{Binding HhUsesChannel}" />
                 <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding HhUsesChannel}"
                                Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
                                Value="{Binding HenonHeilesChannelScale, Mode=TwoWay}" Margin="0,2"
-                               ToolTip.Tip="Palette density of the channel colouring." />
+                               ToolTip.Tip="Palette density of the channel colouring. Megno, Fli, Ftle: higher values reach the end of the scale sooner." />
                 <CheckBox Grid.Row="6" Grid.Column="1" IsVisible="{Binding HhUsesChannel}" Content="Hue = exit, brightness = this channel"
                           IsChecked="{Binding PhysicsShadeFates, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Keep each exit's colour and draw the channel as brightness stripes on it (batch: PhysicsShadeFates)." />
@@ -521,7 +521,7 @@
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding PhysicsColourBys}"
                           SelectedItem="{Binding PhysicsColourBy, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="Fate: one colour per outcome, darker for later ones. Time: how long it took. Steps: integrator steps used. FinalAngle: the angle at the end (which one depends on the type; see its help page), one turn on the blue-amber Phase Wheel." />
+                          ToolTip.Tip="Fate: one colour per outcome, darker for later ones. Time: how long it took. Steps: integrator steps used. FinalAngle: the angle at the end (which one depends on the type; see its help page), one turn on the blue-amber Phase Wheel. Megno, Fli, Ftle: how fast launches next to each other part, each on its own fixed scale (Megno: pale at 2 = regular, amber to brown = chaotic). They take two to four times as long." />
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Angle variable:" VerticalAlignment="Center" IsVisible="{Binding PhPicksAngle}" />
                 <ComboBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding PhPicksAngle}"
                           ItemsSource="{Binding PhysicsAngleNames}"
@@ -531,10 +531,10 @@
                 <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding PhUsesChannel}"
                                Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
                                Value="{Binding PhysicsChannelScale, Mode=TwoWay}" Margin="0,2"
-                               ToolTip.Tip="Palette density of the channel: higher values cycle the palette (or the stripes) faster. An angle repeats this many times per turn, rounded." />
+                               ToolTip.Tip="Palette density of the channel: higher values cycle the palette (or the stripes) faster. An angle repeats this many times per turn, rounded. Megno, Fli, Ftle: higher values reach the end of the scale sooner." />
                 <CheckBox Grid.Row="3" Grid.Column="1" IsVisible="{Binding PhUsesChannel}" Content="Hue = fate, brightness = this channel"
                           IsChecked="{Binding PhysicsShadeFates, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="Keep each outcome's colour and draw the channel as brightness stripes on it." />
+                          ToolTip.Tip="Keep each outcome's colour and draw the channel as brightness stripes on it (Megno, Fli, Ftle: from dark to bright)." />
                 <!-- #2049 -->
                 <CheckBox Grid.Row="4" Grid.Column="1" Content="Solid blocks (flat colours)" c:Help.Topic="params.solid-blocks"
                           IsChecked="{Binding PhysicsSolidBlocks, Mode=TwoWay}" Margin="0,2"

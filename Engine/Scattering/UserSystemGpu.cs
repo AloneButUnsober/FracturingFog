@@ -67,8 +67,27 @@ public static class UserSystemGpu
     private static readonly ConditionalWeakTable<UserSystemModel, Info> s_info = new();
     private static readonly ConcurrentDictionary<string, string> s_failed = new(StringComparer.Ordinal);
 
-    /// <summary>The GPU family of <paramref name="m"/> (built once per compiled system).</summary>
-    public static Info For(UserSystemModel m) => s_info.GetValue(m, Build);
+    /// <summary>The GPU family of <paramref name="m"/> (built once per compiled system). #2149: with
+    /// <paramref name="chaos"/>, the one that carries the variational equations and returns the chaos values.</summary>
+    public static Info For(UserSystemModel m, bool chaos = false) => chaos ? s_chaos.GetValue(m, BuildChaos) : s_info.GetValue(m, Build);
+
+    private static readonly ConditionalWeakTable<UserSystemModel, Info> s_chaos = new();
+
+    private static Info BuildChaos(UserSystemModel m)
+    {
+        var plain = For(m);
+        if (plain.Family == null) return plain;
+        if (m.TangentOrNull(out string? error) is not { } tangent) return new Info(null, null, error, 0);
+        try
+        {
+            int n = m.N;
+            string? Var(int k) => k == n ? null : $"FP({ParamBase + (k - n - 1)})";   // t is a state component or the iteration number
+            var fam = TangentHlsl.With(plain.Family, tangent, Var, out int distinct);
+            return new Info(fam, null, null, distinct);
+        }
+        catch (RealExpressionTooLargeException ex) { return new Info(null, null, "the variational equations are " + ex.Message, ex.Nodes); }
+        catch (InvalidOperationException ex) { return new Info(null, null, "the variational equations have no GPU form: " + ex.Message, 0); }
+    }
 
     private static Info Build(UserSystemModel m)
     {
@@ -315,10 +334,10 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
     }
 
     /// <summary>The frame job of <paramref name="scene"/> in fp32 (<paramref name="single"/>) or fp64,
-    /// or null with the refusal.</summary>
-    public static OdeJobTemplate? Job(UserSystemScene scene, bool single, out string? refusal)
+    /// or null with the refusal. #2149: <paramref name="chaos"/> as in <see cref="For"/>.</summary>
+    public static OdeJobTemplate? Job(UserSystemScene scene, bool single, out string? refusal, bool chaos = false)
     {
-        var info = For(scene.Model);
+        var info = For(scene.Model, chaos);
         refusal = info.Refusal;
         if (info.Family == null) return null;
         var s = scene.Settings;
@@ -342,7 +361,7 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
             for (int k = 0; k < dim; k++) s[k] = r.Final[i * dim + k];
             if (scene.TryClassify(s, r.T[i], out int c)) { gate = c; classified = true; }
         }
-        return new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = r.T[i], Steps = r.Steps[i] };
+        return new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = r.T[i], Steps = r.Steps[i], Chaos = r.ChaosOf(i) };
     }
 
     /// <summary>#2257 — as <see cref="OutcomeOf(UserSystemScene, OdeResult, int)"/>, plus the energy drift
