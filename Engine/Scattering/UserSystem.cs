@@ -334,6 +334,8 @@ public readonly struct UserSystemOutcome
     /// monitors there (a monitor that is not a number is 0). Zero for a launch-volume cell, which
     /// keeps only its fate and time.</summary>
     public OutcomeVector State { get; init; }
+    /// <summary>#2262 — <see cref="State"/> was filled (not a launch-volume cell).</summary>
+    public bool HasState { get; init; }
     public OutcomeVector Monitors { get; init; }
 }
 
@@ -356,6 +358,9 @@ public sealed class UserSystemScene
     public UserSystemColourBy ColourBy { get; }
     public double ShadeByTime { get; }
     public double ChannelScale { get; }
+    /// <summary>#2262 — hue = fate, brightness = channel; and the state variable of the Final angle colouring.</summary>
+    public bool ShadeFates { get; }
+    public int AngleState { get; }
 
     [ThreadStatic] private static double[]? t_vars, t_out;
 
@@ -381,6 +386,8 @@ public sealed class UserSystemScene
         ColourBy = Enum.IsDefined(p.UserSysColourBy) ? p.UserSysColourBy : UserSystemColourBy.Fate;
         ShadeByTime = double.IsFinite(p.UserSysShadeByTime) ? Math.Clamp(p.UserSysShadeByTime, 0.0, 1.0) : 0.75;
         ChannelScale = double.IsFinite(p.UserSysChannelScale) ? Math.Clamp(p.UserSysChannelScale, 0.01, 100.0) : 1.0;
+        ShadeFates = p.PhysicsShadeFates;
+        AngleState = p.PhysicsAngleState;
     }
 
     public static UserSystemScene Build(FractalParameters p) => new(p);
@@ -592,14 +599,14 @@ public sealed class UserSystemScene
     private UserSystemOutcome WithState(UserSystemOutcome o, ReadOnlySpan<double> s)
     {
         var state = OutcomeVector.From(s[..Model.N]);
-        if (Model.Monitors is not { } f) return o with { State = state };
+        if (Model.Monitors is not { } f) return o with { State = state, HasState = true };
         var v = Fresh(o.Time);
         for (int k = 0; k < Model.N; k++) v[k] = s[k];
         var outs = Outs();
         f.Evaluate(v, outs);
         OutcomeVector m = default;
         for (int k = 0; k < Model.MonitorCount; k++) m[k] = double.IsFinite(outs[k]) ? outs[k] : 0.0;
-        return o with { State = state, Monitors = m };
+        return o with { State = state, HasState = true, Monitors = m };
     }
 
     /// <summary>#2257 — <paramref name="o"/> with the energy drift from <paramref name="e0"/> (the launch's

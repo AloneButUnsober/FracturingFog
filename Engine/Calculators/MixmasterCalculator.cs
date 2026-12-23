@@ -102,11 +102,16 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
         return (centerX + (x - width * 0.5) * pitch, -(centerY + (y - height * 0.5) * pitch));
     }
 
+    /// <summary>#2262 — the final angle: the direction of (β+, β−), with β+ = ⅓ ln(bc/a²) and
+    /// β− = ln(b/c)/√3 as in the Anisotropy view (Motter &amp; Letelier 2001; see MixmasterScene).</summary>
+    public static double AnisotropyAngle(ReadOnlySpan<double> s)
+        => Math.Atan2((s[1] - s[2]) / Math.Sqrt(3.0), (s[1] + s[2] - 2.0 * s[0]) / 3.0);
+
     public void Calculate(CancellationToken ct = default)
     {
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = MixmasterScene.Build(FractalParameters);
-        var paint = new OutcomePainter(ColorMap, MaxIterations);
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
         double shadeRef = Math.Log(1.0 + scene.TimeCap);
 
         int width = Width, height = Height;
@@ -128,7 +133,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
             ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, MixmasterSystem.GateCount, o.Time, t, o.Steps, fin),
-                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.6 * t));
+                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.6 * t), AnisotropyAngle(fin));
         }
         void Pixel(int idx, Span<double> s)
         {

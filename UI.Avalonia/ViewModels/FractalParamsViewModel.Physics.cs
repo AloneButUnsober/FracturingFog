@@ -32,7 +32,8 @@ public sealed partial class FractalParamsViewModel
 
     /// <summary>View: what the pixel shows and how it is coloured.</summary>
     public bool BasViewTab => IsHenonHeilesBasins || IsThreeBodyBasins || IsMagnetisedBlackHole
-        || IsSpinningBinaryBasins || IsMixmasterBasins || IsBlackHoleRingOrbits || IsUserSystemVolume;
+        || IsSpinningBinaryBasins || IsMixmasterBasins || IsBlackHoleRingOrbits || IsUserSystemVolume
+        || IsUserPotentialBasins || IsUserHamiltonianBasins;   // #2262: their Colour by rows
 
     /// <summary>Integration: tolerance, time / step limits, radii, GPU precision, AA. #2257: not for the User
     /// System types, whose integrator settings are the shared sections' Integrator card (System tab).</summary>

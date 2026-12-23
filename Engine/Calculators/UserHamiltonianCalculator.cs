@@ -91,7 +91,8 @@ public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFo
             Array.Fill(GateBuffer, ForbiddenGate);
             return;
         }
-        var paint = new OutcomePainter(ColorMap, MaxIterations);
+        var colouring = OutcomeColouring.From(FractalParameters);
+        var paint = new OutcomePainter(ColorMap, MaxIterations, colouring);
         int stateCount = 2 * scene.Model.N;
         double logCap = Math.Log(1.0 + scene.TimeCap);
         int gateCount = Math.Max(scene.Sectors, scene.Model.Exit != null ? 4 : 1);
@@ -124,7 +125,8 @@ public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFo
                 SmoothBuffer[idx] = (float)logT;
                 float pl = (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
                 ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, pl, o.Steps, s[..stateCount]),
-                                               0, MaxTurnsShade, pl, 1f - 0.75f * pl);
+                                               OutcomePainter.Band(logT, colouring.Scale), OutcomePainter.MaxBands, pl, 1f - 0.75f * pl,
+                                               colouring.AngleState < stateCount ? s[colouring.AngleState] : double.NaN);
             }
         });
     }

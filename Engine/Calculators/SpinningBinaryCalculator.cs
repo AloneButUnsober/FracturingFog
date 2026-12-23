@@ -106,7 +106,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
     {
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = SpinningBinaryScene.Build(FractalParameters);
-        var paint = new OutcomePainter(ColorMap, MaxIterations);
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
         double maxOrbits = scene.MaxOrbits;
 
         int width = Width, height = Height;
@@ -120,7 +120,8 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
             SmoothBuffer[idx] = (float)o.Orbits;
             double t = Math.Clamp(o.Orbits / Math.Max(1.0, maxOrbits), 0.0, 1.0);
             ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, SpinningBinaryScene.GateCount, o.Time, t, o.Steps, fin),
-                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.6 * t));
+                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.6 * t),
+                                           fin[SpinningBinarySystem.StateSize - 1]);   // the orbital phase
         }
         void Pixel(int idx, Span<double> s)
         {

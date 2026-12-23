@@ -335,6 +335,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         _cwDist = _p.CosmicWebCameraDistance; _cwTheta = _p.CosmicWebCameraTheta; _cwPhi = _p.CosmicWebCameraPhi;
         _uhMaxTime = _p.UserHamMaxTime; _uhTol = _p.UserHamTolerance; _uhMaxStep = _p.UserHamMaxStep; _uhProject = _p.UserHamProjectEvery;
         LoadUserSystem();   // #2161
+        LoadPhysicsColouring();   // #2262
         _mathPlaneScene = _p.MathPlaneScene ?? string.Empty;
         UpdateMathPlaneSceneError();
         _raysColorSource = _p.BilliardRaysColorSource;
@@ -2785,7 +2786,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     public int UserHamDimension
     {
         get => _uhN;
-        set { Set(ref _uhN, Math.Clamp(value, 1, 4)); _p.UserHamDimension = _uhN; this.RaisePropertyChanged(nameof(UserHamError)); this.RaisePropertyChanged(nameof(UserHamVariables)); Fire(); }
+        set { Set(ref _uhN, Math.Clamp(value, 1, 4)); _p.UserHamDimension = _uhN; this.RaisePropertyChanged(nameof(UserHamError)); this.RaisePropertyChanged(nameof(UserHamVariables)); SyncAngleNames(); Fire(); }
     }
     /// <summary>The variable names for this N (shown under the formula).</summary>
     public string UserHamVariables
@@ -2872,7 +2873,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     private BlackHoleRingColour _brColour;
     private double _brMass, _brRadius, _brE, _brL, _brVs, _brOrbitTime, _brFateTime, _brTol;
     private int _brOrbits;
-    public BlackHoleRingView BhRingView { get => _brView; set { Set(ref _brView, value); _p.BhRingView = value; this.RaisePropertyChanged(nameof(BhRingIsSection)); this.RaisePropertyChanged(nameof(BhRingIsFates)); Fire(); } }
+    public BlackHoleRingView BhRingView { get => _brView; set { Set(ref _brView, value); _p.BhRingView = value; this.RaisePropertyChanged(nameof(BhRingIsSection)); this.RaisePropertyChanged(nameof(BhRingIsFates)); RaisePhysicsColouring(); Fire(); } }
     public System.Array BhRingViews => s_BhRingViews;
     private static readonly System.Array s_BhRingViews = System.Enum.GetValues(typeof(BlackHoleRingView));
     public bool BhRingIsSection => _brView == BlackHoleRingView.Section;

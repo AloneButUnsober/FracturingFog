@@ -82,6 +82,16 @@ A Billiard theme colours them directly; in the Lagrange view a
 Newton theme works as it does for the Newton fractal. Relief 3D
 uses log time (Fates) or the iteration count (Lagrange).
 
+Colour by (#2262, View tab; batch key PhysicsColourBy) shows
+something other than the fate: Time, ln(1 + time), and Steps, ln(1 +
+integrator steps), go through the active palette; FinalAngle is the
+direction of the final position from the centre of mass, one turn on
+the blue-amber Phase Wheel, drawn for trajectories with no fate too.
+Channel scale (PhysicsChannelScale, animatable) sets how fast the
+palette cycles. Hue = fate, brightness = this channel
+(PhysicsShadeFates) keeps each fate's colour and draws the channel
+as brightness stripes on it.
+
 ### Settings
 
 Mass ratio mu (0 < mu <= 0.5), Jacobi constant, launch direction

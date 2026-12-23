@@ -297,7 +297,9 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         var by = scene.ColourBy;
         float shade = (float)scene.ShadeByTime;
         var overrides = scene.FateColours;
-        double scale = BlackHoleShadowCalculator.ChannelPaletteScale * scene.ChannelScale;
+        double scale = scene.ChannelScale;
+        bool shadeFates = scene.ShadeFates;   // #2262
+        int angleState = scene.AngleState < Math.Min(scene.Model.N, OutcomeVector.Length) ? scene.AngleState : -1;
         // #2261 — a theme that reads the outcome record colours every launch, whatever the colouring is.
         if (colorMap is IOutcomeColorMap outcomeMap)
         {
@@ -311,15 +313,20 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
             if (!o.Valid) return ForbiddenColor;
             if (by != UserSystemColourBy.Fate)
             {
-                if (o.Gate < 0 && billiardMap == null) return noFate;
-                double v = ChannelValue(by, o);
-                if (!double.IsFinite(v)) return noFate;
-                return BlackHoleShadowCalculator.PaletteColour(colorMap, v * scale);
+                bool angle = by == UserSystemColourBy.FinalAngle;
+                // An outcome without the state (a launch-volume cell) has no angle.
+                double v = !angle ? ChannelValue(by, o)
+                    : angleState >= 0 && o.HasState ? OutcomePainter.Turn(o.State[angleState]) : double.NaN;
+                // A categorical theme without the shading still draws the no-fate launches (#2257).
+                int gate = billiardMap != null && !shadeFates && !angle ? Math.Max(0, o.Gate) : o.Gate;
+                return OutcomePainter.Channel(gate, gateCount, v, scale, angle, shadeFates, billiardMap, colorMap,
+                    gate < 0 ? 0 : unchecked((int)UserSystemFatePalette.ColourFor(gate, overrides)), noFate);
             }
             double logT = Math.Log(1.0 + o.Time);
             float pl = o.Classified ? 0f : (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
+            // #2262 — the second drive of a categorical theme: bands of the time to fate.
             if (billiardMap != null)
-                return unchecked((uint)billiardMap.MapBilliard(o.Gate, gateCount, 0, MaxTurnsShade, pl)) | 0xFF000000u;
+                return unchecked((uint)billiardMap.MapBilliard(o.Gate, gateCount, o.Classified ? 0 : OutcomePainter.Band(logT, scale), OutcomePainter.MaxBands, pl)) | 0xFF000000u;
             if (o.Gate < 0) return noFate;
             int rgb = unchecked((int)UserSystemFatePalette.ColourFor(o.Gate, overrides));
             return unchecked((uint)BilliardColorHelper.Shade(rgb, 1f - shade * pl)) | 0xFF000000u;

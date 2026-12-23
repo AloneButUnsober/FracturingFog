@@ -71,6 +71,16 @@ Each fate its own Okabe-Ito colour (colour-blind safe), darker
 for longer times. A Billiard theme colours the fates directly.
 Relief 3D uses log proper time as height.
 
+Colour by (#2262, View tab; batch key PhysicsColourBy) shows
+something other than the fate: Time, ln(1 + time), and Steps, ln(1 +
+integrator steps), go through the active palette; FinalAngle is the
+polar angle theta where the particle ended, one turn on the blue-
+amber Phase Wheel, drawn for trajectories with no fate too. Channel
+scale (PhysicsChannelScale, animatable) sets how fast the palette
+cycles. Hue = fate, brightness = this channel (PhysicsShadeFates)
+keeps each fate's colour and draws the channel as brightness stripes
+on it.
+
 ### Presets
 
 Magnetised Black Hole - Kick Basins

@@ -187,6 +187,23 @@ docks only after **Dock render here**.
 
 The kinds are a grid of buttons at the top of the kind inspector. Changing Kind shows / hides the relevant sections (lighting, cycle, orbit trap, prime bands, categorical).
 
+**Categorical themes on the physics types.** A Categorical theme (and the built-in *Billiard - …*
+themes) also colours the fates of the physics types: the "gate" is the fate. What its second drive
+(*Bounce shade*, *Bounce cyclic*, *Path length*) shows depends on the type:
+
+| Type | "Bounces" | "Path length" |
+|---|---|---|
+| Chaotic Billiard, Wada Mirror Spheres | reflections | path travelled |
+| Hénon-Heiles Basins, User Potential | turning points (up to 64) | log time to the exit |
+| Three-Body, Mixmaster, Magnetised Black Hole, Black Hole and Ring (fates) | log time, 0 to 64 at the time limit (Lagrange view: iterations) | the same, 0 to 1 |
+| Spinning Binaries | orbits, 0 to 64 at the orbit cap | the same, 0 to 1 |
+| User System, User Hamiltonian (#2262) | bands of the time to fate: four per unit of ln(1 + time), times the palette / channel scale (up to 64) | log time to the fate |
+| Black Hole Shadows | with *hue = fate* shading: half-turns around the hole; else 0 | the channel, or the delay |
+
+With a type's *Hue = fate, brightness = this channel* switch on (#2262), the bounces are bands of
+that channel, four per unit (for an angle: per turn), and the path length is the place in its
+brightness cycle.
+
 ---
 
 ## 5. Color Stops

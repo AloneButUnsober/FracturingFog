@@ -6,6 +6,8 @@
 // The colour pass the physics families share: one per frame, one call per traced pixel. In order:
 //   • a theme that reads the outcome record (IOutcomeColorMap, #2261) colours every outcome itself;
 //   • a categorical (billiard) theme gets the fate, the family's drive as bounces and its 0..1 time;
+//   • a channel other than the fate (PhysicsColourBy, #2262: time, steps, final angle) goes through the
+//     active palette, or, with PhysicsShadeFates, becomes brightness stripes on the fate's colour;
 //   • else no fate = the theme's interior colour, a fate = its Okabe-Ito colour (BilliardColorHelper)
 //     times the family's shade (darker for later outcomes).
 // Pixels that are not launches never get here: the calculator paints those itself.
@@ -16,16 +18,29 @@ using FracturingFog.Interefaces;
 
 namespace FracturingFog.Models;
 
+/// <summary>#2262 — how a physics family colours its outcomes: the shared region params, sanitised.</summary>
+public readonly record struct OutcomeColouring(PhysicsColourBy By, bool ShadeFates, double Scale, int AngleState)
+{
+    public static OutcomeColouring From(FractalParameters p) => new(
+        Enum.IsDefined(p.PhysicsColourBy) ? p.PhysicsColourBy : PhysicsColourBy.Fate, p.PhysicsShadeFates,
+        double.IsFinite(p.PhysicsChannelScale) ? Math.Clamp(p.PhysicsChannelScale, 0.01, 100.0) : 1.0,
+        Math.Clamp(p.PhysicsAngleState, 0, OutcomeVector.Length - 1));
+}
+
 public sealed class OutcomePainter
 {
     private readonly IOutcomeColorMap? _outcome;
     private readonly IBilliardColorMap? _billiard;
+    private readonly IColorMap _map;
+    private readonly OutcomeColouring _c;
     private readonly uint _none;
 
     /// <summary>Set up a frame's colours (also sets the theme's MaxIterations).</summary>
-    public OutcomePainter(IColorMap map, int maxIterations)
+    public OutcomePainter(IColorMap map, int maxIterations, OutcomeColouring colouring = default)
     {
         ArgumentNullException.ThrowIfNull(map);
+        _map = map;
+        _c = colouring;
         map.MaxIterations = maxIterations;
         _outcome = map as IOutcomeColorMap;
         _billiard = map as IBilliardColorMap;
@@ -34,14 +49,90 @@ public sealed class OutcomePainter
 
     /// <summary>One outcome's colour. <paramref name="bounces"/> of <paramref name="maxBounces"/> and
     /// <paramref name="path"/> are what a billiard theme sees; <paramref name="shade"/> is the brightness
-    /// of the built-in fate colours.</summary>
-    public uint Paint(in OutcomeSample s, int bounces, int maxBounces, float path, float shade)
+    /// of the built-in fate colours. <paramref name="angle"/> (radians) is the family's final angle.</summary>
+    public uint Paint(in OutcomeSample s, int bounces, int maxBounces, float path, float shade, double angle = double.NaN)
     {
         if (_outcome != null) return Outcome(_outcome, in s);
+        if (_c.By != PhysicsColourBy.Fate)
+        {
+            double raw = _c.By switch
+            {
+                PhysicsColourBy.Time => Math.Log(1.0 + Math.Max(0.0, s.Time)),
+                PhysicsColourBy.Steps => Math.Log(1.0 + Math.Max(0, s.Steps)),
+                _ => Turn(angle),
+            };
+            return Channel(s.Fate, s.FateCount, raw, _c.Scale, _c.By == PhysicsColourBy.FinalAngle, _c.ShadeFates, _billiard, _map,
+                           BilliardColorHelper.GateColor(s.Fate), _none);
+        }
         if (_billiard != null)
             return unchecked((uint)_billiard.MapBilliard(s.Fate, s.FateCount, bounces, maxBounces, path)) | 0xFF000000u;
         if (s.Fate < 0) return _none;
         return unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(s.Fate), shade)) | 0xFF000000u;
+    }
+
+    /// <summary>#1924 — palette units per unit of a channel's raw value (times the channel scale).</summary>
+    public const double ChannelPaletteScale = 24.0;
+
+    /// <summary>#2262 — bands of the Categorical themes' second drive per unit of a channel (a quarter
+    /// turn of an angle), and the most bands reported.</summary>
+    public const int BandsPerUnit = 4, MaxBands = 64;
+
+    /// <summary>#2262 — the band a raw channel value falls in: what a categorical theme gets as its bounce
+    /// count, so Bounce cyclic draws bands and Bounce shade darkens with the channel.</summary>
+    public static int Band(double raw, double scale)
+        => double.IsFinite(raw) ? (int)Math.Clamp(Math.Floor(BandsPerUnit * raw * scale), 0, MaxBands) : 0;
+
+    /// <summary>#2262 — an angle in radians as a turn in [0, 1); NaN when it is not a number.</summary>
+    public static double Turn(double radians)
+    {
+        double t = radians / (2.0 * Math.PI);
+        t -= Math.Floor(t);
+        return t >= 1.0 ? 0.0 : t;
+    }
+
+    /// <summary>#2262 — a channel's colour. <paramref name="raw"/> is the unscaled value (an angle: turns).
+    /// With <paramref name="shadeFates"/> the fate keeps its colour <paramref name="fateRgb"/> and the
+    /// channel sets the brightness (<see cref="ShadedFate"/>); else a value goes through the active palette
+    /// and an angle through the Phase Wheel (#1591), which closes after one turn whatever the theme is. An
+    /// angle repeats a whole number of times per turn (the rounded scale), so it never shows a seam, and it
+    /// colours the launches with no fate too; the other channels leave those <paramref name="none"/>.</summary>
+    public static uint Channel(int fate, int fateCount, double raw, double scale, bool isAngle, bool shadeFates,
+                               IBilliardColorMap? billiard, IColorMap map, int fateRgb, uint none)
+    {
+        none |= 0xFF000000u;
+        if (!double.IsFinite(raw)) return none;
+        if (isAngle) scale = Math.Max(1.0, Math.Round(scale));
+        if (shadeFates)
+            return ShadedFate(fate, fateCount, raw * (ChannelPaletteScale * scale), Band(raw, scale), MaxBands, billiard, fateRgb, none);
+        if (isAngle) return PhaseWheelBlueAmberMap.ColorAt(raw * scale);
+        return fate < 0 ? none : PaletteColour(map, raw * (ChannelPaletteScale * scale));
+    }
+
+    /// <summary>#1924, shared since #2262 — "hue = fate, brightness = channel": the fate's colour
+    /// <paramref name="fateRgb"/> with a triangle-wave brightness in <paramref name="v"/> (one cycle per
+    /// <see cref="ChannelPaletteScale"/> palette units), so stripes follow the channel's level sets. A
+    /// billiard theme gets the fate, <paramref name="bounces"/> and the place in the cycle.</summary>
+    public static uint ShadedFate(int fate, int fateCount, double v, int bounces, int maxBounces,
+                                  IBilliardColorMap? billiard, int fateRgb, uint none)
+    {
+        if (fate < 0) return none | 0xFF000000u;
+        double t = double.IsFinite(v) ? v / ChannelPaletteScale : 0.0;
+        double frac = t - Math.Floor(t);
+        float bright = (float)(0.3 + 0.7 * (1.0 - Math.Abs(2.0 * frac - 1.0)));
+        if (billiard != null)
+            return unchecked((uint)billiard.MapBilliard(fate, fateCount, bounces, maxBounces, Math.Clamp((float)frac, 0f, 1f))) | 0xFF000000u;
+        return unchecked((uint)BilliardColorHelper.Shade(fateRgb, bright)) | 0xFF000000u;
+    }
+
+    /// <summary>#1924 — <paramref name="v"/> palette units through <paramref name="map"/>. The third
+    /// Map argument is the iteration cap (a value at or past it is "in set" for escape-time
+    /// palettes; S1 passed the value itself, so every palette drew the interior colour), so values
+    /// wrap below <see cref="IColorMap.MaxIterations"/> instead.</summary>
+    public static uint PaletteColour(IColorMap map, double v)
+    {
+        int max = Math.Max(2, map.MaxIterations);
+        double w = Math.Max(0.0, v) % (max - 1);
+        return unchecked((uint)map.Map((float)w, 0f, max)) | 0xFF000000u;
     }
 
     /// <summary>#2261 — an outcome theme's colour, opaque.</summary>

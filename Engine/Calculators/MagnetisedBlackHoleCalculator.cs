@@ -114,7 +114,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
     {
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = MagnetisedBhScene.Build(FractalParameters);
-        var paint = new OutcomePainter(ColorMap, MaxIterations);
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
         const int stateCount = 4;   // rho, theta and their momenta (the kernel's last two are constants)
         double shadeRef = Math.Log(1.0 + scene.TimeCap);
 
@@ -137,7 +137,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
             ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, MagnetisedBhSystem.GateCount, o.Time, t, o.Steps, fin),
-                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t));
+                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), fin[1]);   // theta
         }
         void Pixel(int idx, Span<double> s)
         {

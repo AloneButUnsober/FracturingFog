@@ -82,6 +82,12 @@ SaddleDistance: how close it came to a saddle point.
 'Channel scale' sets the palette density of the last three.
 Relief 3D uses the log escape time as height.
 
+FinalAngle (#2262): the direction of the final position, one turn on
+the blue-amber Phase Wheel, drawn for particles still inside too.
+Hue = exit, brightness = this channel (batch key PhysicsShadeFates)
+keeps each exit's colour and draws the channel as brightness stripes
+on it.
+
 Shade exits by escape time: on by default; off gives one flat colour
 per exit, which allows Solid blocks: each 16 x 16 tile's ring is
 traced and a tile whose ring has a single outcome is filled

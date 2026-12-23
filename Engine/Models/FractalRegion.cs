@@ -946,6 +946,10 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public int? UserSysColourBy { get; set; }   // #2257
         [JsonIgnore(Condition = OmitNull)] public double? UserSysShadeByTime { get; set; }   // #2257
         [JsonIgnore(Condition = OmitNull)] public double? UserSysChannelScale { get; set; }   // #2257
+        [JsonIgnore(Condition = OmitNull)] public int? PhysicsColourBy { get; set; }   // #2262
+        [JsonIgnore(Condition = OmitNull)] public bool? PhysicsShadeFates { get; set; }   // #2262
+        [JsonIgnore(Condition = OmitNull)] public double? PhysicsChannelScale { get; set; }   // #2262
+        [JsonIgnore(Condition = OmitNull)] public int? PhysicsAngleState { get; set; }   // #2262
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterA { get; set; }   // #2167
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterB { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterC { get; set; }
@@ -2471,6 +2475,24 @@ namespace FracturingFog.Models
                 }
             }
 
+            // #2262 — the physics families' shared colouring rides along when not at its defaults.
+            if (PhysicsColouringCapabilities.UsesShadeFates(type))
+            {
+                bool channel = PhysicsColouringCapabilities.UsesColourBy(type);
+                int? by = channel && p.PhysicsColourBy != D.PhysicsColourBy ? (int)p.PhysicsColourBy : null;
+                double? scale = channel ? Nd(p.PhysicsChannelScale, D.PhysicsChannelScale) : null;
+                bool? shade = p.PhysicsShadeFates != D.PhysicsShadeFates ? p.PhysicsShadeFates : null;
+                int? angle = PhysicsColouringCapabilities.UsesAngleState(type) && p.PhysicsAngleState != D.PhysicsAngleState ? p.PhysicsAngleState : null;
+                if (by != null || scale != null || shade != null || angle != null)
+                {
+                    rp ??= new RegionFractalParams();
+                    rp.PhysicsColourBy = by;
+                    rp.PhysicsChannelScale = scale;
+                    rp.PhysicsShadeFates = shade;
+                    rp.PhysicsAngleState = angle;
+                }
+            }
+
             // #1981 part 2 — the AA mask's distance skip rides along for the families with a distance source.
             if (AdaptiveAaDistanceCapable(type))
             {
@@ -3239,6 +3261,11 @@ namespace FracturingFog.Models
             if (UserSysColourBy is { } uscb && Enum.IsDefined(typeof(FracturingFog.UserSystemColourBy), uscb)) p.UserSysColourBy = (FracturingFog.UserSystemColourBy)uscb;
             if (UserSysShadeByTime.HasValue) p.UserSysShadeByTime = UserSysShadeByTime.Value;
             if (UserSysChannelScale.HasValue) p.UserSysChannelScale = UserSysChannelScale.Value;
+            // #2262 — the shared physics colouring.
+            if (PhysicsColourBy is { } phcb && Enum.IsDefined(typeof(FracturingFog.PhysicsColourBy), phcb)) p.PhysicsColourBy = (FracturingFog.PhysicsColourBy)phcb;
+            if (PhysicsShadeFates.HasValue) p.PhysicsShadeFates = PhysicsShadeFates.Value;
+            if (PhysicsChannelScale.HasValue) p.PhysicsChannelScale = PhysicsChannelScale.Value;
+            if (PhysicsAngleState.HasValue) p.PhysicsAngleState = PhysicsAngleState.Value;
             if (UserSysVolumeCenterA.HasValue) p.UserSysVolumeCenterA = UserSysVolumeCenterA.Value;
             if (UserSysVolumeCenterB.HasValue) p.UserSysVolumeCenterB = UserSysVolumeCenterB.Value;
             if (UserSysVolumeCenterC.HasValue) p.UserSysVolumeCenterC = UserSysVolumeCenterC.Value;

@@ -140,7 +140,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         int w = Width, h = Height;
         var (frameW, frameH, offX, offY) = Frame.Resolve(w, h);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom, vs = scene.VelocityScale;
-        var paint = new OutcomePainter(ColorMap, MaxIterations);
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
         double shadeRef = Math.Log(1.0 + scene.FateTime);
         void Store(int idx, int gate, double time, int steps, ReadOnlySpan<double> fin)
         {
@@ -149,7 +149,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / shadeRef, 0.0, 1.0);
             ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(gate, BhRingSystem.GateCount, time, t, steps, fin),
-                                           (int)(t * 64), 64, (float)t, (float)(1.0 - 0.6 * t));
+                                           (int)(t * 64), 64, (float)t, (float)(1.0 - 0.6 * t), Math.Atan2(fin[0], fin[1]));   // from the axis
         }
         bool Launch(int idx, Span<double> s)
         {

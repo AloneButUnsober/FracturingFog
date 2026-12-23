@@ -834,6 +834,27 @@ more than eight params keeps the extras at their declared values.
   the GPU route's sample equals the CPU's. All built-in presets of the categorical types render bit for bit
   as before under four themes (one-off comparison against main, 294 frames).
 
+### 8.14 C2 as built (#2262): shared fate shading, final angle, categorical drives
+
+- **Shared helper** (`OutcomePainter.ShadedFate` / `Channel`): the black-hole "hue = fate, brightness =
+  channel" shading (#1924) moved there unchanged and is offered on every physics family with fates.
+- **Keys**: `PhysicsColourBy` (Fate, Time, Steps, FinalAngle), `PhysicsShadeFates`, `PhysicsChannelScale`
+  (animatable) and `PhysicsAngleState`, written to a region or command only when off their defaults.
+  Hénon-Heiles and the user systems keep their own channel settings, gain a *Final angle* entry
+  and share `PhysicsShadeFates`; black holes keep `BlackHoleShadeFates`. The user system library saves
+  the two keys a system reads.
+- **Final angle**: user systems and user Hamiltonians read the picked state variable; the others have one
+  angle each (final direction, polar angle, orbital phase, the direction in Mixmaster's anisotropy plane).
+  It is drawn on the Phase Wheel (#1591) whatever the theme, since only a palette that closes after one turn
+  has no seam, and the scale is rounded so it repeats a whole number of times.
+- **Categorical drive**: user systems and user Hamiltonians passed 0 bounces; they now pass bands of
+  ln(1 + time), so *Bounce shade* and *Bounce cyclic* have something to show. This changes those two families'
+  pictures under such themes; nothing else moved (the 294-frame comparison against main).
+- **Volume**: a cell keeps only its fate and time, so Final angle shows the no-fate colour there.
+- **Checks** (`Server.Tests/S2262FateShadingTests.cs`): a verbatim copy of the #1924 formula against the
+  black-hole pixels, written and passing before the move; every family's Time / Steps / Final angle against
+  its own trace; *Bounce cyclic* bands recomputed from `SmoothBuffer`; the key round trips.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

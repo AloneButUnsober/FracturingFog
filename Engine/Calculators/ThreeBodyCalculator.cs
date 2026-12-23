@@ -130,7 +130,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
         var scene = ThreeBodyScene.Build(FractalParameters);
         bool lagrange = scene.View == ThreeBodyView.LagrangeBasins;
         int gateCount = GateCount(scene.View);
-        var paint = new OutcomePainter(ColorMap, MaxIterations);
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
         var newtonMap = lagrange ? ColorMap as INewtonColorMap : null;
         uint bounded = ColorMap.InSetColor | 0xFF000000u;
         double shadeRef = lagrange ? scene.NewtonIterations : Math.Log(1.0 + scene.TimeCap);
@@ -159,7 +159,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                     : unchecked((uint)newtonMap.MapNewton(o.Gate, gateCount, (int)o.Time, scene.NewtonIterations, px, py)) | 0xFF000000u;
             else
                 col = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, t, o.Steps, fin),
-                                  (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t));
+                                  (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), Math.Atan2(fin[1], fin[0]));
             ColorBuffer[idx] = col;
         }
         void Pixel(int idx, Span<double> s)

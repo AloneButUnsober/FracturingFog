@@ -1906,6 +1906,24 @@ namespace FracturingFog.Models
         /// Default 1 (0.01–100).</summary>
         public double UserSysChannelScale { get; set; } = 1.0;
 
+        // ── Physics families: shared colouring (#2262) ─────────────────────
+        /// <summary>#2262 — what the colour shows on the physics families without their own channel setting
+        /// (see <see cref="FracturingFog.PhysicsColourBy"/>). Default Fate.</summary>
+        public PhysicsColourBy PhysicsColourBy { get; set; } = PhysicsColourBy.Fate;
+        /// <summary>#2262 — with a channel other than the fate: keep each fate's colour and show the channel
+        /// as brightness stripes. For every physics family with fates, Hénon-Heiles and the user systems
+        /// (whose channels are their own settings) included; black holes have
+        /// <see cref="BlackHoleShadeFates"/>. Default false.</summary>
+        public bool PhysicsShadeFates { get; set; }
+        /// <summary>#2262 — palette density of <see cref="PhysicsColourBy"/> (1 = 24 palette units, one stripe,
+        /// per unit of the channel; an angle repeats this many times per turn, rounded). It also sets the
+        /// bands a Categorical theme's bounce drive gets on a user Hamiltonian. Default 1 (0.01–100).</summary>
+        public double PhysicsChannelScale { get; set; } = 1.0;
+        /// <summary>#2262 — user systems and user Hamiltonians, Final angle colouring: the state variable read
+        /// as an angle in radians, counted from 0 in the order of the text (user Hamiltonian: the positions,
+        /// then the momenta), 0–7. Default 0.</summary>
+        public int PhysicsAngleState { get; set; }
+
         // ── User System Volume (#2167) ─────────────────────────────────────
         /// <summary>#2167 — launch box centre on the first launch variable. Default 0.</summary>
         public double UserSysVolumeCenterA { get; set; }
@@ -3249,6 +3267,8 @@ namespace FracturingFog.Models
                 UserSysColourBy = UserSysColourBy,
                 UserSysShadeByTime = UserSysShadeByTime,
                 UserSysChannelScale = UserSysChannelScale,
+                PhysicsColourBy = PhysicsColourBy, PhysicsShadeFates = PhysicsShadeFates,   // #2262
+                PhysicsChannelScale = PhysicsChannelScale, PhysicsAngleState = PhysicsAngleState,
                 UserSysVolumeCenterA = UserSysVolumeCenterA, UserSysVolumeCenterB = UserSysVolumeCenterB, UserSysVolumeCenterC = UserSysVolumeCenterC,
                 UserSysVolumeSpanA = UserSysVolumeSpanA, UserSysVolumeSpanB = UserSysVolumeSpanB, UserSysVolumeSpanC = UserSysVolumeSpanC,
                 UserSysVolumeGrid = UserSysVolumeGrid,

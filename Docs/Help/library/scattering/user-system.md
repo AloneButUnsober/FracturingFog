@@ -234,6 +234,20 @@ UserSysShadeByTime (0..1, animatable), UserSysChannelScale
 (0.01..100, animatable).
 ```
 
+Final angle (#2262, UserSysColourBy=FinalAngle): one state variable
+read as an angle in radians where the launch ended, such as a
+pendulum's theta, one turn on the blue-amber Phase Wheel. Angle
+variable (PhysicsAngleState, counted from 0 in the order of the
+state line, first eight) picks it. It colours launches with no fate
+too. Hue = fate, brightness = this channel (PhysicsShadeFates) keeps
+each fate's colour and draws Time to fate, Steps, Energy drift or
+the angle as brightness stripes on it.
+
+A Categorical theme also gets a second drive here (#2262): bands of
+the time to fate, four per unit of ln(1 + t) times Palette scale, as
+its bounce count. Bounce cyclic then draws bands that follow the
+time, and Bounce shade darkens with it.
+
 Your own colouring (#2261): a ColorGen theme that reads the outcome
 inputs (fate, time, steps, the final state s0, s1, ..., energyDrift)
 colours every launch itself, whatever Colour by says. Add `monitor NAME =

@@ -371,6 +371,18 @@ public sealed class UserSystemSectionsView : UserControl
             "Palette units per unit of the channel (× 24): higher values cycle the active palette faster.");
         scaleLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
         stack.Children.Add(scaleLine);
+        // #2262 — the angle variable, and hue = fate with the channel as brightness.
+        var angle = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        angle.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsAngleNames)));
+        angle.Bind(SelectingItemsControl.SelectedIndexProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsAngleState)) { Mode = AvBindingMode.TwoWay });
+        var angleLine = Row("Angle variable", angle, "The state variable read as an angle in radians (one of the first eight). --param PhysicsAngleState counts them from 0.");
+        angleLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysPicksAngle)));
+        stack.Children.Add(angleLine);
+        var fates = new CheckBox { Content = "Hue = fate, brightness = this channel" };
+        fates.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsShadeFates)) { Mode = AvBindingMode.TwoWay });
+        fates.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
+        ToolTip.SetTip(fates, "Keep each fate's colour and draw the channel as brightness stripes on it. --param PhysicsShadeFates=true");
+        stack.Children.Add(fates);
         stack.Children.Add(Note("Time to fate, Steps and Energy drift use the active colour theme. FTLE / FLI / MEGNO add the variational equations (#2149)."));
         return stack;
     }

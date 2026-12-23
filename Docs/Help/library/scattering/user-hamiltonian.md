@@ -50,6 +50,17 @@ is nudged so H returns to h0, the method the Mixmaster family uses
 for its constraint. Useful when H must stay exactly on a value
 (null rays, H = 0 constraints).
 
+Colour by (#2262, View tab; batch key PhysicsColourBy) shows
+something other than the fate: Time, ln(1 + time), and Steps, ln(1 +
+integrator steps), go through the active palette; FinalAngle is one
+variable read as an angle in radians, such as a pendulum's position,
+one turn on the blue-amber Phase Wheel, drawn for trajectories with
+no fate too. Angle variable (PhysicsAngleState) picks it, counted
+from 0: the positions, then the momenta. Channel scale
+(PhysicsChannelScale, animatable) sets how fast the palette cycles.
+Hue = fate, brightness = this channel (PhysicsShadeFates) keeps each
+fate's colour and draws the channel as brightness stripes on it.
+
 ```text
 Presets:
   User Hamiltonian - Henon-Heiles Section   the default H: the same

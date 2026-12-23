@@ -98,7 +98,7 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
             Array.Fill(GateBuffer, ForbiddenGate);
             return;
         }
-        var paint = new OutcomePainter(ColorMap, MaxIterations);
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
         double logCap = Math.Log(1.0 + scene.TimeCap);
         int gateCount = Math.Max(scene.Sectors, scene.Model.ExitIf != null ? 4 : 1);
 
@@ -130,7 +130,7 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
                 SmoothBuffer[idx] = (float)logT;
                 float pl = (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
                 ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, pl, o.Steps, s),
-                                               Math.Min(o.Turns, MaxTurnsShade), MaxTurnsShade, pl, 1f - 0.75f * pl);
+                                               Math.Min(o.Turns, MaxTurnsShade), MaxTurnsShade, pl, 1f - 0.75f * pl, Math.Atan2(s[1], s[0]));
             }
         });
     }

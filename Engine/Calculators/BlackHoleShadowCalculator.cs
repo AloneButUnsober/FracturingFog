@@ -800,7 +800,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
     public long LastSolidFilled { get; private set; }
 
     /// <summary>#1924 — palette units per unit of a channel's raw value (times BlackHoleChannelScale).</summary>
-    public const double ChannelPaletteScale = 24.0;
+    public const double ChannelPaletteScale = OutcomePainter.ChannelPaletteScale;
 
     // #1924 — a channel through the active palette. Undecided rays take the interior colour;
     // a ray with no value (deflection of a captured ray) keeps its hole's shadow colour.
@@ -821,34 +821,15 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
         return OutcomePainter.Sample(gate, gateCount, d, Math.Clamp(Math.Log(1.0 + d) / 6.0, 0.0, 1.0), steps, state);
     }
 
-    /// <summary>#1924 — <paramref name="v"/> palette units through <paramref name="map"/>. The third
-    /// Map argument is the iteration cap (a value at or past it is "in set" for escape-time
-    /// palettes; S1 passed the value itself, so every palette drew the interior colour), so values
-    /// wrap below <see cref="IColorMap.MaxIterations"/> instead.</summary>
-    public static uint PaletteColour(IColorMap map, double v)
-    {
-        int max = Math.Max(2, map.MaxIterations);
-        double w = Math.Max(0.0, v) % (max - 1);
-        return unchecked((uint)map.Map((float)w, 0f, max)) | 0xFF000000u;
-    }
+    /// <summary>#1924 — <see cref="OutcomePainter.PaletteColour"/> (shared since #2262).</summary>
+    public static uint PaletteColour(IColorMap map, double v) => OutcomePainter.PaletteColour(map, v);
 
-    // #1924 — "hue = basin, brightness = channel": the fate colour with a triangle-wave
-    // brightness in the channel (one cycle per ChannelPaletteScale palette units), so stripes
-    // follow the channel's level sets. A billiard theme gets the half-turns as its bounce count.
+    // #1924 — "hue = basin, brightness = channel" (OutcomePainter.ShadedFate since #2262). A billiard
+    // theme gets the half-turns as its bounce count.
     private static uint ShadedFate(int gate, int gateCount, double v, double windRadians,
                                    IBilliardColorMap? billiard, uint undecided)
-    {
-        if (gate < 0) return undecided | 0xFF000000u;
-        double t = double.IsFinite(v) ? v / ChannelPaletteScale : 0.0;
-        double frac = t - Math.Floor(t);
-        float bright = (float)(0.3 + 0.7 * (1.0 - Math.Abs(2.0 * frac - 1.0)));
-        if (billiard != null)
-        {
-            int halfTurns = (int)Math.Clamp(Math.Floor(windRadians / Math.PI), 0, MaxHalfTurns);
-            return unchecked((uint)billiard.MapBilliard(gate, gateCount, halfTurns, MaxHalfTurns, Math.Clamp((float)frac, 0f, 1f))) | 0xFF000000u;
-        }
-        return unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(gate), bright)) | 0xFF000000u;
-    }
+        => OutcomePainter.ShadedFate(gate, gateCount, v, (int)Math.Clamp(Math.Floor(windRadians / Math.PI), 0, MaxHalfTurns), MaxHalfTurns,
+                                     billiard, BilliardColorHelper.GateColor(gate), undecided);
 
     /// <summary>#1924 — half-turn cap passed to billiard themes as the bounce range.</summary>
     public const int MaxHalfTurns = 32;
