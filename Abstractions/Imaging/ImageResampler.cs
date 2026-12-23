@@ -46,6 +46,50 @@ public static class ImageResampler
         }
     }
 
+    /// <summary>
+    /// #2198 — bilinearly resize a whole <paramref name="sw"/>×<paramref name="sh"/> image to
+    /// <paramref name="dw"/>×<paramref name="dh"/> (pixel centres aligned, edges clamped), in
+    /// 8-bit fixed point with rows in parallel: fast enough to scale a cached animation frame
+    /// up to the window on every present.
+    /// </summary>
+    public static void ResizeBilinear(uint[] src, int sw, int sh, uint[] dst, int dw, int dh)
+    {
+        if (src == null || dst == null || sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
+        var x0 = new int[dw]; var x1 = new int[dw]; var wx = new int[dw];
+        double sx = (double)sw / dw;
+        for (int x = 0; x < dw; x++)
+        {
+            double fx = (x + 0.5) * sx - 0.5;
+            if (fx < 0) fx = 0; else if (fx > sw - 1) fx = sw - 1;
+            int i0 = (int)fx;
+            x0[x] = i0; x1[x] = i0 + 1 < sw ? i0 + 1 : i0;
+            wx[x] = (int)((fx - i0) * 256 + 0.5);
+        }
+        double sy = (double)sh / dh;
+        System.Threading.Tasks.Parallel.For(0, dh, y =>
+        {
+            double fy = (y + 0.5) * sy - 0.5;
+            if (fy < 0) fy = 0; else if (fy > sh - 1) fy = sh - 1;
+            int y0 = (int)fy, y1 = y0 + 1 < sh ? y0 + 1 : y0;
+            int wy = (int)((fy - y0) * 256 + 0.5);
+            int r0 = y0 * sw, r1 = y1 * sw, drow = y * dw;
+            for (int x = 0; x < dw; x++)
+            {
+                uint c00 = src[r0 + x0[x]], c10 = src[r0 + x1[x]], c01 = src[r1 + x0[x]], c11 = src[r1 + x1[x]];
+                int a = wx[x];
+                uint o = 0;
+                for (int s = 0; s < 32; s += 8)
+                {
+                    int top = (int)((c00 >> s) & 0xFF) * (256 - a) + (int)((c10 >> s) & 0xFF) * a;
+                    int bot = (int)((c01 >> s) & 0xFF) * (256 - a) + (int)((c11 >> s) & 0xFF) * a;
+                    int v = (top * (256 - wy) + bot * wy + 32768) >> 16;
+                    o |= (uint)(v > 255 ? 255 : v) << s;
+                }
+                dst[drow + x] = o;
+            }
+        });
+    }
+
     /// <summary>Bilinear blend of four packed 8-bit-per-lane pixels.</summary>
     public static uint BilerpPacked(uint c00, uint c10, uint c01, uint c11, double wx, double wy)
     {

@@ -133,6 +133,13 @@ public sealed class ClusterCoordinator : IClusterCoordinator
     /// zoom &gt; 1e25).</summary>
     public Func<RenderRequestDto, int, (byte[] Blob, int MaxIter)?>? ReferenceOrbitProvider { get; init; }
 
+    /// <summary>#2199 — host-side check for an image whose fractal type the classic planner
+    /// cannot tile (<see cref="TilePlanner.ValidateForTiling"/>): returns null when the family
+    /// renders exact sub-rectangles under the request's settings (the job is then planned
+    /// with <see cref="TilePlanner.PlanImageSubRect"/>), else why not. Wired by ClusterEntry
+    /// from the Engine (SubRectTiling); null = such types are refused, as before.</summary>
+    public Func<RenderRequestDto, string?>? SubRectPolicy { get; init; }
+
     /// <summary>#1765 — test hook: runs on the submitting thread right after a job's tiles
     /// reach the dispatcher (a worker may claim them from then on). Null in the product.</summary>
     internal Action<string>? TilesEnqueuedForTests { get; set; }
@@ -1208,9 +1215,19 @@ public sealed class ClusterCoordinator : IClusterCoordinator
         // forwards to TilePlanner so this single check covers both modes.
         // Slideshow validates per-slide inside SlideshowPlanner.PlanSlideshow
         // because each slide may carry its own FractalType.
+        // #2199 — a type the classic planner refuses may still tile as exact sub-rects
+        // (image jobs, when the host's policy says the family and settings allow it).
+        bool subRect = false;
         if (!isSlideshow
             && !TilePlanner.ValidateForTiling(dto.Request.FractalType, out string? whyNot))
-            return Err("untileable-fractal", whyNot!);
+        {
+            string? subWhy = !isImage ? null
+                : SubRectPolicy == null ? "no sub-rect policy on this master"
+                : SafeSubRectPolicy(dto.Request);
+            if (isImage && subWhy == null) subRect = true;
+            else return Err("untileable-fractal",
+                subWhy == null ? whyNot! : $"{whyNot}; sub-rect tiling: {subWhy}");
+        }
 
         TilePlanner.Plan plan;
         try
@@ -1238,7 +1255,9 @@ public sealed class ClusterCoordinator : IClusterCoordinator
                 // dial the planner without touching code.
                 int hint = dto.TilePixelsHint;
                 if (hint <= 0 && ClusterTileTargetPixels > 0) hint = ClusterTileTargetPixels;
-                plan = TilePlanner.PlanImage(dto.Request, hint, workerHints, medianMsPerKpx);
+                plan = subRect
+                    ? TilePlanner.PlanImageSubRect(dto.Request, hint, workerHints, medianMsPerKpx)
+                    : TilePlanner.PlanImage(dto.Request, hint, workerHints, medianMsPerKpx);
             }
         }
         catch (Exception ex) { return Err("plan-failed", ex.Message); }
@@ -2379,6 +2398,13 @@ public sealed class ClusterCoordinator : IClusterCoordinator
 
     private static Task<ClusterDispatchOutcome> Ok(object result)
         => Task.FromResult(ClusterDispatchOutcome.Ok(result));
+
+    // #2199 — the host policy may throw on a bad region payload: that is a refusal too.
+    private string? SafeSubRectPolicy(RenderRequestDto req)
+    {
+        try { return SubRectPolicy!(req); }
+        catch (Exception ex) { return $"{ex.GetType().Name}: {ex.Message}"; }
+    }
 
     private static Task<ClusterDispatchOutcome> Err(string code, string msg)
         => Task.FromResult(ClusterDispatchOutcome.Err(code, msg));

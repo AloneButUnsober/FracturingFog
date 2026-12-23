@@ -182,6 +182,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         // released on every FrameCompleted from the host, so the gate fires
         // regardless of which UI surface kicked the render.
         AnimationBusHost.Initialize(() => renderHost.Trigger());
+        AnimationBusHost.LookAhead = renderHost as IAnimationLookAhead;   // #2198
         renderHost.FrameCompleted += (_, _) =>
             AnimationBusHost.Bus?.NotifyRenderCompleted();
         FloatingMenu = new FloatingMenuViewModel();
@@ -2630,7 +2631,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             AnimationBusHost.LoadRegionAnimation(
                 attachedAnim,
                 Main.ViewState.FractalParameters,
-                AnimationSessionMode.NewSession);
+                AnimationSessionMode.NewSession,
+                allowLookAhead: true);   // #2198 — a recalled region may play from the frame cache
             // #962 — the recall just replaced any editor preview; untick it (no restore).
             AnimationEditor?.OnRegionApplied();
             // Region opted into "use curated theme(s) only": apply its first

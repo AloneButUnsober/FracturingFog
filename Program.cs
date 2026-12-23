@@ -58,6 +58,10 @@ static class Program
         if (args.Length > 0 && args[0] == "--odegpuprobe")
             return OdeGpuProbe.Run(args);
 
+        // #2198 — the animation look-ahead cache: batch parity, warm-up, cached playback rate.
+        if (args.Length > 0 && args[0] == "--animcacheprobe")
+            return AnimationCacheProbe.Run(args);
+
         // #1329 — D3D11 GPU timestamp queries: stage times, linearity, packets.
         if (args.Length > 0 && args[0] == "--gputimestampprobe")
             return GpuTimestampProbe.Run();

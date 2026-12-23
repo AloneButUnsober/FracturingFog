@@ -442,6 +442,23 @@ The curves and the path are drawn with the same formulas the animation plays, so
 what renders. Animations saved by the old editor kept a muted copy of every parameter; those
 untouched copies are hidden when such an animation is loaded.
 
+#### Look-ahead cache for region animations (#2198)
+
+A region's animation normally plays live: every frame is rendered when it is due, so a heavy
+animation (the physics families, a deep view) plays frame by frame. **App Settings → Play region
+animations from a look-ahead cache** renders the frames in the background instead and plays them
+from memory. While the loop fills it plays at its own speed, in steps at first (every 32nd frame,
+then the frames between) and smoother with each pass; once the whole loop is cached it plays at the
+chosen frame rate with no more rendering. The status bar shows the pass, the time to full speed
+and the frame size. The budget is automatic (a quarter of the computer's memory); a loop that does
+not fit at the window's size is cached at a smaller size and scaled up on screen. Frame *k* is the animation at
+*k* / fps seconds, the time a batch video renders it at. By default the frames render as the live
+view plays them (physics families in fp32 on the GPU when `Ctrl+G` is on); *As a batch video*
+renders the exact frames of `--batch --animation` instead, which is slower. A change to the view or any
+setting starts a fresh cache. Slideshows, scenes, videos and the editor's live preview still play
+live. See [App Settings](../Help/guide/other-windows.md#app-settings) for the options (wait or
+skip when a frame is not ready, live or batch-video frames, memory budget, frame rate).
+
 ### The Floating Menu layout (retired)
 
 The Floating Menu was a modeless control panel containing every parameter exposed by the renderer.

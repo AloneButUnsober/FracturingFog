@@ -36,38 +36,7 @@ public sealed class HostFractalRenderEngine : IFractalRenderEngine
         if (!FractalTypeNames.TryParse(req.FractalType, ignoreCase: true, out var declaredType))
             throw new ServerProtocolException("bad-request", $"unknown fractal type '{req.FractalType}'");
 
-        FractalRegion? region = !string.IsNullOrWhiteSpace(req.RegionName)
-            ? FractalRegionLibrary.Instance.FindByName(req.RegionName!)
-            : null;
-
-        // Fall back to a client-supplied region payload when the named lookup
-        // misses but the client carried an inline FractalRegion JSON blob.
-        // The blob has already passed RegionPayloadValidator in FFServer
-        // (size, FractalType allowlist, forbidden-fields scrub) — this is
-        // just the typed deserialize. Strip the user-authored-code fields
-        // belt-and-braces in case the validator missed an alias.
-        if (region == null && !string.IsNullOrEmpty(req.RegionJson))
-        {
-            try
-            {
-                region = JsonSerializer.Deserialize<FractalRegion>(req.RegionJson, RegionJsonOpts)
-                    ?? throw new ServerProtocolException("bad-region-payload",
-                            "regionJson deserialised to null");
-            }
-            catch (JsonException ex)
-            {
-                throw new ServerProtocolException("bad-region-payload",
-                    $"regionJson deserialise failed: {ex.Message}");
-            }
-            region.UserBulbSource = null;
-            region.UserBulbName = null;
-            region.UserEquationName = null;
-            region.SandboxName = null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(req.RegionName) && region == null)
-            throw new ServerProtocolException("unknown-region",
-                $"unknown region '{req.RegionName}' and no inline regionJson supplied");
+        FractalRegion? region = LoadRegion(req);   // #2199: shared with SubRectRefusal
 
         double cx, cy, zoom;
         // Quad-precision lower limbs (CenterX = Hi, plus 3 lo words). Only the
@@ -123,9 +92,7 @@ public sealed class HostFractalRenderEngine : IFractalRenderEngine
                 ? ri
                 : (region.Iterations > 0 ? region.Iterations : 1000);
             ftype = declaredType != FractalType.Mandelbrot ? declaredType : region.FractalType;
-            quality = !string.Equals(req.QualityName, "Standard", StringComparison.OrdinalIgnoreCase)
-                ? QualityPreset.FromName(req.QualityName)
-                : (region.QualityPreset ?? QualityPreset.Standard);
+            quality = RegionQuality(req, region);
         }
         else
         {
@@ -651,6 +618,88 @@ public sealed class HostFractalRenderEngine : IFractalRenderEngine
             FramesWritten = framesWritten,
             ElapsedMs = sw.ElapsedMilliseconds,
         };
+    }
+
+    /// <summary>The request's region: by name from the library, else the inline JSON payload
+    /// (user-authored code fields stripped); null when it names none. Throws
+    /// <see cref="ServerProtocolException"/> for a bad payload or an unknown name.</summary>
+    private static FractalRegion? LoadRegion(RenderRequestDto req)
+    {
+        FractalRegion? region = !string.IsNullOrWhiteSpace(req.RegionName)
+            ? FractalRegionLibrary.Instance.FindByName(req.RegionName!)
+            : null;
+
+        // Fall back to a client-supplied region payload when the named lookup
+        // misses but the client carried an inline FractalRegion JSON blob.
+        // The blob has already passed RegionPayloadValidator in FFServer
+        // (size, FractalType allowlist, forbidden-fields scrub) — this is
+        // just the typed deserialize. Strip the user-authored-code fields
+        // belt-and-braces in case the validator missed an alias.
+        if (region == null && !string.IsNullOrEmpty(req.RegionJson))
+        {
+            try
+            {
+                region = JsonSerializer.Deserialize<FractalRegion>(req.RegionJson, RegionJsonOpts)
+                    ?? throw new ServerProtocolException("bad-region-payload",
+                            "regionJson deserialised to null");
+            }
+            catch (JsonException ex)
+            {
+                throw new ServerProtocolException("bad-region-payload",
+                    $"regionJson deserialise failed: {ex.Message}");
+            }
+            region.UserBulbSource = null;
+            region.UserBulbName = null;
+            region.UserEquationName = null;
+            region.SandboxName = null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(req.RegionName) && region == null)
+            throw new ServerProtocolException("unknown-region",
+                $"unknown region '{req.RegionName}' and no inline regionJson supplied");
+
+        return region;
+    }
+
+    private static QualityPreset RegionQuality(RenderRequestDto req, FractalRegion region)
+        => !string.Equals(req.QualityName, "Standard", StringComparison.OrdinalIgnoreCase)
+            ? QualityPreset.FromName(req.QualityName)
+            : (region.QualityPreset ?? QualityPreset.Standard);
+
+    private sealed class SilentLog : ISessionLog
+    {
+        public void Info(string line) { }
+        public void Warn(string line) { }
+        public void Err(string line) { }
+    }
+
+    /// <summary>#2199 — the cluster master's sub-rect tiling check (ClusterCoordinator.SubRectPolicy):
+    /// null when the request's family renders exact sub-rect tiles under its settings, else why
+    /// not. Type, region, quality, theme and parameters resolve as <see cref="RenderAsync"/>
+    /// resolves them, so the check sees what each tile will render.</summary>
+    public static string? SubRectRefusal(RenderRequestDto req)
+    {
+        if (!FractalTypeNames.TryParse(req.FractalType, ignoreCase: true, out var declaredType))
+            return $"unknown fractal type '{req.FractalType}'";
+        var region = LoadRegion(req);
+        FractalType ftype = region != null && declaredType == FractalType.Mandelbrot ? region.FractalType : declaredType;
+        if (!FractalTypeAllowlist.IsAllowed(ftype))
+            return $"fractal type '{ftype}' is not permitted for remote rendering";
+        double zoom = req.Zoom is double rz && rz > 0 ? rz : region?.Zoom ?? 1.0;
+        var poster = new PosterRequest
+        {
+            FractalType = ftype,
+            Width = req.Width,
+            Height = req.Height,
+            CenterX = req.CenterX ?? region?.CenterX ?? 0.0,
+            CenterY = req.CenterY ?? region?.CenterY ?? 0.0,
+            Zoom = zoom,
+            MaxIterations = req.Iterations is int ri && ri > 0 ? ri : region is { Iterations: > 0 } ? region.Iterations : 1000,
+            ColorMap = ResolveTheme(req, new SilentLog()),
+            Quality = region != null ? RegionQuality(req, region) : QualityPreset.FromName(req.QualityName),
+            FractalParameters = RegionParameters(region),
+        };
+        return SubRectTiling.RefusalForFrame(poster);
     }
 
     /// <summary>#1347 — the render's FractalParameters from its region, as region recall,

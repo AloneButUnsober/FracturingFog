@@ -65,7 +65,7 @@ using FracturingFog.Rendering.Lighting;
 
 namespace FracturingFog;
 
-public sealed class MirrorSpheresCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, ILowResPreviewCalculator, FracturingFog.Render.IGpuRouteSource
+public sealed class MirrorSpheresCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IStereoEyeCamera, IDepthAovSource, ILowResPreviewCalculator, FracturingFog.Render.IGpuRouteSource
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -92,6 +92,11 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, IStereoEyeCame
     public bool DepthRequested { get; set; }
 
     /// <summary>Low-res interactive preview (camera drags). See Mandelbulb for the contract.</summary>
+    /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
+    public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
+    /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame (the
+    /// GPU trace builds the rays of a whole frame).</summary>
+    public string? SubRectRefusal => FractalParameters.Lighting.UseGpuRender ? "the GPU trace renders whole frames" : null;
     public bool LowResPreview { get; set; }
     /// <inheritdoc/>
     public double? LowResPreviewScaleOverride { get; set; }
@@ -196,6 +201,7 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, IStereoEyeCame
         double lrScale = FracturingFog.Rendering.LowResPreview.EffectiveScale(lowRes, LowResPreviewScaleOverride, p.LowResPreviewScale);
         var dims = FracturingFog.Rendering.LowResPreview.ComputeDims(fullW, fullH, lrScale);
         int width = dims.Width, height = dims.Height;
+        var (frameW, frameH, offX, offY) = lowRes ? (width, height, 0, 0) : Frame.Resolve(width, height);   // #2199
         uint[] renderBuffer = lowRes ? new uint[width * height] : ColorBuffer;
 
         var cam = MirrorSpheresCamera.From(p, Zoom, CenterX, CenterY, StereoEyeOffset, scene.BoundingRadius);
@@ -270,7 +276,7 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, IStereoEyeCame
                 if (gpuOut != null) o = gpuOut.Exit(idx);
                 else
                 {
-                    cam.Ray(x, y, width, height, out dx, out dy, out dz);
+                    cam.Ray(x + offX, y + offY, frameW, frameH, out dx, out dy, out dz);
                     o = scene.Trace(cam.X, cam.Y, cam.Z, dx, dy, dz);
                 }
                 if (depthBuf != null) depthBuf[idx] = o.Bounces > 0 ? (float)o.FirstHit : ScreenSpacePost.DepthMiss;

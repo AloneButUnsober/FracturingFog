@@ -35,6 +35,49 @@
                        TextWrapping="Wrap"
                        Margin="0,2,0,0" />
 
+            <!-- #2198 — look-ahead frame cache for region animations -->
+            <CheckBox Content="Play region animations from a look-ahead cache"
+                      IsChecked="{Binding LookAheadEnabled, Mode=TwoWay}"
+                      Foreground="White"
+                      Margin="0,10,0,0" />
+
+            <StackPanel Spacing="6" Margin="20,0,0,0" IsEnabled="{Binding LookAheadEnabled}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="When a frame is not ready:" Width="180"
+                               Foreground="White" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding LookAheadModeChoices}"
+                              SelectedIndex="{Binding LookAheadModeIndex, Mode=TwoWay}"
+                              MinWidth="200" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Render cached frames:" Width="180"
+                               Foreground="White" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding LookAheadQualityChoices}"
+                              SelectedIndex="{Binding LookAheadQualityIndex, Mode=TwoWay}"
+                              MinWidth="200" />
+                </StackPanel>
+                <ctl:LabeledNumericField Label="Cache budget (MB, 0 = auto):"
+                                         LabelWidth="180"
+                                         Minimum="0" Maximum="65536" Increment="256" FormatString="F0"
+                                         Value="{Binding LookAheadBudgetMb, Mode=TwoWay}"
+                                         HorizontalAlignment="Left" />
+                <ctl:LabeledNumericField Label="Frames per second:"
+                                         LabelWidth="180"
+                                         Minimum="1" Maximum="120" Increment="1" FormatString="F0"
+                                         Value="{Binding LookAheadFps, Mode=TwoWay}"
+                                         HorizontalAlignment="Left" />
+                <TextBlock Text="{Binding LookAheadBudgetText}"
+                           Foreground="#9AA0A6"
+                           FontSize="12"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <TextBlock Text="Renders the next frames of a recalled region's animation in the background and plays them from memory. It plays at the animation's own speed while it fills, in steps at first and smoother with each pass; once the loop is cached it plays at full speed. A change to the view or a setting starts a fresh cache. Off: the animation plays live, frame by frame."
+                       Foreground="#9AA0A6"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Margin="0,2,0,0" />
+
         </StackPanel>
 
         <!-- Bottom button row -->

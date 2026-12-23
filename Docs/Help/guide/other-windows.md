@@ -14,10 +14,53 @@ Smaller windows that don't have a guide of their own.
 
 ## App Settings
 
-Control Center → Advanced → **App Settings…**. Today it holds one setting: the
-**Animation** ceiling, how many animation tracks play at once. A positive value pins the
-ceiling on any hardware; 0 uses the default for this computer, shown underneath. Past the
-ceiling the most expensive tracks are dropped so playback stays smooth.
+Control Center → Advanced → **App Settings…**. It holds the **Animation** settings.
+
+**Animated-param ceiling:** how many animation tracks play at once. A positive value pins
+the ceiling on any hardware; 0 uses the default for this computer, shown underneath. Past
+the ceiling the most expensive tracks are dropped so playback stays smooth.
+
+**Play region animations from a look-ahead cache** (off by default, #2198). When you recall
+a region that has an animation, the next frames are rendered in the background and played
+from memory. While the loop fills, the animation plays at its own speed: every 32nd frame
+is cached first, then the frames halfway between, and so on, so you see the whole animation
+in steps after the first pass and it gets smoother with each. Once the whole loop is cached
+it plays at full speed with no more rendering: a heavy physics animation that renders one
+frame every second or two then plays at 30 frames a second. The status bar shows which pass
+is ready, how long until full speed, and the frame size used.
+
+- **When a frame is not ready:** applies only to an animation with no loop (its tracks never
+  line up again) or one too long for the budget even at a quarter size. *Wait for it* holds
+  the picture until the next frame is rendered, so the animation stays smooth but slower
+  than real time. *Skip it* keeps real time and skips frames that are not ready yet.
+- **Render cached frames:** *As the live view* (the default) renders each frame the way
+  the live view plays the animation: a physics family traces in the live precision, on the
+  GPU when GPU compute (`Ctrl+G`) is on, which is what makes the cache fast on a strong
+  graphics card. *As a batch video* renders the exact frame `--batch --animation` writes
+  (full precision, the region's own GPU render switch): slower, often far slower for the
+  physics families, but the frames match a saved video pixel for pixel.
+- **Cache budget (MB, 0 = auto):** the most memory the cache may use. 0 (the default) uses a
+  quarter of this computer's memory, at most 16 GB; the line underneath shows the size and
+  how many 1920x1080 frames it holds. Most built-in animations loop every 25 seconds, 750
+  frames at 30 frames a second, about 6 GB at 1920x1080. When a loop does not fit at the
+  window's size, its frames are cached smaller (down to a quarter of the window's width) and
+  scaled up on screen, so the whole loop still fits; the status bar says the size used. A
+  loop that does not fit even then is played straight: frames behind the playhead are
+  dropped to make room and rendered again on the next pass.
+- **Frames per second:** the frame rate of cached playback. Frame *k* is the animation at
+  *k* / fps seconds, the time a batch video (`--batch --animation`, `--fps`) renders it at.
+
+Any change to the view or a setting (pan, zoom, theme, a parameter, the window size)
+starts a fresh cache, and no frame of the old settings is shown after the change. The
+animation's loop is the time after which all its tracks are back at the start together;
+when that is not a whole number of frames, the animation plays straight with look-ahead
+only.
+
+The cache is used only for an animation that a recalled region plays. Slideshows, scenes,
+videos and the Animation Editor's live preview play live as before, and starting one stops
+the cache. Views with Relief 3D play live, because the relief reads the frame on screen.
+The cached frames are rendered like a saved image at the window's size, so screen overlays
+(grid, watermark) are not drawn over them.
 
 ## Text art (ASCII FX)
 

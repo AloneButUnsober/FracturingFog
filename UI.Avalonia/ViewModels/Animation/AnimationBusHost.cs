@@ -50,6 +50,30 @@ public static class AnimationBusHost
     /// command captures one moment of it.</summary>
     public static string? CurrentAnimationName { get; private set; }
 
+    /// <summary>#2198 — the render host's look-ahead player (set by the shell at startup;
+    /// null in a headless process). A region's animation plays from its cache when the
+    /// user turned look-ahead on in Application Settings.</summary>
+    public static IAnimationLookAhead? LookAhead { get; set; }
+
+    /// <summary>#2198 — why the last region animation did not play from the cache (null
+    /// when it did, or look-ahead is off).</summary>
+    public static string? LastLookAheadRefusal { get; private set; }
+
+    /// <summary>#2198 — true while a region's animation plays from the look-ahead cache
+    /// (the bus is idle then: the host presents the cached frames).</summary>
+    public static bool IsLookAheadPlaying => LookAhead?.IsAnimationLookAheadActive == true;
+
+    /// <summary>#2198 — stop cached playback (a slideshow, video or scene takes the screen).
+    /// Renders once when it was playing, so the window shows the live parameters again
+    /// instead of the last cached frame. Returns whether it was playing.</summary>
+    public static bool StopLookAhead()
+    {
+        if (!IsLookAheadPlaying) return false;
+        LookAhead!.StopAnimationLookAhead();
+        _fire?.Invoke();
+        return true;
+    }
+
     /// <summary>Construct the bus with the supplied render-trigger callback.
     /// Idempotent — subsequent calls return without effect.</summary>
     public static ParameterAnimationBus Initialize(Action fire)
@@ -79,8 +103,19 @@ public static class AnimationBusHost
     /// <see cref="AnimationSessionMode.Continue"/> (the same session re-pushed, e.g. the
     /// editor's Live Preview after an edit — keep the original baseline, add new params).</summary>
     public static void LoadRegionAnimation(AnimationData? data, object target, AnimationSessionMode mode)
+        => LoadRegionAnimation(data, target, mode, allowLookAhead: false);
+
+    /// <summary>#2198 — as <see cref="LoadRegionAnimation(AnimationData?, object, AnimationSessionMode)"/>;
+    /// with <paramref name="allowLookAhead"/> (a user's region recall) and look-ahead on in
+    /// the settings, a new session plays from the render host's frame cache instead of the
+    /// bus. Any other load (editor preview, scene, slideshow leg) stops cached playback
+    /// and plays live.</summary>
+    public static void LoadRegionAnimation(AnimationData? data, object target, AnimationSessionMode mode, bool allowLookAhead)
     {
         if (_bus == null) return;
+        bool wasCached = LookAhead?.IsAnimationLookAheadActive == true;
+        if (wasCached) LookAhead!.StopAnimationLookAhead();
+        LastLookAheadRefusal = null;
         CurrentAnimationName = data != null && target != null ? data.Name : null;
 
         if (target != null)
@@ -95,8 +130,16 @@ public static class AnimationBusHost
         if (data == null || target == null)
         {
             _bus.Refresh();
+            if (wasCached) _fire?.Invoke();   // the window still shows a cached frame
             return;
         }
+
+        if (allowLookAhead && mode == AnimationSessionMode.NewSession && TryStartLookAhead(data))
+        {
+            _bus.Refresh();   // idle: the host plays the cached frames
+            return;
+        }
+        if (wasCached) _fire?.Invoke();
 
         bool includesRaymarched3D = false;
         foreach (var animator in data.ToAnimators(target))
@@ -116,6 +159,7 @@ public static class AnimationBusHost
     public static void StopAndRestore(object target)
     {
         CurrentAnimationName = null;
+        StopLookAhead();
         if (_bus != null)
         {
             _bus.ClearDynamic();
@@ -155,6 +199,7 @@ public static class AnimationBusHost
         FracturingFog.ViewState.FractalViewState? view = null)
     {
         if (_bus == null) return;
+        StopLookAhead();   // #2198 — scenes play live
 
         // #962 — each shot is applied authoritatively: new session, baseline = the
         // shot's starting values of its param-animation tracks.
@@ -248,6 +293,7 @@ public static class AnimationBusHost
     public static void HoldSceneShotAt(double localSeconds)
     {
         if (_bus == null) return;
+        StopLookAhead();
         _bus.AdvanceDynamic(localSeconds);
         _bus.ClearDynamic();
         _bus.Refresh();
@@ -280,7 +326,38 @@ public static class AnimationBusHost
     /// re-reads animation-settings.json. Call after the App Settings dialog
     /// saves a new override, otherwise the stale cached value sticks until
     /// process restart.</summary>
-    public static void InvalidateCeilingCache() => _ceilingOverride = -1;
+    public static void InvalidateCeilingCache()
+    {
+        _ceilingOverride = -1;
+        _settings = null;   // #2198 — the look-ahead settings too
+    }
+
+    private static AnimationSettings? _settings;
+
+    /// <summary>#2198 — the saved animation settings (read once, until the next
+    /// <see cref="InvalidateCeilingCache"/>). Tests may set them.</summary>
+    public static AnimationSettings Settings
+    {
+        get
+        {
+            if (_settings == null)
+            {
+                try { _settings = AnimationSettingsStore.Load(); }
+                catch { _settings = new AnimationSettings(); }
+            }
+            return _settings;
+        }
+        set => _settings = value;
+    }
+
+    private static bool TryStartLookAhead(AnimationData data)
+    {
+        var s = Settings;
+        if (!s.LookAheadEnabled || LookAhead == null) return false;
+        if (LookAhead.StartAnimationLookAhead(data, s, out string? why)) return true;
+        LastLookAheadRefusal = why;
+        return false;
+    }
 
     /// <summary>Resolve the ceiling for the current leg: the user's manual
     /// override if set (&gt; 0), else the hardware-derived default from

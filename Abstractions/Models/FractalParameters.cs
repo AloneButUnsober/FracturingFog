@@ -3532,6 +3532,11 @@ namespace FracturingFog.Models
                 UserBulbCullRadius = UserBulbCullRadius,
                 UserBulbKifsScale = UserBulbKifsScale,
                 UserBulbDEMode = UserBulbDEMode,
+                // #2198 — were dropped by Clone (found by S2198's Clone completeness test).
+                UserBulbNonEscDEMultiplier = UserBulbNonEscDEMultiplier,
+                UserBulbNonEscStabilityAxis = UserBulbNonEscStabilityAxis,
+                UserBulbNonEscStabilityLimit = UserBulbNonEscStabilityLimit,
+                UserBulbDeBody = UserBulbDeBody,
                 UserBulbTemporalReuse = UserBulbTemporalReuse,
                 UserBulbBackend = UserBulbBackend,
                 UserBulbAxisMode = UserBulbAxisMode,

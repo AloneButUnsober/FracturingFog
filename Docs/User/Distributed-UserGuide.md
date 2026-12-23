@@ -74,6 +74,42 @@ PFX files.
 > registration channel, which is protected by a separate set of
 > role-tagged certificates (§4).
 
+### 1.1 Which fractal types tile (#2199)
+
+An image job is split into tiles one of two ways:
+
+- **Classic tiles** — Mandelbrot, Burning Ship, Tricorn, Multibrot,
+  Julia, Phoenix, Newton, Nova and Buddhabrot. Each tile is rendered as
+  a small image with its own centre and zoom.
+- **Exact sub-rect tiles** — the physics and basin families: black hole
+  shadows, Hénon–Heiles, three-body, the magnetised black hole, spinning
+  binaries, Mixmaster, black hole + ring (Fates view), User Potential,
+  User Hamiltonian, User System basins and the Wada mirror spheres. Every
+  tile keeps the whole image's view and renders only its own rows and
+  columns of it, so the merged image is the single-machine image pixel
+  for pixel.
+
+Some settings read neighbouring pixels or the whole frame, so a job
+that uses them is refused with `untileable-fractal` and a reason
+(render it on a single server instead):
+
+- solid blocks (Hénon–Heiles, black hole shadows);
+- the black hole's double-double edge fix-up past double precision;
+- the black hole + ring section view;
+- GPU render on the black hole shadow or the mirror spheres (their GPU
+  trace renders whole frames);
+- Relief 3D;
+- adaptive anti-aliasing with High quality or above;
+- the moiré layer;
+- a checkerboard, gradient or image interior backdrop;
+- stereo and depth outputs.
+
+Every other type, including the microlensing map (it shoots rays across
+the whole frame), is refused as before. Video and slideshow jobs still
+take only the classic types. With GPU render on, an ODE family's tile
+runs on whatever the worker picks (its GPU or its CPU), so tiles match
+the single-machine image only where the workers pick the same route.
+
 ---
 
 ## 2. Architecture at a Glance
@@ -526,7 +562,7 @@ On `worker.register` the worker tells the master:
 | `LogicalCores`          | `Environment.ProcessorCount`                   |
 | `TotalRamBytes`         | `GC.GetGCMemoryInfo().TotalAvailableMemoryBytes` |
 | `Gpus`                  | empty list in v1 (CPU-only tile path)          |
-| `SupportedFractalTypes` | hard-coded subset: Mandelbrot, BurningShip, Tricorn, Multibrot, Julia, Phoenix, Newton, Nova, BuddhaBrot |
+| `SupportedFractalTypes` | hard-coded: the classic types (Mandelbrot, BurningShip, Tricorn, Multibrot, Julia, Phoenix, Newton, Nova, BuddhaBrot) and the sub-rect families of §1.1 |
 | `MaxConcurrentTiles`    | from `--max-concurrent-tiles`                  |
 | `PreferredTilePixels`   | from `--preferred-tile-pixels`                 |
 | `EngineBuildSha`        | `InformationalVersion` of the engine assembly  |
@@ -878,7 +914,11 @@ and an N-worker render of the same input — useful for confirming a new
 worker host produces identical output.
 
 The second is the scale harness behind the D-3 exit criteria — it
-reports walltime and speedup vs. a single-worker baseline.
+reports walltime and speedup vs. a single-worker baseline. `--fractal`
+picks the fractal type (#2199: a physics family runs as exact sub-rect
+tiles). All its workers run in one process on one machine, and a
+physics frame already uses every core, so expect little speedup there:
+the gain comes from adding machines.
 
 The third checks per-frame PNG SHA-256 + ffprobe stream parity for
 video renders (D-4d's load-bearing fidelity guard).

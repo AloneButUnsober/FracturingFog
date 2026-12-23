@@ -30,7 +30,7 @@
 //   FracturingFog --cluster-scale [--mode image|video]
 //                                 [--width N] [--height N] [--tile-px N]
 //                                 [--workers N] [--center X,Y --zoom Z]
-//                                 [--seconds N] [--fps N]
+//                                 [--fractal TYPE] [--seconds N] [--fps N]
 //                                 [--frames-per-tile N]
 //
 // Default profile is a small Mandelbrot view that finishes in a few
@@ -216,12 +216,23 @@ public static class ClusterScaleSelfTest
         return rc;
     }
 
+    // #2199 — the coordinator's choice: classic tiles for the classic types, exact sub-rect
+    // tiles for a family the host policy accepts (the physics / basin families).
+    private static TilePlanner.Plan PlanFor(RenderRequestDto req, int tilePx)
+    {
+        if (TilePlanner.ValidateForTiling(req.FractalType, out string? why))
+            return TilePlanner.PlanImage(req, tilePx, workerPrefHints: null);
+        if (HostFractalRenderEngine.SubRectRefusal(req) is { } subWhy)
+            throw new InvalidOperationException($"{why}; sub-rect tiling: {subWhy}");
+        return TilePlanner.PlanImageSubRect(req, tilePx);
+    }
+
     private static long RunBaseline(
         HostFractalRenderEngine engine, IClusterImageCodec codec,
         RenderRequestDto baseReq, int tilePx, ISessionLog log,
         CancellationToken ct, StringBuilder sb)
     {
-        var plan = TilePlanner.PlanImage(baseReq, tilePx, workerPrefHints: null);
+        var plan = PlanFor(baseReq, tilePx);   // #2199
         sb.AppendLine($"  baseline plan  : {plan.Columns}x{plan.Rows} = {plan.TileCount} tiles, target={plan.TileTargetPixels}px");
 
         using var merger = new ArtifactMerger(plan.ImageWidth, plan.ImageHeight, plan.TileCount, codec);
@@ -253,7 +264,7 @@ public static class ClusterScaleSelfTest
         RenderRequestDto baseReq, int tilePx, int workerCount, ISessionLog log,
         CancellationToken ct, StringBuilder sb)
     {
-        var plan = TilePlanner.PlanImage(baseReq, tilePx, workerPrefHints: null);
+        var plan = PlanFor(baseReq, tilePx);   // #2199
         const string jobId = "scale-job";
         foreach (var t in plan.Tiles) t.JobId = jobId;
 

@@ -127,6 +127,9 @@ public static class ClusterEntry
             // Limbs choice tracks the calculator's own QD / OD promotion
             // thresholds so the blob the master computes matches the
             // precision the worker would have computed locally.
+            // #2199 — exact sub-rect tiles for the families with their own geometry (the physics /
+            // basin families): the Engine decides from the request's family and settings.
+            SubRectPolicy = HostFractalRenderEngine.SubRectRefusal,
             ReferenceOrbitProvider = (request, maxIter) =>
             {
                 try
@@ -294,7 +297,10 @@ public static class ClusterEntry
             LogicalCores          = Environment.ProcessorCount,
             TotalRamBytes         = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
             Gpus                  = new(),
-            SupportedFractalTypes = new() { "Mandelbrot","BurningShip","Tricorn","Multibrot","Julia","Phoenix","Newton","Nova","BuddhaBrot" },
+            // #2199 — the classic set plus the families that render exact sub-rect tiles.
+            SupportedFractalTypes = new() { "Mandelbrot","BurningShip","Tricorn","Multibrot","Julia","Phoenix","Newton","Nova","BuddhaBrot",
+                "BlackHoleShadow","HenonHeilesBasins","ThreeBodyBasins","MagnetisedBlackHole","SpinningBinaryBasins","MixmasterBasins",
+                "BlackHoleRingOrbits","UserPotentialBasins","UserHamiltonianBasins","UserSystemBasins","MirrorSpheres" },
             MaxConcurrentTiles    = opts.MaxConcurrentTiles,
             PreferredTilePixels   = opts.PreferredTilePixels,
             EngineBuildSha        = MasterEngineBuildSha(),

@@ -262,6 +262,7 @@ namespace FracturingFog.Rendering
         public void StartVideo(VideoZoomRequest request)
         {
             if (_disposed || request == null || IsRunning) return;
+            StopAnimationLookAhead();   // #2198 — the video owns the screen now
 
             ApplySmoothing(request);
 
@@ -506,6 +507,7 @@ namespace FracturingFog.Rendering
         public void StartSlideshow(VideoZoomRequest request)
         {
             if (_disposed || request == null || IsRunning) return;
+            StopAnimationLookAhead();   // #2198 — the video owns the screen now
             if (_videoThemeService == null)
             {
                 RaiseStatus("Video slideshow unavailable — theme service not attached.");
@@ -585,6 +587,7 @@ namespace FracturingFog.Rendering
             System.Collections.Generic.IReadOnlyList<string> regionNames, double secondsPerLeg)
         {
             if (_disposed || regionNames == null || IsRunning) return;
+            StopAnimationLookAhead();   // #2198 — the video owns the screen now
 
             // Resolve the course to concrete regions (skip unknown names), then
             // keep only video-zoomable, non-extreme types (the planner already

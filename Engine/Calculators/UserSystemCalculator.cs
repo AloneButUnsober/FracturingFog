@@ -34,7 +34,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSource,
+public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
@@ -94,6 +94,10 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
     public bool SupportsZoomPan => true;
     public FractalParameters FractalParameters { get; set; } = new();
 
+    /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
+    public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
+    /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
+    public string? SubRectRefusal => null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private UserSystemCalculator? _preview;
@@ -153,6 +157,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
         var colourOf = ColourFn(ColorMap, MaxIterations, scene);
 
         int width = Width, height = Height;
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
 
@@ -176,7 +181,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
         void Pixel(int idx)
         {
             Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
-            var (a, b) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+            var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
             Store(idx, scene.Trace(a, b, s));
         }
 
@@ -332,6 +337,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
     private bool TryGpu(FractalParameters p, UserSystemScene scene, int width, int height, double cx, double cy, double zoom,
         byte[]? mask, StoreFn store, Action<int> pixel, CancellationToken ct)
     {
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         var fx = p.Lighting;
         if (FracturingFog.Calculators.Gpu.OdeGpuRoute.Gate(GpuComputeAllowed, in fx) is { } gate) { LastGpuRoute = gate; return false; }
         bool familySingle = p.UserSysGpuPrecision == BlackHoleGpuPrecision.Single;
@@ -352,12 +358,12 @@ public sealed class UserSystemCalculator : IFractalCalculator, IHeightFieldSourc
             job, width, height, mask,
             (idx, st) =>
             {
-                var (a, b) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+                var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return scene.NeedsIntegration(a, b, st);
             },
             (idx, r, i) =>
             {
-                var (a, b) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+                var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 store(idx, UserSystemGpu.OutcomeOf(scene, r, i, a, b));   // #2257: with the energy drift
             },
             idx => pixel(idx),

@@ -163,6 +163,7 @@ namespace FracturingFog.UI.Avalonia.Slideshow
         public void Start()
         {
             if (IsRunning) return;
+            AnimationBusHost.StopLookAhead();   // #2198 — the slideshow owns the screen now
             _paused = false;
             _skipRegion = false;
             _skipTheme = false;

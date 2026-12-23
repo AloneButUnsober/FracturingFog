@@ -32,7 +32,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class MixmasterCalculator : IFractalCalculator, IHeightFieldSource,
+public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
 {
@@ -68,6 +68,10 @@ public sealed class MixmasterCalculator : IFractalCalculator, IHeightFieldSource
     public bool SupportsZoomPan => true;
     public FractalParameters FractalParameters { get; set; } = new();
 
+    /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
+    public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
+    /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
+    public string? SubRectRefusal => null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private MixmasterCalculator? _preview;
@@ -108,6 +112,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, IHeightFieldSource
         double shadeRef = Math.Log(1.0 + scene.TimeCap);
 
         int width = Width, height = Height;
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
 
@@ -135,7 +140,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, IHeightFieldSource
         }
         void Pixel(int idx, Span<double> s)
         {
-            var (px, py) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+            var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
             Store(idx, scene.Trace(px, py, s));
         }
 
@@ -145,7 +150,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, IHeightFieldSource
             width, height, mask,
             (idx, st) =>
             {
-                var (px, py) = PlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom);
+                var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return scene.LaunchState(px, py, st);
             },
             (idx, res, i) => Store(idx, MixmasterGpu.OutcomeOf(res, i)),

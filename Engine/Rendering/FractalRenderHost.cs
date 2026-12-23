@@ -2073,6 +2073,7 @@ namespace FracturingFog.Rendering
         public void Trigger(bool progressive = false)
         {
             if (_disposed) return;
+            NotifyLookAheadChanged();   // #2198 — a cached animation re-checks its settings
             EnsureTurnCanvas();   // #2223 — before the frame is set up at the calculators' size
             InteractionTrace.Mark(TraceKind.TriggerEnter, 0, 0, (long)ViewState.FractalType);   // #1762
             if (_draftPlayback) progressive = true;   // #2078 — Draft preview: always take the fast first pass
@@ -3870,6 +3871,7 @@ namespace FracturingFog.Rendering
         public void Resize(int width, int height)
         {
             if (_disposed) return;
+            NotifyLookAheadChanged();   // #2198 — the cache renders at the window's size
             int w = Math.Max(1, width);
             int h = Math.Max(1, height);
             InteractionTrace.Mark(TraceKind.Resize, 0, w, h);   // #1762
@@ -3974,6 +3976,7 @@ namespace FracturingFog.Rendering
         public void RepaintWithPostFx()
         {
             if (_disposed) return;
+            NotifyLookAheadChanged();   // #2198
             IFractalCalculator? alt = SelectAltCalculator(ViewState.FractalType);
             if (alt != null)
                 UploadProcessedBuffer(alt.ColorBuffer, alt.Width, alt.Height);
@@ -4203,6 +4206,7 @@ namespace FracturingFog.Rendering
         public void RepaintWithAdaptive()
         {
             if (_disposed) return;
+            NotifyLookAheadChanged();   // #2198
             IFractalCalculator? alt = SelectAltCalculator(ViewState.FractalType);
             // #1381 — the cached buffers hold one sample (the last jittered one of a
             // supersampled / TAA frame), so this cheap recolour can't keep the AA.
@@ -4307,6 +4311,7 @@ namespace FracturingFog.Rendering
         public void ApplyColorMap(IColorMap map)
         {
             if (_disposed || map == null) return;
+            NotifyLookAheadChanged();   // #2198
             ColorMap = map; // propagate to every calculator + raise ColorMapChanged
 
             // The cheap Mandelbrot recolor path reads only the cached
@@ -4612,6 +4617,7 @@ namespace FracturingFog.Rendering
         /// doesn't dispose what it doesn't own.</summary>
         public void SetDynamicAltCalculator(IFractalCalculator? alt)
         {
+            NotifyLookAheadChanged();   // #2198
             _dynamicAltCalculator = alt;
             if (alt != null)
             {
@@ -6648,6 +6654,7 @@ namespace FracturingFog.Rendering
             _colorSettleTimer = null;
             // #944 — abandon an in-flight instant recording (and its temp folder).
             DisposeLiveRecording();
+            StopAnimationLookAhead();   // #2198 — stop cached playback before the renderer goes
             // Tear down any running video / slideshow first so its background
             // loop stops touching the calculator + renderer before disposal.
             lock (_videoLock) _videoCts?.Cancel();
