@@ -281,7 +281,11 @@ public sealed class FFServer
         // D-6c — per-method per-role rate gate. server.status (cheap, used
         // by liveness probes) bypasses the gate so a probe loop cannot lock
         // itself out. Worker tile.next + client RPCs flow through.
-        if (!string.Equals(env.Method, "server.status", StringComparison.Ordinal))
+        // #2200 — so do a live frame's polls and take-backs: a client polls several times
+        // a second while a frame is open, bounded by the frame (live.submit, which starts
+        // one, is still counted).
+        if (!string.Equals(env.Method, "server.status", StringComparison.Ordinal)
+            && env.Method is not ("live.poll" or "live.take"))
         {
             string limiterKey = role == CertRole.Worker ? thumbprint : remoteIp;
             if (_roleLimiter.TryAccept(role, limiterKey, env.Method!) == RoleLimiterDecision.RefusedRate)
@@ -321,7 +325,8 @@ public sealed class FFServer
         => method.StartsWith("worker.", System.StringComparison.Ordinal)
         || method.StartsWith("cluster.", System.StringComparison.Ordinal)
         || method.StartsWith("tile.", System.StringComparison.Ordinal)
-        || method.StartsWith("job.", System.StringComparison.Ordinal);
+        || method.StartsWith("job.", System.StringComparison.Ordinal)
+        || method.StartsWith("live.", System.StringComparison.Ordinal);   // #2200
 
     private async Task DispatchClusterAsync(MessageEnvelope env, SslStream ssl, SessionLogger log,
         CertRole role, string thumbprint, CancellationToken ct)
@@ -337,6 +342,7 @@ public sealed class FFServer
             _ when method.StartsWith("tile.",   System.StringComparison.Ordinal) => role == CertRole.Worker,
             _ when method.StartsWith("cluster.", System.StringComparison.Ordinal) => role == CertRole.Admin,
             _ when method.StartsWith("job.",     System.StringComparison.Ordinal) => role is CertRole.Client or CertRole.Admin,
+            _ when method.StartsWith("live.",    System.StringComparison.Ordinal) => role is CertRole.Client or CertRole.Admin,
             _ => false,
         };
         if (!ok)
@@ -377,7 +383,7 @@ public sealed class FFServer
             await ReplyErrorAsync(ssl, env.Id, outcome.ErrorCode, outcome.ErrorMessage ?? "", ct).ConfigureAwait(false);
             return;
         }
-        await ReplyResultAsync(ssl, env.Id, outcome.Result ?? new { }, ct).ConfigureAwait(false);
+        await ReplyResultAsync(ssl, env.Id, outcome.Result ?? new { }, ct, outcome.ResultBinary).ConfigureAwait(false);
 
         // Streaming follow-up (e.g. job.fetch): coordinator hands us a
         // file path + chunk count, FFServer streams the bytes using the
@@ -855,13 +861,16 @@ public sealed class FFServer
         try { Directory.Delete(workDir, recursive: true); } catch { }
     }
 
-    private static Task ReplyResultAsync(SslStream ssl, string id, object payload, CancellationToken ct)
+    private static Task ReplyResultAsync(SslStream ssl, string id, object payload, CancellationToken ct,
+        byte[]? binary = null)
     {
         var env = new MessageEnvelope
         {
             Kind = "response",
             Id = id,
             Result = JsonSerializer.SerializeToElement(payload, JsonRpcFraming.JsonOpts),
+            // #2200 — live.poll's tiles ride as a binary trailer (raw BGRA).
+            Binary = binary is { Length: > 0 } ? binary : null,
         };
         return JsonRpcFraming.WriteAsync(ssl, env, ct: ct);
     }

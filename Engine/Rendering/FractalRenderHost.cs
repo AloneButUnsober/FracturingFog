@@ -2524,6 +2524,11 @@ namespace FracturingFog.Rendering
 
             SyncGpuKernelsWithDevice();   // #1045 — a rebuilt device needs fresh kernels
 
+            // #2200 — a heavy full-size frame of a family that splits into exact tiles may go
+            // to the render cluster (FractalRenderHost.LiveCluster.cs). Those families all
+            // render through an alt calculator.
+            if (useAlt && TryLiveClusterFrame(in job, altCalc!)) return;
+
             long calcStart = Stopwatch.GetTimestamp();
             SampleEqualizer? frameEq = null;   // #1381 — adaptive contrast applied on this thread
 

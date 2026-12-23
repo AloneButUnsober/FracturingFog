@@ -2213,6 +2213,20 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
     D3D11 orders UAV writes between dispatches, and no page read for #2302 says so. Read 2026-12-20 through a
     fetch tool's summary; no byline; page metadata dated 2025-11-17.
 
+- <a id="dean-ghemawat-2004"></a>**Jeffrey Dean, Sanjay Ghemawat (Google, Inc.).** *MapReduce: Simplified Data
+  Processing on Large Clusters.* 6th Symposium on Operating Systems Design and Implementation (OSDI '04),
+  San Francisco, CA, USENIX Association, 2004.
+  <https://www.usenix.org/conference/osdi-04/mapreduce-simplified-data-processing-large-clusters> (landing page);
+  HTML full text <http://usenix.org/publications/library/proceedings/osdi04/tech/full_papers/dean/dean_html/index.html>,
+  section 3.6 "Backup Tasks": near the end of an operation the master schedules duplicate executions of the
+  tasks still in progress, and whichever copy finishes first is used. Live cluster mode (#2200,
+  `Client/LiveCluster/LiveClusterFrameRunner.cs`) does the same for a live frame's tiles: once this machine has
+  no tile of its own, no failed tile and no unclaimed tile left, it also renders the tiles still in a worker's
+  hands, the first copy is drawn and the other is dropped (a worker copy that lands first cancels the local
+  render). Read 2026-12-22 through a fetch tool: the landing page and the HTML text of section 3.6; the PDF
+  (<https://www.usenix.org/legacy/event/osdi04/tech/full_papers/dean/dean.pdf>) could not be read as text, so
+  the HTML was not checked against it.
+
 ### Scene Engine — camera splines, motion blur, cinematic moves
 
 <a id="catmull-rom"></a>

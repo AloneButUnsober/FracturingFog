@@ -62,6 +62,10 @@ static class Program
         if (args.Length > 0 && args[0] == "--animcacheprobe")
             return AnimationCacheProbe.Run(args);
 
+        // #2200 — live cluster mode in process: local frame vs cluster frame, merged-frame parity.
+        if (args.Length > 0 && args[0] == "--liveclusterprobe")
+            return LiveClusterProbe.Run(args);
+
         // #1329 — D3D11 GPU timestamp queries: stage times, linearity, packets.
         if (args.Length > 0 && args[0] == "--gputimestampprobe")
             return GpuTimestampProbe.Run();
@@ -1975,6 +1979,13 @@ static class Program
         // Source-editor prompts (#118): the VMs raise async callbacks satisfied
         // by AvaloniaDialogs in AvaloniaShellBootstrap — no WinForms anywhere.
         FracturingFog.Win.WindowsBootstrap.Install();
+        // #2200 — live cluster mode renders this machine's tiles with the worker's own engine.
+        FracturingFog.Hosting.AvaloniaShellBootstrap.LiveClusterLocalTiles =
+            new FracturingFog.Client.LiveCluster.EngineLiveTileRenderer(
+                new FracturingFog.ServerHost.HostFractalRenderEngine(),
+                new FracturingFog.ServerHost.SkiaClusterImageCodec()).RenderAsync;
+        FracturingFog.Hosting.AvaloniaShellBootstrap.LiveClusterSubRectRefusal =
+            FracturingFog.ServerHost.HostFractalRenderEngine.SubRectRefusal;
         global::FracturingFog.Render.InteractionTrace.Startup(global::FracturingFog.Render.StartupPhase.ShellStarting);   // #1773
         return FracturingFog.UI.Avalonia.AvaloniaShell.Run(
             args,

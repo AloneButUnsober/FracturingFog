@@ -23,6 +23,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using FracturingFog.Client;
+using FracturingFog.Client.LiveCluster;
 using FracturingFog.Models;
 using FracturingFog.Server.Protocol;
 using ReactiveUI;
@@ -165,8 +166,90 @@ public sealed class FFClientViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _selectedConnection, value);
             LoadConnectionIntoForm(value);
+            if (LiveClusterEnabled) ApplyLiveCluster(reconnect: true);   // #2200
         }
     }
+
+    // ── Live cluster mode (#2200) ─────────────────────────────────────────
+    //
+    // The selected connection's cluster renders the live view's heavy frames. Session
+    // only: it starts off (the master password may be needed to open the connection).
+
+    private LiveClusterService? _live;
+    private Func<CancellationToken, Task<ILiveClusterTransport>>? _liveConnect;
+
+    /// <summary>Live cluster mode is built into this program (the Windows build wires the
+    /// tile engine); false: the block says it is unavailable.</summary>
+    public bool LiveClusterAvailable => LiveClusterService.Current != null;
+
+    private bool _liveClusterEnabled;
+    public bool LiveClusterEnabled
+    {
+        get => _liveClusterEnabled;
+        set
+        {
+            if (_liveClusterEnabled == value) return;
+            this.RaiseAndSetIfChanged(ref _liveClusterEnabled, value);
+            ApplyLiveCluster(reconnect: true);
+        }
+    }
+
+    private int _liveClusterThresholdMs = LiveClusterSettings.DefaultThresholdMs;
+    public int LiveClusterThresholdMs
+    {
+        get => _liveClusterThresholdMs;
+        set
+        {
+            int v = Math.Clamp(value, LiveClusterSettings.MinThresholdMs, LiveClusterSettings.MaxThresholdMs);
+            if (_liveClusterThresholdMs == v) return;
+            this.RaiseAndSetIfChanged(ref _liveClusterThresholdMs, v);
+            if (LiveClusterEnabled) ApplyLiveCluster(reconnect: false);
+        }
+    }
+
+    public int LiveClusterMinThresholdMs => LiveClusterSettings.MinThresholdMs;
+    public int LiveClusterMaxThresholdMs => LiveClusterSettings.MaxThresholdMs;
+
+    private string _liveClusterStatus = "";
+    public string LiveClusterStatus { get => _liveClusterStatus; set => this.RaiseAndSetIfChanged(ref _liveClusterStatus, value); }
+
+    private void ApplyLiveCluster(bool reconnect)
+    {
+        var live = LiveClusterService.Current;
+        if (live == null)
+        {
+            LiveClusterStatus = "Live cluster mode is not available in this build.";
+            return;
+        }
+        if (!ReferenceEquals(live, _live))
+        {
+            if (_live != null) _live.StatusChanged -= OnLiveStatus;
+            _live = live;
+            live.StatusChanged += OnLiveStatus;
+        }
+        if (!LiveClusterEnabled)
+        {
+            _liveConnect = null;
+            live.Configure(new LiveClusterSettings(false), null);
+            return;
+        }
+        if (reconnect || _liveConnect == null)
+        {
+            var opts = ResolveConnection(out string error);
+            if (opts == null)
+            {
+                _liveConnect = null;
+                live.Configure(new LiveClusterSettings(false), null);
+                LiveClusterStatus = "Live cluster: " + error;
+                return;
+            }
+            _liveConnect = ct => ConnectionLiveTransport.ConnectAsync(opts, ct);
+        }
+        live.Configure(new LiveClusterSettings(true, LiveClusterThresholdMs), _liveConnect);
+    }
+
+    private void OnLiveStatus(object? sender, string text)
+        => global::Avalonia.Threading.Dispatcher.UIThread.Post(() => LiveClusterStatus = text);
 
     private string _connectionName = "local";
     public string ConnectionName { get => _connectionName; set => this.RaiseAndSetIfChanged(ref _connectionName, value); }
@@ -587,56 +670,65 @@ public sealed class FFClientViewModel : ViewModelBase
     private string _renderStatus = "";
     public string RenderStatus { get => _renderStatus; set => this.RaiseAndSetIfChanged(ref _renderStatus, value); }
 
-    private async Task RenderAsync()
+    /// <summary>The selected saved connection as connect options, or why it cannot be used.</summary>
+    private FFClientConnection.ConnectOptions? ResolveConnection(out string error)
     {
-        LastError = "";
+        error = "";
         if (string.IsNullOrEmpty(SelectedConnection))
         {
-            LastError = "Select a saved connection first.";
-            return;
+            error = "Select a saved connection first.";
+            return null;
         }
         var entry = Connections.Entries.FirstOrDefault(x => string.Equals(x.Name, SelectedConnection, StringComparison.OrdinalIgnoreCase));
-        if (entry == null) { LastError = "Connection vanished."; return; }
+        if (entry == null) { error = "Connection vanished."; return null; }
         if (entry.SealedPfxPassword != null && !IsUnlocked)
         {
-            LastError = "Unlock master password to use this connection.";
-            return;
+            error = "Unlock master password to use this connection.";
+            return null;
         }
         if (string.IsNullOrWhiteSpace(entry.ClientCertPath))
         {
-            LastError = "This connection has no client cert (.pfx) path. Open the connection, browse to the client .pfx, and Save.";
-            return;
+            error = "This connection has no client cert (.pfx) path. Open the connection, browse to the client .pfx, and Save.";
+            return null;
         }
         if (!File.Exists(entry.ClientCertPath))
         {
-            LastError = $"Client cert not found at: {entry.ClientCertPath}";
-            return;
+            error = $"Client cert not found at: {entry.ClientCertPath}";
+            return null;
         }
         if (!string.IsNullOrWhiteSpace(entry.ServerCaCertPath) && !File.Exists(entry.ServerCaCertPath))
         {
-            LastError = $"Server CA cert not found at: {entry.ServerCaCertPath}";
-            return;
+            error = $"Server CA cert not found at: {entry.ServerCaCertPath}";
+            return null;
         }
 
         string? pfxPwd = null;
         if (entry.SealedPfxPassword != null)
         {
             try { pfxPwd = Connections.UnlockPfxPassword(entry, MasterPassword); }
-            catch (Exception ex) { LastError = "Vault unlock failed: " + ex.Message; return; }
+            catch (Exception ex) { error = "Vault unlock failed: " + ex.Message; return null; }
         }
+        return new FFClientConnection.ConnectOptions
+        {
+            Host = entry.Host,
+            Port = entry.Port,
+            ClientCertPath = entry.ClientCertPath,
+            ClientCertPassword = pfxPwd,
+            ServerCaCertPath = string.IsNullOrEmpty(entry.ServerCaCertPath) ? null : entry.ServerCaCertPath,
+        };
+    }
+
+    private async Task RenderAsync()
+    {
+        LastError = "";
+        var opts = ResolveConnection(out string connError);
+        if (opts == null) { LastError = connError; return; }
 
         IsRendering = true;
         RenderStatus = "Connecting…";
         try
         {
-            await using var conn = await FFClientConnection.ConnectAsync(new FFClientConnection.ConnectOptions
-            {
-                Host = entry.Host,
-                Port = entry.Port,
-                ClientCertPath = entry.ClientCertPath,
-                ClientCertPassword = pfxPwd,
-                ServerCaCertPath = string.IsNullOrEmpty(entry.ServerCaCertPath) ? null : entry.ServerCaCertPath,
-            }, CancellationToken.None).ConfigureAwait(false);
+            await using var conn = await FFClientConnection.ConnectAsync(opts, CancellationToken.None).ConfigureAwait(false);
 
             RenderStatus = "Rendering…";
             var req = BuildRequest();

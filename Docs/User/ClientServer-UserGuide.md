@@ -321,6 +321,34 @@ Notes:
 * The end zoom comes from the region. To bypass the region pick, blank
   the Region field and use the Manual coords `zoom` field.
 
+### 3.7 Live Cluster block (#2200)
+
+The **Live Cluster** block, under the server connection, hands the live
+view's heavy frames to the selected connection's render cluster while you
+explore: this machine renders its share of each frame's tiles and the
+cluster's workers render the rest, drawn as they arrive.
+
+1. Select the saved connection for a cluster **master** (a single server
+   with no workers has nobody to share with). Unlock the master password
+   first when the connection's cert password is sealed.
+2. Tick **Use this connection's cluster for the live view**.
+3. Optionally change **Frames slower than (ms)** (default 300): only a
+   frame this machine took longer than that to render goes to the
+   cluster.
+
+The status line under the block, and the status bar, say what happened
+to the last heavy frame: its time against this machine's own, the
+workers in use and each worker's tiles and milliseconds a tile, or why
+the frame stayed here (the family does not split into exact tiles, the
+frame rendered on this machine's GPU, no worker is connected, the
+cluster was slower). Changing the selected connection while the box is
+ticked switches the live view to the new master. The setting lasts for
+this session only.
+
+Only the physics families split into exact tiles today; the full rules,
+the measured fallback and the limits are in the
+[Distributed Rendering User Guide](Distributed-UserGuide.md) §10.1.
+
 ---
 
 ## 4. Batch / remote batch

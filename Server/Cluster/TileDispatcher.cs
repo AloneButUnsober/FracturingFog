@@ -76,11 +76,14 @@ public sealed class TileDispatcher
     private readonly LinkedList<TaskCompletionSource<bool>> _awaiters = new();
 
     /// <summary>Enqueue a fresh job's tiles. Workers idle on tile.next
-    /// get a wake-up so they immediately claim one.</summary>
-    public void EnqueueJob(string jobId, IReadOnlyList<TileJobDto> tiles)
+    /// get a wake-up so they immediately claim one.
+    /// <para>#2200 — <paramref name="priority"/> marks a live frame's tiles: every worker
+    /// asking for work gets a priority tile before any batch tile (a live frame is on
+    /// screen now; a batch job can wait one tile).</para></summary>
+    public void EnqueueJob(string jobId, IReadOnlyList<TileJobDto> tiles, bool priority = false)
     {
         if (tiles.Count == 0) return;
-        var st = _jobs.GetOrAdd(jobId, _ => new JobState());
+        var st = _jobs.GetOrAdd(jobId, _ => new JobState { Priority = priority });
         lock (_lock)
         {
             foreach (var t in tiles)
@@ -151,12 +154,19 @@ public sealed class TileDispatcher
 
     private TileJobDto? TryClaimAnyLocked(string workerId)
     {
+        // #2200 — live frames (priority jobs) first, then the batch jobs.
+        return TryClaimLocked(workerId, priority: true) ?? TryClaimLocked(workerId, priority: false);
+    }
+
+    private TileJobDto? TryClaimLocked(string workerId, bool priority)
+    {
         // Round-robin between jobs: each pending tile is claimed FIFO
         // across jobs in id order. Tiny job count makes the cost
         // negligible.
         foreach (var kv in _jobs)
         {
             var st = kv.Value;
+            if (st.Priority != priority) continue;
             // #1160 — a reclaimed tile can be completed (its original worker's
             // late delivery won) while its re-queued copy still sits here: skip.
             TileJobDto? t;
@@ -364,6 +374,34 @@ public sealed class TileDispatcher
         return result;
     }
 
+    /// <summary>#2200 — the live client takes back tiles nobody has claimed yet, to render
+    /// them itself. Each id still pending is removed from the queue and completed under
+    /// <paramref name="takerId"/> (so a reclaim or retry never re-queues it); ids already in
+    /// flight or completed are not taken. Returns the ids taken.</summary>
+    public IReadOnlyList<int> TakePending(string jobId, IEnumerable<int> tileIds, string takerId)
+    {
+        var taken = new List<int>();
+        if (!_jobs.TryGetValue(jobId, out var st)) return taken;
+        var want = new HashSet<int>(tileIds);
+        if (want.Count == 0) return taken;
+        lock (_lock)
+        {
+            var keep = new List<TileJobDto>();
+            while (st.Pending.TryDequeue(out var t))
+            {
+                if (st.Completed.ContainsKey(t.TileId)) continue;   // a duplicate copy of a done tile
+                if (want.Contains(t.TileId) && !st.InFlight.ContainsKey(t.TileId))
+                {
+                    st.Completed[t.TileId] = takerId;
+                    taken.Add(t.TileId);
+                }
+                else keep.Add(t);
+            }
+            foreach (var t in keep) st.Pending.Enqueue(t);
+        }
+        return taken;
+    }
+
     public int PendingCount(string jobId)
     {
         if (!_jobs.TryGetValue(jobId, out var st)) return 0;
@@ -450,6 +488,8 @@ public sealed class TileDispatcher
 
     private sealed class JobState
     {
+        /// <summary>#2200 — a live frame's tiles: claimed before any batch tile.</summary>
+        public bool Priority { get; init; }
         public ConcurrentQueue<TileJobDto> Pending { get; } = new();
         public ConcurrentDictionary<int, InFlightTile> InFlight { get; } = new();
         /// <summary>D-5c — value is the workerId that delivered this tile so

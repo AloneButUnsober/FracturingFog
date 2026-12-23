@@ -259,6 +259,16 @@ namespace FracturingFog.Hosting
         /// render host exists; null until then / on headless.</summary>
         public static IPaletteThemeSourceService? PaletteThemeSourceService { get; set; }
 
+        /// <summary>#2200 — renders a live cluster tile on this machine exactly as a worker does.
+        /// Set by the Windows exe before the shell starts (it owns the worker's render engine);
+        /// null: no live cluster mode (the remote render form says so).</summary>
+        public static FracturingFog.Client.LiveCluster.LiveLocalTileRenderer? LiveClusterLocalTiles { get; set; }
+
+        /// <summary>#2200 — why a request cannot be split into exact sub-rect tiles (null: it can):
+        /// the master's own policy (HostFractalRenderEngine.SubRectRefusal). Set with
+        /// <see cref="LiveClusterLocalTiles"/>.</summary>
+        public static Func<FracturingFog.Server.Protocol.RenderRequestDto, string?>? LiveClusterSubRectRefusal { get; set; }
+
         // Phase 2.4 cross-platform: registers the Silk.NET OpenGL backend as
         // RendererFactory.NonWin32Backend so X11 / CAMetalLayer / Wayland
         // surfaces can be served when the DX path is unavailable. Kept in a
@@ -790,6 +800,16 @@ namespace FracturingFog.Hosting
             // WireShellHostEvents can reach it for the SaveRegion / Delete
             // / ReloadThemes flows.
             s_themeService = new HostColorThemeService(s_renderHost);
+            // #2200 — live cluster mode: the remote render form turns it on and picks the master.
+            if (LiveClusterLocalTiles is { } liveTiles && LiveClusterSubRectRefusal is { } liveRefusal)
+            {
+                var themesForLive = s_themeService;
+                var live = new FracturingFog.Client.LiveCluster.LiveClusterService(
+                    (in LiveClusterQuery q, out string? why) => LiveClusterRequest.Build(themesForLive, in q, out why),
+                    liveRefusal, liveTiles);
+                FracturingFog.Client.LiveCluster.LiveClusterService.Current = live;
+                s_renderHost.LiveCluster = live;
+            }
             // #2070: region thumbnails for the Library, rendered off-screen with one
             // fixed built-in theme (regions carry no theme) so they stay stable.
             if (ColorPalette.GetPaletteByName(FracturingFog.Assets.RegionThumbnails.ThemeName) == null)

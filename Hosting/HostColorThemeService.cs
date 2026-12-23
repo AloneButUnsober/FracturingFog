@@ -1823,6 +1823,13 @@ namespace FracturingFog.Hosting
                 region.FractalType == FractalType.UserBulb)
                 return null;
 
+            return SerializeRegionJson(region);
+        }
+
+        /// <summary>A region as the server's inline region payload (camelCase, as the wire
+        /// carries it). #2200: the live cluster sends the live view this way.</summary>
+        public static string SerializeRegionJson(FractalRegion region)
+        {
             var opts = new JsonSerializerOptions
             {
                 WriteIndented = false,

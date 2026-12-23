@@ -196,6 +196,11 @@ public sealed class FFClientConnection : IAsyncDisposable
     // admin methods through the same TLS session without duplicating the
     // framing + error-envelope plumbing.
     internal async Task<TResult> CallAsync<TResult>(string method, object payload, CancellationToken ct)
+        => (await CallWithBinaryAsync<TResult>(method, payload, ct).ConfigureAwait(false)).Result;
+
+    /// <summary>A call whose reply may carry a binary trailer (#2200: live.poll's tiles).</summary>
+    internal async Task<(TResult Result, byte[]? Binary)> CallWithBinaryAsync<TResult>(
+        string method, object payload, CancellationToken ct)
     {
         long id = Interlocked.Increment(ref _nextId);
         var env = new MessageEnvelope
@@ -219,9 +224,34 @@ public sealed class FFClientConnection : IAsyncDisposable
         if (resp.Result is not JsonElement resEl)
             throw new System.IO.InvalidDataException("response missing result");
 
-        return resEl.Deserialize<TResult>(JsonRpcFraming.JsonOpts)
+        var result = resEl.Deserialize<TResult>(JsonRpcFraming.JsonOpts)
             ?? throw new System.IO.InvalidDataException("response result deserialised to null");
+        return (result, resp.Binary);
     }
+
+    // ── Live cluster frames (#2200) ──────────────────────────────────────
+    //
+    // One live frame at a time per connection: the calls are serial on the TLS
+    // stream like every other call here, so the caller must not overlap them.
+
+    public Task<LiveAckDto> LiveSubmitAsync(LiveSubmitDto submit, CancellationToken ct)
+        => CallAsync<LiveAckDto>("live.submit", submit, ct);
+
+    /// <summary>Tiles delivered since the last poll; <c>Pixels</c> holds their BGRA bytes
+    /// at each tile's ByteOffset / ByteLength.</summary>
+    public async Task<(LivePollResultDto Result, byte[] Pixels)> LivePollAsync(string liveId, int waitMs, CancellationToken ct)
+    {
+        var (r, bin) = await CallWithBinaryAsync<LivePollResultDto>("live.poll",
+            new LivePollDto { LiveId = liveId, WaitMs = waitMs }, ct).ConfigureAwait(false);
+        return (r, bin ?? System.Array.Empty<byte>());
+    }
+
+    public Task<LiveTakeResultDto> LiveTakeAsync(string liveId, System.Collections.Generic.IEnumerable<int> tileIds, CancellationToken ct)
+        => CallAsync<LiveTakeResultDto>("live.take",
+            new LiveTakeDto { LiveId = liveId, TileIds = new System.Collections.Generic.List<int>(tileIds) }, ct);
+
+    public Task<LiveCancelAckDto> LiveCancelAsync(string liveId, CancellationToken ct)
+        => CallAsync<LiveCancelAckDto>("live.cancel", new LiveCancelDto { LiveId = liveId }, ct);
 
     // ── Cluster / distributed-rendering helpers (Phase D-2) ──────────────
     //

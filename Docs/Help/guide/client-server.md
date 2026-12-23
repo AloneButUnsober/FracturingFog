@@ -45,6 +45,13 @@ Saving a connection, render presets, output and rendering a still:
 Video mode, the video options (seconds, fps, start zoom, reverse, lossless presets), output and
 return modes: [3.6 Rendering a video from the dialog](../../User/ClientServer-UserGuide.md#36-rendering-a-video-from-the-dialog).
 
+## 4b. Live cluster mode
+
+Handing the live view's heavy frames to a render cluster while you explore (#2200): the
+**Live Cluster** block, its threshold and status line, which frames go and the limits:
+[3.7 Live Cluster block](../../User/ClientServer-UserGuide.md#37-live-cluster-block-2200), with the
+full rules in the [Distributed guide, 10.1](../../User/Distributed-UserGuide.md#101-live-cluster-mode-2200).
+
 ## 5. Batch / remote batch
 
 Headless renders against a saved connection and preset:
