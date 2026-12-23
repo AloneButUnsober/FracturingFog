@@ -47,7 +47,7 @@ using FracturingFog.Scattering;
 namespace FracturingFog;
 
 public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Render.IGpuRouteSource,
-    FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Rendering.ILiveFrameCalculator
+    FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
     /// <summary>#1969 — adaptive anti-aliasing: with a mask (Width x Height bytes) the CPU trace
     /// computes only the marked pixels; the others keep their buffer contents. The GPU route and

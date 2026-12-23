@@ -958,6 +958,48 @@ more than eight params keeps the extras at their declared values.
   ln 2, every family equal to its plain frame plus one pass (also after histogram equalising), Henon-Heiles marked
   along over 90 % of its boundary and z^2 - 1 nowhere.
 
+### 8.21 #2049 part B as built: solid blocks for every basin family
+
+- **What it is**: `Engine/Calculators/SolidBlockFill.cs`, the 16 × 16 tile form of the Mariani–Silver idea that
+  Black Hole Shadows (#1970) and Hénon–Heiles had, shared by the nine basin families through `SolidBlocks` and
+  `ISolidBlockSource`. The rings of all tiles are traced, a tile whose ring has one outcome is filled, and the
+  rest is traced. Opt-in: `PhysicsSolidBlocks` (Hénon–Heiles keeps `HenonHeilesSolidBlocks`), a region-snapshot
+  key, so `--param`, regions, saved user systems and the Command builder carry it.
+- **When it runs**: only with one flat colour per outcome (`PhysicsColouringCapabilities.FlatOutcomes`), no Relief
+  3D and no theme that colours by more than the outcome. Params says which condition is missing.
+- **Two passes, not per tile**: ring pixels, then the pixels of the tiles left over, each in one parallel loop
+  over pixels. The first form gave each tile to one thread, so the last expensive tiles ran alone and small
+  frames were slower than without the skip; it also traced tile corners twice.
+- **On the GPU** the rings are the first batch and the rest the second. Auto compares CPU and GPU on the pixels
+  of the first batch.
+- **Refusals**: a cluster does not split such a frame (`SubRectRefusal`), and adaptive anti-aliasing samples whole
+  frames (`MaskExact` false), each with its own blocks.
+- **What it misses**: an island inside a tile that does not touch its ring. `--odegpuprobe solid` fails when a
+  pixel that was traced in both CPU frames differs, so a miss is always such an island. On the GPU in fp32 two
+  full frames already differ by a few boundary pixels (#2350, older than this work), so there the probe allows
+  max(1 in 10,000, twice what two full frames differ by).
+- **Checks** (`Server.Tests/S2049SolidBlocksTests.cs`): presets of all nine families equal their full frame
+  pixel for pixel, colours and outcomes, with the one island they show at 128 × 80 (3 pixels of Black Hole + Ring's
+  Heavy Ring) stated by number; the GPU route on a stand-in kernel (batches, failure, cancellation, Auto).
+- **Measured** (`--odegpuprobe 320 200 solid`, Release, 12-thread dev box, flat colours; time of the full frame
+  over time with solid blocks):
+
+  | Family | Presets | CPU speed-up | Filled | Pixels missed (of 64,000) |
+  |---|---|---|---|---|
+  | Hénon–Heiles | 6 | 1.2–2.2× | 27–55 % | 0 |
+  | Three-Body (Fates) | 4 | 1.7–4.1× | 12–46 % | 0 |
+  | Spinning Binary (No Spins not run) | 4 | 1.1–4.7× | 1–76 % | Levin Conservative 12 |
+  | Magnetised BH | 6 | 1.3–4.5× | 34–56 % | 0 |
+  | Mixmaster | 4 | 1.0–1.1× | 6–19 % | Kasner Basins 1 |
+  | Black Hole + Ring | 3 | 1.9–3.4× | 32–60 % | Heavy Ring 37, Fates 80 |
+  | User Potential | 3 | 2.9–3.7× | 50–57 % | 0 |
+  | User Hamiltonian | 3 | 1.3–3.1× | 27–36 % | 0 |
+  | User System | 7 | 1.2–3.0× | 21–59 % | 0 |
+
+  Median 1.9×. On the GT 710 in fp32 (`solid gpu single`) the second batch often costs what the first saves:
+  Hénon–Heiles 0.4–2.5×, Three-Body 0.8–1.0×, Magnetised BH 1.0–1.1×, User System 1.0–2.2×, Spinning Binary
+  0.9–4.2×.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

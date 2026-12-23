@@ -31,8 +31,8 @@
 // route follows GPU compute (Ctrl+G; elsewhere the Lighting & FX GPU render switch, OdeGpuRoute.Gate),
 // and live frames may run in fp32 then settle (OdeGpuFrame).
 // #2049 — solid blocks (opt-in): with flat exit colours (no escape-time
-// shading, no billiard theme) a pixel's colour is a function of its exit alone, so the shared
-// SolidBlockFill fills uniform 16 x 16 tiles from their traced ring (CPU path).
+// shading, no billiard or outcome theme) a pixel's colour is a function of its exit alone, so the
+// shared SolidBlocks fill uniform 16 x 16 tiles from their traced ring, on the CPU and on the GPU.
 
 using System;
 using System.Threading;
@@ -46,7 +46,7 @@ namespace FracturingFog;
 
 public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
-    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
+    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
     /// <summary>Adaptive anti-aliasing: with a mask (Width x Height bytes) only the marked
     /// pixels are traced; the others keep their buffer contents.</summary>
@@ -87,8 +87,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
 
     /// <summary>#2049 — solid blocks run: opted in and a pixel's colour is its exit's alone.</summary>
     public static bool SolidBlocksActive(FractalParameters p, IColorMap? map)
-        => p.HenonHeilesSolidBlocks && p.HenonHeilesChannel == HenonHeilesChannel.Exit
-           && !p.HenonHeilesShadeExits && map is not IBilliardColorMap;
+        => SolidBlocks.Active(FractalType.HenonHeilesBasins, p, map);
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -112,7 +111,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
     /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
     public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
     /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
-    public string? SubRectRefusal => MaskExact ? null : "solid blocks fill each block from its traced ring";
+    public string? SubRectRefusal => SolidBlocksActive(FractalParameters, ColorMap) ? SolidBlocks.SubRectRefusal : null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private HenonHeilesCalculator? _preview;
@@ -175,6 +174,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
         LastSolidFilled = 0;
+        var solid = SolidBlocks.For(FractalType.HenonHeilesBasins, p, colorMap, mask, ExitBuffer, SmoothBuffer, ColorBuffer);
         LastGpuBackend = null;
         LastGpuMeasurement = null;
         LastFrameApproximate = false;
@@ -209,6 +209,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
             var o = scene.Trace(a, b, s);
             Store(y * width + x, o, s);
         }
+        void CpuPixel(int idx) { Span<double> s = stackalloc double[4]; Pixel(idx % width, idx / width, s); }
 
         // #2049 — the GPU route (shared ODE frame: route, kernel, Auto, trivial pixels on the CPU).
         var job = new FracturingFog.Calculators.Gpu.OdeJobTemplate(HenonHeilesGpu.Family, new[] { scene.TimeCap },
@@ -223,24 +224,19 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
                 return scene.LaunchState(a, b, st) && st[0] * st[0] + st[1] * st[1] <= exit2;
             },
             (idx, r, i) => Store(idx, HenonHeilesGpu.OutcomeOf(r, i), r.Final.AsSpan(i * 4, 4)),
-            idx => { Span<double> s = stackalloc double[4]; Pixel(idx % width, idx / width, s); },
-            ct);
+            CpuPixel, ct, solid);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route;
         LastGpuBackend = gpu.Backend;
         LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;
-        if (gpu.OnGpu) { two?.Finish(ColorBuffer); return; }
+        if (gpu.OnGpu) { LastSolidFilled = solid?.Filled ?? 0; two?.Finish(ColorBuffer); return; }
         if (ct.IsCancellationRequested) return;
 
-        if (mask == null && SolidBlocksActive(p, colorMap))
+        if (solid != null)   // flat colours: every outcome (an exit, undecided, the wall) is one colour
         {
-            LastSolidFilled = SolidBlockFill.Run(width, height,
-                (x, y) => { Span<double> s = stackalloc double[4]; Pixel(x, y, s); },
-                idx => ExitBuffer[idx],
-                _ => true,   // flat colours: every outcome (an exit, undecided, the wall) is one colour
-                (from, to) => { ExitBuffer[to] = ExitBuffer[from]; SmoothBuffer[to] = SmoothBuffer[from]; ColorBuffer[to] = ColorBuffer[from]; },
-                ct);
+            solid.Run(width, height, CpuPixel, ct);
+            LastSolidFilled = solid.Filled;
             return;
         }
 

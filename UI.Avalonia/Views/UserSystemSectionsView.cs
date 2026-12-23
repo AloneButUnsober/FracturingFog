@@ -346,6 +346,17 @@ public sealed class UserSystemSectionsView : UserControl
         fates.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
         ToolTip.SetTip(fates, "Keep each fate's colour and draw the channel as brightness stripes on it. --param PhysicsShadeFates=true");
         stack.Children.Add(fates);
+        // #2049 — solid blocks (the 2D view; a launch volume has none).
+        var solid = new CheckBox { Content = "Solid blocks (flat colours)" };
+        solid.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsSolidBlocks)) { Mode = AvBindingMode.TwoWay });
+        solid.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.IsUserSystemBasins)));
+        ToolTip.SetTip(solid, "With flat fate colours (Shade by time 0), trace only the ring of each 16 x 16 tile and fill tiles whose ring has one fate. Faster on large basins; can miss an island of another fate smaller than a tile. --param PhysicsSolidBlocks=true");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(solid, "params.solid-blocks");
+        stack.Children.Add(solid);
+        var waits = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#FFCC00")) };
+        waits.Bind(TextBlock.TextProperty, new AvBinding(nameof(FractalParamsViewModel.SolidBlocksWaitingText)));
+        waits.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.SolidBlocksWaiting)));
+        stack.Children.Add(waits);
         stack.Children.Add(Note("Time to fate, Steps and Energy drift use the active colour theme. FTLE / FLI / MEGNO add the variational equations (#2149)."));
         return stack;
     }

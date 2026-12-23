@@ -409,7 +409,7 @@
 
             <!-- #1942 — Hénon-Heiles exit basins. -->
             <Grid IsVisible="{Binding IsHenonHeilesBasins}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="View:" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="0" Grid.Column="1"
                           ItemsSource="{Binding HenonHeilesViews}"
@@ -431,10 +431,12 @@
                 <CheckBox Grid.Row="3" Grid.Column="1" Content="Shade exits by escape time"
                           IsChecked="{Binding HenonHeilesShadeExits, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Darken each exit colour the longer the particle stays inside. Off: one flat colour per exit (needed for solid blocks)." />
-                <CheckBox Grid.Row="4" Grid.Column="1" Content="Solid blocks (flat colours)"
+                <CheckBox Grid.Row="4" Grid.Column="1" Content="Solid blocks (flat colours)" c:Help.Topic="params.solid-blocks"
                           IsChecked="{Binding HenonHeilesSolidBlocks, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="With flat exit colours, trace only the ring of each 16 x 16 tile and fill tiles whose ring has one outcome. Faster; can miss an island of another exit smaller than a tile. CPU path." />
-                <TextBlock Grid.Row="5" Grid.Column="1"
+                          ToolTip.Tip="With flat exit colours, trace only the ring of each 16 x 16 tile and fill tiles whose ring has one outcome. Faster, on the CPU and on the GPU; can miss an island of another exit smaller than a tile. Off with Relief 3D and with a theme that colours by more than the exit." />
+                <TextBlock Grid.Row="5" Grid.Column="1" IsVisible="{Binding SolidBlocksWaiting}" Text="{Binding SolidBlocksWaitingText}"
+                           TextWrapping="Wrap" FontSize="11" Foreground="#FFCC00" Margin="0,2" />
+                <TextBlock Grid.Row="7" Grid.Column="1"
                            Text="Each exit channel is its own colour (up, lower left, lower right); dark grey is the potential wall where no launch has this energy. A Billiard theme colours the exits directly."
                            TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
             </Grid>
@@ -515,7 +517,7 @@
 
             <!-- #2262 — the shared outcome colouring. -->
             <Grid IsVisible="{Binding PhColourRows}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding PhysicsColourBys}"
                           SelectedItem="{Binding PhysicsColourBy, Mode=TwoWay}" Margin="0,2"
@@ -533,6 +535,12 @@
                 <CheckBox Grid.Row="3" Grid.Column="1" IsVisible="{Binding PhUsesChannel}" Content="Hue = fate, brightness = this channel"
                           IsChecked="{Binding PhysicsShadeFates, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Keep each outcome's colour and draw the channel as brightness stripes on it." />
+                <!-- #2049 -->
+                <CheckBox Grid.Row="4" Grid.Column="1" Content="Solid blocks (flat colours)" c:Help.Topic="params.solid-blocks"
+                          IsChecked="{Binding PhysicsSolidBlocks, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="With one flat colour per outcome (Colour by Fate, Shading 0 in the colour legend), trace only the ring of each 16 x 16 tile and fill tiles whose ring has one outcome. Faster on large basins, on the CPU and on the GPU; can miss an island of another outcome smaller than a tile. Off with Relief 3D and with a theme that colours by more than the fate." />
+                <TextBlock Grid.Row="5" Grid.Column="1" IsVisible="{Binding SolidBlocksWaiting}" Text="{Binding SolidBlocksWaitingText}"
+                           TextWrapping="Wrap" FontSize="11" Foreground="#FFCC00" Margin="0,2" />
             </Grid>
         </StackPanel>
 

@@ -7,8 +7,14 @@
 // on WARP, and Vulkan, in double and single precision. Prints the time per frame and the pixels
 // whose outcome differs from the CPU, split into interior pixels (all 8 CPU neighbours share the
 // outcome) and edge pixels, and the floor any trace that is not bit-identical meets: the CPU
-// against itself with its tolerance moved by one part in 10^12. For Hénon-Heiles also the solid
-// blocks (flat exit colours): filled pixels, pixels off the full flat render, both times.
+// against itself with its tolerance moved by one part in 10^12.
+// #2049 part B: --odegpuprobe solid [W H] [gpu] [single] [family] [preset...]. Solid blocks on every
+// preset of the nine basin families (these, userpotential and userhamiltonian), flat colours: filled
+// share, pixels off the full flat render, both times, on the CPU, or with gpu on the GPU. A pixel may
+// differ only inside a tile whose ring is one colour (an island the ring cannot see); any other fails.
+// On the GPU a second full frame is traced as well: where a trajectory is split into passes depends on
+// timing, and the last bits with it, so traced pixels on a chaotic boundary can differ between any two
+// frames. There the traced pixels may differ on max(1 in 10,000, twice what the two full frames do).
 // Exits 1 when a double kernel differs on more interior pixels than max(1 in 10,000 (the #1972
 // standard), twice that floor) — the rule accepted in #2054. The tables in the #2049 PRs come
 // from this probe.
@@ -121,10 +127,10 @@ namespace FracturingFog
                 }
                 case FractalType.UserSystemBasins:
                 {
-                    // #2162 — the system text on the GPU (fp32 only).
+                    // #2162 — the system text on the GPU (#2249: attractor rules, sections and maps too).
                     var scene = UserSystemScene.Build(p);
                     if (scene.Model.Error != null) return null;
-                    if (UserSystemGpu.For(scene.Model).Family == null) return null;   // no GPU form (a map, attractor rules, a section)
+                    if (UserSystemGpu.For(scene.Model).Family == null) return null;   // no GPU form (past the node budget)
                     p2.UserSysTolerance *= 1.0 + 1e-12;
                     var scene2 = UserSystemScene.Build(p2);
                     var p3 = new FractalParameters();
@@ -211,7 +217,7 @@ namespace FracturingFog
 
         public static int Run(string[] args)
         {
-            var nums = args.Skip(1).Select(a => int.TryParse(a, out int v) ? v : -1).ToArray();
+            var nums = args.Skip(1).Select(a => int.TryParse(a, out int v) ? v : -1).Where(v => v >= 0).ToArray();   // [W H] in any place
             int w = s_w = nums.Length >= 2 && nums[0] > 0 ? nums[0] : 480;
             int h = s_h = nums.Length >= 2 && nums[1] > 0 ? nums[1] : 300;
             var words = args.Skip(1).Where(a => !int.TryParse(a, out _)).ToArray();
@@ -226,6 +232,13 @@ namespace FracturingFog
             };
             var wantTypes = words.Where(families.ContainsKey).Select(x => families[x]).ToHashSet();
             var names = words.Where(x => !families.ContainsKey(x)).ToArray();
+            if (words.Contains("solid"))
+            {
+                var extra = new Dictionary<string, FractalType> { ["userpotential"] = FractalType.UserPotentialBasins, ["userhamiltonian"] = FractalType.UserHamiltonianBasins };
+                foreach (var x in words.Where(extra.ContainsKey)) wantTypes.Add(extra[x]);
+                if (wantTypes.Count == 0) wantTypes = families.Values.Concat(extra.Values).ToHashSet();
+                return Solid(words, wantTypes, names.Where(x => x is not ("solid" or "gpu" or "single") && !extra.ContainsKey(x)).ToArray(), w, h);
+            }
             if (wantTypes.Count == 0) wantTypes = families.Values.ToHashSet();
             var regions = FractalRegionLibrary.Instance.BuiltIns.Where(r => wantTypes.Contains(r.FractalType)
                 && (names.Length == 0 || names.Contains(r.Name))).ToArray();
@@ -340,18 +353,6 @@ namespace FracturingFog
                 Try("D3D11 hardware", () => OdeD3D11Kernel.TryCreateWithOwnDevice());
                 Try("D3D11 WARP", () => OdeD3D11Kernel.TryCreateWithOwnDevice(warp: true));
                 Try("Vulkan", () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext());
-
-                if (region.FractalType == FractalType.HenonHeilesBasins)
-                {
-                    var p = new FractalParameters();
-                    region.Params!.ApplyTo(p);
-                    p.HenonHeilesShadeExits = false;
-                    var full = RenderHh(p, region, w, h, false, out double fullMs, out _);
-                    var blocks = RenderHh(p, region, w, h, true, out double blockMs, out long filled);
-                    int diff = 0;
-                    for (int i = 0; i < full.Length; i++) if (full[i] != blocks[i]) diff++;
-                    Console.WriteLine($"    solid blocks (flat)        {blockMs,9:0} ms vs full {fullMs:0} ms ({fullMs / Math.Max(1e-9, blockMs):0.0}x); filled {filled:N0} px ({(double)filled / (w * h):P1}); differ from full: {diff} px");
-                }
             }
             return failures == 0 && s_pointwiseFail == 0 ? 0 : 1;
         }
@@ -376,7 +377,7 @@ namespace FracturingFog
             var cpu = new UserSystemSystem
             {
                 Model = m, Vars = new double[Math.Max(32, m.VarCount)], Out = new double[256],
-                TimeCap = timeCap, StepCap = stepCap, ClipToCap = m.System!.Classify != null, Time = t, Gate = -1,
+                TimeCap = timeCap, StepCap = stepCap, ClipToCap = m.System!.Classify != null, Time = t, Gate = -1, SettleIn = -1,
             };
             for (int q = 0; q < pv.Length; q++) cpu.Vars[n + 1 + q] = pv[q];
             var ds = new double[dim];
@@ -395,7 +396,7 @@ namespace FracturingFog
                     if (e > tol) bad = true; else worst = Math.Max(worst, e);
                 }
                 if (bad) off++;
-                cpu.Gate = -1;
+                cpu.Gate = -1; cpu.SettleIn = -1;
                 var f = cpu.Classify(st, out _);
                 int wantFate = f == ScatterFate.Escaped ? 2 : f == ScatterFate.Running ? 0 : 3;
                 int wantBody = f == ScatterFate.Escaped ? cpu.Gate : f == ScatterFate.Running ? -1 : UserSystemGpu.TimeLimitBody;
@@ -482,15 +483,68 @@ namespace FracturingFog
             return failures == 0 ? 0 : 1;
         }
 
-        private static uint[] RenderHh(FractalParameters p, FractalRegion region, int w, int h, bool blocks, out double ms, out long filled)
+        /// <summary>#2049 part B — solid blocks (SolidBlockFill) on every preset of the basin families, colours
+        /// made flat: the full render against the filled one on the CPU, or with the word gpu on the GPU
+        /// (the preset's precision; single: fp32). Prints the filled share, both times and the pixels that
+        /// differ (islands inside a tile, which the ring cannot see). Exits 1 when a
+        /// GPU frame did not run on the GPU, or a pixel traced in both frames differs.</summary>
+        private static int Solid(string[] words, HashSet<FractalType> types, string[] names, int w, int h)
         {
-            p.HenonHeilesSolidBlocks = blocks;
-            var c = new HenonHeilesCalculator(w, h) { CenterX = region.CenterX, CenterY = region.CenterY, Zoom = region.Zoom, ColorMap = new HsvPalette(), FractalParameters = p };
-            var sw = Stopwatch.StartNew();
-            c.Calculate();
-            ms = sw.Elapsed.TotalMilliseconds;
-            filled = c.LastSolidFilled;
-            return c.ColorBuffer;
+            bool gpu = words.Contains("gpu"), single = words.Contains("single");
+            int failures = 0;
+            if (gpu)   // the backends the app registers at start-up (this probe runs before it)
+            {
+                OdeTraceBackends.D3D11Factory ??= () => OdeD3D11Kernel.TryCreateWithOwnDevice();
+                OdeTraceBackends.VulkanFactory ??= () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext();
+            }
+            Console.WriteLine($"odegpuprobe solid {w}x{h}: 16 x 16 tiles, flat colours");
+            (uint[] Colour, double Ms, long Filled, string Where) Render(FractalRegion region, FractalParameters p, bool blocks, bool onGpu, int rw, int rh)
+            {
+                if (region.FractalType == FractalType.HenonHeilesBasins) p.HenonHeilesSolidBlocks = blocks; else p.PhysicsSolidBlocks = blocks;
+                var fx = p.Lighting; fx.UseGpuRender = onGpu; p.Lighting = fx;
+                if (single)
+                    p.HenonHeilesGpuPrecision = p.ThreeBodyGpuPrecision = p.SpinBinGpuPrecision = p.MagBhGpuPrecision = p.UserSysGpuPrecision = BlackHoleGpuPrecision.Single;
+                var mode = onGpu ? OdeGpuRoute.Mode.Gpu : OdeGpuRoute.Mode.Cpu;
+                OdeGpuRoute.Shared = HenonHeilesCalculator.GpuSelection = UserSystemCalculator.GpuSelection = mode;
+                var c = FracturingFog.Imaging.PosterRenderer.BuildCaptureCalculator(new FracturingFog.Imaging.PosterRequest
+                {
+                    FractalType = region.FractalType, Width = rw, Height = rh, CenterX = region.CenterX, CenterY = region.CenterY,
+                    Zoom = region.Zoom, MaxIterations = 256, ColorMap = new HsvPalette(), FractalParameters = p,
+                }, rw, rh)!;
+                c.CenterX = region.CenterX; c.CenterY = region.CenterY; c.Zoom = region.Zoom;
+                c.ColorMap = new HsvPalette();
+                var sw = Stopwatch.StartNew();
+                c.Calculate(default);
+                double ms = sw.Elapsed.TotalMilliseconds;
+                var route = (c as FracturingFog.Render.IGpuRouteSource)?.LastGpuRoute;
+                bool ran = route?.State == FracturingFog.Render.GpuRouteState.Gpu;
+                string where = !onGpu ? "" : ran ? "GPU" : $"CPU ({route?.Reason})";
+                return (c.ColorBuffer, ms, ((ISolidBlockSource)c).LastSolidFilled, where);
+            }
+            foreach (var region in FractalRegionLibrary.Instance.BuiltIns.Where(r => types.Contains(r.FractalType) && (names.Length == 0 || names.Contains(r.Name))))
+            {
+                var p = new FractalParameters();
+                region.ApplyFamilyParams(p);
+                if (region.FractalType == FractalType.ThreeBodyBasins && p.ThreeBodyView == ThreeBodyView.LagrangeBasins && gpu) continue;   // CPU only
+                if (gpu && region.FractalType is (FractalType.UserPotentialBasins or FractalType.UserHamiltonianBasins)) continue;   // CPU only
+                PhysicsColouringCapabilities.MakeOutcomesFlat(region.FractalType, p);
+                Render(region, p, true, gpu, 48, 32);   // warm up (JIT, shader)
+                var full = Render(region, p, false, gpu, w, h);
+                var solid = Render(region, p, true, gpu, w, h);
+                // A miss must lie inside a tile whose ring is one colour in the full frame (an island
+                // the ring cannot see); a pixel that was traced in both frames must agree.
+                SolidBlockFill.FillUniform(w, h, i => (int)full.Colour[i], _ => true, (_, _) => { }, out var rest);
+                var ring = SolidBlockFill.RingMask(w, h);
+                int diff = 0, traced = 0;
+                for (int i = 0; i < full.Colour.Length; i++)
+                    if (full.Colour[i] != solid.Colour[i]) { diff++; if (ring[i] != 0 || rest[i] != 0) traced++; }
+                int again = 0;
+                if (gpu) { var second = Render(region, p, false, gpu, w, h); for (int i = 0; i < full.Colour.Length; i++) if (full.Colour[i] != second.Colour[i]) again++; }
+                bool onCpu = gpu && (full.Where != "GPU" || solid.Where != "GPU"), fail = onCpu || traced > (gpu ? Math.Max(w * h / 10_000, 2 * again) : 0);
+                if (fail) failures++;
+                Console.WriteLine($"  {region.Name,-52} {(gpu ? "GPU" : "CPU")}  full {full.Ms,8:0} ms, solid {solid.Ms,8:0} ms ({full.Ms / Math.Max(1e-9, solid.Ms):0.00}x); filled {(double)solid.Filled / (w * h),6:P1}; differ {diff} px{(onCpu ? $"  FAIL: ran on {full.Where} / {solid.Where}" : traced > 0 ? $", {traced} of them traced{(fail ? "  FAIL" : "")}" : "")}{(gpu ? $"; full frame again: {again} px" : "")}");
+            }
+            return failures == 0 ? 0 : 1;
         }
     }
 }

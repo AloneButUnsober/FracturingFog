@@ -164,3 +164,5 @@ The works this page draws on are credited in the bibliography:
 Each fate's colour and its share of the frame: Params, *Categories* ([Category colours and legend](../../guide/category-colours.md)).
 
 How fractal the boundaries are, as figures or as a picture: Params, *Basin boundaries* ([Basin boundaries, entropy and dimension](../../guide/basin-measures.md)).
+
+Much of the frame one flat colour? Params, *Solid blocks*, skips tracing the inside of it ([Solid blocks](../../guide/solid-blocks.md)).

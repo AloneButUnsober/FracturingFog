@@ -295,3 +295,5 @@ attractors); see Docs/Resources-Bibliography.md.
 The works this page draws on are credited in the bibliography:
 
 - [Frontier & theoretical fractal R&D](../../../Resources-Bibliography.md#frontier--theoretical-fractal-rd)
+
+Much of the frame one flat colour? Params, *Solid blocks*, skips tracing the inside of it ([Solid blocks](../../guide/solid-blocks.md)).

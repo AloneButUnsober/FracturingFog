@@ -3860,6 +3860,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         RaisePhysicsDerived();   // #2074 physics tab flags + pictures
         RaiseFamilyDerived();   // #2075 bands, preset tile, billiard table
         _basins?.Reload();   // #2285: a view setting can take the outcomes away
+        this.RaisePropertyChanged(nameof(SolidBlocksWaiting));   // #2049: a colour setting can make them flat
         RaisePairDerived();     // #2076 Julibrot Pair field settings, gallery, thumbnails
         ParamChanged?.Invoke();
     }

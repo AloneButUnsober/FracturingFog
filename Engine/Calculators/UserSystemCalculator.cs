@@ -36,8 +36,10 @@ namespace FracturingFog;
 
 public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
-    IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
+    IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
+    /// <summary>#2049 — pixels the last frame filled from a traced ring (solid blocks), 0 when it traced all.</summary>
+    public long LastSolidFilled { get; private set; }
     /// <summary>#2162 — the route of the last frame (GPU fp32, or the CPU and why).</summary>
     public GpuRoute LastGpuRoute { get; private set; }
     /// <summary>#2162 — the GPU backend of the last frame ("D3D11 (device), single"), or null for the CPU.</summary>
@@ -65,7 +67,8 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
 
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
+    public bool MaskExact => !SolidBlocks.Active(FractalType.UserSystemBasins, FractalParameters, ColorMap)   // #2049
+        && !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -97,7 +100,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
     public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
     /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
-    public string? SubRectRefusal => null;
+    public string? SubRectRefusal => SolidBlocks.Active(FractalType.UserSystemBasins, FractalParameters, ColorMap) ? SolidBlocks.SubRectRefusal : null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private UserSystemCalculator? _preview;
@@ -162,6 +165,10 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
+        // #2049 — a filled pixel was not traced: it has no steps or drift to report.
+        var solid = SolidBlocks.For(FractalType.UserSystemBasins, p, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer,
+            onFill: idx => { DriftBuffer[idx] = float.NaN; StepsBuffer[idx] = -1; });
+        LastSolidFilled = 0;
 
         void Store(int idx, in UserSystemOutcome o)
         {
@@ -192,8 +199,9 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         try
         {
             // #2162 / #2197 — the GPU route (fp32): see the file header.
-            if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, Store, Pixel, ct))
+            if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, solid, Store, Pixel, ct))
             {
+                LastSolidFilled = solid?.Filled ?? 0;
                 two?.Finish(ColorBuffer); BasinFieldPass.Apply(p, GateBuffer, Width, Height, ColorBuffer, ct);
                 PublishShares(scene);
                 PublishReport(scene, started, cancelled: false);
@@ -202,7 +210,12 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
             if (ct.IsCancellationRequested) { PublishReport(scene, started, cancelled: true); return; }
             UserSystemRenderProgress.SetOnGpu(false);
 
-            Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
+            if (solid != null)
+            {
+                solid.Run(width, height, Pixel, ct, UserSystemRenderProgress.RowDone);
+                LastSolidFilled = solid.Filled;
+            }
+            else Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
             {
                 if (ct.IsCancellationRequested) return;
                 int row = y * width;
@@ -373,7 +386,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
 
     /// <summary>#2162 — run the frame on the GPU when the route allows; sets the route either way.</summary>
     private bool TryGpu(FractalParameters p, UserSystemScene scene, int width, int height, double cx, double cy, double zoom,
-        byte[]? mask, StoreFn store, Action<int> pixel, CancellationToken ct)
+        byte[]? mask, SolidBlocks? solid, StoreFn store, Action<int> pixel, CancellationToken ct)
     {
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         var fx = p.Lighting;
@@ -405,7 +418,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
                 store(idx, UserSystemGpu.OutcomeOf(scene, r, i, a, b));   // #2257: with the energy drift
             },
             idx => pixel(idx),
-            ct);
+            ct, solid);
         if (gpu.Cancelled) return false;   // #2214: a cancelled frame keeps the last route (the caller stops)
         LastGpuBackend = gpu.Backend;
         LastFrameApproximate = gpu.Approximate;

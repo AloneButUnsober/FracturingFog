@@ -1923,6 +1923,13 @@ namespace FracturingFog.Models
         /// as an angle in radians, counted from 0 in the order of the text (user Hamiltonian: the positions,
         /// then the momenta), 0–7. Default 0.</summary>
         public int PhysicsAngleState { get; set; }
+        /// <summary>#2049 — solid blocks: trace the ring of each 16 x 16 tile and fill the inside when the whole
+        /// ring has one outcome. Runs only with one flat colour per outcome
+        /// (<see cref="PhysicsColouringCapabilities.FlatOutcomes"/>, no theme that shades) and without Relief 3D;
+        /// it can miss an island of another outcome wholly inside a tile. For the families of
+        /// <see cref="PhysicsColouringCapabilities.UsesSolidBlocks"/>; Hénon-Heiles and the black hole shadows
+        /// have their own switch. Default false.</summary>
+        public bool PhysicsSolidBlocks { get; set; }
 
         // ── Category colours (#2267) ───────────────────────────────────────
         /// <summary>#2267 — colours of the family's categories (roots, gates, holes, exits, fates, openings) as
@@ -3318,6 +3325,7 @@ namespace FracturingFog.Models
                 UserSysChannelScale = UserSysChannelScale,
                 PhysicsColourBy = PhysicsColourBy, PhysicsShadeFates = PhysicsShadeFates,   // #2262
                 PhysicsChannelScale = PhysicsChannelScale, PhysicsAngleState = PhysicsAngleState,
+                PhysicsSolidBlocks = PhysicsSolidBlocks,   // #2049
                 CategoryColors = CategoryColors, CategoryColorsFamily = CategoryColorsFamily, CategoryShade = CategoryShade,   // #2267
                 BasinField = BasinField, BasinWindow = BasinWindow,   // #2285
                 BasinEdge = BasinEdge, BasinEdgeWidth = BasinEdgeWidth, BasinShade = BasinShade, BasinWada = BasinWada,   // #2264

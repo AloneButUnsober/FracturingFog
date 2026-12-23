@@ -35,8 +35,10 @@ namespace FracturingFog;
 
 public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator,
-    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
+    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
+    /// <summary>#2049 — pixels the last frame filled from a traced ring (solid blocks), 0 when it traced all.</summary>
+    public long LastSolidFilled { get; private set; }
     // #2163 — the GPU route of the Fates view (shared ODE frame) and the live-frame contract (#2197).
     public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
     public string? LastGpuBackend { get; private set; }
@@ -69,7 +71,8 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
     /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
     public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
     /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
-    public string? SubRectRefusal => FractalParameters.BhRingView == BlackHoleRingView.Fates ? null : "the section view plots orbits seeded across the whole frame";
+    public string? SubRectRefusal => FractalParameters.BhRingView != BlackHoleRingView.Fates ? "the section view plots orbits seeded across the whole frame"
+        : SolidBlocks.Active(FractalType.BlackHoleRingOrbits, FractalParameters, ColorMap) ? SolidBlocks.SubRectRefusal : null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private BlackHoleRingCalculator? _preview;
@@ -136,6 +139,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         });
         if (ct.IsCancellationRequested) return;
 
+        LastSolidFilled = 0;
         if (p.BhRingView == BlackHoleRingView.Fates) { Fates(scene, lamCol, ct); return; }
         LastGpuRoute = FracturingFog.Render.GpuRoute.Cpu("Section view", "the Poincare section records every crossing on the CPU");
         LastGpuBackend = null; LastGpuMeasurement = null; LastFrameApproximate = false;
@@ -150,6 +154,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
                                        CategoryColours.From(FractalType.BlackHoleRingOrbits, FractalParameters), pixels: Width * Height);
         double shadeRef = Math.Log(1.0 + scene.FateTime);
+        var solid = SolidBlocks.For(FractalType.BlackHoleRingOrbits, FractalParameters, ColorMap, null, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
         void Store(int idx, int gate, double time, int steps, ReadOnlySpan<double> fin)
         {
             GateBuffer[idx] = (sbyte)gate;
@@ -179,6 +184,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             var o = ScatteringIntegrator.Trace(ref sys, s, in settings);
             Store(idx, sys.Gate, sys.Time, o.Steps, s);
         }
+        void CpuPixel(int idx) { Span<double> s = stackalloc double[BlackHoleRingGpu.StateSize]; Pixel(idx, s); }
 
         // #2163 — the GPU route; pixels outside the accessible region stay on the CPU.
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
@@ -186,13 +192,18 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             BlackHoleRingGpu.Job(scene),
             w, h, null, Launch,
             (idx, res, i) => { var (gate, time) = BlackHoleRingGpu.OutcomeOf(res, i); Store(idx, gate, time, res.Steps[i], res.Final.AsSpan(i * BlackHoleRingGpu.StateSize, BlackHoleRingGpu.StateSize)); },
-            idx => { Span<double> s = stackalloc double[BlackHoleRingGpu.StateSize]; Pixel(idx, s); },
-            ct);
+            CpuPixel, ct, solid);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;
-        if (gpu.OnGpu) paint.Finish(ColorBuffer);   // #2266
+        if (gpu.OnGpu) { LastSolidFilled = solid?.Filled ?? 0; paint.Finish(ColorBuffer); }   // #2266
         if (gpu.OnGpu || ct.IsCancellationRequested) return;
+        if (solid != null)
+        {
+            solid.Run(w, h, CpuPixel, ct);
+            LastSolidFilled = solid.Filled;
+            return;   // flat colours: nothing to equalise afterwards
+        }
 
         Parallel.For(0, h, new ParallelOptions { CancellationToken = ct }, y =>
         {

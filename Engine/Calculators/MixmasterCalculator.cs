@@ -34,8 +34,10 @@ namespace FracturingFog;
 
 public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
-    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
+    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
+    /// <summary>#2049 — pixels the last frame filled from a traced ring (solid blocks), 0 when it traced all.</summary>
+    public long LastSolidFilled { get; private set; }
     // #2163 — the GPU route (shared ODE frame) and the live-frame contract (#2197), as SpinningBinaryCalculator.
     public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
     public string? LastGpuBackend { get; private set; }
@@ -49,7 +51,8 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
     /// <summary>Always true: no pass reads neighbouring pixels.</summary>
-    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
+    public bool MaskExact => !SolidBlocks.Active(FractalType.MixmasterBasins, FractalParameters, ColorMap)   // #2049
+        && !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -71,7 +74,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
     /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
     public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
     /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
-    public string? SubRectRefusal => null;
+    public string? SubRectRefusal => SolidBlocks.Active(FractalType.MixmasterBasins, FractalParameters, ColorMap) ? SolidBlocks.SubRectRefusal : null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private MixmasterCalculator? _preview;
@@ -125,6 +128,8 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
+        var solid = SolidBlocks.For(FractalType.MixmasterBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
+        LastSolidFilled = 0;
 
         void Store(int idx, in MixmasterOutcome o, ReadOnlySpan<double> fin)
         {
@@ -148,6 +153,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
             var o = scene.Trace(px, py, s);
             Store(idx, o, s);
         }
+        void CpuPixel(int idx) { Span<double> s = stackalloc double[MixmasterGpu.StateSize]; Pixel(idx, s); }
 
         // #2163 — the GPU route (double only); pixels with no launch stay on the CPU.
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
@@ -159,13 +165,18 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
                 return scene.LaunchState(px, py, st);
             },
             (idx, res, i) => Store(idx, MixmasterGpu.OutcomeOf(res, i), res.Final.AsSpan(i * MixmasterGpu.StateSize, MixmasterGpu.StateSize)),
-            idx => { Span<double> s = stackalloc double[MixmasterGpu.StateSize]; Pixel(idx, s); },
-            ct);
+            CpuPixel, ct, solid);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;
-        if (gpu.OnGpu) paint.Finish(ColorBuffer);   // #2266
+        if (gpu.OnGpu) { LastSolidFilled = solid?.Filled ?? 0; paint.Finish(ColorBuffer); }   // #2266
         if (gpu.OnGpu || ct.IsCancellationRequested) return;
+        if (solid != null)
+        {
+            solid.Run(width, height, CpuPixel, ct);
+            LastSolidFilled = solid.Filled;
+            return;   // flat colours: nothing to equalise afterwards
+        }
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {

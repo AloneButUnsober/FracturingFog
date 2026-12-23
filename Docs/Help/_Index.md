@@ -69,6 +69,7 @@ Don't re-run it: it would overwrite the pages.
 - [Navigation and features](guide/navigation-and-features.md)
 - [Using Help](guide/help-centre.md)
 - [Regions](guide/regions.md)
+- [Solid blocks (faster basin pictures)](guide/solid-blocks.md)
 - [Toolbar](guide/toolbar.md)
 
 ### Capture
