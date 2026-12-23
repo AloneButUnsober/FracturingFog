@@ -40,9 +40,10 @@
 // Shader-model limits (as BlackHoleKernelSource, #1972): cs_5_0 doubles have add / mul /
 // compare but no divide, sqrt or pow, so RCP and SQRT refine a float seed by Newton's method
 // in double, and the controller's err^(-1/5) starts from a float pow refined by two Newton
-// steps in double (PowM02). They agree with IEEE division / square root / Math.Pow to the last
-// unit or two, so trajectories match the CPU except where chaos amplifies an ulp (basin
-// boundaries), which the tests and the probe bound.
+// steps in double (PowM02; an error below 1e-30 counts as 1e-30, #2349: below ~1e-38 the float seed
+// was infinite and the next step not a number, while either value gives the largest growth, x5). They
+// agree with IEEE division / square root / Math.Pow to the last unit or two, so trajectories match the
+// CPU except where chaos amplifies an ulp (basin boundaries), which the tests and the probe bound.
 //
 // #2163 (Physics DSL P4): FAM_STAGE_LOOP, the same integrator with one call site per family
 // function. FXC inlines every call, and a family built on the software double library (a sine is
@@ -180,6 +181,7 @@ RWStructuredBuffer<uint> Running : register(u2);
 REAL RCP(REAL a) { REAL x = (REAL)(1.0f / (float)a); x = x * (2.0L - a * x); x = x * (2.0L - a * x); return x; }
 REAL PowM02(REAL e)
 {
+    e = max(e, 1e-30L);   // #2349
     REAL y = (REAL)pow((float)e, -0.2f);
     [unroll] for (int i = 0; i < 2; i++) { REAL y2 = y * y; y = 0.8L * y + 0.2L * RCP(y2 * y2 * e); }
     return y;
@@ -213,7 +215,7 @@ REAL SQRT(REAL a)
 #define R_trunc(a) SD_Trunc(a)
 #else
 REAL RCP(REAL a) { return 1.0f / a; }
-REAL PowM02(REAL e) { return pow(e, -0.2f); }
+REAL PowM02(REAL e) { return pow(max(e, 1e-30f), -0.2f); }
 REAL SQRT(REAL a) { return sqrt(a); }
 #define R_sin(a) sin(a)
 #define R_cos(a) cos(a)
