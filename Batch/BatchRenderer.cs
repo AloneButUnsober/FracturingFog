@@ -1639,7 +1639,7 @@ namespace FracturingFog.Batch
                 CenterY = cy,
                 Zoom = zoom,
                 MaxIterations = iter,
-                ColorMap = theme,
+                ColorMap = CategoryThemes.With(theme, fp),   // #2267
                 Quality = quality,
                 BlaTolerance = fp.BlaTolerance,   // #1275
                 SolidRegionSkip = fp.SolidRegionSkip,   // #1343
@@ -1952,7 +1952,7 @@ namespace FracturingFog.Batch
                 CenterY4 = region.CenterY4, CenterY5 = region.CenterY5, CenterY6 = region.CenterY6, CenterY7 = region.CenterY7,
                 Zoom = zoom,
                 MaxIterations = iter,
-                ColorMap = theme,
+                ColorMap = CategoryThemes.With(theme, moireFp),   // #2267
                 Quality = quality ?? region.QualityPreset ?? QualityPreset.Standard,
             };
             calc.SetDepth(region.CentreExact, zoomLog10);   // #1860: past OD / double
@@ -3137,7 +3137,7 @@ namespace FracturingFog.Batch
                 CenterY4 = c.Im.X4, CenterY5 = c.Im.X5, CenterY6 = c.Im.X6, CenterY7 = c.Im.X7,
                 Zoom = zoom,
                 MaxIterations = iter,
-                ColorMap = theme,
+                ColorMap = CategoryThemes.With(theme, moireFp),   // #2267
                 Quality = quality,
             };
             calc.SetDepth(exact, zoomLog10);   // #1860: past OD / double

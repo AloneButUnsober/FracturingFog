@@ -301,7 +301,7 @@ public sealed class UserSystemSectionsView : UserControl
         Paint();
         r.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(UserSysFateRow.Colour) or nameof(UserSysFateRow.IsCustom)) Paint(); };
         ToolTip.SetTip(swatch, "Colour of " + r.Name + ": pick from the safe palette or type #RRGGBB.");
-        swatch.Click += (_, _) => ColourFlyout(r).ShowAt(swatch);
+        swatch.Click += (_, _) => CategoryColourFlyout.Create(r.Name, r.Hex, r.SetColour).ShowAt(swatch);
         g.Children.Add(swatch);
 
         var name = new TextBlock { Text = r.Name, FontFamily = Mono, Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -313,43 +313,6 @@ public sealed class UserSystemSectionsView : UserControl
         share.Bind(TextBlock.TextProperty, new AvBinding(nameof(UserSysFateRow.ShareText)));
         Grid.SetColumn(share, 3); g.Children.Add(share);
         return g;
-    }
-
-    private Flyout ColourFlyout(UserSysFateRow r)
-    {
-        var flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
-        var stack = new StackPanel { Spacing = 6, Width = 250 };
-        stack.Children.Add(new TextBlock { Text = "Colour · " + r.Name, FontWeight = FontWeight.SemiBold });
-        var wrap = new WrapPanel();
-        foreach (var hex in _vm?.UserSysSafePalette ?? Array.Empty<string>())
-        {
-            var b = new Button
-            {
-                Width = 24, Height = 24, Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(0),
-                Background = new SolidColorBrush(Color.Parse(hex)), BorderBrush = Rule, BorderThickness = new Thickness(1),
-            };
-            ToolTip.SetTip(b, hex);
-            string h = hex;
-            b.Click += (_, _) => { r.SetColour(h); flyout.Hide(); };
-            wrap.Children.Add(b);
-        }
-        stack.Children.Add(wrap);
-        var hexBox = new TextBox { Text = r.Hex, FontFamily = Mono, PlaceholderText = "#RRGGBB" };
-        var bad = new TextBlock { Text = "Not a colour: use #RRGGBB.", Foreground = Warn, FontSize = 11, IsVisible = false };
-        hexBox.KeyDown += (_, e) =>
-        {
-            if (e.Key != global::Avalonia.Input.Key.Enter) return;
-            if (UserSystemFatePalette.ParseColour(hexBox.Text) == null) { bad.IsVisible = true; return; }
-            r.SetColour(hexBox.Text);
-            flyout.Hide();
-        };
-        stack.Children.Add(hexBox);
-        stack.Children.Add(bad);
-        var def = new Button { Content = "Default", FontSize = 11 };
-        def.Click += (_, _) => { r.SetColour(null); flyout.Hide(); };
-        stack.Children.Add(new DockPanel { Children = { def, Note("safe palette · #hex + Enter") } });
-        flyout.Content = stack;
-        return flyout;
     }
 
     // ── Colouring ───────────────────────────────────────────────────────────────────────────────
@@ -371,6 +334,18 @@ public sealed class UserSystemSectionsView : UserControl
             "Palette units per unit of the channel (× 24): higher values cycle the active palette faster.");
         scaleLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
         stack.Children.Add(scaleLine);
+        // #2262 — the angle variable, and hue = fate with the channel as brightness.
+        var angle = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        angle.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsAngleNames)));
+        angle.Bind(SelectingItemsControl.SelectedIndexProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsAngleState)) { Mode = AvBindingMode.TwoWay });
+        var angleLine = Row("Angle variable", angle, "The state variable read as an angle in radians (one of the first eight). --param PhysicsAngleState counts them from 0.");
+        angleLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysPicksAngle)));
+        stack.Children.Add(angleLine);
+        var fates = new CheckBox { Content = "Hue = fate, brightness = this channel" };
+        fates.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsShadeFates)) { Mode = AvBindingMode.TwoWay });
+        fates.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
+        ToolTip.SetTip(fates, "Keep each fate's colour and draw the channel as brightness stripes on it. --param PhysicsShadeFates=true");
+        stack.Children.Add(fates);
         stack.Children.Add(Note("Time to fate, Steps and Energy drift use the active colour theme. FTLE / FLI / MEGNO add the variational equations (#2149)."));
         return stack;
     }

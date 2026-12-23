@@ -39,6 +39,8 @@ lets written above it.
   potential V = ...         x' = vx, vx' = -dV/dx, ... from a potential
   hamiltonian H = ...       q' = dH/dp, p' = -dH/dq from a Hamiltonian
   energy = ...              a monitored quantity (not enforced)
+  monitor NAME = ...        a value of the final state for a ColorGen
+                            theme (at most 8: inputs m0 to m7)
   launch x y [z]            the pixel axes
   init v = ...              the launch value of another variable
   init p where H = E        p solved so that H = E
@@ -284,12 +286,35 @@ it too: an energy that never changes means a conservative system, one
 that only falls a dissipative one (see the Physics Lab page, "Badges
 and render states").
 
+## Monitors
+
+`monitor NAME = EXPR` names a value of your own, taken once per launch
+at the end of the trajectory (the final state and time). A ColorGen
+theme reads the monitors in order as `m0` to `m7` (see the ColorGen
+guide, section 2.3). They change nothing in the trace, and without
+such a theme nothing in the picture.
+
+A damped pendulum that reports angle times rate, and its energy, at the
+end:
+
+```system
+state theta omega
+param g = 0.2 [0, 1]
+theta' = omega
+omega' = -g*omega - sin(theta)
+energy = omega^2/2 - cos(theta)
+monitor spin = theta*omega
+monitor left = omega^2/2 - cos(theta)
+exit if abs(theta) > 4
+```
+
 ## Limits
 
 ```text
   state variables     16 (one less when the equations read t)
   params with a slot  8 (UserSysP0..P7); more params keep their value
   fates               0..15
+  monitors            8
   text                100,000 characters
   nesting             1000 levels
   node budget         20,000 distinct operations per part after

@@ -719,6 +719,7 @@ public static class FractalAnimatableParamsMap
             Notes: "Jacobi constant of every launch: lower values carry more energy and open the escape necks."),
         new("ThreeBodyLaunchAngle", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0,
             Notes: "FixedAngle launch direction in degrees."),
+        new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
     };
 
     // #1944 — magnetised black hole: the interaction strength (both views), and the
@@ -733,6 +734,7 @@ public static class FractalAnimatableParamsMap
             Notes: "Axial angular momentum of every launch (Meridional view)."),
         new("MagBhLaunchAngle", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0,
             Notes: "Meridional launch direction in degrees."),
+        new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
     };
 
     // #1945 — spinning binaries: spin magnitudes, spin azimuths and the initial speed. Every
@@ -743,6 +745,7 @@ public static class FractalAnimatableParamsMap
         new("SpinBinChi2", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 1.0, Notes: "Spin of body 2 (S2/m2²)."),
         new("SpinBinPhi1", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0, Notes: "Azimuth of spin 1 in degrees."),
         new("SpinBinVelocity", AnimatableParamKind.ScalarDouble, Min: 0.1, Max: 0.7, Notes: "Initial relative speed."),
+        new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
     };
 
     // #1946 — Mixmaster: the exit threshold and the Anisotropy launch rates.
@@ -751,6 +754,7 @@ public static class FractalAnimatableParamsMap
         new("MixUExit", AnimatableParamKind.ScalarDouble, Min: 3.0, Max: 16.0, Notes: "Exit once a Kasner epoch has u above this."),
         new("MixAlphaDot", AnimatableParamKind.ScalarDouble, Min: 1.0, Max: 20.0, Notes: "(ln a)' of the Anisotropy launch."),
         new("MixOmega", AnimatableParamKind.ScalarDouble, Min: -3.0, Max: 0.0, Notes: "Volume variable Omega of the Anisotropy launch."),
+        new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
     };
 
     // #1947 — black hole + ring: the ring mass (the regular -> chaotic transition), its radius and
@@ -760,6 +764,7 @@ public static class FractalAnimatableParamsMap
         new("BhRingMass", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 2.0, Notes: "Ring mass / black hole mass: 0 is plain Schwarzschild (integrable)."),
         new("BhRingRadius", AnimatableParamKind.ScalarDouble, Min: 6.0, Max: 40.0, Notes: "Ring radius in units of M."),
         new("BhRingEnergy", AnimatableParamKind.ScalarDouble, Min: 0.9, Max: 1.0, Notes: "Specific energy of the orbits."),
+        new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
     };
 
     // #1948 — microlensing: convergence and shear.
@@ -786,6 +791,7 @@ public static class FractalAnimatableParamsMap
     {
         new("UserHamEnergy", AnimatableParamKind.ScalarDouble, Min: -10.0, Max: 10.0, Notes: "The constraint value h0 of H."),
         new("UserHamSectorOffset", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0, Notes: "Angle of exit sector 0's centre, degrees."),
+        new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
     };
 
     // #2161 — User System: the eight param slots (bound to the system text's params in order) and
@@ -827,6 +833,7 @@ public static class FractalAnimatableParamsMap
         new("UserPotentialEnergy", AnimatableParamKind.ScalarDouble, Min: -10.0, Max: 10.0, Notes: "Energy E of every launch."),
         new("UserPotentialLaunchAngle", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0, Notes: "FixedAngle launch direction, degrees."),
         new("UserPotentialSectorOffset", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0, Notes: "Angle of exit sector 0's centre, degrees."),
+        new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
     };
 
     // #1713 — Math Plane 3D: the orbit camera.

@@ -18,6 +18,9 @@
 //   potential V = ...               x' = vx, vx' = -dV/dx for positions = first half of the state
 //   hamiltonian H = ...             q' = dH/dp, p' = -dH/dq for q = first half, p = second half
 //   energy = ...                    monitored quantity (default: H, or kinetic + V)
+//   monitor NAME = EXPR             #2261: a named value of the final state (at most 8), read by
+//                                   ColorGen themes as m0, m1, ... in statement order; it changes
+//                                   nothing in the trace
 //   launch x y                      the two pixel axes (default: the first two state variables)
 //   launch x y z                    #2167: a third launch variable, the depth of a launch volume
 //                                   (User System Volume); 2D views set it to the third launch value
@@ -82,6 +85,9 @@ namespace FracturingFog.Models
         public bool IsSolve => Target != null;
     }
 
+    /// <summary>#2261 — one <c>monitor NAME = EXPR</c>: a value of the final state, for colouring.</summary>
+    public sealed record RealSystemMonitor(string Name, RealExpression Value);
+
     /// <summary>#2161 — which shorthand generated the equations, if any.</summary>
     public enum RealSystemShorthand { None, Potential, Hamiltonian }
 
@@ -95,6 +101,8 @@ namespace FracturingFog.Models
         public const int ParamSlots = 8;
         /// <summary>Fates are 0..<c>MaxFate</c> (the gate colours).</summary>
         public const int MaxFate = 15;
+        /// <summary>#2261 — monitors a system may declare (ColorGen's m0..m7).</summary>
+        public const int MaxMonitors = 8;
         public const int MaxSourceLength = 100_000;
 
         public string Source { get; }
@@ -109,6 +117,8 @@ namespace FracturingFog.Models
         /// Always false for a map: its t is the iteration number, not integrated.</summary>
         public bool UsesTime { get; }
         public RealExpression? Energy { get; }
+        /// <summary>#2261 — the monitors, in statement order.</summary>
+        public IReadOnlyList<RealSystemMonitor> Monitors { get; }
         public IReadOnlyList<RealSystemExit> Exits { get; }
         /// <summary>#2165 — the attractor rules, in statement order.</summary>
         public IReadOnlyList<RealSystemAttractor> Attractors { get; }
@@ -148,6 +158,7 @@ namespace FracturingFog.Models
             IsMap = p.IsMap;
             UsesTime = !IsMap && rates.Any(r => r.Uses(TimeIndex));
             Energy = p.EnergyRoot != null ? p.Wrap("energy", p.EnergyRoot) : null;
+            Monitors = p.MonitorRoots.Select(m => new RealSystemMonitor(m.Name, p.Wrap("monitor " + m.Name, m.Root))).ToArray();
             Exits = p.ExitRoots.Select(e => new RealSystemExit(p.Wrap("exit", e.Cond), e.Fate != null ? p.Wrap("exit fate", e.Fate) : null, e.Ordinal)).ToArray();
             Attractors = p.AttractorRoots.Select(a =>
             {
@@ -226,7 +237,7 @@ namespace FracturingFog.Models
         private static readonly string[] StatementWords =
         {
             "state", "param", "let", "energy", "exit", "classify", "launch", "init", "forbid", "maxstep",
-            "section", "potential", "hamiltonian", "attractor",
+            "section", "potential", "hamiltonian", "attractor", "monitor",
         };
 
         private sealed class SystemTextException : Exception
@@ -257,6 +268,8 @@ namespace FracturingFog.Models
             private int _kindPos = -1;
             public readonly List<(int Index, RNode Root, RNode? Rhs, int Sign, int Pos)> InitRoots = new();
             public readonly List<RNode> ForbidRoots = new();
+            /// <summary>#2261 — monitors, in statement order.</summary>
+            public readonly List<(string Name, RNode Root)> MonitorRoots = new();
             public int LaunchA = -1, LaunchB = -1, LaunchC = -1;
             public RealSystemShorthand Shorthand;
             private RNode? _shorthandRoot;
@@ -545,6 +558,7 @@ namespace FracturingFog.Models
                         ExpectEq(c, "energy");
                         EnergyRoot = Rest(c, "an expression for the energy");
                         return;
+                    case "monitor": Monitor(c, headPos); return;
                     case "maxstep":
                         Once(ref _maxStepPos, headPos, "maxstep");
                         ExpectEq(c, "maxstep");
@@ -581,7 +595,21 @@ namespace FracturingFog.Models
                 }
                 throw Err($"Unknown statement '{head}' at {At(headPos)}.{EquationSyntax.DidYouMean(head, StatementWords)} " +
                           "Statements: state, param, let, NAME' = ..., NAME -> ..., potential, hamiltonian, energy, launch, init, forbid if, " +
-                          "exit if, attractor, classify, maxstep, section every.");
+                          "exit if, attractor, classify, maxstep, section every, monitor.");
+            }
+
+            // #2261 — monitor NAME = EXPR: a value of the final state for ColorGen themes (m0..m7).
+            private void Monitor(Cursor c, int headPos)
+            {
+                c.Ws();
+                int namePos = c.Pos;
+                string name = c.Ident();
+                if (name.Length == 0) throw Err($"Expected a name after 'monitor' at {At(namePos)}, for example: monitor spin = x*vy - y*vx");
+                CheckNewName(name, namePos, "monitor");
+                if (MonitorRoots.Count >= MaxMonitors)
+                    throw Err($"'monitor {name}' at {At(headPos)}: a system takes at most {MaxMonitors} monitors.");
+                ExpectEq(c, "monitor " + name);
+                MonitorRoots.Add((name, Rest(c, $"an expression for monitor '{name}'")));
             }
 
             private void Once(ref int seen, int pos, string what)

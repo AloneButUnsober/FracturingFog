@@ -101,7 +101,9 @@ public sealed class ColorGenParser
         {
             Next();
             var name = Expect(CgTokenKind.Ident, "identifier after 'let'").Lexeme;
-            if (CgInputs.Scalars.Contains(name) || CgInputs.Constants.ContainsKey(name))
+            // #2261: the outcome inputs' short names (time, steps, s0 ...) may be rebound.
+            if ((CgInputs.Scalars.Contains(name) && !CgInputs.OutcomeScalars.Contains(name))
+                || CgInputs.Constants.ContainsKey(name))
                 throw new ColorGenParseException(
                     $"'{name}' is a built-in input/constant — pick another name at {t.Where}.");
             if (_locals.ContainsKey(name))
@@ -340,7 +342,9 @@ public sealed class ColorGenParser
                 Expect(CgTokenKind.RParen, "')'");
                 return BuildCall(t, args);
             }
-            // Variable / constant.
+            // Variable / constant. A `let` of an outcome input's name wins over the input (#2261).
+            if (CgInputs.OutcomeScalars.Contains(t.Lexeme) && _locals.TryGetValue(t.Lexeme, out var shadowType))
+                return new CgVar { Name = t.Lexeme, IsBuiltIn = false, Type = shadowType, Line = t.Line, Column = t.Column };
             if (CgInputs.Scalars.Contains(t.Lexeme))
                 return new CgVar { Name = t.Lexeme, IsBuiltIn = true, Type = CgType.Scalar, Line = t.Line, Column = t.Column };
             if (CgInputs.Constants.TryGetValue(t.Lexeme, out var k))

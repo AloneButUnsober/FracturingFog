@@ -224,7 +224,12 @@ public sealed class ThreeBodyScene
     /// <summary>Trace (Fates view) or iterate Newton (Lagrange view) from (x, y).
     /// <paramref name="s"/> (length ≥ 4) ends as the final state.</summary>
     public ThreeBodyOutcome Trace(double x, double y, Span<double> s)
-        => View == ThreeBodyView.LagrangeBasins ? Newton(x, y) : Fate(x, y, s);
+    {
+        if (View != ThreeBodyView.LagrangeBasins) return Fate(x, y, s);
+        var o = Newton(ref x, ref y);
+        s[0] = x; s[1] = y;   // #2261: the final point
+        return o;
+    }
 
     private ThreeBodyOutcome Fate(double x, double y, Span<double> s)
     {
@@ -254,7 +259,10 @@ public sealed class ThreeBodyScene
     }
 
     /// <summary>Multivariate Newton-Raphson on ∇Ω = 0 with the analytic Hessian.</summary>
-    public ThreeBodyOutcome Newton(double x, double y)
+    public ThreeBodyOutcome Newton(double x, double y) => Newton(ref x, ref y);
+
+    /// <summary>As <see cref="Newton(double, double)"/>; (x, y) ends where the iteration stopped (#2261).</summary>
+    public ThreeBodyOutcome Newton(ref double x, ref double y)
     {
         double mu = Mu;
         for (int k = 1; k <= NewtonIterations; k++)

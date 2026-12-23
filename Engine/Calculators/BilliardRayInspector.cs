@@ -43,7 +43,7 @@ public static class BilliardRayInspector
         {
             starts[g] = scene.GateStartAngle(g);
             widths[g] = scene.GateWidth(g);
-            colors[g] = Legible(ChaoticBilliardCalculator.GateColor(map, g, scene.GateCount, scene.MaxBounces));
+            colors[g] = Legible(ChaoticBilliardCalculator.GateColor(map, g, scene.GateCount, scene.MaxBounces, scene.Colours));
         }
         bool custom = p.BilliardGeometry == BilliardGeometry.Custom
                       && BilliardLayout.ParseCustomDisks(p.BilliardCustomDisks).Count > 0;
@@ -59,7 +59,7 @@ public static class BilliardRayInspector
         var o = scene.Launch(planeX, planeY, points);
         uint color = o.GateId < 0
             ? DarkFallbackColor
-            : Legible(ChaoticBilliardCalculator.GateColor(map, o.GateId, scene.GateCount, scene.MaxBounces));
+            : Legible(ChaoticBilliardCalculator.GateColor(map, o.GateId, scene.GateCount, scene.MaxBounces, scene.Colours));
         return new BilliardRayPath(planeX, planeY, o.Valid, o.GateId, o.Bounces, points, color,
                                    Summary(scene, planeX, planeY, o));
     }

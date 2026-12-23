@@ -409,7 +409,7 @@
 
             <!-- #1942 — Hénon-Heiles exit basins. -->
             <Grid IsVisible="{Binding IsHenonHeilesBasins}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="View:" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="0" Grid.Column="1"
                           ItemsSource="{Binding HenonHeilesViews}"
@@ -419,12 +419,15 @@
                 <ComboBox Grid.Row="1" Grid.Column="1"
                           ItemsSource="{Binding HenonHeilesChannels}"
                           SelectedItem="{Binding HenonHeilesChannel, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="Exit: which channel the particle leaves through. EscapeTime: how long it stays. TurningPoints: how often it turns back. SaddleDistance: how close it passes a saddle." />
+                          ToolTip.Tip="Exit: which channel the particle leaves through. EscapeTime: how long it stays. TurningPoints: how often it turns back. SaddleDistance: how close it passes a saddle. FinalAngle: the direction it ends up in, one turn on the blue-amber Phase Wheel." />
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Channel scale:" VerticalAlignment="Center" IsVisible="{Binding HhUsesChannel}" />
                 <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding HhUsesChannel}"
                                Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
                                Value="{Binding HenonHeilesChannelScale, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Palette density of the channel colouring." />
+                <CheckBox Grid.Row="6" Grid.Column="1" IsVisible="{Binding HhUsesChannel}" Content="Hue = exit, brightness = this channel"
+                          IsChecked="{Binding PhysicsShadeFates, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Keep each exit's colour and draw the channel as brightness stripes on it (batch: PhysicsShadeFates)." />
                 <CheckBox Grid.Row="3" Grid.Column="1" Content="Shade exits by escape time"
                           IsChecked="{Binding HenonHeilesShadeExits, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Darken each exit colour the longer the particle stays inside. Off: one flat colour per exit (needed for solid blocks)." />
@@ -508,6 +511,28 @@
                 <TextBlock Grid.Row="4" Grid.Column="1"
                            Text="Closed curves: regular orbits. Scattered dots: chaos the ring creates. Without the ring every orbit is a closed curve."
                            TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
+            </Grid>
+
+            <!-- #2262 — the shared outcome colouring. -->
+            <Grid IsVisible="{Binding PhColourRows}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding PhysicsColourBys}"
+                          SelectedItem="{Binding PhysicsColourBy, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Fate: one colour per outcome, darker for later ones. Time: how long it took. Steps: integrator steps used. FinalAngle: the angle at the end (which one depends on the type; see its help page), one turn on the blue-amber Phase Wheel." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Angle variable:" VerticalAlignment="Center" IsVisible="{Binding PhPicksAngle}" />
+                <ComboBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding PhPicksAngle}"
+                          ItemsSource="{Binding PhysicsAngleNames}"
+                          SelectedIndex="{Binding PhysicsAngleState, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="The variable read as an angle in radians, such as a pendulum's position. --param PhysicsAngleState counts them from 0: the positions, then the momenta." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Channel scale:" VerticalAlignment="Center" IsVisible="{Binding PhUsesChannel}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding PhUsesChannel}"
+                               Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
+                               Value="{Binding PhysicsChannelScale, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Palette density of the channel: higher values cycle the palette (or the stripes) faster. An angle repeats this many times per turn, rounded." />
+                <CheckBox Grid.Row="3" Grid.Column="1" IsVisible="{Binding PhUsesChannel}" Content="Hue = fate, brightness = this channel"
+                          IsChecked="{Binding PhysicsShadeFates, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Keep each outcome's colour and draw the channel as brightness stripes on it." />
             </Grid>
         </StackPanel>
 

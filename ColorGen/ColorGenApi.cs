@@ -83,6 +83,14 @@ public static class ColorGenApi
         if (orbitInputs.Count > 0)
             return GenerateOrbit(prog, sanitized, source, orbitInputs, options);
 
+        // #2261 — per-pixel outcome inputs come from the calculator (IOutcomeColorMap.MapOutcome):
+        // interpreter only, for the reason given for billiard themes below.
+        if (UsesInputs(prog, CgInputs.OutcomeScalars))
+            return new GenerateResult(sanitized, "",
+                "Outcome themes (fate / time / steps / s0 / m0 / energyDrift …) run on " +
+                "the interpreter only and cannot be exported to C#. Save the theme " +
+                "to your library to use it.");
+
         // #633 — chaotic-billiard outcome inputs have no escape-time / HLSL
         // representation and no C# template (the outcome is supplied per-pixel by
         // the calculator through IBilliardColorMap.MapBilliard). These themes run

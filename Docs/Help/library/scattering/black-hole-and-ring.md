@@ -48,6 +48,16 @@ particle falls into the black hole, hits the ring, escapes, or is
 still bound at the time limit (interior colour). Slow: every bound
 orbit runs to the limit.
 
+Colour by (#2262, View tab; batch key PhysicsColourBy) shows
+something other than the fate: Time, ln(1 + time), and Steps, ln(1 +
+integrator steps), go through the active palette; FinalAngle is the
+angle from the symmetry axis where the particle ended, one turn on
+the blue-amber Phase Wheel, drawn for trajectories with no fate too.
+Channel scale (PhysicsChannelScale, animatable) sets how fast the
+palette cycles. Hue = fate, brightness = this channel
+(PhysicsShadeFates) keeps each fate's colour and draws the channel
+as brightness stripes on it.
+
 ### How it is computed
 
 The metric, potentials (Schwarzschild and Bach-Weyl, with complete
@@ -144,3 +154,5 @@ Full entries: Docs/Resources-Bibliography.md.
 The works this page draws on are credited in the bibliography:
 
 - [Frontier & theoretical fractal R&D](../../../Resources-Bibliography.md#frontier--theoretical-fractal-rd)
+
+Each fate's colour and its share of the frame: Params, *Categories* ([Category colours and legend](../../guide/category-colours.md)).

@@ -114,9 +114,9 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
     {
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = MagnetisedBhScene.Build(FractalParameters);
-        var billiardMap = ColorMap as IBilliardColorMap;
-        ColorMap.MaxIterations = MaxIterations;
-        uint undecided = ColorMap.InSetColor | 0xFF000000u;
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+                                       CategoryColours.From(FractalType.MagnetisedBlackHole, FractalParameters));
+        const int stateCount = 4;   // rho, theta and their momenta (the kernel's last two are constants)
         double shadeRef = Math.Log(1.0 + scene.TimeCap);
 
         int width = Width, height = Height;
@@ -124,7 +124,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
 
-        void Store(int idx, in MagnetisedBhOutcome o)
+        void Store(int idx, in MagnetisedBhOutcome o, ReadOnlySpan<double> fin)
         {
             if (!o.Valid)
             {
@@ -137,19 +137,14 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
             double v = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
-            uint col;
-            if (billiardMap != null)
-                col = unchecked((uint)billiardMap.MapBilliard(o.Gate, MagnetisedBhSystem.GateCount, (int)Math.Round(t * ShadeCap), ShadeCap, (float)t)) | 0xFF000000u;
-            else if (o.Gate < 0)
-                col = undecided;
-            else
-                col = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), (float)(1.0 - 0.75 * t))) | 0xFF000000u;
-            ColorBuffer[idx] = col;
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, MagnetisedBhSystem.GateCount, o.Time, t, o.Steps, fin),
+                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), fin[1]);   // theta
         }
         void Pixel(int idx, Span<double> s)
         {
             var (a, c) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            Store(idx, scene.Trace(a, c, s));
+            var o = scene.Trace(a, c, s);
+            Store(idx, o, s[..stateCount]);
         }
 
         // #2163 — the GPU route; pixels with no launch (the hole, no orbit, ℰ below the potential) stay on the CPU.
@@ -162,7 +157,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
                 var (a, c) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return MagnetisedBhGpu.Launch(scene, a, c, st);
             },
-            (idx, res, i) => Store(idx, MagnetisedBhGpu.OutcomeOf(res, i)),
+            (idx, res, i) => Store(idx, MagnetisedBhGpu.OutcomeOf(res, i), res.Final.AsSpan(i * MagnetisedBhGpu.StateSize, stateCount)),
             idx => { Span<double> s = stackalloc double[MagnetisedBhGpu.StateSize]; Pixel(idx, s); },
             ct);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route

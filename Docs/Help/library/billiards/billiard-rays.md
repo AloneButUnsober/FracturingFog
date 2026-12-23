@@ -34,6 +34,9 @@ picture is the same live, in batch and in export whatever the thread count.
 **Colour source** sets the hue: density, exit gate, bounces, path length, entry or
 exit angle, gate distance, or self-intersection.
 
+A ColorGen theme that reads the `ray…` inputs or `fate` takes the place of the
+colour source ([ColorGen guide, section 2.3](../../../User/ColorGen-UserGuide.md#23-inputs-read-only-built-ins)).
+
 ## Parameters
 
 ```text
@@ -54,3 +57,5 @@ The mirror layout comes from the Chaotic Billiard parameters.
 
 - [Ott & Tél; Sweet, Ott & Yorke](../../../Resources-Bibliography.md#sweet-ott-yorke-1999)
 - [Paul Bourke, *Wada basins*](../../../Resources-Bibliography.md#bourke-wada)
+
+Each gate's colour and its share of the frame: Params, *Categories* ([Category colours and legend](../../guide/category-colours.md)).

@@ -117,3 +117,5 @@ The works this page draws on are credited in the bibliography:
 - [Specific fractal families](../../../Resources-Bibliography.md#specific-fractal-families)
 - [Kunizô Yoneyama](../../../Resources-Bibliography.md#yoneyama-lakes-of-wada)
 - [Paul Bourke](../../../Resources-Bibliography.md#bourke-wada)
+
+Each opening's colour and its share of the frame: Params, *Categories* ([Category colours and legend](../../guide/category-colours.md)).

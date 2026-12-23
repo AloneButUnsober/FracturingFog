@@ -70,6 +70,8 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, FracturingFog.
     public int Width { get; private set; }
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
+    /// <summary>#2267 — per-pixel opening of the last frame's rays, −1 trapped.</summary>
+    public sbyte[] GateBuffer { get; private set; } = Array.Empty<sbyte>();
 
     public double CenterX { get; set; } = 0.0;
     public double CenterY { get; set; } = 0.0;
@@ -256,6 +258,9 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, FracturingFog.
         var billiardMap = ColorMap as IBilliardColorMap;
         uint trapped = ColorMap.InSetColor;
         bool mute = p.MirrorSpheresMuteMisses;
+        if (GateBuffer.Length != width * height) GateBuffer = new sbyte[width * height];
+        var gates = GateBuffer;
+        var cat = CategoryColours.From(FractalType.MirrorSpheres, p);   // #2267 (Basins mode; Photo has its opening paints)
         double reflectance = Math.Clamp(p.MirrorSpheresReflectance, 0.0, 1.0);
         double pathRef = cam.Distance * 4.0;
         var paint = MirrorSpheresPalette.Parse(p.MirrorSpheresOpeningColors);
@@ -295,7 +300,8 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, FracturingFog.
                 }
                 else
                 {
-                    col = billiardMap != null
+                    col = cat.Has(o.Gate) ? unchecked((uint)cat.Base(o.Gate, 0))
+                        : billiardMap != null
                         ? unchecked((uint)billiardMap.MapBilliard(o.Gate, MirrorSpheresScene.OpeningCount, o.Bounces, maxBounces,
                             (float)Math.Clamp(o.PathLength / pathRef, 0.0, 1.0)))
                         : OpeningColor(o.Gate);
@@ -305,9 +311,10 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, FracturingFog.
                     }
                     else if (reflectance < 1.0 && o.Bounces > 0)
                     {
-                        col = unchecked((uint)BilliardColorHelper.Shade(unchecked((int)col), (float)Math.Pow(reflectance, o.Bounces)));
+                        col = unchecked((uint)BilliardColorHelper.Shade(unchecked((int)col), cat.Shade((float)Math.Pow(reflectance, o.Bounces))));
                     }
                 }
+                gates[idx] = (sbyte)o.Gate;
                 renderBuffer[idx] = col;
             }
         });

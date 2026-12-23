@@ -137,6 +137,7 @@ public sealed partial class FractalParamsViewModel
         UpdateUserSysShares();
 
         if (namesChanged) this.RaisePropertyChanged(nameof(UserSysStateNames));
+        SyncAngleNames();   // #2262
         foreach (var n in new[] { nameof(UserSysLaunchAxisA), nameof(UserSysLaunchAxisB),
                                   nameof(UserSysOthersText), nameof(UserSysSectionText), nameof(UserSysFrozenNote),
                                   nameof(UserSysHasFrozen), nameof(UserSysHasEnergy), nameof(UserSysAxisRangeA), nameof(UserSysAxisRangeB) })
@@ -299,10 +300,6 @@ public sealed partial class FractalParamsViewModel
         }
     }
 
-    /// <summary>The safe palette offered by a fate swatch's flyout (the defaults, then the no-fate grey).</summary>
-    public IReadOnlyList<string> UserSysSafePalette { get; } =
-        UserSystemFatePalette.Default.Select(UserSystemFatePalette.Hex).Append(UserSystemFatePalette.Hex(UserSystemFatePalette.NoFate)).ToArray();
-
     private ReactiveCommand<Unit, Unit>? _usResetColoursCmd;
     /// <summary>Every fate and the no-fate colour back to the default palette.</summary>
     public ReactiveCommand<Unit, Unit> UserSysResetColoursCommand => _usResetColoursCmd ??= ReactiveCommand.Create(() =>
@@ -320,6 +317,7 @@ public sealed partial class FractalParamsViewModel
             _p.UserSysColourBy = value;
             this.RaisePropertyChanged(nameof(UserSysColourIsFate));
             this.RaisePropertyChanged(nameof(UserSysColourIsChannel));
+            this.RaisePropertyChanged(nameof(UserSysPicksAngle));   // #2262
             Fire();
         }
     }
@@ -336,6 +334,7 @@ public sealed partial class FractalParamsViewModel
         new UserSysColouring(UserSystemColourBy.TimeToFate, "Time to fate", "how long it took; boundaries take longest", true),
         new UserSysColouring(UserSystemColourBy.Steps, "Steps", "integrator steps used: shows where the system is stiff", true),
         new UserSysColouring(UserSystemColourBy.EnergyDrift, "Energy drift", "how far the declared energy moved: an integrator trust map (not a check for a system meant to lose energy)", true),
+        new UserSysColouring(UserSystemColourBy.FinalAngle, "Final angle", "where an angle variable points at the end (a pendulum's theta), one turn on the blue-amber Phase Wheel", true),
         new UserSysColouring(null, "FTLE", "how fast nearby launches separate over the time span (needs #2149)", false),
         new UserSysColouring(null, "FLI", "fast Lyapunov indicator: separates chaotic from regular orbits quickly (needs #2149)", false),
         new UserSysColouring(null, "MEGNO", "levels off near 2 on regular orbits, keeps growing on chaotic ones (needs #2149)", false),

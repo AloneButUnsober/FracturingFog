@@ -155,13 +155,14 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         var p = FractalParameters;
         var scene = HenonHeilesScene.Build(p);
         var channel = p.HenonHeilesChannel;
-        double scale = ChannelPaletteScale * (double.IsFinite(p.HenonHeilesChannelScale) ? Math.Clamp(p.HenonHeilesChannelScale, 0.01, 100.0) : 1.0);
+        double scale = double.IsFinite(p.HenonHeilesChannelScale) ? Math.Clamp(p.HenonHeilesChannelScale, 0.01, 100.0) : 1.0;
         var billiardMap = ColorMap as IBilliardColorMap;
         ColorMap.MaxIterations = MaxIterations;
         var colorMap = ColorMap;
         uint undecided = colorMap.InSetColor | 0xFF000000u;
         double logCap = Math.Log(1.0 + scene.TimeCap);
-        bool shade = p.HenonHeilesShadeExits;
+        bool shade = p.HenonHeilesShadeExits, shadeFates = p.PhysicsShadeFates && channel != HenonHeilesChannel.Exit;   // #2262
+        var cat = CategoryColours.From(FractalType.HenonHeilesBasins, p);   // #2267
 
         int width = Width, height = Height;
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
@@ -172,7 +173,8 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         LastGpuMeasurement = null;
         LastFrameApproximate = false;
 
-        void Store(int idx, in HenonHeilesOutcome o)
+        var outcomeMap = colorMap as IOutcomeColorMap;   // #2261: colours every outcome itself
+        void Store(int idx, in HenonHeilesOutcome o, ReadOnlySpan<double> fin)
         {
             if (!o.Valid)
             {
@@ -184,12 +186,16 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
             ExitBuffer[idx] = (sbyte)o.Exit;
             double logT = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)logT;
-            ColorBuffer[idx] = Colour(channel, o, logT, logCap, scale, billiardMap, colorMap, undecided, shade);
+            ColorBuffer[idx] = outcomeMap != null
+                ? OutcomePainter.Outcome(outcomeMap, OutcomePainter.Sample(o.Exit, HenonHeilesSystem.ExitCount, o.Time,
+                    Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0), o.Steps, fin))
+                : Colour(channel, o, logT, logCap, scale, billiardMap, colorMap, undecided, shade, shadeFates, Math.Atan2(fin[1], fin[0]), cat);
         }
         void Pixel(int x, int y, Span<double> s)
         {
             var (a, b) = PlaneAt(x + offX + 0.5, y + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            Store(y * width + x, scene.Trace(a, b, s));
+            var o = scene.Trace(a, b, s);
+            Store(y * width + x, o, s);
         }
 
         // #2049 — the GPU route (shared ODE frame: route, kernel, Auto, trivial pixels on the CPU).
@@ -204,7 +210,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
                 var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return scene.LaunchState(a, b, st) && st[0] * st[0] + st[1] * st[1] <= exit2;
             },
-            (idx, r, i) => Store(idx, HenonHeilesGpu.OutcomeOf(r, i)),
+            (idx, r, i) => Store(idx, HenonHeilesGpu.OutcomeOf(r, i), r.Final.AsSpan(i * 4, 4)),
             idx => { Span<double> s = stackalloc double[4]; Pixel(idx % width, idx / width, s); },
             ct);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
@@ -240,8 +246,11 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
     }
 
     private static uint Colour(HenonHeilesChannel channel, in HenonHeilesOutcome o, double logT, double logCap,
-                               double scale, IBilliardColorMap? billiard, IColorMap map, uint undecided, bool shadeExits = true)
+                               double scale, IBilliardColorMap? billiard, IColorMap map, uint undecided, bool shadeExits,
+                               bool shadeFates, double angle, in CategoryColours cat)
     {
+        if (cat.Has(o.Exit)) billiard = null;   // #2267: an exit's own colour wins over the theme
+        int exitRgb = cat.Base(o.Exit, BilliardColorHelper.GateColor(o.Exit));
         if (channel == HenonHeilesChannel.Exit)
         {
             if (billiard != null)
@@ -253,16 +262,17 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
             if (o.Exit < 0) return undecided;
             // Okabe-Ito colour per exit; brighter for quick exits, darker near the boundary.
             float shade = shadeExits ? (float)(1.0 - 0.75 * Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0)) : 1f;   // #2049 flat option
-            return unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Exit), shade)) | 0xFF000000u;
+            return unchecked((uint)BilliardColorHelper.Shade(exitRgb, cat.Shade(shade))) | 0xFF000000u;
         }
-        if (o.Exit < 0) return undecided;
         double v = channel switch
         {
             HenonHeilesChannel.EscapeTime => logT,
             HenonHeilesChannel.TurningPoints => o.Turns / 4.0,
+            HenonHeilesChannel.FinalAngle => OutcomePainter.Turn(angle),
             _ => Math.Max(0.0, -Math.Log(Math.Max(1e-12, o.MinSaddleDistance))),
         };
-        return BlackHoleShadowCalculator.PaletteColour(map, v * scale);
+        return OutcomePainter.Channel(o.Exit, HenonHeilesSystem.ExitCount, v, scale, channel == HenonHeilesChannel.FinalAngle, shadeFates,
+                                      billiard, map, exitRgb, undecided);
     }
 
     /// <summary>Colour of exit <paramref name="gate"/> as the frame draws it (legends, tests).</summary>

@@ -811,6 +811,84 @@ more than eight params keeps the extras at their declared values.
   frames now run on the GPU (D3D11: Driven Pendulum 4.0×, Damped Pendulum Wells 8.3×, Henon-Heiles Twin
   1.7×, Three-Body Twin 0.7× the CPU), within the rule (at most 2 interior pixels against a floor of 2).
 
+### 8.13 C1 as built (#2261): ColorGen outcome inputs
+
+- **Interface** (`Engine/Interefaces/IOutcomeColorMap.cs`): one record per trajectory, `OutcomeSample`
+  (fate, fate count, time raw and normalised, steps, classified, final state, monitors, energy drift, and
+  the reserved ftle / fli / megno), and `Needs`, the groups a theme reads. Inputs are listed in the ColorGen
+  guide §2.3. Interpreter only, like the billiard (#633) and wave (#1593) inputs.
+- **One colour pass** (`Engine/Models/OutcomePainter.cs`): the eight ODE families with a gate per pixel hand
+  it the sample and it picks the outcome theme, the billiard theme or the built-in palette. The User System
+  and Black Hole Shadows calculators call the outcome theme from their own colour functions. The colour pass
+  always runs on the CPU, on the traces of either route.
+- **Language**: `monitor NAME = EXPR` (at most 8), evaluated once per launch on the final state. Not a
+  reserved word. It adds nothing to the trace or to a GPU kernel.
+- **Names**: the inputs' names were free before, so a `let` may reuse one and wins from the next line on.
+  Saved themes keep parsing and keep their class (no special map unless an input is really read).
+- **Limits**: a launch-volume cell keeps only fate, time and classified, so the other inputs read 0 on User
+  System Volume. A Black Hole Shadows theme that reads the state renders on the CPU, since the GPU kernel
+  does not return it. Only the first eight state variables are exposed (Spinning Binaries has 13).
+- **Checks** (`Server.Tests/S2261OutcomeColorGenTests.cs`): a damped pendulum written out in the test and
+  handed straight to the integrator gives the same value as every input's pixel; the built-in families
+  against their own trace of the pixel's launch; the poster and command-line route equals the live frame;
+  the GPU route's sample equals the CPU's. All built-in presets of the categorical types render bit for bit
+  as before under four themes (one-off comparison against main, 294 frames).
+
+### 8.14 C2 as built (#2262): shared fate shading, final angle, categorical drives
+
+- **Shared helper** (`OutcomePainter.ShadedFate` / `Channel`): the black-hole "hue = fate, brightness =
+  channel" shading (#1924) moved there unchanged and is offered on every physics family with fates.
+- **Keys**: `PhysicsColourBy` (Fate, Time, Steps, FinalAngle), `PhysicsShadeFates`, `PhysicsChannelScale`
+  (animatable) and `PhysicsAngleState`, written to a region or command only when off their defaults.
+  Hénon-Heiles and the user systems keep their own channel settings, gain a *Final angle* entry
+  and share `PhysicsShadeFates`; black holes keep `BlackHoleShadeFates`. The user system library saves
+  the two keys a system reads.
+- **Final angle**: user systems and user Hamiltonians read the picked state variable; the others have one
+  angle each (final direction, polar angle, orbital phase, the direction in Mixmaster's anisotropy plane).
+  It is drawn on the Phase Wheel (#1591) whatever the theme, since only a palette that closes after one turn
+  has no seam, and the scale is rounded so it repeats a whole number of times.
+- **Categorical drive**: user systems and user Hamiltonians passed 0 bounces; they now pass bands of
+  ln(1 + time), so *Bounce shade* and *Bounce cyclic* have something to show. This changes those two families'
+  pictures under such themes; nothing else moved (the 294-frame comparison against main).
+- **Volume**: a cell keeps only its fate and time, so Final angle shows the no-fate colour there.
+- **Checks** (`Server.Tests/S2262FateShadingTests.cs`): a verbatim copy of the #1924 formula against the
+  black-hole pixels, written and passing before the move; every family's Time / Steps / Final angle against
+  its own trace; *Bounce cyclic* bands recomputed from `SmoothBuffer`; the key round trips.
+
+### 8.15 C7 as built (#2267): category colours and legend
+
+- **Keys**: `CategoryColors` (the region's own family: roots, gates, holes, exits, fates, openings),
+  `CategoryShade` (1 = the family's shading, 0 = flat), `PrimeBandColors` (class A, class B, special) and
+  `PeriodColors` (period 1, 2, …). All ride along in a region and on the command line only when set. The
+  user systems keep `UserSysFateColors`.
+- **One list per family**: the live parameters tag `CategoryColors` with the family it was set for, so
+  changing the fractal type never carries root colours to gates. A region needs no tag: its type says it.
+- **Precedence**: a category with a colour of its own is drawn with it over a categorical or Newton theme
+  too, times the family's shading. Every other category is drawn as before.
+- **Default palettes**: families keep their built-in colours (Okabe-Ito, or hues for roots), so no existing
+  picture changes; the board-43 palette is one click away (*Shared palette*) and is what the picker offers.
+- **Themes with categories** (`ICategoryTheme`: both prime-band themes and Cycle Period) are copied, not
+  changed, when a region overrides them (`CategoryThemes.With`), because thumbnails and the live view share
+  theme objects. The built-in prime theme's shader is generated from the same colours.
+- **Legend** (`CategoryLegend`): counted from the calculator's own fate, basin, escape-count or period
+  buffer after the frame, only while a legend is open. Billiard Rays counts rays, since its pixels mix many.
+- **Checks** (`Server.Tests/S2267CategoryColoursTests.cs`): every family rendered through the export path
+  and compared pixel by pixel with the asked colours, under a palette, a billiard and a Newton theme; the
+  legend against a separate count; every key through save, load and `--param`.
+
+### 8.16 #1525 as built: Billiard Rays inputs on the outcome interface
+
+- **One record**: `OutcomeSample.Rays` carries the pixel's aggregates (`rayDensity`, `rayBounces`, `rayPath`,
+  `rayEntry`, `rayExit`, `rayGateShare`, `rayCrossings`, `rayCrossValue`, `rayDivergences`,
+  `rayDivergeValue`), and the fate is the dominant gate. No new theme class, and themes written for the
+  physics types work on the rays too.
+- **Cost**: per-pixel sums exist only for the groups the theme reads (`OutcomeInputs.Ray…`). The means use
+  the built-in colour sources' own values and weights, so they equal what those modes show.
+- **Fading**: a theme that reads the density, the crossings or the divergences paints the pixel itself.
+  Any other theme is faded by the density and gets the mode's overlay, like a built-in colour source.
+- **Checks** (`Server.Tests/S1525RayColorGenTests.cs`): each input written to the 24 colour bits and compared
+  with the built-in mode's own sums; the gate shares against a render with pure red, green and blue gates.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

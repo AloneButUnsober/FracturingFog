@@ -79,6 +79,9 @@ rays arrive in order.
 
 Crossings, divergence and the colour values can also drive **Relief 3D** as height.
 
+A ColorGen theme can mix all of these: density, mean bounces, dominant gate, crossings and more are the
+`ray…` inputs of [ColorGen §2.3](ColorGen-UserGuide.md#23-inputs-read-only-built-ins). It takes the place of **Colour by**.
+
 **Speed.** Most of the time goes into drawing the paths. 200 000 rays at 1920x1080 take about 0.3 s (release
 build). Large crossing windows cost more because the number of crossings grows fast. While you drag, a fast
 low-resolution preview stands in.

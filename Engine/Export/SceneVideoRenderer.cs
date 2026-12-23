@@ -785,7 +785,7 @@ namespace FracturingFog.Export
                 CenterY4 = shot.CenterY4, CenterY5 = shot.CenterY5, CenterY6 = shot.CenterY6, CenterY7 = shot.CenterY7,
                 Zoom = shot.Zoom,
                 MaxIterations = shot.MaxIterations,
-                ColorMap = shot.ThemeAt(localTime),
+                ColorMap = CategoryThemes.With(shot.ThemeAt(localTime), p),   // #2267
                 Quality = shot.Quality,
                 BlaTolerance = p.BlaTolerance,   // #1275
                 SolidRegionSkip = p.SolidRegionSkip,   // #1343

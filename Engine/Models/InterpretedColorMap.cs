@@ -85,6 +85,18 @@ public class InterpretedColorMap :
 
         var opts = options ?? new GenerateOptions();
 
+        // #2261 — a program referencing an outcome input renders through the outcome-aware
+        // interpreter (CPU). Checked first: a program that also reads billiard inputs gets
+        // both (they name the same pixel); wave and orbit inputs read 0 in it.
+        var outcomeNeeds = OutcomeNeeds(prog);
+        if (outcomeNeeds != FracturingFog.Interefaces.OutcomeInputs.None)
+        {
+            return new InterpretedOutcomeColorMap(prog, opts.ThemeName, opts.Category, opts.Description, outcomeNeeds)
+            {
+                OutOfBoundsColorOverride = opts.OutOfBoundsColor,   // #615
+            };
+        }
+
         // #633 — a program referencing a chaotic-billiard outcome input renders
         // through the billiard-aware interpreter (CPU): its inputs come from the
         // calculator's per-pixel outcome (gate / bounce / path), not escape-time
@@ -247,6 +259,35 @@ public class InterpretedColorMap :
             case CgCall c: foreach (var a in c.Args) CollectBilliard(a, found); break;
         }
     }
+
+    /// <summary>#2261 — the groups of outcome inputs the program reads (None ⇒ not an
+    /// outcome theme).</summary>
+    private static FracturingFog.Interefaces.OutcomeInputs OutcomeNeeds(CgProgram prog)
+    {
+        var needs = FracturingFog.Interefaces.OutcomeInputs.None;
+        foreach (string name in CgInputs.OutcomeScalars)
+            if (ReadsBuiltIn(prog, name)) needs |= OutcomeGroup(name);
+        // #1525: the billiard names of the fate group count too, in a program that mixes the two sets.
+        if (needs != FracturingFog.Interefaces.OutcomeInputs.None
+            && (ReadsBuiltIn(prog, "gateId") || ReadsBuiltIn(prog, "gateCount") || ReadsBuiltIn(prog, "pathLength")))
+            needs |= FracturingFog.Interefaces.OutcomeInputs.Fate;
+        return needs;
+    }
+
+    internal static FracturingFog.Interefaces.OutcomeInputs OutcomeGroup(string name) => name switch
+    {
+        "stateCount" => FracturingFog.Interefaces.OutcomeInputs.State,
+        "energyDrift" => FracturingFog.Interefaces.OutcomeInputs.Drift,
+        "ftle" or "fli" or "megno" => FracturingFog.Interefaces.OutcomeInputs.Chaos,
+        "rayDensity" => FracturingFog.Interefaces.OutcomeInputs.RayDensity,   // #1525
+        "rayBounces" or "rayPath" or "rayEntry" or "rayExit" => FracturingFog.Interefaces.OutcomeInputs.RayMeans,
+        "rayGateShare" => FracturingFog.Interefaces.OutcomeInputs.RayGates,
+        "rayCrossings" or "rayCrossValue" => FracturingFog.Interefaces.OutcomeInputs.RayCrossings,
+        "rayDivergences" or "rayDivergeValue" => FracturingFog.Interefaces.OutcomeInputs.RayDivergences,
+        _ when name.Length == 2 && name[0] == 's' => FracturingFog.Interefaces.OutcomeInputs.State,
+        _ when name.Length == 2 && name[0] == 'm' => FracturingFog.Interefaces.OutcomeInputs.Monitors,
+        _ => FracturingFog.Interefaces.OutcomeInputs.Fate,
+    };
 
     /// <summary>#1593 — the groups of wave inputs the program reads (None ⇒ not a
     /// wave theme).</summary>
@@ -636,6 +677,31 @@ public class InterpretedColorMap :
         "waveChildren"        => inp.Wave.Children,
         "waveXi"              => inp.Wave.Xi,
         "waveZeta"            => inp.Wave.Zeta,
+        // #2261 outcome inputs (0 on the non-outcome path).
+        "fate"        => inp.Outcome.Fate,
+        "fateCount"   => inp.Outcome.FateCount,
+        "time"        => inp.Outcome.Time,
+        "timeNorm"    => inp.Outcome.TimeNorm,
+        "steps"       => inp.Outcome.Steps,
+        "classified"  => inp.Outcome.Classified ? 1.0 : 0.0,
+        "stateCount"  => inp.Outcome.StateCount,
+        "energyDrift" => inp.Outcome.EnergyDrift,
+        "ftle"        => inp.Outcome.Ftle,
+        "fli"         => inp.Outcome.Fli,
+        "megno"       => inp.Outcome.Megno,
+        // #1525 Billiard Rays inputs.
+        "rayDensity"      => inp.Outcome.Rays.Density,
+        "rayBounces"      => inp.Outcome.Rays.Bounces,
+        "rayPath"         => inp.Outcome.Rays.Path,
+        "rayEntry"        => inp.Outcome.Rays.Entry,
+        "rayExit"         => inp.Outcome.Rays.Exit,
+        "rayGateShare"    => inp.Outcome.Rays.GateShare,
+        "rayCrossings"    => inp.Outcome.Rays.Crossings,
+        "rayCrossValue"   => inp.Outcome.Rays.CrossValue,
+        "rayDivergences"  => inp.Outcome.Rays.Divergences,
+        "rayDivergeValue" => inp.Outcome.Rays.DivergeValue,
+        "s0" or "s1" or "s2" or "s3" or "s4" or "s5" or "s6" or "s7" => inp.Outcome.State[name[1] - '0'],
+        "m0" or "m1" or "m2" or "m3" or "m4" or "m5" or "m6" or "m7" => inp.Outcome.Monitors[name[1] - '0'],
         _ => throw new InvalidOperationException($"Unknown built-in input '{name}'."),
     };
 
@@ -650,6 +716,8 @@ public class InterpretedColorMap :
         public double GateId, GateCount, BounceCount, MaxBounces, PathLength;
         // #1593 — double-slit wave inputs, filled by the wave-aware subclass.
         public FracturingFog.Interefaces.WaveSample Wave;
+        // #2261 — outcome inputs, filled by the outcome-aware subclass.
+        public FracturingFog.Interefaces.OutcomeSample Outcome;
     }
 
     private static string ShortHash(string s)
@@ -988,6 +1056,55 @@ public sealed class InterpretedWaveColorMap : InterpretedColorMap, IWaveColorMap
         // Escape-time / orbit inputs are meaningless for a wave pixel — leave them at 0.
         In inp = BuildIn(0f, 0f, 0, 0f, 0f, 0f, 0f, 0f, 0f);
         inp.Wave = s;
+        return Evaluate(in inp);
+    }
+}
+
+
+/// <summary>
+/// #2261 — outcome ColorGen theme. Produced by <see cref="InterpretedColorMap.TryCreate"/> when the
+/// program references an outcome input (fate / time / steps / s0 / m0 / energyDrift / …). The physics
+/// families route it through <see cref="IOutcomeColorMap.MapOutcome"/>. CPU-only, like the billiard
+/// and wave themes: no GPU palette (empty HLSL body), no C# export.
+///
+/// It is also an <see cref="IBilliardColorMap"/>, so every family that colours by a gate (Chaotic
+/// Billiard, Wada Mirror Spheres, …) gives it at least the fate, the bounces (as steps) and the
+/// normalised path (as timeNorm); the other inputs read 0 there.
+/// </summary>
+public sealed class InterpretedOutcomeColorMap : InterpretedColorMap, IOutcomeColorMap, IBilliardColorMap
+{
+    internal InterpretedOutcomeColorMap(CgProgram prog, string name, string category, string description, OutcomeInputs needs)
+        : base(prog, name, category, description, hlslBody: "", hlslPrelude: "", paletteId: "Interp_none")
+    {
+        Needs = needs;
+    }
+
+    public OutcomeInputs Needs { get; }
+
+    public int MapOutcome(in OutcomeSample s)
+    {
+        // Escape-time / orbit inputs are meaningless for an outcome pixel — leave them at 0.
+        In inp = BuildIn(0f, 0f, 0, 0f, 0f, 0f, 0f, 0f, 0f);
+        inp.Outcome    = s;
+        // The billiard names of the same quantities, for a program that mixes the two sets.
+        inp.GateId     = s.Fate;
+        inp.GateCount  = s.FateCount;
+        inp.PathLength = s.TimeNorm;
+        return Evaluate(in inp);
+    }
+
+    public int MapBilliard(int gateId, int gateCount, int bounces, int maxBounces, float pathLength)
+    {
+        In inp = BuildIn(0f, 0f, 0, 0f, 0f, 0f, 0f, 0f, 0f);
+        inp.GateId      = gateId;
+        inp.GateCount   = gateCount;
+        inp.BounceCount = bounces;
+        inp.MaxBounces  = maxBounces;
+        inp.PathLength  = pathLength;
+        inp.Outcome.Fate      = gateId;
+        inp.Outcome.FateCount = gateCount;
+        inp.Outcome.Steps     = bounces;
+        inp.Outcome.TimeNorm  = pathLength;
         return Evaluate(in inp);
     }
 }

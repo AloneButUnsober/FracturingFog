@@ -44,6 +44,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 
+using FracturingFog.Interefaces;
 using FracturingFog.Models;
 
 namespace FracturingFog.Scattering;
@@ -76,6 +77,10 @@ public sealed class UserSystemModel
     internal readonly int[] AttractorFates = Array.Empty<int>();
     internal readonly Func<double[], double>? SectionEvery;
     internal readonly Func<double[], double>? Classify, Energy, MaxStep;
+    /// <summary>#2261 — the monitors as one function (ColorGen's m0..m7), or null.</summary>
+    internal readonly RealSystemFunction? Monitors;
+    /// <summary>#2261 — monitors the system declares.</summary>
+    public int MonitorCount { get; }
     internal readonly (int Index, Func<double[], double> Value, Func<double[], double>? Target, int Sign)[] Inits =
         Array.Empty<(int, Func<double[], double>, Func<double[], double>?, int)>();
     internal readonly Func<double[], double>[] Forbids = Array.Empty<Func<double[], double>>();
@@ -127,6 +132,8 @@ public sealed class UserSystemModel
         FateCount = Math.Clamp(Math.Max(sys.Exits.Count + sys.Attractors.Count, anyExpression ? 4 : 1), 1, RealSystem.MaxFate + 1);
         Classify = sys.Classify?.Compile();
         Energy = sys.Energy?.Compile();
+        MonitorCount = sys.Monitors.Count;
+        if (MonitorCount > 0) Monitors = RealSystemFunction.Compile(sys.Monitors.Select(m => m.Value).ToList());
         MaxStep = sys.MaxStep?.Compile();
         Inits = sys.Inits.Select(i => (i.Index, i.Value.Compile(), i.Target?.Compile(), i.Sign)).ToArray();
         Forbids = sys.Forbids.Select(f => f.Compile()).ToArray();
@@ -323,6 +330,13 @@ public readonly struct UserSystemOutcome
     /// <summary>#2257 — the relative change of the declared energy from launch to outcome,
     /// |E_end − E_0| / max(|E_0|, 1e-12) (NaN when the end energy is not a number).</summary>
     public double EnergyDrift { get; init; }
+    /// <summary>#2261 — the first eight state variables where the launch ended, and the declared
+    /// monitors there (a monitor that is not a number is 0). Zero for a launch-volume cell, which
+    /// keeps only its fate and time.</summary>
+    public OutcomeVector State { get; init; }
+    /// <summary>#2262 — <see cref="State"/> was filled (not a launch-volume cell).</summary>
+    public bool HasState { get; init; }
+    public OutcomeVector Monitors { get; init; }
 }
 
 /// <summary>#2161 — one User System scene, built from <see cref="FractalParameters"/>.</summary>
@@ -344,6 +358,9 @@ public sealed class UserSystemScene
     public UserSystemColourBy ColourBy { get; }
     public double ShadeByTime { get; }
     public double ChannelScale { get; }
+    /// <summary>#2262 — hue = fate, brightness = channel; and the state variable of the Final angle colouring.</summary>
+    public bool ShadeFates { get; }
+    public int AngleState { get; }
 
     [ThreadStatic] private static double[]? t_vars, t_out;
 
@@ -369,6 +386,8 @@ public sealed class UserSystemScene
         ColourBy = Enum.IsDefined(p.UserSysColourBy) ? p.UserSysColourBy : UserSystemColourBy.Fate;
         ShadeByTime = double.IsFinite(p.UserSysShadeByTime) ? Math.Clamp(p.UserSysShadeByTime, 0.0, 1.0) : 0.75;
         ChannelScale = double.IsFinite(p.UserSysChannelScale) ? Math.Clamp(p.UserSysChannelScale, 0.01, 100.0) : 1.0;
+        ShadeFates = p.PhysicsShadeFates;
+        AngleState = p.PhysicsAngleState;
     }
 
     public static UserSystemScene Build(FractalParameters p) => new(p);
@@ -383,7 +402,7 @@ public sealed class UserSystemScene
 
     private double[] Outs()
     {
-        int need = Math.Max(Math.Max(Model.N, Model.ExitOutputs), 3 * Model.AttractorFates.Length);
+        int need = Math.Max(Math.Max(Model.N, Model.ExitOutputs), Math.Max(3 * Model.AttractorFates.Length, Model.MonitorCount));
         var o = t_out;
         if (o == null || o.Length < need) t_out = o = new double[Math.Max(need, 32)];
         return o;
@@ -576,10 +595,26 @@ public sealed class UserSystemScene
         return WithDrift(new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = end.Time, Steps = o.Steps }, e0, s);
     }
 
+    /// <summary>#2261 — <paramref name="o"/> with its final state <paramref name="s"/> and the monitors there.</summary>
+    private UserSystemOutcome WithState(UserSystemOutcome o, ReadOnlySpan<double> s)
+    {
+        var state = OutcomeVector.From(s[..Model.N]);
+        if (Model.Monitors is not { } f) return o with { State = state, HasState = true };
+        var v = Fresh(o.Time);
+        for (int k = 0; k < Model.N; k++) v[k] = s[k];
+        var outs = Outs();
+        f.Evaluate(v, outs);
+        OutcomeVector m = default;
+        for (int k = 0; k < Model.MonitorCount; k++) m[k] = double.IsFinite(outs[k]) ? outs[k] : 0.0;
+        return o with { State = state, HasState = true, Monitors = m };
+    }
+
     /// <summary>#2257 — <paramref name="o"/> with the energy drift from <paramref name="e0"/> (the launch's
-    /// energy; NaN: no energy declared) to the energy of <paramref name="s"/> at the outcome's time.</summary>
+    /// energy; NaN: no energy declared) to the energy of <paramref name="s"/> at the outcome's time.
+    /// #2261: and with the final state and the monitors.</summary>
     public UserSystemOutcome WithDrift(UserSystemOutcome o, double e0, ReadOnlySpan<double> s)
     {
+        o = WithState(o, s);
         if (double.IsNaN(e0) && Model.Energy == null) return o;
         double e1 = EnergyAt(s, o.Time);
         return o with { HasDrift = true, EnergyDrift = RelativeDrift(e0, e1) };

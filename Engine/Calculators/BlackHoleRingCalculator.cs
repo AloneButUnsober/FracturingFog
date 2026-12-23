@@ -140,20 +140,17 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         int w = Width, h = Height;
         var (frameW, frameH, offX, offY) = Frame.Resolve(w, h);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom, vs = scene.VelocityScale;
-        var billiard = ColorMap as IBilliardColorMap;
-        ColorMap.MaxIterations = MaxIterations;
-        uint bound = ColorMap.InSetColor | 0xFF000000u;
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+                                       CategoryColours.From(FractalType.BlackHoleRingOrbits, FractalParameters));
         double shadeRef = Math.Log(1.0 + scene.FateTime);
-        void Store(int idx, int gate, double time)
+        void Store(int idx, int gate, double time, int steps, ReadOnlySpan<double> fin)
         {
             GateBuffer[idx] = (sbyte)gate;
             double v = Math.Log(1.0 + time);
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / shadeRef, 0.0, 1.0);
-            ColorBuffer[idx] = billiard != null
-                ? unchecked((uint)billiard.MapBilliard(gate, BhRingSystem.GateCount, (int)(t * 64), 64, (float)t)) | 0xFF000000u
-                : gate < 0 ? bound
-                : unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(gate), (float)(1.0 - 0.6 * t))) | 0xFF000000u;
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(gate, BhRingSystem.GateCount, time, t, steps, fin),
+                                           (int)(t * 64), 64, (float)t, (float)(1.0 - 0.6 * t), Math.Atan2(fin[0], fin[1]));   // from the axis
         }
         bool Launch(int idx, Span<double> s)
         {
@@ -172,8 +169,8 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             }
             var sys = scene.System(scene.FateTime);
             var settings = scene.Settings;
-            ScatteringIntegrator.Trace(ref sys, s, in settings);
-            Store(idx, sys.Gate, sys.Time);
+            var o = ScatteringIntegrator.Trace(ref sys, s, in settings);
+            Store(idx, sys.Gate, sys.Time, o.Steps, s);
         }
 
         // #2163 — the GPU route; pixels outside the accessible region stay on the CPU.
@@ -181,7 +178,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
             BlackHoleRingGpu.Job(scene),
             w, h, null, Launch,
-            (idx, res, i) => { var (gate, time) = BlackHoleRingGpu.OutcomeOf(res, i); Store(idx, gate, time); },
+            (idx, res, i) => { var (gate, time) = BlackHoleRingGpu.OutcomeOf(res, i); Store(idx, gate, time, res.Steps[i], res.Final.AsSpan(i * BlackHoleRingGpu.StateSize, BlackHoleRingGpu.StateSize)); },
             idx => { Span<double> s = stackalloc double[BlackHoleRingGpu.StateSize]; Pixel(idx, s); },
             ct);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route

@@ -57,6 +57,15 @@ darker for more orbits. A Billiard theme colours them directly.
 Relief 3D uses the orbit count as height.
 ```
 
+Colour by (#2262, View tab; batch key PhysicsColourBy) shows
+something other than the fate: Time, ln(1 + time), and Steps, ln(1 +
+integrator steps), go through the active palette; FinalAngle is the
+orbital phase at the end, one turn on the blue-amber Phase Wheel,
+drawn for trajectories with no fate too. Channel scale
+(PhysicsChannelScale, animatable) sets how fast the palette cycles.
+Hue = fate, brightness = this channel (PhysicsShadeFates) keeps each
+fate's colour and draws the channel as brightness stripes on it.
+
 The merge radius is Fracturing Fog's choice: Levin's text gives
 no number for it.
 
@@ -149,3 +158,5 @@ The works this page draws on are credited in the bibliography:
 
 - [Frontier & theoretical fractal R&D](../../../Resources-Bibliography.md#frontier--theoretical-fractal-rd)
 - [Lawrence E. Kidder](../../../Resources-Bibliography.md#kidder-1995)
+
+Each outcome's colour and its share of the frame: Params, *Categories* ([Category colours and legend](../../guide/category-colours.md)).

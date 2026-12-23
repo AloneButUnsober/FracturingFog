@@ -72,7 +72,7 @@ public sealed class DocsSystemSamplesTests
         // (the list is typed here, from the language's statements, not read from the parser).
         string page = File.ReadAllText(Path.Combine(RepoRoot(), "Docs", "Help", "reference", "system-language.md"));
         string samples = string.Join("\n", DocSamples().Where(s => s.Where.Contains("system-language.md")).Select(s => s.Text));
-        foreach (string kw in new[] { "state", "param", "let", "energy", "exit", "classify", "launch", "init", "forbid",
+        foreach (string kw in new[] { "state", "param", "let", "energy", "monitor", "exit", "classify", "launch", "init", "forbid",
                                       "maxstep", "section every", "potential", "hamiltonian", "attractor", "->", "+=", "d(" })
             Assert.True(samples.Contains(kw), $"no sample on the reference page uses '{kw}'");
         Assert.Contains("contexts: [physics.language]", page);

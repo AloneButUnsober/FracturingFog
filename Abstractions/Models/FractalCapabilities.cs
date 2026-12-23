@@ -270,6 +270,22 @@ namespace FracturingFog.Models
         public static bool IsMeshExportable(FractalType type) => System.Array.IndexOf(Types, type) >= 0;
     }
 
+    /// <summary>#2262 — which physics families follow the shared colouring keys.</summary>
+    public static class PhysicsColouringCapabilities
+    {
+        /// <summary>The family's colour follows <c>PhysicsColourBy</c> and <c>PhysicsChannelScale</c>.</summary>
+        public static bool UsesColourBy(FractalType t) => t is FractalType.ThreeBodyBasins or FractalType.SpinningBinaryBasins
+            or FractalType.MixmasterBasins or FractalType.MagnetisedBlackHole or FractalType.BlackHoleRingOrbits
+            or FractalType.UserPotentialBasins or FractalType.UserHamiltonianBasins;
+
+        /// <summary>The family honours <c>PhysicsShadeFates</c> (hue = fate, brightness = channel).</summary>
+        public static bool UsesShadeFates(FractalType t) => UsesColourBy(t)
+            || t is FractalType.HenonHeilesBasins or FractalType.UserSystemBasins or FractalType.UserSystemVolume;
+
+        /// <summary>The Final angle colouring reads the state variable <c>PhysicsAngleState</c>.</summary>
+        public static bool UsesAngleState(FractalType t) => t is FractalType.UserHamiltonianBasins or FractalType.UserSystemBasins;
+    }
+
     /// <summary>#1335 — the families whose primary march honours
     /// <see cref="FractalParameters.MarchRelaxation"/> (over-relaxed sphere tracing):
     /// the DE raymarchers, with three left out. User Bulb: a numeric DE is not a

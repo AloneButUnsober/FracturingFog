@@ -285,7 +285,8 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     /// darker for later outcomes by <see cref="UserSystemScene.ShadeByTime"/>; classify fates at full
     /// brightness (they all end at the time limit). Time to fate / Steps / Energy drift: the active palette
     /// on the channel (<see cref="ChannelValue"/>). No fate: <c>UserSysNoFateColor</c> (#2A2A2A); not a
-    /// launch: dark grey. A categorical (billiard) colour theme overrides the fate colours.</summary>
+    /// launch: dark grey. A categorical (billiard) colour theme overrides the fate colours; a theme that
+    /// reads outcome inputs (#2261) colours every launch itself.</summary>
     public static Func<UserSystemOutcome, uint> ColourFn(IColorMap colorMap, int maxIterations, UserSystemScene scene)
     {
         var billiardMap = colorMap as IBilliardColorMap;
@@ -296,26 +297,51 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         var by = scene.ColourBy;
         float shade = (float)scene.ShadeByTime;
         var overrides = scene.FateColours;
-        double scale = BlackHoleShadowCalculator.ChannelPaletteScale * scene.ChannelScale;
+        double scale = scene.ChannelScale;
+        bool shadeFates = scene.ShadeFates;   // #2262
+        int angleState = scene.AngleState < Math.Min(scene.Model.N, OutcomeVector.Length) ? scene.AngleState : -1;
+        // #2261 — a theme that reads the outcome record colours every launch, whatever the colouring is.
+        if (colorMap is IOutcomeColorMap outcomeMap)
+        {
+            int stateCount = scene.Model.N;
+            return o => o.Valid
+                ? unchecked((uint)outcomeMap.MapOutcome(SampleOf(o, gateCount, stateCount, logCap))) | 0xFF000000u
+                : ForbiddenColor;
+        }
         return o =>
         {
             if (!o.Valid) return ForbiddenColor;
             if (by != UserSystemColourBy.Fate)
             {
-                if (o.Gate < 0 && billiardMap == null) return noFate;
-                double v = ChannelValue(by, o);
-                if (!double.IsFinite(v)) return noFate;
-                return BlackHoleShadowCalculator.PaletteColour(colorMap, v * scale);
+                bool angle = by == UserSystemColourBy.FinalAngle;
+                // An outcome without the state (a launch-volume cell) has no angle.
+                double v = !angle ? ChannelValue(by, o)
+                    : angleState >= 0 && o.HasState ? OutcomePainter.Turn(o.State[angleState]) : double.NaN;
+                // A categorical theme without the shading still draws the no-fate launches (#2257).
+                int gate = billiardMap != null && !shadeFates && !angle ? Math.Max(0, o.Gate) : o.Gate;
+                return OutcomePainter.Channel(gate, gateCount, v, scale, angle, shadeFates, billiardMap, colorMap,
+                    gate < 0 ? 0 : unchecked((int)UserSystemFatePalette.ColourFor(gate, overrides)), noFate);
             }
             double logT = Math.Log(1.0 + o.Time);
             float pl = o.Classified ? 0f : (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
+            // #2262 — the second drive of a categorical theme: bands of the time to fate.
             if (billiardMap != null)
-                return unchecked((uint)billiardMap.MapBilliard(o.Gate, gateCount, 0, MaxTurnsShade, pl)) | 0xFF000000u;
+                return unchecked((uint)billiardMap.MapBilliard(o.Gate, gateCount, o.Classified ? 0 : OutcomePainter.Band(logT, scale), OutcomePainter.MaxBands, pl)) | 0xFF000000u;
             if (o.Gate < 0) return noFate;
             int rgb = unchecked((int)UserSystemFatePalette.ColourFor(o.Gate, overrides));
             return unchecked((uint)BilliardColorHelper.Shade(rgb, 1f - shade * pl)) | 0xFF000000u;
         };
     }
+
+    /// <summary>#2261 — one launch's outcome record for a ColorGen theme (<see cref="IOutcomeColorMap"/>).
+    /// timeNorm = ln(1 + time) / ln(1 + time limit); an energy drift that is not a number reads 1.</summary>
+    internal static OutcomeSample SampleOf(in UserSystemOutcome o, int fateCount, int stateCount, double logCap) => new()
+    {
+        Fate = o.Gate, FateCount = fateCount, Classified = o.Classified,
+        Time = o.Time, TimeNorm = Math.Clamp(Math.Log(1.0 + o.Time) / Math.Max(1e-9, logCap), 0.0, 1.0),
+        Steps = o.Steps, StateCount = stateCount, State = o.State, Monitors = o.Monitors,
+        EnergyDrift = !o.HasDrift ? 0.0 : double.IsNaN(o.EnergyDrift) ? 1.0 : o.EnergyDrift,
+    };
 
     /// <summary>#2257 — the raw channel of a colouring (before the palette scale): ln(1 + t),
     /// ln(1 + steps), or 16 + log10(relative energy drift) clamped at 0 (a drift of 1e-16 or less is 0, a

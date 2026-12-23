@@ -193,6 +193,7 @@ namespace FracturingFog.Models
             if (sys.Attractors.Count > 0)
                 groups.Add(new("attractor rules", Union(sys.Attractors.SelectMany(a => new[] { a.DistanceSquared, a.Radius, a.SettleTime }))));
             if (sys.Energy != null) groups.Add(new("energy", sys.Energy.DistinctNodeCount));
+            if (sys.Monitors.Count > 0) groups.Add(new("monitors", Union(sys.Monitors.Select(m => m.Value))));   // #2261
             if (sys.Classify != null) groups.Add(new("classify", sys.Classify.DistinctNodeCount));
             if (sys.SectionEvery != null) groups.Add(new("section every", sys.SectionEvery.DistinctNodeCount));
             if (sys.MaxStep != null) groups.Add(new("max step", sys.MaxStep.DistinctNodeCount));

@@ -214,14 +214,14 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
 
     /// <summary>#2257 — as <see cref="OutcomeOf(UserSystemScene, OdeResult, int)"/>, plus the energy drift
     /// for a system that declares an energy: the launch at view point (<paramref name="a"/>, <paramref name="b"/>)
-    /// gives the start energy, the GPU's final state the end energy.</summary>
+    /// gives the start energy, the GPU's final state the end energy. #2261: and the final state and the
+    /// monitors, computed from it here (monitors are not part of the kernel).</summary>
     public static UserSystemOutcome OutcomeOf(UserSystemScene scene, OdeResult r, int i, double a, double b)
     {
         var o = OutcomeOf(scene, r, i);
-        if (scene.Model.Energy == null) return o;
         int dim = scene.Model.Dimension;
         Span<double> s = stackalloc double[Math.Max(dim, ScatteringIntegrator.MaxDimension)];
-        double e0 = scene.LaunchState(a, b, s) ? scene.EnergyAt(s, 0.0) : double.NaN;
+        double e0 = scene.Model.Energy != null && scene.LaunchState(a, b, s) ? scene.EnergyAt(s, 0.0) : double.NaN;
         for (int k = 0; k < dim; k++) s[k] = r.Final[i * dim + k];
         return scene.WithDrift(o, e0, s);
     }

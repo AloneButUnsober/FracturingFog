@@ -272,6 +272,9 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
         return (px, -py);
     }
 
+    /// <summary>#2267 — the last frame's drawn rays per gate, gate k at [k + 1], trapped at [0].</summary>
+    public long[] LastGateRays { get; private set; } = Array.Empty<long>();
+
     public void Calculate(CancellationToken ct = default)
     {
         if (LowResPreview && RenderPreview(ct)) return;
@@ -297,6 +300,14 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
             BilliardEscapedColour.Grey => BilliardRayColorSource.Gate,
             _ => BilliardRayColorSource.Density,
         };
+        // #1525 — an outcome theme (ColorGen fate / rayBounces / …) replaces the colour source: it gets
+        // the pixel's aggregates, summed for the groups it reads.
+        var theme = ColorMap as IOutcomeColorMap;
+        var needs = theme?.Needs ?? OutcomeInputs.None;
+        if (theme != null) source = BilliardRayColorSource.Density;
+        var sums = theme == null ? null : new RaySums(w * h, scene.GateCount,
+            means: (needs & (OutcomeInputs.RayMeans | OutcomeInputs.Fate)) != 0,
+            gates: (needs & (OutcomeInputs.RayGates | OutcomeInputs.Fate)) != 0);
         bool greyTint = escapedMode && escColour == BilliardEscapedColour.Grey;
         bool tinted = source != BilliardRayColorSource.Density;
         int n = w * h;
@@ -318,8 +329,11 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
         var t2 = source == BilliardRayColorSource.Gate ? Tint2 : null;
         var tw = tinted ? TintWeight : null;
 
-        bool crossings = mode is BilliardRayMode.Crossings or BilliardRayMode.Both or BilliardRayMode.Escaped;
-        bool divergence = mode is BilliardRayMode.Divergence or BilliardRayMode.DivergenceOverPaths;
+        // The mode says what is drawn; a theme that reads crossings or divergences gets them in any mode.
+        bool showCrossings = mode is BilliardRayMode.Crossings or BilliardRayMode.Both or BilliardRayMode.Escaped;
+        bool showDivergence = mode is BilliardRayMode.Divergence or BilliardRayMode.DivergenceOverPaths;
+        bool crossings = showCrossings || (needs & OutcomeInputs.RayCrossings) != 0;
+        bool divergence = showDivergence || (needs & OutcomeInputs.RayDivergences) != 0;
         bool splatPaths = mode is BilliardRayMode.Paths or BilliardRayMode.Both or BilliardRayMode.DivergenceOverPaths
                           || (escapedMode && escColour != BilliardEscapedColour.Hidden);
         int escapedRays = 0, crossingRays = 0, trappedRays = 0;
@@ -360,14 +374,14 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
             ? (launches.Count + pb - 1) / pb
             : ChunkRays);
         int totalBatches = Math.Max(1, (launches.Count + chunkRays - 1) / chunkRays), batch = 0;
-        Overlay? overlay = crossings
+        Overlay? overlay = showCrossings
             ? new Overlay(CrossCount, CrossSum, crossValue switch
               {
                   BilliardCrossingValue.Count => OverlayScale.Count,
                   BilliardCrossingValue.DeltaN => OverlayScale.Signed,
                   _ => OverlayScale.Unit,
               }, 1.0)
-            : divergence
+            : showDivergence
                 ? new Overlay(DivCount, DivSum, divValue is BilliardDivergenceValue.BounceDifference or BilliardDivergenceValue.CommonBounces
                     ? OverlayScale.Positive : OverlayScale.Unit, pitch)
                 : null;
@@ -379,8 +393,10 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
         int drawn = 0;
         var paths = new BilliardPoint[]?[Math.Min(chunkRays, Math.Max(1, launches.Count))];
         var tints = new BilliardRayTint[paths.Length];
+        var values = sums != null ? new RayValues[paths.Length] : null;
         var traces = divergence ? new RayTrace?[paths.Length] : null;
         var gates = new int[paths.Length];
+        var gateRays = new long[scene.GateCount + 1];   // #2267: drawn rays per gate, [0] trapped
         var sweep = p.BilliardRaysSweep;
 
         for (int start = 0; start < launches.Count; start += chunkRays)
@@ -399,6 +415,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
                     gates[i] = o.GateId;
                     if (keep && tinted)
                         tints[i] = greyTint ? GreyTint : TintOf(source, scene, map, o, list);
+                    if (keep && values != null) values[i] = RayValues.Of(scene, o, list);
                     if (traces != null)
                         traces[i] = o.Valid && list.Count >= 2
                             ? new RayTrace(paths[i] ?? list.ToArray(), HitSequence(scene, list, o.Bounces), o.GateId)
@@ -407,7 +424,9 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
                 },
                 _ => { });
 
-            for (int i = 0; i < count; i++) if (paths[i] != null) drawn++;
+            for (int i = 0; i < count; i++)
+                if (paths[i] != null) { drawn++; gateRays[Math.Clamp(gates[i] + 1, 0, scene.GateCount)]++; }
+            LastGateRays = gateRays;
 
             if (finder != null)
             {
@@ -477,10 +496,11 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
                     var pts = paths[i];
                     if (pts == null) continue;
                     var tint = tints[i];
+                    var value = values != null ? values[i] : default;
                     for (int k = 1; k < pts.Length; k++)
                         Splat(density, t0, t1, t2, tw, tint, w, y0, y1, pitch,
                               ToPixelX(pts[k - 1].X, cx, pitch, w), ToPixelY(pts[k - 1].Y, cy, pitch, h),
-                              ToPixelX(pts[k].X, cx, pitch, w), ToPixelY(pts[k].Y, cy, pitch, h));
+                              ToPixelX(pts[k].X, cx, pitch, w), ToPixelY(pts[k].Y, cy, pitch, h), sums, value);
                 }
             });
             Array.Clear(paths);
@@ -490,7 +510,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
             batch++;
             if (OnBatchComposited != null && batch < totalBatches)
             {
-                Composite(scene, p.BilliardRaysShowDisks, pitch, cx, cy, source, overlay);
+                Composite(scene, p.BilliardRaysShowDisks, pitch, cx, cy, source, overlay, theme, sums);
                 OnBatchComposited(batch, totalBatches);
             }
         }
@@ -507,7 +527,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
         LastTrappedRays = trappedRays;
         RayClasses = (IReadOnlyList<BilliardRayClass>?)classes ?? Array.Empty<BilliardRayClass>();
         LastPrecisionLabel = escapedMode ? StatusText(escapedRays, crossingRays, trappedRays) : null;
-        Composite(scene, p.BilliardRaysShowDisks, pitch, cx, cy, source, overlay);
+        Composite(scene, p.BilliardRaysShowDisks, pitch, cx, cy, source, overlay, theme, sums);
         OnBatchComposited?.Invoke(totalBatches, totalBatches);
     }
 
@@ -577,6 +597,77 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
         _ => d.BounceDifference,
     };
 
+    // #1525 — what one ray adds to a theme's per-pixel means: the built-in colour sources' own values.
+    private readonly record struct RayValues(double Bounces, double Path, double Entry, double Exit, int Gate)
+    {
+        public static RayValues Of(BilliardScene scene, BilliardOutcome o, IReadOnlyList<BilliardPoint> path)
+        {
+            double V(BilliardRayColorSource s) => TintOf(s, scene, null, o, path).C0;
+            return new(V(BilliardRayColorSource.Bounces), V(BilliardRayColorSource.PathLength),
+                       V(BilliardRayColorSource.EntryAngle), V(BilliardRayColorSource.ExitAngle), o.GateId);
+        }
+    }
+
+    // #1525 — length-weighted sums per pixel. The weight of the first three means is the density; the
+    // exit direction and the gates leave trapped rays out of theirs.
+    private sealed class RaySums
+    {
+        private static readonly double[] None = Array.Empty<double>();
+        public readonly int Gates;
+        public readonly double[] Bounces = None, Path = None, Entry = None, Exit = None, Escaped = None;
+        public readonly float[] Gate = Array.Empty<float>();   // [cell * Gates + gate]
+
+        public RaySums(int cells, int gateCount, bool means, bool gates)
+        {
+            Gates = gates ? gateCount : 0;
+            if (means) { Bounces = new double[cells]; Path = new double[cells]; Entry = new double[cells]; Exit = new double[cells]; Escaped = new double[cells]; }
+            if (gates) Gate = new float[(long)cells * gateCount];
+        }
+
+        public void Add(int cell, double length, in RayValues v)
+        {
+            if (Bounces.Length != 0)
+            {
+                Bounces[cell] += length * v.Bounces; Path[cell] += length * v.Path; Entry[cell] += length * v.Entry;
+                if (v.Gate >= 0) { Exit[cell] += length * v.Exit; Escaped[cell] += length; }
+            }
+            if (Gates != 0 && v.Gate >= 0) Gate[(long)cell * Gates + v.Gate] += (float)length;
+        }
+    }
+
+    // #1525 — one pixel's record. The fate is the dominant gate: the one with the most ray length in the
+    // pixel, or -1 when trapped rays have more than any gate.
+    private OutcomeSample Sample(int gateCount, int i, double norm, double pitch, RaySums sums)
+    {
+        double d = Density[i];
+        var s = new OutcomeSample { Fate = -1, FateCount = gateCount };
+        s.Rays.Density = norm;
+        if (d > 0 && sums.Bounces.Length != 0)
+        {
+            s.Rays.Bounces = sums.Bounces[i] / d;
+            s.Rays.Path = s.TimeNorm = sums.Path[i] / d;
+            s.Rays.Entry = sums.Entry[i] / d;
+            if (sums.Escaped[i] > 0) s.Rays.Exit = sums.Exit[i] / sums.Escaped[i];
+        }
+        if (d > 0 && sums.Gates != 0)
+        {
+            double best = 0, all = 0;
+            for (int g = 0; g < sums.Gates; g++)
+            {
+                double v = sums.Gate[(long)i * sums.Gates + g];
+                all += v;
+                if (v > best) { best = v; s.Fate = g; }
+            }
+            double trapped = d - all;
+            // The gate sums are single precision, so a rest within their rounding is no trapped ray.
+            if (trapped > best && trapped > 1e-5 * d) { best = trapped; s.Fate = -1; }
+            s.Rays.GateShare = Math.Min(1.0, best / d);
+        }
+        if (CrossCount.Length != 0 && CrossCount[i] > 0) { s.Rays.Crossings = CrossCount[i]; s.Rays.CrossValue = CrossSum[i] / CrossCount[i]; }
+        if (DivCount.Length != 0 && DivCount[i] > 0) { s.Rays.Divergences = DivCount[i] / pitch; s.Rays.DivergeValue = DivSum[i] / DivCount[i]; }
+        return s;
+    }
+
     // How an overlay's mean value becomes a gradient position.
     private enum OverlayScale { Count, Signed, Unit, Positive }
     // Count is in units of Unit (1 for crossing counts, one pixel width for leg lengths).
@@ -606,7 +697,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
             case BilliardRayColorSource.Gate:
             {
                 uint c = o.GateId < 0 ? TrappedColor
-                    : ChaoticBilliardCalculator.GateColor(map, o.GateId, scene.GateCount, scene.MaxBounces);
+                    : ChaoticBilliardCalculator.GateColor(map, o.GateId, scene.GateCount, scene.MaxBounces, scene.Colours);
                 return new(true, ((c >> 16) & 0xFF) / 255.0, ((c >> 8) & 0xFF) / 255.0, (c & 0xFF) / 255.0);
             }
             case BilliardRayColorSource.Bounces:
@@ -780,7 +871,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
     // the Amanatides-Woo voxel walk.
     private static void Splat(double[] grid, double[]? g0, double[]? g1, double[]? g2, double[]? gw,
                               BilliardRayTint tint, int w, int y0r, int y1r, double pitch,
-                              double x0, double y0, double x1, double y1)
+                              double x0, double y0, double x1, double y1, RaySums? sums = null, RayValues value = default)
     {
         bool tinted = g0 != null && tint.Defined;
         if ((y0 < y0r && y1 < y0r) || (y0 >= y1r && y1 >= y1r)) return;
@@ -812,6 +903,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
             int cell = iy * w + ix;
             double dl = (tn - t) * len;
             grid[cell] += dl;
+            sums?.Add(cell, dl, value);
             if (tinted)
             {
                 g0![cell] += dl * tint.C0;
@@ -842,7 +934,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
     // crossings, the chaotic spreading worth seeing, and norm^2 fades them out. Then
     // the disks.
     private void Composite(BilliardScene scene, bool showDisks, double pitch, double cx, double cy,
-                           BilliardRayColorSource source, Overlay? overlay)
+                           BilliardRayColorSource source, Overlay? overlay, IOutcomeColorMap? theme, RaySums? sums)
     {
         int w = Width, h = Height, n = w * h;
         double max = 0.0;
@@ -853,8 +945,19 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
         // Gate mode; the gradient modes then use the default gradient instead.
         var cm = ColorMap is IBilliardColorMap ? new HsvPalette() : ColorMap;
         cm.MaxIterations = iters;
-        uint bg = cm.InSetColor | 0xFF000000u;
+        uint bg = (theme ?? cm).InSetColor | 0xFF000000u;
         double inv = max > 0 ? 1.0 / Math.Log(1.0 + max / pitch) : 0.0;
+
+        // #1525 — a theme that reads the density, the crossings or the divergences paints the whole pixel; otherwise its colour is faded
+        // and overlaid like a built-in one.
+        if (theme != null) theme.MaxIterations = iters;
+        bool own = theme != null && (theme.Needs & (OutcomeInputs.RayDensity | OutcomeInputs.RayCrossings | OutcomeInputs.RayDivergences)) != 0;
+        uint[]? painted = own ? new uint[n] : null;
+        uint Themed(int i, double norm)
+        {
+            var s = Sample(scene.GateCount, i, norm, pitch, sums!);
+            return unchecked((uint)theme!.MapOutcome(in s)) | 0xFF000000u;
+        }
 
         Parallel.For(0, h, y =>
         {
@@ -862,11 +965,18 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
             {
                 int i = y * w + x;
                 double d = Density[i];
+                if (own)
+                {
+                    bool any = d > 0 || (CrossCount.Length == n && CrossCount[i] > 0) || (DivCount.Length == n && DivCount[i] > 0);
+                    painted![i] = any ? Themed(i, d > 0 ? Math.Log(1.0 + d / pitch) * inv : 0.0) : bg;
+                }
                 if (d <= 0 || max <= 0) { SmoothBuffer[i] = 0f; ColorBuffer[i] = bg; continue; }
                 double norm = Math.Log(1.0 + d / pitch) * inv;
                 SmoothBuffer[i] = (float)norm;
                 uint f;
-                if (source == BilliardRayColorSource.Density)
+                if (theme != null)
+                    f = own ? bg : Themed(i, norm);
+                else if (source == BilliardRayColorSource.Density)
                     f = unchecked((uint)cm.Map((float)((1.0 - norm) * iters), 0f, iters));
                 else if (TintWeight[i] <= 0)
                     f = UndefinedColor;
@@ -888,6 +998,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
         });
 
         if (overlay != null) CompositeOverlay(cm, iters, overlay);
+        if (painted != null) Array.Copy(painted, ColorBuffer, n);   // the relief height above stays
 
         if (!showDisks) return;
         for (int k = 0; k < scene.DiskCount; k++)

@@ -111,6 +111,7 @@ public sealed class HalleyCalculator : IFractalCalculator, FracturingFog.Renderi
         const double eps2 = 1e-12;
 
         var newtonMap = ColorMap as INewtonColorMap;
+        var cat = CategoryColours.From(FractalType.Halley, FractalParameters);   // #2267
         ColorMap.MaxIterations = maxIter;
 
         byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1382
@@ -194,7 +195,7 @@ public sealed class HalleyCalculator : IFractalCalculator, FracturingFog.Renderi
                 if (basin >= 0)
                 {
                     ColorBuffer[idx] = NewtonBasinColoring.ConvergedColor(
-                        newtonMap, basin, d, iter, maxIter, zr, zi);
+                        newtonMap, basin, d, iter, maxIter, zr, zi, cat);
                 }
                 else if (newtonMap != null)
                 {
@@ -235,6 +236,7 @@ public sealed class HalleyCalculator : IFractalCalculator, FracturingFog.Renderi
             ColorBuffer, Width, Height, BasinBuffer, SmoothBuffer, FinalZrBuffer, FinalZiBuffer,
             _basins, MaxIterations, ColorMap as INewtonColorMap,
             cdf, bins, sourceMaxIter, strength, ditherIterStrength,
-            out escapedCount, out saturatedCount);
+            out escapedCount, out saturatedCount,
+            cat: CategoryColours.From(FractalType.Halley, FractalParameters));
     }
 }

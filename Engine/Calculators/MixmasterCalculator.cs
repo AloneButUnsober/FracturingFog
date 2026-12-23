@@ -102,13 +102,17 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
         return (centerX + (x - width * 0.5) * pitch, -(centerY + (y - height * 0.5) * pitch));
     }
 
+    /// <summary>#2262 — the final angle: the direction of (β+, β−), with β+ = ⅓ ln(bc/a²) and
+    /// β− = ln(b/c)/√3 as in the Anisotropy view (Cornish &amp; Levin, PRD eqs. 70-72; see MixmasterScene).</summary>
+    public static double AnisotropyAngle(ReadOnlySpan<double> s)
+        => Math.Atan2((s[1] - s[2]) / Math.Sqrt(3.0), (s[1] + s[2] - 2.0 * s[0]) / 3.0);
+
     public void Calculate(CancellationToken ct = default)
     {
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = MixmasterScene.Build(FractalParameters);
-        var billiardMap = ColorMap as IBilliardColorMap;
-        ColorMap.MaxIterations = MaxIterations;
-        uint none = ColorMap.InSetColor | 0xFF000000u;
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+                                       CategoryColours.From(FractalType.MixmasterBasins, FractalParameters));
         double shadeRef = Math.Log(1.0 + scene.TimeCap);
 
         int width = Width, height = Height;
@@ -116,7 +120,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
 
-        void Store(int idx, in MixmasterOutcome o)
+        void Store(int idx, in MixmasterOutcome o, ReadOnlySpan<double> fin)
         {
             if (!o.Valid)
             {
@@ -129,19 +133,14 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
             double v = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
-            uint col;
-            if (billiardMap != null)
-                col = unchecked((uint)billiardMap.MapBilliard(o.Gate, MixmasterSystem.GateCount, (int)Math.Round(t * ShadeCap), ShadeCap, (float)t)) | 0xFF000000u;
-            else if (o.Gate < 0)
-                col = none;
-            else
-                col = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), (float)(1.0 - 0.6 * t))) | 0xFF000000u;
-            ColorBuffer[idx] = col;
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, MixmasterSystem.GateCount, o.Time, t, o.Steps, fin),
+                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.6 * t), AnisotropyAngle(fin));
         }
         void Pixel(int idx, Span<double> s)
         {
             var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            Store(idx, scene.Trace(px, py, s));
+            var o = scene.Trace(px, py, s);
+            Store(idx, o, s);
         }
 
         // #2163 — the GPU route (double only); pixels with no launch stay on the CPU.
@@ -153,7 +152,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
                 var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return scene.LaunchState(px, py, st);
             },
-            (idx, res, i) => Store(idx, MixmasterGpu.OutcomeOf(res, i)),
+            (idx, res, i) => Store(idx, MixmasterGpu.OutcomeOf(res, i), res.Final.AsSpan(i * MixmasterGpu.StateSize, MixmasterGpu.StateSize)),
             idx => { Span<double> s = stackalloc double[MixmasterGpu.StateSize]; Pixel(idx, s); },
             ct);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route

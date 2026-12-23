@@ -130,9 +130,10 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
         var scene = ThreeBodyScene.Build(FractalParameters);
         bool lagrange = scene.View == ThreeBodyView.LagrangeBasins;
         int gateCount = GateCount(scene.View);
-        var billiardMap = ColorMap as IBilliardColorMap;
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+                                       CategoryColours.From(FractalType.ThreeBodyBasins, FractalParameters));
+        var cat = CategoryColours.From(FractalType.ThreeBodyBasins, FractalParameters);
         var newtonMap = lagrange ? ColorMap as INewtonColorMap : null;
-        ColorMap.MaxIterations = MaxIterations;
         uint bounded = ColorMap.InSetColor | 0xFF000000u;
         double shadeRef = lagrange ? scene.NewtonIterations : Math.Log(1.0 + scene.TimeCap);
 
@@ -141,7 +142,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
 
-        void Store(int idx, double px, double py, in ThreeBodyOutcome o)
+        void Store(int idx, double px, double py, in ThreeBodyOutcome o, ReadOnlySpan<double> fin)
         {
             if (!o.Valid)
             {
@@ -155,21 +156,20 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
             uint col;
-            if (newtonMap != null)
+            if (newtonMap != null && !cat.Has(o.Gate))   // #2267: a point's own colour wins over the theme
                 col = o.Gate < 0 ? bounded
                     : unchecked((uint)newtonMap.MapNewton(o.Gate, gateCount, (int)o.Time, scene.NewtonIterations, px, py)) | 0xFF000000u;
-            else if (billiardMap != null)
-                col = unchecked((uint)billiardMap.MapBilliard(o.Gate, gateCount, (int)Math.Round(t * ShadeCap), ShadeCap, (float)t)) | 0xFF000000u;
-            else if (o.Gate < 0)
-                col = bounded;
             else
-                col = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), (float)(1.0 - 0.75 * t))) | 0xFF000000u;
+                col = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, t, o.Steps, fin),
+                                  (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), Math.Atan2(fin[1], fin[0]));
             ColorBuffer[idx] = col;
         }
         void Pixel(int idx, Span<double> s)
         {
             var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            Store(idx, px, py, scene.Trace(px, py, s));
+            var o = scene.Trace(px, py, s);
+            // #2261: the Lagrange view's map moves a point (x, y): there is no velocity to report.
+            Store(idx, px, py, o, lagrange ? s[..2] : s);
         }
 
         // #2049 part 2 — the Fates view on the GPU (shared ODE frame).
@@ -191,7 +191,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                 (idx, res, i) =>
                 {
                     var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-                    Store(idx, px, py, ThreeBodyGpu.OutcomeOf(res, i));
+                    Store(idx, px, py, ThreeBodyGpu.OutcomeOf(res, i), res.Final.AsSpan(i * 4, 4));
                 },
                 idx => { Span<double> s = stackalloc double[4]; Pixel(idx, s); },
                 ct);

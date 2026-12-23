@@ -33,8 +33,23 @@ Time to fate, Steps and Energy drift use the active colour theme;
 Palette scale sets how fast they cycle it (palette units per unit of
 the channel, × 24).
 
+```text
+  Final angle    where an angle variable points at the end of the
+                 launch (a pendulum's theta), one turn on the
+                 blue-amber Phase Wheel whatever the theme; Angle
+                 variable picks the state variable (one of the first
+                 eight). Launches with no fate are coloured too
+```
+
+Hue = fate, brightness = this channel keeps each fate's colour and
+draws the picked channel as brightness stripes on it: one dark-light-dark
+cycle per unit of the channel at Palette scale 1. The User System Volume
+keeps only each cell's fate and time, so there Steps, Energy drift and
+Final angle have nothing to show.
+
 Batch: `--param UserSysColourBy=...`, `UserSysShadeByTime`,
-`UserSysChannelScale`.
+`UserSysChannelScale`, `PhysicsShadeFates`, `PhysicsAngleState`
+(counted from 0).
 
 See also: [Physics Lab](../physics-lab.md#badges-and-render-states-2258)
 (the Drift badge reads the same drift).

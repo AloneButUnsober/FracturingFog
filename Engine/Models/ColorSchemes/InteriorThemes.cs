@@ -79,7 +79,7 @@ namespace FracturingFog.Models
     /// a distinct hue (golden-ratio rotation).  Exterior uses a dark smooth
     /// gradient so the in-set hue structure dominates.
     /// </summary>
-    public sealed class CyclePeriodMap : GradientColorMap, IInteriorAwareColorMap
+    public sealed class CyclePeriodMap : GradientColorMap, IInteriorAwareColorMap, ICategoryTheme
     {
         public static string Name => "Cycle Period";
         public static string Category => "Interior";
@@ -108,9 +108,28 @@ namespace FracturingFog.Models
             // Brightness fades slightly with multiplier — super-attracting (|λ|→0)
             // is brightest, bulb edge (|λ|→1) is dimmer.
             float hue = InteriorHelpers.PeriodHue(period);
-            float v = 0.55f + 0.45f * (1f - multiplierMag);
+            float v = _shade.Shade(0.55f + 0.45f * (1f - multiplierMag));
+            if (_shade.Has(period - 1))   // #2267: a period's own colour
+                return unchecked((int)0xFF000000) | BilliardColorHelper.Shade(_shade.Base(period - 1, 0), v);
             return InteriorHelpers.HsvToArgb(hue, 0.85f, v);
         }
+
+        // #2267 — PeriodColors, with CategoryShade on the multiplier's brightness. Category k = period k + 1.
+        private CategoryColours _shade;
+
+        public ICategoryTheme WithCategoryColours(in ThemeCategoryColours c)
+        {
+            if (c.Period.Length == 0 && c.Shade >= 1.0) return this;
+            var own = (CyclePeriodMap)MemberwiseClone();
+            own._shade = new CategoryColours(c.Period, c.Shade);
+            return own;
+        }
+
+        public string CategoryKey => nameof(FractalParameters.PeriodColors);
+        public string CategoryName(int k) => $"period {k + 1}";
+        public bool IsCustom(int k) => _shade.Has(k);
+        public uint CategoryColour(int k) => unchecked((uint)MapInterior(k + 1, 0f, 0f, 0f, 0, 0));
+        public int CategoryOf(int period) => period > 0 ? period - 1 : -1;
     }
 
     // =========================================================================
