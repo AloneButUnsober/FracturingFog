@@ -167,6 +167,7 @@ public sealed partial class MathPlaneSectionViewModel
         MathPlaneObjectKind.Polyline => $"{o.PointCount} points",
         MathPlaneObjectKind.Curve or MathPlaneObjectKind.Region => string.Join(", ", o.Expressions),
         MathPlaneObjectKind.Trajectory => MathPlaneSectionViewModel.TrajectoryText(o),
+        MathPlaneObjectKind.Cloud => MathPlaneSectionViewModel.CloudText(o),
         MathPlaneObjectKind.Flow => MathPlaneUserSystem.Summary(MathPlaneUserSystem.TextOf(o, 0)),
         _ => "",
     };

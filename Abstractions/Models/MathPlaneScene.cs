@@ -36,6 +36,8 @@
 //                                        the family user "SYSTEM" (a User System, MathPlaneUserSystem.cs)
 //   flow NAME "SYSTEM" [KEY=VALUE ...]                        [options]  (#2166: streamlines of a User
 //                                        System of two state variables, in its launch plane)
+//   cloud NAME "SYSTEM" A B [A2 B2] [KEY=VALUE ...]           [options]  (#2268: the points of many
+//                                        launches of a User System, brightness by density)
 //   options: #RRGGBB (colour)  hidden  nolabel
 //   map "f(z)"                          #1553: the complex map (reads z and c); it applies
 //                                        when MathPlaneMapMode is Complex
@@ -77,7 +79,8 @@ namespace FracturingFog.Models
     /// holds (non-zero), e.g. <c>"x^2 + y^2 &lt; 4"</c>. <see cref="Trajectory"/> (#1993) is the
     /// path of one launch of a scattering family (<see cref="MathPlaneTrajectory"/>).</summary>
     public enum MathPlaneObjectKind { Point, Vector, Segment, Polyline, Curve, Region, Surface, Trajectory,
-                                      /* #2166 — streamlines of a User System's field */ Flow }
+                                      /* #2166 — streamlines of a User System's field */ Flow,
+                                      /* #2268 — the points of many launches of a User System */ Cloud }
 
     /// <summary>#1550 — how a <see cref="MathPlaneObjectKind.Curve"/> is given.
     /// <see cref="Implicit"/> (#1551) is the zero set of F(x, y).
@@ -247,6 +250,12 @@ namespace FracturingFog.Models
             if (o.Kind == MathPlaneObjectKind.Flow)
             {
                 sb.Append("flow ").Append(o.Name).Append(' ').Append(MathPlaneUserSystem.BodyText(o, 0, withCoords: false));
+                AppendOptions(sb, o);
+                return sb.ToString();
+            }
+            if (o.Kind == MathPlaneObjectKind.Cloud)
+            {
+                sb.Append("cloud ").Append(o.Name).Append(' ').Append(MathPlaneUserSystem.BodyText(o, 0, withCoords: true));
                 AppendOptions(sb, o);
                 return sb.ToString();
             }
@@ -447,11 +456,12 @@ namespace FracturingFog.Models
                     case "region":
                     case "trajectory":
                     case "flow":
+                    case "cloud":
                     {
                         bool ok = head == "curve" ? TryCurve(toks, objects.Count, out var obj, out int badTok, out string msg)
                                 : head == "region" ? TryRegion(toks, objects.Count, out obj, out badTok, out msg)
                                 : head == "trajectory" ? TryTrajectory(toks, objects.Count, out obj, out badTok, out msg)
-                                : head == "flow" ? TryFlow(toks, objects.Count, out obj, out badTok, out msg)
+                                : head is "flow" or "cloud" ? TryFlow(head, toks, objects.Count, out obj, out badTok, out msg)
                                 : TryObject(head, toks, objects.Count, out obj, out badTok, out msg);
                         if (!ok)
                         { error = Err(badTok, msg); return false; }
@@ -461,7 +471,7 @@ namespace FracturingFog.Models
                         break;
                     }
                     default:
-                        error = Err(0, $"unknown statement '{toks[0].Text}' (expected point, vector, segment, polyline, curve, region, trajectory, flow, axes, grid, ticks, labels, det, eigen, lengths, map, phase, probe, orbit, cobweb, step or with)");
+                        error = Err(0, $"unknown statement '{toks[0].Text}' (expected point, vector, segment, polyline, curve, region, trajectory, flow, cloud, axes, grid, ticks, labels, det, eigen, lengths, map, phase, probe, orbit, cobweb, step or with)");
                         return false;
                 }
             }
@@ -652,20 +662,21 @@ namespace FracturingFog.Models
             return true;
         }
 
-        /// <summary>#2166 — <c>flow NAME "SYSTEM" [KEY=VALUE ...] [options]</c>.</summary>
-        private static bool TryFlow(List<(string Text, int Col)> toks, int index,
+        /// <summary>#2166 — <c>flow NAME "SYSTEM" [KEY=VALUE ...] [options]</c>; #2268 — <c>cloud NAME
+        /// "SYSTEM" A B [A2 B2] [KEY=VALUE ...] [options]</c>.</summary>
+        private static bool TryFlow(string head, List<(string Text, int Col)> toks, int index,
                                     out MathPlaneObject? obj, out int badTok, out string msg)
         {
             obj = null; badTok = 0; msg = "";
             if (toks.Count < 2 || !IsName(toks[1].Text))
-            { badTok = 1; msg = "'flow' needs a name (letters, digits, '_', optional trailing ')"; return false; }
+            { badTok = 1; msg = $"'{head}' needs a name (letters, digits, '_', optional trailing ')"; return false; }
             int i = 2;
             var sources = new List<string>();
-            if (!MathPlaneUserSystem.TryParseBody(toks, ref i, MathPlaneUserUse.Flow, out _, sources, out badTok, out msg))
+            if (!MathPlaneUserSystem.TryParseBody(toks, ref i, head == "cloud" ? MathPlaneUserUse.Cloud : MathPlaneUserUse.Flow, out var coords, sources, out badTok, out msg))
                 return false;
             if (!TryOptions(toks, i, index, out uint color, out bool visible, out bool showLabel, out badTok, out msg))
                 return false;
-            obj = new MathPlaneObject(MathPlaneObjectKind.Flow, toks[1].Text, Array.Empty<double>(), color, visible, showLabel,
+            obj = new MathPlaneObject(head == "cloud" ? MathPlaneObjectKind.Cloud : MathPlaneObjectKind.Flow, toks[1].Text, coords, color, visible, showLabel,
                                       Sources: sources);
             return true;
         }

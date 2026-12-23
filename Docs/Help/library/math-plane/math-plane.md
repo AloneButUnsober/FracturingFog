@@ -126,6 +126,18 @@ send its path there. draw NAME reveals a user path as it runs;
 move NAME X Y moves its launch.
 ```
 
+```text
+Point clouds (#2268): the points of many launches of a User System,
+brightness by how often a pixel is hit.
+  cloud NAME "SYSTEM" A B [A2 B2] [launches= skip= every= tmax=
+                density=off|linear|log|equal tint=none|fate|launch]
+A B is one launch; with A2 B2 the launches (default 200) stand on a
+grid over that box. A map draws every iteration; equations draw
+their section every T samples, or one every=T. skip leaves out the
+first points of each launch. Params and settings as for a user
+trajectory; at most 10,000,000 points. Try the Cloud: demos.
+```
+
 View -> Math overlay draws the axes and the orbit of the pointer
 (press O in the render window to pin the point under the pointer)
 or a pinned point on Mandelbrot and Julia views. On 3D views

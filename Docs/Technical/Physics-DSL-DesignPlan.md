@@ -905,6 +905,22 @@ more than eight params keeps the extras at their declared values.
   corners at least 25 ΔE76 apart under the three Machado et al. simulations; every physics family against its own
   fate and time buffers; data, editor, `--theme` and cluster round trips.
 
+### 8.18 C8 as built (#2268): point clouds coloured by density
+
+- **Statement**: `cloud NAME "SYSTEM" A B [A2 B2] [KEY=VALUE ...]` in the Math Plane scene text, so `--param
+  MathPlaneScene=`, the Command builder, regions, posters and video frames carry it with no new flag.
+- **Points**: `Engine/Scattering/UserSystemCloud.cs` runs the User System's own trace per launch. Maps give every
+  iteration, equations their `section every` samples (`every=T` is that rule added to the text).
+- **Accumulator** (foundation F-H): `Engine/Models/DensityAccumulator.cs`, integer sums, so the result does not
+  depend on point order. Log scale shared with the Buddhabrot family; equalising by mid-rank shared with the
+  Two Channels themes. The Buddhabrot code had a log scale but no equalisation of its own to reuse. #2239 is
+  meant to use the same class.
+- **Not done**: density for the `orbit N` statement and the scattering-family trajectories (one launch each), and
+  sections through a surface (the system language samples by time only).
+- **Checks** (`Server.Tests/S2268DensityCloudTests.cs`): the standard map iterated in the test, hits summing to the
+  plotted points; a sea orbit fills over 20 times the pixels of an island ring and never enters the island;
+  Duffing sections against a fixed-step RK4; densities recomputed from the hits; export calculator equal to live.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

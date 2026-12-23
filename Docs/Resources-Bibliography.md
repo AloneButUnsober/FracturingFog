@@ -528,6 +528,14 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   potential Φ(x, y) (User Equation *Newton Φ*, symbolic gradient and Hessian); the map itself is Zotos's,
   the equation-language front end is FF's.
 
+<a id="chirikov-1979"></a>
+
+- **Boris V. Chirikov.** *A universal instability of many-dimensional oscillator systems.* Physics Reports
+  52, 263–379, 1979. DOI 10.1016/0370-1573(79)90023-1 (title, volume, pages and DOI from bibliographic
+  records, 2026-12-23; the paper was not opened). The standard map,
+  p → p + K sin q, q → q + p (new p), both mod 2π: the Math Plane demo *Cloud: the standard map* and
+  `Server.Tests/S2268DensityCloudTests.cs` (#2268). The kick K = 1.2 is FF's pick.
+
 <a id="henon-1976"></a>
 
 - **M. Hénon.** *A two-dimensional mapping with a strange attractor.* Communications in Mathematical
@@ -535,7 +543,8 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   x → 1 − a x² + y, y → b x at a = 1.4, b = 0.3: the "User System - Henon Map" preset and the
   direct-iteration check of discrete maps in the User System family (#2165,
   `RegionFractalParams.UserSysHenonMapText`, `Server.Tests/S2165UserSystemP6Tests.cs`). The paper's text was
-  not opened; the map and the parameter values are the widely reproduced ones.
+  not opened; the map and the parameter values are the widely reproduced ones. #2268: the Math Plane demo
+  *Cloud: the Henon attractor*.
 
 <a id="kovacic-brennan-duffing-2011"></a>
 
