@@ -29,7 +29,7 @@ using FracturingFog.Server.Wire;
 
 namespace FracturingFog.Server.Cluster;
 
-public sealed class ClusterCoordinator : IClusterCoordinator
+public sealed partial class ClusterCoordinator : IClusterCoordinator
 {
     /// <summary>Engine build SHA the master itself was compiled against.
     /// Workers must match exactly; mismatch is refused at register time
@@ -207,6 +207,11 @@ public sealed class ClusterCoordinator : IClusterCoordinator
             "job.status"       => HandleJobStatusAsync(@params),
             "job.fetch"        => HandleJobFetchAsync(@params),
             "job.cancel"       => HandleJobCancelAsync(@params),
+            // #2200 — live cluster frames (ClusterCoordinator.Live.cs).
+            "live.submit"      => HandleLiveSubmitAsync(@params),
+            "live.poll"        => HandleLivePollAsync(@params, ct),
+            "live.take"        => HandleLiveTakeAsync(@params),
+            "live.cancel"      => HandleLiveCancelAsync(@params),
             // D-5a — admin RPCs. Live under cluster.* so the role gate in
             // FFServer (cluster.* → admin only) covers them; per-worker
             // mutations that the dev plan names worker.quiesce/kill move
@@ -410,13 +415,14 @@ public sealed class ClusterCoordinator : IClusterCoordinator
     private Task<ClusterDispatchOutcome> HandleTileDeliverAsync(
         JsonElement? rawParams, string thumbprint, byte[]? binaryPayload)
     {
-        if (Dispatcher is null || Jobs is null)
+        if (Dispatcher is null)
             return Err("not-configured", "master has no dispatcher/jobs");
 
         TileDeliverDto? dto;
         try { dto = rawParams?.Deserialize<TileDeliverDto>(JsonRpcFraming.JsonOpts); }
         catch (Exception ex) { return Err("bad-request", $"invalid params: {ex.Message}"); }
         if (dto is null) return Err("bad-request", "missing params");
+        bool live = IsLive(dto.JobId, out var liveFrame);   // #2200
 
         string normThumb = ServerCertLoader.NormalizeThumbprint(thumbprint);
         var workerEntry = Registry.Lookup(dto.WorkerId, normThumb, out string? err);
@@ -425,6 +431,9 @@ public sealed class ClusterCoordinator : IClusterCoordinator
 
         if (!Dispatcher.KnowsJob(dto.JobId))
             return Ok(new TileDeliverAckDto { Accepted = false, RefuseReason = "unknown-job" });
+        // #2200 — live frames keep no job store; every other tile needs one.
+        if (Jobs is null && !live)
+            return Err("not-configured", "master has no dispatcher/jobs");
 
         // D-3: prefer the binary trailer when present. Worker advertises
         // PayloadKind="rgba" (raw BGRA) or "png" via binary trailer to
@@ -455,9 +464,15 @@ public sealed class ClusterCoordinator : IClusterCoordinator
                 ["got"]      = actualSha,
                 ["expected"] = dto.Sha256,
             });
-            TileFailed(dto.JobId, dto.TileId, dto.WorkerId, "delivery-rejected", allowRetry: true);
+            // #2200 — a live tile is never retried: the client renders it itself.
+            if (live) LiveTileFailed(liveFrame, dto.TileId, dto.WorkerId);
+            else TileFailed(dto.JobId, dto.TileId, dto.WorkerId, "delivery-rejected", allowRetry: true);
             return Ok(new TileDeliverAckDto { Accepted = false, RefuseReason = "sha-mismatch" });
         }
+
+        // #2200 — a live frame's tile goes to the client's next poll, not to a merger.
+        if (live)
+            return HandleLiveDeliver(dto, workerEntry, decoded, liveFrame);
 
         // D-4 — frames trailer: video tile carries a packed batch of PNGs.
         // Routed to its own handler so the image-tile fast path stays
@@ -511,7 +526,7 @@ public sealed class ClusterCoordinator : IClusterCoordinator
         }
 
         // Persist the raw payload too — useful for crash recovery + debug.
-        try { Jobs.WriteTileBytes(dto.JobId, dto.TileId, decoded); } catch { }
+        try { Jobs!.WriteTileBytes(dto.JobId, dto.TileId, decoded); } catch { }
 
         Dispatcher.AcceptDelivery(dto.JobId, dto.TileId, dto.WorkerId);
 
@@ -532,7 +547,7 @@ public sealed class ClusterCoordinator : IClusterCoordinator
         // carry on; FinaliseMerge rewrites the status anyway.
         try
         {
-            Jobs.UpdateStatus(dto.JobId, s =>
+            Jobs!.UpdateStatus(dto.JobId, s =>
             {
                 s.TilesDone     = done;
                 s.TilesInFlight = Dispatcher.InFlightCount(dto.JobId);
@@ -1052,17 +1067,26 @@ public sealed class ClusterCoordinator : IClusterCoordinator
 
     private Task<ClusterDispatchOutcome> HandleTileErrorAsync(JsonElement? rawParams, string thumbprint)
     {
-        if (Dispatcher is null || Jobs is null)
+        if (Dispatcher is null)
             return Err("not-configured", "master has no dispatcher/jobs");
 
         TileErrorDto? dto;
         try { dto = rawParams?.Deserialize<TileErrorDto>(JsonRpcFraming.JsonOpts); }
         catch (Exception ex) { return Err("bad-request", $"invalid params: {ex.Message}"); }
         if (dto is null) return Err("bad-request", "missing params");
+        if (Jobs is null && !IsLive(dto.JobId, out _))   // #2200 — live frames keep no job store
+            return Err("not-configured", "master has no dispatcher/jobs");
 
         string normThumb = ServerCertLoader.NormalizeThumbprint(thumbprint);
         if (Registry.Lookup(dto.WorkerId, normThumb, out string? err) is null)
             return Err(err ?? "unknown-worker", "tile.error refused");
+
+        // #2200 — a live frame's tile is never retried: the client renders it itself.
+        if (IsLive(dto.JobId, out var liveFrame))
+        {
+            LiveTileFailed(liveFrame, dto.TileId, dto.WorkerId);
+            return Ok(new TileErrorAckDto { Acknowledged = true });
+        }
 
         bool fatal = dto.Code is "forbidden-fractal" or "limit-exceeded" or "cancelled";
         // #1160 — owner-checked: a report from a worker that no longer owns the
@@ -1072,7 +1096,7 @@ public sealed class ClusterCoordinator : IClusterCoordinator
             $"[{dto.Code}] {dto.Message}", allowRetry: !fatal, where: "tile-error");
         try
         {
-            Jobs.AppendEvent(dto.JobId, "tile-error", new Dictionary<string, object?>
+            Jobs!.AppendEvent(dto.JobId, "tile-error", new Dictionary<string, object?>
             {
                 ["tileId"]   = dto.TileId,
                 ["worker"]   = dto.WorkerId,
@@ -1150,6 +1174,13 @@ public sealed class ClusterCoordinator : IClusterCoordinator
             if (!string.Equals(w.CertThumbprint, normThumb, StringComparison.Ordinal)) continue;
             foreach (var r in Dispatcher.ReclaimWorker(w.WorkerId))
             {
+                // #2200 — a live frame keeps no job store: a re-queued tile needs nothing
+                // more, and one out of attempts goes back to the client.
+                if (IsLive(r.JobId, out var liveFrame))
+                {
+                    if (!r.Requeued) LiveTileFailed(liveFrame, r.TileId, workerId: null);
+                    continue;
+                }
                 _log.Event("tile-reclaimed", new Dictionary<string, object?>
                 {
                     ["jobId"]    = r.JobId,

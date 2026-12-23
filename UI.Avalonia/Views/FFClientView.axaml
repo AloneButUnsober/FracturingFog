@@ -106,6 +106,23 @@
                 </StackPanel>
             </Border>
 
+            <!-- #2200 — live cluster mode: the live view's heavy frames on this connection's cluster -->
+            <Border Classes="group">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="section" Text="Live Cluster" />
+                    <TextBlock Foreground="#7E7E7E" TextWrapping="Wrap"
+                               Text="Hands the live view's heavy frames to this connection's render cluster: this machine renders its share of the tiles and the workers render the rest, drawn as they arrive. Only families that split into exact tiles (the physics families), only frames this machine rendered on its CPU slower than the threshold, and never while the cluster is measured slower. Off again when Fracturing Fog closes." />
+                    <CheckBox Content="Use this connection's cluster for the live view"
+                              IsChecked="{Binding LiveClusterEnabled}" IsEnabled="{Binding LiveClusterAvailable}" />
+                    <Grid ColumnDefinitions="Auto,140">
+                        <TextBlock Grid.Column="0" Classes="label" Text="Frames slower than (ms)" Margin="0,0,8,0" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding LiveClusterThresholdMs}"
+                                       Minimum="50" Maximum="60000" Increment="50" FormatString="0" />
+                    </Grid>
+                    <TextBlock Foreground="#9B9B9B" Text="{Binding LiveClusterStatus}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <!-- Render preset -->
             <Border Classes="group">
                 <StackPanel Spacing="4">

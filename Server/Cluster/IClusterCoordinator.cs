@@ -48,7 +48,8 @@ public readonly record struct ClusterDispatchOutcome(
     string? ErrorCode,
     string? ErrorMessage,
     string? StreamFilePath = null,
-    int     StreamChunkCount = 0)
+    int     StreamChunkCount = 0,
+    byte[]? ResultBinary = null)
 {
     public static ClusterDispatchOutcome NotHandled => default;
 
@@ -57,6 +58,11 @@ public readonly record struct ClusterDispatchOutcome(
 
     public static ClusterDispatchOutcome Err(string code, string message)
         => new(Handled: true, Result: null, ErrorCode: code, ErrorMessage: message);
+
+    /// <summary>#2200 — the result plus a binary trailer on the reply envelope (live.poll
+    /// returns its tiles' raw BGRA this way, as tile.deliver sends them in).</summary>
+    public static ClusterDispatchOutcome OkBinary(object result, byte[] binary)
+        => new(Handled: true, Result: result, ErrorCode: null, ErrorMessage: null, ResultBinary: binary);
 
     /// <summary>Result is the ack DTO; FFServer must additionally stream
     /// <paramref name="streamFilePath"/> in <paramref name="chunkCount"/>

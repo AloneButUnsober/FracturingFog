@@ -719,6 +719,96 @@ is identical to the single-server batch path. The saved connection
 named `fog-cluster` points at the master's address and uses
 `cluster-client.pfx`.
 
+### 10.1 Live cluster mode (#2200)
+
+The job path above is built for renders you wait for: submit, poll once
+a second, fetch the merged picture. Live cluster mode is for the frame
+on screen. When it is on, the live view hands its heavy frames to the
+cluster: this machine renders its share of the tiles, the workers render
+the rest, and each tile is drawn the moment it lands (over the quick
+preview the view always shows first).
+
+**Setup.** Start a master and at least one worker as in §3 and §7. Open
+the Remote Render form (the FFClient dialog), pick the saved connection
+for the master (unlock the master password first if its cert password is
+sealed), and tick **Use this connection's cluster for the live view** in
+the **Live Cluster** block. **Frames slower than (ms)** (default 300)
+sets the threshold. The block's status line, and the status bar, report
+each cluster frame: its time against this machine's own, the workers in
+use, and each worker's tiles and milliseconds a tile. Live cluster mode
+is for this session only: it is off again the next time Fracturing Fog
+starts.
+
+**Which frames go to the cluster.** A frame goes only when all of these
+hold, so a cheap frame never touches the network:
+
+- live cluster mode is on and a worker is connected to the master;
+- this machine's last full frame with the same family, size and
+  iteration cap took longer than the threshold;
+- that frame ran on this machine's CPU (the cluster renders on CPUs, so a
+  frame this machine renders on its GPU stays here);
+- the family splits into exact tiles (§1.1: the physics families, such as
+  the Henon-Heiles, three-body, spinning-binary and Mixmaster basins, the
+  black-hole views and the mirror spheres), and the view uses no setting
+  that reads neighbouring pixels (Relief 3D, adaptive histogram
+  equalisation, stereo, a turned view and the others §1.1 lists);
+- the cluster has not been measured slower than this machine for this
+  view.
+
+**Never slower than this machine.** A cluster frame that takes longer
+than this machine's own time twice in a row parks the cluster for that
+view's settings for 30 seconds. No worker connected, or a lost
+connection, parks it for 10 seconds; the frame in hand finishes here.
+This machine's share follows the measured speeds: it keeps about its
+fraction of the cluster's tiles a second. When it runs out of its own
+tiles it takes back tiles no worker has claimed yet, renders any tile a
+worker failed, and finally renders the tiles still in a worker's hands
+as well; whichever copy lands first is drawn (the "backup tasks" of
+MapReduce, Dean and Ghemawat, OSDI 2004; see the
+[bibliography](../Resources-Bibliography.md#dean-ghemawat-2004)). A slow, hung or lost worker
+therefore never holds a frame up longer than this machine needs for the
+tiles it held.
+
+**A frame that is superseded.** A pan, zoom or settings change cancels
+the frame: the master drops its queued tiles at once, a tile a worker is
+already rendering is refused when it lands (so no worker spends more
+than one tile's time on a dropped frame), and no tile of the old frame
+is ever drawn. If this machine stops polling (it closed or lost its
+connection), the master drops the frame after 3 seconds.
+
+**Same pixels.** The workers and this machine render every tile through
+the same worker code from one request (the view captured as an inline
+region, plus the theme on screen), and the exact tiles of §1.1 make the
+merged frame equal to the same frame rendered in one piece. The cluster
+frame is a final frame: it uses the same arithmetic as a saved image of
+the view.
+
+**Limits.**
+
+- Mandelbrot and the other classic families do not use live cluster
+  mode yet: their tiles do not split exactly (the deep-zoom reference
+  orbit is per tile). The job path (§10) still tiles them. Tracked in
+  #2336.
+- The animation look-ahead cache (App Settings) renders on this machine
+  only (#2337).
+- User-authored equation, sandbox and bulb code never renders on a
+  cluster (the server refuses it).
+- Live frames are queued ahead of batch tiles, so a batch job on the same
+  cluster slows down while the live view is busy.
+
+Under the hood the client uses four calls the job path does not:
+`live.submit` (plan the frame; the client names the tiles it keeps),
+`live.poll` (tiles delivered since the last poll, as raw pixels),
+`live.take` (take back unclaimed tiles) and `live.cancel`.
+
+To time the live path without a cluster, run
+`FracturingFog.com --liveclusterprobe 1280 720 2` from a Release build:
+it starts a coordinator and two workers inside one process, renders a
+Hénon–Heiles frame here and through the live calls, and checks that the
+merged frame equals the frame in one piece. Its workers share this
+machine's cores and no network, so its speed-up says little about
+separate machines; for those, read the Remote Render form's status line.
+
 ---
 
 ## 11. Rate Limits + Admin Audit Log
@@ -743,6 +833,10 @@ seconds before retrying.
 
 `server.status` bypasses the limiter — uptime probes will not get
 throttled.
+
+`live.poll` and `live.take` (live cluster mode, §10.1) bypass it too: a
+live frame polls several times a second while it is open. `live.submit`,
+which opens a frame, is counted, so the frames themselves stay bounded.
 
 ### 11.2 Worker-role limiter
 

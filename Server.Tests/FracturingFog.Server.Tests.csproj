@@ -9,6 +9,8 @@
     -->
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <!-- #2200: the linked SkiaClusterImageCodec copies pixels through a pointer. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <RootNamespace>FracturingFog.Server.Tests</RootNamespace>
     <AssemblyName>FracturingFog.Server.Tests</AssemblyName>
@@ -60,6 +62,8 @@
   <ItemGroup>
     <Compile Include="..\ServerHost\SharedOrbitAp.cs" Link="Linked\SharedOrbitAp.cs" />
     <Compile Include="..\ServerHost\HostFractalRenderEngine.cs" Link="Linked\HostFractalRenderEngine.cs" />
+    <!-- #2200: the worker's PNG to BGRA codec, so live cluster tiles are decoded as the workers decode them. -->
+    <Compile Include="..\ServerHost\SkiaClusterImageCodec.cs" Link="Linked\SkiaClusterImageCodec.cs" />
   </ItemGroup>
 
   <ItemGroup>

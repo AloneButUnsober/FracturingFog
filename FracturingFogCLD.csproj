@@ -175,6 +175,8 @@
     <Compile Remove="Hosting\HostPaletteThemeSourceService.cs" />
     <Compile Remove="Hosting\HostPaletteViewParamService.cs" />
     <Compile Remove="Hosting\OidnSetupDialog.cs" />
+    <!-- #2200 — the live cluster request builder belongs to Hosting.dll. -->
+    <Compile Remove="Hosting\LiveClusterRequest.cs" />
     <Compile Remove="Hosting\PortalColorSampleBridge.cs" />
     <Compile Remove="Hosting\X11ColorSampleBridge.cs" />
     <Compile Remove="Hosting\X11InputBridge.cs" />

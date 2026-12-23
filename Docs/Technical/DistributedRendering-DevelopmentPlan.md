@@ -223,6 +223,27 @@ public sealed class WorkerRegisterDto {
   hole shadow, mirror spheres). The worker checks again before it renders a
   tile (`PosterRenderer.RenderComposedBuffer`). Parity: `S2199SubRectTileParityTests`.
   Image jobs only; video / slideshow keep the classic allow-list.
+- **Live cluster frames (#2200, U4 of #2195).** The live view's heavy frames
+  of the exact sub-rect families go through four client calls instead of the
+  job path (no job store, no merger, no retries): `live.submit` (the frame's
+  `RenderRequestDto`, the tile size and the tile ids the client keeps; both
+  sides plan with `ClusterCoordinator.PlanLive`, the deterministic planner with
+  no worker hints), `live.poll` (tiles delivered since the last poll, raw BGRA
+  in the reply's binary trailer via `ClusterDispatchOutcome.OkBinary`, plus the
+  pending / in-flight / failed ids), `live.take` (take back unclaimed tiles:
+  `TileDispatcher.TakePending`) and `live.cancel` (`RetireJob`: queued tiles go,
+  late deliveries are refused `unknown-job`). Live tiles are `TileDispatcher`
+  priority jobs, claimed before any batch tile; a live frame not polled for 3 s
+  is dropped. `live.poll` / `live.take` bypass the client rate limiter. Client
+  side: `Client/LiveCluster/LiveClusterFrameRunner.cs` (local share, take-back,
+  straggler duplication with the first copy winning, as MapReduce's backup tasks
+  ([Dean & Ghemawat 2004](../Resources-Bibliography.md#dean-ghemawat-2004)), frame-id and cancel guards) and
+  `LiveClusterService.cs` (threshold, CPU-only, sub-rect only, measured
+  fallback); the render host offers each full-size frame through
+  `ILiveClusterRenderer` (`Engine/Rendering/FractalRenderHost.LiveCluster.cs`).
+  This machine renders its tiles with the worker's own code
+  (`EngineLiveTileRenderer`: engine PNG, decoded by the cluster codec). Tests:
+  `S2200LiveCluster*Tests`. User guide: `Docs/User/Distributed-UserGuide.md` §10.1.
 
 ### Slideshow
 - Each slide is an independent render job. Trivial map/reduce — one tile
