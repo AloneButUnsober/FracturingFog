@@ -20,7 +20,8 @@
 //    square root to the last unit or two, so per-pixel outcomes match the CPU except at chaotic
 //    edge pixels, where an ulp moves the fate (bounded by the tests, as the ILGPU float kernel's).
 //  • The controller's err^(-1/5) starts from a float pow and is refined by two Newton steps in
-//    double (PowM02), so the double kernel's step sequence follows the CPU's Math.Pow.
+//    double (PowM02), so the double kernel's step sequence follows the CPU's Math.Pow. An error
+//    below 1e-30 counts as 1e-30 (#2349: the float seed is infinite below ~1e-38; either gives x5).
 //  • Double literals carry the L suffix; the Dormand–Prince coefficients are generated here
 //    with full precision (the same values as ScatteringIntegrator's constants).
 //
@@ -75,6 +76,7 @@ REAL RCP(REAL a) { REAL x = (REAL)(1.0f / (float)a); x = x * (2.0L - a * x); x =
 // (y <- 4y/5 + 1/(5 y^4 err)), so the step sequence follows the CPU's Math.Pow, not a float pow.
 REAL PowM02(REAL e)
 {
+    e = max(e, 1e-30L);   // #2349
     REAL y = (REAL)pow((float)e, -0.2f);
     [unroll] for (int i = 0; i < 2; i++) { REAL y2 = y * y; y = 0.8L * y + 0.2L * RCP(y2 * y2 * e); }
     return y;
@@ -91,7 +93,7 @@ REAL SQRT(REAL a)
 }
 #else
 REAL RCP(REAL a) { return 1.0f / a; }
-REAL PowM02(REAL e) { return pow(e, -0.2f); }
+REAL PowM02(REAL e) { return pow(max(e, 1e-30f), -0.2f); }
 REAL SQRT(REAL a) { return sqrt(a); }
 #endif
 

@@ -230,9 +230,11 @@ public sealed class S2258PhysicsBadgesTests
             Assert.Equal(UserSysRouteReason.ComputeOff, Run(pend, pr, gpu: false).Reason);
             Assert.Equal(UserSysRouteReason.NoDevice, Run(pend, pr, gpu: true).Reason);
 
-            var wells = Preset("User System - Duffing Wells", out var wr);   // attractor rules: CPU only
+            // #2249: attractor rules have a GPU form, so with no device it is the device, not the system.
+            var wells = Preset("User System - Duffing Wells", out var wr);
             wells.UserSysGpuPrecision = BlackHoleGpuPrecision.Single;
-            var refusal = Run(wells, wr, gpu: true);
+            Assert.Equal(UserSysRouteReason.NoDevice, Run(wells, wr, gpu: true).Reason);
+            var refusal = UserSysRouteBadge.Of(GpuRoute.Cpu("system not on GPU", "why"));
             Assert.Equal(UserSysRouteReason.EmitterRefusal, refusal.Reason);
             Assert.Equal("CPU", refusal.Label);
 

@@ -76,6 +76,9 @@ public interface IOdeTraceKernel : IDisposable
     string LastError { get; }
     /// <summary>The device runs the double kernel.</summary>
     bool SupportsDouble { get; }
+    /// <summary>#2348 — build the shader of <paramref name="family"/> now, so a timed trace does not count
+    /// the compile. A failure is reported by the trace that follows.</summary>
+    void Prepare(OdeFamily family, bool single) { }
     /// <summary>Trace a job; null on failure or cancellation (the caller traces on the CPU).</summary>
     OdeResult? Trace(OdeJob job, CancellationToken ct = default);
     /// <summary>#2215 — the longest single pass (dispatch) of the last trace, in ms: what must stay well

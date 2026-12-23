@@ -44,8 +44,10 @@ namespace FracturingFog;
 
 public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
-    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator
+    FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
+    /// <summary>#2049 — pixels the last frame filled from a traced ring (solid blocks), 0 when it traced all.</summary>
+    public long LastSolidFilled { get; private set; }
     /// <summary>#2049 — where the last frame ran.</summary>
     public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
     /// <summary>#2049 — the GPU backend of the last frame, or null for the CPU.</summary>
@@ -65,7 +67,8 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
     /// <summary>Always true: no pass reads neighbouring pixels.</summary>
-    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
+    public bool MaskExact => !SolidBlocks.Active(FractalType.ThreeBodyBasins, FractalParameters, ColorMap)   // #2049
+        && !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -89,7 +92,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
     /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
     public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
     /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
-    public string? SubRectRefusal => null;
+    public string? SubRectRefusal => SolidBlocks.Active(FractalType.ThreeBodyBasins, FractalParameters, ColorMap) ? SolidBlocks.SubRectRefusal : null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private ThreeBodyCalculator? _preview;
@@ -147,6 +150,8 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
+        var solid = SolidBlocks.For(FractalType.ThreeBodyBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
+        LastSolidFilled = 0;
 
         void Store(int idx, double px, double py, in ThreeBodyOutcome o, ReadOnlySpan<double> fin)
         {
@@ -177,6 +182,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
             // #2261: the Lagrange view's map moves a point (x, y): there is no velocity to report.
             Store(idx, px, py, o, lagrange ? s[..2] : s);
         }
+        void CpuPixel(int idx) { Span<double> s = stackalloc double[4]; Pixel(idx, s); }
 
         // #2049 part 2 — the Fates view on the GPU (shared ODE frame).
         var lastRoute = LastGpuRoute;   // #2214: a cancelled frame keeps it
@@ -199,15 +205,20 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                     var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                     Store(idx, px, py, ThreeBodyGpu.OutcomeOf(res, i), res.Final.AsSpan(i * 4, 4));
                 },
-                idx => { Span<double> s = stackalloc double[4]; Pixel(idx, s); },
-                ct);
+                CpuPixel, ct, solid);
             if (gpu.Cancelled) { LastGpuRoute = lastRoute; return; }
             LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
             LastFrameApproximate = gpu.Approximate;
-            if (gpu.OnGpu) paint.Finish(ColorBuffer);   // #2266
+            if (gpu.OnGpu) { LastSolidFilled = solid?.Filled ?? 0; paint.Finish(ColorBuffer); }   // #2266
             if (gpu.OnGpu || ct.IsCancellationRequested) return;
         }
         else LastGpuRoute = FracturingFog.Render.GpuRoute.Cpu("Lagrange view", "the Newton map runs on the CPU");
+        if (solid != null)
+        {
+            solid.Run(width, height, CpuPixel, ct);
+            LastSolidFilled = solid.Filled;
+            return;   // flat colours: nothing to equalise afterwards
+        }
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {

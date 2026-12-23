@@ -40,6 +40,9 @@ public sealed partial class FractalParamsViewModel
 
     private void RaisePhysicsColouring()
     {
+        this.RaisePropertyChanged(nameof(PhysicsSolidBlocks));
+        this.RaisePropertyChanged(nameof(SolidBlocksWaiting));
+        this.RaisePropertyChanged(nameof(SolidBlocksWaitingText));
         this.RaisePropertyChanged(nameof(PhColourRows));
         this.RaisePropertyChanged(nameof(PhUsesChannel));
         this.RaisePropertyChanged(nameof(PhPicksAngle));
@@ -63,6 +66,29 @@ public sealed partial class FractalParamsViewModel
         get => _phShadeFates;
         set { if (!Set(ref _phShadeFates, value)) return; _p.PhysicsShadeFates = value; Fire(); }
     }
+
+    /// <summary>#2049 — solid blocks (Hénon-Heiles and the black hole shadows have their own switch).</summary>
+    public bool PhysicsSolidBlocks
+    {
+        get => _p.PhysicsSolidBlocks;
+        set
+        {
+            if (value == _p.PhysicsSolidBlocks) return;
+            _p.PhysicsSolidBlocks = value;
+            this.RaisePropertyChanged();
+            Fire();
+        }
+    }
+
+    /// <summary>#2049 — solid blocks are on but the colours are not flat, so they do nothing yet.</summary>
+    public bool SolidBlocksWaiting => (IsHenonHeilesBasins ? _p.HenonHeilesSolidBlocks
+            : _p.PhysicsSolidBlocks && PhysicsColouringCapabilities.UsesSolidBlocks(FractalType))
+        && !PhysicsColouringCapabilities.FlatOutcomes(FractalType, _p);
+
+    public string SolidBlocksWaitingText => "Solid blocks are waiting for flat colours: " + (IsHenonHeilesBasins
+        ? "colour by Exit and turn off Shade exits by escape time."
+        : IsUserSystemBasins ? "colour by Fate and set Shade by time to 0."
+        : "colour by Fate and set Shading, in the colour legend, to 0.");
 
     public double PhysicsChannelScale
     {

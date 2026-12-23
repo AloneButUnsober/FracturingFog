@@ -951,6 +951,7 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public bool? PhysicsShadeFates { get; set; }   // #2262
         [JsonIgnore(Condition = OmitNull)] public double? PhysicsChannelScale { get; set; }   // #2262
         [JsonIgnore(Condition = OmitNull)] public int? PhysicsAngleState { get; set; }   // #2262
+        [JsonIgnore(Condition = OmitNull)] public bool? PhysicsSolidBlocks { get; set; }   // #2049
         [JsonIgnore(Condition = OmitNull)] public string? CategoryColors { get; set; }   // #2267
         [JsonIgnore(Condition = OmitNull)] public double? CategoryShade { get; set; }   // #2267
         [JsonIgnore(Condition = OmitNull)] public int? BasinField { get; set; }   // #2285
@@ -2504,6 +2505,13 @@ namespace FracturingFog.Models
                 }
             }
 
+            // #2049 — solid blocks ride along when on.
+            if (PhysicsColouringCapabilities.UsesSolidBlocks(type) && p.PhysicsSolidBlocks)
+            {
+                rp ??= new RegionFractalParams();
+                rp.PhysicsSolidBlocks = true;
+            }
+
             // #2267 — category colours ride along when set: the family's own on its types, the prime-band and
             // Cycle Period themes' on any type (a theme's look is not tied to the family).
             {
@@ -3308,6 +3316,7 @@ namespace FracturingFog.Models
             if (PhysicsShadeFates.HasValue) p.PhysicsShadeFates = PhysicsShadeFates.Value;
             if (PhysicsChannelScale.HasValue) p.PhysicsChannelScale = PhysicsChannelScale.Value;
             if (PhysicsAngleState.HasValue) p.PhysicsAngleState = PhysicsAngleState.Value;
+            if (PhysicsSolidBlocks.HasValue) p.PhysicsSolidBlocks = PhysicsSolidBlocks.Value;   // #2049
             // #2267 — category colours. The caller (FractalRegion.ApplyFamilyParams) names the family.
             if (CategoryColors != null) { p.CategoryColors = CategoryColors; p.CategoryColorsFamily = ""; }
             if (CategoryShade.HasValue) p.CategoryShade = CategoryShade.Value;

@@ -26,6 +26,13 @@
 //   • a family / precision never measured starts at the floor (16 attempts), not 256: 256 fp64
 //     attempts on a full chunk took 393 ms on the RTX 5080, and a GT 710 has roughly 1/60 of its
 //     fp64 rate. The steering reaches the target from the floor in a few short passes (x4 each).
+//
+// #2348 — the floor is not always short: 16 attempts of Black Hole + Ring (fp64, elliptic integrals in
+// software doubles) on 35,250 items took 2.3 s on a GT 710, so a full chunk of 2^18 would have run
+// ~17 s in one dispatch. The items per chunk are therefore learned as well (Items): a family never
+// measured starts with FirstItems, and each busy pass tells how many items the floor budget can run in
+// the target time (pass time grows at most in proportion to the items), at most MaxItemsGrow times
+// what it ran. A fast GPU reaches full chunks within its first four.
 
 using System;
 using System.Collections.Generic;
@@ -41,19 +48,54 @@ public sealed class OdePassBudget
     public const int Max = 1 << 20;
     /// <summary>Largest change of the budget from one pass to the next.</summary>
     public const double MaxGrow = 4.0, MaxShrink = 0.25;
+    /// <summary>#2348 — items of the first chunk of a family / precision never measured, the fewest a chunk
+    /// may be steered to, and the largest growth from what a pass ran.</summary>
+    public const int FirstItems = 2048, MinItems = 64, MaxItemsGrow = 16;
     /// <summary>Learned keys kept (every User System text is its own family): past it the table starts over.</summary>
     public const int MaxKeys = 256;
 
     private readonly double _targetMs;
-    private readonly Dictionary<(string Family, bool Double), (int Budget, long Running)> _learned = new();
+    private readonly Dictionary<(string Family, bool Double), (int Budget, long Running, int Items)> _learned = new();
 
     public OdePassBudget(double targetMs) => _targetMs = targetMs;
+
+    /// <summary>#2348 — the items the next chunk may have, at most <paramref name="max"/>: whole groups of 64.</summary>
+    public int Items(string family, bool dbl, int max)
+    {
+        int items = FirstItems;
+        lock (_learned)
+            if (_learned.TryGetValue((family, dbl), out var l)) items = l.Items;
+        return items >= max ? max : Math.Max(MinItems, items / 64 * 64);
+    }
+
+    /// <summary>#2348 — the pass that finished the chunk: it says nothing about the step budget (its items
+    /// may have needed fewer attempts), but a chunk that ran in <paramref name="ms"/> at this budget may
+    /// grow in proportion.</summary>
+    public void Finished(string family, bool dbl, int budget, double ms, long runningBefore, int count)
+    {
+        if (runningBefore * 2 < count) return;   // a tail pass
+        int items = ItemsFor(runningBefore, ms, 1.0);
+        lock (_learned)
+        {
+            if (_learned.TryGetValue((family, dbl), out var l)) { if (items > l.Items) _learned[(family, dbl)] = l with { Items = items }; }
+            else Learn(family, dbl, budget, runningBefore, items);
+        }
+    }
+
+    private int ItemsFor(long ran, double ms, double budgetOverFloor)
+        => (int)Math.Clamp(ran * Math.Min(MaxItemsGrow, budgetOverFloor * _targetMs / Math.Max(ms, 0.01)), MinItems, int.MaxValue / 2);
+
+    private void Learn(string family, bool dbl, int budget, long running, int items)
+    {
+        if (_learned.Count >= MaxKeys && !_learned.ContainsKey((family, dbl))) _learned.Clear();
+        _learned[(family, dbl)] = (budget, Math.Max(1, running), items);
+    }
 
     /// <summary>The budget the first pass of a chunk of <paramref name="count"/> items runs with: the
     /// learned one, scaled down when the chunk has more items than the pass that taught it.</summary>
     public int Start(string family, bool dbl, int count)
     {
-        (int Budget, long Running) l;
+        (int Budget, long Running, int Items) l;
         lock (_learned)
             if (!_learned.TryGetValue((family, dbl), out l)) return Initial;
         if (count <= l.Running) return l.Budget;
@@ -70,11 +112,7 @@ public sealed class OdePassBudget
         double scale = ms > 0.01 ? Math.Clamp(_targetMs / ms, MaxShrink, MaxGrow) : MaxGrow;
         int next = (int)Math.Clamp(budget * scale, Min, Max);
         if (runningBefore * 2 >= count)
-            lock (_learned)
-            {
-                if (_learned.Count >= MaxKeys && !_learned.ContainsKey((family, dbl))) _learned.Clear();
-                _learned[(family, dbl)] = (next, Math.Max(1, runningBefore));
-            }
+            lock (_learned) Learn(family, dbl, next, runningBefore, ItemsFor(runningBefore, ms, (double)budget / Min));
         return next;
     }
 }

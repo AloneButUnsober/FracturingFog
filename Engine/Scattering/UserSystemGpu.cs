@@ -23,6 +23,19 @@
 //   • FamMaxStepT (the template's FAM_MAXSTEP_T hook) mirrors UserSystemSystem.MaxStep: the step
 //     cap, the maxstep rule when positive and smaller, and with classify the rest of the time
 //     limit, so the last step lands on it.
+//   • #2249 — attractor rules, 'section every' and maps (#2165) run on the template's FAM_CHECK_STATE,
+//     FAM_MAXSTEP_CH and FAM_MAP hooks. The trajectory's settle state (which ball it is in, since
+//     when) and its sections (the period, taken from the launch state as the CPU takes it, and the
+//     count) are channels, so a resumed pass carries them. FamInit makes the check the CPU makes at
+//     the launch: section 0 is taken at t = 0 and the settle clock starts there when the launch is
+//     inside a ball. FamCheck then mirrors UserSystemSystem.Classify line for line: exits, a state
+//     that is not finite, the section test (t moves onto exactly k·period), the attractors in order
+//     (first ball the state is in; another ball restarts the clock), the time limit. A map has no
+//     integrator, rates of time or step cap: FamMap is the map lines with t = the iteration number,
+//     and FP(0) and the job's step limit are the whole number of iterations.
+//     In fp32 the two "has the time come" tests (a section, a settle time) use a tolerance of a few
+//     float ulps instead of the CPU's 1e-9 / 1e-12: a landing step reaches k·period only to an ulp.
+//     A system with none of these is written exactly as before, so its shader and its cached blob stay.
 //   • Family key "UserSystem.<hash of the HLSL>": each system is its own shader, compiled once and
 //     kept by the backends' blob cache (#456); OdeGpuRoute's Auto measurement is per system too.
 //   • The probe family (Probe) evaluates the emitted functions once per state into the channels
@@ -60,17 +73,13 @@ public static class UserSystemGpu
     private static Info Build(UserSystemModel m)
     {
         if (m.Error != null || m.System is not { } sys) return new Info(null, null, m.Error ?? "the system text does not parse", 0);
-        // #2165 — maps, attractor rules and sections run on the CPU for now (GPU: #2249).
-        if (sys.IsMap) return new Info(null, null, "a discrete map (x -> ...) is iterated on the CPU for now", 0);
-        if (sys.Attractors.Count > 0) return new Info(null, null, "attractor rules (settle detection) run on the CPU for now", 0);
-        if (sys.SectionEvery != null) return new Info(null, null, "'section every' (stroboscopic sampling) runs on the CPU for now", 0);
         try
         {
             string body = Emit(m, sys, out int distinct);
             string key = "UserSystem." + Hash(body);
-            var fam = new OdeFamily(key, m.Dimension, 0, RealExpressionHlsl.Prelude + body + ProductionTail);
-            var probe = new OdeFamily(key + ".probe", m.Dimension, m.Dimension + 3,
-                RealExpressionHlsl.Prelude + body + ProbeTail(sys.Params.Count));
+            var fam = new OdeFamily(key, m.Dimension, StateChannels(sys), RealExpressionHlsl.Prelude + body + ProductionTailOf(m, sys));
+            var probe = new OdeFamily(key + ".probe", m.Dimension, m.Dimension + ProbeExtra,
+                RealExpressionHlsl.Prelude + body + ProbeTail(m, sys));
             return new Info(fam, probe, null, distinct);
         }
         catch (RealExpressionTooLargeException ex) { return new Info(null, null, "the system is " + ex.Message, ex.Nodes); }
@@ -82,6 +91,16 @@ public static class UserSystemGpu
         var h = SHA256.HashData(Encoding.UTF8.GetBytes(s));
         return Convert.ToHexString(h, 0, 8);
     }
+
+    /// <summary>#2249 — the outcome test keeps state between steps (settle clock, section count).</summary>
+    private static bool HasState(RealSystem sys) => sys.Attractors.Count > 0 || sys.SectionEvery != null;
+
+    /// <summary>#2249 — channels of a system: [ball, since] with attractors, then [period, count] with
+    /// sections; none for a system with neither.</summary>
+    private static int StateChannels(RealSystem sys) => (sys.Attractors.Count > 0 ? 2 : 0) + (sys.SectionEvery != null ? 2 : 0);
+
+    /// <summary>#2249 — the first section channel (the period; the count follows).</summary>
+    private static int SectionChannel(RealSystem sys) => sys.Attractors.Count > 0 ? 2 : 0;
 
     private static string Emit(UserSystemModel m, RealSystem sys, out int distinct)
     {
@@ -95,16 +114,18 @@ public static class UserSystemGpu
         var sb = new StringBuilder();
         sb.Append("\n// #2162 User System (generated from the system text)\n");
 
-        // Rates.
-        sb.Append("void UsDeriv(REAL y[DIM], out REAL dy[DIM])\n{\n");
+        // Rates (a map's lines, #2249: the next state, and they may read t, the iteration number).
+        sb.Append(m.IsMap ? "void UsMap(REAL y[DIM], REAL t, out REAL dy[DIM])\n{\n" : "void UsDeriv(REAL y[DIM], out REAL dy[DIM])\n{\n");
         var targets = new string[n];
         for (int k = 0; k < n; k++) targets[k] = $"dy[{k}]";
-        sb.Append(RealExpressionHlsl.Emit(sys.Rates, targets, k => Var(k, false), "ur", "    ", out distinct));
+        sb.Append(RealExpressionHlsl.Emit(sys.Rates, targets, k => Var(k, m.IsMap), "ur", "    ", out distinct));
         if (m.CarriesTime) sb.Append($"    dy[{n}] = (REAL)1;\n");
         sb.Append("}\n\n");
 
         // Exit rules, then the non-finite state, then the time limit (UserSystemSystem.Classify).
-        sb.Append("int UsClassify(REAL y[DIM], REAL t, out int body)\n{\n    body = -1;\n");
+        bool state = HasState(sys);
+        sb.Append(state ? "int UsExits(REAL y[DIM], REAL t, out int body)\n{\n    body = -1;\n"
+                        : "int UsClassify(REAL y[DIM], REAL t, out int body)\n{\n    body = -1;\n");
         if (sys.Exits.Count > 0)
         {
             var outs = new List<RealExpression>();
@@ -127,8 +148,10 @@ public static class UserSystemGpu
             }
         }
         sb.Append($"    [unroll] for (int i = 0; i < {n}; i++) if (!Finite(y[i])) return 3;\n");
-        sb.Append($"    if (t >= FP(0)) {{ body = {TimeLimitBody}; return 3; }}\n");
+        if (!state) sb.Append($"    if (t >= FP(0)) {{ body = {TimeLimitBody}; return 3; }}\n");
         sb.Append("    return 0;\n}\n\n");
+        if (state) EmitState(sb, m, sys, Var, ref distinct);
+        if (m.IsMap) return sb.ToString();   // no integrator, no step cap
 
         // Step cap (UserSystemSystem.MaxStep), read through the template's FAM_MAXSTEP_T hook.
         sb.Append("#define FAM_MAXSTEP_T 1\n");
@@ -145,6 +168,62 @@ public static class UserSystemGpu
         return sb.ToString();
     }
 
+    /// <summary>#2249 — the settle clock and the sections: UsInside (the first ball the state is in),
+    /// UsStart (the check at the launch) and UsCheck (the whole outcome test).</summary>
+    private static void EmitState(StringBuilder sb, UserSystemModel m, RealSystem sys, Func<int, bool, string?> var, ref int distinct)
+    {
+        int n = m.N, sc = SectionChannel(sys);
+        bool sections = sys.SectionEvery != null, attractors = sys.Attractors.Count > 0;
+        if (attractors)
+        {
+            var outs = new List<RealExpression>();
+            foreach (var a in sys.Attractors) { outs.Add(a.DistanceSquared); outs.Add(a.Radius); outs.Add(a.SettleTime); }
+            sb.Append("// #2249 — the first attractor whose ball holds the state (-1: none), its settle time and its fate.\n");
+            sb.Append("int UsInside(REAL y[DIM], REAL t, out REAL need, out int fate)\n{\n    need = (REAL)0; fate = -1;\n");
+            var names = new string[outs.Count];
+            for (int i = 0; i < names.Length; i++) { names[i] = $"ua{i}"; sb.Append($"    REAL ua{i};\n"); }
+            sb.Append(RealExpressionHlsl.Emit(outs, names, k => var(k, true), "ub", "    ", out int da));
+            distinct = Math.Max(distinct, da);
+            for (int k = 0; k < sys.Attractors.Count; k++)
+                sb.Append($"    if (ua{3 * k + 1} > (REAL)0 && Finite(ua{3 * k}) && ua{3 * k} <= ua{3 * k + 1} * ua{3 * k + 1}) " +
+                          $"{{ need = ua{3 * k + 2}; fate = {Math.Min(sys.Attractors[k].Ordinal, RealSystem.MaxFate)}; return {k}; }}\n");
+            sb.Append("    return -1;\n}\n\n");
+        }
+
+        // The check at the launch (the host has already seen that nothing ends the trace there).
+        sb.Append("void UsStart(REAL y[DIM], inout REAL ch[NCH])\n{\n");
+        if (attractors)
+            sb.Append("    REAL need; int fate;\n    ch[0] = (REAL)(float)UsInside(y, (REAL)0, need, fate);\n    ch[1] = (REAL)0;\n");
+        if (sections)
+        {
+            sb.Append("    REAL us;\n");
+            sb.Append(RealExpressionHlsl.Emit(new[] { sys.SectionEvery! }, new[] { "us" }, k => k == n ? "(REAL)0" : var(k, true), "uq", "    ", out int ds));
+            distinct = Math.Max(distinct, ds);
+            sb.Append($"    ch[{sc}] = us;\n    ch[{sc + 1}] = (REAL)1;   // section 0, at the launch\n");
+        }
+        sb.Append("}\n\n");
+
+        sb.Append("int UsCheck(REAL y[DIM], inout REAL t, inout REAL ch[NCH], out int body)\n{\n    int f = UsExits(y, t, body);\n    if (f != 0) return f;\n");
+        string pad = "    ";
+        if (sections)
+        {
+            sb.Append($"    REAL next = ch[{sc + 1}] * ch[{sc}];\n");
+            sb.Append("    if (t >= next - RLX(1e-9L, 5e-7f) * max((REAL)1, abs(next)))\n    {\n");
+            sb.Append($"        t = next;   // land exactly\n        ch[{sc + 1}] += (REAL)1;\n");
+            pad = "        ";
+        }
+        if (attractors)
+        {
+            sb.Append(pad).Append("REAL need; int fate;\n");
+            sb.Append(pad).Append("int k = UsInside(y, t, need, fate);\n");
+            sb.Append(pad).Append("REAL kr = (REAL)(float)k;\n");
+            sb.Append(pad).Append("if (kr != ch[0]) { ch[0] = kr; ch[1] = t; }\n");
+            sb.Append(pad).Append("if (k >= 0 && (!(need > (REAL)0) || t - ch[1] >= need * ((REAL)1 - RLX(1e-12L, 1e-6f)) - RLX(0.0L, 2.5e-7f) * t)) { body = fate; return 2; }\n");
+        }
+        if (sections) sb.Append("    }\n");
+        sb.Append($"    if (t >= FP(0)) {{ body = {TimeLimitBody}; return 3; }}\n    return 0;\n}}\n\n");
+    }
+
     private const string ProductionTail = """
 
 void FamDeriv(REAL y[DIM], out REAL dy[DIM]) { UsDeriv(y, dy); }
@@ -153,31 +232,83 @@ void FamObserve(REAL y[DIM], REAL h, inout REAL ch[NCH]) { }
 int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { return UsClassify(y, t, body); }
 """;
 
-    // The probe: channels = the rates, the classify result and body, and the step cap at the launch
-    // state, at the time FP(ParamBase + params); then stop after one step.
-    private static string ProbeTail(int paramCount) => $$"""
+    /// <summary>#2249 — the template hooks of a system: as before without attractors, sections or a map.</summary>
+    private static string ProductionTailOf(UserSystemModel m, RealSystem sys)
+    {
+        bool state = HasState(sys);
+        if (!state && !m.IsMap) return ProductionTail;
+        var sb = new StringBuilder("\n");
+        if (m.IsMap) sb.Append("#define FAM_MAP 1\nvoid FamMap(REAL y[DIM], REAL t, out REAL yn[DIM]) { UsMap(y, t, yn); }\n");
+        else sb.Append("void FamDeriv(REAL y[DIM], out REAL dy[DIM]) { UsDeriv(y, dy); }\n");
+        sb.Append(state ? "void FamInit(REAL y[DIM], inout REAL ch[NCH]) { UsStart(y, ch); }\n" : "void FamInit(REAL y[DIM], inout REAL ch[NCH]) { }\n");
+        sb.Append("void FamObserve(REAL y[DIM], REAL h, inout REAL ch[NCH]) { }\n");
+        if (state) sb.Append("#define FAM_CHECK_STATE 1\nint FamCheck(REAL y[DIM], inout REAL t, inout REAL ch[NCH], out int body) { return UsCheck(y, t, ch, body); }\n");
+        else sb.Append("int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { return UsClassify(y, t, body); }\n");
+        if (sys.SectionEvery != null)
+        {
+            int sc = SectionChannel(sys);
+            sb.Append("#define FAM_MAXSTEP_CH 1\nREAL FamMaxStepCh(REAL y[DIM], REAL t, REAL ch[NCH])\n{\n    REAL h = FamMaxStepT(y, t);\n" +
+                      $"    REAL rest = ch[{sc + 1}] * ch[{sc}] - t;   // land on the next section time\n" +
+                      "    if (rest > (REAL)0 && rest < h) h = rest;\n    return h;\n}\n");
+        }
+        return sb.ToString();
+    }
 
-void FamDeriv(REAL y[DIM], out REAL dy[DIM]) { UsDeriv(y, dy); }
+    /// <summary>Probe channels after the rates: exit result, body, step cap, ball, settle time, period.</summary>
+    private const int ProbeExtra = 6;
+
+    // The probe: channels = the rates (a map: the next state), the outcome test's result and body, the
+    // step cap, and with #2249 the ball the state is in, its settle time and the section period, at the
+    // launch state and the time FP(ParamBase + params); then stop after one step. The outcome test is
+    // a first check (no settle clock running), so a ball counts only when its settle time is zero.
+    private static string ProbeTail(UserSystemModel m, RealSystem sys)
+    {
+        string t = $"FP({ParamBase + sys.Params.Count})";
+        bool state = HasState(sys);
+        int sc = SectionChannel(sys);
+        string rates = m.IsMap ? $"UsMap(y, {t}, dy);" : "UsDeriv(y, dy);";
+        bool attractors = sys.Attractors.Count > 0;
+        string classify = !state ? $"UsClassify(y, {t}, b);"
+            : $"UsExits(y, {t}, b);\n" +
+              (attractors ? "    if (f == 0 && ball >= 0 && !(need > (REAL)0)) { b = ballFate; f = 2; }\n" : "") +
+              $"    if (f == 0 && {t} >= FP(0)) {{ b = {TimeLimitBody}; f = 3; }}";
+        string cap = m.IsMap ? "(REAL)0" : $"FamMaxStepT(y, {t})";
+        string inside = attractors
+            ? $"REAL need; int ballFate;\n    int ball = UsInside(y, {t}, need, ballFate);\n    ch[DIM + 3] = (REAL)(float)ball;\n    ch[DIM + 4] = need;"
+            : "ch[DIM + 3] = (REAL)(-1);\n    ch[DIM + 4] = (REAL)0;";
+        string period = sys.SectionEvery != null
+            ? $"REAL st[NCH];\n    [unroll] for (int j = 0; j < NCH; j++) st[j] = (REAL)0;\n    UsStart(y, st);\n    ch[DIM + 5] = st[{sc}];"
+            : "ch[DIM + 5] = (REAL)0;";
+        string step = m.IsMap
+            ? "#define FAM_MAP 1\nvoid FamMap(REAL y[DIM], REAL t, out REAL yn[DIM]) { UsMap(y, t, yn); }"
+            : "void FamDeriv(REAL y[DIM], out REAL dy[DIM]) { UsDeriv(y, dy); }";
+        return $$"""
+
+{{step}}
 void FamInit(REAL y[DIM], inout REAL ch[NCH])
 {
     REAL dy[DIM];
-    UsDeriv(y, dy);
+    {{rates}}
     [unroll] for (int i = 0; i < DIM; i++) ch[i] = dy[i];
+    {{inside}}
     int b;
-    int f = UsClassify(y, FP({{ParamBase + paramCount}}), b);
+    int f = {{classify}}
     ch[DIM] = (REAL)(float)f;
     ch[DIM + 1] = (REAL)(float)b;
-    ch[DIM + 2] = FamMaxStepT(y, FP({{ParamBase + paramCount}}));
+    ch[DIM + 2] = {{cap}};
+    {{period}}
 }
 void FamObserve(REAL y[DIM], REAL h, inout REAL ch[NCH]) { }
 int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; return 3; }
 """;
+    }
 
-    /// <summary>The family constants for <paramref name="scene"/>: time limit, step cap, params.</summary>
+    /// <summary>The family constants for <paramref name="scene"/>: time limit (a map: its whole number of
+    /// iterations, #2249), step cap, params.</summary>
     public static double[] FamilyParams(UserSystemScene scene)
     {
         var p = new double[ParamBase + scene.ParamValues.Length];
-        p[0] = scene.TimeCap;
+        p[0] = scene.Model.IsMap ? scene.MapIterations : scene.TimeCap;
         p[1] = scene.StepCap;
         Array.Copy(scene.ParamValues, 0, p, ParamBase, scene.ParamValues.Length);
         return p;
@@ -191,7 +322,9 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
         refusal = info.Refusal;
         if (info.Family == null) return null;
         var s = scene.Settings;
-        return new OdeJobTemplate(info.Family, FamilyParams(scene), s.RelTol, s.AbsTol, s.InitialStep, s.MaxSteps, Single: single);
+        // #2249 — a map runs its whole number of iterations, whatever the integrator's step budget is.
+        int maxSteps = scene.Model.IsMap ? scene.MapIterations : s.MaxSteps;
+        return new OdeJobTemplate(info.Family, FamilyParams(scene), s.RelTol, s.AbsTol, s.InitialStep, maxSteps, Single: single);
     }
 
     /// <summary>Item <paramref name="i"/> of a GPU result as the CPU's outcome: the exit rule's fate,
@@ -239,8 +372,10 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
 
     public static void ForgetFailuresForTests() => s_failed.Clear();
 
-    /// <summary>One state's values as the emitted HLSL computes them (Probe).</summary>
-    public readonly record struct ProbeValue(double[] Rates, int Fate, int Body, double MaxStep);
+    /// <summary>One state's values as the emitted HLSL computes them (Probe). #2249: and the first
+    /// attractor whose ball holds the state (-1: none) with its settle time, and the section period
+    /// (0 without sections). A map's rates are the next state; its step cap is 0.</summary>
+    public readonly record struct ProbeValue(double[] Rates, int Fate, int Body, double MaxStep, int Inside, double Settle, double Period);
 
     /// <summary>#2162 — evaluate the emitted functions on <paramref name="states"/> (Dimension each)
     /// with <paramref name="paramValues"/>, at time <paramref name="t"/>, on <paramref name="kernel"/>
@@ -269,7 +404,8 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
         {
             var rates = new double[dim];
             for (int k = 0; k < dim; k++) rates[k] = r.Channels[i * nch + k];
-            outv[i] = new ProbeValue(rates, (int)r.Channels[i * nch + dim], (int)r.Channels[i * nch + dim + 1], r.Channels[i * nch + dim + 2]);
+            outv[i] = new ProbeValue(rates, (int)r.Channels[i * nch + dim], (int)r.Channels[i * nch + dim + 1], r.Channels[i * nch + dim + 2],
+                (int)r.Channels[i * nch + dim + 3], r.Channels[i * nch + dim + 4], r.Channels[i * nch + dim + 5]);
         }
         return outv;
     }

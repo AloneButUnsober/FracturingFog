@@ -110,6 +110,14 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
         return cs;
     }
 
+    /// <summary>#2348 — build the family's shader ahead of a timed trace; a failure shows in the trace.</summary>
+    public void Prepare(OdeFamily family, bool single)
+    {
+        if (!single && !_doubles) return;
+        lock (_gate)
+            try { Shader(family, !single); } catch (Exception) { }
+    }
+
     public OdeResult? Trace(OdeJob job, CancellationToken ct = default)
     {
         bool dbl = !job.Single;
@@ -132,10 +140,10 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
                 int chunk = Math.Min(OdeTraceBackends.ChunkItems, job.Count);
                 var launch = new double[chunk * dim];
                 var words = new uint[chunk * stride];
-                for (int first = 0; first < job.Count; first += chunk)
+                for (int first = 0, n; first < job.Count; first += n)
                 {
                     if (ct.IsCancellationRequested) return null;
-                    int n = Math.Min(chunk, job.Count - first);
+                    n = _budget.Items(fam.Key, dbl, Math.Min(chunk, job.Count - first));   // #2348: no pass past the target
                     job.Launches(first, n, launch);
                     if (!RunChunk(cs, pSrv, launch, n, dim, stride, OdeKernelSource.StateStride(dim, fam.Channels, dbl), dbl, fam.Key, job.MaxSteps, words, ct)) return null;
                     OdeTraceBackends.Decode(words, first, n, fam, !dbl, result);
@@ -208,7 +216,7 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
                 var cm = _ctx.Map(cStage, 0, MapMode.Read, MapFlags.None);
                 unsafe { running = *(uint*)cm.DataPointer; }
                 _ctx.Unmap(cStage, 0);
-                if (running == 0) break;
+                if (running == 0) { _budget.Finished(family, dbl, budget, ms, runningBefore, n); break; }
                 budget = _budget.Next(family, dbl, budget, ms, runningBefore, n);
                 runningBefore = running;
             }

@@ -347,6 +347,8 @@ public sealed class UserSystemScene
     public double[] ParamValues { get; }
     public double TimeCap { get; }
     public double StepCap { get; }
+    /// <summary>#2165 — a map's time limit: a whole number of iterations, at least one.</summary>
+    public int MapIterations => (int)Math.Max(1.0, Math.Floor(TimeCap));
     public ScatterSettings Settings { get; }
     /// <summary>#2167 — the third launch variable's value in a 2D view (<see cref="FractalParameters.UserSysLaunchC"/>);
     /// unused by a 2D launch. A launch volume passes its own value per cell (<see cref="Trace3"/>).</summary>
@@ -628,7 +630,7 @@ public sealed class UserSystemScene
     /// limit (= the number of iterations), with the same fate checks after every iteration, t = its number.</summary>
     private UserSystemOutcome Iterate<TRec>(Span<double> s, ref TRec rec, ScatterPathRecorder? path = null) where TRec : IPathRecorder
     {
-        int cap = (int)Math.Max(1.0, Math.Floor(TimeCap));
+        int cap = MapIterations;
         var sys = NewSystem(s, null, 0, path);
         sys.TimeCap = cap;   // whole iterations
         sys.RecordPath(s);

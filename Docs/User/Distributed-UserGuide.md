@@ -93,7 +93,7 @@ Some settings read neighbouring pixels or the whole frame, so a job
 that uses them is refused with `untileable-fractal` and a reason
 (render it on a single server instead):
 
-- solid blocks (Hénon–Heiles, black hole shadows);
+- solid blocks (Hénon–Heiles and the other physics basin types, black hole shadows);
 - the black hole's double-double edge fix-up past double precision;
 - the black hole + ring section view;
 - GPU render on the black hole shadow or the mirror spheres (their GPU

@@ -6,7 +6,8 @@
 // Where an ODE family's frame runs when the GPU is allowed (Gate, #2197), shared by every family on the GPU ODE
 // template. The GPU and CPU traces are the same arithmetic, so the path is a speed choice and
 // the answer depends on the hardware (the Buddhabrot #1220 / mirror spheres #1443 / black hole
-// #1926 pattern): Auto measures on the first GPU frame (per kernel, family and precision), keeps
+// #1926 pattern): Auto measures on the first GPU frame (per kernel, family and precision; the GPU stops
+// there when it takes clearly longer than the CPU would, #2348), keeps
 // the faster path, and re-measures when the pixel count moves by more than RemeasureFactor.
 // A family's env variable (e.g. FF_GPU_HENON_HEILES) forces either path.
 
@@ -25,6 +26,12 @@ public static class OdeGpuRoute
     public const double RemeasureFactor = 4.0;
     /// <summary>Auto times the CPU on every this-many-th row of the first GPU frame.</summary>
     public const int MeasureRowStride = 8;
+    /// <summary>#2348 — Auto's first GPU frame may take this many times what the CPU would need (and at
+    /// least MinGiveUpMs); past it the GPU stops and the frame, and those after it, trace on the CPU.</summary>
+    public const double GiveUpFactor = 1.5;
+    /// <summary>#2348 — the least time Auto's first GPU frame gets, so that a short frame is not judged by
+    /// the start-up of the device.</summary>
+    public const double MinGiveUpMs = 250;
 
     /// <summary>The shared GPU / CPU / Auto switch of the ODE families (FF_GPU_ODE); a family's own
     /// variable, where it has one, overrides it. A set value overrides for the calling thread only (tests).</summary>
@@ -75,12 +82,13 @@ public static class OdeGpuRoute
         _ => Mode.Auto,
     };
 
-    /// <summary>One measured comparison: trace cost per pixel on each path.</summary>
-    public sealed record Measurement(double CpuNsPerPixel, double GpuNsPerPixel, int Pixels)
+    /// <summary>One measured comparison: trace cost per pixel on each path. <paramref name="GpuStopped"/>
+    /// (#2348): the GPU was stopped at its time limit, so its cost is at least this.</summary>
+    public sealed record Measurement(double CpuNsPerPixel, double GpuNsPerPixel, int Pixels, bool GpuStopped = false)
     {
         public bool GpuFaster => GpuNsPerPixel < CpuNsPerPixel;
         public bool Covers(int pixels) => pixels <= Pixels * RemeasureFactor && Pixels <= pixels * RemeasureFactor;
-        public string Summary => $"measured CPU {CpuNsPerPixel:0.#} vs GPU {GpuNsPerPixel:0.#} ns/pixel";
+        public string Summary => $"measured CPU {CpuNsPerPixel:0.#} vs GPU {(GpuStopped ? "over " : "")}{GpuNsPerPixel:0.#} ns/pixel";
     }
 
     /// <summary>#2197 — measurements kept per kernel / family / precision, one per frame size: since

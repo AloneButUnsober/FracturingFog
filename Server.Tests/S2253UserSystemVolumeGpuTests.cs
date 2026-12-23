@@ -419,7 +419,7 @@ public sealed class S2253UserSystemVolumeGpuTests
             var a = Calc(attr, gpu: true);
             a.Calculate(ct);
             Assert.Null(a.LastGrid!.Error);
-            Assert.Equal("system not on GPU", a.LastGrid.Route.Reason);
+            Assert.Equal("no GPU backend", a.LastGrid.Route.Reason);   // #2249: attractor rules have a GPU form
 
             // A device: the fake kernel traces the volume (every traced cell fate 1).
             OdeTraceBackends.ResetForTests();

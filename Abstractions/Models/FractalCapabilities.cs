@@ -284,6 +284,41 @@ namespace FracturingFog.Models
 
         /// <summary>The Final angle colouring reads the state variable <c>PhysicsAngleState</c>.</summary>
         public static bool UsesAngleState(FractalType t) => t is FractalType.UserHamiltonianBasins or FractalType.UserSystemBasins;
+
+        /// <summary>#2049 — the family honours <c>PhysicsSolidBlocks</c>. (Hénon-Heiles and the black hole
+        /// shadows have their own switch.)</summary>
+        public static bool UsesSolidBlocks(FractalType t) => UsesColourBy(t) || t is FractalType.UserSystemBasins;
+
+        /// <summary>#2049 — these settings draw every outcome in one flat colour, which solid blocks need. A
+        /// theme can still shade on top; the engine checks that.</summary>
+        public static bool FlatOutcomes(FractalType t, FractalParameters p) => t switch
+        {
+            FractalType.HenonHeilesBasins => p.HenonHeilesChannel == HenonHeilesChannel.Exit && (!p.HenonHeilesShadeExits || p.CategoryShade <= 0),
+            FractalType.UserSystemBasins => p.UserSysColourBy == UserSystemColourBy.Fate && p.UserSysShadeByTime <= 0,
+            FractalType.BlackHoleRingOrbits when p.BhRingView != BlackHoleRingView.Fates => false,
+            _ => UsesSolidBlocks(t) && p.PhysicsColourBy == PhysicsColourBy.Fate && p.CategoryShade <= 0,
+        };
+
+        /// <summary>#2049 — set what <see cref="FlatOutcomes"/> asks for (the ring's view too).</summary>
+        public static void MakeOutcomesFlat(FractalType t, FractalParameters p)
+        {
+            switch (t)
+            {
+                case FractalType.HenonHeilesBasins:
+                    p.HenonHeilesChannel = HenonHeilesChannel.Exit;
+                    p.HenonHeilesShadeExits = false;
+                    break;
+                case FractalType.UserSystemBasins:
+                    p.UserSysColourBy = UserSystemColourBy.Fate;
+                    p.UserSysShadeByTime = 0;
+                    break;
+                default:
+                    if (t == FractalType.BlackHoleRingOrbits) p.BhRingView = BlackHoleRingView.Fates;
+                    p.PhysicsColourBy = PhysicsColourBy.Fate;
+                    p.CategoryShade = 0;
+                    break;
+            }
+        }
     }
 
     /// <summary>#1335 — the families whose primary march honours

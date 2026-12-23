@@ -423,8 +423,8 @@ pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 an
   and the time limit is the number of iterations (whole iterations). `maxstep` and `section every` are
   errors with a map; a system is either a map or differential equations (mixing is an error that names
   both lines). Same launch, init, forbid, exit, attractor and classify machinery; no integrator.
-- **GPU**: maps, attractors and sections are refused by the GPU route with a reason in the status
-  bar (CPU for now; the GPU form is #2249).
+- **GPU**: maps, attractors and sections were refused by the GPU route with a reason in the status
+  bar until #2249 (§8.23).
 - **Presets**: Henon Map (Hénon 1976), Duffing Wells (two attractors), Driven Duffing Sections
   (section + four stroboscopic attractor points, computed by FF for δ = 0.15, γ = 0.1, ω = 1).
 - **Checks** (`Server.Tests/S2165UserSystemP6Tests.cs`): the Hénon map's escape region equals a plain
@@ -957,6 +957,107 @@ more than eight params keeps the extras at their declared values.
 - **Checks** (`Server.Tests/S2264BasinOverlayTests.cs`): hand-written masks, a brute-force outline, entropy 0 and
   ln 2, every family equal to its plain frame plus one pass (also after histogram equalising), Henon-Heiles marked
   along over 90 % of its boundary and z^2 - 1 nowhere.
+
+### 8.21 #2049 part B as built: solid blocks for every basin family
+
+- **What it is**: `Engine/Calculators/SolidBlockFill.cs`, the 16 × 16 tile form of the Mariani–Silver idea that
+  Black Hole Shadows (#1970) and Hénon–Heiles had, shared by the nine basin families through `SolidBlocks` and
+  `ISolidBlockSource`. The rings of all tiles are traced, a tile whose ring has one outcome is filled, and the
+  rest is traced. Opt-in: `PhysicsSolidBlocks` (Hénon–Heiles keeps `HenonHeilesSolidBlocks`), a region-snapshot
+  key, so `--param`, regions, saved user systems and the Command builder carry it.
+- **When it runs**: only with one flat colour per outcome (`PhysicsColouringCapabilities.FlatOutcomes`), no Relief
+  3D and no theme that colours by more than the outcome. Params says which condition is missing.
+- **Two passes, not per tile**: ring pixels, then the pixels of the tiles left over, each in one parallel loop
+  over pixels. The first form gave each tile to one thread, so the last expensive tiles ran alone and small
+  frames were slower than without the skip; it also traced tile corners twice.
+- **On the GPU** the rings are the first batch and the rest the second. Auto compares CPU and GPU on the pixels
+  of the first batch.
+- **Refusals**: a cluster does not split such a frame (`SubRectRefusal`), and adaptive anti-aliasing samples whole
+  frames (`MaskExact` false), each with its own blocks.
+- **What it misses**: an island inside a tile that does not touch its ring. `--odegpuprobe solid` fails when a
+  pixel that was traced in both CPU frames differs, so a miss is always such an island. On the GPU in fp32 two
+  full frames already differ by a few boundary pixels (#2350, older than this work), so there the probe allows
+  max(1 in 10,000, twice what two full frames differ by).
+- **Checks** (`Server.Tests/S2049SolidBlocksTests.cs`): presets of all nine families equal their full frame
+  pixel for pixel, colours and outcomes, with the one island they show at 128 × 80 (3 pixels of Black Hole + Ring's
+  Heavy Ring) stated by number; the GPU route on a stand-in kernel (batches, failure, cancellation, Auto).
+- **Measured** (`--odegpuprobe 320 200 solid`, Release, 12-thread dev box, flat colours; time of the full frame
+  over time with solid blocks):
+
+  | Family | Presets | CPU speed-up | Filled | Pixels missed (of 64,000) |
+  |---|---|---|---|---|
+  | Hénon–Heiles | 6 | 1.2–2.2× | 27–55 % | 0 |
+  | Three-Body (Fates) | 4 | 1.7–4.1× | 12–46 % | 0 |
+  | Spinning Binary (No Spins not run) | 4 | 1.1–4.7× | 1–76 % | Levin Conservative 12 |
+  | Magnetised BH | 6 | 1.3–4.5× | 34–56 % | 0 |
+  | Mixmaster | 4 | 1.0–1.1× | 6–19 % | Kasner Basins 1 |
+  | Black Hole + Ring | 3 | 1.9–3.4× | 32–60 % | Heavy Ring 37, Fates 80 |
+  | User Potential | 3 | 2.9–3.7× | 50–57 % | 0 |
+  | User Hamiltonian | 3 | 1.3–3.1× | 27–36 % | 0 |
+  | User System | 7 | 1.2–3.0× | 21–59 % | 0 |
+
+  Median 1.9×. On the GT 710 in fp32 (`solid gpu single`) the second batch often costs what the first saves:
+  Hénon–Heiles 0.4–2.5×, Three-Body 0.8–1.0×, Magnetised BH 1.0–1.1×, User System 1.0–2.2×, Spinning Binary
+  0.9–4.2×.
+
+### 8.22 #2348 and #2349: slow-double GPUs, and tiny errors
+
+- **#2049's GT 710 measurement** (240 × 150, 12 CPU threads, before #2348). fp32 is where such a card helps; its
+  fp64 runs 20–50× slower than the CPU. No Intel UHD was available.
+
+  | View | CPU | D3D11 fp32 | Vulkan fp32 | D3D11 fp64 |
+  |---|---|---|---|---|
+  | Magnetised BH — Kick Basins | 794 ms | 459 ms (1.7×) | 501 ms (1.6×) | 28.3 s |
+  | Magnetised BH — Strong Field | 999 ms | 664 ms (1.5×) | 756 ms (1.3×) | not run |
+  | Magnetised BH — Meridional, High Angular Momentum | 426 ms | 474 ms (0.9×) | 705 ms (0.6×) | not run |
+  | Mixmaster — Kasner Basins | 3.0 s | double only | double only | 155 s |
+  | Black Hole + Ring — Fates | 11.6 s | double only | double only | 492 s |
+
+  Every finished run met the #2049 pass rule. Black Hole + Ring's longest pass was 2.34 s, past the 1 s limit and
+  near the ~2 s at which Windows resets the driver.
+- **#2348, pass length**: the pass budget has a floor of 16 attempts, so on that card a pass over a whole chunk
+  (up to 2^18 trajectories) could not get short enough. `OdePassBudget.Items` now sizes the chunk too: 2,048
+  trajectories for a family it has not measured, then as many as a floor-budget pass can run in the target time
+  (at most 16× more per chunk, at least 64). A fast card is back at full chunks within its first four.
+  The same view, 96 × 60, then took no pass longer than 152 ms (D3D11) and 276 ms (Vulkan).
+- **#2348, Auto**: the first frame timed the whole GPU trace before it timed the CPU. It now builds the shader,
+  times the CPU on a sample, and stops the GPU at 1.5× the CPU's estimated time (at least 250 ms). The frame and
+  those after it trace on the CPU, and the route says *CPU faster*. A forced GPU, and *fp32 always* for live
+  frames, are not limited.
+- **#2349**: `PowM02`, err^(−1/5) in fp64, starts from a float. Below ~1e-38 the seed was infinite and the next step
+  not a number, so a state that decays to zero stopped at t ≈ 80 instead of its time limit. The error now counts as
+  at least 1e-30, which gives the same largest step growth (5×). The black hole kernel had the same line.
+- **Checks**: `S2348SlowGpuOdeRouteTests` (a kernel that never finishes; the measured cost replayed through the
+  budget), `S2215OdePassBudgetTests`, `S2349OdeTinyErrorTests` (y' = −y to t = 200 against exp).
+
+### 8.23 #2249 as built: maps, attractors and sections on the GPU
+
+- **Template hooks** (`Rendering.D3D/OdeKernelSource.cs`; a family without them compiles to the kernel it had):
+  `FAM_CHECK_STATE` (the end test may read and write the channels and the time), `FAM_MAXSTEP_CH` (the step cap
+  may read them) and `FAM_MAP` (no integrator: one iteration is one step of the budget, t counts iterations).
+- **State per trajectory**: the ball it is in and since when (attractors), and the section period and the next
+  section's number, in channels that are saved between passes. The checks run in the CPU's order: exits, then
+  attractors in text order (only at sections when there is a period), then the time limit and `classify`.
+- **Sections**: the step cap ends each step on k·T, with T read from the launch state, and t snaps to it.
+- **fp32**: the section and settle tests allow for float rounding of t (5e-7 relative; 1e-6 + 2.5e-7 t), as the
+  CPU's do for double (1e-9; 1e-12).
+- Nothing in a system's text is refused for these features now. The *emitter refuses* badge stays for a text the
+  emitter cannot write.
+- **Checks** (`Server.Tests/S2249UserSystemGpuP6Tests.cs`, Vulkan): emitted rates or next state, exits, step cap,
+  ball, settle time and period against the CPU on 2,048 random states of 17 systems, fp32 and fp64 (0 off);
+  fate, time, step count and end state launch by launch on the S2165 systems; the three presets under the
+  #2049 pass rule (0 interior and 0 edge pixels differ, fp32 and fp64).
+- **Measured** (`--odegpuprobe 160 100 usersystem`, GT 710, 12 CPU threads):
+
+  | Preset | CPU | D3D11 fp32 | Vulkan fp32 | D3D11 fp64 | Vulkan fp64 |
+  |---|---|---|---|---|---|
+  | Henon Map | 43 ms | 2.0× | 3.2× | 3.3× | 2.7× |
+  | Duffing Wells | 349 ms | 27× | 20× | 1.1× | 1.2× |
+  | Driven Duffing Sections | 499 ms | 4.3× | 23× | 0.2× | 0.3× |
+
+  WARP was measured too. No interior pixel differs on any of the three backends, and at most one edge pixel does
+  (fp32). Part of the fp32 lead is its looser tolerance: the CPU at that tolerance takes 37 ms on Duffing Wells
+  and 90 ms on Driven Duffing Sections. A frame this short is timed to a few milliseconds only.
 
 ## 9. Prior art and credit
 

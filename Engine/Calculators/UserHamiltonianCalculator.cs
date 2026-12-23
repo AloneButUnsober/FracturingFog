@@ -21,11 +21,14 @@ using FracturingFog.Scattering;
 namespace FracturingFog;
 
 public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
-    FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator
+    FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, ISolidBlockSource
 {
+    /// <summary>#2049 — pixels the last frame filled from a traced ring (solid blocks), 0 when it traced all.</summary>
+    public long LastSolidFilled { get; private set; }
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
+    public bool MaskExact => !SolidBlocks.Active(FractalType.UserHamiltonianBasins, FractalParameters, ColorMap)   // #2049
+        && !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -49,7 +52,7 @@ public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFo
     /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
     public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
     /// <summary>#2199 — null when a sub-rect tile equals the same pixels of the whole frame.</summary>
-    public string? SubRectRefusal => null;
+    public string? SubRectRefusal => SolidBlocks.Active(FractalType.UserHamiltonianBasins, FractalParameters, ColorMap) ? SolidBlocks.SubRectRefusal : null;
     public bool LowResPreview { get; set; }
     public double? LowResPreviewScaleOverride { get; set; }
     private UserHamiltonianCalculator? _preview;
@@ -108,33 +111,43 @@ public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFo
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
+        var solid = SolidBlocks.For(FractalType.UserHamiltonianBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
+        LastSolidFilled = 0;
+
+        void Pixel(int idx)
+        {
+            Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];   // up to 2N = 8
+            var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
+            var o = scene.Trace(a, b, s);
+            if (!o.Valid)
+            {
+                GateBuffer[idx] = ForbiddenGate;
+                SmoothBuffer[idx] = 0f;
+                ColorBuffer[idx] = ForbiddenColor;
+                return;
+            }
+            GateBuffer[idx] = (sbyte)o.Gate;
+            double logT = Math.Log(1.0 + o.Time);
+            SmoothBuffer[idx] = (float)logT;
+            float pl = (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, pl, o.Steps, s[..stateCount]),
+                                           OutcomePainter.Band(logT, colouring.Scale), OutcomePainter.MaxBands, pl, 1f - 0.75f * pl,
+                                           colouring.AngleState < stateCount ? s[colouring.AngleState] : double.NaN, idx: idx);
+        }
+
+        if (solid != null)
+        {
+            solid.Run(width, height, Pixel, ct);
+            LastSolidFilled = solid.Filled;
+            return;   // flat colours: nothing to equalise afterwards
+        }
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
             if (ct.IsCancellationRequested) return;
-            Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];   // up to 2N = 8
             int row = y * width;
             for (int x = 0; x < width; x++)
-            {
-                int idx = row + x;
-                if (mask != null && mask[idx] == 0) continue;
-                var (a, b) = PlaneAt(x + offX + 0.5, y + offY + 0.5, frameW, frameH, cx, cy, zoom);
-                var o = scene.Trace(a, b, s);
-                if (!o.Valid)
-                {
-                    GateBuffer[idx] = ForbiddenGate;
-                    SmoothBuffer[idx] = 0f;
-                    ColorBuffer[idx] = ForbiddenColor;
-                    continue;
-                }
-                GateBuffer[idx] = (sbyte)o.Gate;
-                double logT = Math.Log(1.0 + o.Time);
-                SmoothBuffer[idx] = (float)logT;
-                float pl = (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
-                ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, pl, o.Steps, s[..stateCount]),
-                                               OutcomePainter.Band(logT, colouring.Scale), OutcomePainter.MaxBands, pl, 1f - 0.75f * pl,
-                                               colouring.AngleState < stateCount ? s[colouring.AngleState] : double.NaN, idx: idx);
-            }
+                if (mask == null || mask[row + x] != 0) Pixel(row + x);
         });
         if (!ct.IsCancellationRequested) paint.Finish(ColorBuffer);   // #2266
     }

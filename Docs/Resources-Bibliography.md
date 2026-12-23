@@ -1547,7 +1547,7 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   Julia and Multibrot families, `SolidRegionSubdivision.cs`; since #1394 part 1 on the GPU kernels too,
   as masked dispatches, `GpuPixelMask`). The same idea at one tile size fills the uniform 16 x 16 tiles
   of the basin families' solid blocks (`SolidBlockFill.cs`: black hole shadows #1970, Hénon-Heiles
-  #2049). See
+  and since #2049 part B every physics basin family, on the CPU and the GPU). See
   [Citations awaiting verification](#citations-awaiting-verification) for the primary source.
 - **Wikipedia contributors.** *Plotting algorithms for the Mandelbrot set*, section "Cardioid / bulb
   checking". <https://en.wikipedia.org/wiki/Plotting_algorithms_for_the_Mandelbrot_set> (accessed
