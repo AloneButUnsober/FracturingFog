@@ -122,6 +122,7 @@ public sealed partial class UserEquationCalculator
                 ColorBuffer[idx] = col;
             }
         });
+        BasinFieldPass.Apply(FractalParameters, RootBuffer, width, height, ColorBuffer, ct);   // #2285
         return true;
     }
 

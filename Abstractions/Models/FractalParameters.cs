@@ -1943,6 +1943,15 @@ namespace FracturingFog.Models
         /// empty entry keeps the theme's hue. Default "".</summary>
         public string PeriodColors { get; set; } = "";
 
+        // ── Basin fields (#2285) ───────────────────────────────────────────
+        /// <summary>#2285 — draw a measure of the outcomes round each pixel instead of the outcome's colour, on
+        /// the types with outcomes (<see cref="BasinFieldFamilies"/>): local basin entropy or the local
+        /// uncertainty exponent. Default None.</summary>
+        public BasinField BasinField { get; set; } = BasinField.None;
+        /// <summary>#2285 — side in pixels of the window round each pixel <see cref="BasinField"/> measures; an
+        /// even number counts as the next odd one. Default 9 (3–51).</summary>
+        public int BasinWindow { get; set; } = BasinFieldFamilies.DefaultWindow;
+
         /// <summary>#2267 — <see cref="CategoryColors"/> as it applies to <paramref name="type"/>: "" for a type
         /// without categories, or when the list was set for another family.</summary>
         public string CategoryColorsFor(FractalType type)
@@ -3298,6 +3307,7 @@ namespace FracturingFog.Models
                 PhysicsColourBy = PhysicsColourBy, PhysicsShadeFates = PhysicsShadeFates,   // #2262
                 PhysicsChannelScale = PhysicsChannelScale, PhysicsAngleState = PhysicsAngleState,
                 CategoryColors = CategoryColors, CategoryColorsFamily = CategoryColorsFamily, CategoryShade = CategoryShade,   // #2267
+                BasinField = BasinField, BasinWindow = BasinWindow,   // #2285
                 PrimeBandColors = PrimeBandColors, PeriodColors = PeriodColors,
                 UserSysVolumeCenterA = UserSysVolumeCenterA, UserSysVolumeCenterB = UserSysVolumeCenterB, UserSysVolumeCenterC = UserSysVolumeCenterC,
                 UserSysVolumeSpanA = UserSysVolumeSpanA, UserSysVolumeSpanB = UserSysVolumeSpanB, UserSysVolumeSpanC = UserSysVolumeSpanC,

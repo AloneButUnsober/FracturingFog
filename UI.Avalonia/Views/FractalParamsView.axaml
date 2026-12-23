@@ -119,6 +119,8 @@
             </Panel>
             <!-- #2267: the legend of a frame with categories (roots, gates, fates ...), under every tab. -->
             <v:CategoryLegendView x:Name="CategoryLegend" />
+            <!-- #2285: how fractal the boundaries between the outcomes are. -->
+            <v:BasinMeasuresView DataContext="{Binding Basins}" />
             </StackPanel>
         </ScrollViewer>
 

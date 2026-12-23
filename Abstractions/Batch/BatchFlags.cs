@@ -112,6 +112,7 @@ namespace FracturingFog.Batch
         public const string MathOverlay3D  = "--math-overlay-3d";
         // #1718 — also write a Math Plane 3D scene's surfaces as a mesh (.glb / .gltf / .stl).
         public const string MathPlane3DMesh = "--math-plane-3d-mesh";
+        public const string BasinStats      = "--basin-stats";   // #2285
         public const string Verbose        = "--verbose";
         public const string Help           = "--help";
 

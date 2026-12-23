@@ -370,9 +370,15 @@ public sealed class UserEquationViewModel : ViewModelBase
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(IsRealNewton));
             this.RaisePropertyChanged(nameof(RealNewtonStatus));
+            Basins.Reload();   // #2285
             RenderRequested?.Invoke();
         }
     }
+
+    private BasinMeasuresViewModel? _basins;
+
+    /// <summary>#2285 — the basin field picker and figures of the Newton basins.</summary>
+    public BasinMeasuresViewModel Basins => _basins ??= new BasinMeasuresViewModel(() => FractalType.UserEquation, () => _params, () => RenderRequested?.Invoke());
 
     public bool IsRealNewton => !string.IsNullOrWhiteSpace(_params.UserEquationPotential);
 
@@ -934,6 +940,7 @@ public sealed class UserEquationViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(RealNewtonRoots));
         this.RaisePropertyChanged(nameof(IsRealNewton));
         this.RaisePropertyChanged(nameof(RealNewtonStatus));
+        Basins.Reload();   // #2285
     }
 
     private async Task OnSaveAsync()

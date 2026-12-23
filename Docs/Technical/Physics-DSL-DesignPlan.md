@@ -921,6 +921,27 @@ more than eight params keeps the extras at their declared values.
   plotted points; a sea orbit fills over 20 times the pixels of an island ring and never enters the island;
   Duffing sections against a fixed-step RK4; densities recomputed from the hits; export calculator equal to live.
 
+### 8.19 F-B as built (#2285): basin measures for every categorical picture
+
+- **Measures** (`Engine/Models/BasinMeasures.cs`): S_b and S_bb over 5 x 5 boxes (Daza et al. 2016), the
+  uncertainty exponent from pixel pairs 1, 2, 4, ... px apart (Grebogi et al. 1983), boundary fraction and the
+  existing box-count dimension. The Dual-Orbit ensemble (#1127) now calls the same entropy and fit.
+- **Undecided** pixels count as an outcome in S_b and S_bb but not in the ln 2 test: they gather along smooth
+  boundaries, where they would act as a third colour.
+- **Fields** (`Engine/Models/BasinFieldPass.cs`, `BasinField`, `BasinWindow`): the same measures in a moving
+  window, drawn over the finished outcomes by each calculator, so live, poster, video and batch agree. The local
+  exponent uses pairs centred on the pixel with a tapered window; a flat one reads a straight boundary near the
+  window's edge as fractal.
+- **AA and tiles**: a pixel depends on its neighbours, so the AA mask is not exact while a field is on and
+  cluster sub-rect tiles are refused.
+- **Readout**: `BasinStats.Published`, measured only while a Basin boundaries section is open.
+  `--basin-stats PATH` measures a pass of its own at the output size.
+- **Checks** (`Server.Tests/S2285BasinMeasuresTests.cs`): a line and a circle (D = 1), the Koch snowflake
+  (log 4 / log 3), brute-force recounts, a smooth Newton boundary, Lagrange basins above ln 2, every family's
+  field against its own outcome buffer.
+- **Limit found**: the two-root potential's home view reads D about 1.2, not 1, because Newton's strips pile up
+  beside the boundary at pixel scale. Its boundary at x = 1/sqrt(3) reads 1 when zoomed.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

@@ -24,6 +24,10 @@ public sealed partial class FractalParamsViewModel
     private IDisposable? _catSub;
     private CategoryFrame? _catFrame;
     private ReactiveCommand<Unit, Unit>? _catResetCmd, _catSharedCmd;
+    private BasinMeasuresViewModel? _basins;
+
+    /// <summary>#2285 — the basin field picker and the figures of the frame on screen.</summary>
+    public BasinMeasuresViewModel Basins => _basins ??= new BasinMeasuresViewModel(() => FractalType, () => _p, Fire);
 
     /// <summary>The legend rows, "none" last.</summary>
     public ObservableCollection<CategoryLegendRow> Categories { get; } = new();

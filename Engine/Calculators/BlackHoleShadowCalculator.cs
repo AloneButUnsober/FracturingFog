@@ -65,7 +65,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
             var p = FractalParameters;
             bool fate = p.BlackHoleChannel == BlackHoleChannel.Fate;
             if (p.BlackHoleSolidBlocks && fate) return false;
-            if (TwoChannelFrame.NeedsWholeFrame(ColorMap)) return false;   // #2266
+            if (TwoChannelFrame.NeedsWholeFrame(ColorMap) || BasinFieldPass.Active(p)) return false;   // #2266, #2285
             return !(p.BlackHoleDdEdges && fate && p.BlackHoleLayout != BlackHoleLayout.UserLens
                      && Scene.PastDoublePrecision(FramePitch));
         }
@@ -434,6 +434,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
         }
         if (!ct.IsCancellationRequested) _two?.Finish(ColorBuffer);   // #2266
         _two = null;
+        BasinFieldPass.Apply(p, FateBuffer, Width, Height, ColorBuffer, ct);   // #2285
     }
 
     // ── Double-double edge fix-up (#1927 part 2) ─────────────────────────────

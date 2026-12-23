@@ -32,7 +32,7 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
 {
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -89,6 +89,12 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
     public void Calculate(CancellationToken ct = default)
     {
         if (LowResPreview && RenderPreview(ct)) return;
+        CalculateFrame(ct);
+        BasinFieldPass.Apply(FractalParameters, GateBuffer, Width, Height, ColorBuffer, ct);   // #2285
+    }
+
+    private void CalculateFrame(CancellationToken ct)
+    {
         var scene = UserPotentialScene.Build(FractalParameters);
         LastError = scene.Model.Error;
         if (LastError != null)

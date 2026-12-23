@@ -4,6 +4,7 @@
         xmlns:ctrl="using:FracturingFog.UI.Avalonia.Controls"
         x:Class="FracturingFog.UI.Avalonia.Views.UserEquationView"
         ctrl:Help.Topic="form.calcgen"
+        xmlns:v="using:FracturingFog.UI.Avalonia.Views"
         x:DataType="vm:UserEquationViewModel"
         Foreground="White">
 
@@ -171,6 +172,7 @@
                              ToolTip.Tip="The roots to colour by, in order (index 0 takes the first colour). Listed roots keep their colours while you pan; blank finds them from a coarse pass over the frame, sorted by x then y. A start must end within 1e-6 of a root to count." />
                     <TextBlock Text="{Binding RealNewtonStatus}" FontSize="11" Opacity="0.75" TextWrapping="Wrap" Width="700"
                                HorizontalAlignment="Left" Margin="0,2,0,0" />
+                    <v:BasinMeasuresView DataContext="{Binding Basins}" Width="700" HorizontalAlignment="Left" />
                 </StackPanel>
             </Grid>
         </Grid>

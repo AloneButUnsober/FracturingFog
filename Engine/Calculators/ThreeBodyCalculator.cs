@@ -65,7 +65,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
     /// <summary>Always true: no pass reads neighbouring pixels.</summary>
-    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -127,6 +127,12 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
     public void Calculate(CancellationToken ct = default)
     {
         if (LowResPreview && RenderPreview(ct)) return;
+        CalculateFrame(ct);
+        BasinFieldPass.Apply(FractalParameters, GateBuffer, Width, Height, ColorBuffer, ct);   // #2285
+    }
+
+    private void CalculateFrame(CancellationToken ct)
+    {
         var scene = ThreeBodyScene.Build(FractalParameters);
         bool lagrange = scene.View == ThreeBodyView.LagrangeBasins;
         int gateCount = GateCount(scene.View);

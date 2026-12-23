@@ -249,10 +249,15 @@ finite-size-Lyapunov literature, which these entries anchor.
   boundaries — the §3.6 `Δn` / exit-channel structure.
 - **Celso Grebogi, Steven W. McDonald, Edward Ott, James A. Yorke.** *Final state sensitivity: an
   obstruction to predictability.* Physics Letters A 99, 1983. The uncertainty exponent
-  (`UncertaintyExponent`, #1127).
+  (`UncertaintyExponent`, #1127), and since #2285 alpha and D = 2 - alpha of every categorical
+  basin picture (`BasinMeasures`, `BasinField=Uncertainty`, `--basin-stats`).
 - **Alessandro Daza, Alexandre Wagemakers, Bertrand Georgeot, David Guéry-Odelin, Miguel A. F.
   Sanjuán.** *Basin entropy: a new tool to analyze uncertainty in dynamical systems.* Scientific
-  Reports 6, 2016. `BasinEntropy` (#1127).
+  Reports 6, 31416, 2016, DOI [10.1038/srep31416](https://doi.org/10.1038/srep31416); read as
+  [arXiv:1605.02342](https://arxiv.org/abs/1605.02342). `BasinEntropy` (#1127), and since #2285
+  S_b, S_bb over 5 x 5 boxes and the ln 2 test for every categorical basin picture
+  (`BasinMeasures`, `BasinField=Entropy`, `--basin-stats`). The per-pixel moving window is an FF
+  display choice, not the paper's.
 
 <a id="wagemakers-basins-zoo-2025"></a>
 

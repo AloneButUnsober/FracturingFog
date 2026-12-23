@@ -32,3 +32,5 @@ Batch: `--param UserSysFateColors=#4881F2,...` and
 
 See also: [System language](../../reference/system-language.md#fates-exit-attractor-classify),
 [Physics Lab](../physics-lab.md).
+
+How fractal the boundaries between the outcomes are, as figures or as a picture: *Basin boundaries* ([Basin boundaries, entropy and dimension](../../guide/basin-measures.md)).

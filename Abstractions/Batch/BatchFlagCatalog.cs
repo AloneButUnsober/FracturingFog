@@ -612,6 +612,11 @@ namespace FracturingFog.Batch
                     + "map at the current t, as a mesh: .glb / .gltf (Y up, surface colours) or .stl (Z up, geometry). "
                     + "Validated with the mesh checker; a scene without surfaces is an error.", hint: "PATH")
                     with { Example = "scene.glb" },
+                Txt(BatchFlags.BasinStats, Output, BatchModes.Image,
+                    "Types with outcomes (Newton roots, gates, exits, fates): also measure the view's basin boundaries and write "
+                    + "basin entropy, uncertainty exponent, boundary dimension and box-count dimension as .json, with the size, "
+                    + "iterations and pixel range they were taken over. Renders one extra pass.", hint: "PATH")
+                    with { Example = "basins.json" },
 
                 // ── Video ──
                 Dbl(BatchFlags.Seconds, Video, BatchModes.Sequence,

@@ -97,3 +97,5 @@ The works this page draws on are credited in the bibliography:
 - [Specific fractal families](../../../Resources-Bibliography.md#specific-fractal-families)
 
 Each root's colour and its share of the frame: Params, *Categories* ([Category colours and legend](../../guide/category-colours.md)).
+
+How fractal the boundaries are, as figures or as a picture: Params, *Basin boundaries* ([Basin boundaries, entropy and dimension](../../guide/basin-measures.md)).

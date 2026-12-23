@@ -336,6 +336,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         _uhMaxTime = _p.UserHamMaxTime; _uhTol = _p.UserHamTolerance; _uhMaxStep = _p.UserHamMaxStep; _uhProject = _p.UserHamProjectEvery;
         LoadUserSystem();   // #2161
         LoadPhysicsColouring();   // #2262
+        _basins?.Reload();   // #2285
         _mathPlaneScene = _p.MathPlaneScene ?? string.Empty;
         UpdateMathPlaneSceneError();
         _raysColorSource = _p.BilliardRaysColorSource;
@@ -3858,6 +3859,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         ScheduleFooter();   // #2072 footer
         RaisePhysicsDerived();   // #2074 physics tab flags + pictures
         RaiseFamilyDerived();   // #2075 bands, preset tile, billiard table
+        _basins?.Reload();   // #2285: a view setting can take the outcomes away
         RaisePairDerived();     // #2076 Julibrot Pair field settings, gallery, thumbnails
         ParamChanged?.Invoke();
     }

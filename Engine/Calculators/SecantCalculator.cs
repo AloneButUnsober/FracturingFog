@@ -64,7 +64,7 @@ public sealed class SecantCalculator : IFractalCalculator, FracturingFog.Renderi
     /// own coordinate alone, so a marked pixel gets exactly a full frame's bytes.</summary>
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => true;
+    public bool MaskExact => !BasinFieldPass.Active(FractalParameters);   // #2285
 
     public FractalParameters FractalParameters { get; set; } = new();
 
@@ -83,6 +83,12 @@ public sealed class SecantCalculator : IFractalCalculator, FracturingFog.Renderi
     }
 
     public void Calculate(CancellationToken ct = default)
+    {
+        CalculateFrame(ct);
+        BasinFieldPass.Apply(FractalParameters, BasinBuffer, Width, Height, ColorBuffer, ct);   // #2285
+    }
+
+    private void CalculateFrame(CancellationToken ct)
     {
         int d = Math.Clamp(FractalParameters.NewtonExponent, 2, 8);
         double R = FractalParameters.NewtonRelaxation;
@@ -219,6 +225,7 @@ public sealed class SecantCalculator : IFractalCalculator, FracturingFog.Renderi
             cdf, bins, sourceMaxIter, strength, ditherIterStrength,
             out escapedCount, out saturatedCount,
             cat: CategoryColours.From(FractalType.Secant, FractalParameters));
+        BasinFieldPass.Apply(FractalParameters, BasinBuffer, Width, Height, ColorBuffer);   // #2285: the recolour drew over it
     }
 
     private static void ComputeZd(double zr, double zi, int d, out double outR, out double outI)

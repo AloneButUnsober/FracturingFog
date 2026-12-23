@@ -189,3 +189,5 @@ Regions refer to them by name, so editing one updates every region.
 ## See also
 
 - [CalcGen UserGuide](../../../User/CalcGen-UserGuide.md)
+
+How fractal the Newton basins are, as figures or as a picture: *Basin boundaries* below the potential ([Basin boundaries, entropy and dimension](../../guide/basin-measures.md)).
