@@ -44,6 +44,7 @@ public sealed class BasinMeasuresViewModel : ViewModelBase
             _params().BasinField = (BasinField)value;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(FieldOn));
+            this.RaisePropertyChanged(nameof(OverlaysOn));
             this.RaisePropertyChanged(nameof(FieldHint));
             _render();
         }
@@ -67,8 +68,47 @@ public sealed class BasinMeasuresViewModel : ViewModelBase
             if (w == Window) return;
             _params().BasinWindow = w;
             this.RaisePropertyChanged();
-            if (FieldOn) _render();
+            if (FieldOn || _params().BasinWada || _params().BasinShade > 0) _render();
         }
+    }
+
+    // ── over the outcome colours (#2264) ──
+
+    /// <summary>The overlays draw: a field replaces the colours they go over.</summary>
+    public bool OverlaysOn => !FieldOn;
+
+    /// <summary>Boundary darkness, 0 to 1.</summary>
+    public double Edge
+    {
+        get => _params().BasinEdge;
+        set => Change(_params().BasinEdge, Math.Clamp(value, 0, 1), v => _params().BasinEdge = v, nameof(Edge));
+    }
+
+    public int EdgeWidth
+    {
+        get => _params().BasinEdgeWidth;
+        set => Change(_params().BasinEdgeWidth, Math.Clamp(value, 1, BasinFieldFamilies.MaxEdgeWidth), v => _params().BasinEdgeWidth = v, nameof(EdgeWidth), _params().BasinEdge > 0);
+    }
+
+    /// <summary>Darkening by local entropy, 0 to 1.</summary>
+    public double Shade
+    {
+        get => _params().BasinShade;
+        set => Change(_params().BasinShade, Math.Clamp(value, 0, 1), v => _params().BasinShade = v, nameof(Shade));
+    }
+
+    public bool Wada
+    {
+        get => _params().BasinWada;
+        set => Change(_params().BasinWada, value, v => _params().BasinWada = v, nameof(Wada));
+    }
+
+    private void Change<T>(T old, T value, Action<T> set, string name, bool draws = true)
+    {
+        if (EqualityComparer<T>.Default.Equals(old, value)) return;
+        set(value);
+        this.RaisePropertyChanged(name);
+        if (draws) _render();
     }
 
     /// <summary>The figures of the frame on screen.</summary>
@@ -103,6 +143,6 @@ public sealed class BasinMeasuresViewModel : ViewModelBase
     /// <summary>The parameters or the type changed elsewhere.</summary>
     public void Reload()
     {
-        foreach (var n in new[] { nameof(Applies), nameof(FieldIndex), nameof(FieldOn), nameof(FieldHint), nameof(Window) }) this.RaisePropertyChanged(n);
+        foreach (var n in new[] { nameof(Applies), nameof(FieldIndex), nameof(FieldOn), nameof(FieldHint), nameof(Window), nameof(OverlaysOn), nameof(Edge), nameof(EdgeWidth), nameof(Shade), nameof(Wada) }) this.RaisePropertyChanged(n);
     }
 }

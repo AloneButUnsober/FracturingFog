@@ -400,6 +400,7 @@ public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog
             cdf, bins, sourceMaxIter, strength, ditherIterStrength,
             out escapedCount, out saturatedCount,
             novaPalette: _renderedNova ? ColorMap : null, cat: CategoryColours.From(_renderedNova ? FractalType.Nova : FractalType.Newton, FractalParameters));   // #1294
-        BasinFieldPass.Apply(FractalParameters, BasinBuffer, Width, Height, ColorBuffer);   // #2285: the recolour drew over it
+        if (cdf != null && bins > 0)   // #2285: the recolour drew over it, on the pixels with a root
+            BasinFieldPass.Apply(FractalParameters, BasinBuffer, Width, Height, ColorBuffer, decidedOnly: true);
     }
 }

@@ -31,6 +31,9 @@ namespace FracturingFog.Models
     {
         public const int DefaultWindow = 9, MinWindow = 3, MaxWindow = 51;
 
+        /// <summary>#2264 — the thickest boundary line, in pixels each side.</summary>
+        public const int MaxEdgeWidth = 8;
+
         /// <summary>The type can draw <see cref="BasinField"/> and be measured. Billiard Rays is left out (a
         /// pixel there is a density of rays); a User Equation has outcomes with a Newton potential only.</summary>
         public static bool Has(FractalType t) => t is FractalType.UserSystemBasins or FractalType.UserEquation

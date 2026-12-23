@@ -244,6 +244,7 @@ public sealed class HalleyCalculator : IFractalCalculator, FracturingFog.Renderi
             cdf, bins, sourceMaxIter, strength, ditherIterStrength,
             out escapedCount, out saturatedCount,
             cat: CategoryColours.From(FractalType.Halley, FractalParameters));
-        BasinFieldPass.Apply(FractalParameters, BasinBuffer, Width, Height, ColorBuffer);   // #2285: the recolour drew over it
+        if (cdf != null && bins > 0)   // #2285: the recolour drew over it, on the pixels with a root
+            BasinFieldPass.Apply(FractalParameters, BasinBuffer, Width, Height, ColorBuffer, decidedOnly: true);
     }
 }

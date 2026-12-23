@@ -955,6 +955,10 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? CategoryShade { get; set; }   // #2267
         [JsonIgnore(Condition = OmitNull)] public int? BasinField { get; set; }   // #2285
         [JsonIgnore(Condition = OmitNull)] public int? BasinWindow { get; set; }   // #2285
+        [JsonIgnore(Condition = OmitNull)] public double? BasinEdge { get; set; }   // #2264
+        [JsonIgnore(Condition = OmitNull)] public int? BasinEdgeWidth { get; set; }   // #2264
+        [JsonIgnore(Condition = OmitNull)] public double? BasinShade { get; set; }   // #2264
+        [JsonIgnore(Condition = OmitNull)] public bool? BasinWada { get; set; }   // #2264
         [JsonIgnore(Condition = OmitNull)] public string? PrimeBandColors { get; set; }   // #2267
         [JsonIgnore(Condition = OmitNull)] public string? PeriodColors { get; set; }   // #2267
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterA { get; set; }   // #2167
@@ -2519,11 +2523,16 @@ namespace FracturingFog.Models
             }
 
             // #2285 — the basin field rides along on the types with outcomes.
-            if (BasinFieldFamilies.Has(type) && (p.BasinField != D.BasinField || p.BasinWindow != D.BasinWindow))
+            if (BasinFieldFamilies.Has(type) && (p.BasinField != D.BasinField || p.BasinWindow != D.BasinWindow || p.BasinEdge != D.BasinEdge
+                || p.BasinEdgeWidth != D.BasinEdgeWidth || p.BasinShade != D.BasinShade || p.BasinWada != D.BasinWada))
             {
                 rp ??= new RegionFractalParams();
                 rp.BasinField = p.BasinField != D.BasinField ? (int)p.BasinField : null;
                 rp.BasinWindow = p.BasinWindow != D.BasinWindow ? p.BasinWindow : null;
+                rp.BasinEdge = p.BasinEdge != D.BasinEdge ? p.BasinEdge : null;   // #2264
+                rp.BasinEdgeWidth = p.BasinEdgeWidth != D.BasinEdgeWidth ? p.BasinEdgeWidth : null;
+                rp.BasinShade = p.BasinShade != D.BasinShade ? p.BasinShade : null;
+                rp.BasinWada = p.BasinWada != D.BasinWada ? p.BasinWada : null;
             }
 
             // #1981 part 2 — the AA mask's distance skip rides along for the families with a distance source.
@@ -3304,6 +3313,10 @@ namespace FracturingFog.Models
             if (CategoryShade.HasValue) p.CategoryShade = CategoryShade.Value;
             if (BasinField.HasValue) p.BasinField = Enum.IsDefined((BasinField)BasinField.Value) ? (BasinField)BasinField.Value : FracturingFog.Models.BasinField.None;   // #2285
             if (BasinWindow.HasValue) p.BasinWindow = BasinWindow.Value;
+            if (BasinEdge.HasValue) p.BasinEdge = BasinEdge.Value;   // #2264
+            if (BasinEdgeWidth.HasValue) p.BasinEdgeWidth = BasinEdgeWidth.Value;
+            if (BasinShade.HasValue) p.BasinShade = BasinShade.Value;
+            if (BasinWada.HasValue) p.BasinWada = BasinWada.Value;
             if (PrimeBandColors != null) p.PrimeBandColors = PrimeBandColors;
             if (PeriodColors != null) p.PeriodColors = PeriodColors;
             if (UserSysVolumeCenterA.HasValue) p.UserSysVolumeCenterA = UserSysVolumeCenterA.Value;

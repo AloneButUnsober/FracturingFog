@@ -1952,6 +1952,18 @@ namespace FracturingFog.Models
         /// even number counts as the next odd one. Default 9 (3–51).</summary>
         public int BasinWindow { get; set; } = BasinFieldFamilies.DefaultWindow;
 
+        // #2264 — drawn over the outcome colours (not over a BasinField).
+        /// <summary>How dark the boundary between outcomes is drawn: 0 off, 1 near black.</summary>
+        public double BasinEdge { get; set; } = 0.0;
+        /// <summary>Thickness of that line in pixels, on each side of the boundary (1 to
+        /// <see cref="BasinFieldFamilies.MaxEdgeWidth"/>).</summary>
+        public int BasinEdgeWidth { get; set; } = 1;
+        /// <summary>How much mixed outcomes darken a pixel: at 1, a <see cref="BasinWindow"/> with two outcomes in
+        /// equal parts (entropy ln 2) is black.</summary>
+        public double BasinShade { get; set; } = 0.0;
+        /// <summary>Paint white every pixel whose <see cref="BasinWindow"/> holds three or more outcomes.</summary>
+        public bool BasinWada { get; set; }
+
         /// <summary>#2267 — <see cref="CategoryColors"/> as it applies to <paramref name="type"/>: "" for a type
         /// without categories, or when the list was set for another family.</summary>
         public string CategoryColorsFor(FractalType type)
@@ -3308,6 +3320,7 @@ namespace FracturingFog.Models
                 PhysicsChannelScale = PhysicsChannelScale, PhysicsAngleState = PhysicsAngleState,
                 CategoryColors = CategoryColors, CategoryColorsFamily = CategoryColorsFamily, CategoryShade = CategoryShade,   // #2267
                 BasinField = BasinField, BasinWindow = BasinWindow,   // #2285
+                BasinEdge = BasinEdge, BasinEdgeWidth = BasinEdgeWidth, BasinShade = BasinShade, BasinWada = BasinWada,   // #2264
                 PrimeBandColors = PrimeBandColors, PeriodColors = PeriodColors,
                 UserSysVolumeCenterA = UserSysVolumeCenterA, UserSysVolumeCenterB = UserSysVolumeCenterB, UserSysVolumeCenterC = UserSysVolumeCenterC,
                 UserSysVolumeSpanA = UserSysVolumeSpanA, UserSysVolumeSpanB = UserSysVolumeSpanB, UserSysVolumeSpanC = UserSysVolumeSpanC,

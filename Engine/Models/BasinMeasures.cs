@@ -164,7 +164,7 @@ public static class BasinMeasures
     /// <summary>The entropy in nats of the outcomes in the <paramref name="window"/> x <paramref name="window"/>
     /// pixels round each pixel (clipped at the picture's edge; undecided is an outcome); NaN where the pixel is
     /// not a launch.</summary>
-    public static double[] LocalEntropy(int[] cats, int width, int height, int window, CancellationToken ct = default)
+    public static double[] LocalEntropy(int[] cats, int width, int height, int window, CancellationToken ct = default, byte[]? kindsOut = null)
     {
         int r = BasinFieldFamilies.Window(window) / 2, top = -1;
         foreach (int k in cats) if (k > top) top = k;
@@ -190,11 +190,53 @@ public static class BasinMeasures
                 double sum = 0;
                 int kinds = 0;
                 foreach (int n in counts) if (n > 0) { kinds++; sum += xlnx[n]; }
+                if (kindsOut != null) kindsOut[i] = (byte)Math.Min(255, kinds - (counts[0] > 0 ? 1 : 0));
                 result[i] = kinds < 2 ? 0.0 : Math.Log(total) - sum / total;   // = sum p ln(1/p)
             }
             return counts;
         }, _ => { });
         return result;
+    }
+
+    /// <summary>#2264 — the pixels within <paramref name="line"/> pixels of a change of outcome: at 1 those with a
+    /// different outcome directly beside, above or below them (undecided counts as one).</summary>
+    public static bool[] Edges(int[] cats, int width, int height, int line)
+    {
+        int reach = Math.Clamp(line, 1, BasinFieldFamilies.MaxEdgeWidth) - 1;
+        var edge = new bool[width * height];
+        Parallel.For(0, height, y =>
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int i = y * width + x, c = cats[i];
+                if (c < -1) continue;
+                bool Other(int j) => cats[j] >= -1 && cats[j] != c;
+                edge[i] = (x > 0 && Other(i - 1)) || (x + 1 < width && Other(i + 1)) || (y > 0 && Other(i - width)) || (y + 1 < height && Other(i + width));
+            }
+        });
+        if (reach == 0) return edge;
+        // Distance along each row to its nearest edge pixel, then the disc of radius `reach` over the rows.
+        var along = new int[width * height];
+        const int Far = 1 << 14;
+        Parallel.For(0, height, y =>
+        {
+            int d = Far;
+            for (int x = 0, i = y * width; x < width; x++, i++) along[i] = d = edge[i] ? 0 : Math.Min(Far, d + 1);
+            d = Far;
+            for (int x = width - 1, i = y * width + x; x >= 0; x--, i--) along[i] = Math.Min(along[i], d = edge[i] ? 0 : Math.Min(Far, d + 1));
+        });
+        var wide = new bool[width * height];
+        Parallel.For(0, height, y =>
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int i = y * width + x;
+                if (cats[i] < -1) continue;
+                for (int v = Math.Max(0, y - reach); v <= Math.Min(height - 1, y + reach) && !wide[i]; v++)
+                    wide[i] = along[v * width + x] * along[v * width + x] + (v - y) * (v - y) <= reach * reach;
+            }
+        });
+        return wide;
     }
 
     /// <summary>The uncertainty exponent fitted round each pixel, from pairs 1, 2, 4, ... pixels apart (at most

@@ -257,7 +257,13 @@ finite-size-Lyapunov literature, which these entries anchor.
   [arXiv:1605.02342](https://arxiv.org/abs/1605.02342). `BasinEntropy` (#1127), and since #2285
   S_b, S_bb over 5 x 5 boxes and the ln 2 test for every categorical basin picture
   (`BasinMeasures`, `BasinField=Entropy`, `--basin-stats`). The per-pixel moving window is an FF
-  display choice, not the paper's.
+  display choice, not the paper's. #2264 also shades outcome colours by it (`BasinShade`).
+- <a id="wagemakers-wada-2020"></a>**Alexandre Wagemakers, Alvar Daza, Miguel A. F. Sanjuán.** *How to
+  detect Wada Basins.* [arXiv:2005.05923](https://arxiv.org/abs/2005.05923), 2020 (no journal reference on
+  the arXiv page). Defines a Wada boundary point as one that every surrounding ball shows touching all
+  basins, and describes the grid test that counts the outcomes round each box while refining. Basis of
+  the `BasinWada` marker (#2264), which does the count once, at pixel size, with no refinement, so it
+  shows where three outcomes meet and does not prove the Wada property.
 
 <a id="wagemakers-basins-zoo-2025"></a>
 
@@ -2566,6 +2572,11 @@ entry above completed or corrected.
   edition, section or page is given, and it is not confirmed that the book prints this exact number. FF uses
   the constant in the #2296 step counter (see [multiplicative hashing](#multiplicative-hashing)) and, before
   that, in `TiffWriter`, `FlameRenderer` and several probes and tests. Added 2026-12-19 (#2296).
+
+- **Alvar Daza, Alexandre Wagemakers, Miguel A. F. Sanjuán, James A. Yorke, *Testing for Basins of Wada*** —
+  the original paper of the grid test that [Wagemakers, Daza & Sanjuán 2020](#wagemakers-wada-2020) describes,
+  which is the text read for FF's `BasinWada` marker (#2264). Search results give Scientific Reports 5, 16579,
+  2015, DOI 10.1038/srep16579; the paper itself was not opened here. Added 2026-12-23 (#2264).
 
 - **Georg Duffing (1918)** — the origin of the Duffing equation, credited beside
   [Kovacic & Brennan](#kovacic-brennan-duffing-2011). His monograph is commonly dated 1918; its title, publisher

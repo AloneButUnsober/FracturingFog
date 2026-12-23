@@ -1,7 +1,7 @@
 ---
 id: guide/basin-measures
 title: Basin boundaries, entropy and dimension
-aliases: [Basin entropy, BasinField, BasinWindow, Uncertainty exponent, Fractal basin boundary, Boundary dimension, basin-stats]
+aliases: [BasinEdge, BasinEdgeWidth, BasinShade, BasinWada, Wada marker, Basin entropy, BasinField, BasinWindow, Uncertainty exponent, Fractal basin boundary, Boundary dimension, basin-stats]
 category: guide/colour
 contexts: [params.basins]
 related: [Technical/Physics-DSL-DesignPlan.md]
@@ -41,6 +41,26 @@ dark means no boundary, then blue, amber and white.
 **Window** is the side of the square measured round each pixel, in pixels.
 A small window is sharp but noisy, a large one is smooth but blurred.
 
+## Drawing over the outcomes
+
+With **Draw** on *Outcomes*, three settings add to the usual colours:
+
+| Setting | What it does |
+|---|---|
+| Outline | darkens the line between two outcomes; 1 is near black |
+| Line (px) | thickness of that line, on each side of the boundary |
+| Shade mixed | darkens a pixel the more its window mixes outcomes; two in equal parts are darkest |
+| Mark where 3 or more meet | paints a pixel white when its window holds three or more outcomes |
+
+The last one shows **Wada** boundaries: there, every boundary point touches
+all of the outcomes, however closely you look. White along the whole
+boundary suggests it. It is not a proof, since one picture shows one size
+only: zoom in and see whether the white stays. Undecided pixels never count
+as a third outcome.
+
+The outline needs room. Where strips are thinner than the line, all of it
+turns dark; use a thinner line or a larger picture.
+
 ## The figures
 
 | Figure | Meaning |
@@ -74,7 +94,9 @@ a line of them along a smooth boundary looks like a third outcome.
 - Billiard Rays has no section: its pixels are densities of rays.
 - Black Hole and Ring has one in the Fates view, Wada Mirror Spheres in
   Basins mode.
-- While a field is drawn, anti-aliasing works on the whole frame, and a
+- Widths and windows are in pixels of the picture. A poster is larger, so its
+  lines look thinner; raise them to match.
+- While any of these is drawn, anti-aliasing works on the whole frame, and a
   cluster does not split the frame into parts, because a pixel needs its
   neighbours.
 
@@ -83,6 +105,9 @@ a line of them along a smooth boundary looks like a third outcome.
 ```text
 --param BasinField=Entropy        (None, Entropy, Uncertainty)
 --param BasinWindow=9             (3 to 51, odd)
+--param BasinEdge=0.8 --param BasinEdgeWidth=2
+--param BasinShade=0.5
+--param BasinWada=true
 --basin-stats basins.json         (image mode)
 ```
 
@@ -97,5 +122,7 @@ Basin entropy and its ln 2 test: Daza, Wagemakers, Georgeot, Guéry-Odelin and
 Sanjuán, *Basin entropy: a new tool to analyze uncertainty in dynamical
 systems* (2016). Uncertainty exponent: Grebogi, McDonald, Ott and Yorke,
 *Final state sensitivity: an obstruction to predictability* (1983). The
-per-pixel fields use the same measures inside a moving window. Full entries:
+per-pixel fields use the same measures inside a moving window. Counting the
+outcomes round a pixel to find Wada boundaries: Wagemakers, Daza and Sanjuán,
+*How to detect Wada Basins* (2020). Full entries:
 [Resources and Bibliography](../../Resources-Bibliography.md#frontier--theoretical-fractal-rd).

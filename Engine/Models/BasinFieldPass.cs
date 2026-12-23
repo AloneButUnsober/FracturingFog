@@ -29,8 +29,14 @@ public static class BasinFieldPass
     /// <summary>The scale value of a smooth boundary (alpha = 1) in the uncertainty field.</summary>
     public const double SmoothBoundary = 0.25;
 
-    /// <summary>A field is set: the frame's colours read neighbouring pixels.</summary>
-    public static bool Active(FractalParameters p) => p.BasinField is BasinField.Entropy or BasinField.Uncertainty;
+    /// <summary>#2264 — the boundary line and the marker for three or more outcomes.</summary>
+    public const uint EdgeRgb = 0x10131A, WadaRgb = 0xFFFFFF;
+
+    /// <summary>A field replaces the outcome colours.</summary>
+    public static bool FieldOn(FractalParameters p) => p.BasinField is BasinField.Entropy or BasinField.Uncertainty;
+
+    /// <summary>A field or an overlay is on: the frame's colours read neighbouring pixels.</summary>
+    public static bool Active(FractalParameters p) => FieldOn(p) || p.BasinEdge > 0 || p.BasinShade > 0 || p.BasinWada;
 
     /// <summary>The scale's colour at <paramref name="t"/>, 0..1.</summary>
     public static uint ColourAt(double t)
@@ -59,11 +65,14 @@ public static class BasinFieldPass
     }
 
     /// <inheritdoc cref="Apply(FractalParameters, sbyte[], int, int, uint[], CancellationToken)"/>
-    public static void Apply(FractalParameters p, int[] outcomes, int width, int height, uint[] color, CancellationToken ct = default)
+    /// <param name="decidedOnly">Leave undecided pixels alone: a recolour skipped them, so they still carry the
+    /// pass from before (#2264).</param>
+    public static void Apply(FractalParameters p, int[] outcomes, int width, int height, uint[] color, CancellationToken ct = default, bool decidedOnly = false)
     {
         if (!Active(p) || ct.IsCancellationRequested) return;
         int n = width * height;
         if (n == 0 || outcomes.Length < n || color.Length < n) return;
+        if (!FieldOn(p)) { Overlay(p, outcomes, width, height, color, decidedOnly ? 0 : -1, ct); return; }
         bool entropy = p.BasinField == BasinField.Entropy;
         double[] v = entropy ? BasinMeasures.LocalEntropy(outcomes, width, height, p.BasinWindow, ct)
                              : BasinMeasures.LocalExponent(outcomes, width, height, p.BasinWindow, ct);
@@ -72,6 +81,36 @@ public static class BasinFieldPass
             for (int i = y * width, end = i + width; i < end; i++)
                 if (outcomes[i] >= -1) color[i] = ColourAt(entropy ? EntropyValue(v[i]) : ExponentValue(v[i]));
         });
+    }
+
+    // #2264 — over the outcome colours: shade by local entropy (Daza et al. 2016), then the boundary line, then
+    // the marker. Three outcomes in a window is what a Wada boundary has at every point and every size
+    // (Wagemakers, Daza & Sanjuan 2020, arXiv:2005.05923); one window at one size shows where, it is not a proof.
+    private static void Overlay(FractalParameters p, int[] outcomes, int width, int height, uint[] color, int from, CancellationToken ct)
+    {
+        double line = Math.Clamp(p.BasinEdge, 0.0, 1.0), shade = Math.Clamp(p.BasinShade, 0.0, 1.0);
+        bool wada = p.BasinWada;
+        var kinds = wada ? new byte[width * height] : null;
+        double[]? entropy = wada || shade > 0 ? BasinMeasures.LocalEntropy(outcomes, width, height, p.BasinWindow, ct, kinds) : null;
+        bool[]? edge = line > 0 ? BasinMeasures.Edges(outcomes, width, height, p.BasinEdgeWidth) : null;
+        double ln2 = Math.Log(2.0);
+        Parallel.For(0, height, y =>
+        {
+            for (int i = y * width, end = i + width; i < end; i++)
+            {
+                if (outcomes[i] < from) continue;
+                if (kinds != null && kinds[i] >= 3) { color[i] = color[i] & 0xFF000000u | WadaRgb; continue; }
+                if (shade > 0) color[i] = Mix(color[i], 0, shade * Math.Min(1.0, entropy![i] / ln2));
+                if (edge != null && edge[i]) color[i] = Mix(color[i], EdgeRgb, line);
+            }
+        });
+    }
+
+    // `t` of the way from an ARGB colour to an RGB one; the alpha stays.
+    private static uint Mix(uint argb, uint rgb, double t)
+    {
+        uint C(int shift) => (uint)Math.Round(((argb >> shift) & 0xFF) * (1 - t) + ((rgb >> shift) & 0xFF) * t) << shift;
+        return argb & 0xFF000000u | C(16) | C(8) | C(0);
     }
 
     /// <summary>The outcomes of the frame <paramref name="calc"/> last drew (>= 0 an outcome, -1 undecided,

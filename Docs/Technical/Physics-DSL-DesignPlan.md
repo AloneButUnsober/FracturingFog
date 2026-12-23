@@ -942,6 +942,22 @@ more than eight params keeps the extras at their declared values.
 - **Limit found**: the two-root potential's home view reads D about 1.2, not 1, because Newton's strips pile up
   beside the boundary at pixel scale. Its boundary at x = 1/sqrt(3) reads 1 when zoomed.
 
+### 8.20 C4 as built (#2264): boundary outline, entropy shade, three-outcome marker
+
+- **Pass**: the same `BasinFieldPass` as #2285, so the same families, recolour path, batch keys and refusals:
+  `BasinEdge`, `BasinEdgeWidth`, `BasinShade`, `BasinWada` (window: `BasinWindow`). A `BasinField` replaces the
+  outcome colours, so the overlays do not draw under one.
+- **Adaptive AA**: `MaskExact` is false while one is on, so every AA sample is a full frame with its own overlay
+  and the average is an anti-aliased line. **Solid blocks**: the pass runs after they are filled, on the finished
+  outcome buffer; blocks are uniform inside, so they change no boundary.
+- **Billiard Rays is left out**: a pixel there is a length-weighted mix of rays with different gates, not one
+  outcome.
+- **The marker is a hint, not a test**: Wagemakers, Daza & Sanjuan 2020 refine the grid until the count settles;
+  this counts once at pixel size.
+- **Checks** (`Server.Tests/S2264BasinOverlayTests.cs`): hand-written masks, a brute-force outline, entropy 0 and
+  ln 2, every family equal to its plain frame plus one pass (also after histogram equalising), Henon-Heiles marked
+  along over 90 % of its boundary and z^2 - 1 nowhere.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

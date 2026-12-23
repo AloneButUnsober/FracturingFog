@@ -44,13 +44,25 @@ public sealed class BasinMeasuresView : UserControl
         hint.Bind(TextBlock.TextProperty, new AvBinding(nameof(BasinMeasuresViewModel.FieldHint)));
         hint.Bind(IsVisibleProperty, new AvBinding(nameof(BasinMeasuresViewModel.FieldOn)));
 
+        // #2264 — over the outcome colours.
+        var edge = Fraction(nameof(BasinMeasuresViewModel.Edge), "Darken the boundary between two outcomes; 0 is off. --param BasinEdge=0.8");
+        var width = new NumericUpDown { Minimum = 1, Maximum = BasinFieldFamilies.MaxEdgeWidth, Increment = 1, FormatString = "0" };
+        width.Bind(NumericUpDown.ValueProperty, new AvBinding(nameof(BasinMeasuresViewModel.EdgeWidth)) { Mode = AvBindingMode.TwoWay });
+        ToolTip.SetTip(width, "Thickness of the outline in pixels, on each side of the boundary. --param BasinEdgeWidth=2");
+        var shade = Fraction(nameof(BasinMeasuresViewModel.Shade), "Darken a pixel the more its window mixes outcomes; 0 is off. --param BasinShade=0.7");
+        var wada = new CheckBox { Content = "Mark where 3 or more meet" };
+        wada.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(BasinMeasuresViewModel.Wada)) { Mode = AvBindingMode.TwoWay });
+        ToolTip.SetTip(wada, "White where the window holds three or more outcomes, as along a Wada boundary. --param BasinWada=true");
+        var overlays = new StackPanel { Spacing = 6, Children = { Row("Outline", edge), Row("Line (px)", width), Row("Shade mixed", shade), wada } };
+        overlays.Bind(IsVisibleProperty, new AvBinding(nameof(BasinMeasuresViewModel.OverlaysOn)));
+
         var figures = new SelectableTextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap };
         figures.Bind(TextBlock.TextProperty, new AvBinding(nameof(BasinMeasuresViewModel.Text)));
 
         _open = new Expander
         {
             Header = "Basin boundaries", HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 8, 0, 0),
-            Content = new StackPanel { Spacing = 6, Children = { Row("Draw", pick), Row("Window (px)", window), hint, figures } },
+            Content = new StackPanel { Spacing = 6, Children = { Row("Draw", pick), Row("Window (px)", window), hint, overlays, figures } },
         };
         _open.Bind(IsVisibleProperty, new AvBinding(nameof(BasinMeasuresViewModel.Applies)));
         Content = _open;
@@ -74,6 +86,14 @@ public sealed class BasinMeasuresView : UserControl
         _vm?.Unhook();
         _vm = DataContext as BasinMeasuresViewModel;
         Follow();
+    }
+
+    private static NumericUpDown Fraction(string path, string tip)
+    {
+        var n = new NumericUpDown { Minimum = 0, Maximum = 1, Increment = 0.1m, FormatString = "0.##" };
+        n.Bind(NumericUpDown.ValueProperty, new AvBinding(path) { Mode = AvBindingMode.TwoWay });
+        ToolTip.SetTip(n, tip);
+        return n;
     }
 
     private static Control Row(string label, Control field)
