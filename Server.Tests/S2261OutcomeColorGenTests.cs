@@ -45,7 +45,7 @@ public sealed class S2261OutcomeColorGenTests
         public readonly List<OutcomeSample> Samples = new();
         public ColorPaletteType Type => ColorPaletteType.Algorithmic;
         public int MaxIterations { get; set; } = 256;
-        public OutcomeInputs Needs { get; init; } = (OutcomeInputs)31;
+        public OutcomeInputs Needs { get; init; } = (OutcomeInputs)1023;
         public int Map(float smooth, float distance, int iterations) => 0;
         public int MapOutcome(in OutcomeSample s) { lock (Samples) Samples.Add(s); return unchecked((int)0xFF123456); }
     }
@@ -61,10 +61,13 @@ public sealed class S2261OutcomeColorGenTests
             EnergyDrift = 0.625, Ftle = 21, Fli = 22, Megno = 23,
         };
         for (int k = 0; k < 8; k++) { s.State[k] = 31 + k; s.Monitors[k] = 41 + k; }
+        s.Rays = new RayPixel { Density = 51, Bounces = 52, Path = 53, Entry = 54, Exit = 55, GateShare = 56, Crossings = 57, CrossValue = 58, Divergences = 59, DivergeValue = 60 };
         var expected = new Dictionary<string, double>
         {
             ["fate"] = 2, ["fateCount"] = 5, ["time"] = 11, ["timeNorm"] = 0.375, ["steps"] = 17, ["classified"] = 1,
             ["stateCount"] = 6, ["energyDrift"] = 0.625, ["ftle"] = 21, ["fli"] = 22, ["megno"] = 23,
+            ["rayDensity"] = 51, ["rayBounces"] = 52, ["rayPath"] = 53, ["rayEntry"] = 54, ["rayExit"] = 55, ["rayGateShare"] = 56,   // #1525
+            ["rayCrossings"] = 57, ["rayCrossValue"] = 58, ["rayDivergences"] = 59, ["rayDivergeValue"] = 60,
         };
         for (int k = 0; k < 8; k++) { expected[$"s{k}"] = 31 + k; expected[$"m{k}"] = 41 + k; }
         Assert.True(expected.Keys.ToHashSet().SetEquals(CgInputs.OutcomeScalars));   // none left out
@@ -122,8 +125,9 @@ public sealed class S2261OutcomeColorGenTests
             Assert.True(table.Contains($"`{name}`"), $"{name} is not in the input table");
         string section = guide[guide.IndexOf("### 4.21 ", StringComparison.Ordinal)..guide.IndexOf("## 5. ", StringComparison.Ordinal)];
         var samples = section.Split("```cg\n").Skip(1).Select(s => s[..s.IndexOf("```", StringComparison.Ordinal)]).ToList();
-        Assert.Equal(3, samples.Count);
-        Assert.Equal(new[] { OutcomeInputs.State | OutcomeInputs.Fate, OutcomeInputs.Fate | OutcomeInputs.Drift, OutcomeInputs.Monitors }, samples.Select(s => Theme(s).Needs));
+        Assert.Equal(4, samples.Count);
+        Assert.Equal(new[] { OutcomeInputs.State | OutcomeInputs.Fate, OutcomeInputs.Fate | OutcomeInputs.Drift, OutcomeInputs.Monitors,
+            OutcomeInputs.Fate | OutcomeInputs.RayGates | OutcomeInputs.RayDensity }, samples.Select(s => Theme(s).Needs));
     }
 
     // ── User systems: against an integration made here ────────────────────────────────────────

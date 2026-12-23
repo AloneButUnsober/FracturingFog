@@ -34,6 +34,9 @@ picture is the same live, in batch and in export whatever the thread count.
 **Colour source** sets the hue: density, exit gate, bounces, path length, entry or
 exit angle, gate distance, or self-intersection.
 
+A ColorGen theme that reads the `ray…` inputs or `fate` takes the place of the
+colour source ([ColorGen guide, section 2.3](../../../User/ColorGen-UserGuide.md#23-inputs-read-only-built-ins)).
+
 ## Parameters
 
 ```text

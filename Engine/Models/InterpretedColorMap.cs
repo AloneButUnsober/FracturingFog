@@ -267,6 +267,10 @@ public class InterpretedColorMap :
         var needs = FracturingFog.Interefaces.OutcomeInputs.None;
         foreach (string name in CgInputs.OutcomeScalars)
             if (ReadsBuiltIn(prog, name)) needs |= OutcomeGroup(name);
+        // #1525: the billiard names of the fate group count too, in a program that mixes the two sets.
+        if (needs != FracturingFog.Interefaces.OutcomeInputs.None
+            && (ReadsBuiltIn(prog, "gateId") || ReadsBuiltIn(prog, "gateCount") || ReadsBuiltIn(prog, "pathLength")))
+            needs |= FracturingFog.Interefaces.OutcomeInputs.Fate;
         return needs;
     }
 
@@ -275,6 +279,11 @@ public class InterpretedColorMap :
         "stateCount" => FracturingFog.Interefaces.OutcomeInputs.State,
         "energyDrift" => FracturingFog.Interefaces.OutcomeInputs.Drift,
         "ftle" or "fli" or "megno" => FracturingFog.Interefaces.OutcomeInputs.Chaos,
+        "rayDensity" => FracturingFog.Interefaces.OutcomeInputs.RayDensity,   // #1525
+        "rayBounces" or "rayPath" or "rayEntry" or "rayExit" => FracturingFog.Interefaces.OutcomeInputs.RayMeans,
+        "rayGateShare" => FracturingFog.Interefaces.OutcomeInputs.RayGates,
+        "rayCrossings" or "rayCrossValue" => FracturingFog.Interefaces.OutcomeInputs.RayCrossings,
+        "rayDivergences" or "rayDivergeValue" => FracturingFog.Interefaces.OutcomeInputs.RayDivergences,
         _ when name.Length == 2 && name[0] == 's' => FracturingFog.Interefaces.OutcomeInputs.State,
         _ when name.Length == 2 && name[0] == 'm' => FracturingFog.Interefaces.OutcomeInputs.Monitors,
         _ => FracturingFog.Interefaces.OutcomeInputs.Fate,
@@ -680,6 +689,17 @@ public class InterpretedColorMap :
         "ftle"        => inp.Outcome.Ftle,
         "fli"         => inp.Outcome.Fli,
         "megno"       => inp.Outcome.Megno,
+        // #1525 Billiard Rays inputs.
+        "rayDensity"      => inp.Outcome.Rays.Density,
+        "rayBounces"      => inp.Outcome.Rays.Bounces,
+        "rayPath"         => inp.Outcome.Rays.Path,
+        "rayEntry"        => inp.Outcome.Rays.Entry,
+        "rayExit"         => inp.Outcome.Rays.Exit,
+        "rayGateShare"    => inp.Outcome.Rays.GateShare,
+        "rayCrossings"    => inp.Outcome.Rays.Crossings,
+        "rayCrossValue"   => inp.Outcome.Rays.CrossValue,
+        "rayDivergences"  => inp.Outcome.Rays.Divergences,
+        "rayDivergeValue" => inp.Outcome.Rays.DivergeValue,
         "s0" or "s1" or "s2" or "s3" or "s4" or "s5" or "s6" or "s7" => inp.Outcome.State[name[1] - '0'],
         "m0" or "m1" or "m2" or "m3" or "m4" or "m5" or "m6" or "m7" => inp.Outcome.Monitors[name[1] - '0'],
         _ => throw new InvalidOperationException($"Unknown built-in input '{name}'."),

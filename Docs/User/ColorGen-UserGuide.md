@@ -192,6 +192,12 @@ operands and yield `1.0` / `0.0`.
 | `s0` … `s7`, `stateCount` | scalar | **Outcome** — the final state (first eight variables, raw values) and how many variables there are. The order per type is in the table below. ‖|
 | `m0` … `m7`   | scalar | **Outcome, User System** — the text's `monitor` lines, in order, at the final state. ‖|
 | `energyDrift` | scalar | **Outcome, User System** — \|E_end − E_0\| / \|E_0\| of the `energy` line (`1` when it is not a number, `0` without an `energy` line). ‖|
+| `rayDensity`  | scalar | **Billiard Rays** — how much ray length crosses the pixel, on a log scale, `[0, 1]`: 1 at the frame's densest pixel. ‖|
+| `rayBounces`, `rayPath` | scalar | **Billiard Rays** — mean bounces (log scale) and mean path length of the pixel's rays, `[0, 1]`. ‖|
+| `rayEntry`, `rayExit` | scalar | **Billiard Rays** — mean direction the rays came in and left with, as a fraction of a turn anticlockwise from +x. ‖|
+| `rayGateShare` | scalar | **Billiard Rays** — how much of the pixel's ray length belongs to its dominant gate, `[0, 1]`. That gate is `fate`. ‖|
+| `rayCrossings`, `rayCrossValue` | scalar | **Billiard Rays** — crossings in the pixel, and the mean of the value picked under **Crossing colour**. ‖|
+| `rayDivergences`, `rayDivergeValue` | scalar | **Billiard Rays** — length of the parting legs in the pixel, in pixel widths, and the mean of the value picked under **Divergence colour**. ‖|
 | `ftle`, `fli`, `megno` | scalar | **Outcome** — reserved for the chaos indicators (#2149); they read `0` for now. ‖|
 
 > **† Orbit inputs (F15).** These read the *whole orbit*, not just the
@@ -269,6 +275,20 @@ operands and yield `1.0` / `0.0`.
 > | Magnetised Black Hole | ρ, θ, pρ, pθ |
 > | Black Hole and Ring | ρ, z, their rates u^ρ and u^z, Λ |
 > | Black Hole Shadows | the ray's x, y, z, then its momentum |
+>
+> **Billiard Rays (#1525)** has no single outcome per pixel: many rays cross it.
+> The `ray…` inputs are averages over those rays, each weighted by its length
+> inside the pixel, on the scale the matching **Colour by** choice uses. `fate` is
+> the gate with the most ray length in the pixel (`-1` when trapped rays have
+> more), `fateCount` the number of gates and `timeNorm` is `rayPath`; the other
+> outcome inputs read `0`. The theme takes the place of **Colour by**, and its
+> colour is faded by the density as usual. A theme that reads `rayDensity`, a
+> crossing or a divergence input is not faded: it paints the whole pixel, so it
+> can turn the density into brightness its own way. Crossings and divergences
+> are found in every **Draw** mode for a theme that reads them; the density and
+> the averages come from the rays the mode draws (`Crossings` and `Divergence`
+> draw none). Pixels no ray reaches keep the background. On any other fractal
+> the `ray…` inputs read `0`.
 >
 > On **User System Volume** a cell of the volume keeps only its fate and time, so
 > `steps`, `s0…`, `m0…` and `energyDrift` read `0` there; the flat User System
@@ -973,7 +993,7 @@ On the **Julibrot Pair**, `0.5 + 0.5 * cos(waveDeltaG)` is the bare two-path
 fringe (no which-path or damping): `return rgb(waveIntensity, 0.5 + 0.5 *
 cos(waveDeltaG), 0.0)` shows where η and γ wash the fringes out.
 
-### 4.21 Physics outcomes — `fate` / `s0` / `energyDrift` / `m0`
+### 4.21 Physics outcomes — `fate` / `s0` / `energyDrift` / `m0` / `rayDensity`
 
 For the physics types (‖ inputs). Hue from the **final angle** of a pendulum,
 bright for a quick fate and dark for a slow one. `oklch` gives every angle the
@@ -1002,6 +1022,15 @@ trajectory:
 ```cg
 let k = 0.5 + 0.5 * tanh(m0);
 return mix(rgb(0.1, 0.2, 0.6), rgb(1.0, 0.8, 0.3), k);
+```
+
+On **Billiard Rays** the same names describe a pixel's bundle of rays. Hue by the
+dominant gate, washed out where the gates mix, bright where the rays are dense
+(*Billiard Rays - Three-Disk Gate Flow*):
+
+```cg
+let gate = oklch(0.75, 0.15 * rayGateShare, 1.2 + tau * fate / fateCount);
+return fate < 0.0 ? rgb(0.2, 0.2, 0.2) * rayDensity : gate * rayDensity;
 ```
 
 ---
@@ -1040,7 +1069,8 @@ why it is instant and why an error there is always a *parse/type* error
 > *Compile & Load* only, and *Generate via ColorGen* refuses them.
 
 > **And so are the outcome inputs.** `fate`, `time`, `steps`, `s0…`, `m0…` and the
-> other ‖ inputs of §2.3 come from the physics renderers per trajectory: *Compile
+> other ‖ inputs of §2.3 come from the physics renderers per trajectory (`ray…` from
+> Billiard Rays, per pixel): *Compile
 > & Load* only, and *Generate via ColorGen* refuses them.
 
 > **Batch.** Command-line renders (`--batch --theme "<name>"`) load your **saved**
@@ -1120,6 +1150,8 @@ Outcome inputs (#2261), for the physics types; interpreter only:
 ```
           fate fateCount time timeNorm steps classified stateCount
           s0 … s7 (final state)  m0 … m7 (monitor lines)  energyDrift  ftle fli megno
+          rayDensity rayBounces rayPath rayEntry rayExit rayGateShare     (Billiard Rays)
+          rayCrossings rayCrossValue rayDivergences rayDivergeValue
 ```
 
 The DSL grammar is small enough to memorise; this card plus the example

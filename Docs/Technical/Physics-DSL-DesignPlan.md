@@ -876,6 +876,19 @@ more than eight params keeps the extras at their declared values.
   and compared pixel by pixel with the asked colours, under a palette, a billiard and a Newton theme; the
   legend against a separate count; every key through save, load and `--param`.
 
+### 8.16 #1525 as built: Billiard Rays inputs on the outcome interface
+
+- **One record**: `OutcomeSample.Rays` carries the pixel's aggregates (`rayDensity`, `rayBounces`, `rayPath`,
+  `rayEntry`, `rayExit`, `rayGateShare`, `rayCrossings`, `rayCrossValue`, `rayDivergences`,
+  `rayDivergeValue`), and the fate is the dominant gate. No new theme class, and themes written for the
+  physics types work on the rays too.
+- **Cost**: per-pixel sums exist only for the groups the theme reads (`OutcomeInputs.Ray…`). The means use
+  the built-in colour sources' own values and weights, so they equal what those modes show.
+- **Fading**: a theme that reads the density, the crossings or the divergences paints the pixel itself.
+  Any other theme is faded by the density and gets the mode's overlay, like a built-in colour source.
+- **Checks** (`Server.Tests/S1525RayColorGenTests.cs`): each input written to the 24 colour bits and compared
+  with the built-in mode's own sums; the gate shares against a render with pure red, green and blue gates.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

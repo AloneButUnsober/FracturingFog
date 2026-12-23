@@ -103,7 +103,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
     }
 
     /// <summary>#2262 — the final angle: the direction of (β+, β−), with β+ = ⅓ ln(bc/a²) and
-    /// β− = ln(b/c)/√3 as in the Anisotropy view (Motter &amp; Letelier 2001; see MixmasterScene).</summary>
+    /// β− = ln(b/c)/√3 as in the Anisotropy view (Cornish &amp; Levin, PRD eqs. 70-72; see MixmasterScene).</summary>
     public static double AnisotropyAngle(ReadOnlySpan<double> s)
         => Math.Atan2((s[1] - s[2]) / Math.Sqrt(3.0), (s[1] + s[2] - 2.0 * s[0]) / 3.0);
 

@@ -36,6 +36,17 @@ namespace FracturingFog.Interefaces
         Drift = 8,
         /// <summary>ftle / fli / megno: reserved, 0 until #2149.</summary>
         Chaos = 16,
+        /// <summary>#1525 — rayDensity. A theme that reads it (or a crossing or divergence input) paints a
+        /// Billiard Rays pixel itself; any other colour is faded by the density, as the built-in ones are.</summary>
+        RayDensity = 32,
+        /// <summary>#1525 — rayBounces / rayPath / rayEntry / rayExit.</summary>
+        RayMeans = 64,
+        /// <summary>#1525 — rayGateShare.</summary>
+        RayGates = 128,
+        /// <summary>#1525 — rayCrossings / rayCrossValue.</summary>
+        RayCrossings = 256,
+        /// <summary>#1525 — rayDivergences / rayDivergeValue.</summary>
+        RayDivergences = 512,
     }
 
     /// <summary>#2261 — eight values in place (the first eight state variables, or the monitors), so
@@ -54,6 +65,23 @@ namespace FracturingFog.Interefaces
             for (int k = 0; k < n; k++) r[k] = v[k];
             return r;
         }
+    }
+
+    /// <summary>#1525 — what the rays through one Billiard Rays pixel add up to. Means are weighted by
+    /// each ray's length inside the pixel, on the scale the built-in colour source uses.</summary>
+    public struct RayPixel
+    {
+        /// <summary>Log ray density over the frame's largest, [0, 1].</summary>
+        public double Density;
+        public double Bounces, Path;
+        /// <summary>Directions as fractions of a turn, [0, 1).</summary>
+        public double Entry, Exit;
+        /// <summary>Share of the pixel's ray length held by its dominant gate, [0, 1].</summary>
+        public double GateShare;
+        /// <summary>Crossings in the pixel and the mean of their values.</summary>
+        public double Crossings, CrossValue;
+        /// <summary>Length of parting legs in the pixel, in pixel widths, and the mean of their values.</summary>
+        public double Divergences, DivergeValue;
     }
 
     /// <summary>#2261 — one pixel's outcome (see the file header).</summary>
@@ -78,6 +106,8 @@ namespace FracturingFog.Interefaces
         public double EnergyDrift;
         /// <summary>Reserved for the chaos indicators (#2149): 0 until then.</summary>
         public double Ftle, Fli, Megno;
+        /// <summary>#1525 — Billiard Rays only.</summary>
+        public RayPixel Rays;
     }
 
     /// <summary>#2261 — a theme coloured from the pixel's outcome record.</summary>

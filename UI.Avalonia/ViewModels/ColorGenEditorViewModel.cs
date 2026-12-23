@@ -58,6 +58,8 @@ public sealed class ColorGenEditorViewModel : ViewModelBase
         "//                  wavePhase, waveDeltaG, waveAlpha, waveXi … (ColorGen guide 2.3)\n" +
         "// Outcome (physics types, CPU-only): fate, fateCount, time, timeNorm, steps,\n" +
         "//                  s0 … s7 (final state), m0 … m7 (monitor lines), energyDrift\n" +
+        "// Billiard Rays (CPU-only): fate (dominant gate), rayDensity, rayBounces, rayPath,\n" +
+        "//                  rayEntry, rayExit, rayGateShare, rayCrossings … (guide 2.3)\n" +
         "// Funcs:  rgb(r,g,b), hsv(h,s,v), hsl(h,s,l), palette(t, c0, c1, …)\n" +
         "//         mix(a,b,t), brightness(c,s), contrast(c,s), gamma(c,g)\n" +
         "//         sin/cos/exp/log/pow/abs/clamp/smoothstep/hash/hash2 …\n" +

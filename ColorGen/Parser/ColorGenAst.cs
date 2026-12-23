@@ -166,6 +166,9 @@ public static class CgInputs
         "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7",
         "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7",
         "energyDrift", "ftle", "fli", "megno",
+        // #1525 — Billiard Rays: means over the rays through the pixel.
+        "rayDensity", "rayBounces", "rayPath", "rayEntry", "rayExit", "rayGateShare",
+        "rayCrossings", "rayCrossValue", "rayDivergences", "rayDivergeValue",
     };
 
     /// <summary>#2261 — subset of <see cref="Scalars"/> that are per-pixel outcome inputs. A
@@ -179,6 +182,9 @@ public static class CgInputs
         "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7",
         "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7",
         "energyDrift", "ftle", "fli", "megno",
+        // #1525 — Billiard Rays: means over the rays through the pixel.
+        "rayDensity", "rayBounces", "rayPath", "rayEntry", "rayExit", "rayGateShare",
+        "rayCrossings", "rayCrossValue", "rayDivergences", "rayDivergeValue",
     };
 
     /// <summary>#1593 — subset of <see cref="Scalars"/> that are double-slit wave
