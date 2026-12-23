@@ -120,6 +120,36 @@ public sealed class S2198AnimationLookAheadHostTests
         Assert.False(host.IsAnimationLookAheadActive);
     }
 
+    // A loop too long for the budget at the window's size is cached smaller (here 60,000
+    // frames against 64 MB) and scaled back up: the window still gets window-sized frames.
+    [Fact]
+    public void A_Loop_Too_Big_For_The_Budget_Is_Cached_Smaller_And_Shown_At_The_Window_Size()
+    {
+        static FractalParameters P() => new() { JuliaC = new Complex(-0.8, 0.156) };
+        var renderer = new CapturingRenderer();
+        var state = new FractalViewState { FractalType = FractalType.Julia, FractalParameters = P(), CenterX = 0, CenterY = 0, Zoom = 1.0 };
+        using var host = new FractalRenderHost(renderer, state, W, H, ColorPalette.BuiltIns[0]);
+        using var done = new ManualResetEventSlim();
+        host.FrameCompleted += (_, _) => done.Set();
+        host.Trigger(progressive: false);
+        Assert.True(done.Wait(TimeSpan.FromSeconds(60)), "no live frame");
+        renderer.Mark(1);
+
+        var a = new AnimationData
+        {
+            Name = "slow orbit",
+            Tracks = { new AnimationTrack { ParamName = "JuliaC", Mode = AnimationMode.Lissajous, FrequencyHz = 0.002, Min = 0.7885, Max = 0.7885 } },
+        };
+        var settings = new AnimationSettings { LookAheadEnabled = true, LookAheadFps = 120, LookAheadBudgetMb = 64 };
+        Assert.True(host.StartAnimationLookAhead(a, settings, out string? why), why);
+        var player = host.AnimationLookAheadPlayer!;
+        Assert.Equal(60000, player.LoopFrames);
+        Assert.True(AnimationFrameCache.CapacityFor(W, H, 64L << 20) < 60000, "the test's loop fits at full size");
+        Assert.True(player.Stats.LoopFits, $"capacity {player.Stats.Capacity}");
+        Assert.True(WaitUntil(() => renderer.Frames.Count(f => f.Stamp == 1) >= 3), "no window-sized frame presented");
+        host.StopAnimationLookAhead();
+    }
+
     // The live smoke on an RTX 5080: cached frames went through the export defaults (the
     // region's GPU render switch, so a physics family traced on the CPU in fp64, and temporal
     // AA), far slower than the live view's fp32 GPU frames. Live = as the live view plays the

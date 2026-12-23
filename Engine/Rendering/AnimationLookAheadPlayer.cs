@@ -67,8 +67,13 @@ namespace FracturingFog.Rendering
     /// #2198 (U2 of #2195) — plays an animation from an <see cref="AnimationFrameCache"/>.
     /// A background loop runs the animation clock: frame k = <c>floor(t × fps)</c> (wrapped
     /// into the loop), moves the cache's playhead there and presents the frame when it is
-    /// cached. When it is not: <see cref="AnimationLookAheadMode.Wait"/> holds the clock
-    /// (smooth), <see cref="AnimationLookAheadMode.Drop"/> keeps real time and skips it.
+    /// cached. A loop that fits the budget fills coarse to fine and plays in real time,
+    /// showing the nearest cached frame at or before the clock, so the animation runs at its
+    /// own speed from the first pass and gets smoother. A loop that does not fit (or no loop)
+    /// plays straight: <see cref="AnimationLookAheadMode.Wait"/> holds the clock at a frame
+    /// not cached yet (smooth), <see cref="AnimationLookAheadMode.Drop"/> keeps real time and
+    /// skips it. Frames cached smaller than the window (<see cref="Source.DisplayWidth"/>) are
+    /// scaled up to it when presented.
     /// <para>
     /// Changes: the host calls <see cref="NotifyChanged"/> on every render request. From
     /// that call on nothing is presented until the source has been rebuilt (after a short
@@ -81,8 +86,24 @@ namespace FracturingFog.Rendering
     public sealed class AnimationLookAheadPlayer : IDisposable
     {
         /// <summary>What the frames are rendered from: their size, the settings' fingerprint
-        /// (null: unknown, always counts as changed) and the frame renderer.</summary>
-        public sealed record Source(int Width, int Height, string? Fingerprint, AnimationFrameCache.FrameRenderer Render);
+        /// (null: unknown, always counts as changed), the frame renderer, and the size they
+        /// are shown at (0: their own).</summary>
+        public sealed record Source(int Width, int Height, string? Fingerprint, AnimationFrameCache.FrameRenderer Render,
+            int DisplayWidth = 0, int DisplayHeight = 0)
+        {
+            public int ShownWidth => DisplayWidth > 0 ? DisplayWidth : Width;
+            public int ShownHeight => DisplayHeight > 0 ? DisplayHeight : Height;
+        }
+
+        /// <summary>The cache budget in bytes for <paramref name="settings"/> on this computer
+        /// (the automatic budget is a quarter of its memory).</summary>
+        public static long BudgetBytes(AnimationSettings settings)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            long total = 0;
+            try { total = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes; } catch { }
+            return (long)AnimationSettings.ResolveLookAheadBudgetMb(settings.LookAheadBudgetMb, total) * 1024 * 1024;
+        }
 
         /// <summary>Quiet time after the last change notice before the source is rebuilt.</summary>
         public static readonly TimeSpan RebuildDebounce = TimeSpan.FromMilliseconds(150);
@@ -123,8 +144,7 @@ namespace FracturingFog.Rendering
             _fps = Math.Clamp(settings.LookAheadFps, AnimationSettings.MinLookAheadFps, AnimationSettings.MaxLookAheadFps);
             _mode = settings.LookAheadMode;
             _loopFrames = AnimationLoop.LoopFrames(data, _fps);
-            long budget = (long)Math.Clamp(settings.LookAheadBudgetMb, AnimationSettings.MinLookAheadBudgetMb,
-                AnimationSettings.MaxLookAheadBudgetMb) * 1024 * 1024;
+            long budget = BudgetBytes(settings);
             _source = _build();
             _cache = new AnimationFrameCache(_source.Render, _source.Width, _source.Height, _loopFrames, budget);
             _generation = _cache.Generation;
@@ -187,8 +207,11 @@ namespace FracturingFog.Rendering
 
                 int k = (int)Math.Floor(t * _fps + 1e-9);
                 if (_loopFrames > 0) k %= _loopFrames;
+                // A loop that fits plays in real time while it fills coarse to fine.
+                bool coarse = _loopFrames > 0 && _cache.Capacity >= _loopFrames;
+                bool realTime = coarse || _mode == AnimationLookAheadMode.Drop;
                 // Real time: fill from where the playhead will be when a render is done.
-                if (_mode == AnimationLookAheadMode.Drop)
+                if (realTime)
                     _cache.Lead = (int)Math.Ceiling(_cache.AverageRenderSeconds * _fps);
                 _cache.SetPlayhead(k);
 
@@ -198,18 +221,29 @@ namespace FracturingFog.Rendering
                     if (!_dirty && _cache.TryGet(k, _generation, out var px))
                     {
                         ready = true;
-                        if (k != _shown) PresentCopy(px, _source.Width, _source.Height, k);
+                        if (k != _shown) PresentCopy(px, k);
+                    }
+                    else if (!_dirty && coarse)
+                    {
+                        // Not cached yet: the nearest cached frame before it (an earlier pass's).
+                        for (int d = 1; d < _loopFrames; d++)
+                        {
+                            int j = ((k - d) % _loopFrames + _loopFrames) % _loopFrames;
+                            if (!_cache.TryGet(j, _generation, out var pj)) continue;
+                            if (j != _shown) PresentCopy(pj, j);
+                            break;
+                        }
                     }
                 }
 
-                if (ready || _mode == AnimationLookAheadMode.Drop)
+                if (ready || realTime)
                 {
                     double tn = t + Math.Min(dt, 0.25);    // a stall does not jump the clock far
                     // Wait: a late tick (the renders keep every core busy) must not carry the
                     // clock into frames that are not cached yet. It lands on the last cached
                     // frame before the first missing one (shown next), or, already there, holds
                     // at the missing one until it is cached.
-                    if (_mode == AnimationLookAheadMode.Wait)
+                    if (!realTime)
                     {
                         int from = (int)Math.Floor(t * _fps + 1e-9), to = (int)Math.Floor(tn * _fps + 1e-9);
                         for (int j = from + 1; j <= to; j++)
@@ -231,7 +265,7 @@ namespace FracturingFog.Rendering
                 }
 
                 // Sleep to the next frame boundary when this one is up, else poll.
-                double toNext = ready ? (Math.Floor(t * _fps + 1e-9) + 1) / _fps - t : 0.005;
+                double toNext = ready || coarse ? (Math.Floor(t * _fps + 1e-9) + 1) / _fps - t : 0.005;
                 int ms = (int)Math.Clamp(Math.Ceiling(toNext * 1000), 1, 50);
                 _stop.Wait(ms);
             }
@@ -276,12 +310,15 @@ namespace FracturingFog.Rendering
         }
 
         // Under _presentGate.
-        private void PresentCopy(uint[] px, int w, int h, int frame)
+        private void PresentCopy(uint[] px, int frame)
         {
+            int sw = _source.Width, sh = _source.Height;
+            int w = _source.ShownWidth, h = _source.ShownHeight;
             int n = w * h;
             ref uint[]? buf = ref (_flip ? ref _presentB : ref _presentA);
             if (buf == null || buf.Length != n) buf = new uint[n];
-            Array.Copy(px, buf, n);
+            if (w == sw && h == sh) Array.Copy(px, buf, n);
+            else FracturingFog.Abstractions.Imaging.ImageResampler.ResizeBilinear(px, sw, sh, buf, w, h);
             _flip = !_flip;
             try { _present(buf, w, h); }
             catch { /* a present failure (window closing) must not stop playback */ }
@@ -297,10 +334,37 @@ namespace FracturingFog.Rendering
             if (_cache.LastError is { } err)
                 return $"Animation cache stopped: {err.Message}";
             double mb = s.Bytes / (1024.0 * 1024.0);
-            string loop = s.LoopFrames > 0
-                ? (s.LoopComplete ? $"loop of {s.LoopFrames} cached" : $"{s.Cached}/{s.LoopFrames} of the loop")
-                : $"{s.Cached} cached (no loop)";
-            return $"Animation cache: {loop}, {s.Ahead} ahead, {mb:F0} of {s.BudgetBytes / (1024 * 1024)} MB";
+            long budgetMb = s.BudgetBytes / (1024 * 1024);
+            var src = _source;
+            string size = src.Width != src.ShownWidth || src.Height != src.ShownHeight
+                ? $"; frames {src.Width}x{src.Height} ({100.0 * src.Width / Math.Max(1, src.ShownWidth):F0}% of the window) to fit {budgetMb} MB"
+                : string.Empty;
+            if (s.LoopComplete)
+                return $"Animation cache: loop of {s.LoopFrames} frames cached, playing at {_fps:0} frames/s{size}";
+            double avg = _cache.AverageRenderSeconds;
+            string per = avg > 0 ? $", {avg:0.00} s a frame" : string.Empty;
+            if (s.LoopFits)
+            {
+                string pass = s.Stride > 1 ? $"every {Ordinal(s.Stride)} frame ready" : "filling the first pass";
+                string eta = avg > 0 ? $"; full speed in about {Duration((s.LoopFrames - s.Cached) * avg)}" : string.Empty;
+                return $"Animation cache: {pass} ({s.Cached}/{s.LoopFrames}){eta}{per}{size}";
+            }
+            if (s.LoopFrames > 0)
+                return $"Animation cache: the {s.LoopFrames}-frame loop does not fit {budgetMb} MB even at {AnimationFrameCache.MinFitScale * 100:0}% size: "
+                    + $"playing straight, {s.Ahead} ahead{per}{size}";
+            return $"Animation cache: {s.Cached} cached (no loop), {s.Ahead} ahead, {mb:F0} of {budgetMb} MB{per}{size}";
+        }
+
+        private static string Ordinal(int n) => n + ((n % 100) is 11 or 12 or 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
+
+        /// <summary>A rough duration: "40 s", "3 min", "1 h 5 min".</summary>
+        public static string Duration(double seconds)
+        {
+            if (seconds < 60) return $"{Math.Max(1, Math.Round(seconds)):0} s";
+            double min = Math.Round(seconds / 60);
+            if (min < 60) return $"{min:0} min";
+            int h = (int)(min / 60);
+            return $"{h} h {min - h * 60:0} min";
         }
     }
 }

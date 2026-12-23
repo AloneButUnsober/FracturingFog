@@ -295,8 +295,100 @@ public sealed class S2198AnimationLookAheadTests
             (back.AnimatedParamCeilingOverride, back.LookAheadEnabled, back.LookAheadMode, back.LookAheadBudgetMb, back.LookAheadFps));
         var old = System.Text.Json.JsonSerializer.Deserialize<AnimationSettings>("{ \"animatedParamCeilingOverride\": 5 }", opts)!;
         Assert.False(old.LookAheadEnabled);
-        Assert.Equal((AnimationLookAheadMode.Wait, AnimationSettings.DefaultLookAheadBudgetMb, AnimationSettings.DefaultLookAheadFps),
-            (old.LookAheadMode, old.LookAheadBudgetMb, old.LookAheadFps));
+        Assert.Equal((AnimationLookAheadMode.Wait, 0, AnimationSettings.DefaultLookAheadFps, AnimationLookAheadQuality.Live),
+            (old.LookAheadMode, old.LookAheadBudgetMb, old.LookAheadFps, old.LookAheadQuality));
+    }
+
+    // ── Fitting the loop in the budget (RTX 5080 smoke: 750-frame loops never fit 1 GB) ──
+
+    [Fact]
+    public void The_Automatic_Budget_Is_A_Quarter_Of_Memory_Within_Bounds()
+    {
+        const long GB = 1L << 30;
+        Assert.Equal(16384, AnimationSettings.ResolveLookAheadBudgetMb(0, 128 * GB));
+        Assert.Equal(16384, AnimationSettings.ResolveLookAheadBudgetMb(0, 64 * GB));
+        Assert.Equal(8192, AnimationSettings.ResolveLookAheadBudgetMb(0, 32 * GB));
+        Assert.Equal(512, AnimationSettings.ResolveLookAheadBudgetMb(0, 1 * GB));
+        Assert.Equal(AnimationSettings.DefaultLookAheadBudgetMb, AnimationSettings.ResolveLookAheadBudgetMb(0, 0));
+        Assert.Equal(2048, AnimationSettings.ResolveLookAheadBudgetMb(2048, 64 * GB));   // a set value wins
+        Assert.Equal(AnimationSettings.MinLookAheadBudgetMb, AnimationSettings.ResolveLookAheadBudgetMb(10, 64 * GB));
+        Assert.Equal(0, new AnimationSettings().LookAheadBudgetMb);
+    }
+
+    [Theory]
+    [InlineData(1920, 1080, 750, 1024)]
+    [InlineData(2560, 1440, 750, 1024)]
+    [InlineData(3840, 2160, 750, 8192)]
+    [InlineData(1920, 1080, 750, 16384)]
+    public void The_Frame_Size_Fits_The_Whole_Loop_In_The_Budget(int w, int h, int loop, int mb)
+    {
+        long budget = (long)mb << 20;
+        var (cw, ch) = AnimationFrameCache.FitFrameSize(w, h, loop, budget);
+        bool fitsFull = AnimationFrameCache.CapacityFor(w, h, budget) >= loop;
+        if (fitsFull)
+            Assert.Equal((w, h), (cw, ch));
+        else
+        {
+            Assert.True(AnimationFrameCache.CapacityFor(cw, ch, budget) >= loop, $"{cw}x{ch} holds too few frames");
+            Assert.True(cw < w && ch < h);
+            Assert.InRange(cw / (double)ch, w / (double)h * 0.98, w / (double)h * 1.02);
+            // As large as fits: 2% bigger would not.
+            Assert.True(AnimationFrameCache.CapacityFor((int)(cw * 1.02) + 1, (int)(ch * 1.02) + 1, budget) < loop);
+        }
+    }
+
+    [Fact]
+    public void A_Loop_That_Cannot_Fit_Stops_At_The_Smallest_Scale_And_No_Loop_Keeps_The_Size()
+    {
+        var (cw, ch) = AnimationFrameCache.FitFrameSize(1920, 1080, 100000, 64L << 20);
+        Assert.Equal(((int)(1920 * AnimationFrameCache.MinFitScale), (int)(1080 * AnimationFrameCache.MinFitScale)), (cw, ch));
+        Assert.Equal((1920, 1080), AnimationFrameCache.FitFrameSize(1920, 1080, 0, 64L << 20));
+    }
+
+    [Theory]
+    [InlineData(750, 32)]
+    [InlineData(64, 16)]
+    [InlineData(40, 8)]
+    [InlineData(20, 4)]
+    [InlineData(7, 1)]
+    [InlineData(1, 1)]
+    public void The_First_Pass_Caches_Every_Nth_Frame(int loop, int stride)
+        => Assert.Equal(stride, AnimationFrameCache.CoarseStride(loop));
+
+    [Fact]
+    public void A_Loop_That_Fits_Fills_Coarse_To_Fine()
+    {
+        const int w = 4, h = 4, loop = 64;
+        var order = new ConcurrentQueue<int>();
+        using var cache = new AnimationFrameCache((k, _) => { order.Enqueue(k); return Marked(w, h, 0, k); }, w, h, loop, 1L << 20);
+        Assert.True(WaitUntil(() => cache.Stats.LoopComplete));
+        var o = order.ToArray();
+        Assert.Equal(loop, o.Length);
+        Assert.Equal(new[] { 0, 16, 32, 48 }, o.Take(4).ToArray());
+        Assert.Equal(new[] { 8, 24, 40, 56 }, o.Skip(4).Take(4).ToArray());
+        Assert.All(o.Skip(8).Take(8), k => Assert.Equal(4, k % 8));
+        Assert.Equal(1, cache.Stats.Stride);
+    }
+
+    [Fact]
+    public void Resize_Bilinear_Keeps_Flat_Colour_And_Interpolates_Between_Pixels()
+    {
+        var flat = Enumerable.Repeat(0xFF336699u, 6).ToArray();
+        var big = new uint[24 * 12];
+        FracturingFog.Abstractions.Imaging.ImageResampler.ResizeBilinear(flat, 3, 2, big, 24, 12);
+        Assert.All(big, px => Assert.Equal(0xFF336699u, px));
+        // Black and white side by side: the middle of the upscaled row is mid grey, the
+        // ends keep their colours.
+        var bw = new[] { 0xFF000000u, 0xFFFFFFFFu };
+        var row = new uint[8];
+        FracturingFog.Abstractions.Imaging.ImageResampler.ResizeBilinear(bw, 2, 1, row, 8, 1);
+        Assert.Equal(0xFF000000u, row[0]);
+        Assert.Equal(0xFFFFFFFFu, row[7]);
+        Assert.InRange((int)(row[3] & 0xFF), 90, 165);
+        for (int i = 1; i < 8; i++) Assert.True((row[i] & 0xFF) >= (row[i - 1] & 0xFF));
+        Assert.Equal("40 s", AnimationLookAheadPlayer.Duration(40));
+        Assert.Equal("3 min", AnimationLookAheadPlayer.Duration(185));
+        Assert.Equal("1 h 5 min", AnimationLookAheadPlayer.Duration(3900));
     }
 
     // ── FractalParameters.Clone: every frame renders from a clone ───────────

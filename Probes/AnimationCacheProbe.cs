@@ -11,9 +11,10 @@
 //   - warm-up: the time until the whole loop is cached, with the frames shown meanwhile (Wait
 //     mode), in the quality FF_ANIMCACHE_QUALITY names (live, the default, or final);
 //   - playback: frames shown a second once the loop is cached, against the frame rate.
-// FF_ANIMCACHE_TYPE picks another family by name (a track on HenonHeilesEnergy needs a
-// Henon-Heiles view; the other families get the probe's default animation only if they share
-// the parameter, else the probe says so). Exit 0 = parity holds and the cached loop plays at 90 %
+// FF_ANIMCACHE_TYPE picks another family by name; it then plays that family's first built-in
+// animation (AnimationLibrary), usually a 25 s loop of 750 frames, whose frames are cached at
+// the size that fits the loop in the automatic budget (as the app does) and timed to the
+// first coarse pass. Exit 0 = parity holds and the cached loop plays at 90 %
 // of the frame rate or better.
 //
 // Run from a Release build:  FracturingFog.com --animcacheprobe 640 360 30
@@ -47,6 +48,9 @@ namespace FracturingFog
                 Name = "probe energy sweep",
                 Tracks = { new AnimationTrack { ParamName = "HenonHeilesEnergy", Mode = AnimationMode.Sine, FrequencyHz = 0.5, Min = 0.12, Max = 0.16 } },
             };
+            if (type != FractalType.HenonHeilesBasins
+                && AnimationLibrary.BuiltInPresets().FirstOrDefault(x => x.TargetFractalTypes?.Contains(type) == true) is { } builtIn)
+                anim = builtIn;
             const double cx = 0, cy = -0.1, zoom = 0.9;
             const int iter = 256;
             var theme = ColorPalette.BuiltIns[0];
@@ -120,21 +124,40 @@ namespace FracturingFog
             var settings = new AnimationSettings
             {
                 LookAheadEnabled = true, LookAheadFps = fps, LookAheadMode = AnimationLookAheadMode.Wait,
-                LookAheadBudgetMb = Math.Max(AnimationSettings.DefaultLookAheadBudgetMb,
-                    (int)(AnimationFrameCache.FrameBytes(w, h) * (loop + 2) / (1024 * 1024)) + 1),
             };
+            long budget = AnimationLookAheadPlayer.BudgetBytes(settings);
+            var (cw, ch) = AnimationFrameCache.FitFrameSize(w, h, loop, budget);
+            Console.WriteLine($"  budget        : {budget >> 20} MB (automatic); frames cached at {cw}x{ch}"
+                + (cw != w ? $" ({100.0 * cw / w:F0}% of {w}x{h}) to fit the loop" : ""));
+            PosterRequest Sized(FractalParameters p) => warmReq(p) with { Width = cw, Height = ch };
             using var player = new AnimationLookAheadPlayer(
-                () => new AnimationLookAheadPlayer.Source(w, h, "probe",
-                    (k, ct) => AnimationLookAheadFrames.Render(warmReq(BaseParams()), anim, k, fps, ct)),
+                () => new AnimationLookAheadPlayer.Source(cw, ch, "probe",
+                    (k, ct) => AnimationLookAheadFrames.Render(Sized(BaseParams()), anim, k, fps, ct), w, h),
                 (_, _, _) => { lock (presents) presents.Add(clock.Elapsed.TotalSeconds); },
                 anim, settings);
 
-            double limit = 600;
+            double limit = double.TryParse(Environment.GetEnvironmentVariable("FF_ANIMCACHE_LIMIT"), out var lim) ? lim : 600;
+            double firstPass = -1;
             while (!player.Stats.LoopComplete && clock.Elapsed.TotalSeconds < limit && player.LastError == null)
+            {
+                if (firstPass < 0 && player.Stats.Stride > 0)
+                {
+                    firstPass = clock.Elapsed.TotalSeconds;
+                    int shownFp; lock (presents) shownFp = presents.Count;
+                    Console.WriteLine($"  first pass    : 1 frame in {player.Stats.Stride} cached in {firstPass:F1} s "
+                        + $"({player.Stats.Cached} frames); {shownFp} shown, playing at real time from here");
+                }
                 Thread.Sleep(20);
+            }
             double warm = clock.Elapsed.TotalSeconds;
             if (player.LastError != null) { Console.WriteLine($"  render failed: {player.LastError.Message}"); return 1; }
-            if (!player.Stats.LoopComplete) { Console.WriteLine($"  the loop was not cached within {limit} s"); return 1; }
+            if (!player.Stats.LoopComplete)
+            {
+                var st = player.Stats;
+                Console.WriteLine($"  the loop was not cached within {limit} s ({st.Cached}/{st.LoopFrames}, 1 frame in {st.Stride} done, "
+                    + $"{player.Stats.Rendered} renders, {1000 * limit / Math.Max(1, st.Rendered):F0} ms a frame)");
+                return 1;
+            }
             int shownWarm;
             lock (presents) shownWarm = presents.Count;
             var s = player.Stats;

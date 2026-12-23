@@ -11,10 +11,13 @@ namespace FracturingFog.Rendering
     /// <summary>#2198 — what the look-ahead cache holds right now.</summary>
     public readonly record struct AnimationCacheStats(
         int Cached, int Ahead, int LoopFrames, int Capacity, long Bytes, long BudgetBytes,
-        int Rendered, int Evicted, long Generation)
+        int Rendered, int Evicted, long Generation, int Stride = 0)
     {
         /// <summary>Every frame of the loop is cached: playback no longer renders.</summary>
         public bool LoopComplete => LoopFrames > 0 && Cached >= LoopFrames;
+
+        /// <summary>The whole loop fits the budget, so it fills coarse to fine.</summary>
+        public bool LoopFits => LoopFrames > 0 && Capacity >= LoopFrames;
     }
 
     /// <summary>
@@ -23,7 +26,10 @@ namespace FracturingFog.Rendering
     /// <c>k / fps</c>); with a loop of <c>L</c> frames, frame <c>k</c> and <c>k + L</c> are one
     /// entry and the playhead wraps. The worker renders the first missing frame in the
     /// window ahead of the playhead (the whole loop when it fits the budget, else as many
-    /// frames as fit), so a loop that fits plays from memory for ever.
+    /// frames as fit), so a loop that fits plays from memory for ever. A loop that fits
+    /// fills coarse to fine: every <see cref="CoarseStride"/>-th frame first, then the
+    /// frames halfway between, and so on, so real-time playback shows the whole animation
+    /// (in steps) after the first pass and gets smoother with each.
     /// <para>
     /// Budget: at most <see cref="Capacity"/> = budget / (w × h × 4) frames are held; to
     /// make room the frame furthest behind the playhead goes first. The frame being
@@ -70,6 +76,38 @@ namespace FracturingFog.Rendering
 
         /// <summary>Bytes one w × h BGRA frame takes.</summary>
         public static long FrameBytes(int width, int height) => (long)width * height * 4;
+
+        /// <summary>The first pass of a coarse-to-fine fill caches every n-th frame: the
+        /// largest power of two up to 32 that leaves at least four frames in the pass.</summary>
+        public static int CoarseStride(int loopFrames)
+        {
+            int s = 1;
+            while (s < 32 && s * 2 * 4 <= loopFrames) s *= 2;
+            return s;
+        }
+
+        /// <summary>Smallest frame scale the cache renders at to fit a loop in its budget.</summary>
+        public const double MinFitScale = 0.25;
+
+        /// <summary>The frame size the cache renders at: the window's when the loop fits the
+        /// budget there (or there is no loop), else the largest size with the window's aspect
+        /// at which all <paramref name="loopFrames"/> frames fit, down to
+        /// <see cref="MinFitScale"/> of the window (a loop that does not fit even then plays
+        /// straight at that size).</summary>
+        public static (int Width, int Height) FitFrameSize(int width, int height, int loopFrames, long budgetBytes)
+        {
+            if (width <= 0 || height <= 0) return (width, height);
+            if (loopFrames <= 0 || CapacityFor(width, height, budgetBytes) >= loopFrames) return (width, height);
+            double s = Math.Sqrt(budgetBytes / ((double)loopFrames * FrameBytes(width, height)));
+            s = Math.Max(MinFitScale, Math.Min(1.0, s));
+            int w = Math.Max(1, (int)(width * s)), h = Math.Max(1, (int)(height * s));
+            while (CapacityFor(w, h, budgetBytes) < loopFrames && s > MinFitScale)
+            {
+                s = Math.Max(MinFitScale, s * 0.99);
+                w = Math.Max(1, (int)(width * s)); h = Math.Max(1, (int)(height * s));
+            }
+            return (w, h);
+        }
 
         /// <summary>Frames that fit in <paramref name="budgetBytes"/> at w × h.</summary>
         public static int CapacityFor(int width, int height, long budgetBytes)
@@ -180,7 +218,8 @@ namespace FracturingFog.Rendering
                         ahead++;
                     }
                     return new AnimationCacheStats(_frames.Count, ahead, _loop, _capacity,
-                        _frames.Count * FrameBytes(_width, _height), _budget, _rendered, _evicted, _generation);
+                        _frames.Count * FrameBytes(_width, _height), _budget, _rendered, _evicted, _generation,
+                        FilledStride());
                 }
             }
         }
@@ -220,9 +259,37 @@ namespace FracturingFog.Rendering
         /// negative = behind the playhead (straight playback).</summary>
         private int Ahead(int f) => _loop > 0 ? ((f - _playhead) % _loop + _loop) % _loop : f - _playhead;
 
+        /// <summary>A loop that fits: the finest stride whose frames are all cached (1 = the
+        /// whole loop), or 0 before the first pass is done. Otherwise 0.</summary>
+        private int FilledStride()
+        {
+            if (_loop <= 0 || _capacity < _loop) return 0;
+            int best = 0;
+            for (int s = CoarseStride(_loop); s >= 1; s >>= 1)
+            {
+                for (int f = 0; f < _loop; f += s)
+                    if (!_frames.ContainsKey(f)) return best;
+                best = s;
+            }
+            return best;
+        }
+
         private int NextMissing()
         {
             if (_faulted) return -1;
+            if (_loop > 0 && _capacity >= _loop)
+            {
+                // Coarse to fine: each pass starts where the playhead will be when the
+                // render is done (Lead) and goes once round the loop.
+                int from = _playhead + Math.Min(_lead, _loop - 1);
+                for (int s = CoarseStride(_loop); s >= 1; s >>= 1)
+                    for (int d = 0; d < _loop; d++)
+                    {
+                        int f = Normalize(from + d);
+                        if (f % s == 0 && !_frames.ContainsKey(f)) return f;
+                    }
+                return -1;
+            }
             int window = Window;
             int lead = Math.Min(_lead, window - 1);
             for (int d = 0; d < window; d++)
@@ -304,10 +371,12 @@ namespace FracturingFog.Rendering
                 {
                     // A frame of superseded settings, or one the playhead has left behind.
                     if (_disposed || gen != _generation) continue;
-                    int a = Ahead(target);
-                    if (a < 0 || a >= Window) continue;
+                    // The render time counts even for a frame dropped below: real-time playback
+                    // sizes its lead from it, and a lead of 0 would leave every frame behind.
                     double secs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) / (double)System.Diagnostics.Stopwatch.Frequency;
                     _avgRenderSeconds = _avgRenderSeconds == 0 ? secs : 0.8 * _avgRenderSeconds + 0.2 * secs;
+                    int a = Ahead(target);
+                    if (a < 0 || a >= Window) continue;
                     MakeRoom();
                     if (_frames.Count >= _capacity) continue;
                     _frames[target] = px;

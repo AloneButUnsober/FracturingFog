@@ -48,6 +48,10 @@ public sealed class S2198AnimationLookAheadPlaybackTests
     private static AnimationSettings Settings(int fps, AnimationLookAheadMode mode = AnimationLookAheadMode.Wait, int mb = 64)
         => new() { LookAheadEnabled = true, LookAheadFps = fps, LookAheadMode = mode, LookAheadBudgetMb = mb };
 
+    // Two tracks with no common repeat: no loop, so the animation plays straight and the
+    // Wait / Drop choice applies (a loop that fits fills coarse to fine in real time instead).
+    private static AnimationData Straight() => Anim(Track("BulbPower", 1), Track("EscapeIterationScale", Math.Sqrt(2)));
+
     // Renders slower than the frame period (80 ms against 50 ms): the warm-up is where
     // Wait and Drop differ.
     private static int[] FirstShown(AnimationLookAheadMode mode, int count) => FirstShown(mode, count, out _);
@@ -58,12 +62,12 @@ public sealed class S2198AnimationLookAheadPlaybackTests
         var shown = new ConcurrentQueue<uint>();
         var sw = System.Diagnostics.Stopwatch.StartNew();
         long first = -1;
-        var a = Anim(Track("BulbPower", 1));   // 1 s loop: 20 frames at 20 frames/s
+        var a = Straight();
         using var player = new AnimationLookAheadPlayer(
             () => new AnimationLookAheadPlayer.Source(w, h, "x", (k, _) => { Thread.Sleep(80); return Marked(w, h, 0, k); }),
             (px, _, _) => { Interlocked.CompareExchange(ref first, sw.ElapsedMilliseconds, -1); shown.Enqueue(px[0]); },
             a, Settings(20, mode));
-        Assert.Equal(20, player.LoopFrames);
+        Assert.Equal(0, player.LoopFrames);
         Assert.True(WaitUntil(() => shown.Count >= count));
         firstMs = Interlocked.Read(ref first);
         return shown.ToArray().Take(count).Select(v => (int)(v & 0xFFFFF)).ToArray();
@@ -74,11 +78,10 @@ public sealed class S2198AnimationLookAheadPlaybackTests
     {
         var seq = FirstShown(AnimationLookAheadMode.Wait, 15, out long firstMs);
         Assert.Equal(0, seq[0]);
-        // Frame 0 as soon as it is rendered (~0.1 s), not when a clock that ran on wraps
-        // the 1 s loop back to it.
+        // Frame 0 as soon as it is rendered (~0.1 s), not after a clock that ran on.
         Assert.True(firstMs < 900, $"first frame after {firstMs} ms");
         for (int i = 1; i < seq.Length; i++)
-            Assert.Equal((seq[i - 1] + 1) % 20, seq[i]);
+            Assert.Equal(seq[i - 1] + 1, seq[i]);
     }
 
     // The player is late (here its present stalls for 250 ms, five frame periods, while a
@@ -88,7 +91,7 @@ public sealed class S2198AnimationLookAheadPlaybackTests
     {
         const int w = 4, h = 4;
         var shown = new ConcurrentQueue<int>();
-        var a = Anim(Track("BulbPower", 1));   // 20 frames at 20 frames/s
+        var a = Straight();
         using var player = new AnimationLookAheadPlayer(
             () => new AnimationLookAheadPlayer.Source(w, h, "x", (k, _) => { Thread.Sleep(300); return Marked(w, h, 0, k); }),
             (px, _, _) =>
@@ -109,8 +112,37 @@ public sealed class S2198AnimationLookAheadPlaybackTests
         // Frames land during the warm-up: the worker aims where the playhead will be when
         // a render is done (a render takes ~2 frame periods here), not where it is.
         Assert.True(firstMs < 900, $"first frame after {firstMs} ms");
-        Assert.True(Enumerable.Range(1, seq.Length - 1).Any(i => (seq[i] - seq[i - 1] + 20) % 20 > 1),
+        Assert.True(Enumerable.Range(1, seq.Length - 1).Any(i => seq[i] - seq[i - 1] > 1),
             "no frame skipped: " + string.Join(",", seq));
+    }
+
+    // RTX 5080 smoke: with Wait, a heavy loop crawled at one frame per render (1/30 s of
+    // animation each) while the loop filled. A loop that fits fills coarse to fine and plays
+    // in real time: the whole animation shows (in steps) after one pass. Renders take 200 ms
+    // against a 50 ms frame period; frame-by-frame Wait would reach about frame 10 in 2 s.
+    [Fact]
+    public void A_Loop_That_Fits_Plays_In_Real_Time_While_It_Fills_Coarse_To_Fine()
+    {
+        const int w = 4, h = 4;
+        var shown = new ConcurrentQueue<int>();
+        var rendered = new ConcurrentQueue<int>();
+        var a = Anim(Track("BulbPower", 0.5));   // 2 s loop: 40 frames at 20 frames/s
+        using var player = new AnimationLookAheadPlayer(
+            () => new AnimationLookAheadPlayer.Source(w, h, "x", (k, _) => { rendered.Enqueue(k); Thread.Sleep(200); return Marked(w, h, 0, k); }),
+            (px, _, _) => shown.Enqueue((int)(px[0] & 0xFFFFF)), a, Settings(20));
+        Assert.Equal(40, player.LoopFrames);
+        Assert.True(player.Stats.LoopFits);
+        int stride = AnimationFrameCache.CoarseStride(40);
+        Assert.Equal(8, stride);
+        Thread.Sleep(2500);
+        var r = rendered.ToArray();
+        Assert.True(r.Length >= 5, $"only {r.Length} renders");
+        Assert.True(r.Take(5).All(k => k % stride == 0), "first pass not every 8th frame: " + string.Join(",", r));
+        var s = shown.ToArray();
+        Assert.True(s.Any(k => k >= 24), "playback did not run in real time: " + string.Join(",", s));
+        // The first frames shown are the first pass's (later the finer passes fill in).
+        Assert.True(s.Take(4).All(k => k % stride == 0), "shown: " + string.Join(",", s));
+        Assert.True(player.Stats.Stride >= 1 && player.Stats.Stride <= stride, $"stride {player.Stats.Stride}");
     }
 
     [Fact]

@@ -32,9 +32,10 @@ namespace FracturingFog.Models
         /// wait for it (smooth, slower than real time) or skip ahead (real time).</summary>
         public AnimationLookAheadMode LookAheadMode { get; set; } = AnimationLookAheadMode.Wait;
 
-        /// <summary>#2198 — most memory the frame cache may hold, in MB. Frames past it
-        /// are evicted (those furthest behind the playhead first).</summary>
-        public int LookAheadBudgetMb { get; set; } = DefaultLookAheadBudgetMb;
+        /// <summary>#2198 — most memory the frame cache may hold, in MB; 0 (the default) =
+        /// automatic, a quarter of this computer's memory (<see cref="ResolveLookAheadBudgetMb"/>).
+        /// When a loop does not fit at the window's size, its frames are cached smaller.</summary>
+        public int LookAheadBudgetMb { get; set; }
 
         /// <summary>#2198 — frames a second of cached playback (the batch video's
         /// <c>--fps</c>: frame k is the pose at k / fps).</summary>
@@ -45,8 +46,23 @@ namespace FracturingFog.Models
         /// them (the same pixels as <c>--batch --animation</c>, often far slower).</summary>
         public AnimationLookAheadQuality LookAheadQuality { get; set; } = AnimationLookAheadQuality.Live;
 
+        /// <summary>The automatic budget when the computer's memory is unknown.</summary>
         public const int DefaultLookAheadBudgetMb = 1024;
         public const int MinLookAheadBudgetMb = 64;
+        /// <summary>Bounds of the automatic budget (a quarter of the memory).</summary>
+        public const int MinAutoLookAheadBudgetMb = 512;
+        public const int MaxAutoLookAheadBudgetMb = 16384;
+
+        /// <summary>The budget in MB for <paramref name="settingMb"/>: a positive setting,
+        /// clamped to the bounds; 0 or less = a quarter of <paramref name="totalMemoryBytes"/>
+        /// (512 MB to 16 GB; <see cref="DefaultLookAheadBudgetMb"/> when it is unknown).</summary>
+        public static int ResolveLookAheadBudgetMb(int settingMb, long totalMemoryBytes)
+        {
+            if (settingMb > 0) return System.Math.Clamp(settingMb, MinLookAheadBudgetMb, MaxLookAheadBudgetMb);
+            if (totalMemoryBytes <= 0) return DefaultLookAheadBudgetMb;
+            long quarter = totalMemoryBytes / 4 / (1024 * 1024);
+            return (int)System.Math.Clamp(quarter, MinAutoLookAheadBudgetMb, MaxAutoLookAheadBudgetMb);
+        }
         public const int MaxLookAheadBudgetMb = 65536;
         public const int DefaultLookAheadFps = 30;
         public const int MinLookAheadFps = 1;

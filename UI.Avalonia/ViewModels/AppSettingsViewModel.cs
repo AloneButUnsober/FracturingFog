@@ -36,7 +36,7 @@ public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
         _lookAheadEnabled = s.LookAheadEnabled;                                       // #2198
         _lookAheadModeIndex = s.LookAheadMode == AnimationLookAheadMode.Drop ? 1 : 0;
         _lookAheadQualityIndex = s.LookAheadQuality == AnimationLookAheadQuality.Final ? 1 : 0;
-        _lookAheadBudgetMb = Math.Clamp(s.LookAheadBudgetMb, AnimationSettings.MinLookAheadBudgetMb, AnimationSettings.MaxLookAheadBudgetMb);
+        _lookAheadBudgetMb = ClampBudget(s.LookAheadBudgetMb);
         _lookAheadFps = Math.Clamp(s.LookAheadFps, AnimationSettings.MinLookAheadFps, AnimationSettings.MaxLookAheadFps);
 
         // Show the user what "Auto (0)" resolves to on this machine so the
@@ -112,16 +112,24 @@ public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
         set => this.RaiseAndSetIfChanged(ref _lookAheadQualityIndex, value == 1 ? 1 : 0);
     }
 
-    /// <summary>#2198 — the cache's memory budget in MB.</summary>
+    /// <summary>#2198 — the cache's memory budget in MB; 0 = automatic.</summary>
     public int LookAheadBudgetMb
     {
         get => _lookAheadBudgetMb;
         set
         {
-            this.RaiseAndSetIfChanged(ref _lookAheadBudgetMb,
-                Math.Clamp(value, AnimationSettings.MinLookAheadBudgetMb, AnimationSettings.MaxLookAheadBudgetMb));
+            this.RaiseAndSetIfChanged(ref _lookAheadBudgetMb, ClampBudget(value));
             this.RaisePropertyChanged(nameof(LookAheadBudgetText));
         }
+    }
+
+    private static int ClampBudget(int mb)
+        => mb <= 0 ? 0 : Math.Clamp(mb, AnimationSettings.MinLookAheadBudgetMb, AnimationSettings.MaxLookAheadBudgetMb);
+
+    /// <summary>This computer's memory, for the automatic budget (0 when unknown).</summary>
+    internal static long TotalMemoryBytes
+    {
+        get { try { return GC.GetGCMemoryInfo().TotalAvailableMemoryBytes; } catch { return 0; } }
     }
 
     /// <summary>#2198 — cached playback's frames per second.</summary>
@@ -136,15 +144,18 @@ public sealed class AppSettingsViewModel : ViewModelBase, IClosableDialog
         }
     }
 
-    /// <summary>#2198 — what the budget holds: frames and seconds at 1920x1080.</summary>
+    /// <summary>#2198 — the budget in effect, and what it holds at 1920x1080.</summary>
     public string LookAheadBudgetText
     {
         get
         {
+            int mb = AnimationSettings.ResolveLookAheadBudgetMb(_lookAheadBudgetMb, TotalMemoryBytes);
+            string which = _lookAheadBudgetMb <= 0 ? $"0 = automatic: {mb:N0} MB (a quarter of this computer's memory, at most 16 GB). " : string.Empty;
             long frame = 1920L * 1080 * 4;
-            long frames = (long)_lookAheadBudgetMb * 1024 * 1024 / frame;
+            long frames = (long)mb * 1024 * 1024 / frame;
             double secs = frames / (double)Math.Max(1, _lookAheadFps);
-            return $"Holds {frames} frames at 1920x1080 ({secs:0.#} s at {_lookAheadFps} frames/s); a loop longer than that is re-rendered as it plays.";
+            return $"{which}Holds {frames} frames at 1920x1080 ({secs:0.#} s at {_lookAheadFps} frames/s). "
+                + "A longer loop is cached at a smaller size and scaled up on screen.";
         }
     }
 

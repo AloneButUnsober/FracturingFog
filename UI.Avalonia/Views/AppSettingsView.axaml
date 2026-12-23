@@ -56,9 +56,9 @@
                               SelectedIndex="{Binding LookAheadQualityIndex, Mode=TwoWay}"
                               MinWidth="200" />
                 </StackPanel>
-                <ctl:LabeledNumericField Label="Cache budget (MB):"
+                <ctl:LabeledNumericField Label="Cache budget (MB, 0 = auto):"
                                          LabelWidth="180"
-                                         Minimum="64" Maximum="65536" Increment="256" FormatString="F0"
+                                         Minimum="0" Maximum="65536" Increment="256" FormatString="F0"
                                          Value="{Binding LookAheadBudgetMb, Mode=TwoWay}"
                                          HorizontalAlignment="Left" />
                 <ctl:LabeledNumericField Label="Frames per second:"
@@ -72,7 +72,7 @@
                            TextWrapping="Wrap" />
             </StackPanel>
 
-            <TextBlock Text="Renders the next frames of a recalled region's animation in the background and plays them from memory. Once a loop is cached it plays at full speed. A change to the view or a setting starts a fresh cache. Off: the animation plays live, frame by frame."
+            <TextBlock Text="Renders the next frames of a recalled region's animation in the background and plays them from memory. It plays at the animation's own speed while it fills, in steps at first and smoother with each pass; once the loop is cached it plays at full speed. A change to the view or a setting starts a fresh cache. Off: the animation plays live, frame by frame."
                        Foreground="#9AA0A6"
                        FontSize="12"
                        TextWrapping="Wrap"
