@@ -65,7 +65,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
 
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -194,7 +194,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
             // #2162 / #2197 — the GPU route (fp32): see the file header.
             if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, Store, Pixel, ct))
             {
-                two?.Finish(ColorBuffer);
+                two?.Finish(ColorBuffer); BasinFieldPass.Apply(p, GateBuffer, Width, Height, ColorBuffer, ct);
                 PublishShares(scene);
                 PublishReport(scene, started, cancelled: false);
                 return;
@@ -222,7 +222,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         }
         finally { UserSystemRenderProgress.End(); }
         bool cut = ct.IsCancellationRequested;
-        if (!cut) { two?.Finish(ColorBuffer); PublishShares(scene); }
+        if (!cut) { two?.Finish(ColorBuffer); BasinFieldPass.Apply(p, GateBuffer, Width, Height, ColorBuffer, ct); PublishShares(scene); }
         PublishReport(scene, started, cancelled: cut);
     }
 

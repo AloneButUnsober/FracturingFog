@@ -40,9 +40,13 @@
 // host has no progressive refinement for this calculator (Mandelbrot only), so
 // lower N / L for interactive work and raise them for export.
 // Complex map only; the quaternion map gives interior.
+// #2285 — the entropy sum and the log-log fit live in Models/BasinMeasures.cs, which measures the
+// basin images of the other families with them.
 
 using System;
 using System.Threading;
+
+using FracturingFog.Models;
 
 namespace FracturingFog;
 
@@ -124,14 +128,12 @@ public sealed partial class DualOrbitEscapeCalculator
         {
             Array.Clear(counts, 0, nc);
             for (int j = 0; j < nSeeds; j++) counts[classes[j]]++;
-            double s = 0.0;
-            for (int k = 0; k < nc; k++)
-                if (counts[k] > 0) { double p = (double)counts[k] / nSeeds; s -= p * Math.Log(p); }
+            double s = BasinMeasures.Entropy(counts.AsSpan(0, nc), nSeeds);   // #2285: shared
             return Math.Clamp(s / Math.Log(nc) * maxIter, LiveFloor, maxIter);
         }
 
         // Uncertainty exponent: least squares on (ln ε_k, ln f_k), f_k > 0.
-        double sumX = 0, sumY = 0, sumXX = 0, sumXY = 0; int m = 0;
+        var fit = new LogLogFit();   // #2285: shared
         for (int k = 0; k < levels; k++)
         {
             double eps = rho * Math.Pow(2.0, -(k + 1));
@@ -144,12 +146,10 @@ public sealed partial class DualOrbitEscapeCalculator
                 if (cls != classes[j]) bad++;
             }
             if (bad == 0) continue;
-            double lx = Math.Log(eps), ly = Math.Log((double)bad / nSeeds);
-            sumX += lx; sumY += ly; sumXX += lx * lx; sumXY += lx * ly; m++;
+            fit.Add(eps, (double)bad / nSeeds);
         }
-        if (m < 2) { live = false; return 0.0; }
-        double alpha = (m * sumXY - sumX * sumY) / (m * sumXX - sumX * sumX);
-        return Math.Clamp(0.5 * alpha * maxIter, LiveFloor, maxIter);
+        if (fit.Count < 2) { live = false; return 0.0; }
+        return Math.Clamp(0.5 * fit.Slope * maxIter, LiveFloor, maxIter);
     }
 
     // Image aggregates S_b / S_bb / boundary fraction from the entropy scalars.

@@ -139,6 +139,8 @@ namespace FracturingFog.Cli
         public string? QrMeshPath { get; init; }
         /// <summary>#1718 — <c>--math-plane-3d-mesh</c> output path (null = no mesh).</summary>
         public string? MathPlane3DMeshPath { get; init; }
+        /// <summary>#2285 — write the view's basin measures here (<c>--basin-stats</c>).</summary>
+        public string? BasinStatsPath { get; init; }
 
         /// <summary>The live per-family settings as region-snapshot
         /// <c>Key=Value</c> pairs (#997) — Julia constant, 3D camera, … — emitted
@@ -485,6 +487,13 @@ namespace FracturingFog.Cli
             // Fractal QR code (#1305) — payload plus the knobs that deviate from
             // their defaults.
             AppendQr(parts, snap.Qr, snap.QrMeshPath);
+
+            // #2285 — the basin measures.
+            if (!string.IsNullOrEmpty(snap.BasinStatsPath))
+            {
+                parts.Add(BatchFlags.BasinStats);
+                parts.Add(snap.BasinStatsPath);
+            }
 
             // #1718 — the Math Plane 3D mesh export.
             if (!string.IsNullOrEmpty(snap.MathPlane3DMeshPath))

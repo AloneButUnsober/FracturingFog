@@ -84,6 +84,12 @@ public sealed class ChaoticBilliardCalculator : IFractalCalculator, IHeightField
 
     public void Calculate(CancellationToken ct = default)
     {
+        CalculateFrame(ct);
+        BasinFieldPass.Apply(FractalParameters, GateBuffer, Width, Height, ColorBuffer, ct);   // #2285
+    }
+
+    private void CalculateFrame(CancellationToken ct)
+    {
         var scene = BilliardScene.Build(FractalParameters);
         int maxBounces = scene.MaxBounces;
         int gateCount = scene.GateCount;

@@ -76,7 +76,7 @@ public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog
     /// own coordinate alone, so a marked pixel gets exactly a full frame's bytes.</summary>
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => true;
+    public bool MaskExact => !BasinFieldPass.Active(FractalParameters);   // #2285
 
     public FractalParameters FractalParameters { get; set; } = new();
 
@@ -116,6 +116,12 @@ public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog
     }
 
     public void Calculate(CancellationToken ct = default)
+    {
+        CalculateFrame(ct);
+        BasinFieldPass.Apply(FractalParameters, BasinBuffer, Width, Height, ColorBuffer, ct);   // #2285
+    }
+
+    private void CalculateFrame(CancellationToken ct)
     {
         int d = Math.Clamp(FractalParameters.NewtonExponent, 2, 8);
         double R = FractalParameters.NewtonRelaxation;
@@ -394,5 +400,7 @@ public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog
             cdf, bins, sourceMaxIter, strength, ditherIterStrength,
             out escapedCount, out saturatedCount,
             novaPalette: _renderedNova ? ColorMap : null, cat: CategoryColours.From(_renderedNova ? FractalType.Nova : FractalType.Newton, FractalParameters));   // #1294
+        if (cdf != null && bins > 0)   // #2285: the recolour drew over it, on the pixels with a root
+            BasinFieldPass.Apply(FractalParameters, BasinBuffer, Width, Height, ColorBuffer, decidedOnly: true);
     }
 }

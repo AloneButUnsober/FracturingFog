@@ -162,7 +162,7 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, IDeepCe
     /// own coordinate alone, so a marked pixel gets exactly a full frame's bytes.</summary>
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => true;
+    public bool MaskExact => string.IsNullOrWhiteSpace(FractalParameters.UserEquationPotential) || !BasinFieldPass.Active(FractalParameters);   // #2285
     int[]? FracturingFog.Rendering.IAdaptiveAaCalculator.AdaptiveAaIterations => IterationBuffer;
 
     public FractalParameters FractalParameters { get; set; } = new();

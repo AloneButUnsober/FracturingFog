@@ -113,6 +113,13 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
     public void Calculate(CancellationToken ct = default)
     {
         if (LowResPreview && RenderPreview(ct)) return;
+        CalculateFrame(ct);
+        if (FractalParameters.BhRingView == BlackHoleRingView.Fates)
+            BasinFieldPass.Apply(FractalParameters, GateBuffer, Width, Height, ColorBuffer, ct);   // #2285
+    }
+
+    private void CalculateFrame(CancellationToken ct)
+    {
         var p = FractalParameters;
         var scene = BhRingScene.Build(p);
         int w = Width, h = Height;

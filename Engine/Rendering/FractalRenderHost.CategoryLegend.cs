@@ -16,6 +16,7 @@ namespace FracturingFog.Rendering
     {
         private void CountCategories()
         {
+            if (BasinStats.Wanted) PublishBasins();   // #2285
             if (!CategoryFrame.Wanted) return;
             PublishCategories(themes: true);
         }
@@ -32,6 +33,23 @@ namespace FracturingFog.Rendering
                 // The buffers were resized under the count: the next frame publishes its own.
             }
         }
+
+        // #2285 — the basin measures of the frame on screen.
+        private void PublishBasins()
+        {
+            try
+            {
+                BasinStats.Publish(ViewState.FractalType, BasinFieldPass.StatsOf(ActiveAltCalculator, ViewState.FractalType,
+                                                                                 ViewState.FractalParameters ?? new FractalParameters()));
+            }
+            catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentException or InvalidOperationException)
+            {
+                // Resized under the measurement: the next frame publishes its own.
+            }
+        }
+
+        /// <summary>#2285 — measure and publish the frame on screen (the readout just opened).</summary>
+        public void RefreshBasinStats() => Task.Run(PublishBasins);
 
         /// <summary>Publish the legend of the frame on screen (a legend just opened). A theme's categories
         /// need the escape counts, which may be on the GPU: those come with a fresh frame.</summary>

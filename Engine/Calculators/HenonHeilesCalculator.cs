@@ -53,7 +53,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
     /// <summary>True unless solid blocks fill tiles from their ring (#2049).</summary>
-    public bool MaskExact => !SolidBlocksActive(FractalParameters, ColorMap) && !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
+    public bool MaskExact => !SolidBlocksActive(FractalParameters, ColorMap) && !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);   // #2266, #2285
 
     /// <summary>#2049 — where the last frame ran.</summary>
     public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
@@ -152,6 +152,12 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
     public void Calculate(CancellationToken ct = default)
     {
         if (LowResPreview && RenderPreview(ct)) return;
+        CalculateFrame(ct);
+        BasinFieldPass.Apply(FractalParameters, ExitBuffer, Width, Height, ColorBuffer, ct);   // #2285
+    }
+
+    private void CalculateFrame(CancellationToken ct)
+    {
         var p = FractalParameters;
         var scene = HenonHeilesScene.Build(p);
         var channel = p.HenonHeilesChannel;

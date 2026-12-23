@@ -290,6 +290,9 @@ namespace FracturingFog.Batch
         /// (.glb / .gltf / .stl). Null = off.</summary>
         public string? MathPlane3DMesh { get; set; }
 
+        /// <summary>#2285 — write the view's basin measures to this .json file (image mode).</summary>
+        public string? BasinStats { get; set; }
+
         /// <summary>#1718 — the file types <see cref="MathPlane3DMesh"/> writes.</summary>
         public static readonly string[] MathPlane3DMeshExtensions = { ".glb", ".gltf", ".stl" };
 
@@ -1078,6 +1081,11 @@ namespace FracturingFog.Batch
                         opts.MathOverlay3D = m3;
                         break;
                     }
+
+                    case BatchFlags.BasinStats:   // #2285
+                        if (!Next(args, ref i, a, out string bsp, out error)) return false;
+                        opts.BasinStats = bsp;
+                        break;
 
                     case BatchFlags.MathPlane3DMesh:   // #1718
                         if (!Next(args, ref i, a, out string m3p, out error)) return false;
@@ -2296,6 +2304,12 @@ namespace FracturingFog.Batch
             // regions, and a pinned point belongs to one view, so it is an error there, never a silent drop.
             if ((opts.MathOverlay3D != null || opts.MathOverlay != null) && opts.Mode is BatchMode.Slideshow or BatchMode.Scene)
                 { error = $"{(opts.MathOverlay3D != null ? BatchFlags.MathOverlay3D : BatchFlags.MathOverlay)} draws on a still or a --mode video; a slideshow or scene shows many views, and a pinned point belongs to one."; return false; }
+            if (opts.BasinStats != null)
+            {
+                if (opts.Mode != BatchMode.Image) { error = $"{BatchFlags.BasinStats} is image mode only."; return false; }
+                if (!string.Equals(System.IO.Path.GetExtension(opts.BasinStats), ".json", StringComparison.OrdinalIgnoreCase))
+                    { error = $"{BatchFlags.BasinStats} writes a .json file."; return false; }
+            }
             if (opts.MathPlane3DMesh != null
                 && System.Array.IndexOf(MathPlane3DMeshExtensions, System.IO.Path.GetExtension(opts.MathPlane3DMesh).ToLowerInvariant()) < 0)
                 { error = "--math-plane-3d-mesh must be a .glb, .gltf or .stl path."; return false; }

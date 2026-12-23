@@ -318,6 +318,7 @@ public sealed class MirrorSpheresCalculator : IFractalCalculator, FracturingFog.
                 renderBuffer[idx] = col;
             }
         });
+        if (!photo) BasinFieldPass.Apply(p, gates, width, height, renderBuffer, ct);   // #2285
 
         if (measureCpu)
         {

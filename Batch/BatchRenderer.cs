@@ -457,6 +457,11 @@ namespace FracturingFog.Batch
                 MathOverlay3D = opts.MathOverlay3D,   // #1735 — pinned 3D math overlay
                 MathOverlay3DReport = overlay3DReport,
             };
+            if (opts.BasinStats != null && !BasinFieldFamilies.Has(frType, req.FractalParameters ?? new FractalParameters()))   // #2285
+            {
+                Console.Error.WriteLine($"batch: {BatchFlags.BasinStats} needs a view with one outcome per pixel (Newton roots, gates, exits or fates); this {frType} view has none.");
+                return 2;
+            }
             // #1305 — fail before the (possibly long) render when the code cannot
             // fit: payload too large for the level, or image too small for it.
             if (req.Qr != null && FracturingFog.Imaging.Qr.QrExport.Preflight(req.Qr, opts.Width, opts.Height) is { } qrErr)
@@ -615,6 +620,19 @@ namespace FracturingFog.Batch
             {
                 spinner.Stop("FAILED");
                 throw;
+            }
+            // #2285 — how fractal the basin boundaries are.
+            if (opts.BasinStats != null)
+            {
+                if (BasinStatsReport.Measure(req) is not { } basins)
+                {
+                    Console.Error.WriteLine($"batch: {BatchFlags.BasinStats}: no pixel of the view has an outcome to measure.");
+                    return 2;
+                }
+                EnsureDirectoryForFile(opts.BasinStats);
+                File.WriteAllText(opts.BasinStats, BasinStatsReport.Json(req, basins));
+                Console.WriteLine($"  basins  : {opts.BasinStats}");
+                foreach (string line in basins.Lines()) Console.WriteLine($"            {line}");
             }
             // #1718 — the scene's surfaces as a mesh, from the same parameters.
             if (opts.MathPlane3DMesh != null && req.FractalParameters is { } mfp)
