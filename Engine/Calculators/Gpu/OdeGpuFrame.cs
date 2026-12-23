@@ -27,6 +27,10 @@
 // #2049 part B — solid blocks (SolidBlockFill.cs) work here too: the rings of every tile are one GPU
 // batch, uniform tiles are filled, and what is left is a second batch. Auto compares the two routes on
 // the first batch, per traced pixel, so its measurement holds for full frames as well.
+//
+// #2348 — Auto's first frame on a GPU with slow doubles: the CPU is timed first, on a sample, and the
+// GPU is stopped once it has run clearly longer than the CPU would need (OdeGpuRoute.GiveUpFactor). It
+// used to run the whole frame first (492 s against 12 s for Black Hole + Ring on a GT 710).
 
 using System;
 using System.Collections.Generic;
@@ -125,14 +129,18 @@ public static class OdeGpuFrame
 
         var traced = solid != null ? solid.Rings(width, height) : mask;   // null = every pixel
 
-        // Auto's first GPU frame here: the CPU traces every 8th row of the pixels the first batch will
-        // trace (with solid blocks: the rings), then the GPU traces them all; the faster one is kept.
+        // Auto's first GPU frame here (#2348): the shader is built first, then the CPU traces every 8th row
+        // of the pixels the first batch will trace (with solid blocks: the rings), then the GPU gets the
+        // time the CPU would need for all of them, and half as much again. Past that it is the slower
+        // route on this device: it stops at the end of its pass, and the frame goes to the CPU. Without
+        // the limit a GPU with slow doubles ran the whole frame first, minutes for some families.
         bool measure = known == null && mode == OdeGpuRoute.Mode.Auto && mask == null;
         OdeGpuRoute.Measurement? m = known;
-        double cpuNs = 0;
+        double cpuNs = 0, limitMs = double.PositiveInfinity;
         long batchPixels = 0;
         if (measure)
         {
+            kernel.Prepare(t.Family, single);
             var sample = new List<int>();
             for (int i = 0; i < pixels; i++)
             {
@@ -144,8 +152,18 @@ public static class OdeGpuFrame
             try { Parallel.For(0, sample.Count, new ParallelOptions { CancellationToken = ct }, i => cpuPixel(sample[i])); }
             catch (OperationCanceledException) { return CancelledOutcome; }
             cpuNs = cpu.Elapsed.TotalMilliseconds * 1e6 / Math.Max(1, sample.Count);
+            if (!forcedLiveSingle)
+                limitMs = Math.Max(OdeGpuRoute.MinGiveUpMs, OdeGpuRoute.GiveUpFactor * cpuNs * batchPixels / 1e6);
         }
-        var first = Batch(traced, ct);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (limitMs < int.MaxValue) limit.CancelAfter(TimeSpan.FromMilliseconds(limitMs));
+        var first = Batch(traced, limit.Token);
+        if (first == null && !ct.IsCancellationRequested && limit.IsCancellationRequested)
+        {
+            m = new OdeGpuRoute.Measurement(cpuNs, gpuMs * 1e6 / Math.Max(1, batchPixels), pixels, GpuStopped: true);
+            OdeGpuRoute.Record(kernel, t.Family.Key, single, m);
+            return new Outcome(false, GpuRoute.Cpu("CPU faster", $"{m.Summary} ({(single ? "fp32" : "fp64")} on {kernel.DeviceName})"), null, m);
+        }
         if (first == null) return Failed();
         if (measure)
         {

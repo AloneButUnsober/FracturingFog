@@ -1000,6 +1000,36 @@ more than eight params keeps the extras at their declared values.
   Hénon–Heiles 0.4–2.5×, Three-Body 0.8–1.0×, Magnetised BH 1.0–1.1×, User System 1.0–2.2×, Spinning Binary
   0.9–4.2×.
 
+### 8.22 #2348 and #2349: slow-double GPUs, and tiny errors
+
+- **#2049's GT 710 measurement** (240 × 150, 12 CPU threads, before #2348). fp32 is where such a card helps; its
+  fp64 runs 20–50× slower than the CPU. No Intel UHD was available.
+
+  | View | CPU | D3D11 fp32 | Vulkan fp32 | D3D11 fp64 |
+  |---|---|---|---|---|
+  | Magnetised BH — Kick Basins | 794 ms | 459 ms (1.7×) | 501 ms (1.6×) | 28.3 s |
+  | Magnetised BH — Strong Field | 999 ms | 664 ms (1.5×) | 756 ms (1.3×) | not run |
+  | Magnetised BH — Meridional, High Angular Momentum | 426 ms | 474 ms (0.9×) | 705 ms (0.6×) | not run |
+  | Mixmaster — Kasner Basins | 3.0 s | double only | double only | 155 s |
+  | Black Hole + Ring — Fates | 11.6 s | double only | double only | 492 s |
+
+  Every finished run met the #2049 pass rule. Black Hole + Ring's longest pass was 2.34 s, past the 1 s limit and
+  near the ~2 s at which Windows resets the driver.
+- **#2348, pass length**: the pass budget has a floor of 16 attempts, so on that card a pass over a whole chunk
+  (up to 2^18 trajectories) could not get short enough. `OdePassBudget.Items` now sizes the chunk too: 2,048
+  trajectories for a family it has not measured, then as many as a floor-budget pass can run in the target time
+  (at most 16× more per chunk, at least 64). A fast card is back at full chunks within its first four.
+  The same view, 96 × 60, then took no pass longer than 152 ms (D3D11) and 276 ms (Vulkan).
+- **#2348, Auto**: the first frame timed the whole GPU trace before it timed the CPU. It now builds the shader,
+  times the CPU on a sample, and stops the GPU at 1.5× the CPU's estimated time (at least 250 ms). The frame and
+  those after it trace on the CPU, and the route says *CPU faster*. A forced GPU, and *fp32 always* for live
+  frames, are not limited.
+- **#2349**: `PowM02`, err^(−1/5) in fp64, starts from a float. Below ~1e-38 the seed was infinite and the next step
+  not a number, so a state that decays to zero stopped at t ≈ 80 instead of its time limit. The error now counts as
+  at least 1e-30, which gives the same largest step growth (5×). The black hole kernel had the same line.
+- **Checks**: `S2348SlowGpuOdeRouteTests` (a kernel that never finishes; the measured cost replayed through the
+  budget), `S2215OdePassBudgetTests`, `S2349OdeTinyErrorTests` (y' = −y to t = 200 against exp).
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

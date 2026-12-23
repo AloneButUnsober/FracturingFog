@@ -158,6 +158,14 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
         finally { SilkMarshal.Free(entry); }
     }
 
+    /// <summary>#2348 — build the family's pipeline ahead of a timed trace; a failure shows in the trace.</summary>
+    public void Prepare(OdeFamily family, bool single)
+    {
+        if (!single && !_ctx.SupportsFloat64) return;
+        lock (_gate)
+            try { PipelineFor(family, !single); } catch (Exception) { }
+    }
+
     public OdeResult? Trace(OdeJob job, CancellationToken ct = default)
     {
         bool dbl = !job.Single;
@@ -213,10 +221,10 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                 var countOut = new[] { new VulkanReadback(cbuf, sizeof(uint)) };
                 var launch = new double[chunk * dim];
                 var words = new uint[chunk * stride];
-                for (int first = 0; first < job.Count; first += chunk)
+                for (int first = 0, n; first < job.Count; first += n)
                 {
                     if (ct.IsCancellationRequested) return null;
-                    int n = Math.Min(chunk, job.Count - first);
+                    n = _budget.Items(fam.Key, dbl, Math.Min(chunk, job.Count - first));   // #2348: no pass past the target
                     job.Launches(first, n, launch);
                     WriteReals(lbuf, launch.AsSpan(0, n * dim), dbl);
                     uint groups = (uint)((n + OdeKernelSource.GroupSize - 1) / OdeKernelSource.GroupSize);
@@ -242,7 +250,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                         firstPass = false;
                         uint running = 0;
                         Read(cbuf, new Span<byte>(&running, sizeof(uint)));
-                        if (running == 0) break;
+                        if (running == 0) { _budget.Finished(fam.Key, dbl, budget, ms, runningBefore, n); break; }
                         budget = _budget.Next(fam.Key, dbl, budget, ms, runningBefore, n);
                         runningBefore = running;
                     }

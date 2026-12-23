@@ -358,6 +358,7 @@ public sealed class S2049SolidBlocksTests
         });
         Assert.NotNull(first.LastGpuMeasurement);
         Assert.Equal(96 * 64, first.LastGpuMeasurement!.Pixels);
+        Assert.False(first.LastGpuMeasurement.GpuStopped);
         Assert.True(first.LastGpuMeasurement.CpuNsPerPixel > 0 && first.LastGpuMeasurement.GpuNsPerPixel > 0);
         Assert.Equal(forced.ColorBuffer, first.ColorBuffer);   // the CPU's timing pixels were overwritten
         Assert.Equal(forced.ExitBuffer, first.ExitBuffer);
