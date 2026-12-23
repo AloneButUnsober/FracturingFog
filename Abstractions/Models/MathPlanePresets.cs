@@ -28,6 +28,11 @@
 // 2004, the Copenhagen problem), and the magnetised hole's horizon (Bautista & Vega
 // 2021). Same sources as the families (#henon-heiles-1964, #nagler-2004,
 // #bautista-vega-2021).
+//
+// #2268 — the "Cloud:" demos draw many launches of a User System as a density: the standard map
+// (Chirikov 1979, #chirikov-1979), the Henon map (Henon 1976, #henon-1976) and a driven Duffing
+// oscillator sampled once per drive period (Kovacic & Brennan's book, #kovacic-brennan-duffing-2011).
+// The kick, damping and drive values are FF's picks; Henon's a and b are his.
 
 using System;
 using System.Collections.Generic;
@@ -118,7 +123,7 @@ namespace FracturingFog.Models
         /// <summary>#2087 — the Start tab's topic headers, in teaching order.</summary>
         public static IReadOnlyList<string> Topics { get; } = new[]
         {
-            "Complex numbers", "Orbits and periods", "Cobwebs", "Linear maps", "Animated scripts", "Physics paths",
+            "Complex numbers", "Orbits and periods", "Cobwebs", "Linear maps", "Animated scripts", "Physics paths", "Point clouds",
         };
 
         /// <summary>The built-in demos, in teaching order. #2087: grouped by topic
@@ -291,7 +296,39 @@ namespace FracturingFog.Models
                 + "step 1.5 wait; step 1 caption \"\"",
                 ViewWorldY: 0.3, Zoom: 0.6),
             }),
+            ("Point clouds", new MathPlanePreset[] {
+            new("Cloud: the standard map",
+                "A thousand launches of the standard map at kick K = 1.2, three thousand iterations each. A regular "
+                + "launch stays on one curve, a ring of a KAM island; the chaotic ones wander through one even sea "
+                + "around the islands.",
+                "axes off; grid off; cloud sea " + MathPlaneUserSystem.Quote(StandardMapText)
+                + " 0 0 6.283185307179586 6.283185307179586 tmax=3000 launches=1000 #56B4E9 nolabel",
+                ViewWorldX: Math.PI, ViewWorldY: Math.PI, Zoom: 0.3),
+            new("Cloud: the Henon attractor",
+                "One launch of the Henon map followed for a million steps. Brighter pixels are visited more "
+                + "often: the attractor is a sheaf of curves, and the visits are very uneven along it.",
+                "cloud attractor " + MathPlaneUserSystem.Quote(HenonMapText)
+                + " 0 0 tmax=1000000 skip=100 #E69F00 nolabel",
+                Zoom: 1.1),
+            new("Cloud: driven Duffing sections",
+                "The double-well Duffing oscillator, pushed by a periodic drive and looked at once per drive "
+                + "period. Sixty-four launches settle onto the same folded attractor; brightness is how often "
+                + "a pixel is hit.",
+                "cloud section " + MathPlaneUserSystem.Quote(DuffingText)
+                + " -1 -1 1 1 tmax=12600 launches=64 skip=20 budget=2000000 density=equal #56B4E9 nolabel",
+                Zoom: 1.0),
+            }),
         });
+
+        // #2268 — the systems of the "Cloud:" demos.
+        private const string StandardMapText =
+            "// The standard map, K = 1.2\nstate q p\nparam K = 1.2\n"
+            + "q -> mod(q + p + K*sin(q), 2*pi)\np -> mod(p + K*sin(q), 2*pi)";
+        private const string HenonMapText =
+            "// The Henon map\nstate x y\nparam a = 1.4\nparam b = 0.3\nx -> 1 - a*x^2 + y\ny -> b*x";
+        private const string DuffingText =
+            "// Driven double-well Duffing oscillator\nstate x v\nparam delta = 0.25\nparam gamma = 0.3\nparam w = 1\n"
+            + "x' = v\nv' = -delta*v + x - x^3 + gamma*cos(w*t)\nsection every 2*pi/w";
 
         private static MathPlanePreset[] Grouped((string Topic, MathPlanePreset[] Items)[] groups)
         {

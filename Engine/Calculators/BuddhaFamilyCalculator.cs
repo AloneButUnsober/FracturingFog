@@ -766,14 +766,14 @@ public abstract class BuddhaFamilyCalculator : IFractalCalculator, IHeightFieldS
         if (SmoothBuffer.Length < n) SmoothBuffer = new float[n];
         uint maxAll = MaxTotalHits();
         if (maxAll == 0) { Array.Clear(SmoothBuffer, 0, n); return; }
-        double inv = 1.0 / Math.Log(maxAll + 1.0);
+        double inv = DensityAccumulator.LogScale(maxAll);   // #2268 — one log scale for every density
         var smooth = SmoothBuffer;
         ForPixelBlocks(n, (from, to) =>
         {
             for (int i = from; i < to; i++)
             {
                 uint sum = _hitsR[i] + _hitsG[i] + _hitsB[i];
-                smooth[i] = sum == 0 ? 0f : (float)(Math.Log(sum + 1.0) * inv);
+                smooth[i] = sum == 0 ? 0f : (float)DensityAccumulator.Log(sum, inv);
             }
         });
     }
@@ -1209,7 +1209,7 @@ public abstract class BuddhaFamilyCalculator : IFractalCalculator, IHeightFieldS
             return;
         }
 
-        double inv = 1.0 / Math.Log(maxAll + 1.0);
+        double inv = DensityAccumulator.LogScale(maxAll);   // #2268 — one log scale for every density
         int iters = MaxIterations;
         var cm = ColorMap;
         cm.MaxIterations = iters;
@@ -1229,7 +1229,7 @@ public abstract class BuddhaFamilyCalculator : IFractalCalculator, IHeightFieldS
                     colors[i] = inSetColor;
                     continue;
                 }
-                double norm = Math.Log(sum + 1.0) * inv;     // 0..1, hot ≈ 1
+                double norm = DensityAccumulator.Log(sum, inv);     // 0..1, hot ≈ 1
                 float smooth = (float)((1.0 - norm) * iters);
                 uint argb = unchecked((uint)cm.Map(smooth, 0f, iters));
                 byte fR = (byte)((argb >> 16) & 0xFF);

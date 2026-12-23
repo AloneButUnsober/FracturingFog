@@ -184,8 +184,36 @@ docks only after **Dock render here**.
 | **Orbit Trap** | Colours by the closest distance from the orbit to a chosen **Shape**, mapped through the stops by **Scale** / **Power**. **Colour interior** colours the set from its orbit too. The **GaussianPrime** shape (#1634) traps against the Gaussian primes; it adds **Lattice scale** (6 = the built-in *Gaussian Prime Trap*; larger = more, smaller domes), **Tail window** (trap only the last N to 2N−1 iterations before escape, which keeps contrast when zoomed in; 0 = whole orbit) and **Interior by prime hits** (with Colour interior: carve the set into blocks by the share of its cycle on Gaussian primes, as the built-in *Gaussian Prime Hits*). |
 | **Categorical** | Per-gate colours for the chaotic-billiard scatterer; stops are the per-gate palette. |
 | **Prime Bands** | (#1634) Escape counts that are prime get flat colours by class, every other count the gradient (as Gradient) dimmed by **Others dim**. **Classes**: `Mod4` (1 mod 4 → colour A, 3 mod 4 → B, 2 → special; the built-in *Prime Escape (Gold-Cyan)*), `Mod6` (1 / 5 mod 6, with 2 and 3 special) or `Single`. Colours **A**, **B** and **Special** are colour pickers; left at the built-in's gold / cyan / white they are stored as "default" (empty). |
+| **Two Channels** | (#2266) Two quantities at once pick a colour in a square, so the second one shows without being mixed into the first. See [Two Channels](#two-channels) below. |
 
 The kinds are a grid of buttons at the top of the kind inspector. Changing Kind shows / hides the relevant sections (lighting, cycle, orbit trap, prime bands, categorical).
+
+<a id="two-channels"></a>
+**Two Channels.** The kind behind Dual Orbit's *Bivariate2D* and *JointEqualised* modes, for every
+type. The section shows the square as edited, first channel left to right, second bottom to top.
+
+| Control | What it does |
+|---|---|
+| **Escape-time** | The two channels on Mandelbrot, Julia and the other escape-time types. `IterationsDistance`: smooth iterations and the distance to the set. `IterationsTrap`: smooth iterations and the orbit's closest distance to **Trap shape** (types that do not sample the orbit use the distance to the set). |
+| **Physics** | The two channels on the physics types. `FateTime`: fate and time to it. `AngleTime`: final angle and time. `AngleEnergy`: final angle and the energy drift. A type without a final angle uses its fate, one without an energy the time. |
+| **Palette** | `Corners`: a square blended in OkLab between four corner colours (the pickers sit at the corners). `GradientByLightness`: the stops along the first channel, their brightness from the second. |
+| **Equalise both channels** | Replaces each channel by its rank among the pixels of the picture, so every part of the square is used about equally. The adaptive contrast slider then changes nothing. |
+| **Middle at** | Without equalising: the iteration count, and the distance in pixels (trap: hundredths of a plane unit), that land on the middle of the axes. Escape-time types only. |
+
+Good to know:
+
+- A final angle runs from one side of the square to the other and back over a turn, so there is no
+  seam; angles that mirror each other share a colour.
+- Equalising works on the Mandelbrot, escape-time and transcendental Julia types and the physics
+  types. User Equation, Newton, Billiard Rays, Chaotic Billiard, Wada Mirror Spheres and User System
+  Volume draw the theme without it.
+- An equalised picture depends on the whole frame: the colour of a point can change as you pan, and
+  frames of a video are ranked one by one. Such a picture is not split over a cluster, and adaptive
+  anti-aliasing smooths every pixel instead of only the edges.
+- Built-in: *Two Channels - Blue Amber*, *- Equalised*, *- Orbit Trap* and *- Hue by Lightness*.
+  Their corner colours stay apart under protan, deutan and tritan colour vision.
+- `--batch --theme "Two Channels - Equalised"` and the Command panel draw the same picture; a saved
+  theme of your own goes by its name.
 
 **Categorical themes on the physics types.** A Categorical theme (and the built-in *Billiard - …*
 themes) also colours the fates of the physics types: the "gate" is the fate. What its second drive
@@ -471,6 +499,9 @@ Pbr3D entries add a `pbrExtras` block with `lightingMode`, `glowExp`, `glowScale
 | `wrapMode` | `Repeat` / `PingPong` / `Clamp` | `Repeat` | Boundary behaviour. `PingPong` mirrors so there is no 1→0 seam. |
 | `gaussianLatticeScale` / `gaussianTailBlock` / `gaussianInteriorHits` | float `[0.5,16]` / int (0 = whole orbit) / bool | `6` / `10` / `false` | Orbit Trap kind with `trapShape: "GaussianPrime"` (#1634): lattice scale, tail window, interior by prime hits. |
 | `primeModulus` / `primeCompositeDim` / `primeColorA`, `primeColorB`, `primeColorSpecial` | `Single` / `Mod4` / `Mod6`; float `[0,1]`; `{R,G,B}` or omitted | `Mod4` / `0.25` / built-in colours | Prime Bands kind (#1634): class split, brightness of non-prime counts, prime colours. |
+| `twoChannelPalette` / `twoChannelEscape` / `twoChannelPhysics` | `Corners` / `GradientByLightness`; `IterationsDistance` / `IterationsTrap`; `FateTime` / `AngleTime` / `AngleEnergy` | the first of each | Two Channels kind (`Bivariate`, #2266): the 2D palette and the channel pairs. |
+| `cornerLowLow`, `cornerHighLow`, `cornerLowHigh`, `cornerHighHigh` | `{R,G,B}` or omitted | near-black, blue, amber, near-white | Two Channels: corner colours, named first channel then second. |
+| `twoChannelScaleA` / `twoChannelScaleB` / `twoChannelEqualise` | float / float / bool | `6` / `6` / `false` | Two Channels: value at the middle of each axis; equalise both channels over the frame. |
 | `scaleMode` | `Iterations` / `FitToRange` | `Iterations` | What the palette cycles over (#1590). `Iterations` = a fixed iteration rhythm (`cycleSpeed`), the classic look. `FitToRange` = density 1 spreads the palette **once over 0..max iterations**, ignoring `cycleSpeed`. Cycling / Phong3D / Pbr3D. |
 
 **When to use `FitToRange`.** Some fractal types scale their value onto 0..max iterations instead of

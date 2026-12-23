@@ -53,7 +53,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
     /// <summary>True unless solid blocks fill tiles from their ring (#2049).</summary>
-    public bool MaskExact => !SolidBlocksActive(FractalParameters, ColorMap);
+    public bool MaskExact => !SolidBlocksActive(FractalParameters, ColorMap) && !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
 
     /// <summary>#2049 — where the last frame ran.</summary>
     public FracturingFog.Render.GpuRoute LastGpuRoute { get; private set; }
@@ -174,6 +174,12 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         LastFrameApproximate = false;
 
         var outcomeMap = colorMap as IOutcomeColorMap;   // #2261: colours every outcome itself
+        var two = TwoChannelFrame.For(colorMap, width * height);   // #2266
+        uint ColourOutcome(int idx, in OutcomeSample s)
+        {
+            two?.Record(idx, in s);
+            return OutcomePainter.Outcome(outcomeMap, in s);
+        }
         void Store(int idx, in HenonHeilesOutcome o, ReadOnlySpan<double> fin)
         {
             if (!o.Valid)
@@ -187,8 +193,8 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
             double logT = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)logT;
             ColorBuffer[idx] = outcomeMap != null
-                ? OutcomePainter.Outcome(outcomeMap, OutcomePainter.Sample(o.Exit, HenonHeilesSystem.ExitCount, o.Time,
-                    Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0), o.Steps, fin))
+                ? ColourOutcome(idx, OutcomePainter.WithAngle(OutcomePainter.Sample(o.Exit, HenonHeilesSystem.ExitCount, o.Time,
+                    Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0), o.Steps, fin), Math.Atan2(fin[1], fin[0])))
                 : Colour(channel, o, logT, logCap, scale, billiardMap, colorMap, undecided, shade, shadeFates, Math.Atan2(fin[1], fin[0]), cat);
         }
         void Pixel(int x, int y, Span<double> s)
@@ -218,7 +224,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         LastGpuBackend = gpu.Backend;
         LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;
-        if (gpu.OnGpu) return;
+        if (gpu.OnGpu) { two?.Finish(ColorBuffer); return; }
         if (ct.IsCancellationRequested) return;
 
         if (mask == null && SolidBlocksActive(p, colorMap))
@@ -243,6 +249,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
                 Pixel(x, y, s);
             }
         });
+        if (!ct.IsCancellationRequested) two?.Finish(ColorBuffer);   // #2266
     }
 
     private static uint Colour(HenonHeilesChannel channel, in HenonHeilesOutcome o, double logT, double logCap,

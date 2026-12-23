@@ -140,6 +140,11 @@ public sealed partial class ClusterCoordinator : IClusterCoordinator
     /// from the Engine (SubRectTiling); null = such types are refused, as before.</summary>
     public Func<RenderRequestDto, string?>? SubRectPolicy { get; init; }
 
+    /// <summary>#2266 — the host's check that an image may be split into tiles at all with the request's
+    /// theme: null when it may, else why not (a theme that equalises over the whole frame would show
+    /// seams). Wired by ClusterEntry; null = no check.</summary>
+    public Func<RenderRequestDto, string?>? ThemeTilePolicy { get; init; }
+
     /// <summary>#1765 — test hook: runs on the submitting thread right after a job's tiles
     /// reach the dispatcher (a worker may claim them from then on). Null in the product.</summary>
     internal Action<string>? TilesEnqueuedForTests { get; set; }
@@ -1246,6 +1251,9 @@ public sealed partial class ClusterCoordinator : IClusterCoordinator
         // forwards to TilePlanner so this single check covers both modes.
         // Slideshow validates per-slide inside SlideshowPlanner.PlanSlideshow
         // because each slide may carry its own FractalType.
+        if (isImage && SafePolicy(ThemeTilePolicy, dto.Request) is { } themeWhy)
+            return Err("untileable-theme", themeWhy);
+
         // #2199 — a type the classic planner refuses may still tile as exact sub-rects
         // (image jobs, when the host's policy says the family and settings allow it).
         bool subRect = false;
@@ -2431,9 +2439,11 @@ public sealed partial class ClusterCoordinator : IClusterCoordinator
         => Task.FromResult(ClusterDispatchOutcome.Ok(result));
 
     // #2199 — the host policy may throw on a bad region payload: that is a refusal too.
-    private string? SafeSubRectPolicy(RenderRequestDto req)
+    private string? SafeSubRectPolicy(RenderRequestDto req) => SafePolicy(SubRectPolicy, req);
+
+    private static string? SafePolicy(Func<RenderRequestDto, string?>? policy, RenderRequestDto req)
     {
-        try { return SubRectPolicy!(req); }
+        try { return policy?.Invoke(req); }
         catch (Exception ex) { return $"{ex.GetType().Name}: {ex.Message}"; }
     }
 

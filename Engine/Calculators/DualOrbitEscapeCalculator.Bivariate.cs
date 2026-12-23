@@ -43,48 +43,22 @@ public sealed partial class DualOrbitEscapeCalculator
     public float[] BivariateU { get; private set; } = Array.Empty<float>();
     public float[] BivariateV { get; private set; } = Array.Empty<float>();
 
-    // OkLab corners of the BlueAmberSquare palette (blue = Okabe–Ito #0072B2,
-    // amber = #E69F00; near-black / near-white neutrals).
-    private static readonly (float L, float A, float B)[] SquareCorners = BuildCorners();
-
-    private static (float, float, float)[] BuildCorners()
-    {
-        GradientColorSpaces.RgbToOkLab(0x00, 0x72, 0xB2, out float bl, out float ba, out float bb);
-        GradientColorSpaces.RgbToOkLab(0xE6, 0x9F, 0x00, out float al, out float aa, out float ab);
-        return new[] { (0.20f, 0f, 0f), (bl, ba, bb), (al, aa, ab), (0.96f, 0f, 0f) };   // 00, 10, 01, 11
-    }
+    // #2266 — the palettes and the rank transform live in Engine/Models/TwoChannelColour.cs, shared with
+    // the Bivariate theme kind.
 
     /// <summary>The BlueAmberSquare 2D palette at (u, v): bilinear in OkLab.</summary>
-    internal static uint BlueAmberSquare(double u, double v)
-    {
-        u = Math.Clamp(u, 0, 1); v = Math.Clamp(v, 0, 1);
-        var (c00, c10, c01, c11) = (SquareCorners[0], SquareCorners[1], SquareCorners[2], SquareCorners[3]);
-        float Mix(float a00, float a10, float a01, float a11)
-            => (float)((1 - u) * (1 - v) * a00 + u * (1 - v) * a10 + (1 - u) * v * a01 + u * v * a11);
-        GradientColorSpaces.OkLabToRgb(
-            Mix(c00.L, c10.L, c01.L, c11.L), Mix(c00.A, c10.A, c01.A, c11.A), Mix(c00.B, c10.B, c01.B, c11.B),
-            out float r, out float g, out float b);
-        return Pack(r, g, b);
-    }
+    internal static uint BlueAmberSquare(double u, double v) => TwoChannelPalette.BlueAmberSquare(u, v);
 
     /// <summary>PerceptualSplit at (u, v): L = 0.22 + 0.72·u, b = 0.30·(v − ½), a = 0.</summary>
     internal static uint PerceptualSplitColor(double u, double v)
     {
         GradientColorSpaces.OkLabToRgb((float)(0.22 + 0.72 * Math.Clamp(u, 0, 1)), 0f,
             (float)(0.30 * (Math.Clamp(v, 0, 1) - 0.5)), out float r, out float g, out float b);
-        return Pack(r, g, b);
+        return TwoChannelPalette.Pack(r, g, b);
     }
-
-    private static uint Pack(float r, float g, float b)
-        => 0xFF000000u | ((uint)(r + 0.5f) << 16) | ((uint)(g + 0.5f) << 8) | (uint)(b + 0.5f);
 
     private static uint ThemeByLightness(IColorMap cm, double u, double v, int maxIter)
-    {
-        uint c = unchecked((uint)cm.Map((float)(Math.Clamp(u, 0, 1) * maxIter), 0f, maxIter));
-        double k = 0.35 + 0.65 * Math.Clamp(v, 0, 1);
-        uint Ch(int sh) => (uint)Math.Clamp(((c >> sh) & 0xFF) * k + 0.5, 0, 255);
-        return (c & 0xFF000000u) | (Ch(16) << 16) | (Ch(8) << 8) | Ch(0);
-    }
+        => TwoChannelPalette.ByLightness(unchecked((uint)cm.Map((float)(Math.Clamp(u, 0, 1) * maxIter), 0f, maxIter)), v);
 
     private void ColorizeBivariate(DualOrbitColorMode mode, int maxIter, uint interiorColor, uint? oobColor)
     {
@@ -134,9 +108,7 @@ public sealed partial class DualOrbitEscapeCalculator
         double Coord(bool escaped, float sm, float[]? sorted)
         {
             if (!escaped) return 1.0;
-            if (sorted == null) return sm / (sm + k);
-            int lo = LowerBound(sorted, sm), hi = UpperBound(sorted, sm);
-            return sorted.Length <= 1 ? 0.5 : 0.5 * (lo + hi) / sorted.Length;
+            return sorted == null ? TwoChannelPalette.Saturate(sm, k) : JointEqualiser.Rank(sorted, sm);
         }
     }
 
@@ -148,19 +120,5 @@ public sealed partial class DualOrbitEscapeCalculator
         for (int i = 0, j = 0; i < sm.Length; i++) if ((flags[i] & flag) != 0) a[j++] = sm[i];
         Array.Sort(a);
         return a;
-    }
-
-    private static int LowerBound(float[] a, float x)
-    {
-        int lo = 0, hi = a.Length;
-        while (lo < hi) { int m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; }
-        return lo;
-    }
-
-    private static int UpperBound(float[] a, float x)
-    {
-        int lo = 0, hi = a.Length;
-        while (lo < hi) { int m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; }
-        return lo;
     }
 }

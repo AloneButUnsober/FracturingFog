@@ -28,11 +28,15 @@ namespace FracturingFog.Imaging
 {
     public static class SubRectTiling
     {
+        /// <summary>#2266 — why an equalising two-channel theme is never tiled.</summary>
+        public const string WholeFrameTheme = "the two-channel theme equalises its channels over the whole frame";
+
         /// <summary>Null when <paramref name="req"/> can be rendered as exact sub-rect tiles
         /// by <paramref name="calc"/> (its calculator, with <see cref="ISubRectRender.Frame"/>
         /// already set when it is a tile); else why not.</summary>
         public static string? Refusal(PosterRequest req, IFractalCalculator? calc)
         {
+            if (FracturingFog.Models.TwoChannelFrame.NeedsWholeFrame(req.ColorMap)) return WholeFrameTheme;   // #2266
             if (calc is not ISubRectRender sr)
                 return $"{req.FractalType} has no sub-rect render";
             if (sr.SubRectRefusal is { } own) return own;

@@ -228,6 +228,7 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
                 },
                 MathPlaneObjectKind.Region => nums.Length == 0,
                 MathPlaneObjectKind.Trajectory => nums.Length == 2,   // #1993 — the launch point
+                MathPlaneObjectKind.Cloud => nums.Length is 2 or 4,   // #2268 — a launch point or box
                 MathPlaneObjectKind.Flow => nums.Length == 0,         // #2166 — no coordinates
                 _ => nums.Length >= 4 && nums.Length % 2 == 0,
             };
@@ -745,6 +746,8 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
                 return $"{o.Name}: {TrajectoryFamilyText(o)} from ({Num(o.Coords[0])}, {Num(o.Coords[1])})";
             case MathPlaneObjectKind.Flow:
                 return $"{o.Name}: flow of {MathPlaneUserSystem.Summary(MathPlaneUserSystem.TextOf(o, 0))}";
+            case MathPlaneObjectKind.Cloud:
+                return $"{o.Name}: {CloudText(o)}";
             default:
                 return $"{o.Name}: {o.PointCount} points";
         }
@@ -763,9 +766,18 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
             MathPlaneObjectKind.Region => $"region {o.Name}: {CurveFormula(o)}",
             MathPlaneObjectKind.Trajectory => $"trajectory {o.Name}: {TrajectoryText(o)}",
             MathPlaneObjectKind.Flow => $"flow {o.Name}: {MathPlaneUserSystem.Summary(MathPlaneUserSystem.TextOf(o, 0))}",
+            MathPlaneObjectKind.Cloud => $"cloud {o.Name}: {CloudText(o)}",
             _ => $"polyline {o.Name} ({o.PointCount} points)",
         };
         return o.Visible ? body : body + "  [hidden]";
+    }
+
+    /// <summary>#2268 — a cloud for read-outs: its system's summary, launches and density scale.</summary>
+    public static string CloudText(MathPlaneObject o)
+    {
+        var k = MathPlaneUserSystem.CloudOf(o);
+        string launches = k.Launches == 1 ? "1 launch" : k.Launches.ToString(Inv) + " launches";
+        return $"{MathPlaneUserSystem.Summary(MathPlaneUserSystem.TextOf(o, 0))}, {launches}, density {k.Density.ToString().ToLowerInvariant()}";
     }
 
     /// <summary>#2166 — a trajectory's family for read-outs: a user path names its system's summary
@@ -813,6 +825,7 @@ public sealed partial class MathPlaneSectionViewModel : ViewModelBase, IPointerE
         MathPlaneObjectKind.Vector => "A vector takes dx dy, or dx dy x0 y0 (drawn from x0, y0).",
         MathPlaneObjectKind.Segment => "A segment takes x1 y1 x2 y2.",
         MathPlaneObjectKind.Trajectory => "A trajectory takes its launch point: two numbers.",
+        MathPlaneObjectKind.Cloud => "A cloud takes its launch point (two numbers) or its launch box (four).",
         MathPlaneObjectKind.Flow => "A flow has no coordinates: it fills the view (edit its keys in the scene text).",
         _ => "A polyline takes two or more x y points.",
     };

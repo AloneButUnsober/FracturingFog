@@ -89,6 +89,7 @@ namespace FracturingFog
             {
                 Dispatcher = new TileDispatcher(), Codec = codec, EngineBuildSha = "",
                 TileNextHold = TimeSpan.FromMilliseconds(250), SubRectPolicy = HostFractalRenderEngine.SubRectRefusal,
+                ThemeTilePolicy = HostFractalRenderEngine.ThemeTileRefusal,
             };
             var local = new EngineLiveTileRenderer(new HostFractalRenderEngine(), codec, Path.Combine(root, "local"));
 

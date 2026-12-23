@@ -1644,10 +1644,19 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
         PrepareMask();   // #1344
         if (SolidRegionsApply()) CalculateSolidRegions(ct);   // #1343 opt-in
         else CalculateInternal(ct);
+        ApplyTwoChannel(ct);   // #2266
         ApplyOutOfBoundsSurround(ct);
         LastGpuRoute = ResolveGpuRoute();   // #1173-M
         // #1330 / #1344 — a masked frame's buffers are partly another frame's: never a pan source.
         if (_panFrameComplete && _mask == null && !ct.IsCancellationRequested) _panState = CapturePanState();
+    }
+
+    // #2266 — an equalising two-channel theme: the escaped pixels, coloured from the whole frame.
+    private void ApplyTwoChannel(CancellationToken ct = default)
+    {
+        if (!ct.IsCancellationRequested && ColorMap is ITwoChannelColorMap { Equalise: true } two)
+            TwoChannelFrame.FinishEscape(two, ColorBuffer, IterationBuffer, MaxIterations, SmoothBuffer,
+                                         two.SecondIsTrap ? TrapBuffer : DistanceBuffer);
     }
 
     private bool _panFrameComplete;   // #1330: this frame was a complete lattice deep CPU frame
@@ -7031,6 +7040,7 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
         HistogramEqualizer.ApplyWithCdf(
             in st, cdf, bins, sourceMaxIter, strength, ditherIterStrength,
             out escapedCount, out saturatedCount);
+        ApplyTwoChannel();   // #2266: its ranks do not depend on the contrast curve
     }
 
     /// <summary>
@@ -7085,6 +7095,8 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
                     MapDz(FinalDrBuffer[idx], mapExp0), MapDz(FinalDiBuffer[idx], mapExp0));   // #1843
             }
         });
+
+        ApplyTwoChannel();   // #2266
 
         // Issue #96 — the recolor rewrote every in-set pixel opaque, so the
         // interior alpha stamp (applied at the end of Calculate) is gone. Re-run
@@ -7148,6 +7160,8 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
                 }
             }
         });
+
+        ApplyTwoChannel();   // #2266
 
         // Issue #96 — re-apply interior alpha after the recolor rewrote in-set
         // pixels opaque (see note in ApplyBandDitherRecolor).

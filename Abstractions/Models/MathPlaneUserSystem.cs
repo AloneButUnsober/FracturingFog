@@ -3,12 +3,14 @@
 
 // Abstractions/Models/MathPlaneUserSystem.cs
 //
-// #2166 (Physics DSL P7, epic #2159) — a User System inside a Math Plane statement. Three
+// #2166 (Physics DSL P7, epic #2159) — a User System inside a Math Plane statement. Four
 // statements carry one:
 //
 //   trajectory NAME user "SYSTEM" A B [KEY=VALUE ...] [options]   Math Plane 2D: one launch's path
 //   orbit3     NAME user "SYSTEM" A B [KEY=VALUE ...] [options]   Math Plane 3D: the same, in 3D
 //   flow       NAME "SYSTEM" [KEY=VALUE ...] [options]            Math Plane 2D: streamlines
+//   cloud      NAME "SYSTEM" A B [A2 B2] [KEY=VALUE ...] [options]   Math Plane 2D (#2268): the points of
+//                many launches, brightness by how many land on a pixel
 //
 // "SYSTEM" is the whole system text (the User System family's language, Equations/RealSystem.cs),
 // so a scene stays self-contained and `--param MathPlaneScene=...` reproduces it. Inside the
@@ -27,11 +29,16 @@
 //                or t for a system of two state variables
 //   t=T          (flow) the time the field is drawn at, for an equation that reads t. Default 0
 //   density=N    (flow) streamline spacing: about N lines across the view's short side (4-60, 20)
+//   launches=N   (cloud) launches, on a grid over the box A B .. A2 B2 (default 200; one point: 1)
+//   skip=N       (cloud) leave out the first N points of each launch (default 0)
+//   every=T      (cloud) sample differential equations every T (needed without 'section every')
+//   density=off|linear|log|equal   (cloud) brightness: none, hits, log of hits (default), rank of hits
+//   tint=none|fate|launch          (cloud) colour: the object's (default), by fate, by launch
 // A key named like a param (tmax ...) always means the setting. Unset params and settings take
 // the declared value / the User System's defaults.
 //
 // Stored on the object's Sources: trajectory [user, TEXT, KEY=VALUE ...]; orbit3
-// [UserSystemBasins, TEXT, KEY=VALUE ...]; flow [TEXT, KEY=VALUE ...]. TEXT is unescaped.
+// [UserSystemBasins, TEXT, KEY=VALUE ...]; flow and cloud [TEXT, KEY=VALUE ...]. TEXT is unescaped.
 
 using System;
 using System.Collections.Generic;
@@ -42,7 +49,17 @@ using System.Text;
 namespace FracturingFog.Models
 {
     /// <summary>#2166 — which statement a system body belongs to (decides its keys).</summary>
-    public enum MathPlaneUserUse { Path2D, Path3D, Flow }
+    public enum MathPlaneUserUse { Path2D, Path3D, Flow, /* #2268 */ Cloud }
+
+    /// <summary>#2268 — how a point cloud's hits per pixel become brightness: not at all, in proportion,
+    /// by their logarithm, or by their rank among the hit pixels (histogram equalisation).</summary>
+    public enum DensityScale { Off, Linear, Log, Equal }
+
+    /// <summary>#2268 — what colours a point cloud: the object's colour, each launch's fate, or its number.</summary>
+    public enum MathPlaneCloudTint { None, Fate, Launch }
+
+    /// <summary>#2268 — the cloud's own keys.</summary>
+    public readonly record struct MathPlaneCloudKeys(int Launches, int Skip, double Every, DensityScale Density, MathPlaneCloudTint Tint);
 
     /// <summary>#2166 — a User System inside a Math Plane statement (see file header).</summary>
     public static class MathPlaneUserSystem
@@ -52,6 +69,9 @@ namespace FracturingFog.Models
         /// <summary>The trajectory / orbit3 family token.</summary>
         public const string Token = "user";
         public const int DefaultDensity = 20, MinDensity = 4, MaxDensity = 60;
+
+        /// <summary>#2268 — cloud limits: launches, and points over all of them.</summary>
+        public const int DefaultLaunches = 200, MaxLaunches = 100_000, MaxCloudPoints = 10_000_000;
 
         private static readonly string[] Settings = { "tmax", "tol", "maxstep", "h0", "budget" };
 
@@ -119,7 +139,7 @@ namespace FracturingFog.Models
                                           out double[] coords, List<string> sources, out int badTok, out string msg)
         {
             coords = Array.Empty<double>(); badTok = i; msg = "";
-            string what = use == MathPlaneUserUse.Flow ? "a flow" : "a user-system path";
+            string what = use == MathPlaneUserUse.Flow ? "a flow" : use == MathPlaneUserUse.Cloud ? "a cloud" : "a user-system path";
             if (i >= toks.Count || !toks[i].Text.StartsWith('"'))
             {
                 badTok = Math.Min(i, toks.Count - 1);
@@ -142,11 +162,18 @@ namespace FracturingFog.Models
                 if (i + 1 >= toks.Count || !MathPlaneScene.TryNum(toks[i].Text, out double a) || !MathPlaneScene.TryNum(toks[i + 1].Text, out double b))
                 {
                     badTok = Math.Min(i, toks.Count - 1);
-                    msg = $"a user-system path needs its launch point: two numbers ({sys.State[sys.LaunchA]} {sys.State[sys.LaunchB]}) after the system";
+                    msg = $"{what} needs its launch point: two numbers ({sys.State[sys.LaunchA]} {sys.State[sys.LaunchB]}) after the system";
                     return false;
                 }
                 coords = new[] { a, b };
                 i += 2;
+                if (use == MathPlaneUserUse.Cloud && i < toks.Count && MathPlaneScene.TryNum(toks[i].Text, out double a2))
+                {
+                    if (i + 1 >= toks.Count || !MathPlaneScene.TryNum(toks[i + 1].Text, out double b2))
+                    { badTok = i; msg = "a cloud's launch box needs its opposite corner: two more numbers"; return false; }
+                    coords = new[] { a, b, a2, b2 };
+                    i += 2;
+                }
             }
             var seen = new HashSet<string>(StringComparer.Ordinal);
             while (i < toks.Count && toks[i].Text.Contains('=') && !toks[i].Text.StartsWith('"'))
@@ -160,7 +187,48 @@ namespace FracturingFog.Models
                 sources.Add(key + "=" + canon);
                 i++;
             }
+            if (use == MathPlaneUserUse.Cloud) return CheckCloud(sys, coords, sources, ref badTok, out msg);
             return true;
+        }
+
+        /// <summary>#2268 — what the keys must say together: points to draw, and not too many.</summary>
+        private static bool CheckCloud(RealSystem sys, double[] coords, List<string> sources, ref int badTok, out string msg)
+        {
+            msg = "";
+            var o = new MathPlaneObject(MathPlaneObjectKind.Cloud, "", coords, 0, Sources: sources);
+            var k = CloudOf(o);
+            bool every = KeysOf(o, 0).Any(q => q.Key == "every");
+            if (coords.Length == 2 && k.Launches > 1)
+            { msg = "'launches' spreads over a box: give its opposite corner after the launch point"; return false; }
+            if (sys.IsMap && every) { msg = "a map is drawn at every iteration, so 'every' does not apply"; return false; }
+            if (!sys.IsMap && every && sys.SectionEvery != null) { msg = "the system has its own 'section every', so 'every' does not apply"; return false; }
+            if (!sys.IsMap && !every && sys.SectionEvery == null)
+            { msg = "a cloud of differential equations needs a sampling time: every=T, or 'section every T' in the system"; return false; }
+            if (sys.IsMap)
+            {
+                double tmax = new FractalParameters().UserSysMaxTime;
+                foreach (var (key, v) in KeysOf(o, 0)) if (key == "tmax") tmax = Number(v);
+                if ((Math.Floor(tmax) + 1) * k.Launches > MaxCloudPoints)   // the launch is a point too
+                { msg = $"{k.Launches} launches of {MathPlaneScene.Num(tmax)} iterations are more than {MaxCloudPoints} points: lower launches or tmax"; return false; }
+            }
+            return true;
+        }
+
+        /// <summary>#2268 — the cloud's keys, with their defaults.</summary>
+        public static MathPlaneCloudKeys CloudOf(MathPlaneObject o)
+        {
+            var c = new MathPlaneCloudKeys(o.Coords.Count >= 4 ? DefaultLaunches : 1, 0, 0, DensityScale.Log, MathPlaneCloudTint.None);
+            foreach (var (key, val) in KeysOf(o, 0))
+                c = key switch
+                {
+                    "launches" => c with { Launches = (int)Math.Clamp(Number(val), 1, MaxLaunches) },
+                    "skip" => c with { Skip = (int)Math.Clamp(Number(val), 0, MaxCloudPoints) },
+                    "every" => c with { Every = Number(val) },
+                    "density" when Enum.TryParse(val, true, out DensityScale d) => c with { Density = d },
+                    "tint" when Enum.TryParse(val, true, out MathPlaneCloudTint t) => c with { Tint = t },
+                    _ => c,
+                };
+            return c;
         }
 
         /// <summary>Check one KEY=VALUE; <paramref name="canon"/> is the value as the scene writes it.</summary>
@@ -179,6 +247,24 @@ namespace FracturingFog.Models
                 if (names.Distinct(StringComparer.Ordinal).Count() != names.Length) { msg = "'plot' names a variable twice"; return false; }
                 return true;
             }
+            if (use == MathPlaneUserUse.Cloud && key is "density" or "tint")
+            {
+                string[] words = Enum.GetNames(key == "density" ? typeof(DensityScale) : typeof(MathPlaneCloudTint)).Select(w => w.ToLowerInvariant()).ToArray();
+                canon = val.ToLowerInvariant();
+                if (words.Contains(canon)) return true;
+                msg = $"'{key}' is one of {string.Join(", ", words)}";
+                return false;
+            }
+            if (use == MathPlaneUserUse.Cloud && key is "launches" or "skip" or "every")
+            {
+                if (!MathPlaneScene.TryNum(val, out double cv)) { msg = $"'{key}' needs a number"; return false; }
+                canon = MathPlaneScene.Num(cv);
+                if (key == "every") { if (cv > 0) return true; msg = "'every' must be above 0"; return false; }
+                double min = key == "launches" ? 1 : 0, max = key == "launches" ? MaxLaunches : MaxCloudPoints;
+                if (cv == Math.Floor(cv) && cv >= min && cv <= max) return true;
+                msg = $"'{key}' is a whole number from {MathPlaneScene.Num(min)} to {MathPlaneScene.Num(max)}";
+                return false;
+            }
             // #2167 — a system with three launch variables: its third one's value (default 0), as the 2D
             // view's "third launch value".
             if (use != MathPlaneUserUse.Flow && sys.LaunchC >= 0 && key == sys.State[sys.LaunchC])
@@ -194,6 +280,7 @@ namespace FracturingFog.Models
             if (!isSetting && !isFlowKey && param < 0)
             {
                 string keys = use == MathPlaneUserUse.Flow ? "t, density" : "tmax, tol, maxstep, h0, budget, plot"
+                              + (use == MathPlaneUserUse.Cloud ? ", launches, skip, every, density, tint" : "")
                               + (sys.LaunchC >= 0 ? ", " + sys.State[sys.LaunchC] + " (the third launch variable)" : "");
                 string ps = sys.Params.Count > 0 ? "a param (" + string.Join(", ", sys.Params.Take(RealSystem.ParamSlots).Select(q => q.Name)) + ") or " : "";
                 msg = $"unknown key '{key}' (expected {ps}{keys})";
@@ -257,6 +344,9 @@ namespace FracturingFog.Models
                     case "h0": p.UserSysInitialStep = v; continue;
                     case "budget": p.UserSysStepBudget = (int)Math.Clamp(v, 1, int.MaxValue); continue;
                     case "plot": case "t": case "density": continue;
+                    case "launches": case "skip": case "every": case "tint":   // #2268
+                        if (o.Kind == MathPlaneObjectKind.Cloud) continue;
+                        break;
                 }
                 if (sys == null) continue;
                 if (sys.LaunchC >= 0 && key == sys.State[sys.LaunchC]) { p.UserSysLaunchC = v; continue; }   // #2167
@@ -325,7 +415,7 @@ namespace FracturingFog.Models
         public static string BodyText(MathPlaneObject o, int textAt, bool withCoords)
         {
             var parts = new List<string> { Quote(TextOf(o, textAt)) };
-            if (withCoords) foreach (var v in o.Coords.Take(2)) parts.Add(MathPlaneScene.Num(v));
+            if (withCoords) foreach (var v in o.Coords.Take(o.Kind == MathPlaneObjectKind.Cloud ? 4 : 2)) parts.Add(MathPlaneScene.Num(v));
             for (int k = textAt + 1; k < o.Expressions.Count; k++) parts.Add(o.Expressions[k]);
             return string.Join(" ", parts);
         }

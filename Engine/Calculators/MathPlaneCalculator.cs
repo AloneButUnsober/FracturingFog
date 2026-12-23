@@ -178,6 +178,54 @@ public sealed class MathPlaneCalculator : IFractalCalculator
         }
     }
 
+    /// <summary>#2268 — the points of cloud objects (view-independent), for the last few clouds.</summary>
+    private readonly System.Collections.Generic.Dictionary<MathPlaneObject, FracturingFog.Scattering.UserSystemCloudPoints> _clouds = new();
+    private CancellationToken _ct;
+
+    /// <summary>#2268 — the traced points of cloud object <paramref name="o"/> (cached).</summary>
+    public FracturingFog.Scattering.UserSystemCloudPoints CloudOf(MathPlaneObject o)
+    {
+        // The colour and visibility are not part of the trace (a script fade changes them every frame).
+        var key = o with { Color = 0, Visible = true, ShowLabel = true };
+        lock (_clouds)
+        {
+            if (_clouds.TryGetValue(key, out var hit)) return hit;
+            var c = FracturingFog.Scattering.UserSystemCloud.Build(key, _ct);
+            long held = c.Points;
+            foreach (var v in _clouds.Values) held += v.Points;
+            if (held > MathPlaneUserSystem.MaxCloudPoints || _clouds.Count >= 16) _clouds.Clear();
+            _clouds[key] = c;
+            return c;
+        }
+    }
+
+    /// <summary>#2268 — cloud <paramref name="o"/> as hits per pixel of a w x h view: the first
+    /// <paramref name="drawn"/> of each launch's points through <paramref name="toPixel"/>.</summary>
+    public DensityAccumulator CloudDensity(MathPlaneObject o, int w, int h, double drawn, Func<double, double, (double X, double Y)> toPixel)
+    {
+        var points = CloudOf(o);
+        var tint = MathPlaneUserSystem.CloudOf(o).Tint;
+        var acc = new DensityAccumulator(w, h, colours: tint != MathPlaneCloudTint.None);
+        for (int k = 0; k < points.Launches.Length; k++)
+        {
+            _ct.ThrowIfCancellationRequested();
+            uint c = tint switch
+            {
+                MathPlaneCloudTint.Fate when points.Fates[k] >= 0 => UserSystemFatePalette.DefaultFor(points.Fates[k]),
+                MathPlaneCloudTint.Launch => MathPlaneScene.DefaultPalette[k % MathPlaneScene.DefaultPalette.Length],
+                _ => o.Color,
+            };
+            var xy = points.Launches[k];
+            int n = drawn >= 1 ? xy.Length / 2 : (int)Math.Ceiling(xy.Length / 2 * drawn);
+            for (int i = 0; i < n; i++)
+            {
+                var (x, y) = toPixel(xy[2 * i], xy[2 * i + 1]);
+                acc.Add(x, y, c);
+            }
+        }
+        return acc;
+    }
+
     public MathPlaneCalculator(int width, int height) => Resize(width, height);
 
     public void Resize(int width, int height)
@@ -204,6 +252,7 @@ public sealed class MathPlaneCalculator : IFractalCalculator
     {
         int w = Width, h = Height;
         if (w <= 0 || h <= 0) return;
+        _ct = ct;
         Array.Fill(ColorBuffer, BackgroundColor);
 
         string text = FractalParameters.MathPlaneScene ?? "";
@@ -681,6 +730,40 @@ public sealed class MathPlaneCalculator : IFractalCalculator
                     if (labelAt is { } la) Label(o, la);
                     break;
                 }
+                case MathPlaneObjectKind.Cloud:
+                {
+                    // #2268 — hits per pixel, brightness by density.
+                    var keys = MathPlaneUserSystem.CloudOf(o);
+                    var acc = CloudDensity(o, w, h, drawn, (x, y) =>
+                    {
+                        (x, y) = apply(x, y);
+                        return ToPixel(x, y, w, h, CenterX, CenterY, Zoom);
+                    });
+                    var tone = acc.Tone(keys.Density);
+                    canvas.Flush();
+                    double alpha = (o.Color >> 24) / 255.0;
+                    int first = -1;
+                    for (int i = 0; i < tone.Length; i++)
+                    {
+                        if (acc.Hits[i] == 0) continue;
+                        if (first < 0) first = i;
+                        uint hit = DensityAccumulator.Shade(keys.Tint == MathPlaneCloudTint.None ? o.Color | 0xFF000000u : acc.MeanColour(i), tone[i]);
+                        ColorBuffer[i] = alpha >= 1 ? hit : Mix(ColorBuffer[i], hit, alpha);
+                    }
+                    if (o.ShowLabel)
+                    {
+                        // The label counts the points, so a cut or empty cloud shows.
+                        var cloud = CloudOf(o);
+                        string text = cloud.Error is { } err ? $"{o.Name}: {err}"
+                            : FormattableString.Invariant($"{o.Name}: {cloud.Points:N0} points") + (cloud.Cut ? " (cut at the limit)" : "");
+                        float width = font.MeasureText(text) + 14f * ui;
+                        float x = Math.Clamp(first < 0 ? 0f : first % w, 0f, Math.Max(0f, w - width)) + 7f * ui;
+                        float baseline = Math.Clamp(first < 0 ? 0f : first / w, 24f * ui, Math.Max(24f * ui, h - 4f * ui)) - 7f * ui;
+                        canvas.DrawText(text, x + ui, baseline + ui, font, halo);
+                        canvas.DrawText(text, x, baseline, font, fill);
+                    }
+                    break;
+                }
                 case MathPlaneObjectKind.Polyline when drawn < 1:
                 {
                     // #1696 — part-drawn: the first part of the polyline by length.
@@ -714,6 +797,12 @@ public sealed class MathPlaneCalculator : IFractalCalculator
                 }
             }
         }
+    }
+
+    private static uint Mix(uint under, uint top, double alpha)
+    {
+        uint Ch(int sh) => (uint)(((under >> sh) & 0xFF) * (1 - alpha) + ((top >> sh) & 0xFF) * alpha + 0.5);
+        return 0xFF000000u | (Ch(16) << 16) | (Ch(8) << 8) | Ch(0);
     }
 
     /// <summary>#1552 — the world box (and pitch) to sample curves in so their image

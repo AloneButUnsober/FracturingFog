@@ -33,6 +33,36 @@ namespace FracturingFog.Models
         // secondary modulation. Adapts to an IBilliardColorMap at runtime.
         Categorical,
         PrimeBands,   // #1634
+        Bivariate,    // #2266
+    }
+
+    /// <summary>#2266 — the 2D palette of a <see cref="ColorThemeKindDef.Bivariate"/> theme. Member order must match the Engine enum so the adapter can cast.</summary>
+    public enum TwoChannelPaletteModeDef
+    {
+        /// <summary>A square blended in OkLab between four corner colours.</summary>
+        Corners,
+        /// <summary>The theme's gradient along the first channel, its brightness along the second.</summary>
+        GradientByLightness,
+    }
+
+    /// <summary>#2266 — the two channels a Bivariate theme reads on an escape-time type. Member order must match the Engine enum so the adapter can cast.</summary>
+    public enum TwoChannelEscapePairDef
+    {
+        /// <summary>Smooth iterations x distance estimate (pixels).</summary>
+        IterationsDistance,
+        /// <summary>Smooth iterations x orbit-trap distance (hundredths of a plane unit).</summary>
+        IterationsTrap,
+    }
+
+    /// <summary>#2266 — the two channels a Bivariate theme reads on a physics type. Member order must match the Engine enum so the adapter can cast.</summary>
+    public enum TwoChannelPhysicsPairDef
+    {
+        /// <summary>Fate x time to the fate.</summary>
+        FateTime,
+        /// <summary>Final angle (folded, so a full turn has no seam) x time.</summary>
+        AngleTime,
+        /// <summary>Final angle x energy drift; time on a system that declares no energy.</summary>
+        AngleEnergy,
     }
 
     /// <summary>UI-neutral mirror of <c>PrimeBandModulus</c> (#1634). Member order must
@@ -222,6 +252,22 @@ namespace FracturingFog.Models
         /// <summary>Brightness of the gradient on non-prime counts, 0..1.</summary>
         public float PrimeCompositeDim { get; set; } = 0.25f;
         public PrimeBandModulusDef PrimeModulus { get; set; } = PrimeBandModulusDef.Mod4;
+
+        // ── Two channels (#2266, Kind == Bivariate) ───────────────────────
+        public TwoChannelPaletteModeDef TwoChannelPalette { get; set; } = TwoChannelPaletteModeDef.Corners;
+        public TwoChannelEscapePairDef TwoChannelEscape { get; set; } = TwoChannelEscapePairDef.IterationsDistance;
+        public TwoChannelPhysicsPairDef TwoChannelPhysics { get; set; } = TwoChannelPhysicsPairDef.FateTime;
+        /// <summary>Corner colours at (first, second) channel = low/low, high/low, low/high, high/high;
+        /// null = near-black, blue, amber, near-white.</summary>
+        public InSetColorDef? CornerLowLow { get; set; }
+        public InSetColorDef? CornerHighLow { get; set; }
+        public InSetColorDef? CornerLowHigh { get; set; }
+        public InSetColorDef? CornerHighHigh { get; set; }
+        /// <summary>The escape-time value that sits in the middle of each axis (not used when equalised).</summary>
+        public float TwoChannelScaleA { get; set; } = 6f;
+        public float TwoChannelScaleB { get; set; } = 6f;
+        /// <summary>Spread both channels evenly over the frame.</summary>
+        public bool TwoChannelEqualise { get; set; } = false;
 
         // ── Categorical / Billiard (#630, Kind == Categorical) ────────────
         /// <summary>Secondary modulation for a categorical billiard theme. The

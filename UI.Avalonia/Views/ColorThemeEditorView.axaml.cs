@@ -51,7 +51,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
 
     // Parts.
     private readonly ContentControl _host;
-    private readonly Control _header, _gradient, _blend, _kind, _trap, _prime, _categorical, _lighting,
+    private readonly Control _header, _gradient, _blend, _kind, _trap, _prime, _bivariate, _categorical, _lighting,
         _inSet, _background, _cycle, _postFx, _identity, _random, _library, _previewOn;
     private readonly GradientBar _bar;
     private readonly ToggleButton _histToggle;
@@ -82,6 +82,8 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         _kind = Part("KindSection");
         _trap = Part("OrbitTrapSection");
         _prime = Part("PrimeBandsSection");
+        _bivariate = Part("BivariateSection");   // #2266
+        _twoChannelImage = this.FindControl<Image>("TwoChannelImage");
         _categorical = Part("CategoricalSection");
         _lighting = Part("LightingSection");
         _inSet = Part("InSetSection");
@@ -145,7 +147,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
 
     private void DetachAll()
     {
-        foreach (var c in new[] { _header, _gradient, _blend, _kind, _trap, _prime, _categorical, _lighting, _inSet, _background, _cycle, _postFx, _identity, _random, _library, _previewOn })
+        foreach (var c in new[] { _header, _gradient, _blend, _kind, _trap, _prime, _bivariate, _categorical, _lighting, _inSet, _background, _cycle, _postFx, _identity, _random, _library, _previewOn })
             Detach(c);
         if (_frame != null) Detach(_frame.Mirror);
         if (_preview != null) Detach(_preview);
@@ -190,6 +192,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         s.Children.Add(_kind);
         s.Children.Add(_trap);
         s.Children.Add(_prime);
+        s.Children.Add(_bivariate);
         s.Children.Add(_categorical);
         s.Children.Add(_lighting);
         if (foldMost)
@@ -279,6 +282,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         settings.Children.Add(_kind);
         settings.Children.Add(_trap);
         settings.Children.Add(_prime);
+        settings.Children.Add(_bivariate);
         settings.Children.Add(_categorical);
         settings.Children.Add(Titled("Interpolation", _blend));
         settings.Children.Add(Titled("In-set & surround", _inSet));
@@ -342,7 +346,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         _compactSections = new List<(string, Func<Control>)>
         {
             ("Blend", () => _blend),
-            ("Kind", () => Stack(_kind, _trap, _prime, _categorical)),
+            ("Kind", () => Stack(_kind, _trap, _prime, _bivariate, _categorical)),
         };
         if (vm == null || vm.Show3D) _compactSections.Add(("Lighting (3D)", () => _lighting));
         _compactSections.Add(("In-set & background", () => Stack(_inSet, Rule(), _background)));
@@ -576,6 +580,33 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
             _pickLight?.Invoke(_lightTag);
         }
         SyncStopFields();
+        SyncTwoChannelSquare();
+    }
+
+    // #2266 — the 2D palette between its corner pickers.
+    private Image? _twoChannelImage;
+    private void SyncTwoChannelSquare()
+    {
+        if (_twoChannelImage == null) return;
+        const int n = ColorThemeEditorViewModel.SquareSamples;
+        var argb = _boundVm?.TwoChannelSquare;
+        var old = _twoChannelImage.Source as IDisposable;
+        _twoChannelImage.Source = argb is { Length: n * n } ? SquareBitmap(argb, n) : null;
+        old?.Dispose();
+    }
+
+    private static global::Avalonia.Media.Imaging.WriteableBitmap SquareBitmap(uint[] argb, int n)
+    {
+        var bmp = new global::Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(n, n), new Vector(96, 96),
+            global::Avalonia.Platform.PixelFormat.Bgra8888, global::Avalonia.Platform.AlphaFormat.Opaque);
+        using var fb = bmp.Lock();
+        var row = new int[n];
+        for (int y = 0; y < n; y++)
+        {
+            Buffer.BlockCopy(argb, y * n * 4, row, 0, n * 4);
+            System.Runtime.InteropServices.Marshal.Copy(row, 0, fb.Address + y * fb.RowBytes, n);
+        }
+        return bmp;
     }
 
     private void SyncStopFields()
@@ -598,6 +629,9 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         {
             case nameof(ColorThemeEditorViewModel.GradientStrip):
                 KickHistogram();
+                break;
+            case nameof(ColorThemeEditorViewModel.TwoChannelSquare):
+                SyncTwoChannelSquare();
                 break;
             case nameof(ColorThemeEditorViewModel.SelectedStop):
                 SyncStopFields();

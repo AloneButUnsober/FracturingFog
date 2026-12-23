@@ -50,7 +50,39 @@ namespace FracturingFog.Models
         /// flat colours by class (<see cref="ColorThemeData.PrimeModulus"/>), every other
         /// count the theme's gradient dimmed by <see cref="ColorThemeData.PrimeCompositeDim"/>.
         /// The editable form of the built-in Prime Escape (Gold-Cyan) (#1486).</summary>
-        PrimeBands
+        PrimeBands,
+        /// <summary>#2266 — two channels through a 2D palette (Dual Orbit's bivariate modes for every type):
+        /// see <see cref="DataDrivenBivariate"/>.</summary>
+        Bivariate
+    }
+
+    /// <summary>#2266 — the 2D palette of a <see cref="ColorThemeKind.Bivariate"/> theme.</summary>
+    public enum TwoChannelPaletteMode
+    {
+        /// <summary>A square blended in OkLab between four corner colours.</summary>
+        Corners,
+        /// <summary>The theme's gradient along the first channel, its brightness along the second.</summary>
+        GradientByLightness,
+    }
+
+    /// <summary>#2266 — the two channels a Bivariate theme reads on an escape-time type.</summary>
+    public enum TwoChannelEscapePair
+    {
+        /// <summary>Smooth iterations x distance estimate (pixels).</summary>
+        IterationsDistance,
+        /// <summary>Smooth iterations x orbit-trap distance (hundredths of a plane unit).</summary>
+        IterationsTrap,
+    }
+
+    /// <summary>#2266 — the two channels a Bivariate theme reads on a physics type.</summary>
+    public enum TwoChannelPhysicsPair
+    {
+        /// <summary>Fate x time to the fate.</summary>
+        FateTime,
+        /// <summary>Final angle (folded, so a full turn has no seam) x time.</summary>
+        AngleTime,
+        /// <summary>Final angle x energy drift; time on a system that declares no energy.</summary>
+        AngleEnergy,
     }
 
     /// <summary>#630 — how a categorical billiard theme's secondary channel
@@ -372,6 +404,31 @@ namespace FracturingFog.Models
         public float PrimeCompositeDim { get; set; } = 0.25f;
         /// <summary>How primes split into classes. Default Mod4.</summary>
         public PrimeBandModulus PrimeModulus { get; set; } = PrimeBandModulus.Mod4;
+
+        // ── Two channels (#2266, Kind == Bivariate) ───────────────────────────
+
+        /// <summary>The 2D palette. Default Corners.</summary>
+        public TwoChannelPaletteMode TwoChannelPalette { get; set; } = TwoChannelPaletteMode.Corners;
+        /// <summary>Channels on an escape-time type. Default iterations x distance.</summary>
+        public TwoChannelEscapePair TwoChannelEscape { get; set; } = TwoChannelEscapePair.IterationsDistance;
+        /// <summary>Channels on a physics type. Default fate x time.</summary>
+        public TwoChannelPhysicsPair TwoChannelPhysics { get; set; } = TwoChannelPhysicsPair.FateTime;
+        /// <summary>Corner at (0, 0) of the Corners palette; null = near-black (the BlueAmberSquare).</summary>
+        public InSetColorData? CornerLowLow { get; set; }
+        /// <summary>Corner at first channel 1, second 0; null = blue #0072B2.</summary>
+        public InSetColorData? CornerHighLow { get; set; }
+        /// <summary>Corner at first channel 0, second 1; null = amber #E69F00.</summary>
+        public InSetColorData? CornerLowHigh { get; set; }
+        /// <summary>Corner at (1, 1); null = near-white.</summary>
+        public InSetColorData? CornerHighHigh { get; set; }
+        /// <summary>Escape-time value n at the middle of the first axis (u = n / (n + k)); not used when
+        /// equalised. Default 6, Dual Orbit's.</summary>
+        public float TwoChannelScaleA { get; set; } = 6f;
+        /// <summary>As <see cref="TwoChannelScaleA"/> for the second axis, in pixels of distance or
+        /// hundredths of a plane unit of trap distance. Default 6.</summary>
+        public float TwoChannelScaleB { get; set; } = 6f;
+        /// <summary>Spread each channel evenly over the frame (its empirical distribution). Default off.</summary>
+        public bool TwoChannelEqualise { get; set; } = false;
 
         // ── Categorical / Billiard (#630) ─────────────────────────────────────
         /// <summary>#630 — secondary modulation for a categorical billiard theme

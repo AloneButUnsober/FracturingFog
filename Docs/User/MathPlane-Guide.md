@@ -42,8 +42,8 @@ removes the selected object, **Ctrl+Z** brings back the scene the last open repl
 ## 1. Start tab: demos and my scenes
 
 The **Start** tab has **Blank plane**, **Open my scene ▾** and **Import…** at the top, then the demo list,
-grouped by topic: *Complex numbers*, *Orbits and periods*, *Cobwebs*, *Linear maps*, *Animated scripts* and
-*Physics paths*. Type in **Find a demo** to filter it by name or idea. Pick a demo to see a small preview and its
+grouped by topic: *Complex numbers*, *Orbits and periods*, *Cobwebs*, *Linear maps*, *Animated scripts*,
+*Physics paths* and *Point clouds*. Type in **Find a demo** to filter it by name or idea. Pick a demo to see a small preview and its
 idea, then press **Open**, or **Open + play script** for a scripted demo.
 
 Opening a demo, a saved scene or the blank plane replaces the scene, the map, c, the backdrop and the view. The
@@ -70,6 +70,9 @@ change: to keep an edited demo, press **Save** (a demo's name gets " (mine)").
 | Path: Copenhagen problem | The restricted three-body problem with equal primaries at C = 3: the zero-velocity curve, the primaries, L1–L5, one bound path and one that escapes. |
 | Path: charged particle near a black hole | Three launches round a magnetised black hole in the (R, z) plane: one is captured, one escapes up the field and one down. |
 | Script: a Henon-Heiles escape | A script: the Hénon–Heiles path is drawn as the particle moves, until it leaves through a channel. |
+| Cloud: the standard map | A thousand launches of the standard map at K = 1.2: rings of islands, and one even chaotic sea around them. |
+| Cloud: the Henon attractor | A million steps of one launch of the Hénon map; brighter pixels are visited more often. |
+| Cloud: driven Duffing sections | A driven double-well oscillator seen once per drive period: every launch settles onto one folded attractor. |
 
 The **Script:** demos are timed sequences: open one, then press **Play** on the script strip (see
 [Scripts](#scripts)).
@@ -223,6 +226,33 @@ the ring and says why. The curves the physics gives can be drawn as `curve ... i
 Hénon–Heiles level `0.5*(x^2 + y^2) + x^2*y - y^3/3 - 0.25` or the three-body zero-velocity curve. Try the
 **Path:** demos.
 
+### Point clouds (#2268)
+
+A `cloud` draws the points of **many launches** of a User System at once, and shows how often each pixel is
+hit. It is for pictures that need thousands of points: maps, attractors and Poincaré sections.
+
+```
+cloud NAME "SYSTEM" A B [A2 B2] [KEY=VALUE ...]
+```
+
+`A B` is one launch point. With `A2 B2` it is a corner of a box, and the launches stand on a grid over it. A map
+draws every iteration. Differential equations draw their samples: the system's `section every T`, or `every=T`.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `launches` | how many launches the box holds (up to 100,000) | 200 |
+| `tmax` | iterations of a map, or the time to follow a launch | the User System's |
+| `skip` | leave out the first N points of each launch, before it settles | 0 |
+| `every` | sampling time, when the system has no `section every` | - |
+| `density` | brightness: `off` (every hit pixel the same), `linear` (hits), `log` (their logarithm), `equal` (their rank, so all brightness levels are used about equally) | `log` |
+| `tint` | colour: `none` (the object's), `fate` (the User System fate colours) or `launch` (a colour per launch); a pixel hit by several shows their mix | `none` |
+| a param, `tol`, `maxstep`, `h0`, `budget`, `plot` | as for a `user` trajectory | |
+
+The label counts the points. A cloud holds at most 10,000,000; a map past that is an error, and sections
+past it are marked *cut at the limit*. Brightness counts hits per pixel, so a larger picture spreads the
+same points thinner: raise `launches` or `tmax` for a poster. In a script, `draw NAME` adds each launch's
+points in order. Try the **Cloud:** demos.
+
 ## 6. Math overlay on other views
 
 Use **Control Center → Windows → Math overlay** on a normal Mandelbrot or Julia view. It draws the axes and the
@@ -292,6 +322,7 @@ curve NAME polar "r(theta)" [thetamin thetamax]
 curve NAME implicit "F(x, y)"
 region NAME "condition(x, y)"
 trajectory NAME henonheiles|threebody|magbh A B [LAUNCH] [KEY=VALUE ...]
+cloud NAME "SYSTEM" A B [A2 B2] [KEY=VALUE ...]
 map "f(z)"   phase off|on|contours   probe x y
 orbit N      cobweb x0 [N] ["f(x)"]
 step DURATION [ease none|in|out|inout] ACTION ...    with [DURATION] [ease ...] ACTION ...

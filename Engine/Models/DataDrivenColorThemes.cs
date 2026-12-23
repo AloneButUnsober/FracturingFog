@@ -44,6 +44,7 @@ namespace FracturingFog.Models
                 ColorThemeKind.OrbitTrap => new DataDrivenOrbitTrap(data),
                 ColorThemeKind.Categorical => new DataDrivenBilliard(data),   // #630
                 ColorThemeKind.PrimeBands => new DataDrivenPrimeBands(data),  // #1634
+                ColorThemeKind.Bivariate => DataDrivenBivariate.Create(data),  // #2266
                 _ => null,
             };
         }
@@ -249,6 +250,16 @@ namespace FracturingFog.Models
                         Contrast = contrast,
                         Adaptive = adaptive,
                     };
+
+                case DataDrivenBivariate two:   // #2266 - before the generic gradient case
+                {
+                    var d = two.ExportChannels();
+                    d.Name = name; d.Category = category; d.Description = description;
+                    d.MaxRecommendedZoom = maxZoomField;
+                    d.InSetColor = InSetFromMap(map); d.OutOfBoundsColor = OutOfBoundsFromMap(map);
+                    d.Brightness = bright; d.Contrast = contrast; d.Adaptive = adaptive;
+                    return d;
+                }
 
                 case DataDrivenPrimeBands pb:   // #1634 - before the generic gradient case
                     return new ColorThemeData

@@ -141,7 +141,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         var (frameW, frameH, offX, offY) = Frame.Resolve(w, h);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom, vs = scene.VelocityScale;
         var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
-                                       CategoryColours.From(FractalType.BlackHoleRingOrbits, FractalParameters));
+                                       CategoryColours.From(FractalType.BlackHoleRingOrbits, FractalParameters), pixels: Width * Height);
         double shadeRef = Math.Log(1.0 + scene.FateTime);
         void Store(int idx, int gate, double time, int steps, ReadOnlySpan<double> fin)
         {
@@ -150,7 +150,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / shadeRef, 0.0, 1.0);
             ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(gate, BhRingSystem.GateCount, time, t, steps, fin),
-                                           (int)(t * 64), 64, (float)t, (float)(1.0 - 0.6 * t), Math.Atan2(fin[0], fin[1]));   // from the axis
+                                           (int)(t * 64), 64, (float)t, (float)(1.0 - 0.6 * t), Math.Atan2(fin[0], fin[1]), idx: idx);   // from the axis
         }
         bool Launch(int idx, Span<double> s)
         {
@@ -184,6 +184,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;
+        if (gpu.OnGpu) paint.Finish(ColorBuffer);   // #2266
         if (gpu.OnGpu || ct.IsCancellationRequested) return;
 
         Parallel.For(0, h, new ParallelOptions { CancellationToken = ct }, y =>
@@ -192,6 +193,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             Span<double> s = stackalloc double[BlackHoleRingGpu.StateSize];
             for (int x = 0; x < w; x++) Pixel(y * w + x, s);
         });
+        if (!ct.IsCancellationRequested) paint.Finish(ColorBuffer);   // #2266
     }
 
     private void Section(BhRingScene scene, double[] lamCol, BlackHoleRingColour mode, CancellationToken ct)

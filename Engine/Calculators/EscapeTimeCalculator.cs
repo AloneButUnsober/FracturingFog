@@ -320,6 +320,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
         if (AaMask is { } aaMask) CalculateMasked(aaMask, ct);   // #1382 adaptive AA sample
         else if (SolidRegionsApply()) CalculateSolidRegions(ct);   // #1394 opt-in (Julia / Multibrot)
         else CalculateInternal(ct);
+        ApplyTwoChannel(ct);   // #2266
         ApplyRotationDomain(ct);   // #1981 opt-in (Julia / Phoenix / Magnet)
         ApplyOutOfBoundsSurround(ct);
         // #97 — global interior-alpha post-pass. Last, so it scales the final
@@ -329,6 +330,14 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
         if (InteriorAlpha < 255)
             InteriorAlphaStamp.Apply(
                 ColorBuffer, IterationBuffer, Width, Height, MaxIterations, InteriorAlpha, _po, ct);
+    }
+
+    // #2266 — an equalising two-channel theme: the escaped pixels, coloured from the whole frame. This
+    // family has no orbit sampling for themes, so its second channel is always the distance estimate.
+    private void ApplyTwoChannel(CancellationToken ct = default)
+    {
+        if (!ct.IsCancellationRequested && TwoChannelFrame.NeedsWholeFrame(ColorMap))
+            TwoChannelFrame.FinishEscape(ColorMap, ColorBuffer, IterationBuffer, MaxIterations, SmoothBuffer, DistanceBuffer);
     }
 
     // #615 — escape radius² of the most recent render (the kernel's BailoutRadius2;
@@ -1390,6 +1399,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
         HistogramEqualizer.ApplyWithCdf(
             in st, cdf, bins, sourceMaxIter, strength, ditherIterStrength,
             out escapedCount, out saturatedCount);
+        ApplyTwoChannel();         // #2266: its ranks do not depend on the contrast curve
         RestampRotationDomain();   // #1981
     }
 }

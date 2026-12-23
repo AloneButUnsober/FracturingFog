@@ -57,7 +57,7 @@ public sealed class TranscendentalJuliaCalculator
     /// own coordinate alone, so a marked pixel gets exactly a full frame's bytes.</summary>
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => true;
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
     int[]? FracturingFog.Rendering.IAdaptiveAaCalculator.AdaptiveAaIterations => IterationBuffer;
 
     /// <summary>Global interior-alpha knob (#97).</summary>
@@ -104,6 +104,7 @@ public sealed class TranscendentalJuliaCalculator
         int maxIt = MaxIterations;
 
         double scale = (3.5 / Math.Max(width, height)) / Zoom;
+        if (map is ITwoChannelColorMap and IColorMapWithPixelScale two) two.PixelScale = scale;   // #2266
         double centerX = CenterX, centerY = CenterY;
         double lambdaR = FractalParameters.TranscendentalLambdaRe;
         double lambdaI = FractalParameters.TranscendentalLambdaIm;
@@ -178,6 +179,9 @@ public sealed class TranscendentalJuliaCalculator
                 WriteEscaped(idx, smooth, zr, zi, dr, di, maxIt, map);
             }
         });
+
+        if (!ct.IsCancellationRequested)   // #2266
+            TwoChannelFrame.FinishEscape(map, ColorBuffer, IterationBuffer, maxIt, SmoothBuffer, DistanceBuffer);
 
         if (InteriorAlpha < 255)
             InteriorAlphaStamp.Apply(

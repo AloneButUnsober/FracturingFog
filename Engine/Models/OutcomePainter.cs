@@ -36,9 +36,13 @@ public sealed class OutcomePainter
     private readonly OutcomeColouring _c;
     private readonly CategoryColours _cat;
     private readonly uint _none;
+    private readonly TwoChannelFrame? _two;   // #2266
 
-    /// <summary>Set up a frame's colours (also sets the theme's MaxIterations).</summary>
-    public OutcomePainter(IColorMap map, int maxIterations, OutcomeColouring colouring = default, CategoryColours categories = default)
+    /// <summary>Set up a frame's colours (also sets the theme's MaxIterations). With <paramref name="pixels"/>
+    /// (the frame's size) an equalising two-channel theme works too: pass <see cref="Paint"/> the pixel and
+    /// call <see cref="Finish"/> after the last one.</summary>
+    public OutcomePainter(IColorMap map, int maxIterations, OutcomeColouring colouring = default, CategoryColours categories = default,
+                          int pixels = 0)
     {
         ArgumentNullException.ThrowIfNull(map);
         _map = map;
@@ -48,14 +52,20 @@ public sealed class OutcomePainter
         _outcome = map as IOutcomeColorMap;
         _billiard = map as IBilliardColorMap;
         _none = map.InSetColor | 0xFF000000u;
+        _two = pixels > 0 ? TwoChannelFrame.For(map, pixels) : null;
     }
 
     /// <summary>One outcome's colour. <paramref name="bounces"/> of <paramref name="maxBounces"/> and
     /// <paramref name="path"/> are what a billiard theme sees; <paramref name="shade"/> is the brightness
     /// of the built-in fate colours. <paramref name="angle"/> (radians) is the family's final angle.</summary>
-    public uint Paint(in OutcomeSample s, int bounces, int maxBounces, float path, float shade, double angle = double.NaN)
+    public uint Paint(in OutcomeSample s, int bounces, int maxBounces, float path, float shade, double angle = double.NaN, int idx = -1)
     {
-        if (_outcome != null) return Outcome(_outcome, in s);
+        if (_outcome != null)
+        {
+            var o = WithAngle(in s, angle);
+            if (idx >= 0) _two?.Record(idx, in o);
+            return Outcome(_outcome, in o);
+        }
         if (_c.By != PhysicsColourBy.Fate)
         {
             double raw = _c.By switch
@@ -71,6 +81,19 @@ public sealed class OutcomePainter
             return unchecked((uint)_billiard.MapBilliard(s.Fate, s.FateCount, bounces, maxBounces, path)) | 0xFF000000u;
         if (s.Fate < 0) return _none;
         return unchecked((uint)BilliardColorHelper.Shade(_cat.Base(s.Fate, BilliardColorHelper.GateColor(s.Fate)), _cat.Shade(shade))) | 0xFF000000u;
+    }
+
+    /// <summary>#2266 — colour the frame's pixels again now that all of them are known (an equalising
+    /// two-channel theme); nothing otherwise.</summary>
+    public void Finish(uint[] color) => _two?.Finish(color);
+
+    /// <summary>#2266 — the outcome with the family's final angle (radians; not a number = it has none).</summary>
+    public static OutcomeSample WithAngle(in OutcomeSample s, double angle)
+    {
+        var o = s;
+        o.HasAngle = double.IsFinite(angle);
+        o.Angle = o.HasAngle ? angle : 0.0;
+        return o;
     }
 
     /// <summary>#1924 — palette units per unit of a channel's raw value (times the channel scale).</summary>

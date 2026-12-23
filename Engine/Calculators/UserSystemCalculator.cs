@@ -65,7 +65,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
 
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => true;
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -155,6 +155,8 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
             return;
         }
         var colourOf = ColourFn(ColorMap, MaxIterations, scene);
+        var two = TwoChannelFrame.For(ColorMap, Width * Height);   // #2266
+        double logCap = Math.Log(1.0 + scene.TimeCap);
 
         int width = Width, height = Height;
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
@@ -177,6 +179,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
             StepsBuffer[idx] = o.Steps;
             SmoothBuffer[idx] = (float)Math.Log(1.0 + o.Time);
             ColorBuffer[idx] = colourOf(o);
+            two?.Record(idx, SampleOf(o, scene, logCap));
         }
         void Pixel(int idx)
         {
@@ -191,6 +194,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
             // #2162 / #2197 — the GPU route (fp32): see the file header.
             if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, Store, Pixel, ct))
             {
+                two?.Finish(ColorBuffer);
                 PublishShares(scene);
                 PublishReport(scene, started, cancelled: false);
                 return;
@@ -218,7 +222,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         }
         finally { UserSystemRenderProgress.End(); }
         bool cut = ct.IsCancellationRequested;
-        if (!cut) PublishShares(scene);
+        if (!cut) { two?.Finish(ColorBuffer); PublishShares(scene); }
         PublishReport(scene, started, cancelled: cut);
     }
 
@@ -303,9 +307,8 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         // #2261 — a theme that reads the outcome record colours every launch, whatever the colouring is.
         if (colorMap is IOutcomeColorMap outcomeMap)
         {
-            int stateCount = scene.Model.N;
             return o => o.Valid
-                ? unchecked((uint)outcomeMap.MapOutcome(SampleOf(o, gateCount, stateCount, logCap))) | 0xFF000000u
+                ? unchecked((uint)outcomeMap.MapOutcome(SampleOf(o, scene, logCap))) | 0xFF000000u
                 : ForbiddenColor;
         }
         return o =>
@@ -335,12 +338,21 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
 
     /// <summary>#2261 — one launch's outcome record for a ColorGen theme (<see cref="IOutcomeColorMap"/>).
     /// timeNorm = ln(1 + time) / ln(1 + time limit); an energy drift that is not a number reads 1.</summary>
+    internal static OutcomeSample SampleOf(in UserSystemOutcome o, UserSystemScene scene, double logCap)
+    {
+        var s = SampleOf(in o, scene.Model.FateCount, scene.Model.N, logCap);
+        int k = scene.AngleState;   // #2266: the state the Final angle colouring reads
+        return o.HasState && k >= 0 && k < Math.Min(scene.Model.N, OutcomeVector.Length)
+            ? OutcomePainter.WithAngle(in s, o.State[k]) : s;
+    }
+
+    /// <summary>The record without the scene's angle.</summary>
     internal static OutcomeSample SampleOf(in UserSystemOutcome o, int fateCount, int stateCount, double logCap) => new()
     {
         Fate = o.Gate, FateCount = fateCount, Classified = o.Classified,
         Time = o.Time, TimeNorm = Math.Clamp(Math.Log(1.0 + o.Time) / Math.Max(1e-9, logCap), 0.0, 1.0),
         Steps = o.Steps, StateCount = stateCount, State = o.State, Monitors = o.Monitors,
-        EnergyDrift = !o.HasDrift ? 0.0 : double.IsNaN(o.EnergyDrift) ? 1.0 : o.EnergyDrift,
+        EnergyDrift = !o.HasDrift ? 0.0 : double.IsNaN(o.EnergyDrift) ? 1.0 : o.EnergyDrift, HasEnergy = o.HasDrift,
     };
 
     /// <summary>#2257 — the raw channel of a colouring (before the palette scale): ln(1 + t),
