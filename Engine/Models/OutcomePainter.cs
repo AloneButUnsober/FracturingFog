@@ -9,7 +9,8 @@
 //   • a channel other than the fate (PhysicsColourBy, #2262: time, steps, final angle) goes through the
 //     active palette, or, with PhysicsShadeFates, becomes brightness stripes on the fate's colour;
 //   • else no fate = the theme's interior colour, a fate = its Okabe-Ito colour (BilliardColorHelper)
-//     times the family's shade (darker for later outcomes).
+//     times the family's shade (darker for later outcomes); CategoryColors (#2267) replaces a fate's
+//     colour, over a categorical theme too, and CategoryShade the strength of the shade.
 // Pixels that are not launches never get here: the calculator paints those itself.
 
 using System;
@@ -33,14 +34,16 @@ public sealed class OutcomePainter
     private readonly IBilliardColorMap? _billiard;
     private readonly IColorMap _map;
     private readonly OutcomeColouring _c;
+    private readonly CategoryColours _cat;
     private readonly uint _none;
 
     /// <summary>Set up a frame's colours (also sets the theme's MaxIterations).</summary>
-    public OutcomePainter(IColorMap map, int maxIterations, OutcomeColouring colouring = default)
+    public OutcomePainter(IColorMap map, int maxIterations, OutcomeColouring colouring = default, CategoryColours categories = default)
     {
         ArgumentNullException.ThrowIfNull(map);
         _map = map;
         _c = colouring;
+        _cat = categories;
         map.MaxIterations = maxIterations;
         _outcome = map as IOutcomeColorMap;
         _billiard = map as IBilliardColorMap;
@@ -61,13 +64,13 @@ public sealed class OutcomePainter
                 PhysicsColourBy.Steps => Math.Log(1.0 + Math.Max(0, s.Steps)),
                 _ => Turn(angle),
             };
-            return Channel(s.Fate, s.FateCount, raw, _c.Scale, _c.By == PhysicsColourBy.FinalAngle, _c.ShadeFates, _billiard, _map,
-                           BilliardColorHelper.GateColor(s.Fate), _none);
+            return Channel(s.Fate, s.FateCount, raw, _c.Scale, _c.By == PhysicsColourBy.FinalAngle, _c.ShadeFates,
+                           _cat.Has(s.Fate) ? null : _billiard, _map, _cat.Base(s.Fate, BilliardColorHelper.GateColor(s.Fate)), _none);
         }
-        if (_billiard != null)
+        if (_billiard != null && !_cat.Has(s.Fate))   // #2267: a category's own colour wins over the theme
             return unchecked((uint)_billiard.MapBilliard(s.Fate, s.FateCount, bounces, maxBounces, path)) | 0xFF000000u;
         if (s.Fate < 0) return _none;
-        return unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(s.Fate), shade)) | 0xFF000000u;
+        return unchecked((uint)BilliardColorHelper.Shade(_cat.Base(s.Fate, BilliardColorHelper.GateColor(s.Fate)), _cat.Shade(shade))) | 0xFF000000u;
     }
 
     /// <summary>#1924 — palette units per unit of a channel's raw value (times the channel scale).</summary>

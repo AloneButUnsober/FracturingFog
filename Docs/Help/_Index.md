@@ -78,6 +78,7 @@ Don't re-run it: it would overwrite the pages.
 
 ### Colour
 
+- [Category colours and legend](guide/category-colours.md)
 - [Theme Editor](guide/theme-editor.md)
 
 ### Audio

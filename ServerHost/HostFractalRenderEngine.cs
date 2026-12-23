@@ -755,7 +755,7 @@ public sealed class HostFractalRenderEngine : IFractalRenderEngine
             CenterY = cy, CenterYLo = cyLo, CenterY2 = cy2, CenterY3 = cy3,
             Zoom = zoom,
             MaxIterations = iter,
-            ColorMap = theme, Quality = quality,
+            ColorMap = CategoryThemes.With(theme, fp), Quality = quality,   // #2267
             // #1347 — the deep-path settings, as batch's frame (BatchRenderer.RenderOneFrame).
             BlaTolerance = fp.BlaTolerance, SolidRegionSkip = fp.SolidRegionSkip,
             SolidRegionAuto = fp.SolidRegionAuto, LaMode = fp.DeepLa,

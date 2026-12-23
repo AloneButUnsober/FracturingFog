@@ -739,6 +739,7 @@ namespace FracturingFog.Rendering
             }
 
             _oidnAsync.Completed += OnLiveOidnDone;   // #1392
+            FrameCompleted += (_, _) => CountCategories();   // #2267
 
             _calcThread = new Thread(CalcThreadLoop)
             {
@@ -1581,6 +1582,7 @@ namespace FracturingFog.Rendering
             get => _calculator.ColorMap;
             set
             {
+                value = CategoryThemes.With(value, ViewState?.FractalParameters);   // #2267
                 _calculator.ColorMap = value;
                 // #1772 — the alt calculators made so far; one made later copies _calculator's.
                 foreach (var c in CreatedCalcs()) c.ColorMap = value;
@@ -1920,6 +1922,8 @@ namespace FracturingFog.Rendering
             _calculator.Zoom = calcZoom;
             _calculator.SetDepth(ViewState.CenterExact, zl);   // #1840: past OD
             _calculator.Quality = ViewState.Quality;
+            // #2267 — a theme with categories of its own takes the region's colours for them.
+            _calculator.ColorMap = CategoryThemes.With(_calculator.ColorMap, ViewState.FractalParameters);
             // Issue #96 — global interior alpha (Mandelbrot canonical path).
             _calculator.InteriorAlpha = ViewState.FractalParameters?.InteriorAlpha ?? 255;
             // #1275 — BLA tolerance (accuracy vs speed near deep minibrots).

@@ -162,6 +162,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         uint undecided = colorMap.InSetColor | 0xFF000000u;
         double logCap = Math.Log(1.0 + scene.TimeCap);
         bool shade = p.HenonHeilesShadeExits, shadeFates = p.PhysicsShadeFates && channel != HenonHeilesChannel.Exit;   // #2262
+        var cat = CategoryColours.From(FractalType.HenonHeilesBasins, p);   // #2267
 
         int width = Width, height = Height;
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
@@ -188,7 +189,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
             ColorBuffer[idx] = outcomeMap != null
                 ? OutcomePainter.Outcome(outcomeMap, OutcomePainter.Sample(o.Exit, HenonHeilesSystem.ExitCount, o.Time,
                     Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0), o.Steps, fin))
-                : Colour(channel, o, logT, logCap, scale, billiardMap, colorMap, undecided, shade, shadeFates, Math.Atan2(fin[1], fin[0]));
+                : Colour(channel, o, logT, logCap, scale, billiardMap, colorMap, undecided, shade, shadeFates, Math.Atan2(fin[1], fin[0]), cat);
         }
         void Pixel(int x, int y, Span<double> s)
         {
@@ -246,8 +247,10 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
 
     private static uint Colour(HenonHeilesChannel channel, in HenonHeilesOutcome o, double logT, double logCap,
                                double scale, IBilliardColorMap? billiard, IColorMap map, uint undecided, bool shadeExits,
-                               bool shadeFates, double angle)
+                               bool shadeFates, double angle, in CategoryColours cat)
     {
+        if (cat.Has(o.Exit)) billiard = null;   // #2267: an exit's own colour wins over the theme
+        int exitRgb = cat.Base(o.Exit, BilliardColorHelper.GateColor(o.Exit));
         if (channel == HenonHeilesChannel.Exit)
         {
             if (billiard != null)
@@ -259,7 +262,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
             if (o.Exit < 0) return undecided;
             // Okabe-Ito colour per exit; brighter for quick exits, darker near the boundary.
             float shade = shadeExits ? (float)(1.0 - 0.75 * Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0)) : 1f;   // #2049 flat option
-            return unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Exit), shade)) | 0xFF000000u;
+            return unchecked((uint)BilliardColorHelper.Shade(exitRgb, cat.Shade(shade))) | 0xFF000000u;
         }
         double v = channel switch
         {
@@ -269,7 +272,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
             _ => Math.Max(0.0, -Math.Log(Math.Max(1e-12, o.MinSaddleDistance))),
         };
         return OutcomePainter.Channel(o.Exit, HenonHeilesSystem.ExitCount, v, scale, channel == HenonHeilesChannel.FinalAngle, shadeFates,
-                                      billiard, map, BilliardColorHelper.GateColor(o.Exit), undecided);
+                                      billiard, map, exitRgb, undecided);
     }
 
     /// <summary>Colour of exit <paramref name="gate"/> as the frame draws it (legends, tests).</summary>

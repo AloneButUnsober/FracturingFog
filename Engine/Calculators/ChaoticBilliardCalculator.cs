@@ -75,13 +75,19 @@ public sealed class ChaoticBilliardCalculator : IFractalCalculator, IHeightField
         Height = height;
         ColorBuffer = new uint[width * height];
         SmoothBuffer = new float[width * height];
+        GateBuffer = new sbyte[width * height];
     }
+
+    /// <summary>#2267 — per-pixel gate; −1 trapped, <see cref="NoLaunchGate"/> outside the section.</summary>
+    public sbyte[] GateBuffer { get; private set; } = Array.Empty<sbyte>();
+    public const sbyte NoLaunchGate = -2;
 
     public void Calculate(CancellationToken ct = default)
     {
         var scene = BilliardScene.Build(FractalParameters);
         int maxBounces = scene.MaxBounces;
         int gateCount = scene.GateCount;
+        var cat = scene.Colours;
         bool muteMisses = FractalParameters.BilliardMuteMisses;
 
         ColorMap.MaxIterations = maxBounces;
@@ -106,13 +112,15 @@ public sealed class ChaoticBilliardCalculator : IFractalCalculator, IHeightField
                 {
                     // Outside the phase-space section (|sin alpha| >= 1): no launch.
                     SmoothBuffer[idx] = 0f;
+                    GateBuffer[idx] = NoLaunchGate;
                     ColorBuffer[idx] = OutsideSectionColor;
                     continue;
                 }
                 SmoothBuffer[idx] = o.Bounces;
+                GateBuffer[idx] = (sbyte)Math.Min(o.GateId, sbyte.MaxValue);
 
                 uint col;
-                if (billiardMap != null)
+                if (billiardMap != null && !cat.Has(o.GateId))   // #2267: a gate's own colour wins over the theme
                 {
                     float pl = (float)Math.Clamp(o.PathLength / scene.PathReference, 0.0, 1.0);
                     col = unchecked((uint)billiardMap.MapBilliard(
@@ -127,7 +135,7 @@ public sealed class ChaoticBilliardCalculator : IFractalCalculator, IHeightField
                     // Built-in fallback: Okabe-Ito colour per gate (colour-blind safe,
                     // #1445; was an HSV hue wheel), brightness fades with bounces.
                     float shade = 1.0f - Math.Min(o.Bounces / (float)maxBounces, 0.85f);
-                    col = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.GateId), shade));
+                    col = unchecked((uint)BilliardColorHelper.Shade(cat.Base(o.GateId, BilliardColorHelper.GateColor(o.GateId)), cat.Shade(shade)));
                 }
                 // #1445 — a ray that never touched a mirror carries no scattering
                 // information; in FarField its gate is set by the launch angle alone
@@ -154,8 +162,9 @@ public sealed class ChaoticBilliardCalculator : IFractalCalculator, IHeightField
     /// <summary>#1447 — the colour <paramref name="map"/> gives gate <paramref name="gate"/>
     /// on a ray with no bounces (the gate's own, unshaded colour), as the render would draw
     /// it: the billiard theme when one is selected, else the built-in Okabe-Ito gate colour.</summary>
-    public static uint GateColor(IColorMap? map, int gate, int gateCount, int maxBounces)
+    public static uint GateColor(IColorMap? map, int gate, int gateCount, int maxBounces, in CategoryColours cat = default)
     {
+        if (cat.Has(gate)) return unchecked((uint)cat.Base(gate, 0)) | 0xFF000000u;   // #2267
         if (map is IBilliardColorMap b)
             return unchecked((uint)b.MapBilliard(gate, gateCount, 0, maxBounces, 0f)) | 0xFF000000u;
         if (gate < 0) return map != null ? map.InSetColor | 0xFF000000u : 0xFF000000u;
@@ -217,6 +226,8 @@ public sealed class BilliardScene
     public double PlayRadius { get; }
     public double PathReference => PlayRadius * 4.0;
     public BilliardLaunchMode LaunchMode { get; }
+    /// <summary>#2267 — the gates' own colours (CategoryColors), for every consumer of the scene.</summary>
+    public CategoryColours Colours { get; private init; }
 
     public double DiskX(int i) => _cx[i];
     public double DiskY(int i) => _cy[i];
@@ -346,7 +357,10 @@ public sealed class BilliardScene
         for (int i = 0; i < cx.Length; i++)
             reach = Math.Max(reach, Math.Sqrt(cx[i] * cx[i] + cy[i] * cy[i]) + r[i]);
         rPlay = Math.Max(rPlay, reach * PlayMargin);
-        return new BilliardScene(cx, cy, r, maxBounces, gateCount, exitGap, ringBase, rPlay, p.BilliardLaunchMode, gateRel);
+        return new BilliardScene(cx, cy, r, maxBounces, gateCount, exitGap, ringBase, rPlay, p.BilliardLaunchMode, gateRel)
+        {
+            Colours = CategoryColours.From(FractalType.ChaoticBilliard, p),
+        };
     }
 
     // Angle a measured anticlockwise from base, in [0, 2pi).

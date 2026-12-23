@@ -1499,7 +1499,7 @@ namespace FracturingFog.Hosting
                         CenterY = pt.CYHi, CenterYLo = pt.CYLo, CenterY2 = pt.CY2, CenterY3 = pt.CY3,
                         Zoom = zoom,
                         MaxIterations = quality.ComputeIterations(zoom),
-                        ColorMap = map,
+                        ColorMap = CategoryThemes.With(map, vs.FractalParameters),   // #2267
                         Quality = quality,
                     };
                     mc.Calculate(System.Threading.CancellationToken.None);
@@ -1706,6 +1706,8 @@ namespace FracturingFog.Hosting
             var quality = region.QualityPreset ?? QualityPreset.Standard;
             int iters = RegionIterations(region) is > 0 and int ri ? ri : quality.ComputeIterations(region.Zoom);
 
+            var themeParams = new FractalParameters();   // #2267 — the region's theme category colours
+            region.ApplyFamilyParams(themeParams);
             try
             {
                 var calc = new MandelbrotCalculator(width, height)
@@ -1718,7 +1720,7 @@ namespace FracturingFog.Hosting
                     CenterY4 = region.CenterY4, CenterY5 = region.CenterY5, CenterY6 = region.CenterY6, CenterY7 = region.CenterY7,
                     Zoom = region.Zoom,
                     MaxIterations = iters,
-                    ColorMap = map,
+                    ColorMap = CategoryThemes.With(map, themeParams),   // #2267
                     Quality = quality,
                 };
                 calc.Calculate(System.Threading.CancellationToken.None);

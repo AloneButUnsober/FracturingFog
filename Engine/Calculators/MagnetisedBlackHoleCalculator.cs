@@ -114,7 +114,8 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
     {
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = MagnetisedBhScene.Build(FractalParameters);
-        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+                                       CategoryColours.From(FractalType.MagnetisedBlackHole, FractalParameters));
         const int stateCount = 4;   // rho, theta and their momenta (the kernel's last two are constants)
         double shadeRef = Math.Log(1.0 + scene.TimeCap);
 

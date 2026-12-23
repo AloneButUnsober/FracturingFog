@@ -741,6 +741,7 @@ namespace FracturingFog.Hosting
                 return null;
             };
             s_renderHost.FrameCompleted += (_, info) => s_lastFrame = info;
+            FracturingFog.Models.CategoryFrame.Refresh = s_renderHost.RefreshCategoryLegend;   // #2267
             s_input = new FractalInputController(viewState);
 
             // The swap-chain HWND composites on top of all Avalonia content, so
@@ -4724,7 +4725,7 @@ namespace FracturingFog.Hosting
                             CenterY = bounds.CenterY,
                             Zoom = bounds.Zoom,
                             MaxIterations = iters,
-                            ColorMap = map,
+                            ColorMap = global::FracturingFog.Interefaces.CategoryThemes.With(map, fractalParams),   // #2267
                             Quality = QualityPreset.Standard,
                             BlaTolerance = fractalParams?.BlaTolerance ?? FracturingFog.FFMath.BlaTable.DefaultEpsilon,   // #1275
                         };

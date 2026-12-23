@@ -24,10 +24,12 @@
 
 using FracturingFog.Interefaces;
 using System;
+using System.Globalization;
+using System.Linq;
 
 namespace FracturingFog.Models
 {
-    public class PrimeEscapeGoldCyanMap : IColorMap, IColorMapHandlesInSet, IGpuHlslPalette
+    public class PrimeEscapeGoldCyanMap : IColorMap, IColorMapHandlesInSet, IGpuHlslPalette, ICategoryTheme
     {
         public static string Name        => "Prime Escape (Gold-Cyan)";
         public static string Category    => "Algorithmic";
@@ -64,8 +66,31 @@ namespace FracturingFog.Models
                 n = (int)MathF.Floor(smooth);
             }
             else n = iterations;
+            if (n >= 0 && IsPrime((uint)n) && Class(n) is var k && _over is { } o && k < o.Length && o[k] is { } own)
+                return unchecked((int)own);
             return unchecked((int)ColorFor(n, smooth));
         }
+
+        // #2267 — PrimeBandColors: class A (1 mod 4), class B (3 mod 4), special (2). Null = the built-in colours.
+        private uint?[]? _over;
+
+        private static int Class(int prime) => prime == 2 ? 2 : (prime & 3) == 1 ? 0 : 1;
+
+        public ICategoryTheme WithCategoryColours(in ThemeCategoryColours c)
+        {
+            var list = UserSystemFatePalette.ParseList(c.Prime);
+            if (!list.Any(e => e != null)) return this;
+            var own = (PrimeEscapeGoldCyanMap)MemberwiseClone();
+            own._over = list;
+            return own;
+        }
+
+        public string CategoryKey => nameof(FractalParameters.PrimeBandColors);
+        public string CategoryName(int k) => k switch { 0 => "primes 1 mod 4", 1 => "primes 3 mod 4", _ => "2" };
+        public uint CategoryColour(int k) => Own(k) ?? ColorFor(k switch { 0 => 5, 1 => 3, _ => 2 }, 0f);
+        public bool IsCustom(int k) => Own(k) != null;
+        private uint? Own(int k) => _over is { } o && k >= 0 && k < o.Length ? o[k] : null;
+        public int CategoryOf(int n) => n >= 0 && IsPrime((uint)n) ? Class(n) : -1;
 
         /// <summary>Colour of an escaped pixel with escape count <paramref name="n"/>.</summary>
         public static uint ColorFor(int n, float smooth)
@@ -88,7 +113,17 @@ namespace FracturingFog.Models
 
         public string HlslPrelude => "";
 
-        public string HlslPaletteBody => @"
+        public string HlslPaletteBody => _over == null ? BuiltInBody
+            : BuiltInBody.Replace("float3(1.0, 1.0, 1.0)", Hlsl(2)).Replace("float3(1.0, 0.8, 0.0)", Hlsl(0)).Replace("float3(0.1, 0.6, 1.0)", Hlsl(1));
+
+        private string Hlsl(int k)
+        {
+            uint c = CategoryColour(k);
+            string F(uint v) => ((v & 0xFF) / 255.0).ToString("0.0########", CultureInfo.InvariantCulture);
+            return $"float3({F(c >> 16)}, {F(c >> 8)}, {F(c)})";
+        }
+
+        private const string BuiltInBody = @"
     if (in_isInSet > 0.5) return float3(0.0, 0.0, 0.0);
     uint n = (uint)max(in_iter, 0.0);
     bool prime = n >= 2u;
@@ -108,6 +143,7 @@ namespace FracturingFog.Models
          : float3(0.1, 0.6, 1.0);
 ";
 
-        public string PaletteId => "PrimeEscapeGoldCyanMap/v1";
+        public string PaletteId => _over == null ? "PrimeEscapeGoldCyanMap/v1"
+            : $"PrimeEscapeGoldCyanMap/v1/{CategoryColour(0):X8}{CategoryColour(1):X8}{CategoryColour(2):X8}";
     }
 }

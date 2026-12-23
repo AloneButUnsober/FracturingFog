@@ -272,6 +272,9 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
         return (px, -py);
     }
 
+    /// <summary>#2267 — the last frame's drawn rays per gate, gate k at [k + 1], trapped at [0].</summary>
+    public long[] LastGateRays { get; private set; } = Array.Empty<long>();
+
     public void Calculate(CancellationToken ct = default)
     {
         if (LowResPreview && RenderPreview(ct)) return;
@@ -381,6 +384,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
         var tints = new BilliardRayTint[paths.Length];
         var traces = divergence ? new RayTrace?[paths.Length] : null;
         var gates = new int[paths.Length];
+        var gateRays = new long[scene.GateCount + 1];   // #2267: drawn rays per gate, [0] trapped
         var sweep = p.BilliardRaysSweep;
 
         for (int start = 0; start < launches.Count; start += chunkRays)
@@ -407,7 +411,9 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
                 },
                 _ => { });
 
-            for (int i = 0; i < count; i++) if (paths[i] != null) drawn++;
+            for (int i = 0; i < count; i++)
+                if (paths[i] != null) { drawn++; gateRays[Math.Clamp(gates[i] + 1, 0, scene.GateCount)]++; }
+            LastGateRays = gateRays;
 
             if (finder != null)
             {
@@ -606,7 +612,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
             case BilliardRayColorSource.Gate:
             {
                 uint c = o.GateId < 0 ? TrappedColor
-                    : ChaoticBilliardCalculator.GateColor(map, o.GateId, scene.GateCount, scene.MaxBounces);
+                    : ChaoticBilliardCalculator.GateColor(map, o.GateId, scene.GateCount, scene.MaxBounces, scene.Colours);
                 return new(true, ((c >> 16) & 0xFF) / 255.0, ((c >> 8) & 0xFF) / 255.0, (c & 0xFF) / 255.0);
             }
             case BilliardRayColorSource.Bounces:

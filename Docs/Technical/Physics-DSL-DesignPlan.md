@@ -855,6 +855,27 @@ more than eight params keeps the extras at their declared values.
   black-hole pixels, written and passing before the move; every family's Time / Steps / Final angle against
   its own trace; *Bounce cyclic* bands recomputed from `SmoothBuffer`; the key round trips.
 
+### 8.15 C7 as built (#2267): category colours and legend
+
+- **Keys**: `CategoryColors` (the region's own family: roots, gates, holes, exits, fates, openings),
+  `CategoryShade` (1 = the family's shading, 0 = flat), `PrimeBandColors` (class A, class B, special) and
+  `PeriodColors` (period 1, 2, …). All ride along in a region and on the command line only when set. The
+  user systems keep `UserSysFateColors`.
+- **One list per family**: the live parameters tag `CategoryColors` with the family it was set for, so
+  changing the fractal type never carries root colours to gates. A region needs no tag: its type says it.
+- **Precedence**: a category with a colour of its own is drawn with it over a categorical or Newton theme
+  too, times the family's shading. Every other category is drawn as before.
+- **Default palettes**: families keep their built-in colours (Okabe-Ito, or hues for roots), so no existing
+  picture changes; the board-43 palette is one click away (*Shared palette*) and is what the picker offers.
+- **Themes with categories** (`ICategoryTheme`: both prime-band themes and Cycle Period) are copied, not
+  changed, when a region overrides them (`CategoryThemes.With`), because thumbnails and the live view share
+  theme objects. The built-in prime theme's shader is generated from the same colours.
+- **Legend** (`CategoryLegend`): counted from the calculator's own fate, basin, escape-count or period
+  buffer after the frame, only while a legend is open. Billiard Rays counts rays, since its pixels mix many.
+- **Checks** (`Server.Tests/S2267CategoryColoursTests.cs`): every family rendered through the export path
+  and compared pixel by pixel with the asked colours, under a palette, a billiard and a Newton theme; the
+  legend against a separate count; every key through save, load and `--param`.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

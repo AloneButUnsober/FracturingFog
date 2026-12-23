@@ -83,3 +83,5 @@ Docs/Resources-Bibliography.md.
 The works this page draws on are credited in the bibliography:
 
 - [Frontier & theoretical fractal R&D](../../../Resources-Bibliography.md#frontier--theoretical-fractal-rd)
+
+Each exit's colour and its share of the frame: Params, *Categories* ([Category colours and legend](../../guide/category-colours.md)).

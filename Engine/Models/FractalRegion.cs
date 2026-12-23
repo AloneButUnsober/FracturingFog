@@ -620,6 +620,7 @@ namespace FracturingFog.Models
             if (p == null) return;
             RegionFractalParams.ResetFamilyToDefaults(FractalType, p);
             Params?.ApplyTo(p);
+            p.CategoryColorsFamily = CategoryColourFamilies.Of(FractalType);   // #2267
         }
 
         /// <summary>Apply this region's Relief 3D snapshot (if any) to the given
@@ -950,6 +951,10 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public bool? PhysicsShadeFates { get; set; }   // #2262
         [JsonIgnore(Condition = OmitNull)] public double? PhysicsChannelScale { get; set; }   // #2262
         [JsonIgnore(Condition = OmitNull)] public int? PhysicsAngleState { get; set; }   // #2262
+        [JsonIgnore(Condition = OmitNull)] public string? CategoryColors { get; set; }   // #2267
+        [JsonIgnore(Condition = OmitNull)] public double? CategoryShade { get; set; }   // #2267
+        [JsonIgnore(Condition = OmitNull)] public string? PrimeBandColors { get; set; }   // #2267
+        [JsonIgnore(Condition = OmitNull)] public string? PeriodColors { get; set; }   // #2267
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterA { get; set; }   // #2167
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterB { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserSysVolumeCenterC { get; set; }
@@ -2493,6 +2498,24 @@ namespace FracturingFog.Models
                 }
             }
 
+            // #2267 — category colours ride along when set: the family's own on its types, the prime-band and
+            // Cycle Period themes' on any type (a theme's look is not tied to the family).
+            {
+                string own = p.CategoryColorsFor(type);
+                string? cats = own.Length > 0 ? own : null;
+                string? prime = string.IsNullOrEmpty(p.PrimeBandColors) ? null : p.PrimeBandColors;
+                string? period = string.IsNullOrEmpty(p.PeriodColors) ? null : p.PeriodColors;
+                double? shade = CategoryColourFamilies.Has(type) || period != null ? Nd(p.CategoryShade, D.CategoryShade) : null;
+                if (cats != null || shade != null || prime != null || period != null)
+                {
+                    rp ??= new RegionFractalParams();
+                    rp.CategoryColors = cats;
+                    rp.CategoryShade = shade;
+                    rp.PrimeBandColors = prime;
+                    rp.PeriodColors = period;
+                }
+            }
+
             // #1981 part 2 — the AA mask's distance skip rides along for the families with a distance source.
             if (AdaptiveAaDistanceCapable(type))
             {
@@ -3266,6 +3289,11 @@ namespace FracturingFog.Models
             if (PhysicsShadeFates.HasValue) p.PhysicsShadeFates = PhysicsShadeFates.Value;
             if (PhysicsChannelScale.HasValue) p.PhysicsChannelScale = PhysicsChannelScale.Value;
             if (PhysicsAngleState.HasValue) p.PhysicsAngleState = PhysicsAngleState.Value;
+            // #2267 — category colours. The caller (FractalRegion.ApplyFamilyParams) names the family.
+            if (CategoryColors != null) { p.CategoryColors = CategoryColors; p.CategoryColorsFamily = ""; }
+            if (CategoryShade.HasValue) p.CategoryShade = CategoryShade.Value;
+            if (PrimeBandColors != null) p.PrimeBandColors = PrimeBandColors;
+            if (PeriodColors != null) p.PeriodColors = PeriodColors;
             if (UserSysVolumeCenterA.HasValue) p.UserSysVolumeCenterA = UserSysVolumeCenterA.Value;
             if (UserSysVolumeCenterB.HasValue) p.UserSysVolumeCenterB = UserSysVolumeCenterB.Value;
             if (UserSysVolumeCenterC.HasValue) p.UserSysVolumeCenterC = UserSysVolumeCenterC.Value;

@@ -106,7 +106,8 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
     {
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = SpinningBinaryScene.Build(FractalParameters);
-        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+                                       CategoryColours.From(FractalType.SpinningBinaryBasins, FractalParameters));
         double maxOrbits = scene.MaxOrbits;
 
         int width = Width, height = Height;

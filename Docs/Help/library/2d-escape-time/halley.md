@@ -63,3 +63,5 @@ The works this page draws on are credited in the bibliography:
 
 - [Fractal geometry and complex dynamics](../../../Resources-Bibliography.md#fractal-geometry-and-complex-dynamics)
 - [Specific fractal families](../../../Resources-Bibliography.md#specific-fractal-families)
+
+Each root's colour and its share of the frame: Params, *Categories* ([Category colours and legend](../../guide/category-colours.md)).

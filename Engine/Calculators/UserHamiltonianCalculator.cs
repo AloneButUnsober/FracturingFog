@@ -92,7 +92,8 @@ public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFo
             return;
         }
         var colouring = OutcomeColouring.From(FractalParameters);
-        var paint = new OutcomePainter(ColorMap, MaxIterations, colouring);
+        var paint = new OutcomePainter(ColorMap, MaxIterations, colouring,
+                                       CategoryColours.From(FractalType.UserHamiltonianBasins, FractalParameters));
         int stateCount = 2 * scene.Model.N;
         double logCap = Math.Log(1.0 + scene.TimeCap);
         int gateCount = Math.Max(scene.Sectors, scene.Model.Exit != null ? 4 : 1);

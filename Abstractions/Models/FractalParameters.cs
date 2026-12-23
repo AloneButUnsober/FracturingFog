@@ -1924,6 +1924,34 @@ namespace FracturingFog.Models
         /// then the momenta), 0–7. Default 0.</summary>
         public int PhysicsAngleState { get; set; }
 
+        // ── Category colours (#2267) ───────────────────────────────────────
+        /// <summary>#2267 — colours of the family's categories (roots, gates, holes, exits, fates, openings) as
+        /// comma-separated hex, category 0 first; an empty entry or "" is that category's default. A colour set
+        /// here also wins over a categorical or Newton theme. Default "".</summary>
+        public string CategoryColors { get; set; } = "";
+        /// <summary>#2267 — the family <see cref="CategoryColors"/> was set for
+        /// (<see cref="CategoryColourFamilies.Of"/>), "" = any. Not a region key: a region's list is its own
+        /// family's.</summary>
+        public string CategoryColorsFamily { get; set; } = "";
+        /// <summary>#2267 — how strongly the family's shading (later = darker) shows on its built-in and
+        /// overridden category colours: 1 (default) as always, 0 flat colours.</summary>
+        public double CategoryShade { get; set; } = 1.0;
+        /// <summary>#2267 — prime-band themes: the colours of class A, class B and the special primes, as
+        /// comma-separated hex; an empty entry keeps the theme's own. Default "".</summary>
+        public string PrimeBandColors { get; set; } = "";
+        /// <summary>#2267 — the Cycle Period theme: the colours of period 1, 2, 3, … as comma-separated hex; an
+        /// empty entry keeps the theme's hue. Default "".</summary>
+        public string PeriodColors { get; set; } = "";
+
+        /// <summary>#2267 — <see cref="CategoryColors"/> as it applies to <paramref name="type"/>: "" for a type
+        /// without categories, or when the list was set for another family.</summary>
+        public string CategoryColorsFor(FractalType type)
+        {
+            string family = CategoryColourFamilies.Of(type);
+            return family.Length == 0 || !(string.IsNullOrEmpty(CategoryColorsFamily) || CategoryColorsFamily == family)
+                ? "" : CategoryColors ?? "";
+        }
+
         // ── User System Volume (#2167) ─────────────────────────────────────
         /// <summary>#2167 — launch box centre on the first launch variable. Default 0.</summary>
         public double UserSysVolumeCenterA { get; set; }
@@ -3269,6 +3297,8 @@ namespace FracturingFog.Models
                 UserSysChannelScale = UserSysChannelScale,
                 PhysicsColourBy = PhysicsColourBy, PhysicsShadeFates = PhysicsShadeFates,   // #2262
                 PhysicsChannelScale = PhysicsChannelScale, PhysicsAngleState = PhysicsAngleState,
+                CategoryColors = CategoryColors, CategoryColorsFamily = CategoryColorsFamily, CategoryShade = CategoryShade,   // #2267
+                PrimeBandColors = PrimeBandColors, PeriodColors = PeriodColors,
                 UserSysVolumeCenterA = UserSysVolumeCenterA, UserSysVolumeCenterB = UserSysVolumeCenterB, UserSysVolumeCenterC = UserSysVolumeCenterC,
                 UserSysVolumeSpanA = UserSysVolumeSpanA, UserSysVolumeSpanB = UserSysVolumeSpanB, UserSysVolumeSpanC = UserSysVolumeSpanC,
                 UserSysVolumeGrid = UserSysVolumeGrid,

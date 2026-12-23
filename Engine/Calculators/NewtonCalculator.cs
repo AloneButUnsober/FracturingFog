@@ -123,6 +123,7 @@ public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog
         if (maxIter < 8) maxIter = 64;
         _basins = d;   // #146 — cache for the HE recolor path
         _renderedNova = FractalType == FractalType.Nova;   // #1294
+        _cat = CategoryColours.From(FractalType, FractalParameters);   // #2267
 
         // Roots of z^d = 1 are unit roots e^(2π·k/d).
         var rootsR = new double[d];
@@ -303,6 +304,8 @@ public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog
     }
 
     // One finished pixel's buffers and colour (shared by the double loop and, #1959, the deep path).
+    private CategoryColours _cat;   // #2267, this frame's root colours
+
     private void FinishPixel(int idx, int x, int y, int basin, int iter, float smooth, double zr, double zi,
                              int d, int maxIter, bool nova, INewtonColorMap? newtonMap)
     {
@@ -315,13 +318,13 @@ public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog
         {
             GradientColorMap.SetDitherForPixel(x, y);
             ColorBuffer[idx] = NewtonBasinColoring.NovaConvergedColor(
-                newtonMap, ColorMap, basin, d, smooth, maxIter, zr, zi);
+                newtonMap, ColorMap, basin, d, smooth, maxIter, zr, zi, _cat);
         }
         else if (basin >= 0)
         {
             // Converged: shared dispatch (MapNewton theme or HSV fallback).
             ColorBuffer[idx] = NewtonBasinColoring.ConvergedColor(
-                newtonMap, basin, d, iter, maxIter, zr, zi);
+                newtonMap, basin, d, iter, maxIter, zr, zi, _cat);
         }
         else if (newtonMap != null)
         {
@@ -390,6 +393,6 @@ public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog
             _basins, MaxIterations, ColorMap as INewtonColorMap,
             cdf, bins, sourceMaxIter, strength, ditherIterStrength,
             out escapedCount, out saturatedCount,
-            novaPalette: _renderedNova ? ColorMap : null);   // #1294
+            novaPalette: _renderedNova ? ColorMap : null, cat: CategoryColours.From(_renderedNova ? FractalType.Nova : FractalType.Newton, FractalParameters));   // #1294
     }
 }

@@ -301,7 +301,7 @@ public sealed class UserSystemSectionsView : UserControl
         Paint();
         r.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(UserSysFateRow.Colour) or nameof(UserSysFateRow.IsCustom)) Paint(); };
         ToolTip.SetTip(swatch, "Colour of " + r.Name + ": pick from the safe palette or type #RRGGBB.");
-        swatch.Click += (_, _) => ColourFlyout(r).ShowAt(swatch);
+        swatch.Click += (_, _) => CategoryColourFlyout.Create(r.Name, r.Hex, r.SetColour).ShowAt(swatch);
         g.Children.Add(swatch);
 
         var name = new TextBlock { Text = r.Name, FontFamily = Mono, Foreground = Brushes.Gainsboro, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -313,43 +313,6 @@ public sealed class UserSystemSectionsView : UserControl
         share.Bind(TextBlock.TextProperty, new AvBinding(nameof(UserSysFateRow.ShareText)));
         Grid.SetColumn(share, 3); g.Children.Add(share);
         return g;
-    }
-
-    private Flyout ColourFlyout(UserSysFateRow r)
-    {
-        var flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
-        var stack = new StackPanel { Spacing = 6, Width = 250 };
-        stack.Children.Add(new TextBlock { Text = "Colour · " + r.Name, FontWeight = FontWeight.SemiBold });
-        var wrap = new WrapPanel();
-        foreach (var hex in _vm?.UserSysSafePalette ?? Array.Empty<string>())
-        {
-            var b = new Button
-            {
-                Width = 24, Height = 24, Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(0),
-                Background = new SolidColorBrush(Color.Parse(hex)), BorderBrush = Rule, BorderThickness = new Thickness(1),
-            };
-            ToolTip.SetTip(b, hex);
-            string h = hex;
-            b.Click += (_, _) => { r.SetColour(h); flyout.Hide(); };
-            wrap.Children.Add(b);
-        }
-        stack.Children.Add(wrap);
-        var hexBox = new TextBox { Text = r.Hex, FontFamily = Mono, PlaceholderText = "#RRGGBB" };
-        var bad = new TextBlock { Text = "Not a colour: use #RRGGBB.", Foreground = Warn, FontSize = 11, IsVisible = false };
-        hexBox.KeyDown += (_, e) =>
-        {
-            if (e.Key != global::Avalonia.Input.Key.Enter) return;
-            if (UserSystemFatePalette.ParseColour(hexBox.Text) == null) { bad.IsVisible = true; return; }
-            r.SetColour(hexBox.Text);
-            flyout.Hide();
-        };
-        stack.Children.Add(hexBox);
-        stack.Children.Add(bad);
-        var def = new Button { Content = "Default", FontSize = 11 };
-        def.Click += (_, _) => { r.SetColour(null); flyout.Hide(); };
-        stack.Children.Add(new DockPanel { Children = { def, Note("safe palette · #hex + Enter") } });
-        flyout.Content = stack;
-        return flyout;
     }
 
     // ── Colouring ───────────────────────────────────────────────────────────────────────────────

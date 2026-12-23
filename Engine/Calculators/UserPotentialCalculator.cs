@@ -98,7 +98,8 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
             Array.Fill(GateBuffer, ForbiddenGate);
             return;
         }
-        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+                                       CategoryColours.From(FractalType.UserPotentialBasins, FractalParameters));
         double logCap = Math.Log(1.0 + scene.TimeCap);
         int gateCount = Math.Max(scene.Sectors, scene.Model.ExitIf != null ? 4 : 1);
 

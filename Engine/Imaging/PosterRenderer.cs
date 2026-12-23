@@ -869,7 +869,7 @@ namespace FracturingFog.Imaging
                     Zoom = req.Zoom,
                     CenterExact = req.CenterExact,   // #1840
                     MaxIterations = req.MaxIterations,
-                    ColorMap = req.ColorMap,
+                    ColorMap = CategoryThemes.With(req.ColorMap, req.FractalParameters),   // #2267
                     Quality = req.Quality,
                     // #384: honor the global interior-alpha knob on export. The
                     // live path sets _calculator.InteriorAlpha; PosterRenderer
@@ -1396,7 +1396,7 @@ namespace FracturingFog.Imaging
                     Zoom = req.Zoom,
                     CenterExact = req.CenterExact,   // #1840
                     MaxIterations = req.MaxIterations,
-                    ColorMap = req.ColorMap,
+                    ColorMap = CategoryThemes.With(req.ColorMap, req.FractalParameters),   // #2267
                     Quality = req.Quality,
                     InteriorAlpha = req.FractalParameters.InteriorAlpha,
                     BlaTolerance = req.FractalParameters.BlaTolerance,   // #1275
@@ -1632,7 +1632,7 @@ namespace FracturingFog.Imaging
             if (c is IDeepZoom dz && FracturingFog.ViewState.ZoomLog.BeyondDouble(req.DepthZoomLog10)) dz.SetZoomLog10(req.DepthZoomLog10);
             c.MaxIterations = req.MaxIterations;
             c.Quality = req.Quality;
-            c.ColorMap = req.ColorMap;
+            c.ColorMap = CategoryThemes.With(req.ColorMap, req.FractalParameters);   // #2267
 
             switch (c)
             {

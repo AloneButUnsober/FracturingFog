@@ -54,3 +54,5 @@ The mirror layout comes from the Chaotic Billiard parameters.
 
 - [Ott & Tél; Sweet, Ott & Yorke](../../../Resources-Bibliography.md#sweet-ott-yorke-1999)
 - [Paul Bourke, *Wada basins*](../../../Resources-Bibliography.md#bourke-wada)
+
+Each gate's colour and its share of the frame: Params, *Categories* ([Category colours and legend](../../guide/category-colours.md)).

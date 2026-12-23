@@ -454,6 +454,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
         var fate = FateBuffer;
         int escapedGate = scene.EscapedGate, gateCount = scene.Holes.Length + 1;
         var billiardMap = ColorMap as IBilliardColorMap;
+        var cat = CategoryColours.From(FractalType.BlackHoleShadow, FractalParameters);   // #2267
         var outcomeMap = ColorMap as IOutcomeColorMap;   // #2261
         uint undecided = ColorMap.InSetColor;
         bool sky = FractalParameters.BlackHoleSky != BlackHoleSky.Off;
@@ -526,7 +527,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
                 ColorBuffer[i] = sky && gate == escapedGate
                     ? scene.SkyColour(fin) | 0xFF000000u
                     : outcomeMap != null ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, o.Delay, o.Steps, fin))
-                    : Colour(gate, escapedGate, gateCount, smooth, billiardMap, ColorMap, undecided);
+                    : Colour(gate, escapedGate, gateCount, smooth, billiardMap, ColorMap, undecided, cat);
                 if (changed) PushNeighbours(i);   // the edge moved: follow it
             }
         }
@@ -552,6 +553,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
         }
         int n = scene.Holes.Length, escapedGate = scene.EscapedGate, gateCount = n + 1;
         var billiardMap = ColorMap as IBilliardColorMap;
+        var cat = CategoryColours.From(FractalType.BlackHoleShadow, FractalParameters);   // #2267
         // #2261 — a theme that reads the outcome record colours every ray itself (the sky, when on,
         // still replaces the escaped ones). The GPU returns no final position, so a theme that reads
         // the state is traced on the CPU.
@@ -671,7 +673,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
                 ColorBuffer[idx] = sky && gate == escapedGate
                     ? scene.SkyColour(fin) | 0xFF000000u
                     : outcomeMap != null ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, delay, g.Steps(idx), default))
-                    : Colour(gate, escapedGate, gateCount, smooth, billiardMap, colorMap, undecided);
+                    : Colour(gate, escapedGate, gateCount, smooth, billiardMap, colorMap, undecided, cat);
                 return;
             }
             double value = channel switch
@@ -684,7 +686,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
             SmoothBuffer[idx] = double.IsFinite(value) ? (float)value : 0f;
             ColorBuffer[idx] = outcomeMap != null
                 ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, delay, g.Steps(idx), default))
-                : ChannelColour(gate, value * scale, colorMap, undecided);
+                : ChannelColour(gate, value * scale, colorMap, undecided, cat);
         }
         double DeflectionFrom(Scene sc, int x, int y, ReadOnlySpan<double> fin)
         {
@@ -750,7 +752,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
                 ColorBuffer[idx] = sky && gate == escapedGate
                     ? scene.SkyColour(s) | 0xFF000000u
                     : outcomeMap != null ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, sys.Delay, o.Steps, s))
-                    : Colour(gate, escapedGate, gateCount, smooth, billiardMap, colorMap, undecided);
+                    : Colour(gate, escapedGate, gateCount, smooth, billiardMap, colorMap, undecided, cat);
                 return;
             }
             double value = scene.ChannelValue(channel, o, sys, s);
@@ -758,8 +760,8 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
             ColorBuffer[idx] = outcomeMap != null
                 ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, sys.Delay, o.Steps, s))
                 : shadeFates
-                ? ShadedFate(gate, gateCount, value * scale, sys.Wind[scene.ReferenceHole(o, sys)], billiardMap, undecided)
-                : ChannelColour(gate, value * scale, colorMap, undecided);
+                ? ShadedFate(gate, gateCount, value * scale, sys.Wind[scene.ReferenceHole(o, sys)], billiardMap, undecided, cat)
+                : ChannelColour(gate, value * scale, colorMap, undecided, cat);
         }
 
         // #1970 — solid blocks (opt-in, Fate colouring only): a block whose outer ring is all
@@ -804,11 +806,11 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
 
     // #1924 — a channel through the active palette. Undecided rays take the interior colour;
     // a ray with no value (deflection of a captured ray) keeps its hole's shadow colour.
-    private static uint ChannelColour(int gate, double v, IColorMap map, uint undecided)
+    private static uint ChannelColour(int gate, double v, IColorMap map, uint undecided, in CategoryColours cat)
     {
         if (gate < 0) return undecided | 0xFF000000u;
         if (!double.IsFinite(v))
-            return unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(gate), ShadowShade)) | 0xFF000000u;
+            return unchecked((uint)BilliardColorHelper.Shade(cat.Base(gate, BilliardColorHelper.GateColor(gate)), cat.Shade(ShadowShade))) | 0xFF000000u;
         return PaletteColour(map, v);
     }
 
@@ -827,17 +829,19 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
     // #1924 — "hue = basin, brightness = channel" (OutcomePainter.ShadedFate since #2262). A billiard
     // theme gets the half-turns as its bounce count.
     private static uint ShadedFate(int gate, int gateCount, double v, double windRadians,
-                                   IBilliardColorMap? billiard, uint undecided)
+                                   IBilliardColorMap? billiard, uint undecided, in CategoryColours cat)
         => OutcomePainter.ShadedFate(gate, gateCount, v, (int)Math.Clamp(Math.Floor(windRadians / Math.PI), 0, MaxHalfTurns), MaxHalfTurns,
-                                     billiard, BilliardColorHelper.GateColor(gate), undecided);
+                                     cat.Has(gate) ? null : billiard, cat.Base(gate, BilliardColorHelper.GateColor(gate)), undecided);
 
     /// <summary>#1924 — half-turn cap passed to billiard themes as the bounce range.</summary>
     public const int MaxHalfTurns = 32;
 
     private static uint Colour(int gate, int escapedGate, int gateCount, float smooth,
-                               IBilliardColorMap? billiard, IColorMap map, uint undecided)
+                               IBilliardColorMap? billiard, IColorMap map, uint undecided, in CategoryColours cat)
     {
-        if (billiard != null)
+        // #2267: a fate's own colour wins over the theme; for escaped rays it is a flat sky.
+        if (gate == escapedGate && cat.Has(gate)) return unchecked((uint)cat.Base(gate, 0)) | 0xFF000000u;
+        if (billiard != null && !cat.Has(gate))
         {
             float pl = Math.Clamp(smooth / 6f, 0f, 1f);
             return unchecked((uint)billiard.MapBilliard(gate, gateCount, 0, 1, pl)) | 0xFF000000u;
@@ -845,7 +849,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
         if (gate < 0) return undecided | 0xFF000000u;
         if (gate == escapedGate)
             return PaletteColour(map, smooth * DelayPaletteScale);
-        return unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(gate), ShadowShade)) | 0xFF000000u;
+        return unchecked((uint)BilliardColorHelper.Shade(cat.Base(gate, BilliardColorHelper.GateColor(gate)), cat.Shade(ShadowShade))) | 0xFF000000u;
     }
 
     // #1373 drag preview: a smaller sibling, upscaled.

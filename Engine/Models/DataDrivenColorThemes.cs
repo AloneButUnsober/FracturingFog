@@ -16,6 +16,7 @@ using FracturingFog.Interefaces;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace FracturingFog.Models
 {
@@ -464,7 +465,7 @@ namespace FracturingFog.Models
     /// only pass maxIter fall back to n = floor(smooth). Primality: the built-in's
     /// exact trial division.
     /// </summary>
-    public sealed class DataDrivenPrimeBands : GradientColorMap, IColorMap, IColorMapHandlesInSet, INamedColorMap, IThemePostFx
+    public sealed class DataDrivenPrimeBands : GradientColorMap, IColorMap, IColorMapHandlesInSet, INamedColorMap, IThemePostFx, ICategoryTheme
     {
         public string DisplayName { get; }
         public string DisplayCategory { get; }
@@ -481,6 +482,7 @@ namespace FracturingFog.Models
         uint? IColorMap.OutOfBoundsColor => _oobColor;
 
         private readonly uint _colorA, _colorB, _colorSpecial;
+        private uint?[]? _over;   // #2267 — PrimeBandColors: A, B, special
         public InSetColorData? ExportColorA { get; }
         public InSetColorData? ExportColorB { get; }
         public InSetColorData? ExportColorSpecial { get; }
@@ -526,6 +528,33 @@ namespace FracturingFog.Models
             _ => n == 2 ? 0 : 1,
         };
 
+        // #2267 — categories in PrimeBandColors order: 0 = class A, 1 = class B, 2 = special.
+        public ICategoryTheme WithCategoryColours(in ThemeCategoryColours c)
+        {
+            var list = UserSystemFatePalette.ParseList(c.Prime);
+            if (!list.Any(e => e != null)) return this;
+            var own = (DataDrivenPrimeBands)MemberwiseClone();
+            own._over = list;
+            return own;
+        }
+
+        public string CategoryKey => nameof(FractalParameters.PrimeBandColors);
+        public string CategoryName(int k) => (ExportModulus, k) switch
+        {
+            (PrimeBandModulus.Mod4, 0) => "primes 1 mod 4",
+            (PrimeBandModulus.Mod4, 1) => "primes 3 mod 4",
+            (PrimeBandModulus.Mod6, 0) => "primes 1 mod 6",
+            (PrimeBandModulus.Mod6, 1) => "primes 5 mod 6",
+            (PrimeBandModulus.Mod6, _) => "2 and 3",
+            (_, 0) => "odd primes",
+            (_, 1) => "(unused)",
+            _ => "2",
+        };
+        public bool IsCustom(int k) => _over is { } o && k >= 0 && k < o.Length && o[k] != null;
+        public uint CategoryColour(int k) => IsCustom(k) ? _over![k]!.Value : k switch { 0 => _colorA, 1 => _colorB, _ => _colorSpecial };
+        public int CategoryOf(int n) => n < 0 || !PrimeEscapeGoldCyanMap.IsPrime((uint)n) ? -1
+            : PrimeClass(n, ExportModulus) switch { 0 => 2, 1 => 0, _ => 1 };
+
         public override int Map(float smooth, float distance, int iterations)
         {
             int n;
@@ -537,7 +566,7 @@ namespace FracturingFog.Models
             else n = iterations;
 
             if (n >= 0 && PrimeEscapeGoldCyanMap.IsPrime((uint)n))
-                return unchecked((int)(PrimeClass(n, ExportModulus) switch { 0 => _colorSpecial, 1 => _colorA, _ => _colorB }));
+                return unchecked((int)CategoryColour(CategoryOf(n)));
 
             uint g = unchecked((uint)base.Map(smooth, distance, MaxIterations));
             float k = ExportCompositeDim;

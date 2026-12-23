@@ -51,16 +51,29 @@ internal static class NewtonBasinColoring
     /// alpha), so this method is only defined for basin &gt;= 0.
     /// </summary>
     public static uint ConvergedColor(
-        INewtonColorMap? map, int basin, int totalBasins, int iter, int maxIter, double zr, double zi)
+        INewtonColorMap? map, int basin, int totalBasins, int iter, int maxIter, double zr, double zi,
+        in CategoryColours cat = default)
     {
+        if (cat.Has(basin)) return Own(cat, basin, iter, maxIter);
         if (map != null)
             return unchecked((uint)map.MapNewton(basin, totalBasins, iter, maxIter, zr, zi));
 
         // Built-in fallback — identical to the calculators' inline else-branch.
         float hue = (float)basin / totalBasins;
         float shade = 1.0f - Math.Min(iter / (float)maxIter, 0.9f);
-        return unchecked((uint)HsvToArgb(hue, 1.0f, shade));
+        return unchecked((uint)HsvToArgb(hue, 1.0f, cat.Shade(shade)));
     }
+
+    /// <summary>#2267 — a root's own colour (CategoryColors), darker with the count like the built-in hues.
+    /// It wins over a Newton theme.</summary>
+    private static uint Own(in CategoryColours cat, int basin, float iter, int maxIter)
+        => unchecked((uint)BilliardColorHelper.Shade(cat.Base(basin, 0),
+               cat.Shade(1.0f - Math.Min(iter / Math.Max(1, maxIter), 0.9f)))) | 0xFF000000u;
+
+    /// <summary>#2267 — a root's colour before shading: its own, the Newton theme's at 0 iterations, or the
+    /// built-in hue (legends).</summary>
+    public static uint BaseColor(INewtonColorMap? map, int basin, int totalBasins, int maxIter, in CategoryColours cat)
+        => ConvergedColor(map, basin, totalBasins, 0, maxIter, 0, 0, cat) | 0xFF000000u;
 
     /// <summary>#1294 — Nova colour for a CONVERGED pixel. A Newton theme
     /// (<paramref name="map"/>) keeps its basin colouring; any other palette
@@ -71,8 +84,9 @@ internal static class NewtonBasinColoring
     /// The caller sets the per-pixel dither.</summary>
     public static uint NovaConvergedColor(
         INewtonColorMap? map, IColorMap palette, int basin, int totalBasins,
-        float smooth, int maxIter, double zr, double zi)
+        float smooth, int maxIter, double zr, double zi, in CategoryColours cat = default)
     {
+        if (cat.Has(basin)) return Own(cat, basin, smooth, maxIter);
         if (map != null)
             return unchecked((uint)map.MapNewton(basin, totalBasins, (int)smooth, maxIter, zr, zi));
         return unchecked((uint)palette.Map(smooth, 0f, maxIter, 0f, 0f, (float)zr, (float)zi, 0f, 0f));
@@ -140,7 +154,7 @@ internal static class NewtonBasinColoring
         double[] cdf, int bins, int sourceMaxIter,
         double strength, double ditherIterStrength,
         out long convergedCount, out long saturatedCount,
-        IColorMap? novaPalette = null)
+        IColorMap? novaPalette = null, CategoryColours cat = default)
     {
         convergedCount = 0;
         saturatedCount = 0;
@@ -179,7 +193,7 @@ internal static class NewtonBasinColoring
                     // #1294 — Nova keeps its smooth count (no integer rounding).
                     float effS = (float)Math.Clamp(effF, 0.0, maxIter);
                     GradientColorMap.SetDitherForPixel(x, y);
-                    color[i] = NovaConvergedColor(map, novaPalette, bsn, totalBasins, effS, maxIter, finalZr[i], finalZi[i]);
+                    color[i] = NovaConvergedColor(map, novaPalette, bsn, totalBasins, effS, maxIter, finalZr[i], finalZi[i], cat);
                     continue;
                 }
 
@@ -187,7 +201,7 @@ internal static class NewtonBasinColoring
                 if (effIter < 0) effIter = 0;
                 else if (effIter > maxIter) effIter = maxIter;
 
-                color[i] = ConvergedColor(map, bsn, totalBasins, effIter, maxIter, finalZr[i], finalZi[i]);
+                color[i] = ConvergedColor(map, bsn, totalBasins, effIter, maxIter, finalZr[i], finalZi[i], cat);
             }
             Interlocked.Add(ref conv, localConv);
             Interlocked.Add(ref sat, localSat);

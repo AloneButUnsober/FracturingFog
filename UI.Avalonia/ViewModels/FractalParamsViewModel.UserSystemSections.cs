@@ -300,10 +300,6 @@ public sealed partial class FractalParamsViewModel
         }
     }
 
-    /// <summary>The safe palette offered by a fate swatch's flyout (the defaults, then the no-fate grey).</summary>
-    public IReadOnlyList<string> UserSysSafePalette { get; } =
-        UserSystemFatePalette.Default.Select(UserSystemFatePalette.Hex).Append(UserSystemFatePalette.Hex(UserSystemFatePalette.NoFate)).ToArray();
-
     private ReactiveCommand<Unit, Unit>? _usResetColoursCmd;
     /// <summary>Every fate and the no-fate colour back to the default palette.</summary>
     public ReactiveCommand<Unit, Unit> UserSysResetColoursCommand => _usResetColoursCmd ??= ReactiveCommand.Create(() =>

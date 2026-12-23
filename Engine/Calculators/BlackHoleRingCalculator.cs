@@ -140,7 +140,8 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         int w = Width, h = Height;
         var (frameW, frameH, offX, offY) = Frame.Resolve(w, h);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom, vs = scene.VelocityScale;
-        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+                                       CategoryColours.From(FractalType.BlackHoleRingOrbits, FractalParameters));
         double shadeRef = Math.Log(1.0 + scene.FateTime);
         void Store(int idx, int gate, double time, int steps, ReadOnlySpan<double> fin)
         {

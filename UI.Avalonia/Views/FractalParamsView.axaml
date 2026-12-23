@@ -89,7 +89,8 @@
 
         <!-- Body -->
         <ScrollViewer Grid.Row="2" x:Name="BodyScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <Panel Margin="14,10,14,10">
+            <StackPanel Margin="14,10,14,10">
+            <Panel>
                 <StackPanel x:Name="SettingsPage" Spacing="6">
                     <ContentControl x:Name="FormHost" />
                     <TextBlock IsVisible="{Binding HasNoParams}"
@@ -116,6 +117,9 @@
                     </ItemsControl>
                 </StackPanel>
             </Panel>
+            <!-- #2267: the legend of a frame with categories (roots, gates, fates ...), under every tab. -->
+            <v:CategoryLegendView x:Name="CategoryLegend" />
+            </StackPanel>
         </ScrollViewer>
 
         <!-- Footer -->

@@ -111,7 +111,8 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
     {
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = MixmasterScene.Build(FractalParameters);
-        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters));
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+                                       CategoryColours.From(FractalType.MixmasterBasins, FractalParameters));
         double shadeRef = Math.Log(1.0 + scene.TimeCap);
 
         int width = Width, height = Height;
