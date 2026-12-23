@@ -811,6 +811,29 @@ more than eight params keeps the extras at their declared values.
   frames now run on the GPU (D3D11: Driven Pendulum 4.0×, Damped Pendulum Wells 8.3×, Henon-Heiles Twin
   1.7×, Three-Body Twin 0.7× the CPU), within the rule (at most 2 interior pixels against a floor of 2).
 
+### 8.13 C1 as built (#2261): ColorGen outcome inputs
+
+- **Interface** (`Engine/Interefaces/IOutcomeColorMap.cs`): one record per trajectory, `OutcomeSample`
+  (fate, fate count, time raw and normalised, steps, classified, final state, monitors, energy drift, and
+  the reserved ftle / fli / megno), and `Needs`, the groups a theme reads. Inputs are listed in the ColorGen
+  guide §2.3. Interpreter only, like the billiard (#633) and wave (#1593) inputs.
+- **One colour pass** (`Engine/Models/OutcomePainter.cs`): the eight ODE families with a gate per pixel hand
+  it the sample and it picks the outcome theme, the billiard theme or the built-in palette. The User System
+  and Black Hole Shadows calculators call the outcome theme from their own colour functions. The colour pass
+  always runs on the CPU, on the traces of either route.
+- **Language**: `monitor NAME = EXPR` (at most 8), evaluated once per launch on the final state. Not a
+  reserved word. It adds nothing to the trace or to a GPU kernel.
+- **Names**: the inputs' names were free before, so a `let` may reuse one and wins from the next line on.
+  Saved themes keep parsing and keep their class (no special map unless an input is really read).
+- **Limits**: a launch-volume cell keeps only fate, time and classified, so the other inputs read 0 on User
+  System Volume. A Black Hole Shadows theme that reads the state renders on the CPU, since the GPU kernel
+  does not return it. Only the first eight state variables are exposed (Spinning Binaries has 13).
+- **Checks** (`Server.Tests/S2261OutcomeColorGenTests.cs`): a damped pendulum written out in the test and
+  handed straight to the integrator gives the same value as every input's pixel; the built-in families
+  against their own trace of the pixel's launch; the poster and command-line route equals the live frame;
+  the GPU route's sample equals the CPU's. All built-in presets of the categorical types render bit for bit
+  as before under four themes (one-off comparison against main, 294 frames).
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

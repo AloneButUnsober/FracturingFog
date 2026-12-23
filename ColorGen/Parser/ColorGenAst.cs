@@ -159,6 +159,26 @@ public static class CgInputs
         "waveAlpha", "waveFAlpha", "waveAlphaMin", "waveAlphaMax", "waveOnSet",
         "waveFirstChild", "waveLastChild", "waveChildren",
         "waveXi", "waveZeta",
+        // #2261 — outcome inputs (physics families). A program referencing any of these
+        // renders through the outcome-aware interpreter path (IOutcomeColorMap). CPU-only.
+        // Unlike the inputs above, a `let` may reuse these names (see OutcomeScalars).
+        "fate", "fateCount", "time", "timeNorm", "steps", "classified", "stateCount",
+        "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7",
+        "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7",
+        "energyDrift", "ftle", "fli", "megno",
+    };
+
+    /// <summary>#2261 — subset of <see cref="Scalars"/> that are per-pixel outcome inputs. A
+    /// ColorGen program referencing any of these is rendered through the outcome-aware
+    /// interpreter path (<c>IOutcomeColorMap</c>). These short names came after themes that
+    /// may already bind them (<c>let time = ...</c>, <c>let s1 = ...</c>), so a program's own
+    /// <c>let</c> of the same name is allowed and wins from that line on.</summary>
+    public static readonly HashSet<string> OutcomeScalars = new(StringComparer.Ordinal)
+    {
+        "fate", "fateCount", "time", "timeNorm", "steps", "classified", "stateCount",
+        "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7",
+        "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7",
+        "energyDrift", "ftle", "fli", "megno",
     };
 
     /// <summary>#1593 — subset of <see cref="Scalars"/> that are double-slit wave

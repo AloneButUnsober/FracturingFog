@@ -106,9 +106,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
     {
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = SpinningBinaryScene.Build(FractalParameters);
-        var billiardMap = ColorMap as IBilliardColorMap;
-        ColorMap.MaxIterations = MaxIterations;
-        uint none = ColorMap.InSetColor | 0xFF000000u;
+        var paint = new OutcomePainter(ColorMap, MaxIterations);
         double maxOrbits = scene.MaxOrbits;
 
         int width = Width, height = Height;
@@ -116,24 +114,19 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
 
-        void Store(int idx, in SpinningBinaryOutcome o)
+        void Store(int idx, in SpinningBinaryOutcome o, ReadOnlySpan<double> fin)
         {
             GateBuffer[idx] = (sbyte)o.Gate;
             SmoothBuffer[idx] = (float)o.Orbits;
             double t = Math.Clamp(o.Orbits / Math.Max(1.0, maxOrbits), 0.0, 1.0);
-            uint col;
-            if (billiardMap != null)
-                col = unchecked((uint)billiardMap.MapBilliard(o.Gate, SpinningBinaryScene.GateCount, (int)Math.Round(t * ShadeCap), ShadeCap, (float)t)) | 0xFF000000u;
-            else if (o.Gate < 0)
-                col = none;
-            else
-                col = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), (float)(1.0 - 0.6 * t))) | 0xFF000000u;
-            ColorBuffer[idx] = col;
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, SpinningBinaryScene.GateCount, o.Time, t, o.Steps, fin),
+                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.6 * t));
         }
         void Pixel(int idx, Span<double> s)
         {
             var (t1, t2) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            Store(idx, scene.Trace(t1, t2, s));
+            var o = scene.Trace(t1, t2, s);
+            Store(idx, o, s);
         }
 
         // #2049 part 2 — the GPU route (shared ODE frame).
@@ -147,7 +140,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
                 scene.LaunchState(t1, t2, st);
                 return true;
             },
-            (idx, res, i) => Store(idx, SpinningBinaryGpu.OutcomeOf(scene, res, i)),
+            (idx, res, i) => Store(idx, SpinningBinaryGpu.OutcomeOf(scene, res, i), res.Final.AsSpan(i * SpinningBinarySystem.StateSize, SpinningBinarySystem.StateSize)),
             idx => { Span<double> s = stackalloc double[SpinningBinarySystem.StateSize]; Pixel(idx, s); },
             ct);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route

@@ -285,7 +285,8 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     /// darker for later outcomes by <see cref="UserSystemScene.ShadeByTime"/>; classify fates at full
     /// brightness (they all end at the time limit). Time to fate / Steps / Energy drift: the active palette
     /// on the channel (<see cref="ChannelValue"/>). No fate: <c>UserSysNoFateColor</c> (#2A2A2A); not a
-    /// launch: dark grey. A categorical (billiard) colour theme overrides the fate colours.</summary>
+    /// launch: dark grey. A categorical (billiard) colour theme overrides the fate colours; a theme that
+    /// reads outcome inputs (#2261) colours every launch itself.</summary>
     public static Func<UserSystemOutcome, uint> ColourFn(IColorMap colorMap, int maxIterations, UserSystemScene scene)
     {
         var billiardMap = colorMap as IBilliardColorMap;
@@ -297,6 +298,14 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         float shade = (float)scene.ShadeByTime;
         var overrides = scene.FateColours;
         double scale = BlackHoleShadowCalculator.ChannelPaletteScale * scene.ChannelScale;
+        // #2261 — a theme that reads the outcome record colours every launch, whatever the colouring is.
+        if (colorMap is IOutcomeColorMap outcomeMap)
+        {
+            int stateCount = scene.Model.N;
+            return o => o.Valid
+                ? unchecked((uint)outcomeMap.MapOutcome(SampleOf(o, gateCount, stateCount, logCap))) | 0xFF000000u
+                : ForbiddenColor;
+        }
         return o =>
         {
             if (!o.Valid) return ForbiddenColor;
@@ -316,6 +325,16 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
             return unchecked((uint)BilliardColorHelper.Shade(rgb, 1f - shade * pl)) | 0xFF000000u;
         };
     }
+
+    /// <summary>#2261 — one launch's outcome record for a ColorGen theme (<see cref="IOutcomeColorMap"/>).
+    /// timeNorm = ln(1 + time) / ln(1 + time limit); an energy drift that is not a number reads 1.</summary>
+    internal static OutcomeSample SampleOf(in UserSystemOutcome o, int fateCount, int stateCount, double logCap) => new()
+    {
+        Fate = o.Gate, FateCount = fateCount, Classified = o.Classified,
+        Time = o.Time, TimeNorm = Math.Clamp(Math.Log(1.0 + o.Time) / Math.Max(1e-9, logCap), 0.0, 1.0),
+        Steps = o.Steps, StateCount = stateCount, State = o.State, Monitors = o.Monitors,
+        EnergyDrift = !o.HasDrift ? 0.0 : double.IsNaN(o.EnergyDrift) ? 1.0 : o.EnergyDrift,
+    };
 
     /// <summary>#2257 — the raw channel of a colouring (before the palette scale): ln(1 + t),
     /// ln(1 + steps), or 16 + log10(relative energy drift) clamped at 0 (a drift of 1e-16 or less is 0, a

@@ -98,9 +98,7 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
             Array.Fill(GateBuffer, ForbiddenGate);
             return;
         }
-        var billiardMap = ColorMap as IBilliardColorMap;
-        ColorMap.MaxIterations = MaxIterations;
-        uint undecided = ColorMap.InSetColor | 0xFF000000u;
+        var paint = new OutcomePainter(ColorMap, MaxIterations);
         double logCap = Math.Log(1.0 + scene.TimeCap);
         int gateCount = Math.Max(scene.Sectors, scene.Model.ExitIf != null ? 4 : 1);
 
@@ -131,12 +129,8 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
                 double logT = Math.Log(1.0 + o.Time);
                 SmoothBuffer[idx] = (float)logT;
                 float pl = (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
-                if (billiardMap != null)
-                    ColorBuffer[idx] = unchecked((uint)billiardMap.MapBilliard(o.Gate, gateCount, Math.Min(o.Turns, MaxTurnsShade), MaxTurnsShade, pl)) | 0xFF000000u;
-                else if (o.Gate < 0)
-                    ColorBuffer[idx] = undecided;
-                else
-                    ColorBuffer[idx] = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(o.Gate), 1f - 0.75f * pl)) | 0xFF000000u;
+                ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, pl, o.Steps, s),
+                                               Math.Min(o.Turns, MaxTurnsShade), MaxTurnsShade, pl, 1f - 0.75f * pl);
             }
         });
     }

@@ -54,7 +54,17 @@ namespace FracturingFog.Models
 
         public string FatesLine => Fates.Count == 0 ? "— (no exit, attractor or classify rule: every launch is undecided)" : string.Join(" · ", Fates);
 
-        public string MonitorsLine => System.Energy == null ? "—" : "energy";
+        /// <summary>The energy, then the declared monitors with their ColorGen names (#2261).</summary>
+        public string MonitorsLine
+        {
+            get
+            {
+                var parts = new List<string>();
+                if (System.Energy != null) parts.Add("energy");
+                for (int k = 0; k < System.Monitors.Count; k++) parts.Add($"{System.Monitors[k].Name} (m{k})");
+                return parts.Count == 0 ? "—" : string.Join(" · ", parts);
+            }
+        }
 
         public string KindLine => (System.IsMap ? "discrete map" : "differential equations")
             + (System.Shorthand switch

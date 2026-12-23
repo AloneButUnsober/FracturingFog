@@ -35,6 +35,10 @@ public readonly struct MpDdOutcome
     public double Px { get; init; }
     public double Py { get; init; }
     public double Pz { get; init; }
+    /// <summary>#2261 — where the trace ended.</summary>
+    public double X { get; init; }
+    public double Y { get; init; }
+    public double Z { get; init; }
 }
 
 public static class MajumdarPapapetrouDD
@@ -220,6 +224,7 @@ public static class MajumdarPapapetrouDD
         {
             Fate = fate, Body = body, Steps = steps, Delay = delay,
             Px = (double)s.Px, Py = (double)s.Py, Pz = (double)s.Pz,
+            X = (double)s.X, Y = (double)s.Y, Z = (double)s.Z,
         };
     }
 

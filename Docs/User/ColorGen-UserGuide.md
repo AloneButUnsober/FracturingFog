@@ -125,7 +125,9 @@ return <vec3-expr>;        // last statement; must be Vec3
 ```
 
 `let` names cannot shadow built-in inputs or constants. Comments use
-`//` (line) or `/* … */` (block).
+`//` (line) or `/* … */` (block). The outcome inputs (#2261, ‖ in §2.3) are the
+one exception, so that themes written before them keep working: `let time = …;`
+is allowed, and from the next line on `time` is yours.
 
 ### 2.2 Types
 
@@ -182,6 +184,15 @@ operands and yield `1.0` / `0.0`.
 | `waveOnSet`   | scalar | **Wave, Slit Cascade** — `1` when the pixel lies on the aperture set, else `0`. ¶|
 | `waveFirstChild`, `waveLastChild`, `waveChildren` | scalar | **Wave, Slit Cascade** — the child chosen at the first and the deepest level (`0 … waveChildren − 1`; `−1` off the set), and the number of children. ¶|
 | `waveXi`, `waveZeta` | scalar | **Wave, Talbot** — the pixel's ξ (grating periods) and ζ (Talbot distances). ¶|
+| `fate`, `fateCount` | scalar | **Outcome** — which outcome the trajectory reached (`0 … fateCount-1`; `-1` = none by the time limit or step cap), and how many the frame has. ‖|
+| `time`        | scalar | **Outcome** — simulated time to that outcome (the time limit when there is none; the iteration number of a map; a black hole's extra light delay). ‖|
+| `timeNorm`    | scalar | **Outcome** — `time` on a log scale, `[0, 1]`: 1 at the time limit. ‖|
+| `steps`       | scalar | **Outcome** — accepted integrator steps. ‖|
+| `classified`  | scalar | **Outcome, User System** — `1` when the fate came from the `classify` line at the time limit, else `0`. ‖|
+| `s0` … `s7`, `stateCount` | scalar | **Outcome** — the final state (first eight variables, raw values) and how many variables there are. The order per type is in the table below. ‖|
+| `m0` … `m7`   | scalar | **Outcome, User System** — the text's `monitor` lines, in order, at the final state. ‖|
+| `energyDrift` | scalar | **Outcome, User System** — \|E_end − E_0\| / \|E_0\| of the `energy` line (`1` when it is not a number, `0` without an `energy` line). ‖|
+| `ftle`, `fli`, `megno` | scalar | **Outcome** — reserved for the chaos indicators (#2149); they read `0` for now. ‖|
 
 > **† Orbit inputs (F15).** These read the *whole orbit*, not just the
 > escape point, so a program using any of them is rendered on the CPU
@@ -227,6 +238,43 @@ operands and yield `1.0` / `0.0`.
 > the billiard inputs, wave themes run on the CPU interpreter only: no GPU
 > palette and no C# export (*Generate via ColorGen* refuses them). Details:
 > [DoubleSlit-Guide.md §5](DoubleSlit-Guide.md#5-your-own-colourings-colorgen).
+
+> **‖ Outcome inputs (#2261).** Every physics type traces one trajectory per
+> pixel and ends with an *outcome*: which fate it met, when, after how many
+> steps and in what state. These inputs hand that to a theme. They work on User
+> System, User System Volume, User Hamiltonian, User Potential, Hénon-Heiles
+> Basins, Three-Body Basins, Spinning Binaries, Mixmaster Universe, Magnetised
+> Black Hole, Black Hole Shadows and the fates view of Black Hole and Ring. On
+> **Chaotic Billiard** and **Wada Mirror Spheres** `fate` is `gateId`, `steps`
+> is `bounceCount` and `timeNorm` is `pathLength`. On any other fractal they
+> read `0`.
+>
+> An outcome theme colours every launch itself, so it replaces the type's own
+> colouring: the no-fate colour, *Shade by time*, *Colour by* and the hue = fate
+> shading are not applied on top. (The starry sky of Black Hole Shadows still
+> shows through where rays escape.) Points that are no launch at all keep the
+> type's own colour.
+>
+> The final state per type:
+>
+> | Type | `s0 …` |
+> |------|--------|
+> | User System | the `state` line's variables, in order |
+> | User Hamiltonian | the positions, then the momenta |
+> | User Potential | x, y, vx, vy |
+> | Hénon-Heiles Basins | x, y, px, py |
+> | Three-Body Basins | x, y, vx, vy (Lagrange view: the point it converged to, x, y) |
+> | Spinning Binaries | separation x, y, z, velocity x, y, z, first spin x, y |
+> | Mixmaster Universe | ln a, ln b, ln c, then their rates |
+> | Magnetised Black Hole | ρ, θ, pρ, pθ |
+> | Black Hole and Ring | ρ, z, their rates u^ρ and u^z, Λ |
+> | Black Hole Shadows | the ray's x, y, z, then its momentum |
+>
+> On **User System Volume** a cell of the volume keeps only its fate and time, so
+> `steps`, `s0…`, `m0…` and `energyDrift` read `0` there; the flat User System
+> picture has them all. Outcome themes run on the CPU interpreter only (no GPU
+> palette, no C# export). The trace itself still runs on the GPU when GPU render
+> is on, except on Black Hole Shadows with a theme that reads the state.
 
 > **Out-of-bounds colour (#615).** The **Out-of-bounds colour** toggle + picker
 > in the ColorGen editor sets a dedicated colour for the beyond-escape-radius
@@ -925,6 +973,37 @@ On the **Julibrot Pair**, `0.5 + 0.5 * cos(waveDeltaG)` is the bare two-path
 fringe (no which-path or damping): `return rgb(waveIntensity, 0.5 + 0.5 *
 cos(waveDeltaG), 0.0)` shows where η and γ wash the fringes out.
 
+### 4.21 Physics outcomes — `fate` / `s0` / `energyDrift` / `m0`
+
+For the physics types (‖ inputs). Hue from the **final angle** of a pendulum,
+bright for a quick fate and dark for a slow one. `oklch` gives every angle the
+same lightness, so the brightness means time only. Try it on the *User System -
+Driven Pendulum* region, whose `s0` is the angle θ:
+
+```cg
+let wheel = oklch(0.72, 0.13, s0);          // one turn of hue per turn of the pendulum
+return wheel * (1.0 - 0.65 * timeNorm);
+```
+
+A Duffing basin by the energy it lost: blue and amber for the two wells, deeper
+where the launch had to lose more on the way down (*User System - Duffing
+Wells*):
+
+```cg
+let lost = energyDrift / (1.0 + energyDrift);
+let well = fate < 0.5 ? rgb(0.25, 0.45, 1.0) : rgb(1.0, 0.7, 0.15);
+return fate < 0.0 ? rgb(0.1, 0.1, 0.1) : well * (1.0 - 0.75 * lost);
+```
+
+Anything else worth seeing goes into the system text as a `monitor` line. With
+`monitor spin = x*v` in the text, `m0` is that value at the end of the
+trajectory:
+
+```cg
+let k = 0.5 + 0.5 * tanh(m0);
+return mix(rgb(0.1, 0.2, 0.6), rgb(1.0, 0.8, 0.3), k);
+```
+
 ---
 
 ## 5. Compile & Load vs Generate via ColorGen
@@ -959,6 +1038,10 @@ why it is instant and why an error there is always a *parse/type* error
 > **Wave inputs are interpreter-only too.** The double-slit wave inputs (`wave*`,
 > §2.3 ¶) come from the renderer per pixel, exactly like the billiard outcome:
 > *Compile & Load* only, and *Generate via ColorGen* refuses them.
+
+> **And so are the outcome inputs.** `fate`, `time`, `steps`, `s0…`, `m0…` and the
+> other ‖ inputs of §2.3 come from the physics renderers per trajectory: *Compile
+> & Load* only, and *Generate via ColorGen* refuses them.
 
 > **Batch.** Command-line renders (`--batch --theme "<name>"`) load your **saved**
 > ColorGen library (`colorgen.json`, #1684), so a theme you have *Save…*d renders
@@ -1030,6 +1113,13 @@ Hash      hash(x) hash2(x,y)
 Ops       + - * / % ^ < <= > >= == != && || ! ?:
 Channels  .r .g .b
 Stmts     let name = expr;     return vec3-expr;
+```
+
+Outcome inputs (#2261), for the physics types; interpreter only:
+
+```
+          fate fateCount time timeNorm steps classified stateCount
+          s0 … s7 (final state)  m0 … m7 (monitor lines)  energyDrift  ftle fli megno
 ```
 
 The DSL grammar is small enough to memorise; this card plus the example

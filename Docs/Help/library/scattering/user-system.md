@@ -234,6 +234,14 @@ UserSysShadeByTime (0..1, animatable), UserSysChannelScale
 (0.01..100, animatable).
 ```
 
+Your own colouring (#2261): a ColorGen theme that reads the outcome
+inputs (fate, time, steps, the final state s0, s1, ..., energyDrift)
+colours every launch itself, whatever Colour by says. Add `monitor NAME =
+EXPR` lines to the text for other values of the final state; the
+theme reads them as m0, m1, ... Save the theme and --batch --theme
+renders the same picture. The ColorGen guide lists the inputs (2.3)
+and has pendulum and Duffing examples (4.21).
+
 Badges (#2258): on a User System view the status bar shows three
 badges: Route (GPU fp32 / GPU fp64 / CPU and why), Model (Conservative,
 Dissipative or Driven from the text) and, with an energy line, Drift

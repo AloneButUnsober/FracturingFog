@@ -172,7 +172,8 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         LastGpuMeasurement = null;
         LastFrameApproximate = false;
 
-        void Store(int idx, in HenonHeilesOutcome o)
+        var outcomeMap = colorMap as IOutcomeColorMap;   // #2261: colours every outcome itself
+        void Store(int idx, in HenonHeilesOutcome o, ReadOnlySpan<double> fin)
         {
             if (!o.Valid)
             {
@@ -184,12 +185,16 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
             ExitBuffer[idx] = (sbyte)o.Exit;
             double logT = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)logT;
-            ColorBuffer[idx] = Colour(channel, o, logT, logCap, scale, billiardMap, colorMap, undecided, shade);
+            ColorBuffer[idx] = outcomeMap != null
+                ? OutcomePainter.Outcome(outcomeMap, OutcomePainter.Sample(o.Exit, HenonHeilesSystem.ExitCount, o.Time,
+                    Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0), o.Steps, fin))
+                : Colour(channel, o, logT, logCap, scale, billiardMap, colorMap, undecided, shade);
         }
         void Pixel(int x, int y, Span<double> s)
         {
             var (a, b) = PlaneAt(x + offX + 0.5, y + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            Store(y * width + x, scene.Trace(a, b, s));
+            var o = scene.Trace(a, b, s);
+            Store(y * width + x, o, s);
         }
 
         // #2049 — the GPU route (shared ODE frame: route, kernel, Auto, trivial pixels on the CPU).
@@ -204,7 +209,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
                 var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                 return scene.LaunchState(a, b, st) && st[0] * st[0] + st[1] * st[1] <= exit2;
             },
-            (idx, r, i) => Store(idx, HenonHeilesGpu.OutcomeOf(r, i)),
+            (idx, r, i) => Store(idx, HenonHeilesGpu.OutcomeOf(r, i), r.Final.AsSpan(i * 4, 4)),
             idx => { Span<double> s = stackalloc double[4]; Pixel(idx % width, idx / width, s); },
             ct);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
