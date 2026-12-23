@@ -96,6 +96,7 @@ public sealed partial class ClusterCoordinator
         req.Mode = "image";
         req.SuppressDecorations = true;
 
+        if (SafePolicy(ThemeTilePolicy, req) is { } themeWhy) return Err("untileable-theme", themeWhy);   // #2266
         if (dto.SubRect)
         {
             string? why = SubRectPolicy == null ? "no sub-rect policy on this master" : SafeSubRectPolicy(req);

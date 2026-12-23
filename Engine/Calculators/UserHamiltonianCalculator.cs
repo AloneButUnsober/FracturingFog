@@ -25,7 +25,7 @@ public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFo
 {
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => true;
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -93,7 +93,7 @@ public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFo
         }
         var colouring = OutcomeColouring.From(FractalParameters);
         var paint = new OutcomePainter(ColorMap, MaxIterations, colouring,
-                                       CategoryColours.From(FractalType.UserHamiltonianBasins, FractalParameters));
+                                       CategoryColours.From(FractalType.UserHamiltonianBasins, FractalParameters), pixels: Width * Height);
         int stateCount = 2 * scene.Model.N;
         double logCap = Math.Log(1.0 + scene.TimeCap);
         int gateCount = Math.Max(scene.Sectors, scene.Model.Exit != null ? 4 : 1);
@@ -127,9 +127,10 @@ public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFo
                 float pl = (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
                 ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, pl, o.Steps, s[..stateCount]),
                                                OutcomePainter.Band(logT, colouring.Scale), OutcomePainter.MaxBands, pl, 1f - 0.75f * pl,
-                                               colouring.AngleState < stateCount ? s[colouring.AngleState] : double.NaN);
+                                               colouring.AngleState < stateCount ? s[colouring.AngleState] : double.NaN, idx: idx);
             }
         });
+        if (!ct.IsCancellationRequested) paint.Finish(ColorBuffer);   // #2266
     }
 
     private bool RenderPreview(CancellationToken ct)

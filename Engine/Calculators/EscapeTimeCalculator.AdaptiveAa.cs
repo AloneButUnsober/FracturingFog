@@ -32,7 +32,7 @@ public sealed partial class EscapeTimeCalculator : FracturingFog.Rendering.IAdap
 
     /// <summary>Always: no pass of this calculator reads a neighbouring pixel or
     /// carries state across frames.</summary>
-    public bool MaskExact => true;
+    public bool MaskExact => !FracturingFog.Models.TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
 
     /// <summary>The set boundary for the mask (in-set pixels read MaxIterations).</summary>
     int[]? FracturingFog.Rendering.IAdaptiveAaCalculator.AdaptiveAaIterations => IterationBuffer;

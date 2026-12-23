@@ -36,6 +36,17 @@ public sealed partial class ColorThemeEditorViewModel
         private set => this.RaiseAndSetIfChanged(ref _gradientStrip, value);
     }
 
+    /// <summary>#2266 — side of <see cref="TwoChannelSquare"/>, in samples.</summary>
+    public const int SquareSamples = 48;
+    private uint[]? _twoChannelSquare;
+    /// <summary>#2266 — the Bivariate kind's 2D palette as edited (<see cref="SquareSamples"/> squared, top
+    /// row first); null for the other kinds. Raises on change.</summary>
+    public uint[]? TwoChannelSquare
+    {
+        get => _twoChannelSquare;
+        private set => this.RaiseAndSetIfChanged(ref _twoChannelSquare, value);
+    }
+
     /// <summary>Raised after a theme (or a new / copied one) is loaded: the
     /// editor's state now matches its source, so the A side of A | B compare
     /// can be taken from the next frame.</summary>
@@ -46,6 +57,7 @@ public sealed partial class ColorThemeEditorViewModel
     {
         ColorThemeKindDef.OrbitTrap => "Orbit Trap",
         ColorThemeKindDef.PrimeBands => "Prime Bands",
+        ColorThemeKindDef.Bivariate => "Two Channels",
         _ => Kind.ToString(),
     };
 
@@ -115,6 +127,8 @@ public sealed partial class ColorThemeEditorViewModel
     private void RebuildStrip()
     {
         var def = BuildDef();
+        try { TwoChannelSquare = def.Kind == ColorThemeKindDef.Bivariate ? _service.SampleThemeSquare(def, SquareSamples) : null; }
+        catch { TwoChannelSquare = null; }
         // Sample the stops as a plain gradient (0 → 1 once) so the strip lines
         // up with the stop handles for every kind: a cycling map repeats the
         // palette along the iterations and 3D kinds shade it.

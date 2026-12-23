@@ -130,6 +130,7 @@ public static class ClusterEntry
             // #2199 — exact sub-rect tiles for the families with their own geometry (the physics /
             // basin families): the Engine decides from the request's family and settings.
             SubRectPolicy = HostFractalRenderEngine.SubRectRefusal,
+            ThemeTilePolicy = HostFractalRenderEngine.ThemeTileRefusal,   // #2266
             ReferenceOrbitProvider = (request, maxIter) =>
             {
                 try

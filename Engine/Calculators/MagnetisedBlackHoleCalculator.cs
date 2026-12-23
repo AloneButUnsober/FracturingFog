@@ -51,7 +51,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
     /// <summary>Always true: no pass reads neighbouring pixels.</summary>
-    public bool MaskExact => true;
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -115,7 +115,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = MagnetisedBhScene.Build(FractalParameters);
         var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
-                                       CategoryColours.From(FractalType.MagnetisedBlackHole, FractalParameters));
+                                       CategoryColours.From(FractalType.MagnetisedBlackHole, FractalParameters), pixels: Width * Height);
         const int stateCount = 4;   // rho, theta and their momenta (the kernel's last two are constants)
         double shadeRef = Math.Log(1.0 + scene.TimeCap);
 
@@ -138,7 +138,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
             ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, MagnetisedBhSystem.GateCount, o.Time, t, o.Steps, fin),
-                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), fin[1]);   // theta
+                                           (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), fin[1], idx: idx);   // theta
         }
         void Pixel(int idx, Span<double> s)
         {
@@ -163,6 +163,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;
+        if (gpu.OnGpu) paint.Finish(ColorBuffer);   // #2266
         if (gpu.OnGpu || ct.IsCancellationRequested) return;
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
@@ -178,6 +179,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
                 Pixel(idx, s);
             }
         });
+        if (!ct.IsCancellationRequested) paint.Finish(ColorBuffer);   // #2266
     }
 
     // #1373 drag preview: a smaller sibling, upscaled.

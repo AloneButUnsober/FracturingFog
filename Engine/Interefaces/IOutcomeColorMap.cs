@@ -104,6 +104,11 @@ namespace FracturingFog.Interefaces
         public OutcomeVector Monitors;
         /// <summary>Relative change of the declared energy (0 without one).</summary>
         public double EnergyDrift;
+        /// <summary>#2266 — <see cref="EnergyDrift"/> is a measured value (the system declares an energy).</summary>
+        public bool HasEnergy;
+        /// <summary>#2266 — the family's final angle in radians, when it has one (<see cref="HasAngle"/>).</summary>
+        public double Angle;
+        public bool HasAngle;
         /// <summary>Reserved for the chaos indicators (#2149): 0 until then.</summary>
         public double Ftle, Fli, Megno;
         /// <summary>#1525 — Billiard Rays only.</summary>

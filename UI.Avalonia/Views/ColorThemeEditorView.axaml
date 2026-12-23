@@ -201,6 +201,8 @@
                                  ToolTip.Tip="Per-gate colours for the chaotic-billiard scatterer; stops are the per-gate palette" />
                     <RadioButton Classes="seg" GroupName="kind" Content="Prime Bands" IsChecked="{Binding IsPrimeBands}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                  ToolTip.Tip="Prime escape counts get flat colours by class; other counts show the gradient, dimmed" />
+                    <RadioButton Classes="seg" GroupName="kind" Content="Two Channels" IsChecked="{Binding IsBivariate}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                 ToolTip.Tip="Two quantities at once pick a colour in a square: iterations and distance, or a physics type's fate and time" />
                 </UniformGrid>
                 <TextBlock Classes="hint" Text="Only the sections this kind uses are shown." />
             </StackPanel>
@@ -252,6 +254,43 @@
                         <Slider Value="{Binding PrimeCompositeDim}" Minimum="0" Maximum="1" VerticalAlignment="Center"
                                 ToolTip.Tip="Brightness of the gradient on counts that are not prime (0 = black)" />
                         <NumericUpDown Grid.Column="1" Value="{Binding PrimeCompositeDim}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" />
+                    </Grid>
+                </Grid>
+            </StackPanel>
+
+            <!-- ── Two Channels (#2266) ─────────────────────────────── -->
+            <StackPanel x:Name="BivariateSection" Spacing="6" IsVisible="{Binding ShowBivariate}">
+                <TextBlock Classes="title" Text="Two channels" />
+                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                    <TextBlock Classes="lbl" Text="Escape-time" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding TwoChannelEscapeOptions}" SelectedItem="{Binding TwoChannelEscape}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="What the two axes read on Mandelbrot, Julia and the other escape-time types: iterations across, distance or orbit trap up" />
+                    <TextBlock Grid.Row="1" Classes="lbl" Text="Trap shape" IsVisible="{Binding ShowTwoChannelTrap}" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding ShowTwoChannelTrap}" ItemsSource="{Binding TrapShapeOptions}" SelectedItem="{Binding TrapShape}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="The shape the orbit's distance is measured to" />
+                    <TextBlock Grid.Row="2" Classes="lbl" Text="Physics" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TwoChannelPhysicsOptions}" SelectedItem="{Binding TwoChannelPhysics}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="What the two axes read on the physics types. A type without a final angle uses its fate; one without an energy uses the time." />
+                    <TextBlock Grid.Row="3" Classes="lbl" Text="Palette" />
+                    <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding TwoChannelPaletteOptions}" SelectedItem="{Binding TwoChannelPalette}" HorizontalAlignment="Stretch"
+                              ToolTip.Tip="Corners: a square blended between four colours. GradientByLightness: the stops across, brightness up." />
+                    <Grid x:Name="TwoChannelSquareGrid" Grid.Row="4" Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" HorizontalAlignment="Left">
+                        <Border Grid.RowSpan="2" Grid.Column="1" BorderThickness="1" BorderBrush="#2E2E2E" Width="122" Height="122">
+                            <Image x:Name="TwoChannelImage" Stretch="Fill" ToolTip.Tip="First channel left to right, second channel bottom to top" />
+                        </Border>
+                        <ColorPicker IsVisible="{Binding ShowTwoChannelCorners}" Grid.Row="0" Grid.Column="0" VerticalAlignment="Top" Color="{Binding CornerLowHighHex, Mode=TwoWay, Converter={StaticResource Hex}, ConverterParameter=E69F00}" ToolTip.Tip="First channel low, second high (default amber)" />
+                        <ColorPicker IsVisible="{Binding ShowTwoChannelCorners}" Grid.Row="0" Grid.Column="2" VerticalAlignment="Top" Color="{Binding CornerHighHighHex, Mode=TwoWay, Converter={StaticResource Hex}, ConverterParameter=F2F2F2}" ToolTip.Tip="Both channels high (default near-white)" />
+                        <ColorPicker IsVisible="{Binding ShowTwoChannelCorners}" Grid.Row="1" Grid.Column="0" VerticalAlignment="Bottom" Color="{Binding CornerLowLowHex, Mode=TwoWay, Converter={StaticResource Hex}, ConverterParameter=161616}" ToolTip.Tip="Both channels low (default near-black)" />
+                        <ColorPicker IsVisible="{Binding ShowTwoChannelCorners}" Grid.Row="1" Grid.Column="2" VerticalAlignment="Bottom" Color="{Binding CornerHighLowHex, Mode=TwoWay, Converter={StaticResource Hex}, ConverterParameter=0072B2}" ToolTip.Tip="First channel high, second low (default blue)" />
+                    </Grid>
+                    <CheckBox Grid.Row="5" Grid.Column="1" Content="Equalise both channels" IsChecked="{Binding TwoChannelEqualise}"
+                              ToolTip.Tip="Spread each channel evenly over the frame, so the whole square is used (Mandelbrot, the escape-time and transcendental families and the physics types)" />
+                    <TextBlock Grid.Row="6" Classes="lbl" Text="Middle at" IsEnabled="{Binding !TwoChannelEqualise}" />
+                    <Grid Grid.Row="6" Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="8" IsEnabled="{Binding !TwoChannelEqualise}">
+                        <NumericUpDown Value="{Binding TwoChannelScaleA}" Minimum="0.01" Maximum="10000" Increment="1" FormatString="0.##"
+                                       ToolTip.Tip="Escape-time types: the iteration count at the middle of the first axis" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding TwoChannelScaleB}" Minimum="0.01" Maximum="10000" Increment="1" FormatString="0.##"
+                                       ToolTip.Tip="Escape-time types: the distance at the middle of the second axis, in pixels (orbit trap: hundredths of a plane unit)" />
                     </Grid>
                 </Grid>
             </StackPanel>

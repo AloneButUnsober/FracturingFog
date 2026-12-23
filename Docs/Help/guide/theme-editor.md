@@ -25,7 +25,8 @@ facts live in one place, the [Color Theme Editor guide](../../User/ColorThemeEdi
 
 ## Theme Kinds
 
-Gradient, Cycling, Phong3D, Pbr3D, Orbit Trap, Categorical and Prime Bands:
+Gradient, Cycling, Phong3D, Pbr3D, Orbit Trap, Categorical, Prime Bands and
+[Two Channels](../../User/ColorThemeEditor-Guide.md#two-channels):
 [4. Kind Selector](../../User/ColorThemeEditor-Guide.md#4-kind-selector) and [7. Cycle Speed](../../User/ColorThemeEditor-Guide.md#7-cycle-speed).
 
 ## Color Stops

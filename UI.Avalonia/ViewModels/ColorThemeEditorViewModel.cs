@@ -326,6 +326,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
                 this.RaisePropertyChanged(nameof(IsOrbitTrap));
                 this.RaisePropertyChanged(nameof(IsCategorical));
                 this.RaisePropertyChanged(nameof(IsPrimeBands));   // #1634
+                this.RaisePropertyChanged(nameof(IsBivariate));    // #2266
                 FieldChanged();
             }
         }
@@ -338,6 +339,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
     public bool IsOrbitTrap { get => Kind == ColorThemeKindDef.OrbitTrap; set { if (value) Kind = ColorThemeKindDef.OrbitTrap; } }
     public bool IsCategorical { get => Kind == ColorThemeKindDef.Categorical; set { if (value) Kind = ColorThemeKindDef.Categorical; } }
     public bool IsPrimeBands { get => Kind == ColorThemeKindDef.PrimeBands; set { if (value) Kind = ColorThemeKindDef.PrimeBands; } }   // #1634
+    public bool IsBivariate { get => Kind == ColorThemeKindDef.Bivariate; set { if (value) Kind = ColorThemeKindDef.Bivariate; } }   // #2266
 
     private bool _showCycle;
     public bool ShowCycle { get => _showCycle; private set => this.RaiseAndSetIfChanged(ref _showCycle, value); }
@@ -374,6 +376,9 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
         ShowOrbitTrap = Kind == ColorThemeKindDef.OrbitTrap;
         ShowCategorical = Kind == ColorThemeKindDef.Categorical;   // #630
         ShowPrimeBands = Kind == ColorThemeKindDef.PrimeBands;     // #1634
+        ShowBivariate = Kind == ColorThemeKindDef.Bivariate;       // #2266
+        ShowTwoChannelCorners = ShowBivariate && TwoChannelPalette == TwoChannelPaletteModeDef.Corners;
+        ShowTwoChannelTrap = ShowBivariate && TwoChannelEscape == TwoChannelEscapePairDef.IterationsTrap;
         ShowGaussianPrime = ShowOrbitTrap && TrapShape == OrbitTrapShapeDef.GaussianPrime;
     }
 
@@ -451,6 +456,74 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
     }
 
     internal static string DefToHex(InSetColorDef? c) => c == null ? "" : $"{c.R:X2}{c.G:X2}{c.B:X2}";
+
+    // ── Two channels (#2266) ────────────────────────────────────────────────
+    public TwoChannelPaletteModeDef[] TwoChannelPaletteOptions { get; } = Enum.GetValues<TwoChannelPaletteModeDef>();
+    public TwoChannelEscapePairDef[] TwoChannelEscapeOptions { get; } = Enum.GetValues<TwoChannelEscapePairDef>();
+    public TwoChannelPhysicsPairDef[] TwoChannelPhysicsOptions { get; } = Enum.GetValues<TwoChannelPhysicsPairDef>();
+
+    private TwoChannelPaletteModeDef _twoChannelPalette = TwoChannelPaletteModeDef.Corners;
+    /// <summary>Corner square, or the gradient with its brightness from the second channel.</summary>
+    public TwoChannelPaletteModeDef TwoChannelPalette
+    {
+        get => _twoChannelPalette;
+        set { if (EditorValue.Same(_twoChannelPalette, value)) return; this.RaiseAndSetIfChanged(ref _twoChannelPalette, value); UpdateVisibleKindSections(); FieldChanged(); }
+    }
+
+    private TwoChannelEscapePairDef _twoChannelEscape = TwoChannelEscapePairDef.IterationsDistance;
+    /// <summary>Channels on escape-time types.</summary>
+    public TwoChannelEscapePairDef TwoChannelEscape
+    {
+        get => _twoChannelEscape;
+        set { if (EditorValue.Same(_twoChannelEscape, value)) return; this.RaiseAndSetIfChanged(ref _twoChannelEscape, value); UpdateVisibleKindSections(); FieldChanged(); }
+    }
+
+    private TwoChannelPhysicsPairDef _twoChannelPhysics = TwoChannelPhysicsPairDef.FateTime;
+    /// <summary>Channels on physics types.</summary>
+    public TwoChannelPhysicsPairDef TwoChannelPhysics
+    {
+        get => _twoChannelPhysics;
+        set { if (EditorValue.Same(_twoChannelPhysics, value)) return; this.RaiseAndSetIfChanged(ref _twoChannelPhysics, value); FieldChanged(); }
+    }
+
+    private bool _twoChannelEqualise = false;
+    /// <summary>Spread both channels evenly over the frame.</summary>
+    public bool TwoChannelEqualise
+    {
+        get => _twoChannelEqualise;
+        set { if (EditorValue.Same(_twoChannelEqualise, value)) return; this.RaiseAndSetIfChanged(ref _twoChannelEqualise, value); FieldChanged(); }
+    }
+
+    private double _twoChannelScaleA = 6d;
+    /// <summary>Iteration count at the middle of the first axis.</summary>
+    public double TwoChannelScaleA
+    {
+        get => _twoChannelScaleA;
+        set { if (EditorValue.Same(_twoChannelScaleA, Math.Clamp(value, 0.01d, 10000d))) return; this.RaiseAndSetIfChanged(ref _twoChannelScaleA, Math.Clamp(value, 0.01d, 10000d)); FieldChanged(); }
+    }
+
+    private double _twoChannelScaleB = 6d;
+    /// <summary>Second-channel value at the middle of its axis (pixels, or hundredths of a plane unit).</summary>
+    public double TwoChannelScaleB
+    {
+        get => _twoChannelScaleB;
+        set { if (EditorValue.Same(_twoChannelScaleB, Math.Clamp(value, 0.01d, 10000d))) return; this.RaiseAndSetIfChanged(ref _twoChannelScaleB, Math.Clamp(value, 0.01d, 10000d)); FieldChanged(); }
+    }
+
+    private string _cornerLowLowHex = "", _cornerHighLowHex = "", _cornerLowHighHex = "", _cornerHighHighHex = "";
+    /// <summary>Corner colours (first channel, second channel) as RRGGBB hex; empty = the built-in
+    /// near-black / blue / amber / near-white square.</summary>
+    public string CornerLowLowHex { get => _cornerLowLowHex; set { if (EditorValue.Same(_cornerLowLowHex, NormHex(value))) return; this.RaiseAndSetIfChanged(ref _cornerLowLowHex, NormHex(value)); FieldChanged(); } }
+    public string CornerHighLowHex { get => _cornerHighLowHex; set { if (EditorValue.Same(_cornerHighLowHex, NormHex(value))) return; this.RaiseAndSetIfChanged(ref _cornerHighLowHex, NormHex(value)); FieldChanged(); } }
+    public string CornerLowHighHex { get => _cornerLowHighHex; set { if (EditorValue.Same(_cornerLowHighHex, NormHex(value))) return; this.RaiseAndSetIfChanged(ref _cornerLowHighHex, NormHex(value)); FieldChanged(); } }
+    public string CornerHighHighHex { get => _cornerHighHighHex; set { if (EditorValue.Same(_cornerHighHighHex, NormHex(value))) return; this.RaiseAndSetIfChanged(ref _cornerHighHighHex, NormHex(value)); FieldChanged(); } }
+
+    private bool _showBivariate, _showTwoChannelCorners, _showTwoChannelTrap;
+    /// <summary>#2266 — the Two channels section shows for the Bivariate kind, its corner pickers for the
+    /// Corners palette and its trap shape for the trap channel.</summary>
+    public bool ShowBivariate { get => _showBivariate; private set => this.RaiseAndSetIfChanged(ref _showBivariate, value); }
+    public bool ShowTwoChannelCorners { get => _showTwoChannelCorners; private set => this.RaiseAndSetIfChanged(ref _showTwoChannelCorners, value); }
+    public bool ShowTwoChannelTrap { get => _showTwoChannelTrap; private set => this.RaiseAndSetIfChanged(ref _showTwoChannelTrap, value); }
 
     // ── Categorical / Billiard (#630) ───────────────────────────────────────
     public BilliardDriveDef[] BilliardDriveOptions { get; } = Enum.GetValues<BilliardDriveDef>();
@@ -1828,6 +1901,16 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
             PrimeColorSpecialHex = DefToHex(def.PrimeColorSpecial);
             PrimeCompositeDim = def.PrimeCompositeDim;
             PrimeModulus = def.PrimeModulus;
+            TwoChannelPalette = def.TwoChannelPalette;   // #2266
+            TwoChannelEscape = def.TwoChannelEscape;
+            TwoChannelPhysics = def.TwoChannelPhysics;
+            TwoChannelEqualise = def.TwoChannelEqualise;
+            TwoChannelScaleA = def.TwoChannelScaleA <= 0f ? 6d : def.TwoChannelScaleA;
+            TwoChannelScaleB = def.TwoChannelScaleB <= 0f ? 6d : def.TwoChannelScaleB;
+            CornerLowLowHex = DefToHex(def.CornerLowLow);
+            CornerHighLowHex = DefToHex(def.CornerHighLow);
+            CornerLowHighHex = DefToHex(def.CornerLowHigh);
+            CornerHighHighHex = DefToHex(def.CornerHighHigh);
 
             BilliardDrive = def.BilliardDrive;   // #630
 
@@ -1942,6 +2025,16 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
             PrimeColorSpecial = HexToDef(PrimeColorSpecialHex),
             PrimeCompositeDim = (float)PrimeCompositeDim,
             PrimeModulus = PrimeModulus,
+            TwoChannelPalette = TwoChannelPalette,   // #2266
+            TwoChannelEscape = TwoChannelEscape,
+            TwoChannelPhysics = TwoChannelPhysics,
+            TwoChannelEqualise = TwoChannelEqualise,
+            TwoChannelScaleA = (float)TwoChannelScaleA,
+            TwoChannelScaleB = (float)TwoChannelScaleB,
+            CornerLowLow = HexToDef(CornerLowLowHex),
+            CornerHighLow = HexToDef(CornerHighLowHex),
+            CornerLowHigh = HexToDef(CornerLowHighHex),
+            CornerHighHigh = HexToDef(CornerHighHighHex),
             BilliardDrive = BilliardDrive,   // #630
             InterpolationSpace = InterpSpace,
             InterpolationCurve = InterpCurve,

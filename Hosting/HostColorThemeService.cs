@@ -197,6 +197,22 @@ namespace FracturingFog.Hosting
         }
 
         /// <inheritdoc/>
+        public uint[]? SampleThemeSquare(ColorThemeDef def, int size)
+        {
+            try
+            {
+                if (size < 2 || BuildColorMap(def) is not ITwoChannelColorMap map) return null;
+                map.MaxIterations = 500;
+                var o = new uint[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                        o[y * size + x] = map.ColourAt(x / (double)(size - 1), 1.0 - y / (double)(size - 1)) | 0xFF000000u;
+                return o;
+            }
+            catch { return null; }
+        }
+
+        /// <inheritdoc/>
         public string? GetActiveThemeName()
         {
             try { return _renderHost?.ColorMap is IColorMap m ? ColorPalette.GetStaticName(m) : null; }

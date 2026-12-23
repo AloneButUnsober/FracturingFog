@@ -889,6 +889,22 @@ more than eight params keeps the extras at their declared values.
 - **Checks** (`Server.Tests/S1525RayColorGenTests.cs`): each input written to the 24 colour bits and compared
   with the built-in mode's own sums; the gate shares against a render with pure red, green and blue gates.
 
+### 8.17 C6 as built (#2266): the two-channel theme kind
+
+- **Kind** `Bivariate` (*Two Channels* in the editor): `DataDrivenBivariate`, with the 2D palettes, ranks and
+  frame pass in `Engine/Models/TwoChannelColour.cs`. Dual Orbit's bivariate modes (#1122) call the same code.
+- **Channels.** Escape-time: smooth iterations x distance estimate in pixels, or x orbit-trap distance.
+  Physics, through the outcome record: fate x time, final angle x time, final angle x energy drift.
+- **Not offered: FTLE x time.** The record has no FTLE until #2149; the pair is one more enum value then.
+- **Equalising** needs every pixel's channels first, so a calculator records them (`TwoChannelFrame`) and paints
+  at the end. Such a theme turns off the adaptive AA mask and cluster tiles (`untileable-theme`).
+- **Prior art.** Bivariate colour maps are old (Trumbo 1981) and so is histogram equalisation; the palette
+  colours are Okabe and Ito's blue and amber, mixed in Ottosson's OkLab. FF adds the wiring.
+- **Checks** (`Server.Tests/S2266TwoChannelThemeTests.cs`): Dual Orbit's pixels from its own coordinates; Dual
+  Orbit frames hash the same before and after sharing the code; KS < 0.02 on both equalised channels;
+  corners at least 25 ΔE76 apart under the three Machado et al. simulations; every physics family against its own
+  fate and time buffers; data, editor, `--theme` and cluster round trips.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

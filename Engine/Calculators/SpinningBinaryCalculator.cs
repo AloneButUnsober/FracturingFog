@@ -53,7 +53,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
     /// <summary>Always true: no pass reads neighbouring pixels.</summary>
-    public bool MaskExact => true;
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -107,7 +107,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
         if (LowResPreview && RenderPreview(ct)) return;
         var scene = SpinningBinaryScene.Build(FractalParameters);
         var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
-                                       CategoryColours.From(FractalType.SpinningBinaryBasins, FractalParameters));
+                                       CategoryColours.From(FractalType.SpinningBinaryBasins, FractalParameters), pixels: Width * Height);
         double maxOrbits = scene.MaxOrbits;
 
         int width = Width, height = Height;
@@ -122,7 +122,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
             double t = Math.Clamp(o.Orbits / Math.Max(1.0, maxOrbits), 0.0, 1.0);
             ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, SpinningBinaryScene.GateCount, o.Time, t, o.Steps, fin),
                                            (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.6 * t),
-                                           fin[SpinningBinarySystem.StateSize - 1]);   // the orbital phase
+                                           fin[SpinningBinarySystem.StateSize - 1], idx: idx);   // the orbital phase
         }
         void Pixel(int idx, Span<double> s)
         {
@@ -148,6 +148,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;
+        if (gpu.OnGpu) paint.Finish(ColorBuffer);   // #2266
         if (gpu.OnGpu || ct.IsCancellationRequested) return;
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
@@ -163,6 +164,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
                 Pixel(idx, s);
             }
         });
+        if (!ct.IsCancellationRequested) paint.Finish(ColorBuffer);   // #2266
     }
 
     // #1373 drag preview: a smaller sibling, upscaled.

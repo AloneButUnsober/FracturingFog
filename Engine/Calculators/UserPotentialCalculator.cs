@@ -32,7 +32,7 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
 {
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
-    public bool MaskExact => true;
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -99,7 +99,7 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
             return;
         }
         var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
-                                       CategoryColours.From(FractalType.UserPotentialBasins, FractalParameters));
+                                       CategoryColours.From(FractalType.UserPotentialBasins, FractalParameters), pixels: Width * Height);
         double logCap = Math.Log(1.0 + scene.TimeCap);
         int gateCount = Math.Max(scene.Sectors, scene.Model.ExitIf != null ? 4 : 1);
 
@@ -131,9 +131,10 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
                 SmoothBuffer[idx] = (float)logT;
                 float pl = (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
                 ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, pl, o.Steps, s),
-                                               Math.Min(o.Turns, MaxTurnsShade), MaxTurnsShade, pl, 1f - 0.75f * pl, Math.Atan2(s[1], s[0]));
+                                               Math.Min(o.Turns, MaxTurnsShade), MaxTurnsShade, pl, 1f - 0.75f * pl, Math.Atan2(s[1], s[0]), idx: idx);
             }
         });
+        if (!ct.IsCancellationRequested) paint.Finish(ColorBuffer);   // #2266
     }
 
     private bool RenderPreview(CancellationToken ct)

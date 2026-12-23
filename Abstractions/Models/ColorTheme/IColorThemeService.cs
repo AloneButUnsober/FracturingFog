@@ -119,6 +119,11 @@ namespace FracturingFog.Models
         /// cannot build a colour map (the editor then blends the stops itself).</summary>
         uint[]? SampleThemeStrip(ColorThemeDef def, int samples) => null;
 
+        /// <summary>#2266 — the 2D palette of a Bivariate theme as <paramref name="size"/> x
+        /// <paramref name="size"/> ARGB colours, top row first (second channel 1), left column first
+        /// (first channel 0). Null for another kind, or when the host cannot build the theme.</summary>
+        uint[]? SampleThemeSquare(ColorThemeDef def, int size) => null;
+
         /// <summary>#2058 — name of the colour map the renderer is using now
         /// (also when no theme has been picked this session), or null.</summary>
         string? GetActiveThemeName() => null;

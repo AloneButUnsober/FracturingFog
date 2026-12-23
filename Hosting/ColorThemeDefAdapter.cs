@@ -46,6 +46,16 @@ namespace FracturingFog.Hosting
                 PrimeColorSpecial = ToData(def.PrimeColorSpecial),
                 PrimeCompositeDim = def.PrimeCompositeDim,
                 PrimeModulus = (PrimeBandModulus)def.PrimeModulus,
+                CornerLowLow = ToData(def.CornerLowLow),   // #2266
+                CornerHighLow = ToData(def.CornerHighLow),
+                CornerLowHigh = ToData(def.CornerLowHigh),
+                CornerHighHigh = ToData(def.CornerHighHigh),
+                TwoChannelPalette = (TwoChannelPaletteMode)def.TwoChannelPalette,
+                TwoChannelEscape = (TwoChannelEscapePair)def.TwoChannelEscape,
+                TwoChannelPhysics = (TwoChannelPhysicsPair)def.TwoChannelPhysics,
+                TwoChannelScaleA = def.TwoChannelScaleA,
+                TwoChannelScaleB = def.TwoChannelScaleB,
+                TwoChannelEqualise = def.TwoChannelEqualise,
 
                 BilliardDrive = (BilliardDrive)def.BilliardDrive,   // #630
 
@@ -126,6 +136,7 @@ namespace FracturingFog.Hosting
             ColorThemeKindDef.OrbitTrap => ColorThemeKind.OrbitTrap,
             ColorThemeKindDef.Categorical => ColorThemeKind.Categorical,   // #630
             ColorThemeKindDef.PrimeBands => ColorThemeKind.PrimeBands,     // #1634
+            ColorThemeKindDef.Bivariate => ColorThemeKind.Bivariate,       // #2266
             _ => ColorThemeKind.Gradient,
         };
 
@@ -162,6 +173,16 @@ namespace FracturingFog.Hosting
                 PrimeColorSpecial = ToDef(data.PrimeColorSpecial),
                 PrimeCompositeDim = data.PrimeCompositeDim,
                 PrimeModulus = (PrimeBandModulusDef)data.PrimeModulus,
+                CornerLowLow = ToDef(data.CornerLowLow),   // #2266
+                CornerHighLow = ToDef(data.CornerHighLow),
+                CornerLowHigh = ToDef(data.CornerLowHigh),
+                CornerHighHigh = ToDef(data.CornerHighHigh),
+                TwoChannelPalette = (TwoChannelPaletteModeDef)data.TwoChannelPalette,
+                TwoChannelEscape = (TwoChannelEscapePairDef)data.TwoChannelEscape,
+                TwoChannelPhysics = (TwoChannelPhysicsPairDef)data.TwoChannelPhysics,
+                TwoChannelScaleA = data.TwoChannelScaleA,
+                TwoChannelScaleB = data.TwoChannelScaleB,
+                TwoChannelEqualise = data.TwoChannelEqualise,
 
                 BilliardDrive = (BilliardDriveDef)data.BilliardDrive,   // #630
 
@@ -245,6 +266,7 @@ namespace FracturingFog.Hosting
             ColorThemeKind.OrbitTrap => ColorThemeKindDef.OrbitTrap,
             ColorThemeKind.Categorical => ColorThemeKindDef.Categorical,   // #630
             ColorThemeKind.PrimeBands => ColorThemeKindDef.PrimeBands,     // #1634
+            ColorThemeKind.Bivariate => ColorThemeKindDef.Bivariate,       // #2266
             _ => ColorThemeKindDef.Gradient,
         };
 

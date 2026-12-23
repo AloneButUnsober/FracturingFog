@@ -65,7 +65,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
     public byte[]? PixelMask { get; set; }
     public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
     /// <summary>Always true: no pass reads neighbouring pixels.</summary>
-    public bool MaskExact => true;
+    public bool MaskExact => !TwoChannelFrame.NeedsWholeFrame(ColorMap);   // #2266
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -131,7 +131,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
         bool lagrange = scene.View == ThreeBodyView.LagrangeBasins;
         int gateCount = GateCount(scene.View);
         var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
-                                       CategoryColours.From(FractalType.ThreeBodyBasins, FractalParameters));
+                                       CategoryColours.From(FractalType.ThreeBodyBasins, FractalParameters), pixels: Width * Height);
         var cat = CategoryColours.From(FractalType.ThreeBodyBasins, FractalParameters);
         var newtonMap = lagrange ? ColorMap as INewtonColorMap : null;
         uint bounded = ColorMap.InSetColor | 0xFF000000u;
@@ -161,7 +161,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                     : unchecked((uint)newtonMap.MapNewton(o.Gate, gateCount, (int)o.Time, scene.NewtonIterations, px, py)) | 0xFF000000u;
             else
                 col = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, t, o.Steps, fin),
-                                  (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), Math.Atan2(fin[1], fin[0]));
+                                  (int)Math.Round(t * ShadeCap), ShadeCap, (float)t, (float)(1.0 - 0.75 * t), Math.Atan2(fin[1], fin[0]), idx: idx);
             ColorBuffer[idx] = col;
         }
         void Pixel(int idx, Span<double> s)
@@ -198,6 +198,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
             if (gpu.Cancelled) { LastGpuRoute = lastRoute; return; }
             LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
             LastFrameApproximate = gpu.Approximate;
+            if (gpu.OnGpu) paint.Finish(ColorBuffer);   // #2266
             if (gpu.OnGpu || ct.IsCancellationRequested) return;
         }
         else LastGpuRoute = FracturingFog.Render.GpuRoute.Cpu("Lagrange view", "the Newton map runs on the CPU");
@@ -214,6 +215,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                 Pixel(idx, s);
             }
         });
+        if (!ct.IsCancellationRequested) paint.Finish(ColorBuffer);   // #2266
     }
 
     // #1373 drag preview: a smaller sibling, upscaled.

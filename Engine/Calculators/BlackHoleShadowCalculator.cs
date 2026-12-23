@@ -65,6 +65,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
             var p = FractalParameters;
             bool fate = p.BlackHoleChannel == BlackHoleChannel.Fate;
             if (p.BlackHoleSolidBlocks && fate) return false;
+            if (TwoChannelFrame.NeedsWholeFrame(ColorMap)) return false;   // #2266
             return !(p.BlackHoleDdEdges && fate && p.BlackHoleLayout != BlackHoleLayout.UserLens
                      && Scene.PastDoublePrecision(FramePitch));
         }
@@ -418,6 +419,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
     {
         if (LowResPreview && RenderPreview(ct)) return;
         LastDdPixels = 0;
+        _two = TwoChannelFrame.For(ColorMap, Width * Height);   // #2266
         CalculateMain(ct);
         if (ct.IsCancellationRequested) return;
         // #1927 part 2 — past double precision, retrace the fate edges in double-double.
@@ -430,6 +432,8 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
             DdEdgeFixup(Scene.Build(p, Zoom, pitch), pitch, ct);
             LastPrecisionLabel = $"DD edges: {LastDdPixels} px";
         }
+        if (!ct.IsCancellationRequested) _two?.Finish(ColorBuffer);   // #2266
+        _two = null;
     }
 
     // ── Double-double edge fix-up (#1927 part 2) ─────────────────────────────
@@ -520,18 +524,27 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
                 fate[i] = newFate[k];
                 int gate = newFate[k];
                 var o = outs[k];
+                _two?.Forget(i);   // #2266
                 float smooth = gate == escapedGate ? (float)Math.Log(1.0 + Math.Max(0.0, o.Delay)) : 0f;
                 SmoothBuffer[i] = smooth;
                 fin[0] = o.X; fin[1] = o.Y; fin[2] = o.Z;
                 fin[3] = o.Px; fin[4] = o.Py; fin[5] = o.Pz;
                 ColorBuffer[i] = sky && gate == escapedGate
                     ? scene.SkyColour(fin) | 0xFF000000u
-                    : outcomeMap != null ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, o.Delay, o.Steps, fin))
+                    : outcomeMap != null ? OutcomeColour(i, outcomeMap, SampleOf(gate, gateCount, o.Delay, o.Steps, fin))
                     : Colour(gate, escapedGate, gateCount, smooth, billiardMap, ColorMap, undecided, cat);
                 if (changed) PushNeighbours(i);   // the edge moved: follow it
             }
         }
         LastDdPixels = traced;
+    }
+
+    // #2266 — an equalising two-channel theme colours the frame once every ray is known (Calculate).
+    private TwoChannelFrame? _two;
+    private uint OutcomeColour(int idx, IOutcomeColorMap map, in OutcomeSample s)
+    {
+        _two?.Record(idx, in s);
+        return OutcomePainter.Outcome(map, in s);
     }
 
     private void CalculateMain(CancellationToken ct)
@@ -672,7 +685,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
                 SmoothBuffer[idx] = smooth;
                 ColorBuffer[idx] = sky && gate == escapedGate
                     ? scene.SkyColour(fin) | 0xFF000000u
-                    : outcomeMap != null ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, delay, g.Steps(idx), default))
+                    : outcomeMap != null ? OutcomeColour(idx, outcomeMap, SampleOf(gate, gateCount, delay, g.Steps(idx), default))
                     : Colour(gate, escapedGate, gateCount, smooth, billiardMap, colorMap, undecided, cat);
                 return;
             }
@@ -685,7 +698,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
             };
             SmoothBuffer[idx] = double.IsFinite(value) ? (float)value : 0f;
             ColorBuffer[idx] = outcomeMap != null
-                ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, delay, g.Steps(idx), default))
+                ? OutcomeColour(idx, outcomeMap, SampleOf(gate, gateCount, delay, g.Steps(idx), default))
                 : ChannelColour(gate, value * scale, colorMap, undecided, cat);
         }
         double DeflectionFrom(Scene sc, int x, int y, ReadOnlySpan<double> fin)
@@ -751,14 +764,14 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
                 // the shadows, or the fates when it is a billiard theme).
                 ColorBuffer[idx] = sky && gate == escapedGate
                     ? scene.SkyColour(s) | 0xFF000000u
-                    : outcomeMap != null ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, sys.Delay, o.Steps, s))
+                    : outcomeMap != null ? OutcomeColour(idx, outcomeMap, SampleOf(gate, gateCount, sys.Delay, o.Steps, s))
                     : Colour(gate, escapedGate, gateCount, smooth, billiardMap, colorMap, undecided, cat);
                 return;
             }
             double value = scene.ChannelValue(channel, o, sys, s);
             SmoothBuffer[idx] = double.IsFinite(value) ? (float)value : 0f;
             ColorBuffer[idx] = outcomeMap != null
-                ? OutcomePainter.Outcome(outcomeMap, SampleOf(gate, gateCount, sys.Delay, o.Steps, s))
+                ? OutcomeColour(idx, outcomeMap, SampleOf(gate, gateCount, sys.Delay, o.Steps, s))
                 : shadeFates
                 ? ShadedFate(gate, gateCount, value * scale, sys.Wind[scene.ReferenceHole(o, sys)], billiardMap, undecided, cat)
                 : ChannelColour(gate, value * scale, colorMap, undecided, cat);

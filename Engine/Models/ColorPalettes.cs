@@ -432,6 +432,12 @@ namespace FracturingFog.Models
             new BilliardBounceCyclicMap(),
             new BilliardTrappedSetMap(),
 
+            // ── Two channels at once (#2266) ──────────────────────────────────
+            TwoChannelThemes.BlueAmber(),
+            TwoChannelThemes.Equalised(),
+            TwoChannelThemes.OrbitTrap(),
+            TwoChannelThemes.HueByLightness(),
+
             // Entropy based
             new EntropyContrastMap(),
             new EntropyEdgeMap(),
@@ -769,6 +775,8 @@ namespace FracturingFog.Models
         /// </summary>
         public static bool IsCompatible(IColorMap map, FractalType ft)
         {
+            // #2266 — a two-channel theme has its own pair for the physics types.
+            if (map is ITwoChannelColorMap && TwoChannelThemes.HasOutcomes(ft)) return true;
             var supplied = FractalCapabilityMap.For(ft);
             var required = GetRequiredCapabilities(map);
             return (required & ~supplied) == 0;

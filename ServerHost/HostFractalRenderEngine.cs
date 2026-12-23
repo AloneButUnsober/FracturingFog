@@ -673,6 +673,11 @@ public sealed class HostFractalRenderEngine : IFractalRenderEngine
         public void Err(string line) { }
     }
 
+    /// <summary>#2266 — the cluster master's theme check (ClusterCoordinator.ThemeTilePolicy): why an image
+    /// with the request's theme cannot be split into tiles of any kind, else null.</summary>
+    public static string? ThemeTileRefusal(RenderRequestDto req)
+        => TwoChannelFrame.NeedsWholeFrame(ResolveTheme(req, new SilentLog())) ? SubRectTiling.WholeFrameTheme : null;
+
     /// <summary>#2199 — the cluster master's sub-rect tiling check (ClusterCoordinator.SubRectPolicy):
     /// null when the request's family renders exact sub-rect tiles under its settings, else why
     /// not. Type, region, quality, theme and parameters resolve as <see cref="RenderAsync"/>

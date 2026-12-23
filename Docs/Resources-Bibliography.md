@@ -1649,6 +1649,11 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   colour-blind-safe phase wheel (a = 0 path; dual-orbit domain view #1120, the *Phase Wheel (Blue-Amber)*
   theme #1591). #1597: the post's XYZ → LMS (M1) and LMS′ → Lab (M2) matrices turn white-light spectra
   into colour (`Engine/Calculators/WhiteLight.cs`); the von Kries balance in its LMS stage is FF's choice.
+  #2266: the 2D palettes of the *Two Channels* theme kind blend in it (`Engine/Models/TwoChannelColour.cs`).
+- **Bruce E. Trumbo.** *A Theory for Coloring Bivariate Statistical Maps.* The American Statistician 35(4),
+  220-226, 1981. DOI [10.1080/00031305.1981.10479360](https://doi.org/10.1080/00031305.1981.10479360).
+  Prior art for colouring by two variables at once with a colour square, as the *Two Channels* theme kind
+  does (#2266). Abstract and citation data read, not the full text; FF uses no scheme from the paper.
 - **Cynthia A. Brewer.** *ColorBrewer 2.* <https://colorbrewer2.org>. Reference for accessible
   sequential / diverging palettes, used for several built-in themes.
 - **Jamie R. Nuñez, Christopher R. Anderton, Ryan S. Renslow.** *Optimizing colormaps with
@@ -1664,7 +1669,8 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   deutan and tritan simulation); FF ships the palette, not a new simulator. #2257 (P5c) ships that
   palette as the User System fate colours (`Abstractions/Models/UserSystemColours.cs`), and
   `Server.Tests/S2257PhysicsLabSectionsTests.cs` checks it through FF's existing `CvdSimulation`
-  (these matrices): minimum ΔE76 ≥ 25 under each simulation.
+  (these matrices): minimum ΔE76 ≥ 25 under each simulation. #2266: `S2266TwoChannelThemeTests.cs` checks the
+  corners of the built-in *Two Channels* palettes the same way.
 - **Xiaodi Hou, Liqing Zhang.** *Saliency detection: a spectral residual approach.* CVPR 2007.
   PaletteBuilder's saliency map.
 - **D. Sculley.** *Web-scale k-means clustering.* WWW 2010. Mini-batch k-means palette extraction.
