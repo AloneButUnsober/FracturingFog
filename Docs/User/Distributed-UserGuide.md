@@ -249,7 +249,7 @@ every presented client cert and refuses out-of-band RPC calls:
   `job.submit` or `cluster.*`.
 - `role=client` may call `job.submit`, `job.status`, `job.fetch`,
   `job.cancel`. It **cannot** call worker RPCs or any `cluster.*` admin
-  call.
+  call. It may also call the live cluster mode calls, `live.*` (§10.1).
 - `role=admin` may call everything the client can, plus `cluster.*`,
   `worker.kill`, `worker.quiesce`, `master.config.*`, `job.list`, and
   cross-user `job.cancel`.
