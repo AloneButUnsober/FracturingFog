@@ -136,11 +136,11 @@ Presets:
 Animation: User System: pendulum forcing.
 ```
 
-GPU: maps, attractor rules and 'section every' run on the CPU for
-now (the status bar says which). For the rest, with the GPU allowed
-(see below), the launches are traced on the GPU (D3D11, else Vulkan;
-FF_GPU_ODE_BACKEND picks one). FF writes the system's equations,
-exits and classify out as GPU code once per text, so slider and
+GPU: with the GPU allowed (see below), the launches are traced on the
+GPU (D3D11, else Vulkan; FF_GPU_ODE_BACKEND picks one), maps,
+attractor rules and 'section every' included (#2249; before it they
+ran on the CPU). FF writes the system's equations, exits, attractors,
+section and classify out as GPU code once per text, so slider and
 animation changes to params do not rebuild it. GPU precision Double
 (the default) traces in double precision (fp64), at the tolerance
 you set, on a card with double support; sin, exp, pow and the other
@@ -154,7 +154,8 @@ when the GPU ran, or [CPU: reason] when it did not: GPU compute off,
 no GPU backend (none, or none with double support for Double), CPU
 faster (see Auto below), a system text error, or a GPU shader that
 did not compile. Auto measures the
-first GPU frame against the CPU and keeps the faster;
+first GPU frame against the CPU and keeps the faster, and stops a GPU
+that takes clearly longer than the CPU would (#2348);
 FF_GPU_USER_SYSTEM (else FF_GPU_ODE) set to gpu or cpu forces one.
 In the live view the GPU is used when GPU compute is on (Ctrl+G).
 Exports, posters and --batch keep the earlier rule: the GPU only

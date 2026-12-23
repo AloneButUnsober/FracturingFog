@@ -68,6 +68,19 @@
 //     re-evaluated; a segment with no accepted step ends the trajectory.
 // Families without FAM_STAGE_LOOP compile to the same kernel as before.
 //
+// #2249 (Physics DSL P6 on the GPU): three more options, used by the user systems with attractor
+// rules, 'section every' or a discrete map (Engine/Scattering/UserSystemGpu.cs):
+//   • FAM_CHECK_STATE: the outcome test keeps state between steps. The family supplies
+//     int FamCheck(REAL y[DIM], inout REAL t, inout REAL ch[NCH], out int body) instead of FamClassify;
+//     its state lives in channels, which a resumed pass carries, and it may move t (a section sets t to
+//     exactly k T, as the C# does);
+//   • FAM_MAXSTEP_CH: the step cap reads the channels too (the time of the next section):
+//     REAL FamMaxStepCh(REAL y[DIM], REAL t, REAL ch[NCH]) instead of FamMaxStep / FamMaxStepT;
+//   • FAM_MAP: no integrator. void FamMap(REAL y[DIM], REAL t, out REAL yn[DIM]) gives the next state
+//     from the old one (every line from the old state) with t the iteration number; one iteration is
+//     one step of the budget, and the outcome test runs after each. MaxSteps is the iteration count.
+// Families that define none of them compile to the same kernel as before.
+//
 // #2163: the double build also carries the software double library (SoftDoubleSource: FDLIBM
 // ports of exp / log / pow / sin / cos / atan / atan2, plus tan, asin, acos, sqrt, a corrected
 // divide, floor / ceil / trunc). A family calls them through R_sin, R_cos, R_tan, R_exp, R_log,
@@ -244,10 +257,17 @@ REAL SQRT(REAL a) { return sqrt(a); }
 
 {{familyHlsl}}
 
-#ifdef FAM_MAXSTEP_T
+#ifdef FAM_MAXSTEP_CH
+#define FAM_HMAX(yy, tt) FamMaxStepCh(yy, tt, ch)
+#elif defined(FAM_MAXSTEP_T)
 #define FAM_HMAX(yy, tt) FamMaxStepT(yy, tt)
 #else
 #define FAM_HMAX(yy, tt) FamMaxStep(yy)
+#endif
+#ifdef FAM_CHECK_STATE
+#define FAM_CHECK(yy, tt, cc, bb) FamCheck(yy, tt, cc, bb)
+#else
+#define FAM_CHECK(yy, tt, cc, bb) FamClassify(yy, tt, cc, bb)
 #endif
 
 #ifdef FAM_STAGE_LOOP
@@ -327,7 +347,9 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         [unroll] for (int j = 0; j < NCH; j++) ch[j] = {{c(0)}};
         FamInit(y, ch);
         t = {{c(0)}};
-#ifdef FAM_STAGE_LOOP
+#if defined(FAM_MAP)
+        h = {{c(0)}};   // no step size
+#elif defined(FAM_STAGE_LOOP)
         h = P[2] > {{c(0)}} ? P[2] : {{c(0.1)}};   // the loop clamps it to the step cap: min(initial, cap)
 #else
         h = min(P[2] > {{c(0)}} ? P[2] : {{c(0.1)}}, FAM_HMAX(y, t));
@@ -347,7 +369,20 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
     bool done = true;
     uint budget = max(1u, StepBudget);
 
-#ifdef FAM_STAGE_LOOP
+#if defined(FAM_MAP)
+    [loop] while (steps < maxSteps)
+    {
+        if (budget == 0) { done = false; break; }   // resume in the next pass
+        budget--;
+        FamMap(y, t, yn);
+        [unroll] for (int i = 0; i < DIM; i++) y[i] = yn[i];
+        steps++;
+        t += {{c(1)}};   // the iteration number: exact below 2^24 in float
+        int b;
+        int cl = FAM_CHECK(y, t, ch, b);
+        if (cl != 0) { fate = cl; body = b; break; }
+    }
+#elif defined(FAM_STAGE_LOOP)
     REAL ks[7][DIM];        // ks[0] = k1 ... ks[6] = k7 = f(yn)
     bool haveK1 = false;    // the FSAL k1 is at hand (false at a pass start and after a segment restart)
 #ifdef FAM_SEGMENT
@@ -426,7 +461,7 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
             [unroll] for (int i = 0; i < DIM; i++) { y[i] = tmp[i]; ks[0][i] = ks[6][i]; }
             FamObserve(y, h, ch);
             int b;
-            int cl = FamClassify(y, t, ch, b);
+            int cl = FAM_CHECK(y, t, ch, b);
             if (cl != 0) { fate = cl; body = b; break; }
             REAL f = err == {{c(0)}} ? {{c(5)}} : min({{c(5)}}, max({{c(0.2)}}, {{c(0.9)}} * pw));
             h *= f;
@@ -487,7 +522,7 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
             [unroll] for (int i = 0; i < DIM; i++) { y[i] = yn[i]; k1[i] = k7[i]; }
             FamObserve(y, h, ch);
             int b;
-            int cl = FamClassify(y, t, ch, b);
+            int cl = FAM_CHECK(y, t, ch, b);
             if (cl != 0) { fate = cl; body = b; break; }   // body: the captor, or a family's own label
             REAL f = err == {{c(0)}} ? {{c(5)}} : min({{c(5)}}, max({{c(0.2)}}, {{c(0.9)}} * PowM02(err)));
             h *= f;

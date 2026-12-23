@@ -91,8 +91,9 @@ for the reason and a link here.
   Route   GPU fp32, GPU fp64 or CPU, and why the last frame took that
           route: on the GPU; GPU compute off; no GPU device; parity
           probe (Auto measured the CPU faster for this system and frame
-          size); the GPU emitter refuses this system (maps, attractor
-          rules and 'section every' run on the CPU for now); past the
+          size); the GPU emitter refuses this system (a safeguard: maps,
+          attractor rules and 'section every' have run on the GPU
+          since #2249); past the
           node budget; a system text
           error; the GPU shader did not compile; CPU forced
           (FF_GPU_USER_SYSTEM); or cancelled (the frame stopped early,

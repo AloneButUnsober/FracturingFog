@@ -15,7 +15,7 @@
 //   • settle times follow the definition (x' = -x enters r = 0.1 at ln 10, settles 5 later); a pass
 //     through a ball shorter than the settle time is no fate; exit and attractor rules share fate
 //     numbers in statement order; a map's t is its iteration number;
-//   • parse errors name the line; the GPU route refuses the three features with a reason; the new
+//   • parse errors name the line; the GPU route takes the three features (#2249, S2249UserSystemGpuP6Tests); the new
 //     presets render the same live, from the command line and as a poster; help names everything.
 
 using System;
@@ -317,16 +317,16 @@ public sealed class S2165UserSystemP6Tests
     }
 
     [Fact]
-    public void The_Gpu_Route_Refuses_Maps_Attractors_And_Sections_With_A_Reason()
+    public void The_Gpu_Route_Takes_Maps_Attractors_And_Sections()
     {
         foreach (var name in Presets)
         {
             var (_, p) = Preset(name);
             var info = UserSystemGpu.For(UserSystemModel.For(p.UserSysText));
-            Assert.Null(info.Family);
-            Assert.Contains("on the CPU for now", info.Refusal);
+            Assert.NotNull(info.Family);
+            Assert.Null(info.Refusal);
         }
-        Assert.Contains("section every", UserSystemGpu.For(UserSystemModel.For(FractalParameters.UserSysDefaultText + "\nsection every 2*pi/w")).Refusal);
+        Assert.NotNull(UserSystemGpu.For(UserSystemModel.For(FractalParameters.UserSysDefaultText + "\nsection every 2*pi/w")).Family);
         Assert.NotNull(UserSystemGpu.For(UserSystemModel.For(FractalParameters.UserSysDefaultText)).Family);
     }
 

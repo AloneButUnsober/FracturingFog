@@ -423,8 +423,8 @@ pleasant. P9's hooks are comments on #2131, #2136, #2140, #2141, #2142, #2144 an
   and the time limit is the number of iterations (whole iterations). `maxstep` and `section every` are
   errors with a map; a system is either a map or differential equations (mixing is an error that names
   both lines). Same launch, init, forbid, exit, attractor and classify machinery; no integrator.
-- **GPU**: maps, attractors and sections are refused by the GPU route with a reason in the status
-  bar (CPU for now; the GPU form is #2249).
+- **GPU**: maps, attractors and sections were refused by the GPU route with a reason in the status
+  bar until #2249 (§8.23).
 - **Presets**: Henon Map (Hénon 1976), Duffing Wells (two attractors), Driven Duffing Sections
   (section + four stroboscopic attractor points, computed by FF for δ = 0.15, γ = 0.1, ω = 1).
 - **Checks** (`Server.Tests/S2165UserSystemP6Tests.cs`): the Hénon map's escape region equals a plain
@@ -1029,6 +1029,35 @@ more than eight params keeps the extras at their declared values.
   at least 1e-30, which gives the same largest step growth (5×). The black hole kernel had the same line.
 - **Checks**: `S2348SlowGpuOdeRouteTests` (a kernel that never finishes; the measured cost replayed through the
   budget), `S2215OdePassBudgetTests`, `S2349OdeTinyErrorTests` (y' = −y to t = 200 against exp).
+
+### 8.23 #2249 as built: maps, attractors and sections on the GPU
+
+- **Template hooks** (`Rendering.D3D/OdeKernelSource.cs`; a family without them compiles to the kernel it had):
+  `FAM_CHECK_STATE` (the end test may read and write the channels and the time), `FAM_MAXSTEP_CH` (the step cap
+  may read them) and `FAM_MAP` (no integrator: one iteration is one step of the budget, t counts iterations).
+- **State per trajectory**: the ball it is in and since when (attractors), and the section period and the next
+  section's number, in channels that are saved between passes. The checks run in the CPU's order: exits, then
+  attractors in text order (only at sections when there is a period), then the time limit and `classify`.
+- **Sections**: the step cap ends each step on k·T, with T read from the launch state, and t snaps to it.
+- **fp32**: the section and settle tests allow for float rounding of t (5e-7 relative; 1e-6 + 2.5e-7 t), as the
+  CPU's do for double (1e-9; 1e-12).
+- Nothing in a system's text is refused for these features now. The *emitter refuses* badge stays for a text the
+  emitter cannot write.
+- **Checks** (`Server.Tests/S2249UserSystemGpuP6Tests.cs`, Vulkan): emitted rates or next state, exits, step cap,
+  ball, settle time and period against the CPU on 2,048 random states of 17 systems, fp32 and fp64 (0 off);
+  fate, time, step count and end state launch by launch on the S2165 systems; the three presets under the
+  #2049 pass rule (0 interior and 0 edge pixels differ, fp32 and fp64).
+- **Measured** (`--odegpuprobe 160 100 usersystem`, GT 710, 12 CPU threads):
+
+  | Preset | CPU | D3D11 fp32 | Vulkan fp32 | D3D11 fp64 | Vulkan fp64 |
+  |---|---|---|---|---|---|
+  | Henon Map | 43 ms | 2.0× | 3.2× | 3.3× | 2.7× |
+  | Duffing Wells | 349 ms | 27× | 20× | 1.1× | 1.2× |
+  | Driven Duffing Sections | 499 ms | 4.3× | 23× | 0.2× | 0.3× |
+
+  WARP was measured too. No interior pixel differs on any of the three backends, and at most one edge pixel does
+  (fp32). Part of the fp32 lead is its looser tolerance: the CPU at that tolerance takes 37 ms on Duffing Wells
+  and 90 ms on Driven Duffing Sections. A frame this short is timed to a few milliseconds only.
 
 ## 9. Prior art and credit
 
