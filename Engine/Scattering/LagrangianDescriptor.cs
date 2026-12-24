@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
-// LagrangianDescriptor.cs (#2263, physics colour epic #2260; Physics DSL epic #2159, C3)
+// LagrangianDescriptor.cs (#2263; slice C3 of the Physics DSL epic #2159)
 //
 // How much ground does a trajectory cover around its launch? A Lagrangian descriptor integrates a
 // positive quantity along the orbit, forward and backward in time over a window tau, and reports one
