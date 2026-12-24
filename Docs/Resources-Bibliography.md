@@ -1732,6 +1732,11 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   <https://www.brucelindbloom.com/index.html?Eqn_RGB_to_XYZ.html>. #2257: the same sRGB → XYZ (D65)
   → CIELAB formulae, and the CIE76 ΔE, are recomputed in `S2257PhysicsLabSectionsTests` to check
   the User System fate palette.
+- **ITU-R Recommendation BT.709.** *Parameter values for the HDTV standards for production and international
+  programme exchange.* BT.709-6, 06/2015. <https://www.itu.int/rec/R-REC-BT.709-6-201506-I/en>. Luminance signal
+  E'Y = 0.2126 E'R + 0.7152 E'G + 0.0722 E'B (item 3.2; status and formula checked 2026-12-24 through search excerpts of the
+  ITU copies, not read in full). #2265: the grey of the trust overlay's *Desaturate* style (`Engine/Models/TrustMask.cs`). The
+  same weights serve the ASCII renderer (`AsciiArtRenderer`, `AsciiFxChain`) and the entropy themes.
 - **Björn Ottosson.** *A perceptual color space for image processing* (Oklab), 2020.
   <https://bottosson.github.io/posts/oklab/>. OkLab distance in palette extraction. Also the space of the
   colour-blind-safe phase wheel (a = 0 path; dual-orbit domain view #1120, the *Phase Wheel (Blue-Amber)*

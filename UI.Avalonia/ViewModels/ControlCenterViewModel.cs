@@ -469,6 +469,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
                                    && (vs.Is3D ? Shell.Main.RenderHost.MathOverlay3DPin == null
                                                : Shell.Main.RenderHost.MathOverlayPin == null),
             MathOverlay3D  = Shell.Main.RenderHost.CurrentMathOverlay3DPin(),   // #1735 — --math-overlay-3d
+            TrustOverlay   = Shell.Main.RenderHost.TrustOverlay is { On: true, InExports: true } trust ? trust : null,   // #2265
             Parameters  = fp,
             // #998 — a saved Lighting & FX preset equal to the live lighting carries
             // the settings no individual flag can; a playing animation is a gap.

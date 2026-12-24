@@ -82,7 +82,7 @@ public sealed record UserSysDriftReadout(UserSysDriftState State, string Label, 
 {
     /// <summary>A conservative model whose median drift is over this many times the integrator
     /// tolerance gets the yellow state (a per-step tolerance adds up over a launch's steps).</summary>
-    public const double DriftWarnFactor = 1000;
+    public const double DriftWarnFactor = FracturingFog.Render.TrustLimits.DriftFactor;
 
     public static UserSysDriftReadout Of(UserSystemFrameReport? r, RealSystemModelKind model, double tolerance)
     {

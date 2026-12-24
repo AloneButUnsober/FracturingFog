@@ -170,6 +170,45 @@ top** keeps it above other programs.
 **Math overlay**, which draws the orbit of the point under the pointer (**Follow pointer**
 off keeps it on the pinned point; **Pin last point** pins it).
 
+### Trust overlay
+
+Marks the pixels of the shown frame that the render cannot vouch for, in one of three
+styles: **Desaturate** (grey, the rest keeps its colours; black stays black), **Hatch** (diagonal lines) or
+**Marker colour** (flat, yellow at first; it also shows single pixels that a hatch can
+miss). It is off at every start. Choose what to look for:
+
+- **Undecided**: launches of a physics or root picture that reached no outcome by the
+  time limit.
+- **Stopped early**: launches that ran out of steps, whose step size collapsed, or that
+  ended as a number that is not finite.
+- **Drift**: launches whose energy, or other conserved quantity, moved by more than the
+  **Drift limit** between launch and outcome. Empty means automatic: 1000 times the
+  integrator's tolerance, as the Drift badge. A User System whose friction or drive
+  changes the energy has no drift to mark. A block filled from its outline
+  (solid-region skipping) takes the drift of its outline, as it takes its outcome.
+- **Iteration cap**: escape-time pixels that used every iteration. They are drawn as
+  inside the set; most are, and some may only need more iterations.
+- **Whole frame**: a view past the zoom where its centre shows no more detail, one too
+  deep for the double precision it was drawn in, or a live frame in cheaper arithmetic. A doubt about the whole frame greys or hatches all of it.
+
+The line below counts what was marked, or says why nothing can be. 3D views, Relief 3D
+and frames from the cluster have no marks, and neither do types that keep no such data.
+
+The marks stay on the screen: Save Image, posters and window recordings leave them out
+unless **Also on saved pictures** is on, and then the Command panel's command has them
+too. From the command line (image mode):
+
+```text
+--trust-overlay desaturate|hatch|marker
+--trust-doubts stopped,drift    (undecided, stopped, drift, cap, frame; default all)
+--trust-drift 1e-6              (0 = automatic)
+--trust-color FFCC00
+--trust-mask mask.png           (white = marked; works without --trust-overlay)
+```
+
+The run prints how many pixels were marked and why. The status bar's badges give the
+same facts as numbers, see [Toolbar](toolbar.md#badges-2272).
+
 ### UI & text scale
 
 **A−**, **A+** and reset change the size of every window and dialog (Ctrl+−, Ctrl+=,

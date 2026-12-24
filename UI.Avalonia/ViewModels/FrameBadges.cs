@@ -61,12 +61,6 @@ public static class FrameBadges
 
     public static FrameBadgeKind KindOf(string id) => Kinds.First(k => k.Id == id);
 
-    /// <summary>The median drift is over this many times the tolerance (as #2258: a per-step tolerance adds up).</summary>
-    public const double DriftWarnFactor = UserSysDriftReadout.DriftWarnFactor;
-
-    /// <summary>fp32 cannot meet a tolerance below its rounding, 2^-23.</summary>
-    public const double SingleRounding = 1.1920929e-7;
-
     /// <summary>Longest text of the Info chip; the flyout has all of it.</summary>
     public const int InfoLength = 30;
 
@@ -123,10 +117,12 @@ public static class FrameBadges
         string? label = !string.IsNullOrEmpty(f.PrecisionLabel) ? f.PrecisionLabel : f.HighPrecisionActive ? "DD" : null;
         if (label == null) return null;
         double log = double.IsNaN(f.ZoomLog10) ? Math.Log10(f.Zoom) : f.ZoomLog10;
-        // As the perf HUD's warning: the detail goes just before the estimate.
-        bool deep = f.MaxUsefulZoomLog10 < double.PositiveInfinity && log > f.MaxUsefulZoomLog10 - 1;
+        bool deep = TrustLimits.DetailSpent(log, f.MaxUsefulZoomLog10);
         return deep
             ? new(Precision, label + " · detail limit", $"This centre shows no more detail past a zoom of about 1e{f.MaxUsefulZoomLog10:F0}. Move the centre onto some structure to go deeper.",
+                ExplainPrecision(label), FrameBadgeLevel.Warning)
+            : label == "SP" && TrustLimits.DoubleSpent(f.CenterX, f.CenterY, f.Zoom, f.Width, f.Height)
+            ? new(Precision, label + " · too deep", $"This view is {TrustLimits.DoubleSpentReason}. A higher quality preset can go deeper where the type has a deep-zoom path.",
                 ExplainPrecision(label), FrameBadgeLevel.Warning)
             : new(Precision, label, ExplainPrecision(label));
     }
@@ -202,8 +198,8 @@ public static class FrameBadges
     public static FrameBadge? DriftOf(RenderFrameInfo f)
     {
         if (f.Trust is not { DriftOf: { } what, DriftCount: > 0 } t) return null;
-        bool single = f.GpuRoute.Mode?.StartsWith("fp32", StringComparison.Ordinal) == true;
-        double limit = DriftWarnFactor * Math.Max(double.IsNaN(t.Tolerance) ? 0 : t.Tolerance, single ? SingleRounding : 1e-15);
+        bool single = TrustLimits.IsFp32(f.GpuRoute);
+        double limit = TrustLimits.Drift(t.Tolerance, single);
         bool warn = t.DriftMedian > limit;
         return new(Drift, $"{UserSysDriftReadout.Sci(t.DriftMedian)} median · {UserSysDriftReadout.Sci(t.DriftMax)} max",
             warn ? $"The {what} should be kept, but its median drift is over {UserSysDriftReadout.Sci(limit)}: lower the tolerance."

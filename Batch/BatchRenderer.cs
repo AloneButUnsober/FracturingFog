@@ -456,6 +456,8 @@ namespace FracturingFog.Batch
                 MathOverlay = opts.MathOverlay,   // #1554 — pinned math overlay
                 MathOverlay3D = opts.MathOverlay3D,   // #1735 — pinned 3D math overlay
                 MathOverlay3DReport = overlay3DReport,
+                TrustOverlay = opts.TrustOverlay.On ? opts.TrustOverlay : null,   // #2265
+                TrustCapture = opts.TrustOverlay.On || opts.TrustMask != null ? new TrustOverlayCapture { Settings = opts.TrustOverlay } : null,
             };
             if (opts.BasinStats != null && !BasinFieldFamilies.Has(frType, req.FractalParameters ?? new FractalParameters()))   // #2285
             {
@@ -620,6 +622,21 @@ namespace FracturingFog.Batch
             {
                 spinner.Stop("FAILED");
                 throw;
+            }
+            // #2265 — what the trust overlay marked, and its mask.
+            if (req.TrustCapture == null && opts.TrustOverlay != new FracturingFog.Render.TrustOverlaySettings())
+                Console.WriteLine($"  note    : nothing was marked: that needs {BatchFlags.TrustOverlay} or {BatchFlags.TrustMask}");
+            if (req.TrustCapture is { Mask: { } trust })
+            {
+                Console.WriteLine($"  trust   : {trust.Report.Summary()}");
+                if (opts.TrustMask != null)
+                {
+                    var (mask, mw, mh) = (trust.ToImage(), trust.Width, trust.Height);
+                    if (opts.Rotate) (mask, mw, mh) = (PosterRenderer.RotatedClockwise(mask, mw, mh), mh, mw);
+                    EnsureDirectoryForFile(opts.TrustMask);
+                    FracturingFog.Imaging.ImageExport.SavePixelsToFile(mask, mw, mh, opts.TrustMask, ImageFileFormat.Png, null);
+                    Console.WriteLine($"  mask    : {opts.TrustMask}");
+                }
             }
             // #2285 — how fractal the basin boundaries are.
             if (opts.BasinStats != null)

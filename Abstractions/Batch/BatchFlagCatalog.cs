@@ -618,6 +618,26 @@ namespace FracturingFog.Batch
                     + "iterations and pixel range they were taken over. Physics types add the Lyapunov exponents and drifts "
                     + "of the launch at the centre of the view. Renders one extra pass.", hint: "PATH")
                     with { Example = "basins.json" },
+                // #2265 — the trust overlay.
+                Pick(BatchFlags.TrustOverlay, Output, BatchModes.Image,
+                    "Mark the pixels the render cannot vouch for on the picture: desaturate = grey, hatch = diagonal lines, "
+                    + "marker = a flat colour. A doubt about the whole frame greys or hatches all of it. Drawn after the grade "
+                    + "and before the watermark; not on 3D views, Relief 3D or --aov-exr.",
+                    new[] { "desaturate", "hatch", "marker" }, hint: "STYLE"),
+                Txt(BatchFlags.TrustDoubts, Output, BatchModes.Image,
+                    "Which doubts --trust-overlay and --trust-mask look for, a comma list: undecided (no outcome at the time limit), "
+                    + "stopped (out of steps, collapsed step, not a number), drift (the conserved quantity moved too far), cap "
+                    + "(every iteration used), frame (past the centre's detail limit).", hint: "LIST", def: "all")
+                    with { Example = "stopped,drift" },
+                Dbl(BatchFlags.TrustDrift, Output, BatchModes.Image,
+                    "Relative drift of the conserved quantity above which --trust-overlay and --trust-mask mark a pixel. "
+                    + "0 = automatic: 1000 times the integrator's tolerance, as the Drift badge.", min: 0, enforced: true, def: "0"),
+                Txt(BatchFlags.TrustColor, Output, BatchModes.Image,
+                    "Colour of the hatch and marker styles.", hint: "RRGGBB", def: "FFCC00") with { Example = "0072B2" },
+                Txt(BatchFlags.TrustMask, Output, BatchModes.Image,
+                    "Also write the doubtful pixels as a .png of the picture's size: white = marked, black = not. Works with or "
+                    + "without --trust-overlay.", hint: "PATH")
+                    with { Example = "mask.png" },
 
                 // ── Video ──
                 Dbl(BatchFlags.Seconds, Video, BatchModes.Sequence,

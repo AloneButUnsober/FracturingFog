@@ -146,6 +146,20 @@ public sealed class UserSystemModel
         LaunchA = sys.LaunchA; LaunchB = sys.LaunchB; LaunchC = sys.LaunchC;
     }
 
+    private Tuple<double[], bool>? _keepsEnergy;
+    /// <summary>#2265 — the system has an energy and the equations keep it with these params: its drift checks the
+    /// integration. An energy too large to differentiate, or not finite at the sample states, is taken as kept.</summary>
+    public bool KeepsEnergy(double[] paramValues)
+    {
+        if (System?.Energy == null) return false;
+        if (_keepsEnergy is { } last && last.Item1.AsSpan().SequenceEqual(paramValues)) return last.Item2;
+        bool keeps;
+        try { keeps = RealSystemModelClass.KeepsEnergy(System, paramValues) ?? true; }
+        catch (RealExpressionTooLargeException) { keeps = true; }
+        _keepsEnergy = Tuple.Create((double[])paramValues.Clone(), keeps);
+        return keeps;
+    }
+
     private TangentModel? _tangent;
     private string? _tangentError;
     /// <summary>#2149 — the variational equations (a map: its tangent map), or null with
@@ -388,6 +402,8 @@ public sealed class UserSystemScene : ILaunchMap
     public UserSystemModel Model { get; }
     /// <summary>Param values in declaration order: slot k (0-7) when finite, else the declared value.</summary>
     public double[] ParamValues { get; }
+    /// <summary>#2265 — <see cref="UserSystemModel.KeepsEnergy"/> at this scene's params.</summary>
+    public bool KeepsEnergy => Model.KeepsEnergy(ParamValues);
     public double TimeCap { get; }
     public double StepCap { get; }
     /// <summary>#2165 — a map's time limit: a whole number of iterations, at least one.</summary>

@@ -120,6 +120,7 @@ namespace FracturingFog.Rendering
                 lock (_uploadGate)
                 {
                     if (token.IsCancellationRequested || gen != Interlocked.Read(ref _triggerGen) || !TryClaimPresent(seq)) return;
+                    ForgetTrustFrame("the frame was drawn by the cluster");   // #2265
                     UploadProcessedBuffer(copy, w, h, srcAlreadyProcessed: true);
                 }
             }
@@ -165,6 +166,7 @@ namespace FracturingFog.Rendering
             {
                 if (gen == Interlocked.Read(ref _triggerGen) && TryClaimPresent(seq))
                 {
+                    ForgetTrustFrame("the frame was drawn by the cluster");   // #2265
                     lock (frameGate) UploadProcessedBuffer(frame, w, h, srcAlreadyProcessed: true);
                     landed = true;
                 }

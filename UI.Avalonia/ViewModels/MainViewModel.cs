@@ -69,12 +69,16 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private int _adaptiveRepaintBusy;    // 0 = idle, 1 = running
     private int _adaptiveRepaintPending; // 0 = none, 1 = newer value arrived
 
+    /// <summary>#2265 — the trust overlay's settings and result.</summary>
+    public TrustOverlayViewModel TrustOverlay { get; }
+
     public MainViewModel(IFractalRenderHost renderHost, IFractalInputController input)
     {
         _renderHost = renderHost ?? throw new ArgumentNullException(nameof(renderHost));
         _input = input ?? throw new ArgumentNullException(nameof(input));
         ViewState = renderHost.ViewState;
         InitMathOverlay();   // #1554
+        TrustOverlay = new TrustOverlayViewModel(renderHost);   // #2265
         InitScatterPath();   // #2000
 
         QualityPresets = new ObservableCollection<QualityPreset>(QualityPreset.All);

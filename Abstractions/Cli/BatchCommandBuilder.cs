@@ -142,6 +142,11 @@ namespace FracturingFog.Cli
         /// <summary>#2285 — write the view's basin measures here (<c>--basin-stats</c>).</summary>
         public string? BasinStatsPath { get; init; }
 
+        /// <summary>#2265 — the trust overlay, when the user asked for it on saved pictures (null = none).</summary>
+        public FracturingFog.Render.TrustOverlaySettings? TrustOverlay { get; init; }
+        /// <summary>#2265 — write the trust mask here (<c>--trust-mask</c>).</summary>
+        public string? TrustMaskPath { get; init; }
+
         /// <summary>The live per-family settings as region-snapshot
         /// <c>Key=Value</c> pairs (#997) — Julia constant, 3D camera, … — emitted
         /// as <c>--param</c>. Supplied by the host (the snapshot lives in Engine).</summary>
@@ -493,6 +498,21 @@ namespace FracturingFog.Cli
             {
                 parts.Add(BatchFlags.BasinStats);
                 parts.Add(snap.BasinStatsPath);
+            }
+
+            // #2265 — the trust overlay and its mask.
+            bool trustOn = snap.TrustOverlay is { On: true };
+            if (trustOn || !string.IsNullOrEmpty(snap.TrustMaskPath))
+            {
+                var trust = snap.TrustOverlay ?? new FracturingFog.Render.TrustOverlaySettings();
+                if (trustOn) { parts.Add(BatchFlags.TrustOverlay); parts.Add(trust.Style.ToString().ToLowerInvariant()); }
+                if (trust.Doubts != FracturingFog.Render.TrustDoubt.All)
+                { parts.Add(BatchFlags.TrustDoubts); parts.Add(FracturingFog.Render.TrustOverlaySettings.FormatDoubts(trust.Doubts)); }
+                if (trust.DriftLimit > 0)
+                { parts.Add(BatchFlags.TrustDrift); parts.Add(trust.DriftLimit.ToString("R", CultureInfo.InvariantCulture)); }
+                if (trustOn && trust.Rgb != FracturingFog.Render.TrustOverlaySettings.DefaultRgb)
+                { parts.Add(BatchFlags.TrustColor); parts.Add(FracturingFog.Render.TrustOverlaySettings.FormatColour(trust.Rgb)); }
+                if (!string.IsNullOrEmpty(snap.TrustMaskPath)) { parts.Add(BatchFlags.TrustMask); parts.Add(snap.TrustMaskPath); }
             }
 
             // #1718 — the Math Plane 3D mesh export.

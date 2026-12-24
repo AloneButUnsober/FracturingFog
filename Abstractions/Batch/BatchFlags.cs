@@ -113,6 +113,12 @@ namespace FracturingFog.Batch
         // #1718 — also write a Math Plane 3D scene's surfaces as a mesh (.glb / .gltf / .stl).
         public const string MathPlane3DMesh = "--math-plane-3d-mesh";
         public const string BasinStats      = "--basin-stats";   // #2285
+        // #2265 — the trust overlay on a still, and its mask as a picture.
+        public const string TrustOverlay    = "--trust-overlay";
+        public const string TrustDoubts     = "--trust-doubts";
+        public const string TrustDrift      = "--trust-drift";
+        public const string TrustColor      = "--trust-color";
+        public const string TrustMask       = "--trust-mask";
         public const string Verbose        = "--verbose";
         public const string Help           = "--help";
 

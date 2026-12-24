@@ -1753,6 +1753,7 @@ namespace FracturingFog.Rendering
                     ? mop with { Steps = MathOverlaySteps } : null,
                 // #1735 — so is a pinned 3D one (drawn with the export's own camera and depth).
                 MathOverlay3D = CurrentMathOverlay3DPin(),
+                TrustOverlay = TrustOverlay is { On: true, InExports: true } trust ? trust : null,   // #2265 — only when asked
             };
             return FracturingFog.Imaging.PosterRenderer.WithFraming(
                 request, _calculator.Width, _calculator.Height, aspectMode);
@@ -5228,7 +5229,7 @@ namespace FracturingFog.Rendering
             long st = InteractionTrace.Enabled ? InteractionTrace.Now() : 0;   // #1763 — per-stage times
             // #1009 — resolve before any pass swaps src for a scratch buffer.
             float[]? depthStereo3D = srcAlreadyProcessed ? null : DepthStereoDepthFor(src, w, h);
-            if (!srcAlreadyProcessed) CaptureOverlay3DFrame(src, w, h);   // #1734 — before src is swapped
+            if (!srcAlreadyProcessed) { CaptureOverlay3DFrame(src, w, h); NoteTrustFrame(src, w, h); }   // #1734, #2265 — before src is swapped
             Stage(PostStage.DepthLookup, ref st);
             if (denoised != null) src = denoised;   // #1392 — after the depth lookup (it keys on the calc's buffer)
             int n = w * h;
@@ -5678,6 +5679,9 @@ namespace FracturingFog.Rendering
             // authoritative ASCII source again.
             _lastUploadExternal = false;
             Stage(PostStage.PreOverlaySnapshot, ref st);
+
+            // #2265 — the trust overlay: on the shown frame only, after the snapshot that saves and exports read.
+            if (TrustOverlay.On) PaintTrustOverlay(dst, w, h);
 
             // Composite grid + watermark on top of the post-FX buffer so the
             // overlay survives every backend (Windows HWND swap-chain
@@ -6195,6 +6199,7 @@ namespace FracturingFog.Rendering
                 int n = w * h;
                 buf = new uint[n];
                 Array.Copy(src, buf, n);
+                if (TrustOverlay is { On: true, InExports: true }) PaintTrustOverlay(buf, w, h);   // #2265
             }
 
             // Resolve through the shared chain. ActiveWatermark = non-null when

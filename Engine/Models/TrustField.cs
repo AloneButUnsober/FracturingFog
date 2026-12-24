@@ -5,8 +5,8 @@
 //
 // One flag byte per pixel saying why its outcome is in doubt, and, where the family conserves something,
 // how far that quantity moved. The trajectory families fill it as they store each launch, on the CPU and
-// from the GPU's results alike; FrameTrust (the status bar's badges) counts it, and the trust overlay
-// (#2265) and the run report (#2235) are meant to read the same bytes.
+// from the GPU's results alike; FrameTrust (the status bar's badges) counts it, the trust overlay
+// (#2265, TrustMask) marks its pixels, and the run report (#2235) is meant to read the same bytes.
 //
 // The reason of an undecided launch is worked out from what every trace returns: its accepted steps, its
 // time and its final state. A launch still undecided at the time limit is just undecided.
@@ -38,11 +38,15 @@ public sealed class TrustField
 {
     /// <summary>Per pixel; <see cref="TrustFlag.NotALaunch"/> where nothing was launched.</summary>
     public TrustFlag[] Flags { get; private set; } = Array.Empty<TrustFlag>();
-    /// <summary>Per pixel: relative drift of <see cref="DriftOf"/>, NaN where it was not measured. Empty for a
+    /// <summary>Per pixel: relative drift of <see cref="DriftOf"/>, NaN where it was not measured, negative where the pixel
+    /// was filled from its block's ring (the ring pixel's, <see cref="Fill"/>). Empty for a
     /// family that conserves nothing.</summary>
     public float[] Drift { get; private set; } = Array.Empty<float>();
     /// <summary>The conserved quantity, or null.</summary>
     public string? DriftOf { get; private set; }
+
+    /// <summary>The integrator's relative tolerance, or NaN.</summary>
+    public double Tolerance => _tolerance;
 
     private int _maxSteps;
     private double _timeCap, _tolerance;
@@ -88,11 +92,12 @@ public sealed class TrustField
         if (Drift.Length != 0) Drift[idx] = float.NaN;
     }
 
-    /// <summary>A pixel filled from its block's ring (#2049): the ring's flags, and no drift, since it was not traced.</summary>
+    /// <summary>A pixel filled from its block's ring (#2049): the ring's flags, and its drift with the sign flipped. It
+    /// was not traced, so <see cref="Spread"/> leaves it out; the overlay marks it with the ring pixel (#2265).</summary>
     public void Fill(int from, int to)
     {
         Flags[to] = Flags[from];
-        if (Drift.Length != 0) Drift[to] = float.NaN;
+        if (Drift.Length != 0) Drift[to] = -MathF.Abs(Drift[from]);
     }
 
     /// <summary>|end - start| over |start|, or over <paramref name="size"/> when that is larger: the size of the terms
@@ -121,7 +126,7 @@ public sealed class TrustField
         return new FrameTrust(launches, undecided, null, 0, cap, collapsed, bad, DriftOf, n, median, max, _tolerance);
     }
 
-    /// <summary>Count, median and largest of the values that are numbers. The median is read off a histogram with
+    /// <summary>Count, median and largest of the measured values (not NaN, not negative). The median is read off a histogram with
     /// 64 bins per power of two (sorting a 4K frame would take longer than some frames), so it is good to about 1 %.</summary>
     public static (long Count, double Median, double Max) Spread(ReadOnlySpan<float> values)
     {
@@ -131,11 +136,10 @@ public sealed class TrustField
         float max = 0;
         foreach (float v in values)
         {
-            if (float.IsNaN(v)) continue;
-            float a = MathF.Abs(v);
-            bins[BitConverter.SingleToInt32Bits(a) >> Shift]++;
+            if (float.IsNaN(v) || float.IsNegative(v)) continue;
+            bins[BitConverter.SingleToInt32Bits(v) >> Shift]++;
             n++;
-            if (a > max) max = a;
+            if (v > max) max = v;
         }
         if (n == 0) return (0, double.NaN, double.NaN);
         long half = (n + 1) / 2, seen = 0;

@@ -237,3 +237,5 @@ cannot be located, batch mode exits 3 with a hint.
 - Multiple batch invocations can run in parallel; each renders in its own process and writes to its own --out path.
 
 - Image grade: `--brightness`, `--contrast` and `--gamma` (each -100..100) and `--adaptive` (0..100) are the live view's Brightness, Contrast, Gamma and Adaptive sliders, applied in the same order. **Copy as command** emits whichever are set (`--gamma` since #2290).
+
+- Trust overlay (image mode): `--trust-overlay desaturate|hatch|marker` marks the pixels the render cannot vouch for, and `--trust-mask PATH.png` writes them as a separate black and white picture, with or without the overlay. `--trust-doubts` picks what counts (`undecided`, `stopped`, `drift`, `cap`, `frame`), `--trust-drift` sets the drift limit (0 = 1000 times the tolerance) and `--trust-color RRGGBB` the colour. The summary lists the counts. See [Trust overlay](control-center.md#trust-overlay).

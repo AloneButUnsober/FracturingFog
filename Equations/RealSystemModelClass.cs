@@ -129,12 +129,26 @@ namespace FracturingFog.Models
         public static bool? Keeps(RealSystem sys, int k)
         {
             ArgumentNullException.ThrowIfNull(sys);
-            var inv = sys.Invariants[k];
+            return Keeps(sys, sys.Invariants[k].Value, sys.Invariants[k].Size, null);
+        }
+
+        /// <summary>#2265 — <see cref="Keeps(RealSystem, int)"/> for the energy, with the params at
+        /// <paramref name="paramValues"/> (null = as declared): friction or a drive changes it, so its drift says
+        /// nothing about the integration. Null also without an energy.</summary>
+        public static bool? KeepsEnergy(RealSystem sys, IReadOnlyList<double>? paramValues = null)
+        {
+            ArgumentNullException.ThrowIfNull(sys);
+            return sys.Energy is { } e ? Keeps(sys, e, null, paramValues) : null;
+        }
+
+        private static bool? Keeps(RealSystem sys, RealExpression quantity, RealExpression? sizeOf, IReadOnlyList<double>? paramValues)
+        {
             int n = sys.State.Count, finite = 0;
-            var value = inv.Value.Compile(); var size = inv.Size.Compile();
+            var value = quantity.Compile();
+            var size = sizeOf?.Compile() ?? (v => Math.Abs(value(v)));
             var rates = sys.Rates.Select(r => r.Compile()).ToArray();
-            var grad = sys.IsMap ? null : Enumerable.Range(0, n + 1).Select(i => inv.Value.Derivative(i).Compile()).ToArray();
-            foreach (var v in SampleStates(sys))
+            var grad = sys.IsMap ? null : Enumerable.Range(0, n + 1).Select(i => quantity.Derivative(i).Compile()).ToArray();
+            foreach (var v in SampleStates(sys, paramValues))
             {
                 double change, scale;
                 if (grad == null)
@@ -162,8 +176,9 @@ namespace FracturingFog.Models
         }
 
         /// <summary>The sample variable vectors: state in [-2, 2] (a constant state in [0.05, 1.05]),
-        /// t in [0, 10], params at their declared values. Fixed seed: the same text, the same answer.</summary>
-        public static List<double[]> SampleStates(RealSystem sys)
+        /// t in [0, 10], params at their declared values or
+        /// <paramref name="paramValues"/>. Fixed seed: the same text, the same answer.</summary>
+        public static List<double[]> SampleStates(RealSystem sys, IReadOnlyList<double>? paramValues = null)
         {
             int n = sys.State.Count;
             var constant = new bool[n];
@@ -180,7 +195,7 @@ namespace FracturingFog.Models
                 for (int p = 0; p < sys.Params.Count; p++)
                 {
                     int idx = sys.Variables.Count - sys.Params.Count + p;
-                    if (idx >= 0 && idx < v.Length) v[idx] = sys.Params[p].Value;
+                    if (idx >= 0 && idx < v.Length) v[idx] = paramValues != null && p < paramValues.Count ? paramValues[p] : sys.Params[p].Value;
                 }
                 list.Add(v);
             }

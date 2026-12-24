@@ -154,7 +154,7 @@ public sealed class S2272TrustFieldTests
             c.Calculate(Ct);
             filled = c.LastSolidFilled;
             // A filled launch was not traced: no drift.
-            long untraced = Enumerable.Range(0, 96 * 64).LongCount(i => c.Trust!.Flags[i] != TrustFlag.NotALaunch && float.IsNaN(c.Trust.Drift[i]));
+            long untraced = Enumerable.Range(0, 96 * 64).LongCount(i => c.Trust!.Flags[i] != TrustFlag.NotALaunch && float.IsNegative(c.Trust.Drift[i]));
             if (solid) Assert.InRange(untraced, 1, filled); else Assert.Equal(0, untraced);
             return (TrustFlag[])c.Trust!.Flags.Clone();
         }

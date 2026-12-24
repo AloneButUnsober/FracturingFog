@@ -120,7 +120,8 @@ badge is there only when it has something to say. Yellow with ⚠ is a warning.
   `Cluster`. Other pages write these as [GPU: card] and [CPU: reason].
 - **Precision**: the arithmetic that ran, such as `SP` (plain double precision) or
   `DD-PT` (perturbation from a double-double orbit); the flyout spells each part
-  out. It warns near the zoom where this centre shows no more detail.
+  out. It warns near the zoom where this centre shows no more detail, and where plain
+  double precision is too coarse for the pixels.
 - **Frame**: the time the frame took and its size. `live` marks a frame in cheaper
   arithmetic; a final one follows when the view rests.
 - **Iterations**: shown when they are locked, or were raised because the preset's
@@ -148,7 +149,8 @@ In a narrow window the badges fold away behind the … button at the end, warnin
 last, and the text is cut short only after that; point at it to read all of it.
 The … button shows how many are folded and turns yellow when one of them is a
 warning. Its list also has a switch per badge that chooses what the bar shows;
-FF remembers the choice. The 3D raymarched types do not count their march steps,
+FF remembers the choice. The trust overlay (Control Center, Windows) marks the same
+pixels on the picture. The 3D raymarched types do not count their march steps,
 so they have no trust badge yet.
 
 ## Show / hide toggles

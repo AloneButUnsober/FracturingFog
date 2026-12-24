@@ -395,6 +395,11 @@ namespace FracturingFog.Render
         void SetMathOverlayHover3D((double X, double Y, double Z)? p);
         FracturingFog.ViewState.MathOverlay3DSpec? CurrentMathOverlay3DPin();
 
+        /// <summary>#2265 — the trust overlay on the shown frame. Setting it repaints without a recompute.</summary>
+        TrustOverlaySettings TrustOverlay { get => new(); set { } }
+        /// <summary>#2265 — what the overlay marked on the last frame it was drawn on, or null.</summary>
+        TrustOverlayReport? LastTrustOverlay => null;
+
         /// <summary>#2077 — the distance estimator of <paramref name="type"/>'s 3D
         /// raymarcher as of its last frame, for <see cref="FracturingFog.Render.CameraPathProbe"/>;
         /// null when the type has none or has not rendered yet.</summary>

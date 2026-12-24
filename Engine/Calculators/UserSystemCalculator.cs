@@ -190,7 +190,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, ITrustSource, Fra
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
         var trust = Trust = _trust = TrustField.Begin(_trust, width * height, scene.Settings.MaxSteps, scene.Model.IsMap ? scene.MapIterations : scene.TimeCap,
-            scene.Settings.RelTol, scene.Model.Energy != null ? "energy" : null, masked: mask != null);   // #2272
+            scene.Settings.RelTol, scene.KeepsEnergy ? "energy" : null, masked: mask != null);   // #2272
         // #2049 — a filled pixel was not traced: it has no steps or drift to report.
         var solid = SolidBlocks.For(FractalType.UserSystemBasins, p, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer,
             onFill: idx => { DriftBuffer[idx] = float.NaN; StepsBuffer[idx] = -1; if (InvariantBuffer.Length > 0) InvariantBuffer[idx] = float.NaN; }, trust: trust);
