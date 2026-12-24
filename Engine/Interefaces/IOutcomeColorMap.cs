@@ -55,6 +55,11 @@ namespace FracturingFog.Interefaces
         Lyapunov = 2048,
         /// <summary>#2234 — invariantDrift.</summary>
         Invariants = 4096,
+        /// <summary>#2263 — lagForward.</summary>
+        LagrangianForward = 8192,
+        /// <summary>#2263 — lagBackward / lagSum: the launch's past is traced too.</summary>
+        LagrangianBackward = 16384,
+        AnyLagrangian = LagrangianForward | LagrangianBackward,
         /// <summary>#2234 — every group that needs the tangent vector traced along.</summary>
         AnyChaos = Chaos | FtleMax | Lyapunov,
     }
@@ -130,6 +135,10 @@ namespace FracturingFog.Interefaces
         public double LyapunovSum;
         /// <summary>#2234 — the largest drift among the declared invariants (0 without one).</summary>
         public double InvariantDrift;
+        /// <summary>#2263 — the Lagrangian descriptor of the launch's future and past, when the frame measured it
+        /// (<see cref="HasLagrangian"/>); backward is NaN when only the future was (a map has no past here).</summary>
+        public double LagrangianForward, LagrangianBackward;
+        public bool HasLagrangian;
         /// <summary>#1525 — Billiard Rays only.</summary>
         public RayPixel Rays;
     }

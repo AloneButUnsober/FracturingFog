@@ -216,6 +216,8 @@ public struct UserSystemSystem : IScatteringSystem
     /// (t the integrated time, or the iteration number for a map): the Math Plane path.</summary>
     public ScatterPathRecorder? Path;
     public double[]? PathBuf;
+    /// <summary>#2263 — no attractor rules (the launch's past).</summary>
+    public bool ExitsOnly;
 
     public readonly int Dimension => Model.Dimension;
 
@@ -278,7 +280,7 @@ public struct UserSystemSystem : IScatteringSystem
                 NextSection = Sections * SectionPeriod;
             }
         }
-        if (check && Model.Attractors is { } att)
+        if (check && !ExitsOnly && Model.Attractors is { } att)
         {
             att.Evaluate(Vars, Out);
             int inside = -1;
@@ -621,6 +623,13 @@ public sealed class UserSystemScene : ILaunchMap
         Path = path, PathBuf = path == null ? null : new double[Model.N + 1],
     };
 
+    /// <summary>#2263 — the system at a launch, to be run backward: the equations, the exits and the step cap, without
+    /// the rules about the future (sections, attractors, classify).</summary>
+    private UserSystemSystem PastSystem() => new()
+    {
+        Model = Model, Vars = Fresh(0.0), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap, Gate = -1, SettleIn = -1, ExitsOnly = true,
+    };
+
     private UserSystemOutcome Trace<TRec>(double a, double b, double launchC, Span<double> s, ref TRec rec, List<double[]>? sink, int limit,
                                           ScatterPathRecorder? path = null, ChaosTrace? chaos = null)
         where TRec : IPathRecorder
@@ -628,11 +637,12 @@ public sealed class UserSystemScene : ILaunchMap
         if (!LaunchState(a, b, launchC, s)) return new UserSystemOutcome { Valid = false, Gate = -1 };
         var e0 = StartOf(s);   // #2257, #2234: for the drifts
         rec.Record(s);
-        if (chaos != null)
+        if (chaos is { CarriesTangent: true })
         {
             chaos.Begin(Tangent!, s);
             chaos.BeginPlane(this, a, b);   // #2234: with the third launch variable as it is
         }
+        chaos?.BeginLagrangian(s[..Model.Dimension], Model.N, Model.IsMap ? MapIterations : TimeCap, hasPast: !Model.IsMap);   // #2263: a carried t does not count
         if (Model.IsMap) return WithDrift(Iterate(s, ref rec, path, chaos), e0, s);
         var sys = NewSystem(s, sink, limit, path);
         sys.RecordPath(s);
@@ -652,6 +662,7 @@ public sealed class UserSystemScene : ILaunchMap
             gate = c;
             classified = true;
         }
+        ChaosIntegrator.TracePast(PastSystem(), in settings, chaos);   // #2263
         return WithDrift(new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = end.Time, Steps = o.Steps }, e0, s);
     }
 
@@ -737,6 +748,7 @@ public sealed class UserSystemScene : ILaunchMap
             for (int k = 0; k < n; k++) v[k] = s[k];
             v[n] = steps;
             Model.Rates.Evaluate(v, o);
+            chaos?.LagrangianMapStep(s, o);   // #2263
             for (int k = 0; k < n; k++) s[k] = o[k];
             steps++;
             sys.Time = steps;

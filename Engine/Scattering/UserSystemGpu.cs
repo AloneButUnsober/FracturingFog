@@ -71,6 +71,16 @@ public static class UserSystemGpu
     /// <paramref name="chaos"/>, the one that carries the variational equations and returns the chaos values.</summary>
     public static Info For(UserSystemModel m, bool chaos = false) => chaos ? s_chaos.GetValue(m, BuildChaos) : s_info.GetValue(m, Build);
 
+    /// <summary>#2263 — the family for a launch's past: without the rules about the future (attractors, sections). The
+    /// same one for a system that has none.</summary>
+    private static OdeFamily PastFamily(UserSystemModel m, OdeFamily forward)
+        => !HasState(m.System!) ? forward : s_past.GetValue(m, static m =>
+        {
+            string body = Emit(m, m.System!, out _, past: true);
+            return new OdeFamily("UserSystem." + Hash(body), m.Dimension, 0, RealExpressionHlsl.Prelude + body + ProductionTail);
+        });
+    private static readonly ConditionalWeakTable<UserSystemModel, OdeFamily> s_past = new();
+
     private static readonly ConditionalWeakTable<UserSystemModel, Info> s_chaos = new();
 
     private static Info BuildChaos(UserSystemModel m)
@@ -121,7 +131,7 @@ public static class UserSystemGpu
     /// <summary>#2249 — the first section channel (the period; the count follows).</summary>
     private static int SectionChannel(RealSystem sys) => sys.Attractors.Count > 0 ? 2 : 0;
 
-    private static string Emit(UserSystemModel m, RealSystem sys, out int distinct)
+    private static string Emit(UserSystemModel m, RealSystem sys, out int distinct, bool past = false)
     {
         int n = m.N;
         string? Var(int k, bool timeOk)
@@ -143,7 +153,7 @@ public static class UserSystemGpu
         sb.Append("}\n\n");
 
         // Exit rules, then the non-finite state, then the time limit (UserSystemSystem.Classify).
-        bool state = HasState(sys);
+        bool state = HasState(sys) && !past;   // #2263
         sb.Append(state ? "int UsExits(REAL y[DIM], REAL t, out int body)\n{\n    body = -1;\n"
                         : "int UsClassify(REAL y[DIM], REAL t, out int body)\n{\n    body = -1;\n");
         if (sys.Exits.Count > 0)
@@ -345,8 +355,9 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
     }
 
     /// <summary>The frame job of <paramref name="scene"/> in fp32 (<paramref name="single"/>) or fp64,
-    /// or null with the refusal. #2149: <paramref name="chaos"/> as in <see cref="For"/>.</summary>
-    public static OdeJobTemplate? Job(UserSystemScene scene, bool single, out string? refusal, bool chaos = false)
+    /// or null with the refusal. #2149: <paramref name="chaos"/> as in <see cref="For"/>. #2263: or with
+    /// the Lagrangian descriptor (not both).</summary>
+    public static OdeJobTemplate? Job(UserSystemScene scene, bool single, out string? refusal, bool chaos = false, LagrangianSettings? lagrangian = null)
     {
         var info = For(scene.Model, chaos);
         refusal = info.Refusal;
@@ -354,7 +365,10 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
         var s = scene.Settings;
         // #2249 — a map runs its whole number of iterations, whatever the integrator's step budget is.
         int maxSteps = scene.Model.IsMap ? scene.MapIterations : s.MaxSteps;
-        return new OdeJobTemplate(info.Family, FamilyParams(scene), s.RelTol, s.AbsTol, s.InitialStep, maxSteps, Single: single);
+        var job = new OdeJobTemplate(info.Family, FamilyParams(scene), s.RelTol, s.AbsTol, s.InitialStep, maxSteps, Single: single);
+        var m = scene.Model;
+        return lagrangian == null ? job
+            : LagrangianHlsl.With(job, lagrangian, m.N, m.IsMap ? scene.MapIterations : scene.TimeCap, m.IsMap ? null : PastFamily(m, info.Family));
     }
 
     /// <summary>Item <paramref name="i"/> of a GPU result as the CPU's outcome: the exit rule's fate,

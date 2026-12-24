@@ -1927,6 +1927,14 @@ namespace FracturingFog.Models
         /// shows, 1 (the largest direction followed) to 8, or 0 for the sum of all of them (the mean rate at
         /// which the flow stretches or shrinks a volume). Default 1.</summary>
         public int PhysicsLyapunovIndex { get; set; } = 1;
+        /// <summary>#2263 — the Lagrangian descriptor colourings: how far along the orbit to measure, in the
+        /// system's own time (a map: iterations), in each direction. Never longer than the family's time
+        /// limit. Default 10 (0.01–100000).</summary>
+        public double PhysicsLagrangianWindow { get; set; } = 10.0;
+        /// <summary>#2263 — what the descriptor adds up. Default the arc length.</summary>
+        public LagrangianNorm PhysicsLagrangianNorm { get; set; } = LagrangianNorm.ArcLength;
+        /// <summary>#2263 — the p of <see cref="LagrangianNorm.PNorm"/>. Default 0.5 (0.05–1).</summary>
+        public double PhysicsLagrangianPower { get; set; } = 0.5;
         /// <summary>#2049 — solid blocks: trace the ring of each 16 x 16 tile and fill the inside when the whole
         /// ring has one outcome. Runs only with one flat colour per outcome
         /// (<see cref="PhysicsColouringCapabilities.FlatOutcomes"/>, no theme that shades) and without Relief 3D;
@@ -3329,6 +3337,7 @@ namespace FracturingFog.Models
                 UserSysChannelScale = UserSysChannelScale,
                 PhysicsColourBy = PhysicsColourBy, PhysicsShadeFates = PhysicsShadeFates,   // #2262
                 PhysicsChannelScale = PhysicsChannelScale, PhysicsAngleState = PhysicsAngleState, PhysicsLyapunovIndex = PhysicsLyapunovIndex,
+                PhysicsLagrangianWindow = PhysicsLagrangianWindow, PhysicsLagrangianNorm = PhysicsLagrangianNorm, PhysicsLagrangianPower = PhysicsLagrangianPower,
                 PhysicsSolidBlocks = PhysicsSolidBlocks,   // #2049
                 CategoryColors = CategoryColors, CategoryColorsFamily = CategoryColorsFamily, CategoryShade = CategoryShade,   // #2267
                 BasinField = BasinField, BasinWindow = BasinWindow,   // #2285

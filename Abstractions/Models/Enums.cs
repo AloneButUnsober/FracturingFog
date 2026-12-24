@@ -1407,8 +1407,13 @@ namespace FracturingFog
     /// of the radial velocity. <see cref="SaddleDistance"/>: −log of the closest pass to a saddle.
     /// <see cref="FinalAngle"/> (#2262): the direction of the final position. <see cref="Megno"/> /
     /// <see cref="Fli"/> / <see cref="Ftle"/> (#2149) and <see cref="FtleMax"/> / <see cref="Lyapunov"/> (#2234):
-    /// the chaos indicators, as in <see cref="PhysicsColourBy"/>. Append only.</summary>
-    public enum HenonHeilesChannel { Exit, EscapeTime, TurningPoints, SaddleDistance, FinalAngle, Megno, Fli, Ftle, FtleMax, Lyapunov }
+    /// the chaos indicators, and <see cref="LagrangianForward"/> / <see cref="LagrangianBackward"/> /
+    /// <see cref="LagrangianSum"/> (#2263) the Lagrangian descriptor, as in <see cref="PhysicsColourBy"/>. Append only.</summary>
+    public enum HenonHeilesChannel
+    {
+        Exit, EscapeTime, TurningPoints, SaddleDistance, FinalAngle, Megno, Fli, Ftle, FtleMax, Lyapunov,
+        LagrangianForward, LagrangianBackward, LagrangianSum,
+    }
 
     /// <summary>What <see cref="FractalType.ThreeBodyBasins"/> shows (#1943).
     /// <see cref="Fates"/> (default): each pixel is a launch position at the Jacobi constant,
@@ -1495,8 +1500,14 @@ namespace FracturingFog
     /// one turn on the Phase Wheel. <see cref="Megno"/> / <see cref="Fli"/> / <see cref="Ftle"/> (#2149): the
     /// chaos indicators, as in <see cref="PhysicsColourBy"/>, and so are <see cref="FtleMax"/> and
     /// <see cref="Lyapunov"/> (#2234). <see cref="InvariantDrift"/> (#2234): the largest drift among the declared
-    /// invariants, on the energy drift's scale. Append only.</summary>
-    public enum UserSystemColourBy { Fate, TimeToFate, Steps, EnergyDrift, FinalAngle, Megno, Fli, Ftle, FtleMax, Lyapunov, InvariantDrift }
+    /// invariants, on the energy drift's scale. <see cref="LagrangianForward"/> / <see cref="LagrangianBackward"/> /
+    /// <see cref="LagrangianSum"/> (#2263): the Lagrangian descriptor, as in <see cref="PhysicsColourBy"/>; a map has
+    /// only the forward one. Append only.</summary>
+    public enum UserSystemColourBy
+    {
+        Fate, TimeToFate, Steps, EnergyDrift, FinalAngle, Megno, Fli, Ftle, FtleMax, Lyapunov, InvariantDrift,
+        LagrangianForward, LagrangianBackward, LagrangianSum,
+    }
 
     /// <summary>#2262 — what colours a pixel of the physics families without a channel setting of their own
     /// (three-body, spinning binaries, Mixmaster, magnetised black hole, black hole and ring, user potential,
@@ -1509,8 +1520,20 @@ namespace FracturingFog
     /// exponent (log growth over time). #2234 — <see cref="FtleMax"/> the largest finite-time exponent over every
     /// direction the launch can be moved in the picture, whose ridges trace the boundaries between flows;
     /// <see cref="Lyapunov"/> one exponent of the Lyapunov spectrum, or their sum (<c>PhysicsLyapunovIndex</c>).
-    /// Append only.</summary>
-    public enum PhysicsColourBy { Fate, Time, Steps, FinalAngle, Megno, Fli, Ftle, FtleMax, Lyapunov }
+    /// #2263 — <see cref="LagrangianForward"/> / <see cref="LagrangianBackward"/> / <see cref="LagrangianSum"/>:
+    /// the Lagrangian descriptor M, how much ground the launch covers in the next <c>PhysicsLagrangianWindow</c> of
+    /// time, in the last, or in both, as ln(1 + M) through the active palette. On three-body fates, user
+    /// potentials and user Hamiltonians; the other families keep their fate colours. Append only.</summary>
+    public enum PhysicsColourBy
+    {
+        Fate, Time, Steps, FinalAngle, Megno, Fli, Ftle, FtleMax, Lyapunov,
+        LagrangianForward, LagrangianBackward, LagrangianSum,
+    }
+
+    /// <summary>#2263 — what a Lagrangian descriptor adds up along the orbit. <see cref="ArcLength"/> (default): the
+    /// length of the orbit in phase space (Mancho et al. 2013). <see cref="PNorm"/>: the sum over the state
+    /// variables of |rate|^p, p = <c>PhysicsLagrangianPower</c> (Lopesino et al. 2017), with sharper creases.</summary>
+    public enum LagrangianNorm { ArcLength, PNorm }
 
     /// <summary>Launch space of <see cref="FractalType.UserPotentialBasins"/> (#1994), as
     /// <see cref="HenonHeilesView"/>: Plane (pixel = position) or Section (pixel = (y, vy) on x = 0).</summary>

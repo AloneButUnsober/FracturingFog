@@ -183,7 +183,8 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         var two = TwoChannelFrame.For(colorMap, width * height);   // #2266
         var indicator = ChaosColours.Of(channel);   // #2149
         int exponent = ChaosColours.Exponent(p);   // #2234
-        var wants = ChaosWants.For(indicator, exponent, colorMap);
+        var lagrangian = LagrangianColours.Of(channel);   // #2263
+        var wants = ChaosWants.For(indicator, exponent, colorMap).AndLagrangian(lagrangian, colorMap, p);
         uint ColourOutcome(int idx, in OutcomeSample s)
         {
             two?.Record(idx, in s);
@@ -207,6 +208,10 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
                 : indicator != ChaosIndicator.None
                 ? ChaosColours.Paint(indicator, chaos ?? default, scale, shadeFates, o.Exit, HenonHeilesSystem.ExitCount,
                     cat.Has(o.Exit) ? null : billiardMap, cat.Base(o.Exit, BilliardColorHelper.GateColor(o.Exit)), undecided, exponent)
+                : lagrangian != LagrangianView.None
+                ? LagrangianColours.Paint(chaos is { } c ? LagrangianColours.Value(lagrangian, c.LagrangianForward, c.LagrangianBackward) : 0.0,
+                    scale, shadeFates, o.Exit, HenonHeilesSystem.ExitCount, cat.Has(o.Exit) ? null : billiardMap, colorMap,
+                    cat.Base(o.Exit, BilliardColorHelper.GateColor(o.Exit)), undecided)
                 : Colour(channel, o, logT, logCap, scale, billiardMap, colorMap, undecided, shade, shadeFates, Math.Atan2(fin[1], fin[0]), cat);
         }
         void Pixel(int x, int y, Span<double> s)
@@ -219,7 +224,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         void CpuPixel(int idx) { Span<double> s = stackalloc double[4]; Pixel(idx % width, idx / width, s); }
 
         // #2049 — the GPU route (shared ODE frame: route, kernel, Auto, trivial pixels on the CPU).
-        var job = HenonHeilesGpu.Job(scene, p.HenonHeilesGpuPrecision == BlackHoleGpuPrecision.Single, wants.Tangent);
+        var job = HenonHeilesGpu.Job(scene, p.HenonHeilesGpuPrecision == BlackHoleGpuPrecision.Single, wants.Tangent, wants.Lagrangian);
         double exit2 = HenonHeilesSystem.ExitRadius * HenonHeilesSystem.ExitRadius;
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, p.Lighting, GpuSelection, "FF_GPU_HENON_HEILES",
             job, width, height, mask,

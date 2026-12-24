@@ -98,6 +98,12 @@ the Lyapunov spectrum (batch: HenonHeilesChannel, PhysicsLyapunovIndex). Both ru
 on the CPU. Chaos at the view centre, under the parameters, lists every
 exponent of the launch in the middle of the view.
 
+LagrangianForward, LagrangianBackward and LagrangianSum (#2263) show how much ground
+the orbit covers after the launch, before it, or both, within a window of time.
+Creases mark the borders between kinds of motion
+([Path length](../../guide/lagrangian-descriptors.md); batch: HenonHeilesChannel,
+PhysicsLagrangianWindow, PhysicsLagrangianNorm, PhysicsLagrangianPower).
+
 Shade exits by escape time: on by default; off gives one flat colour
 per exit, which allows Solid blocks: each 16 x 16 tile's ring is
 traced and a tile whose ring has a single outcome is filled
@@ -137,6 +143,7 @@ Henon-Heiles - High Energy
 Henon-Heiles - Escape Time
 Henon-Heiles - Parallel Launch
 Henon-Heiles - MEGNO Section
+Henon-Heiles - Path Length Section
 
 Bound animations:
 Henon-Heiles: rising energy

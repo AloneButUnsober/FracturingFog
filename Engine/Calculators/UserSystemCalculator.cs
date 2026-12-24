@@ -146,12 +146,13 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         LastError = scene.Model.Error;
         // #2149 — the chaos indicators need the system's tangent equations; without them: the fate colours.
-        var wants = LastError == null ? ChaosWants.For(ChaosColours.Of(scene.ColourBy), scene.Exponent, ColorMap) : default;
+        var wants = LastError == null ? ChaosWants.For(ChaosColours.Of(scene.ColourBy), scene.Exponent, ColorMap)
+            .AndLagrangian(LagrangianColours.Of(scene.ColourBy), ColorMap, p) : default;   // #2263
         bool chaos = wants.Tangent;
         _noChaos = null;
         if (chaos && scene.Tangent == null)
         {
-            chaos = false; wants = default;
+            chaos = false; wants = wants.WithoutTangent();
             scene.Model.TangentOrNull(out _noChaos);
         }
         if (LastError != null || scene.Model.InvariantCount == 0) InvariantBuffer = Array.Empty<float>();   // #2234
@@ -345,6 +346,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         bool shadeFates = scene.ShadeFates;   // #2262
         var indicator = ChaosColours.Of(by);   // #2149
         int exponent = scene.Exponent;   // #2234
+        var lagrangian = LagrangianColours.Of(by);   // #2263
         int angleState = scene.AngleState < Math.Min(scene.Model.N, OutcomeVector.Length) ? scene.AngleState : -1;
         // #2261 — a theme that reads the outcome record colours every launch, whatever the colouring is.
         if (colorMap is IOutcomeColorMap outcomeMap)
@@ -356,10 +358,14 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         return o =>
         {
             if (!o.Valid) return ForbiddenColor;
-            if (indicator != ChaosIndicator.None && o.Chaos is { } values)
+            if (indicator != ChaosIndicator.None && o.Chaos is { HasIndicators: true } values)
                 return ChaosColours.Paint(indicator, in values, scale, shadeFates, o.Gate, gateCount, billiardMap,
                     o.Gate < 0 ? 0 : unchecked((int)UserSystemFatePalette.ColourFor(o.Gate, overrides)), noFate, exponent);
-            if (by != UserSystemColourBy.Fate && indicator == ChaosIndicator.None)
+            if (lagrangian != LagrangianView.None && o.Chaos is { } measured   // #2263; else the fate colours, as above
+                && LagrangianColours.Value(lagrangian, measured.LagrangianForward, measured.LagrangianBackward) is var m && !double.IsNaN(m))
+                return LagrangianColours.Paint(m, scale, shadeFates, o.Gate, gateCount, billiardMap, colorMap,
+                    o.Gate < 0 ? 0 : unchecked((int)UserSystemFatePalette.ColourFor(o.Gate, overrides)), noFate);
+            if (by != UserSystemColourBy.Fate && indicator == ChaosIndicator.None && lagrangian == LagrangianView.None)
             {
                 bool angle = by == UserSystemColourBy.FinalAngle;
                 // An outcome without the state (a launch-volume cell) has no angle.
@@ -429,7 +435,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         if (FracturingFog.Calculators.Gpu.OdeGpuRoute.Gate(GpuComputeAllowed, in fx) is { } gate) { LastGpuRoute = gate; return false; }
         if (wants.CpuOnly is { } why) { LastGpuRoute = GpuRoute.Cpu("CPU measurement", why); return false; }   // #2234
         bool familySingle = p.UserSysGpuPrecision == BlackHoleGpuPrecision.Single;
-        var job = UserSystemGpu.Job(scene, familySingle, out string? refusal, wants.Tangent);
+        var job = UserSystemGpu.Job(scene, familySingle, out string? refusal, wants.Tangent, wants.Lagrangian);
         if (job == null)
         {
             LastGpuRoute = GpuRoute.Cpu("system not on GPU", refusal);

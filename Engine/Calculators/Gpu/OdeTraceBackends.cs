@@ -26,8 +26,10 @@ using System.Threading;
 namespace FracturingFog.Calculators.Gpu;
 
 /// <summary>#2049 — one family's equations for the GPU ODE template. #2149: with <paramref name="Tangent"/>
-/// the HLSL defines FAM_TANGENT and the kernel returns the chaos values too (<see cref="OdeResult.Chaos"/>).</summary>
-public sealed record OdeFamily(string Key, int Dimension, int Channels, string Hlsl, bool Tangent = false);
+/// the HLSL defines FAM_TANGENT and the kernel returns the chaos values too (<see cref="OdeResult.Chaos"/>).
+/// #2263: with <paramref name="Descriptor"/> it defines FAM_DESCRIPTOR and returns a Lagrangian descriptor
+/// (<see cref="OdeResult.Lagrangian"/>).</summary>
+public sealed record OdeFamily(string Key, int Dimension, int Channels, string Hlsl, bool Tangent = false, bool Descriptor = false);
 
 /// <summary>#2049 — one batch of trajectories to trace.</summary>
 public sealed class OdeJob
@@ -67,12 +69,22 @@ public sealed class OdeResult
     /// <summary>#2149 — the chaos indicators, item by item (null for a family without the tangent).</summary>
     public FracturingFog.Scattering.ChaosValues[]? Chaos { get; private set; }
     /// <summary>#2149 — item <paramref name="i"/>'s chaos values, or null when the job did not ask for them.</summary>
-    public FracturingFog.Scattering.ChaosValues? ChaosOf(int i) => Chaos?[i];
+    public FracturingFog.Scattering.ChaosValues? ChaosOf(int i)
+        => Lagrangian is not { } forward ? Chaos?[i] : (Chaos?[i] ?? new(0, 0, 0) { HasIndicators = false }) with   // #2263
+        {
+            LagrangianForward = forward[i], LagrangianBackward = LagrangianPast?[i] ?? double.NaN,
+        };
+
+    /// <summary>#2263 — the Lagrangian descriptor, item by item (null: not asked for), and that of the launches'
+    /// past, from a second trace (<see cref="OdeJobTemplate.Past"/>).</summary>
+    public double[]? Lagrangian { get; private set; }
+    public double[]? LagrangianPast { get; set; }
 
     /// <summary>#2149 — the result of a job of <paramref name="family"/>.</summary>
     public OdeResult(int count, OdeFamily family) : this(count, family.Dimension, family.Channels)
     {
         if (family.Tangent) Chaos = new FracturingFog.Scattering.ChaosValues[count];
+        if (family.Descriptor) Lagrangian = new double[count];
     }
 
     public OdeResult(int count, int dim, int channels)
@@ -167,7 +179,7 @@ public static class OdeTraceBackends
     {
         int dim = fam.Dimension, nch = Math.Max(1, fam.Channels);
         int w = single ? 1 : 2;
-        int stride = 2 + (1 + dim + nch + (fam.Tangent ? 4 : 0)) * w;
+        int stride = 2 + (1 + dim + nch + (fam.Tangent ? 4 : 0) + (fam.Descriptor ? 1 : 0)) * w;
         static double Val(ReadOnlySpan<uint> wd, int o, bool sgl) => sgl
             ? BitConverter.Int32BitsToSingle(unchecked((int)wd[o]))
             : BitConverter.Int64BitsToDouble(unchecked((long)((ulong)wd[o] | ((ulong)wd[o + 1] << 32))));
@@ -181,6 +193,7 @@ public static class OdeTraceBackends
             r.T[item] = Val(words, o + 2, single);
             for (int k = 0; k < dim; k++) r.Final[item * dim + k] = Val(words, o + 2 + w * (1 + k), single);
             for (int k = 0; k < fam.Channels; k++) r.Channels[item * nch + k] = Val(words, o + 2 + w * (1 + dim + k), single);
+            if (fam.Descriptor && r.Lagrangian is { } lagrangian) lagrangian[item] = Val(words, o + stride - w, single);   // #2263
             if (fam.Tangent && r.Chaos is { } chaos)
             {
                 double Q(ReadOnlySpan<uint> wd, int k) => Val(wd, o + 2 + w * (1 + dim + nch + k), single);

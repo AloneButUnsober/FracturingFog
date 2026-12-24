@@ -10,6 +10,8 @@
 //     active palette, or, with PhysicsShadeFates, becomes brightness stripes on the fate's colour;
 //   • a chaos indicator (#2149: MEGNO, FLI, FTLE; #2234: the launch plane's FTLE, a Lyapunov exponent) has its own fixed scale (ChaosColours); a frame that did not
 //     compute it (a view without the tangent equations) keeps the fate colours;
+//   • the Lagrangian descriptor (#2263) goes through the palette as the time does, launches without a fate
+//     too; a family that has none keeps the fate colours;
 //   • else no fate = the theme's interior colour, a fate = its Okabe-Ito colour (BilliardColorHelper)
 //     times the family's shade (darker for later outcomes); CategoryColors (#2267) replaces a fate's
 //     colour, over a categorical theme too, and CategoryShade the strength of the shade.
@@ -23,12 +25,13 @@ using FracturingFog.Scattering;
 namespace FracturingFog.Models;
 
 /// <summary>#2262 — how a physics family colours its outcomes: the shared region params, sanitised.</summary>
-public readonly record struct OutcomeColouring(PhysicsColourBy By, bool ShadeFates, double Scale, int AngleState, int Exponent = 1)
+/// <param name="Lagrangian">#2263 — the region, when the family measures the Lagrangian descriptor.</param>
+public readonly record struct OutcomeColouring(PhysicsColourBy By, bool ShadeFates, double Scale, int AngleState, int Exponent = 1, FractalParameters? Lagrangian = null)
 {
-    public static OutcomeColouring From(FractalParameters p) => new(
+    public static OutcomeColouring From(FractalParameters p, bool lagrangian = false) => new(
         Enum.IsDefined(p.PhysicsColourBy) ? p.PhysicsColourBy : PhysicsColourBy.Fate, p.PhysicsShadeFates,
         double.IsFinite(p.PhysicsChannelScale) ? Math.Clamp(p.PhysicsChannelScale, 0.01, 100.0) : 1.0,
-        Math.Clamp(p.PhysicsAngleState, 0, OutcomeVector.Length - 1), ChaosColours.Exponent(p));
+        Math.Clamp(p.PhysicsAngleState, 0, OutcomeVector.Length - 1), ChaosColours.Exponent(p), lagrangian ? p : null);
 }
 
 public sealed class OutcomePainter
@@ -41,6 +44,7 @@ public sealed class OutcomePainter
     private readonly uint _none;
     private readonly TwoChannelFrame? _two;   // #2266
     private readonly ChaosIndicator _chaos;   // #2149
+    private readonly LagrangianView _lagrangian;   // #2263
 
     /// <summary>Set up a frame's colours (also sets the theme's MaxIterations). With <paramref name="pixels"/>
     /// (the frame's size) an equalising two-channel theme works too: pass <see cref="Paint"/> the pixel and
@@ -58,7 +62,9 @@ public sealed class OutcomePainter
         _none = map.InSetColor | 0xFF000000u;
         _two = pixels > 0 ? TwoChannelFrame.For(map, pixels) : null;
         _chaos = ChaosColours.Of(colouring.By);
+        _lagrangian = LagrangianColours.Of(colouring.By);
         Wants = ChaosWants.For(_chaos, colouring.Exponent, map);
+        if (colouring.Lagrangian is { } p) Wants = Wants.AndLagrangian(_lagrangian, map, p);   // #2263
     }
 
     /// <summary>#2149 — the frame's colours read a chaos indicator: trace the tangent vector along.</summary>
@@ -84,7 +90,11 @@ public sealed class OutcomePainter
         if (_chaos != ChaosIndicator.None && s.HasChaos)
             return ChaosColours.Paint(_chaos, ChaosOf(in s), _c.Scale, _c.ShadeFates, s.Fate, s.FateCount,
                                       _cat.Has(s.Fate) ? null : _billiard, _cat.Base(s.Fate, BilliardColorHelper.GateColor(s.Fate)), _none, _c.Exponent);
-        if (_c.By != PhysicsColourBy.Fate && _chaos == ChaosIndicator.None)
+        if (_lagrangian != LagrangianView.None && LagrangianColours.Value(_lagrangian, s.LagrangianForward, s.LagrangianBackward) is var m
+            && s.HasLagrangian && !double.IsNaN(m))   // #2263
+            return LagrangianColours.Paint(m, _c.Scale, _c.ShadeFates, s.Fate, s.FateCount,
+                                           _cat.Has(s.Fate) ? null : _billiard, _map, _cat.Base(s.Fate, BilliardColorHelper.GateColor(s.Fate)), _none);
+        if (_c.By != PhysicsColourBy.Fate && _chaos == ChaosIndicator.None && _lagrangian == LagrangianView.None)
         {
             double raw = _c.By switch
             {
@@ -197,7 +207,9 @@ public sealed class OutcomePainter
     /// <summary>#2149 — the outcome with its chaos indicators (null: the frame did not compute them).</summary>
     public static OutcomeSample WithChaos(OutcomeSample s, ChaosValues? chaos)
     {
-        s.HasChaos = chaos != null;
+        s.HasChaos = chaos is { HasIndicators: true };
+        s.HasLagrangian = chaos is { } l && !double.IsNaN(l.LagrangianForward);   // #2263
+        (s.LagrangianForward, s.LagrangianBackward) = s.HasLagrangian ? (chaos!.Value.LagrangianForward, chaos.Value.LagrangianBackward) : (0, 0);
         (s.Megno, s.Fli, s.Ftle) = chaos is { } c ? (c.Megno, c.Fli, c.Ftle) : (0, 0, 0);
         s.FtleMax = 0; s.Lyapunov = default; s.LyapunovCount = 0; s.LyapunovSum = 0;   // #2234
         if (chaos is { } v)

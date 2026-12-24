@@ -286,6 +286,8 @@ public class InterpretedColorMap :
     internal static FracturingFog.Interefaces.OutcomeInputs OutcomeGroup(string name) => name switch
     {
         "ftleMax" => FracturingFog.Interefaces.OutcomeInputs.FtleMax,   // #2234
+        "lagForward" => FracturingFog.Interefaces.OutcomeInputs.LagrangianForward,   // #2263
+        "lagBackward" or "lagSum" => FracturingFog.Interefaces.OutcomeInputs.LagrangianBackward,
         "invariantDrift" => FracturingFog.Interefaces.OutcomeInputs.Invariants,
         _ when name.StartsWith("lyap", StringComparison.Ordinal) => FracturingFog.Interefaces.OutcomeInputs.Lyapunov,
         "stateCount" => FracturingFog.Interefaces.OutcomeInputs.State,
@@ -707,6 +709,9 @@ public class InterpretedColorMap :
         "megno"       => inp.Outcome.Megno,
         "ftleMax"     => Number(inp.Outcome.FtleMax),   // #2234
         "lyapSum"     => Number(inp.Outcome.LyapunovSum),
+        "lagForward"  => Number(inp.Outcome.LagrangianForward),   // #2263
+        "lagBackward" => Number(inp.Outcome.LagrangianBackward),
+        "lagSum"      => Number(inp.Outcome.LagrangianForward) + Number(inp.Outcome.LagrangianBackward),
         "lyap1" or "lyap2" or "lyap3" or "lyap4" or "lyap5" or "lyap6" or "lyap7" or "lyap8" => Number(inp.Outcome.Lyapunov[name[4] - '1']),
         "invariantDrift" => inp.Outcome.InvariantDrift,
         // #1525 Billiard Rays inputs.

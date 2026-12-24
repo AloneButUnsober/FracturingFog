@@ -33,6 +33,22 @@ public enum ChaosIndicator { None, Megno, Fli, Ftle, FtleMax, Lyapunov }
 /// Lyapunov exponents, the FTLE of the launch plane.</summary>
 public readonly record struct ChaosWants(bool Tangent, int Exponents, bool LaunchPlane)
 {
+    /// <summary>#2263 — the Lagrangian descriptor to measure beside the orbit (null: none). It needs no tangent vector.</summary>
+    public LagrangianSettings? Lagrangian { get; init; }
+
+    /// <summary>#2263 — with the descriptor that <paramref name="view"/> shows, or that a theme colouring outcomes
+    /// itself reads.</summary>
+    public ChaosWants AndLagrangian(LagrangianView view, IColorMap map, FractalParameters p)
+    {
+        var (any, back) = map is IOutcomeColorMap o
+            ? ((o.Needs & OutcomeInputs.AnyLagrangian) != 0, (o.Needs & OutcomeInputs.LagrangianBackward) != 0)
+            : (view != LagrangianView.None, view is LagrangianView.Backward or LagrangianView.Sum);
+        return any ? this with { Lagrangian = LagrangianSettings.From(p, back) } : this;
+    }
+
+    /// <summary>#2263 — without the measures that need the variational equations (a system has none).</summary>
+    public ChaosWants WithoutTangent() => new(false, 0, false) { Lagrangian = Lagrangian };
+
     /// <summary>For a colouring that shows <paramref name="shown"/> (with <paramref name="exponent"/> of the spectrum, 0 = the
     /// sum), or a theme that colours outcomes itself and reads its own.</summary>
     public static ChaosWants For(ChaosIndicator shown, int exponent, IColorMap map)
@@ -45,12 +61,18 @@ public readonly record struct ChaosWants(bool Tangent, int Exponents, bool Launc
     }
 
     /// <summary>This thread's tangent trace, cleared, for the next launch (null: not needed).</summary>
-    public ChaosTrace? Trace() => Tangent ? ChaosTrace.ForThread.Clear().Want(Exponents, LaunchPlane) : null;
+    public ChaosTrace? Trace()
+    {
+        if (!Tangent && Lagrangian == null) return null;
+        var t = ChaosTrace.ForThread.Clear().Want(Exponents, LaunchPlane);
+        return Lagrangian is { } l ? t.WantLagrangian(in l, Tangent) : t;   // #2263
+    }
 
     /// <summary>Why the frame is traced on the CPU (null: the GPU kernels carry all it needs).</summary>
     public string? CpuOnly => Exponents > 0 && LaunchPlane ? "the Lyapunov spectrum and the launch plane's FTLE are measured on the CPU"
         : Exponents > 0 ? "the Lyapunov spectrum is measured on the CPU"
-        : LaunchPlane ? "the launch plane's FTLE is measured on the CPU" : null;
+        : LaunchPlane ? "the launch plane's FTLE is measured on the CPU"
+        : Tangent && Lagrangian != null ? "the tangent vector and the Lagrangian descriptor are traced together on the CPU" : null;   // #2263
 }
 
 public static class ChaosColours

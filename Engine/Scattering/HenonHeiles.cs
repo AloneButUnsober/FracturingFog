@@ -231,8 +231,12 @@ public sealed class HenonHeilesScene : ILaunchMap
     {
         if (!LaunchState(a, b, s)) return new HenonHeilesOutcome { Valid = false, Exit = -1 };
         rec.Record(s);
-        chaos?.Begin(Tangent, s);
-        chaos?.BeginPlane(this, a, b);   // #2234
+        if (chaos is { CarriesTangent: true })
+        {
+            chaos.Begin(Tangent, s);
+            chaos.BeginPlane(this, a, b);   // #2234
+        }
+        chaos?.BeginLagrangian(s[..4], 4, TimeCap);   // #2263
         var sys = HenonHeilesSystem.Begin(s, TimeCap);
         int exit;
         int steps = 0;
@@ -248,6 +252,7 @@ public sealed class HenonHeilesScene : ILaunchMap
             sys = wrapped.Inner; rec = wrapped.Recorder;
             steps = o.Steps;
             exit = o.Fate == ScatterFate.Escaped ? HenonHeilesSystem.ExitOf(s[0], s[1]) : -1;
+            ChaosIntegrator.TracePast(new HenonHeilesSystem { TimeCap = TimeCap }, in settings, chaos);   // #2263
         }
         return new HenonHeilesOutcome
         {

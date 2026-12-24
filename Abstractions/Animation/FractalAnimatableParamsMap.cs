@@ -707,6 +707,7 @@ public static class FractalAnimatableParamsMap
             Notes: "FixedAngle launch direction in degrees."),
         new("HenonHeilesChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0,
             Notes: "Palette density of the colouring channel."),
+        new("PhysicsLagrangianWindow", AnimatableParamKind.ScalarDouble, Min: 0.01, Max: 1000.0, Notes: "#2263 Lagrangian colourings: how far along the orbit to measure, in each direction."),
     };
 
     // #1943 — restricted three-body: the mass ratio (both views) and the Jacobi constant
@@ -720,6 +721,7 @@ public static class FractalAnimatableParamsMap
         new("ThreeBodyLaunchAngle", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0,
             Notes: "FixedAngle launch direction in degrees."),
         new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
+        new("PhysicsLagrangianWindow", AnimatableParamKind.ScalarDouble, Min: 0.01, Max: 1000.0, Notes: "#2263 Lagrangian colourings: how far along the orbit to measure, in each direction."),
     };
 
     // #1944 — magnetised black hole: the interaction strength (both views), and the
@@ -792,6 +794,7 @@ public static class FractalAnimatableParamsMap
         new("UserHamEnergy", AnimatableParamKind.ScalarDouble, Min: -10.0, Max: 10.0, Notes: "The constraint value h0 of H."),
         new("UserHamSectorOffset", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0, Notes: "Angle of exit sector 0's centre, degrees."),
         new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
+        new("PhysicsLagrangianWindow", AnimatableParamKind.ScalarDouble, Min: 0.01, Max: 1000.0, Notes: "#2263 Lagrangian colourings: how far along the orbit to measure, in each direction."),
     };
 
     // #2161 — User System: the eight param slots (bound to the system text's params in order) and
@@ -810,6 +813,7 @@ public static class FractalAnimatableParamsMap
         new("UserSysLaunchC", AnimatableParamKind.ScalarDouble, Min: -1000.0, Max: 1000.0, Notes: "#2167 the third launch variable's value (launch x y z): sweeps the slice through the launch volume."),
         new("UserSysShadeByTime", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 1.0, Notes: "#2257 Fate colouring: how much darker the latest outcomes are."),
         new("UserSysChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.01, Max: 100.0, Notes: "#2257 palette scale of the Time / Steps / Energy drift colourings (cycles the palette)."),
+        new("PhysicsLagrangianWindow", AnimatableParamKind.ScalarDouble, Min: 0.01, Max: 1000.0, Notes: "#2263 Lagrangian colourings: how far along the orbit to measure, in each direction."),
     };
 
     // #2167 — User System Volume: the params, the time limit, the opacity and the orbit camera.
@@ -834,6 +838,7 @@ public static class FractalAnimatableParamsMap
         new("UserPotentialLaunchAngle", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0, Notes: "FixedAngle launch direction, degrees."),
         new("UserPotentialSectorOffset", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 360.0, Notes: "Angle of exit sector 0's centre, degrees."),
         new("PhysicsChannelScale", AnimatableParamKind.ScalarDouble, Min: 0.05, Max: 10.0, Notes: "#2262 palette density of the colouring channel (stripes per unit)."),
+        new("PhysicsLagrangianWindow", AnimatableParamKind.ScalarDouble, Min: 0.01, Max: 1000.0, Notes: "#2263 Lagrangian colourings: how far along the orbit to measure, in each direction."),
     };
 
     // #1713 — Math Plane 3D: the orbit camera.

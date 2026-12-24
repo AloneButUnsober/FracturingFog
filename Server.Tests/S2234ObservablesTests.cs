@@ -135,14 +135,14 @@ public sealed class S2234ObservablesTests
     }
 
     /// <summary>A one-pixel frame is one launch, at the centre.</summary>
-    private static T One<T>(T c, double x, double y, FractalParameters p, IColorMap map) where T : IFractalCalculator
+    internal static T One<T>(T c, double x, double y, FractalParameters p, IColorMap map) where T : IFractalCalculator
     {
         c.ColorMap = map; ((dynamic)c).FractalParameters = p; c.CenterX = x; c.CenterY = -y;
         c.Calculate(TestContext.Current.CancellationToken);
         return c;
     }
 
-    private static void Show(FractalType type, FractalParameters p, PhysicsColourBy by, double scale = 1)
+    internal static void Show(FractalType type, FractalParameters p, PhysicsColourBy by, double scale = 1)
     {
         if (type == FractalType.HenonHeilesBasins)
             (p.HenonHeilesChannel, p.HenonHeilesChannelScale) = (Enum.Parse<HenonHeilesChannel>(by.ToString()), scale);
@@ -181,7 +181,7 @@ public sealed class S2234ObservablesTests
     };
 
     /// <summary>A view of the family with a launch near its centre: the first built-in region that has one.</summary>
-    private static (FractalParameters P, double X, double Y, int Exponents) At(FractalType type)
+    internal static (FractalParameters P, double X, double Y, int Exponents) At(FractalType type)
     {
         foreach (var r in FractalRegionLibrary.Instance.BuiltIns.Where(r => r.FractalType == type))
         {
@@ -198,7 +198,7 @@ public sealed class S2234ObservablesTests
         throw new InvalidOperationException($"{type}: no region with a launch");
     }
 
-    private static IFractalCalculator Calculator(FractalType type) => type switch
+    internal static IFractalCalculator Calculator(FractalType type) => type switch
     {
         FractalType.ThreeBodyBasins => new ThreeBodyCalculator(1, 1), FractalType.SpinningBinaryBasins => new SpinningBinaryCalculator(1, 1),
         FractalType.MixmasterBasins => new MixmasterCalculator(1, 1), FractalType.MagnetisedBlackHole => new MagnetisedBlackHoleCalculator(1, 1),

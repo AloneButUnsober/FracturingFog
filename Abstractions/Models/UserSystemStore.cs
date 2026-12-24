@@ -91,6 +91,8 @@ namespace FracturingFog.Models
             .Where(pi => (pi.Name.StartsWith("UserSys", StringComparison.Ordinal)
                           || pi.Name is nameof(FractalParameters.PhysicsShadeFates) or nameof(FractalParameters.PhysicsAngleState)   // #2262
                           or nameof(FractalParameters.PhysicsLyapunovIndex)   // #2234
+                          or nameof(FractalParameters.PhysicsLagrangianWindow) or nameof(FractalParameters.PhysicsLagrangianNorm)   // #2263
+                          or nameof(FractalParameters.PhysicsLagrangianPower)
                           or nameof(FractalParameters.PhysicsSolidBlocks))   // #2049
                          && pi.Name != nameof(FractalParameters.UserSysText)
                          && pi.CanRead && pi.CanWrite && pi.GetIndexParameters().Length == 0 && IsSimple(pi.PropertyType))

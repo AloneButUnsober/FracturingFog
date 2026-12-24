@@ -73,6 +73,12 @@ the Lyapunov spectrum (batch: PhysicsColourBy, PhysicsLyapunovIndex). Both run
 on the CPU. Chaos at the view centre, under the parameters, lists every
 exponent of the launch in the middle of the view.
 
+LagrangianForward, LagrangianBackward and LagrangianSum (#2263) show how much ground
+the orbit covers after the launch, before it, or both, within a window of time.
+Creases mark the borders between kinds of motion
+([Path length](../../guide/lagrangian-descriptors.md); batch: PhysicsColourBy,
+PhysicsLagrangianWindow, PhysicsLagrangianNorm, PhysicsLagrangianPower).
+
 ```text
 Presets:
   User Hamiltonian - Henon-Heiles Section   the default H: the same

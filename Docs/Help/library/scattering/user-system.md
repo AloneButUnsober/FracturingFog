@@ -136,6 +136,9 @@ Presets:
 Animation: User System: pendulum forcing.
 ```
 
+One more preset, *User System - Duffing Tangle* (#2263), is the Duffing oscillator
+with a weak drive and no damping, coloured by path length: no launch has a fate there.
+
 GPU: with the GPU allowed (see below), the launches are traced on the
 GPU (D3D11, else Vulkan; FF_GPU_ODE_BACKEND picks one), maps,
 attractor rules and 'section every' included (#2249; before it they
@@ -231,6 +234,10 @@ Colouring (#2257):
                  the CPU (#2234)
   Invariant drift  how far the text's invariant lines moved, the worst
                  of them, on the scale of Energy drift (#2234)
+  Path length; Path length, after; Path length, before
+                 how much ground the orbit covers within a window of
+                 time, both ways or one: creases mark the borders
+                 between kinds of motion (#2263)
 The default fate colours are design board 43's seven, chosen to stay
 apart (min CIE76 distance 25) under protan, deutan and tritan
 simulation (Machado, Oliveira & Fernandes 2009); a colour theme
@@ -239,7 +246,10 @@ same colours.
 Batch keys: UserSysFateColors (comma-separated hex per fate,
 empty = default, e.g. "#4881F2,,#8C4D81"), UserSysNoFateColor,
 UserSysColourBy (Fate, TimeToFate, Steps, EnergyDrift, FinalAngle,
-Megno, Fli, Ftle, FtleMax, Lyapunov, InvariantDrift),
+Megno, Fli, Ftle, FtleMax, Lyapunov, InvariantDrift, LagrangianSum, LagrangianForward,
+LagrangianBackward),
+PhysicsLagrangianWindow (animatable), PhysicsLagrangianNorm (ArcLength,
+PNorm) and PhysicsLagrangianPower for the path lengths,
 PhysicsLyapunovIndex (1 = the largest exponent, 0 = the sum),
 UserSysShadeByTime (0..1, animatable), UserSysChannelScale
 (0.01..100, animatable).
@@ -257,6 +267,11 @@ the angle as brightness stripes on it.
 FTLE, FLI, MEGNO and the exponents need the derivatives of the system's own equations.
 FF works them out from the text, for flows and maps
 ([Chaos indicators](../../guide/chaos-indicators.md)).
+
+Path length (#2263) is a Lagrangian descriptor. It needs no exits,
+attractors or derivatives, so it also colours a system where nothing
+ever ends. A map has only the forward part
+([Path length](../../guide/lagrangian-descriptors.md)).
 
 A Categorical theme also gets a second drive here (#2262): bands of
 the time to fate, four per unit of ln(1 + t) times Palette scale, as

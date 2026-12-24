@@ -167,6 +167,7 @@ public static class CgInputs
         "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7",
         "energyDrift", "ftle", "fli", "megno",
         "ftleMax", "lyap1", "lyap2", "lyap3", "lyap4", "lyap5", "lyap6", "lyap7", "lyap8", "lyapSum", "invariantDrift",   // #2234
+        "lagForward", "lagBackward", "lagSum",   // #2263
         // #1525 — Billiard Rays: means over the rays through the pixel.
         "rayDensity", "rayBounces", "rayPath", "rayEntry", "rayExit", "rayGateShare",
         "rayCrossings", "rayCrossValue", "rayDivergences", "rayDivergeValue",
@@ -184,6 +185,7 @@ public static class CgInputs
         "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7",
         "energyDrift", "ftle", "fli", "megno",
         "ftleMax", "lyap1", "lyap2", "lyap3", "lyap4", "lyap5", "lyap6", "lyap7", "lyap8", "lyapSum", "invariantDrift",   // #2234
+        "lagForward", "lagBackward", "lagSum",   // #2263
         // #1525 — Billiard Rays: means over the rays through the pixel.
         "rayDensity", "rayBounces", "rayPath", "rayEntry", "rayExit", "rayGateShare",
         "rayCrossings", "rayCrossValue", "rayDivergences", "rayDivergeValue",

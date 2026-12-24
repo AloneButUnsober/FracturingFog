@@ -1150,6 +1150,36 @@ Sections 21 s to 4.7 s. Systems of plain arithmetic keep the unrolled step, whic
   against finite differences of whole trajectories to 7 digits on six families; drift of a rigged system against its closed
   form; every family's pixel against the readout's figure with the colour arithmetic written out in the test.
 
+### 8.28 C3 as built (#2263): Lagrangian descriptors
+
+- **What it measures.** The length of each launch's orbit in phase space within a window (*PhysicsLagrangianWindow*), forward,
+  backward or both (Mancho et al. 2013), or the p-norm: the sum over the variables of \|rate\|^p (Lopesino et al. 2017). For a
+  map, the same over its jumps, forward only (Lopesino et al. 2015; FF knows no inverse of a map). The definitions, sources
+  and the limits of the method are in the header of `Engine/Scattering/LagrangianDescriptor.cs`.
+- **It rides on the steps.** The forward sum uses the accepted steps of the fate's own trace and takes no part in the error
+  control, so orbit, steps and fate are the plain ones bit for bit. The velocity inside a step comes from the cubic Hermite interpolant:
+  three Gauss-Legendre nodes for the arc length, four pieces with the exact integral of \|linear\|^p for the p-norm, whose
+  cusps would otherwise show as noise. The issue asked for one pass; the past needs a second trace, of the negated
+  equations from the same launch, whose time runs below 0. Attractor, section and classify rules are left out of it.
+- **Ends at the exit, not at the step.** The first version added the whole last step. How far a step overshoots an exit
+  jumps from pixel to pixel, and in fp32, with its longer steps, 204 of 324 Hénon-Heiles launches were visibly off. The sum now ends where the
+  interpolated orbit meets the exit rule (16 bisections): 0 of 324.
+- **GPU.** `FAM_DESCRIPTOR` in `OdeKernelSource` (1 arc length, 2 p-norm) for Hénon-Heiles, Three-Body and User System; the
+  past is a second job with the direction -1 (`OdeJobTemplate.Past`). One REAL more in the resumable state and in the output, so any
+  pass budget gives the same bits. The outcome test and the bisection share one loop, so FXC inlines the family's rules once:
+  0.4 to 9.6 s per kernel on D3D11 (GT 710 box), once per system and form. A frame that needs the tangent vector too is traced on the CPU.
+- **Families.** The five whose orbits run in plain time and coordinates: Hénon-Heiles, Three-Body, User Potential, User Hamiltonian
+  (with its energy correction) and User System. Not the magnetised hole, the ring, the binaries or Mixmaster (`UsesLagrangian`).
+- **Where it shows.** Colour by `LagrangianForward`, `LagrangianBackward`, `LagrangianSum`; ColorGen `lagForward`, `lagBackward`,
+  `lagSum`. The colour is the active palette at 240 units per unit of ln(1 + M): M often varies by less than a factor of two over
+  a bounded region, so the 24 of the time channels left the picture flat. Launches without a fate are coloured too. Presets
+  *User System - Duffing Tangle* and *Henon-Heiles - Path Length Section*.
+- **Checks** (`S2263LagrangianDescriptorTests`, `S2263LagrangianGpuTests`, `S2263LagrangianColourTests`): closed forms on a circle and
+  a linear saddle; the pendulum's ridges on its separatrix, by the energy; forward and backward swap under time reversal, bit for
+  bit; the built-in families against their equations typed in as text. `--odegpuprobe lagrangian` on 18 presets, D3D11 and Vulkan, fp32
+  and fp64: the median difference from the CPU is about 1e-5 palette units in fp64 and 0.1 or less in fp32, and no preset has more
+  launches off than the CPU floor allows.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

@@ -66,10 +66,12 @@ int FamClassify(REAL s[DIM], REAL t, REAL ch[NCH], out int body)
 }
 """);
 
-    /// <summary>The job settings of a Fates frame (<paramref name="chaos"/>: with the chaos values, #2149).</summary>
-    public static OdeJobTemplate Job(ThreeBodyScene scene, bool single, bool chaos = false) => new(chaos ? TangentHlsl.ThreeBody : Family,
+    /// <summary>The job settings of a Fates frame (<paramref name="chaos"/>: with the chaos values, #2149;
+    /// <paramref name="lagrangian"/>: with the Lagrangian descriptor, #2263; not both).</summary>
+    public static OdeJobTemplate Job(ThreeBodyScene scene, bool single, bool chaos = false, LagrangianSettings? lagrangian = null)
+        => LagrangianHlsl.With(new(chaos ? TangentHlsl.ThreeBody : Family,
         new[] { scene.Mu, scene.CrashRadius, scene.EscapeRadius, scene.TimeCap },
-        scene.Settings.RelTol, scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps, single);
+        scene.Settings.RelTol, scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps, single), lagrangian, 4, scene.TimeCap);
 
     /// <summary>Item <paramref name="i"/> of a GPU result as the CPU's outcome (ThreeBodyScene.Trace's gate rule).</summary>
     public static ThreeBodyOutcome OutcomeOf(OdeResult r, int i)

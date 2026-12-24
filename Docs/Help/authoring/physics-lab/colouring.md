@@ -38,11 +38,15 @@ What each pixel's colour shows.
                  how far the declared invariants moved, the worst of
                  them: the same trust map for any quantity the system
                  should keep. It needs an invariant line (#2234)
+  Path length; Path length, after; Path length, before
+                 how much ground the orbit covers within Window, both
+                 ways, after the launch or before it (#2263). Creases
+                 mark the borders between kinds of motion
 ```
 
 Time to fate, Steps, Energy drift and Invariant drift use the active colour theme;
 Palette scale sets how fast they cycle it (palette units per unit of
-the channel, × 24).
+the channel, × 24). Path length uses the theme too, ten times as densely.
 
 ```text
   Final angle    where an angle variable points at the end of the
@@ -65,13 +69,19 @@ colour from dark to bright. FF derives the extra equations from the text. If
 they pass the size limit, the section says so and the fates keep their
 colours. More: [Chaos indicators](../../guide/chaos-indicators.md).
 
+Path length has three settings of its own: **Window** (how far to follow each
+orbit), **Adds up** (arc length, or a p-norm with sharper creases) and **p**. It works for
+systems with no exit or attractor at all, and needs no derivatives. More:
+[Path length](../../guide/lagrangian-descriptors.md).
+
 The status bar's Drift badge and *Chaos at the view centre* under the
 parameters read the invariants too: the badge the whole frame, the panel the
 launch in the middle of the view.
 
 Batch: `--param UserSysColourBy=...`, `UserSysShadeByTime`,
 `UserSysChannelScale`, `PhysicsShadeFates`, `PhysicsAngleState`
-(counted from 0), `PhysicsLyapunovIndex` (0 = the sum).
+(counted from 0), `PhysicsLyapunovIndex` (0 = the sum), `PhysicsLagrangianWindow`,
+`PhysicsLagrangianNorm`, `PhysicsLagrangianPower`.
 
 See also: [Physics Lab](../physics-lab.md#badges-and-render-states-2258)
 (the Drift badge reads the same drift).

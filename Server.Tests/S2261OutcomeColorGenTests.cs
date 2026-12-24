@@ -45,7 +45,7 @@ public sealed class S2261OutcomeColorGenTests
         public readonly List<OutcomeSample> Samples = new();
         public ColorPaletteType Type => ColorPaletteType.Algorithmic;
         public int MaxIterations { get; set; } = 256;
-        public OutcomeInputs Needs { get; init; } = (OutcomeInputs)8191;
+        public OutcomeInputs Needs { get; init; } = (OutcomeInputs)32767;
         public int Map(float smooth, float distance, int iterations) => 0;
         public int MapOutcome(in OutcomeSample s) { lock (Samples) Samples.Add(s); return unchecked((int)0xFF123456); }
     }
@@ -62,6 +62,7 @@ public sealed class S2261OutcomeColorGenTests
         };
         for (int k = 0; k < 8; k++) { s.State[k] = 31 + k; s.Monitors[k] = 41 + k; }
         s.FtleMax = 24; s.LyapunovSum = 25; s.InvariantDrift = 26;   // #2234
+        s.HasLagrangian = true; s.LagrangianForward = 27; s.LagrangianBackward = 28;   // #2263
         for (int k = 0; k < 8; k++) s.Lyapunov[k] = 11.5 + k;
         s.Rays = new RayPixel { Density = 51, Bounces = 52, Path = 53, Entry = 54, Exit = 55, GateShare = 56, Crossings = 57, CrossValue = 58, Divergences = 59, DivergeValue = 60 };
         var expected = new Dictionary<string, double>
@@ -69,6 +70,7 @@ public sealed class S2261OutcomeColorGenTests
             ["fate"] = 2, ["fateCount"] = 5, ["time"] = 11, ["timeNorm"] = 0.375, ["steps"] = 17, ["classified"] = 1,
             ["stateCount"] = 6, ["energyDrift"] = 0.625, ["ftle"] = 21, ["fli"] = 22, ["megno"] = 23,
             ["ftleMax"] = 24, ["lyapSum"] = 25, ["invariantDrift"] = 26,   // #2234
+            ["lagForward"] = 27, ["lagBackward"] = 28, ["lagSum"] = 55,   // #2263
             ["rayDensity"] = 51, ["rayBounces"] = 52, ["rayPath"] = 53, ["rayEntry"] = 54, ["rayExit"] = 55, ["rayGateShare"] = 56,   // #1525
             ["rayCrossings"] = 57, ["rayCrossValue"] = 58, ["rayDivergences"] = 59, ["rayDivergeValue"] = 60,
         };
@@ -88,6 +90,8 @@ public sealed class S2261OutcomeColorGenTests
     [InlineData("return hsv(s0 / tau, 1, 1);", OutcomeInputs.State)]
     [InlineData("return rgb(m3, energyDrift, 0);", OutcomeInputs.Monitors | OutcomeInputs.Drift)]
     [InlineData("return rgb(ftleMax, lyap2, invariantDrift);", OutcomeInputs.FtleMax | OutcomeInputs.Lyapunov | OutcomeInputs.Invariants)]
+    [InlineData("return rgb(lagForward, 0, 0);", OutcomeInputs.LagrangianForward)]
+    [InlineData("return rgb(lagSum, fate, 0);", OutcomeInputs.LagrangianBackward | OutcomeInputs.Fate)]
     [InlineData("return rgb(megno, stateCount, steps);", OutcomeInputs.Chaos | OutcomeInputs.State | OutcomeInputs.Fate)]
     public void A_Theme_Names_The_Groups_It_Needs(string src, OutcomeInputs needs) => Assert.Equal(needs, Theme(src).Needs);
 

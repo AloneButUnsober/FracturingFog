@@ -294,6 +294,20 @@ namespace FracturingFog.Models
             _ => UsesColourBy(t) && p.PhysicsColourBy == PhysicsColourBy.Lyapunov,
         };
 
+        /// <summary>#2263 — the family can measure a Lagrangian descriptor: its orbit runs in plain time, and its
+        /// equations can be run backward from the launch. (Not the binaries, Mixmaster, or the two black hole
+        /// orbit families, whose coordinates or clocks are singular; not a launch volume, which keeps no orbits.)</summary>
+        public static bool UsesLagrangian(FractalType t) => t is FractalType.HenonHeilesBasins or FractalType.ThreeBodyBasins
+            or FractalType.UserPotentialBasins or FractalType.UserHamiltonianBasins or FractalType.UserSystemBasins;
+
+        /// <summary>#2263 — the colouring asks for a Lagrangian descriptor (whether or not the family measures one).</summary>
+        public static bool AsksForLagrangian(FractalType t, FractalParameters p) => t switch
+        {
+            FractalType.HenonHeilesBasins => p.HenonHeilesChannel >= HenonHeilesChannel.LagrangianForward,
+            FractalType.UserSystemBasins => p.UserSysColourBy >= UserSystemColourBy.LagrangianForward,
+            _ => UsesColourBy(t) && p.PhysicsColourBy >= PhysicsColourBy.LagrangianForward,
+        };
+
         /// <summary>#2049 — the family honours <c>PhysicsSolidBlocks</c>. (Hénon-Heiles and the black hole
         /// shadows have their own switch.)</summary>
         public static bool UsesSolidBlocks(FractalType t) => UsesColourBy(t) || t is FractalType.UserSystemBasins;

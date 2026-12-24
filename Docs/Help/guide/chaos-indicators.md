@@ -4,7 +4,7 @@ title: Chaos indicators (MEGNO, FLI, FTLE)
 aliases: [MEGNO, FLI, FTLE, Fast Lyapunov indicator, Finite-time Lyapunov exponent, Lyapunov exponent, Variational equations, Tangent vector, Regular and chaotic orbits, FtleTime, FtleMax, Lyapunov spectrum, PhysicsLyapunovIndex, Lagrangian coherent structures, Chaos at the view centre, InvariantDrift]
 category: guide/colour
 contexts: [params.chaos]
-related: [Help/authoring/physics-lab/colouring.md, Technical/Physics-DSL-DesignPlan.md]
+related: [Help/guide/lagrangian-descriptors.md, Help/authoring/physics-lab/colouring.md, Technical/Physics-DSL-DesignPlan.md]
 types: [HenonHeilesBasins, ThreeBodyBasins, SpinningBinaryBasins, MixmasterBasins, MagnetisedBlackHole, BlackHoleRingOrbits, UserPotentialBasins, UserHamiltonianBasins, UserSystemBasins]
 ---
 
@@ -60,6 +60,9 @@ under **Exponent**:
   motion keeps its energy and below 0 when friction takes it away. *Spinning
   Binary*, *Mixmaster* and *Black Hole and Ring* use variables or a clock in which
   volumes breathe a little, so their sum is small but not 0.
+
+*Path length* shows such borders in another way, without the extra arrows
+([Path length](lagrangian-descriptors.md)).
 
 ## The numbers for one launch
 

@@ -301,8 +301,12 @@ public sealed class UserPotentialScene : ILaunchMap
     {
         if (!LaunchState(a, b, s)) return new UserPotentialOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
-        chaos?.Begin(Tangent, s);
-        chaos?.BeginPlane(this, a, b);   // #2234
+        if (chaos is { CarriesTangent: true })
+        {
+            chaos.Begin(Tangent, s);
+            chaos.BeginPlane(this, a, b);   // #2234
+        }
+        chaos?.BeginLagrangian(s[..4], 4, TimeCap);   // #2263
         var sys = new UserPotentialSystem
         {
             Model = Model, Rotating = Rotating, ExitRadius = ExitRadius, Sectors = Sectors, SectorOffset = SectorOffset,
@@ -316,6 +320,7 @@ public sealed class UserPotentialScene : ILaunchMap
         var settings = Settings;
         var wrapped = new RecordingSystem<UserPotentialSystem, TRec>(sys, rec);
         var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
+        ChaosIntegrator.TracePast(sys, in settings, chaos);   // #2263: sys is still the launch's
         sys = wrapped.Inner; rec = wrapped.Recorder;
         int gate = o.Fate == ScatterFate.Escaped ? sys.Gate : -1;
         return new UserPotentialOutcome { Valid = true, Gate = gate, Time = sys.Time, Turns = sys.Turns, Steps = o.Steps };

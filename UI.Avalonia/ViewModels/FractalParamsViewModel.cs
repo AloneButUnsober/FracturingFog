@@ -2502,7 +2502,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     private double _hhLaunchAngle;
     public double HenonHeilesLaunchAngle { get => _hhLaunchAngle; set { Set(ref _hhLaunchAngle, Clamp(value, -360.0, 360.0)); _p.HenonHeilesLaunchAngle = _hhLaunchAngle; Fire(); } }
     private HenonHeilesChannel _hhChannel;
-    public HenonHeilesChannel HenonHeilesChannel { get => _hhChannel; set { Set(ref _hhChannel, value); _p.HenonHeilesChannel = value; this.RaisePropertyChanged(nameof(HhUsesChannel)); this.RaisePropertyChanged(nameof(PicksLyapunov)); Fire(); } }
+    public HenonHeilesChannel HenonHeilesChannel { get => _hhChannel; set { Set(ref _hhChannel, value); _p.HenonHeilesChannel = value; this.RaisePropertyChanged(nameof(HhUsesChannel)); this.RaisePropertyChanged(nameof(PicksLyapunov)); RaiseLagrangian(); Fire(); } }
     public System.Array HenonHeilesChannels => s_HenonHeilesChannels;
     private static readonly System.Array s_HenonHeilesChannels = System.Enum.GetValues(typeof(HenonHeilesChannel));
     public bool HhUsesChannel => _hhChannel != HenonHeilesChannel.Exit;

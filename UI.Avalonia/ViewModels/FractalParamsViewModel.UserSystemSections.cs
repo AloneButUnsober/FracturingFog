@@ -94,6 +94,7 @@ public sealed partial class FractalParamsViewModel
         if (namesChanged) _usStateNames = sys.State.ToArray();
         _usHasEnergy = sys.Energy != null;
         _usHasInvariants = sys.Invariants.Count > 0;   // #2234
+        _usIsMap = sys.IsMap;   // #2263
 
         // Params past the eighth.
         UserSysFrozen.Clear();
@@ -139,13 +140,14 @@ public sealed partial class FractalParamsViewModel
 
         if (namesChanged) this.RaisePropertyChanged(nameof(UserSysStateNames));
         SyncAngleNames();   // #2262
+        RaiseLagrangian();   // #2263
         foreach (var n in new[] { nameof(UserSysLaunchAxisA), nameof(UserSysLaunchAxisB),
                                   nameof(UserSysOthersText), nameof(UserSysSectionText), nameof(UserSysFrozenNote),
                                   nameof(UserSysHasFrozen), nameof(UserSysHasEnergy), nameof(UserSysHasInvariants), nameof(UserSysAxisRangeA), nameof(UserSysAxisRangeB) })
             this.RaisePropertyChanged(n);
     }
 
-    private bool _usHasEnergy, _usHasInvariants;
+    private bool _usHasEnergy, _usHasInvariants, _usIsMap;
 
     private UserSysFateRow NewFateRow(int fate, string name, string rule)
         => new(fate, name, rule, ColourOfFate(fate), IsCustomColour(fate), this);
@@ -320,6 +322,7 @@ public sealed partial class FractalParamsViewModel
             this.RaisePropertyChanged(nameof(UserSysColourIsChannel));
             this.RaisePropertyChanged(nameof(UserSysPicksAngle));   // #2262
             this.RaisePropertyChanged(nameof(PicksLyapunov));   // #2234
+            RaiseLagrangian();   // #2263
             Fire();
         }
     }
@@ -331,8 +334,9 @@ public sealed partial class FractalParamsViewModel
         get
         {
             if (_usColourBy is not (UserSystemColourBy.Megno or UserSystemColourBy.Fli or UserSystemColourBy.Ftle or UserSystemColourBy.FtleMax
-                or UserSystemColourBy.Lyapunov)) return "";
+                or UserSystemColourBy.Lyapunov or UserSystemColourBy.LagrangianForward or UserSystemColourBy.LagrangianBackward or UserSystemColourBy.LagrangianSum)) return "";
             if (!IsUserSystemBasins) return "A launch volume keeps only each cell's fate and time, so it shows the fate colours.";
+            if (_usColourBy >= UserSystemColourBy.LagrangianForward) return LagrangianNote;   // #2263: needs no variational equations
             return _usNoChaos is { } why ? why + " The launches keep their fate colours." : "";
         }
     }
@@ -367,6 +371,9 @@ public sealed partial class FractalParamsViewModel
         new UserSysColouring(UserSystemColourBy.FtleMax, "FTLE, launch plane", "the fastest separation over every direction in the picture: bright ridges run along the borders between flows"),
         new UserSysColouring(UserSystemColourBy.Lyapunov, "Lyapunov exponent", "one exponent of the spectrum, or their sum: amber where launches part, pale at 0, blue where they close in"),
         new UserSysColouring(UserSystemColourBy.InvariantDrift, "Invariant drift", "how far the declared invariants moved, the worst of them: an integrator trust map"),
+        new UserSysColouring(UserSystemColourBy.LagrangianSum, "Path length", "how much ground the orbit covers before and after the launch, within the window: creases mark the borders between kinds of motion (Lagrangian descriptor)"),
+        new UserSysColouring(UserSystemColourBy.LagrangianForward, "Path length, after", "the forward part alone: creases along the launches that head for a saddle"),
+        new UserSysColouring(UserSystemColourBy.LagrangianBackward, "Path length, before", "the backward part alone: creases along the launches that come from a saddle"),
     };
 
     public double UserSysShadeByTime

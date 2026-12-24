@@ -74,7 +74,7 @@ public sealed class UserSystemSectionsView : UserControl
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(FractalParamsViewModel.UserSysColourBy) or nameof(FractalParamsViewModel.UserSysHasEnergy) or nameof(FractalParamsViewModel.UserSysHasInvariants)
-            or nameof(FractalParamsViewModel.UserSysChaosNote))
+            or nameof(FractalParamsViewModel.UserSysChaosNote) or nameof(FractalParamsViewModel.LagrangianNote))
             SyncColourings();
     }
 
@@ -349,6 +349,21 @@ public sealed class UserSystemSectionsView : UserControl
         var exponentLine = Row("Exponent", exponent, "Which exponent of the Lyapunov spectrum to draw; a system has one per state variable. The sum is how fast a small volume grows (negative: the motion loses energy). --param PhysicsLyapunovIndex=2 (0 = the sum)");
         exponentLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLyapunov)));
         stack.Children.Add(exponentLine);
+        // #2263 — the Lagrangian descriptor: window, what is summed, p.
+        var windowLine = Row("Window", Number(nameof(FractalParamsViewModel.PhysicsLagrangianWindow), 0.01, 100000, 1, "0.######"),
+            "How far to follow each orbit, in the system's own time (a map: iterations), after the launch and before it. A longer window shows finer creases; it is never longer than the time limit. --param PhysicsLagrangianWindow=10");
+        windowLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLagrangian)));
+        stack.Children.Add(windowLine);
+        var norm = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        norm.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsLagrangianNorms)));
+        norm.Bind(SelectingItemsControl.SelectedIndexProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsLagrangianNormIndex)) { Mode = AvBindingMode.TwoWay });
+        var normLine = Row("Adds up", norm, "Arc length: the length of the orbit in the space of its state variables. p-norm: every variable's speed to the power p, which draws the creases sharper. --param PhysicsLagrangianNorm=PNorm");
+        normLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLagrangian)));
+        stack.Children.Add(normLine);
+        var powerLine = Row("p", Number(nameof(FractalParamsViewModel.PhysicsLagrangianPower), 0.05, 1, 0.05, "0.##"), "The power of the p-norm (0.05 to 1). Smaller: sharper creases. --param PhysicsLagrangianPower=0.5");
+        powerLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLagrangianPower)));
+        stack.Children.Add(powerLine);
+        foreach (var line in new[] { windowLine, normLine, powerLine }) FracturingFog.UI.Avalonia.Controls.Help.SetTopic(line, "params.lagrangian");
         var fates = new CheckBox { Content = "Hue = fate, brightness = this channel" };
         fates.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsShadeFates)) { Mode = AvBindingMode.TwoWay });
         fates.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
@@ -365,7 +380,7 @@ public sealed class UserSystemSectionsView : UserControl
         waits.Bind(TextBlock.TextProperty, new AvBinding(nameof(FractalParamsViewModel.SolidBlocksWaitingText)));
         waits.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.SolidBlocksWaiting)));
         stack.Children.Add(waits);
-        stack.Children.Add(Note("Time to fate, Steps and the drifts use the active colour theme. FTLE, FLI, MEGNO and the exponents have a fixed scale each and take two to four times as long to trace. The launch plane FTLE and the exponents run on the CPU."));
+        stack.Children.Add(Note("Time to fate, Steps, the drifts and Path length use the active colour theme. FTLE, FLI, MEGNO and the exponents have a fixed scale each and take two to four times as long to trace. The launch plane FTLE and the exponents run on the CPU."));
         return stack;
     }
 
@@ -384,6 +399,8 @@ public sealed class UserSystemSectionsView : UserControl
             var by = c.By;
             if (by is UserSystemColourBy.Ftle or UserSystemColourBy.Fli or UserSystemColourBy.Megno or UserSystemColourBy.FtleMax or UserSystemColourBy.Lyapunov)   // #2149, #2234
                 FracturingFog.UI.Avalonia.Controls.Help.SetTopic(radio, "params.chaos");
+            else if (by >= UserSystemColourBy.LagrangianForward)   // #2263
+                FracturingFog.UI.Avalonia.Controls.Help.SetTopic(radio, "params.lagrangian");
             radio.IsCheckedChanged += (_, _) => { if (radio.IsChecked == true && _vm != null) _vm.UserSysColourBy = by; };
             g.Children.Add(radio);
             var desc = new TextBlock { Text = c.Description, Foreground = Dim, FontSize = 11, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };

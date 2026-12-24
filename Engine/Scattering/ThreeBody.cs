@@ -252,8 +252,12 @@ public sealed class ThreeBodyScene : ILaunchMap
     {
         if (!LaunchState(x, y, s)) return new ThreeBodyOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
-        chaos?.Begin(Tangent, s);
-        chaos?.BeginPlane(this, x, y);   // #2234
+        if (chaos is { CarriesTangent: true })
+        {
+            chaos.Begin(Tangent, s);
+            chaos.BeginPlane(this, x, y);   // #2234
+        }
+        chaos?.BeginLagrangian(s[..4], 4, TimeCap);   // #2263
         var sys = new ThreeBodySystem
         {
             Mu = Mu, CrashRadius = CrashRadius, EscapeRadius = EscapeRadius, TimeCap = TimeCap, Gate = -1,
@@ -263,6 +267,7 @@ public sealed class ThreeBodyScene : ILaunchMap
         var settings = Settings;
         var wrapped = new RecordingSystem<ThreeBodySystem, TRec>(sys, rec);
         var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
+        ChaosIntegrator.TracePast(sys, in settings, chaos);   // #2263: sys is still the launch's
         sys = wrapped.Inner; rec = wrapped.Recorder;
         int gate = o.Fate is ScatterFate.Captured or ScatterFate.Escaped ? sys.Gate : -1;
         return new ThreeBodyOutcome { Valid = true, Gate = gate, Time = sys.Time, Steps = o.Steps };

@@ -316,6 +316,7 @@ internal struct FrameHook : IStepHook
     public readonly int Controlled(int dimension) => N;
     public readonly void Accepted(ReadOnlySpan<double> y0, ReadOnlySpan<double> k0, Span<double> y1, Span<double> k1, double h)
     {
+        Chaos.LagrangianStep(y0, k0, y1, k1, h);   // #2263
         Chaos.Step(y0.Slice(N, N), k0.Slice(N, N), y1.Slice(N, N), k1.Slice(N, N), h);
         Frame.Fold(y1.Slice(N, N), k1.Slice(N, N), y1[(2 * N)..], k1[(2 * N)..]);
     }

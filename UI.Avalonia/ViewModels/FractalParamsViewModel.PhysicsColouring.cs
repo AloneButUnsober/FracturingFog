@@ -5,6 +5,7 @@
 // "hue = fate, brightness = channel", the palette density and the state variable read as an angle.
 // Hénon-Heiles and the user systems keep their own channel settings and share the shading switch.
 // #2234: the exponent the Lyapunov colouring shows, shared by all of them.
+// #2263: the window, the sum and the p of the Lagrangian descriptor colourings, shared too.
 
 using System;
 using System.Collections.Generic;
@@ -35,7 +36,8 @@ public sealed partial class FractalParamsViewModel
         _phAngleState = _p.PhysicsAngleState;
         SyncAngleNames();
         _phLyapunov = _p.PhysicsLyapunovIndex;
-        foreach (var n in new[] { nameof(PhysicsLyapunovIndex), nameof(PhysicsColourBy), nameof(PhysicsShadeFates), nameof(PhysicsChannelScale), nameof(PhysicsAngleState) })
+        (_phLagWindow, _phLagNorm, _phLagPower) = (_p.PhysicsLagrangianWindow, _p.PhysicsLagrangianNorm, _p.PhysicsLagrangianPower);
+        foreach (var n in new[] { nameof(PhysicsLagrangianWindow), nameof(PhysicsLagrangianNormIndex), nameof(PhysicsLagrangianPower), nameof(PhysicsLyapunovIndex), nameof(PhysicsColourBy), nameof(PhysicsShadeFates), nameof(PhysicsChannelScale), nameof(PhysicsAngleState) })
             this.RaisePropertyChanged(n);
         RaisePhysicsColouring();
     }
@@ -50,6 +52,14 @@ public sealed partial class FractalParamsViewModel
         this.RaisePropertyChanged(nameof(PhPicksAngle));
         this.RaisePropertyChanged(nameof(PicksLyapunov));
         this.RaisePropertyChanged(nameof(UserSysPicksAngle));
+        RaiseLagrangian();
+    }
+
+    /// <summary>#2263 — the rows of the Lagrangian descriptor, after its settings, the colouring or the system changed.</summary>
+    private void RaiseLagrangian()
+    {
+        foreach (var n in new[] { nameof(PicksLagrangian), nameof(PhPicksLagrangian), nameof(PicksLagrangianPower), nameof(LagrangianNote), nameof(PhLagrangianNote) })
+            this.RaisePropertyChanged(n);
     }
 
     /// <summary>The shared Colour by rows show: a family without its own channel setting, on a view of fates
@@ -140,6 +150,66 @@ public sealed partial class FractalParamsViewModel
             Fire();
         }
     }
+
+    private double _phLagWindow = 10.0, _phLagPower = 0.5;
+    private LagrangianNorm _phLagNorm;
+
+    /// <summary>#2263 — the colouring shows a Lagrangian descriptor this type can measure.</summary>
+    public bool PicksLagrangian => PhysicsColouringCapabilities.UsesLagrangian(FractalType) && PhysicsColouringCapabilities.AsksForLagrangian(FractalType, _p);
+    /// <summary>The same outside the user systems, whose Colouring section has the rows itself.</summary>
+    public bool PhPicksLagrangian => PicksLagrangian && !IsUserSystemFamily;
+    public bool PicksLagrangianPower => PicksLagrangian && _phLagNorm == LagrangianNorm.PNorm;
+
+    /// <summary>#2263 — how far along the orbit, each way.</summary>
+    public double PhysicsLagrangianWindow
+    {
+        get => _phLagWindow;
+        set { if (!Set(ref _phLagWindow, Clamp(value, 0.01, 100000.0))) return; _p.PhysicsLagrangianWindow = _phLagWindow; Fire(); }
+    }
+
+    /// <summary>#2263 — the picker's rows, in <see cref="LagrangianNorm"/> order.</summary>
+    public IReadOnlyList<string> PhysicsLagrangianNorms { get; } = new[] { "Arc length", "p-norm (sharper creases)" };
+
+    /// <summary>#2263 — a picker whose list was replaced reports -1, which is ignored.</summary>
+    public int PhysicsLagrangianNormIndex
+    {
+        get => (int)_phLagNorm;
+        set
+        {
+            if (value < 0) { this.RaisePropertyChanged(); return; }
+            if (!Set(ref _phLagNorm, (LagrangianNorm)Math.Clamp(value, 0, 1))) return;
+            _p.PhysicsLagrangianNorm = _phLagNorm;
+            RaiseLagrangian();
+            Fire();
+        }
+    }
+
+    public double PhysicsLagrangianPower
+    {
+        get => _phLagPower;
+        set { if (!Set(ref _phLagPower, Clamp(value, 0.05, 1.0))) return; _p.PhysicsLagrangianPower = _phLagPower; Fire(); }
+    }
+
+    /// <summary>#2263 — why the chosen descriptor shows something else ("" when it does not).</summary>
+    public string LagrangianNote
+    {
+        get
+        {
+            if (!PhysicsColouringCapabilities.AsksForLagrangian(FractalType, _p)) return "";
+            if (!PhysicsColouringCapabilities.UsesLagrangian(FractalType))
+                return "This type has no Lagrangian descriptor: its orbits run on a clock of their own, or in coordinates that break down near the hole or the singularity. The launches keep their fate colours.";
+            if (!IsUserSystemBasins || !_usIsMap) return "";
+            return _usColourBy switch
+            {
+                UserSystemColourBy.LagrangianBackward => "A map runs one way only, so it has no backward sum. The launches keep their fate colours.",
+                UserSystemColourBy.LagrangianSum => "A map runs one way only, so the sum is the forward part.",
+                _ => "",
+            };
+        }
+    }
+
+    /// <summary>The note outside the user systems.</summary>
+    public string PhLagrangianNote => IsUserSystemFamily ? "" : LagrangianNote;
 
     private void SyncAngleNames()
     {
