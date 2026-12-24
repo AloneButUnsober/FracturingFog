@@ -390,7 +390,7 @@ public sealed class UserSystemSectionsView : UserControl
         var vm = _vm;
         foreach (var c in FractalParamsViewModel.UserSysColourings)
         {
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("120,*") };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("156,*") };   // fits "Path length, before"
             var radio = new RadioButton
             {
                 Content = c.Label, GroupName = "usColour" + GetHashCode(),
