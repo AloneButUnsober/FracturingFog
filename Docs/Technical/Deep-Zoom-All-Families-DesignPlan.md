@@ -528,10 +528,10 @@ Each slice is checked against an **independent** oracle:
   - **δ:** R2Plan's emitter, now shared through a parameter list and a leaf resolver. Each state's δ
     is its exact difference.
   - **Derivative:** a forward-mode tangent of both states along Re c, which is what the sink
-    receives. No 2×2 matrix is needed without BLA.
+    receives. No 2×2 matrix is needed, with or without BLA.
 - **`PerturbationEngine.RenderTwoState`** keeps a BigFloat reference of both states, the generalised
-  glitch and pole tests, secondary references and direct BigFloat. There is no BLA (#1938) and no
-  rebase.
+  glitch and pole tests, secondary references and direct BigFloat. There is no rebase. It had no BLA
+  either until #1938 (below).
 - **Retired:** the scalar Phoenix "PT" tier (D-3.16, from 1e10). It rebuilt z in double from a
   double reference, so it resolved no deeper than SP. Phoenix runs SP up to 1e11, then the engine.
 - **Views.** A two-state map has no usable Misiurewicz points: Phoenix's map is invertible, so an
@@ -985,6 +985,37 @@ in the same PR.
 **Order of value:** D1 → D2 → D3 gives deep zoom to Multibrot, Julia, Generated Z2–Z5 and every
 polynomial user equation. D4 / D5 add Tricorn and Burning Ship, which is the original #1253. D6–D10
 widen the user equation language.
+
+**#1938 as built: BLA for two states.**
+- **`Bla4`** (`Engine/Perturbation/Bla4.cs`): the state is (z, w) in R⁴, so A is 4×4 and B is 4×2. It is
+  Zhuoran's BLA with operator norms (§10), as `Bla2` is. A is kept as four 2×2 blocks, and its norm is
+  bounded by the norm of the 2×2 matrix of the blocks' norms: at most 1.5 times too large on random matrices.
+- **The one-state radius does not carry over.** `Bla2` uses ε times the step's smallest gain over its second
+  derivative. A two-state step can lose a direction: Spider's does at z = 0, its fixed point. The smallest
+  gain, and with it the radius, is then 0 on exactly the points deep views sit on: a Spider frame at 1e30
+  took no skip at all.
+- **What replaces it.** Each entry carries a bound on what the whole skip drops,
+  K₂·|δ|² + K₁·|δ||ε| + K₀·|ε|², merged with the matrices' norms. A skip is taken when that is at most the
+  tolerance times the δ it arrives at.
+- **That check is not enough alone.** A skip may cover an orbit that spreads by 1e30 and then falls onto an
+  attracting cycle. The bound at its end is tiny, but in the middle δ was of order 1, where second-order terms
+  say nothing. On a Phoenix view this lost 733 of 1,536 pixels: they never escaped. So each step also limits
+  |δ| to where its second-order terms stay below the tolerance times ‖A‖, and those limits merge as radii do.
+  Folds (`abs`) limit |δ| the same way.
+- **Scaled δ.** The table takes δ with its exponent, so the skips work past 1e286 too: Spider at 1e320 runs
+  1,544 scaled steps, before 413,149.
+- **Measured** (640×360, 3,000 iterations, Release on an i5-13420H; the same counts on every pixel):
+
+  | View | Off | On |
+  |---|---|---|
+  | Phoenix 1e30 / 1e80 / 1e250 | 183 / 460 / 1,466 ms | 82 / 91 / 124 ms |
+  | Spider 1e30 / 1e80 / 1e250 | 3,046 / 3,334 / 8,388 ms | 1,927 / 1,925 / 1,439 ms |
+
+  - What is left for Spider is its in-set pixels: once δ is of order 1 there is nothing to skip, and no
+    rebase to bring δ back down.
+- **Memory:** 240 bytes per entry, at most 2^18 entries (60 MB). A very long reference starts at longer skips.
+- **Tests:** S1912's and S1957's frames against direct BigFloat (1e30, 1e80, 1e320) run with it, still
+  176/176; `S1938TwoStateBlaTests` checks the bounds and every accepted skip.
 
 **#1936 as built: Magnet's z = 1 is a rebase target.**
 - **Why it works.** f(1, c) = 1 and ∂f/∂z(1, c) = 0 for every c, in Magnet 1 and 2. The constant orbit

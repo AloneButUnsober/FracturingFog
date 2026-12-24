@@ -190,7 +190,7 @@ public sealed class R2Plan : IRealPerturbationPlan
                4.0, (1.0, 0.0), parameterPlane: false);
 
     // #1913 — a node whose function has a branch cut / a singular point at 0 (log, sqrt, pow).
-    private static bool HasCut(AstNode n)
+    internal static bool HasCut(AstNode n)
         => n is Log or Sqrt or PowC || System.Linq.Enumerable.Any(Children(n), HasCut);
 
     // #1915 — the AST's children (for the walks below), conditions' terms included.
@@ -246,7 +246,7 @@ public sealed class R2Plan : IRealPerturbationPlan
         CondRe r => r.Of, CondIm i => i.Of, CondAbs2 a => a.Of, CondArg g => g.Of, _ => null,
     };
 
-    private static bool HasPiecewise(AstNode n)
+    internal static bool HasPiecewise(AstNode n)
         => n is Floor or Round or Ceil or Trunc or Fract or Sign or Min or Max or Clamp or If
            || System.Linq.Enumerable.Any(Children(n), HasPiecewise);
 
@@ -276,7 +276,7 @@ public sealed class R2Plan : IRealPerturbationPlan
         _ => throw new NotSupportedException(n.GetType().Name),
     };
 
-    private static bool HasDiv(AstNode n)
+    internal static bool HasDiv(AstNode n)
         => n is Div || System.Linq.Enumerable.Any(Children(n), HasDiv);
 
     // True when n's value is real for every z, c (its imaginary part is the constant 0).
@@ -297,7 +297,7 @@ public sealed class R2Plan : IRealPerturbationPlan
         _ => false,
     };
 
-    private static bool HasFold(AstNode n)
+    internal static bool HasFold(AstNode n)
         => n is AbsOp or Folded || System.Linq.Enumerable.Any(Children(n), HasFold);
 
     internal static string? Unsupported(AstNode n) => n switch
@@ -398,13 +398,19 @@ public sealed class R2Plan : IRealPerturbationPlan
         var (xr, xi) = _sec(zr, zi, cr, ci, 1, 0, 0, 0);
         var (yr, yi) = _sec(zr, zi, cr, ci, 0, 1, 0, 0);
         var (pr, pi) = _sec(zr, zi, cr, ci, 1, 1, 0, 0);
-        double hxyR = 0.5 * (pr - xr - yr), hxyI = 0.5 * (pi - xi - yi);
-        double h = Math.Sqrt(0.25 * ((xr + yr) * (xr + yr) + (xi + yi) * (xi + yi)))
-                 + new RealMat2(0.5 * (xr - yr), hxyR, 0.5 * (xi - yi), hxyI).Norm;
+        double h = SecondNorm((xr, xi), (yr, yi), (pr, pi));
         double r = h > 0 ? epsilon * a.MinGain / h : double.MaxValue;
         // #1910 — and inside half the distance to the nearest fold's sign change.
         if (_limit != null) r = Math.Min(r, 0.5 * _limit(zr, zi, cr, ci, dcMax, 0, 0, 0).Re);
         return new Bla2(a, new RealMat2(b11, b12, b21, b22), r == double.MaxValue ? double.MaxValue : r * r, 1);
+    }
+
+    // max |H(u)| over unit u, bounded as above, from the second derivatives along (1, 0), (0, 1), (1, 1).
+    internal static double SecondNorm((double R, double I) x, (double R, double I) y, (double R, double I) p)
+    {
+        double hxyR = 0.5 * (p.R - x.R - y.R), hxyI = 0.5 * (p.I - x.I - y.I);
+        return Math.Sqrt(0.25 * ((x.R + y.R) * (x.R + y.R) + (x.I + y.I) * (x.I + y.I)))
+             + new RealMat2(0.5 * (x.R - y.R), hxyR, 0.5 * (x.I - y.I), hxyI).Norm;
     }
 
     public void JacobianStep(double zr, double zi, double cr, double ci, ref RealMat2 j)

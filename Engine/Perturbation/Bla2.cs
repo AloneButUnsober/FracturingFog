@@ -40,7 +40,17 @@ public readonly record struct RealMat2(double M11, double M12, double M21, doubl
     }
 
     /// <summary>The operator norm: the largest singular value.</summary>
-    public double Norm => Math.Sqrt(Sigma2().Max2);
+    public double Norm
+    {
+        get
+        {
+            // #1938 — Sigma2 squares twice: past ~1e77 (a long skip of a very deep zoom) it would overflow
+            // and lose the skip, so the matrix is scaled first there.
+            double m = Math.Max(Math.Max(Math.Abs(M11), Math.Abs(M12)), Math.Max(Math.Abs(M21), Math.Abs(M22)));
+            if (m > 1e70 && double.IsFinite(m)) return m * Math.Sqrt(new RealMat2(M11 / m, M12 / m, M21 / m, M22 / m).Sigma2().Max2);
+            return Math.Sqrt(Sigma2().Max2);
+        }
+    }
 
     /// <summary>The smallest singular value: min over unit v of |M·v|.</summary>
     public double MinGain
