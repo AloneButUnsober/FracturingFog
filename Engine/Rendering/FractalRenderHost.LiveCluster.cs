@@ -180,7 +180,7 @@ namespace FracturingFog.Rendering
                     state.CenterX, state.CenterY, state.Zoom, frameCalc.MaxIterations,
                     job.Sw.ElapsedMilliseconds, w, h, false, state.IterLocked, state.FractalType,
                     LiveClusterLabel, double.PositiveInfinity, GpuRoute.NotRequested,
-                    FrameZoomLog10(state.Zoom)));
+                    FrameZoomLog10(state.Zoom), FromCluster: true));
             AnimationFrameUploaded?.Invoke(this, EventArgs.Empty);
             return true;
         }

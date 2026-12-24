@@ -34,7 +34,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class UserSystemCalculator : IFractalCalculator, ITrustSource, FracturingFog.Render.IFrameReadoutSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -113,6 +113,12 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     public string? LastError { get; private set; }
     /// <summary>Status-bar text: the error, else the first warning, else null.</summary>
     public string? LastPrecisionLabel { get; private set; }
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
+    bool FracturingFog.Render.IFrameReadoutSource.LastReadoutIsProblem => LastPrecisionLabel != null && LastPrecisionLabel != QuickLookLabel;   // an error or a warning
+    private const string QuickLookLabel = "quick look: a quarter of the size";
+    /// <inheritdoc/>
+    public TrustField? Trust { get; private set; }   // #2272
+    private TrustField? _trust;
 
     public const uint ForbiddenColor = HenonHeilesCalculator.ForbiddenColor;
     /// <summary>Errors are yellow, not red (colour-blind-safe convention).</summary>
@@ -169,6 +175,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
             Array.Fill(GateBuffer, ForbiddenGate);
             Array.Fill(DriftBuffer, float.NaN);
             Array.Fill(StepsBuffer, -1);
+            Trust = null;
             if (scene.Model.OverBudget)   // #2258: its own route reason, with the breakdown as the detail
                 LastGpuRoute = GpuRoute.Cpu("node budget", LastError);
             PublishReport(scene, started, cancelled: false);
@@ -182,9 +189,11 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
+        var trust = Trust = _trust = TrustField.Begin(_trust, width * height, scene.Settings.MaxSteps, scene.Model.IsMap ? scene.MapIterations : scene.TimeCap,
+            scene.Settings.RelTol, scene.Model.Energy != null ? "energy" : null, masked: mask != null);   // #2272
         // #2049 — a filled pixel was not traced: it has no steps or drift to report.
         var solid = SolidBlocks.For(FractalType.UserSystemBasins, p, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer,
-            onFill: idx => { DriftBuffer[idx] = float.NaN; StepsBuffer[idx] = -1; if (InvariantBuffer.Length > 0) InvariantBuffer[idx] = float.NaN; });
+            onFill: idx => { DriftBuffer[idx] = float.NaN; StepsBuffer[idx] = -1; if (InvariantBuffer.Length > 0) InvariantBuffer[idx] = float.NaN; }, trust: trust);
         LastSolidFilled = 0;
 
         void Store(int idx, in UserSystemOutcome o)
@@ -197,8 +206,11 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
                 DriftBuffer[idx] = float.NaN;
                 StepsBuffer[idx] = -1;
                 if (InvariantBuffer.Length > 0) InvariantBuffer[idx] = float.NaN;
+                trust.Skip(idx);
                 return;
             }
+            var end = o.State;
+            trust.Set(idx, o.Gate, scene.Model.IsMap ? 0 : o.Steps, o.Time, end, o.HasDrift ? o.EnergyDrift : double.NaN);   // a map has no step budget
             GateBuffer[idx] = (sbyte)o.Gate;
             DriftBuffer[idx] = o.HasDrift ? (float)o.EnergyDrift : float.NaN;
             StepsBuffer[idx] = o.Steps;
@@ -309,7 +321,8 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         _quickLook.Calculate(ct);
         LastFrameApproximate = true;
         LastError = _quickLook.LastError;
-        LastPrecisionLabel = "quick look: a quarter of the size";
+        LastPrecisionLabel = QuickLookLabel;
+        Trust = _quickLook.Trust;
         LastGpuRoute = _quickLook.LastGpuRoute;
         LastGpuBackend = _quickLook.LastGpuBackend;
         LastReport = _quickLook.LastReport;
@@ -490,6 +503,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         LastFrameApproximate = _preview.LastFrameApproximate;
         LastError = _preview.LastError;
         LastPrecisionLabel = _preview.LastPrecisionLabel;
+        Trust = _preview.Trust;
         LastGpuRoute = _preview.LastGpuRoute;
         LastGpuBackend = _preview.LastGpuBackend;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);

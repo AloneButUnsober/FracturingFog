@@ -47,7 +47,7 @@ using FracturingFog.Perturbation;
 
 namespace FracturingFog;
 
-public sealed class TearDropCalculator : IFractalCalculator, IDeepCentre, IDeepZoom
+public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Render.IPrecisionLabelSource, IIterationCountSource, IDeepCentre, IDeepZoom
 {
     // #1957 — the zoom past double (IDeepZoom, as EscapeTimeCalculator's #1921).
     private double _zoomLog10 = double.NaN, _zoomLog10Stamp;
@@ -151,6 +151,9 @@ public sealed class TearDropCalculator : IFractalCalculator, IDeepCentre, IDeepZ
     // ── Buffers ──────────────────────────────────────────────────────────────
 
     public int[] IterationBuffer { get; private set; } = Array.Empty<int>();
+    int[]? IIterationCountSource.IterationCounts => IterationBuffer;   // #2272
+    int IIterationCountSource.IterationCap => MaxIterations;
+    int IIterationCountSource.Pixels => Width * Height;
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
     public float[] DistanceBuffer { get; private set; } = Array.Empty<float>();
     public float[] NormalXBuffer { get; private set; } = Array.Empty<float>();

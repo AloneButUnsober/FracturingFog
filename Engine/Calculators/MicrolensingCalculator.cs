@@ -28,7 +28,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed partial class MicrolensingCalculator : IFractalCalculator, IHeightFieldSource, FracturingFog.Rendering.ILowResPreviewCalculator
+public sealed partial class MicrolensingCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, IHeightFieldSource, FracturingFog.Rendering.ILowResPreviewCalculator
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -58,6 +58,7 @@ public sealed partial class MicrolensingCalculator : IFractalCalculator, IHeight
     public MicrolensShot? LastShot { get; private set; }
     public MicrolensField? LastField { get; private set; }
     public string? LastPrecisionLabel { get; private set; }
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
 
     public MicrolensingCalculator(int width, int height) => Resize(width, height);
 

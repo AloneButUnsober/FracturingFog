@@ -211,6 +211,16 @@ public sealed class MagnetisedBhScene : ILaunchMap
         return true;
     }
 
+    /// <summary>#2272 — how far H of state <paramref name="s"/> is from the −½ of the launch at view point (a, c), over the
+    /// larger of ½ and its terms there (near the horizon they are large and cancel).</summary>
+    public double HamiltonianDrift(double a, double c, ReadOnlySpan<double> s)
+    {
+        Span<double> start = stackalloc double[4];
+        if (!LaunchState(a, c, start, out double e, out double l)) return double.NaN;
+        double h = MagnetisedBhSystem.Hamiltonian(e, l, Field, s);
+        return FracturingFog.Models.TrustField.Relative(h, -0.5, 0.5 * e * e / Math.Abs(1.0 - 1.0 / s[0]));
+    }
+
     /// <summary>#2149 — the family's variational equations with this scene's field (ℰ and ℓ belong to the launch).</summary>
     public TangentField Tangent => _tangent ??= new TangentField(FamilyTangents.MagnetisedBh, ("b", Field));
     private TangentField? _tangent, _launchTangent;

@@ -69,7 +69,7 @@ namespace FracturingFog;
 /// MandelbrotCalculator.GpuDeepPrecisionMode).</summary>
 public enum GpuDeepPrecision { Auto, Double, Fp32 }
 
-public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSource, Interefaces.ITrapFieldSource, Interefaces.ISupportsHistogramEq,
+public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisionLabelSource, Interefaces.IHeightFieldSource, Interefaces.ITrapFieldSource, Interefaces.ISupportsHistogramEq,
     Interefaces.IDistanceFieldSource, Interefaces.IIterationFieldSource,   // #1489
     FracturingFog.Render.IGpuRouteSource
 {
@@ -1005,6 +1005,8 @@ public sealed partial class MandelbrotCalculator : Interefaces.IHeightFieldSourc
     // ── Output buffers ────────────────────────────────────────────────────────
 
     private int[] _iterationBuffer = Array.Empty<int>();
+    /// <summary>#2272 — the frame's iterations are still on the GPU: reading <see cref="IterationBuffer"/> would fetch them.</summary>
+    internal bool IterationsOnGpu => (_gpuAux.Pending & GpuDeferredAux.Iterations) != 0;
     public int[] IterationBuffer { get { _gpuAux.Need(GpuDeferredAux.Iterations); return _iterationBuffer; } private set => _iterationBuffer = value; }
     private float[] _smoothBuffer = Array.Empty<float>();
     public float[] SmoothBuffer { get { _gpuAux.Need(GpuDeferredAux.Smooth); return _smoothBuffer; } private set => _smoothBuffer = value; }

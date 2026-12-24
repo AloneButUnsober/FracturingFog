@@ -29,7 +29,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class SpinningBinaryCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -86,6 +86,10 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
     public const double DefaultZoom = 0.557;
     public const int ShadeCap = 64;
 
+    /// <inheritdoc/>
+    public TrustField? Trust { get; private set; }   // #2272
+    private TrustField? _trust;
+
     public SpinningBinaryCalculator(int width, int height) => Resize(width, height);
 
     public void Resize(int width, int height)
@@ -123,12 +127,14 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
-        var solid = SolidBlocks.For(FractalType.SpinningBinaryBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
+        var trust = Trust = _trust = TrustField.Begin(_trust, width * height, scene.Settings.MaxSteps, double.NaN, scene.Settings.RelTol, null, masked: mask != null);   // #2272
+        var solid = SolidBlocks.For(FractalType.SpinningBinaryBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer, trust: trust);   // #2049
         LastSolidFilled = 0;
 
         void Store(int idx, in SpinningBinaryOutcome o, ReadOnlySpan<double> fin, ChaosValues? chaos)
         {
             GateBuffer[idx] = (sbyte)o.Gate;
+            trust.Set(idx, o.Gate, o.Steps, o.Time, fin);
             SmoothBuffer[idx] = (float)o.Orbits;
             double t = Math.Clamp(o.Orbits / Math.Max(1.0, maxOrbits), 0.0, 1.0);
             ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, SpinningBinaryScene.GateCount, o.Time, t, o.Steps, fin, chaos),
@@ -199,6 +205,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
         _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        Trust = _preview.Trust;   // #2272
         LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
         LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);

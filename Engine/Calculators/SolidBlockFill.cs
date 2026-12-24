@@ -163,9 +163,10 @@ public sealed class SolidBlocks
     private readonly float[] _smooth;
     private readonly uint[] _color;
     private readonly Action<int>? _onFill;
+    private readonly TrustField? _trust;   // #2272
 
-    private SolidBlocks(sbyte[] gates, float[] smooth, uint[] color, Action<int>? onFill)
-        => (_gates, _smooth, _color, _onFill) = (gates, smooth, color, onFill);
+    private SolidBlocks(sbyte[] gates, float[] smooth, uint[] color, Action<int>? onFill, TrustField? trust)
+        => (_gates, _smooth, _color, _onFill, _trust) = (gates, smooth, color, onFill, trust);
 
     /// <summary>Pixels filled so far.</summary>
     public long Filled { get; private set; }
@@ -181,8 +182,8 @@ public sealed class SolidBlocks
     /// <summary>The fill of one frame into these buffers, or null when solid blocks do not run (off, colours
     /// that are not flat, or a masked anti-aliasing pass). <paramref name="onFill"/> runs for each filled pixel.</summary>
     public static SolidBlocks? For(FractalType type, FractalParameters p, IColorMap map, byte[]? mask,
-        sbyte[] gates, float[] smooth, uint[] color, Action<int>? onFill = null)
-        => mask == null && Active(type, p, map) ? new(gates, smooth, color, onFill) : null;
+        sbyte[] gates, float[] smooth, uint[] color, Action<int>? onFill = null, TrustField? trust = null)
+        => mask == null && Active(type, p, map) ? new(gates, smooth, color, onFill, trust) : null;
 
     // The outcome and its colour (every colour here is opaque, so the 24 bits are all of it).
     private int Outcome(int idx) => (_gates[idx] << 24) | (int)(_color[idx] & 0xFFFFFFu);
@@ -193,6 +194,7 @@ public sealed class SolidBlocks
         _smooth[to] = _smooth[from];
         _color[to] = _color[from];
         _onFill?.Invoke(to);
+        _trust?.Fill(from, to);
     }
 
     /// <summary>The whole frame on the CPU; <paramref name="pixel"/> traces and stores one pixel.</summary>

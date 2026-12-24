@@ -126,7 +126,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed class SlitCascadeCalculator : IFractalCalculator, IHeightFieldSource
+public sealed class SlitCascadeCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, IHeightFieldSource
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -419,6 +419,7 @@ public sealed class SlitCascadeCalculator : IFractalCalculator, IHeightFieldSour
 
     /// <summary>Status-bar text: D₀, D₁, D₂ and D_q for the current cascade (#1571).</summary>
     public string? LastPrecisionLabel { get; private set; }
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
 
     private static double LogFactorial(int n)
     {

@@ -1180,6 +1180,31 @@ Sections 21 s to 4.7 s. Systems of plain arithmetic keep the unrolled step, whic
   and fp64: the median difference from the CPU is about 1e-5 palette units in fp64 and 0.1 or less in fp32, and no preset has more
   launches off than the CPU floor allows.
 
+### 8.29 Status badges and the per-pixel trust flags as built (#2272, foundation F-C)
+
+- **One flag byte per pixel** (`TrustField`, `Engine/Models/TrustField.cs`), filled where the nine trajectory families store a
+  launch, so the CPU and GPU routes share it: undecided, and why it stopped early (step budget, collapsed step, not finite). The
+  reason comes from what every trace already returns: accepted steps, time and end state. Beside it, a float per pixel with the relative drift
+  of a conserved quantity: the energy (Hénon-Heiles, User Potential, User Hamiltonian, User System with an `energy` line), the
+  Jacobi constant (Three-Body), H = -1/2 (magnetised hole), the norm of the 4-velocity (hole and ring). Where a quantity adds up
+  large terms that cancel, near a horizon or in a deep well, the drift is relative to those terms.
+- **No drift for two families.** Mixmaster puts its state back on H = 0 in every segment, so the end value says nothing. The energy
+  of the post-Newtonian binaries is conserved only to the order of the expansion, and not at all with radiation reaction.
+- **Filled pixels** (solid blocks) take the flags of their ring and no drift: they were not traced.
+- **`FrameTrust`** counts a frame for the badges. Other basin types count their undecided outcomes (`BasinFieldPass.OutcomesOf`),
+  escape-time types the pixels at the iteration cap, with the late escapes that say a cap is short (#1426). Counts that stayed on
+  the GPU are not fetched for a badge. The median is read off a histogram, good to 1 %.
+- **Status texts** come through two interfaces, `IPrecisionLabelSource` (an arithmetic) and `IFrameReadoutSource` (a readout or a
+  problem). The host used to pick them from a list of types, which had left out Microlensing, User Potential, User Hamiltonian, Newton,
+  the escape-time families, Tear Drop and User Equation: their texts never reached the bar.
+- **The bar** (`FrameBadges`, `FrameBadgeStrip`): route, precision, time and size left the text and became badges. A badge with
+  nothing to say is absent. In a narrow bar they fold by priority, warnings last (`ToolbarOverflowPanel`, #2056), and the text
+  is cut only after that. The choice of badges is saved in `status-badges.json`. Display only: no batch flag.
+- **Not covered:** march steps of the 3D raymarchers and samples of the Buddhabrot (neither is counted today).
+- **Checks** (`S2272StatusBadgesTests`): the drift of a harmonic oscillator recomputed from its end state, and its growth with
+  the tolerance; counts against the outcome, step and iteration buffers in every family; solid blocks against tracing every pixel; every
+  calculator with a status text must say which kind it is.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

@@ -249,6 +249,16 @@ public sealed class UserPotentialScene : ILaunchMap
 
     private static double[] Scratch() => t_scratch ??= new double[8];
 
+    /// <summary>#2272 — how far the energy of state <paramref name="s"/> is from the launch energy, over the larger of
+    /// |E| and its terms there (a deep well: large terms that cancel).</summary>
+    public double EnergyDrift(ReadOnlySpan<double> s)
+    {
+        var sc = Scratch();
+        sc[0] = s[0]; sc[1] = s[1];
+        double kin = 0.5 * (s[2] * s[2] + s[3] * s[3]), v = Model.V(sc);
+        return FracturingFog.Models.TrustField.Relative(kin + v, Energy, Math.Max(kin, Math.Abs(v)));
+    }
+
     /// <summary>The launch state at view point (a, b), or false where it is not allowed (V &gt; E).</summary>
     public bool LaunchState(double a, double b, Span<double> s)
     {

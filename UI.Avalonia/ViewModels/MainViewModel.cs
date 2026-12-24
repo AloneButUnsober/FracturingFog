@@ -1389,27 +1389,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private void OnFrameCompleted(object? sender, RenderFrameInfo info)
     {
         LastFrameMs = info.ElapsedMs;
-        // Prefer the calculator's actual precision label (PT, QD-PT,
-        // DD-HP4, etc.) when available — collapses to [DD]/[SP] only for
-        // legacy calculators that expose just the bool. Lets the user
-        // see exactly which deep-zoom path engaged (perturbation, BLA,
-        // HP-direct, vectorised DD4, etc.).
-        string precTag = !string.IsNullOrEmpty(info.PrecisionLabel)
-            ? $"[{info.PrecisionLabel}]"
-            : (info.HighPrecisionActive ? "[DD]" : "[SP]");
-        string typeTag = $"[{info.FractalType}]";
-        string text =
-            $"{typeTag}  cx={info.CenterX:G12}  cy={info.CenterY:G12}  " +
-            $"zoom={FracturingFog.ViewState.ZoomLog.Format(info.Zoom, info.ZoomLog10)}  iter={info.Iterations}  " +   // #1836
-            $"{precTag}  [{info.ElapsedMs} ms  {info.Width}×{info.Height}]" +
-            // #1173-M — [GPU], or [CPU: reason] when the GPU was asked for but
-            // not used. Short on purpose (the full reason is in the perf HUD):
-            // a long status string wraps and resizes the panel.
-            (info.GpuRoute.StatusTag is { } gpuTag ? "  " + gpuTag : "") +
-            (info.IterLocked ? "  [ITER LOCKED]" : "");
-        // NOTE: the detail-depth limit notice moved OFF the status bar — a long
-        // wrapping string there resized the panel and bounced the image edge.
-        // It now lives in the render-context overlay (RenderContextOverlay).
+        // #2272 — the route, precision, time and size are badges beside this text (FrameBadges).
+        string text = FrameBadges.StatusLine(info);
         _lastFrameInfo = info;
         System.Threading.Volatile.Write(ref _lastFrameBox, new FrameBox(info));   // #1426
         _frameStatusText = text;
@@ -1420,7 +1401,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     // SM-3 (#1268) — FrameCompleted fires on the first full-res sample, but up
     // to TaaMaxSamples anti-aliasing passes keep refining the same view after
-    // it. Show that on the bar ("[Refining n/N]") and drop the suffix when the
+    // it. Show that on the bar ("[Refining n/N]") and drop it when the
     // refinement settles, so the status only reads as finished when the image is.
     private string _frameStatusText = string.Empty;
 
@@ -1428,7 +1409,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     {
         string text = e.Done
             ? _frameStatusText
-            : $"{_frameStatusText}  [Refining {e.Sample}/{e.Total}]";
+            : LastFrameInfo is { } f ? FrameBadges.StatusLine(f, $"[Refining {e.Sample}/{e.Total}]") : _frameStatusText;
         if (_busyActive)
         {
             // The frame text is still held back behind "Calculating…": update

@@ -303,6 +303,20 @@ public sealed class UserHamiltonianScene : ILaunchMap
         if (double.IsFinite(v[m.Solve])) s[m.Solve] = v[m.Solve];
     }
 
+    /// <summary>#2272 — the relative change of H from the launch at view point (a, b) to state <paramref name="s"/>. A launch
+    /// with a solved variable starts at <see cref="Energy"/>.</summary>
+    public double EnergyDrift(double a, double b, ReadOnlySpan<double> s)
+    {
+        double h0 = Energy;
+        if (Model.Solve < 0)
+        {
+            Span<double> start = stackalloc double[2 * Model.N];
+            if (!LaunchState(a, b, start)) return double.NaN;
+            h0 = HamiltonianAt(start);
+        }
+        return FracturingFog.Models.TrustField.Relative(HamiltonianAt(s), h0);
+    }
+
     /// <summary>H at state <paramref name="s"/>.</summary>
     public double HamiltonianAt(ReadOnlySpan<double> s)
     {

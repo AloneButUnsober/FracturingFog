@@ -42,7 +42,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class ThreeBodyCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -105,6 +105,10 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
     /// <summary>Iteration / time-shade cap passed to billiard themes as the bounce range.</summary>
     public const int ShadeCap = 64;
 
+    /// <inheritdoc/>
+    public TrustField? Trust { get; private set; }   // #2272
+    private TrustField? _trust;
+
     public ThreeBodyCalculator(int width, int height) => Resize(width, height);
 
     public void Resize(int width, int height)
@@ -150,7 +154,8 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
-        var solid = SolidBlocks.For(FractalType.ThreeBodyBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
+        var trust = Trust = _trust = TrustField.Begin(_trust, width * height, lagrange ? scene.NewtonIterations : scene.Settings.MaxSteps, lagrange ? double.NaN : scene.TimeCap, scene.Settings.RelTol, lagrange ? null : "Jacobi constant", masked: mask != null);   // #2272
+        var solid = SolidBlocks.For(FractalType.ThreeBodyBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer, trust: trust);   // #2049
         LastSolidFilled = 0;
 
         void Store(int idx, double px, double py, in ThreeBodyOutcome o, ReadOnlySpan<double> fin, ChaosValues? chaos)
@@ -160,8 +165,10 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                 GateBuffer[idx] = ForbiddenGate;
                 SmoothBuffer[idx] = 0f;
                 ColorBuffer[idx] = ForbiddenColor;
+                trust.Skip(idx);
                 return;
             }
+            trust.Set(idx, o.Gate, o.Steps, o.Time, fin, lagrange ? double.NaN : TrustField.Relative(ThreeBodySystem.Jacobi(scene.Mu, fin), scene.Jacobi));
             GateBuffer[idx] = (sbyte)o.Gate;
             double v = lagrange ? o.Time : Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)v;
@@ -250,6 +257,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
         _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        Trust = _preview.Trust;   // #2272
         LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
         LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);

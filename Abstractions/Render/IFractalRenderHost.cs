@@ -50,7 +50,17 @@ namespace FracturingFog.Render
         // wholly in-set frame, #1426 for a partly short one at a formula cap); 0 = the
         // frame used the view's own cap. The Command builder's live seed emits it, so
         // batch renders the frame on screen.
-        int IterationsRaised = 0);
+        int IterationsRaised = 0,
+        // #2272 — the calculator's own line (counts, a measured dimension, an error);
+        // PrecisionLabel is the arithmetic only.
+        string? Readout = null,
+        bool ReadoutIsProblem = false,
+        // #2272 — how far to trust the frame, or null for a type that cannot say.
+        FrameTrust? Trust = null,
+        // #2272 — a live frame in cheaper arithmetic: a final one follows when the view rests.
+        bool Approximate = false,
+        // #2272 — drawn by the render cluster (#2200).
+        bool FromCluster = false);
 
     /// <summary>SM-3 (#1268) — progress of the anti-aliasing (TAA) refinement that
     /// keeps running after <see cref="IFractalRenderHost.FrameCompleted"/>.

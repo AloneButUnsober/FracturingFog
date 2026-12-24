@@ -337,7 +337,7 @@ public sealed class S2258PhysicsBadgesTests
     {
         string root = ParamFormXaml.RepoRoot();
         string R(params string[] q) => File.ReadAllText(Path.Combine(new[] { root }.Concat(q).ToArray()));
-        Assert.Contains("views:PhysicsBadgeStrip", R("UI.Avalonia", "Views", "StatusBarView.axaml"));
+        Assert.Contains("views:FrameBadgeStrip", R("UI.Avalonia", "Views", "StatusBarView.axaml"));
         Assert.Contains("new PhysicsBadgeStrip { ShowStates = true", R("UI.Avalonia", "Views", "PhysicsLabView.cs"));
         Assert.Contains("PhysicsBadges.CancelRender", R("Hosting", "AvaloniaShellBootstrap.cs"));
         Assert.Contains("physics.badges", R("Docs", "Help", "authoring", "physics-lab.md"));

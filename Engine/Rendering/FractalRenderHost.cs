@@ -2602,7 +2602,7 @@ namespace FracturingFog.Rendering
                         altCalc.CenterX, altCalc.CenterY, altCalc.Zoom, altCalc.MaxIterations,
                         job.Sw.ElapsedMilliseconds, altCalc.Width, altCalc.Height,
                         false, ViewState.IterLocked, ViewState.FractalType,
-                        "3D-SBS", double.PositiveInfinity, _lastGpuRoute, FrameZoomLog10(altCalc.Zoom)));
+                        null, double.PositiveInfinity, _lastGpuRoute, FrameZoomLog10(altCalc.Zoom), Readout: "Side-by-side 3D"));
                 }
                 else
                 {
@@ -3774,34 +3774,6 @@ namespace FracturingFog.Rendering
                 }
                 else InteractionTrace.Mark(TraceKind.Dropped, job.Seq, (long)DropReason.FinalSuperseded);
 
-                // Pull the richer LastPrecisionLabel from the generated calcs
-                // (PT, QD-PT, DD-HP4, etc.) and from MandelbrotCalculator (#1321:
-                // SP / DD-PT / QD-PT / OD-PT) so the status bar can show what
-                // path actually ran — essential for diagnosing perf at deep zoom.
-                string? lbl = useAlt
-                    ? altCalc switch
-                    {
-                        FracturingFog.Calculators.Generated.MandelbrotZ2Calculator g2 => g2.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.MandelbrotZ3Calculator g3 => g3.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.MandelbrotZ4Calculator g4 => g4.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.MandelbrotZ5Calculator g5 => g5.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.TricornCalculator     tc => tc.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.BurningShipCalculator bs => bs.LastPrecisionLabel,
-                        BilliardRaysCalculator br => br.LastPrecisionLabel,   // #1510 escaped / crossing / trapped counts
-                        BlackHoleShadowCalculator bh => bh.LastPrecisionLabel, // #1927 tolerance / past fp64
-                        MathPlaneCalculator mp => mp.LastPrecisionLabel,      // #1548 scene parse error
-                        MathPlane3DCalculator mp3 => mp3.LastPrecisionLabel,  // #1713
-                        CosmicWebCalculator cw => cw.LastPrecisionLabel,      // #2021 points / clumps / cap / model D
-                        UserSystemCalculator us => us.LastPrecisionLabel,     // #2161 system text error (line, col) / warning
-                        UserSystemVolumeCalculator usv => usv.LastPrecisionLabel,   // #2167 error / grid summary
-                        SlitCascadeCalculator sc => sc.LastPrecisionLabel,    // #1571 D0 / D1 / D2 / Dq
-                        TalbotCarpetCalculator tc2 => tc2.LastPrecisionLabel, // #1601 slice graph dimension
-                        _ => null
-                    }
-                    : calc.LastPrecisionLabel;
-                bool hp = useAlt
-                    ? (lbl != null && (lbl.StartsWith("DD") || lbl.StartsWith("QD")))
-                    : calc.IsHighPrecisionActive;
                 int curW = useAlt ? altCalc!.Width : calc.Width;
                 int curH = useAlt ? altCalc!.Height : calc.Height;
                 int curIter = useAlt ? altCalc!.MaxIterations : calc.MaxIterations;
@@ -3836,11 +3808,17 @@ namespace FracturingFog.Rendering
                         curW = _displayWidth;
                         curH = _displayHeight;
                     }
-                    FrameCompleted?.Invoke(this, new RenderFrameInfo(
+                    // #2272 — the arithmetic that ran (SP / DD-PT / QD-PT …), the calculator's own
+                    // readout and the trust numbers: the calculators say them (FrameTrust.cs).
+                    string? lbl = ((useAlt ? altCalc! : (object)calc) as IPrecisionLabelSource)?.LastPrecisionLabel;
+                    bool hp = useAlt ? lbl != null && (lbl.StartsWith("DD") || lbl.StartsWith("QD")) : calc.IsHighPrecisionActive;
+                    FrameCompleted?.Invoke(this, Describe(new RenderFrameInfo(
                         curCx, curCy, curZoom, curIter, ms, curW, curH,
                         hp, ViewState.IterLocked, ViewState.FractalType, lbl, maxUseful, _lastGpuRoute,
                         infoZoomLog10,
-                        IterationsRaised: useAlt ? 0 : RaisedIterations(calc)));   // #1426
+                        IterationsRaised: useAlt ? 0 : RaisedIterations(calc)),   // #1426
+                        useAlt ? altCalc! : calc, ViewState.FractalParameters ?? new FractalParameters(),
+                        approximate: Interlocked.Read(ref _temporalSettleSeq) == job.Seq));
                 }
 
                 if (ShowPerfHud) _perfStats.RecordFrame(ms);

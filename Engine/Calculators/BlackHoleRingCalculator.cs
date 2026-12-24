@@ -33,7 +33,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class BlackHoleRingCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -93,6 +93,10 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
     /// <summary>The section points of the last Section frame (r, u^r), in seed order.</summary>
     public IReadOnlyList<(int Orbit, double R, double Ur)> LastCrossings { get; private set; } = Array.Empty<(int, double, double)>();
 
+    /// <inheritdoc/>
+    public TrustField? Trust { get; private set; }   // #2272
+    private TrustField? _trust;
+
     public BlackHoleRingCalculator(int width, int height) => Resize(width, height);
 
     public void Resize(int width, int height)
@@ -141,6 +145,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
 
         LastSolidFilled = 0;
         if (p.BhRingView == BlackHoleRingView.Fates) { Fates(scene, lamCol, ct); return; }
+        Trust = null;   // #2272: a section pixel is not a launch
         LastGpuRoute = FracturingFog.Render.GpuRoute.Cpu("Section view", "the Poincare section records every crossing on the CPU");
         LastGpuBackend = null; LastGpuMeasurement = null; LastFrameApproximate = false;
         Section(scene, lamCol, p.BhRingColour, ct);
@@ -154,10 +159,12 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
                                        CategoryColours.From(FractalType.BlackHoleRingOrbits, FractalParameters), pixels: Width * Height);
         double shadeRef = Math.Log(1.0 + scene.FateTime);
-        var solid = SolidBlocks.For(FractalType.BlackHoleRingOrbits, FractalParameters, ColorMap, null, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
+        var trust = Trust = _trust = TrustField.Begin(_trust, w * h, scene.Settings.MaxSteps, scene.FateTime, scene.Settings.RelTol, "4-velocity norm", masked: false);   // #2272
+        var solid = SolidBlocks.For(FractalType.BlackHoleRingOrbits, FractalParameters, ColorMap, null, GateBuffer, SmoothBuffer, ColorBuffer, trust: trust);   // #2049
         void Store(int idx, int gate, double time, int steps, ReadOnlySpan<double> fin, ChaosValues? chaos)
         {
             GateBuffer[idx] = (sbyte)gate;
+            trust.Set(idx, gate, steps, time, fin, BhRingSystem.NormalisationDrift(scene.Field, scene.E, scene.L, fin));
             double v = Math.Log(1.0 + time);
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / shadeRef, 0.0, 1.0);
@@ -177,6 +184,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             {
                 var (col, g) = NoLaunch(r);
                 GateBuffer[idx] = g; SmoothBuffer[idx] = 0f; ColorBuffer[idx] = col;
+                trust.Skip(idx);
                 return;
             }
             var sys = scene.System(scene.FateTime);
@@ -312,6 +320,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
         _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        Trust = _preview.Trust;   // #2272
         LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
         LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);

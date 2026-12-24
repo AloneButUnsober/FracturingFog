@@ -292,6 +292,14 @@ public struct BhRingSystem : IScatteringSystem
         return -Math.Exp(-2 * nu) * e * e + Math.Exp(2 * nu) * l * l / (y[0] * y[0])
              + Math.Exp(2 * y[4] - 2 * nu) * (y[2] * y[2] + y[3] * y[3]) + 1.0;
     }
+
+    /// <summary>#2272 — |<see cref="NormalisationError"/>| over the larger of 1 and the energy term (near a horizon the
+    /// terms are large and cancel).</summary>
+    public static double NormalisationDrift(in WeylBhRing f, double e, double l, ReadOnlySpan<double> y)
+    {
+        f.Nu(y[0], y[1], out double nu, out _, out _);
+        return Math.Abs(NormalisationError(f, e, l, y)) / Math.Max(1.0, Math.Exp(-2 * nu) * e * e);
+    }
 }
 
 /// <summary>#1947 — one black hole + ring scene built from <see cref="FractalParameters"/>.</summary>

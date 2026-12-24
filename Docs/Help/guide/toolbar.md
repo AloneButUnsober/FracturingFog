@@ -3,7 +3,7 @@ id: guide/toolbar
 title: Toolbar
 aliases: [ToolbarText, Toolbar]
 category: guide/using
-contexts: [toolbar]
+contexts: [toolbar, status.badges#badges-2272]
 related: [User/Avalonia-UserGuide.md]
 types: []
 ---
@@ -107,7 +107,49 @@ or one of the modeless dialogs.
 
 - Live: CX, CY, Zoom, Iter, active precision (SP / DD / QD), render-time / progress hint.
 - Right edge: ● Server indicator (green = local server up, grey = down, red = error). Click via Floating Menu → Server… to open the admin dialog.
-- Physics badges (#2258): on a User System view, the Route, Model and Drift badges sit before the right edge; click one for the reason (see the Physics Lab page, "Badges and render states").
+- Precision, render time and size, the GPU route and the trust numbers are badges beside the text (below).
+
+### Badges (#2272)
+
+Beside the text, small badges say how the last frame was drawn and how far to
+trust it, for every fractal type. Click one for the reason and a link here. A
+badge is there only when it has something to say. Yellow with ⚠ is a warning.
+
+- **Route**: `GPU:` and the card (`GPU fp32:` in single precision), `CPU`, `CPU:`
+  and the reason when GPU compute is on but the frame ran on the CPU, or
+  `Cluster`. Other pages write these as [GPU: card] and [CPU: reason].
+- **Precision**: the arithmetic that ran, such as `SP` (plain double precision) or
+  `DD-PT` (perturbation from a double-double orbit); the flyout spells each part
+  out. It warns near the zoom where this centre shows no more detail.
+- **Frame**: the time the frame took and its size. `live` marks a frame in cheaper
+  arithmetic; a final one follows when the view rests.
+- **Iterations**: shown when they are locked, or were raised because the preset's
+  own left the view solid.
+- **At cap**: escape-time types: the share of pixels that used every iteration
+  without escaping. They are drawn as inside the set. It warns when many pixels
+  escaped only in the last half of the iterations, a sign that more would help.
+  It starts behind the … button.
+- **Undecided**: basin pictures: the share of launches that reached no outcome. It
+  warns when some of them stopped early: out of steps, where the step size
+  collapsed, or at a number that is not finite.
+- **Drift**: families with a conserved quantity: the median and largest relative
+  change of the energy (the Jacobi constant for three bodies, the Hamiltonian for
+  the magnetised black hole, the length of the 4-velocity for the black hole with
+  a ring) between launch and outcome. It warns when the median is over 1000 times
+  the tolerance. A small drift says the integrator kept that quantity, not that
+  every fate is right.
+- **Model**: User System views: conservative, dissipative or driven. Route and
+  Drift have more detail there too (see the Physics Lab page, "Badges and render
+  states").
+- **Info**: what the type measured (ray counts, a dimension, stars and
+  magnification), or **Problem** with the error, for example in a formula.
+
+In a narrow window the badges fold away behind the … button at the end, warnings
+last, and the text is cut short only after that; point at it to read all of it.
+The … button shows how many are folded and turns yellow when one of them is a
+warning. Its list also has a switch per badge that chooses what the bar shows;
+FF remembers the choice. The 3D raymarched types do not count their march steps,
+so they have no trust badge yet.
 
 ## Show / hide toggles
 

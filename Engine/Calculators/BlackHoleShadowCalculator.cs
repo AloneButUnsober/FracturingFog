@@ -46,7 +46,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Render.IGpuRouteSource,
+public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Render.IGpuRouteSource,
     FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
     /// <summary>#1969 — adaptive anti-aliasing: with a mask (Width x Height bytes) the CPU trace
@@ -91,6 +91,9 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
     /// <summary>#1927 — status-bar note: the tolerance in use, or that the view is past what
     /// double precision can resolve.</summary>
     public string? LastPrecisionLabel { get; private set; }
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
+    bool FracturingFog.Render.IFrameReadoutSource.LastReadoutIsProblem => _readoutIsProblem;
+    private bool _readoutIsProblem;
 
     /// <summary>#2199 — cluster sub-rect tile: where this buffer sits in the frame.</summary>
     public FracturingFog.Rendering.SubRectFrame Frame { get; set; }
@@ -431,6 +434,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
         {
             DdEdgeFixup(Scene.Build(p, Zoom, pitch), pitch, ct);
             LastPrecisionLabel = $"DD edges: {LastDdPixels} px";
+            _readoutIsProblem = false;   // #2272: the edges were retraced
         }
         if (!ct.IsCancellationRequested) _two?.Finish(ColorBuffer);   // #2266
         _two = null;
@@ -553,6 +557,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
         var p = FractalParameters;
         double framePitch = FramePitch;   // #2199: the frame's, for a cluster tile
         var scene = Scene.Build(p, Zoom, framePitch);
+        _readoutIsProblem = Scene.PastDoublePrecision(framePitch) || scene.Lens?.Error != null;   // #2272
         LastPrecisionLabel = Scene.PastDoublePrecision(framePitch)
             ? "past fp64: edges approximate"
             : $"fp64 tol {scene.Settings.RelTol:0.#E+0}";
