@@ -2570,7 +2570,8 @@ Programs and galleries the project measured itself against, learned from, or pay
   Follow-up runs for #2014, the same day (a direct message): the 1.0e33 spiral path with `FF_LA=0`,
   `FF_LA_SIMD=1`, `--deep-route-calibration force`, and the .NET runtime switches `DOTNET_TieredPGO=0`,
   `DOTNET_ReadyToRun=0` and `DOTNET_TieredCompilation=0` against 0.7.1. They showed 0.7.2's deep path
-  needing dynamic PGO (x1.37 slower with it off) and became #2038.
+  needing dynamic PGO (x1.37 slower with it off) and became #2038. What was left of the slowdown after that
+  is the cost of #1613's correct pixels (`Docs/Deep-Zoom-Perturbation.md` §2).
 
 <a id="dotnet-runtime-compilation-config"></a>
 

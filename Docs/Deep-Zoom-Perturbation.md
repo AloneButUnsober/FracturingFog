@@ -102,6 +102,22 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
     shares the table.
   - In the QD band (1e25–1e50) the rebasing CPU rows cap ε at 1e-10 (#1613), and so
     does the GPU SA / BLA kernel, which rebases too (#1791).
+    - **What #1613 costs, and buys (#2014).** rith's 0.7.2 bench found the kit's spiral path at 1e33 slower than in
+      0.7.1 (2.1 against 1.5 s on a 5950X). Most of that was JIT warm-up (#2038, rule 6 in §9). The rest is #1613:
+      0.7.1 was faster there by getting pixels wrong.
+    - Measured on an i5-13420H, 3840×2160, 2,859 iterations, `--batch`, a fresh process per run, median of 3, builds
+      taken turn by turn. "Wrong" is the share of 1,500 random pixels whose colour is off exact (big-integer)
+      iteration of the pixel:
+
+      | build | default | `DOTNET_TieredPGO=0` | wrong |
+      |---|---|---|---|
+      | 0.7.1 | 3.20 s | 2.62 s | 4.1 % |
+      | just before #1613 | 3.02 s | 2.67 s | 4.1 % |
+      | just after #1613 (BLA rows) | 4.47 s | 4.64 s | 0.3 % |
+      | with #2028 (LA stages, #1629, #2038) | 3.73 s | 3.95 s | 0.1 % |
+
+    - 0.7.1's picture differs from today's on 4.1 % of the frame. Of 600 such pixels, exact iteration agrees with
+      today's on 586 and with 0.7.1's on one.
   - `BlaTable.Lookup` starts at the level the iteration is aligned to (trailing zeros),
     not at the top, with the same answers. Before, a tight ε made BLA slower than BLA off.
 - **Periodicity early-out, deep orbit paths (#1368).** The CPU deep orbit path
