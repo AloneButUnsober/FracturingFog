@@ -81,6 +81,9 @@ the GPU. The first GPU frame of a type also has to build a larger program once:
 a second for the small systems, up to half a minute for *Mixmaster* and *Black
 Hole and Ring* on Direct3D 11. It is stored for the next start.
 
+*User Potential* and *User Hamiltonian* always run on the CPU, with these
+choices or without them.
+
 ## Batch
 
 ```text
