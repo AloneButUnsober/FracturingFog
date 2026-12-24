@@ -116,7 +116,7 @@ namespace FracturingFog.FFMath
             return new LaStageTableFx(data, start, count, refLen, tolerance, periodTest, stageBits);
         }
 
-        private uint[]? _gpuStepsFx, _gpuInts;
+        private uint[]? _gpuStepsFx, _gpuInts, _gpuIntsNoClimb;
 
         /// <summary>#1880 (epic #1428, C6a) — the steps for the float-exp GPU LA kernel, in
         /// <see cref="LaStageTable.GpuStepsFloatExp"/>'s layout, from the
@@ -124,7 +124,11 @@ namespace FracturingFog.FFMath
         public uint[] GpuStepsFloatExp => _gpuStepsFx ??= BuildGpuStepsFloatExp();
 
         /// <summary>#1880 — as <see cref="LaStageTable.GpuInts"/>.</summary>
-        public uint[] GpuInts => _gpuInts ??= BuildGpuInts();
+        public uint[] GpuInts => _gpuInts ??= BuildGpuInts(climb: true);
+
+        /// <summary>#1822 — <see cref="GpuInts"/> without the climb (every Up = -1), for
+        /// <c>LaAscend</c> off.</summary>
+        public uint[] GpuIntsNoClimb => _gpuIntsNoClimb ??= BuildGpuInts(climb: false);
 
         private uint[] BuildGpuStepsFloatExp()
         {
@@ -135,10 +139,11 @@ namespace FracturingFog.FFMath
             return a;
         }
 
-        private uint[] BuildGpuInts()
+        private uint[] BuildGpuInts(bool climb)
         {
+            int[]? up = climb ? Up : null;
             var a = FracturingFog.Rendering.GpuLaInts.Create(StageStart, StageCount, Data.Length);
-            for (int i = 0; i < Data.Length; i++) FracturingFog.Rendering.GpuLaInts.SetStep(a, Stages, i, Data[i].Len, Data[i].Next);
+            for (int i = 0; i < Data.Length; i++) FracturingFog.Rendering.GpuLaInts.SetStep(a, Stages, i, Data[i].Len, Data[i].Next, up?[i] ?? -1);
             return a;
         }
 

@@ -1463,7 +1463,7 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   reference index, so a pixel that rebases keeps its BLA (`MandelbrotCalculator.ResumePixelPTRebased`).
   #1614 (2026-11-16) also applies BLA's rule, the longest valid skip at every reference index, to
   Imagina's LA stages (#imagina below): a pixel that fell a stage climbs back at the next boundary the two
-  stages share (`MandelbrotCalculator.LaAscend`, `LaStageTable.Up`; design doc
+  stages share (`MandelbrotCalculator.LaAscend`, `LaStageTable.Up`; the GPU LA kernels too since #1822; design doc
   `Docs/Technical/Period-Synchronised-LA-DesignPlan.md` §2.6 item 12, §4.9). FF does not claim it as new.
   No published description of this combination was found; that search is not exhaustive.
   #1614 builds on the same rebase: a reference centred on a period-p nucleus is stopped at Z_{p+1}, and

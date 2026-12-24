@@ -31,6 +31,8 @@
 // #1819: FF_GPULA_SAMPLES=N iterates N pixels of each scene exactly (LaProbe.Exact,
 // fixed-point BigInteger, no perturbation) and counts how many of them each column got
 // right, with the total |error|; the GPU's own dispatch time is printed beside the frame's.
+// (The period-951,094 scene, cap 28.5 M: about a second per pixel on 12 threads.)
+// #1822: FF_LA_ASCEND=0 turns the climb back to a higher stage off, on the CPU and the GPU.
 // Exit 0 always.
 
 using System;
@@ -136,7 +138,7 @@ namespace FracturingFog
                                       $"GPU fx LA {T(5)}{(last[5] == null || fxLa ? "" : " (not fx LA!)")} ms | fx LA {R(4, 5)} vs fx, {R(1, 5)} vs CPU LA | " +
                                       $"iter diff vs CPU LA: fx LA {D(5)}, fx {D(4)}, GPU LA {D(3)}, GPU SA/BLA {D(2)}, CPU BLA {D(0)}");
                     Console.WriteLine($"      dispatch ms: GPU SA/BLA {dispatch[2]:F0}, GPU LA {dispatch[3]:F0}, fx {dispatch[4]:F0}, fx LA {dispatch[5]:F0}");
-                    if (samples > 0 && s.Iter < 5_000_000) ExactSamples(s, zoom, w, h, samples, last);
+                    if (samples > 0) ExactSamples(s, zoom, w, h, samples, last);
                 }
             }
             finally

@@ -149,7 +149,7 @@ namespace FracturingFog.FFMath
         public long Bytes => (long)Data.Length * System.Runtime.CompilerServices.Unsafe.SizeOf<LaStep>();
 
         private double[]? _gpuSteps;
-        private uint[]? _gpuInts;
+        private uint[]? _gpuInts, _gpuIntsNoClimb;
 
         /// <summary>#1630 — the steps for the GPU LA kernel: 8 doubles each (Ref re/im, A
         /// re/im, B re/im, Thr, ThrC), in <see cref="Data"/> order, sentinels included.
@@ -157,8 +157,13 @@ namespace FracturingFog.FFMath
         public double[] GpuSteps => _gpuSteps ??= BuildGpuSteps();
 
         /// <summary>#1630 — the integers for the GPU LA kernel: 2 per stage (its first step's
-        /// index, its step count without the sentinel), then 2 per step (Len, Next).</summary>
-        public uint[] GpuInts => _gpuInts ??= BuildGpuInts();
+        /// index, its step count without the sentinel), then 3 per step (Len, Next, and
+        /// <see cref="Up"/>, #1822).</summary>
+        public uint[] GpuInts => _gpuInts ??= BuildGpuInts(climb: true);
+
+        /// <summary>#1822 — <see cref="GpuInts"/> without the climb (every Up = -1), for
+        /// <c>LaAscend</c> off.</summary>
+        public uint[] GpuIntsNoClimb => _gpuIntsNoClimb ??= BuildGpuInts(climb: false);
 
         private uint[]? _gpuStepsFx;
 
@@ -191,10 +196,11 @@ namespace FracturingFog.FFMath
             return a;
         }
 
-        private uint[] BuildGpuInts()
+        private uint[] BuildGpuInts(bool climb)
         {
+            int[]? up = climb ? Up : null;
             var a = FracturingFog.Rendering.GpuLaInts.Create(StageStart, StageCount, Data.Length);
-            for (int i = 0; i < Data.Length; i++) FracturingFog.Rendering.GpuLaInts.SetStep(a, Stages, i, Data[i].Len, Data[i].Next);
+            for (int i = 0; i < Data.Length; i++) FracturingFog.Rendering.GpuLaInts.SetStep(a, Stages, i, Data[i].Len, Data[i].Next, up?[i] ?? -1);
             return a;
         }
 

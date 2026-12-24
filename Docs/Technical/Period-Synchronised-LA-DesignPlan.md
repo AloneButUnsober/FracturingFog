@@ -801,7 +801,33 @@ Not caught: removing the tail's \|z\| < \|δ\| rebase. With climbing back the ta
   - All five escape in exact iteration, within 0.3 % of the cap. Imagina's stages get 3 of them right, the default 1.
 - Where the stages and the steps taken are the same (p953, p15,248, the shallow views), the frames are byte-identical.
 
-**The GPU LA kernels** (#1630, #1664) do not climb back yet. They read the same table, so on p951,094 they get the 3-bit stages. Follow-up: see the PR.
+**The GPU LA kernels** (#1630, #1664) climb back since #1822 (2026-12-24).
+- `Up` is the third word of each step in the kernels' integer buffer (`GpuLaInts`, both backends). `LaAscend` off uploads the same buffer with every `Up` at −1.
+- **Same walk as the CPU.** Which steps a pixel takes decides the last bits of its z, and on these chaotic scenes its count. 64×36, counts that differ of 2,304 (GT 710, Vulkan):
+
+  | scene | CPU, climb against none | fp64 kernel against the CPU's same setting | two-float kernel | either kernel against the CPU's other setting |
+  |---|---|---|---|---|
+  | p121,984 | 1,026 | 22 / 27 | 63 / 75 | 1,026–1,027 |
+  | p951,094 | 1,470 | 65 / 64 | 205 / 161 | 1,470 |
+
+  (two figures: without / with the climb)
+- **Against exact iteration,** 96 pixels, two floats, D3D11: p121,984 53 right with the climb and 66 without, p951,094 31 and 33. CPU LA gets the same numbers in each case, so the loss in the table above is the climb's own on both devices.
+- **Time,** GT 710, dispatch. "Rows": one thread per pixel. "Queue": threads pull pixels (`FF_GPU_WAVEFRONT_PERTURB=1`).
+
+  | scene | kernel | D3D11, no climb → climb | Vulkan |
+  |---|---|---|---|
+  | p448, path, e45test04 (480×270) | both | no change | no change |
+  | 3E47 (480×270) | fp64 | 175 → 156 ms | 165 → 147 |
+  | 3E47 | two floats | 136 → 121 | 160 → 143 |
+  | p121,984 (320×180) | two floats | 377 → 377 | 487 → 499 |
+  | p951,094 (320×180), rows | two floats | 2,496 → 2,030 (×1.23) | 3,206 → 2,984 (×1.07) |
+  | p951,094 (320×180), queue | two floats | 2,209 → 1,550 (×1.43) | 5,607 → 3,417 (×1.64) |
+  | p951,094 (640×360), queue | two floats | 8,212 → 5,573 (×1.47) | not measured |
+
+- **Why less than the CPU's gain in steps.** On p951,094 (64×36) a pixel's loop trips fall from 4,158 to 2,569, ×1.62; 229 of the 2,569 are refused steps, 129 of them right after a climb. The slowest pixel only falls from 10,264 to 8,905 trips, and in rows a group waits for it.
+- **Tests:** `S1822GpuLaClimbTests`: the buffer's layout, which buffer the calculator uploads on its three routes, and the table above as a test.
+
+**The periodicity early-out in the GPU LA kernels** (#1809) is described with the other kernels' in `Docs/Deep-Zoom-Perturbation.md`.
 
 **Tests** (`S1614LaAscendTests`):
 - **Up:** a stage-k index maps to a stage-(k + 1) step exactly when both begin at the same reference iteration (prefix sums of Len), and every step above stage 0 is mapped once.

@@ -276,7 +276,7 @@ namespace FracturingFog.Rendering
 
         /// <summary>#1630 — the GPU twin of <c>MandelbrotCalculator.EvaluateLa</c> (AT,
         /// stages, plain tail with climbing back): <paramref name="laSteps"/> /
-        /// <paramref name="laInts"/> are <c>LaStageTable.GpuSteps</c> / <c>GpuInts</c>,
+        /// <paramref name="laInts"/> are <c>LaStageTable.GpuSteps</c> / <c>GpuInts</c> (or <c>GpuIntsNoClimb</c>),
         /// <paramref name="at"/> the frame's AT (Len 0 = none). Same outputs as
         /// <see cref="RunPerturb"/>. Only valid when <see cref="SupportsPerturbationLa"/>.</summary>
         void RunPerturbLa(

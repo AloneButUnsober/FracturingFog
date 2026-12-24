@@ -76,7 +76,7 @@ public sealed partial class MandelbrotCalculator
                 Width, Height, scale.M, maxIt, EscapeRadius2,
                 offX0, offY0,
                 _refZr, _refZi, _refOrbitLen,
-                t!.GpuStepsFloatExp, t.GpuInts, t.Stages, gat,
+                t!.GpuStepsFloatExp, LaAscend ? t.GpuInts : t.GpuIntsNoClimb, t.Stages, gat,
                 IterationBuffer, SmoothBuffer,
                 FinalZrBuffer, FinalZiBuffer, FinalDrBuffer, FinalDiBuffer,
                 scaleE);

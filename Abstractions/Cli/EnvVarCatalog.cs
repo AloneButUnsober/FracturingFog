@@ -242,7 +242,7 @@ namespace FracturingFog.Cli
             new("FF_LA_CLIMB", EnvVarKind.Toggle, EnvVarGroup.LinearApproximation,
                 "After a rebase, climb back to the top LA stage.", "on", "#1626", DefaultOn: true, AffectsRender: true),
             new("FF_LA_ASCEND", EnvVarKind.Toggle, EnvVarGroup.LinearApproximation,
-                "Climb back an LA stage at a step boundary the two stages share (FF; Imagina only drops).", "on", "#1614",
+                "Climb back an LA stage at a step boundary the two stages share (FF; Imagina only drops). The GPU LA kernels too (#1822).", "on", "#1614",
                 DefaultOn: true, AffectsRender: true),
             new("FF_LA_STAGE_BITS", EnvVarKind.Number, EnvVarGroup.LinearApproximation,
                 "Fixed-length rule of LA stages above 0, in bits per stage (3 = FF's default, 4 = Imagina's).", "3", "#1614",

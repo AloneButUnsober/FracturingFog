@@ -235,6 +235,12 @@ void CSPerturbLA(uint3 tid : SV_DispatchThreadID)
                                 j = 0; dr = zr; di = zi;   // rebase: Z_0 = 0, exact; climb back to the top
                                 stage = top;
                             }
+                            else
+                            {
+                                // #1822 — a stage-(k + 1) step begins here: climb to it (LaRunStages, #1614).
+                                int up = (int)gLaInt[ei2 + LA_INTS + 2];
+                                if (up >= 0) { j = up; stage++; }
+                            }
                         }
                     }
                 }
@@ -597,6 +603,12 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
                                 j = 0; d = zn; dE = zE;   // rebase: Z_0 = 0 (δ = z, exact); climb back to the top
                                 F2Norm(d, dE);
                                 stage = gStages - 1;
+                            }
+                            else
+                            {
+                                // #1822 — a stage-(k + 1) step begins here: climb to it (LaRunStages, #1614).
+                                int up = (int)gLaInt[ei2 + LA_INTS + 2];
+                                if (up >= 0) { j = up; stage++; }
                             }
                         }
                     }

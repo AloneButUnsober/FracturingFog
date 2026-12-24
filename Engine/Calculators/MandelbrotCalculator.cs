@@ -3766,7 +3766,8 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             {
                 // #1880 — the double table, or the float-exp one (no AT: as the CPU's FX rows).
                 uint[] steps = laTableFx?.GpuStepsFloatExp ?? _laTable!.GpuStepsFloatExp;
-                uint[] ints = laTableFx?.GpuInts ?? _laTable!.GpuInts;
+                uint[] ints = laTableFx != null ? (LaAscend ? laTableFx.GpuInts : laTableFx.GpuIntsNoClimb)
+                                                : (LaAscend ? _laTable!.GpuInts : _laTable!.GpuIntsNoClimb);   // #1822
                 int stages = laTableFx?.Stages ?? _laTable!.Stages;
                 var g = laTableFx == null && _laAt is { } a
                     ? new FracturingFog.Rendering.GpuLaAt(a.Len, a.ThrC, a.Esc2, a.RefCRe, a.RefCIm, a.CRe, a.CIm, a.InvZRe, a.InvZIm)
@@ -3797,19 +3798,20 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             else if (useLa)
             {
                 var t = _laTable!;
+                uint[] ints = LaAscend ? t.GpuInts : t.GpuIntsNoClimb;   // #1822
                 var g = _laAt is { } a
                     ? new FracturingFog.Rendering.GpuLaAt(a.Len, a.ThrC, a.Esc2, a.RefCRe, a.RefCIm, a.CRe, a.CIm, a.InvZRe, a.InvZIm)
                     : default;
                 SeedWavefrontIfAsked((w, h, sc, ox, oy, it, sm, zr, zi, dr, di) => kernel.RunPerturbLa(   // #1386
                     w, h, sc, maxIt, EscapeRadius2, ox, oy, _refZr, _refZi, _refOrbitLen,
-                    t.GpuSteps, t.GpuInts, t.Stages, g, it, sm, zr, zi, dr, di), scale, offX0, offY0);
+                    t.GpuSteps, ints, t.Stages, g, it, sm, zr, zi, dr, di), scale, offX0, offY0);
                 GpuWavefront.PerturbHint = Hint();
                 wave = GpuWavefront.UsePerturb;
                 kernel.RunPerturbLa(
                     Width, Height, scale, maxIt, EscapeRadius2,
                     offX0, offY0,
                     _refZr, _refZi, _refOrbitLen,
-                    t.GpuSteps, t.GpuInts, t.Stages, g,
+                    t.GpuSteps, ints, t.Stages, g,
                     IterationBuffer, SmoothBuffer,
                     FinalZrBuffer, FinalZiBuffer, FinalDrBuffer, FinalDiBuffer);
             }
