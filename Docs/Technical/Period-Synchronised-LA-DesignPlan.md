@@ -484,7 +484,7 @@ Setup:
 **Where LA pays: FF's 76 deep built-in regions** (`Installer/Stage/Resources/regions.json`, every Mandelbrot region at zoom ≥ 1e13, 480×270, best of 2, `FF_DEEPCOST_REGIONS`):
 - **Below 1e30:** the BLA rows were faster on 48 of the 58 regions (×0.48–0.97, LA's speed relative to BLA). The default path there seldom needs its scalar rebased loop, and its 4-wide rows beat LA's scalar tail. "Deep Lightning in Space" (7.6e26) was the worst at ×0.48.
 - **At zoom ≥ 1e30:** LA was faster on all but two regions, ×1.24–1.71. The two were Propellers (×0.83 / ×0.92 in two runs) and Flower Sun (×0.88 / ×1.03), both within run-to-run noise.
-- **All 76 references are non-periodic.**
+- **All 76 references are non-periodic.** (Measured before #2358; quad-double references, 1e25 to 1e50, can find a period since.)
 - **FF's own deep views at 960×540** (`FF_DEEPCOST_FFVIEWS`, the S1274 views):
 
   | view | LA against default |
@@ -706,11 +706,13 @@ Not caught: removing the tail's \|z\| < \|δ\| rebase. With climbing back the ta
 |---|---|---|---|---|---|
 | p448 5.2e33 | 5.20 % | 0.04 % | 96 / 96 | 90 | 96 |
 | path 1e33 | 6.09 % | 0.03 % | 95 / 96 | 89 | 95 |
-| e45test04 1.1e47 | 0.34 % | 0.00 % | (#2358) | | |
-| 3E47 Test | 0.02 % | 0.00 % | (#2358) | | |
+| e45test04 1.1e47 | 0.34 % | 0.00 % | 96 / 96 (*) | – | 96 (*) |
+| 3E47 Test | 0.02 % | 0.00 % | 96 / 96 (*) | – | 96 (*) |
 | p15,248 2.1e57 | 49.0 % | 0.88 % | 93 / 96 (error 4) | 48 (24,019) | 93 (5) |
 | p121,984 1.7e66 | 84.8 % | 44.1 % | 15 / 24 (error 154) | 1 (2,388) | 16 (160) |
 | antenna p66, p125, p250 (1e78–1e299) | 0.54–1.23 % | 0 | | | |
+
+(*) With the reference orbit of #2358. This comparison found that bug: before it, every route, CPU and GPU, was right on 65 and 53 of these pixels.
 
 - The kernel is now as good as the CPU's LA rows. At p121,984 the two differ on 44 % of pixels because both are off exact iteration by a few counts in 3.7 million, each its own way.
 - p951,094: median relative count difference from CPU LA 1.0e-6, against 4.2e-6 for the CPU's own BLA frame (one float: 3.4e-5).

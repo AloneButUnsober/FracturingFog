@@ -1583,7 +1583,8 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
 - **Yozo Hida, Xiaoye S. Li, David H. Bailey.** *Algorithms for quad-double precision floating point
   arithmetic.* Proc. 15th IEEE Symposium on Computer Arithmetic (ARITH-15), 2001 (LBNL report, 2000),
   and the *QD library* (<https://www.davidhbailey.com/dhbsoftware/>). Foundation for the DD / QD
-  pipeline. Also the double-double black hole trace (`Engine/Scattering/MajumdarPapapetrouDD.cs`,
+  pipeline. `QD.Square()`'s order of summation follows the library's `sqr`
+  (<https://github.com/BL-highprecision/QD>, `include/qd/qd_inline.h`, read 2026-12-24, #2358). Also the double-double black hole trace (`Engine/Scattering/MajumdarPapapetrouDD.cs`,
   #1927), which adds a DD square root (one Newton step from the double root; FF's own, not
   taken from the QD library).
 - <a id="dekker-1971"></a>**T. J. Dekker.** *A floating-point technique for extending the available precision.* Numerische

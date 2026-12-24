@@ -271,6 +271,10 @@ public static class GpuQDMath
         // O(eps³) self-product corrections
         p4 += 2.0 * a.X0 * a.X3 + 2.0 * a.X1 * a.X2 + q3;
 
+        // #2358 — p2 and p3 are the same size: sum them before the renormalisation, which
+        // needs its operands in order of size (as QD.Square).
+        (p2, p3) = TwoSum(p2, p3);
+
         var (r0, r1, r2, r3) = Renorm5(p0, p1, p2, p3, p4);
         return new GpuQD(r0, r1, r2, r3);
     }

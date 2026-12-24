@@ -37,6 +37,15 @@ Memory: `project_detail_depth_limit`, `project_viewcamera_input`,
   measures whether pixels stay distinct, not whether the orbit is right — a
   deep-precision change needs an orbit-vs-exact check (`S1319OdExactAddTests`
   measures against BigInteger rationals) and a minibrot-vs-main-set render.
+- **QD's square and OD · double held their limbs only since #2358.** `QD.Square()` passed two terms of the
+  same size to a renormalisation that needs them in order, and was good to three limbs (2^-160, not 2^-211).
+  The QD reference orbit (1e25 to 1e50) uses it, so a view there showed a centre slightly off: 2 pixels at
+  3e47, ten times more per decade. No route noticed, since they all share the reference; exact iteration of
+  sampled pixels did. `OD * double` had the same kind of loss (2^-211 of 2^-420; the orbits only used it for
+  ×2, which is exact; `OD / OD` is built on it). `S2358ExtendedArithmeticTests` now holds every operation of
+  DD, QD, OD and the GPU's QD against exact arithmetic. With it, a quad-double reference on a small minibrot
+  comes back to its nucleus: the p448 view (5.2e33) now stops at its period (448) instead of running to the cap. The square's order of summation is the QD library's
+  (`sqr` in `qd_inline.h`; bibliography: Hida, Li and Bailey).
 - Thresholds (`MandelbrotCalculator`): `QDZoomThreshold=1e25` (QD reference
   orbit), `ODZoomThreshold=1e50` (OD reference orbit). Past 1e100 (the Unbounded
   tier) the reference orbit is built in BigFloat from `ApReferenceZoomLog10 = 110`

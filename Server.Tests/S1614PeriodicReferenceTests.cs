@@ -14,7 +14,11 @@
 //     at least as well as with the full-length orbit;
 //   • the two frames agree on iteration counts and, where those agree, on the smooth
 //     value to a tenth of a band (the escape z is rebuilt at m = iteration mod p);
-//   • a view whose reference is not periodic renders byte-identically either way.
+//   • a view whose reference is not periodic (a spiral path) renders byte-identically
+//     either way.
+// The period-448 minibrot at 5.2e33 was the non-periodic case here until #2358: its
+// quad-double orbit missed the nucleus because QD.Square() lost a limb. It is now the
+// second periodic case, on the quad-double tier.
 // Mutants: wrapping one step early is caught (8/40 exact, 1,782 / 2,304 pixels
 // moved). Near-equivalent by construction, so not caught: dropping Z_p from the wrap
 // (|Z_p| is below one pixel, far below δ), rebuilding the escape z at the iteration
@@ -47,7 +51,7 @@ public sealed class S1614PeriodicReferenceTests(ITestOutputHelper output)
         ],
         1.342765e53, 28590);
 
-    // The period-448 minibrot at 5.2e33: its reference is not detected as periodic.
+    // The period-448 minibrot at 5.2e33 (a quad-double reference).
     private static readonly Scene P448 = new(
         [
             -0.7145519151951202, -2.0790192891565988e-17, 1.1753166641509792e-33, -8.102457136962753e-50,
@@ -109,23 +113,26 @@ public sealed class S1614PeriodicReferenceTests(ITestOutputHelper output)
         return n;
     }
 
-    [Fact]
-    public void A_Nucleus_Reference_Stops_At_The_Period_And_Matches_Exact_Iteration()
+    [Theory]
+    [InlineData(953)]
+    [InlineData(448)]
+    public void A_Nucleus_Reference_Stops_At_The_Period_And_Matches_Exact_Iteration(int period)
     {
-        var on = Render(P953, periodic: true);
-        var off = Render(P953, periodic: false);
-        Assert.Equal(953, on.ReferencePeriod);
-        Assert.Equal(954, on.ReferenceOrbitLength);
+        var s = period == 953 ? P953 : P448;
+        var on = Render(s, periodic: true);
+        var off = Render(s, periodic: false);
+        Assert.Equal(period, on.ReferencePeriod);
+        Assert.Equal(period + 1, on.ReferenceOrbitLength);
         Assert.Equal(0, off.ReferencePeriod);
-        Assert.True(off.ReferenceOrbitLength >= P953.MaxIter - 1, $"full orbit {off.ReferenceOrbitLength}");
+        Assert.True(off.ReferenceOrbitLength >= s.MaxIter - 1, $"full orbit {off.ReferenceOrbitLength}");
 
-        double scale = (3.5 / Math.Max(W, H)) / P953.Zoom;
+        double scale = (3.5 / Math.Max(W, H)) / s.Zoom;
         var rng = new Random(1614);
         int n = 40, onOk = 0, offOk = 0;
         for (int k = 0; k < n; k++)
         {
             int x = rng.Next(W), y = rng.Next(H), i = y * W + x;
-            int exact = Exact(P953, (x - W * 0.5) * scale, (y - H * 0.5) * scale);
+            int exact = Exact(s, (x - W * 0.5) * scale, (y - H * 0.5) * scale);
             if (on.IterationBuffer[i] == exact) onOk++;
             if (off.IterationBuffer[i] == exact) offOk++;
         }
@@ -159,8 +166,10 @@ public sealed class S1614PeriodicReferenceTests(ITestOutputHelper output)
     [Fact]
     public void A_Non_Periodic_Reference_Renders_Byte_Identically_With_Detection_On_Or_Off()
     {
-        var on = Render(P448, periodic: true);
-        var off = Render(P448, periodic: false);
+        var path = S1664Scenes.Path;
+        var s = new Scene(path.X, path.Y, S1664Scenes.FfZoom(path, W, H), path.Iter);
+        var on = Render(s, periodic: true);
+        var off = Render(s, periodic: false);
         Assert.Equal(0, on.ReferencePeriod);   // precondition: nothing to truncate
         Assert.Equal(off.IterationBuffer, on.IterationBuffer);
         Assert.Equal(off.SmoothBuffer, on.SmoothBuffer);

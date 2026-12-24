@@ -5116,7 +5116,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             // growth no longer corresponds to resolvable detail (that tail would
             // otherwise inflate the estimate ~5 decades over the real collapse).
             if (zmag2 > 0.0 && zmag2 <= 4.0) logDerivSum += 0.5 * Math.Log10(4.0 * zmag2);
-            OD newZi = (zr * zi) * 2.0 + cy;
+            OD newZi = (zr * zi).Twice() + cy;
             zr = zr.Square() - zi.Square() + cx;
             zi = newZi;
             if (period > 0) { n++; break; }
@@ -5350,7 +5350,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             double newDi = 2.0 * (zrH * di + ziH * dr);
             dr = newDr; di = newDi;
 
-            OD newZi = (zr * zi) * 2.0 + cy;
+            OD newZi = (zr * zi).Twice() + cy;
             OD newZr = zr.Square() - zi.Square() + cx;
             zr = newZr; zi = newZi;
 
@@ -7392,7 +7392,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             zrX6[n] = z_r.X6; ziX6[n] = z_i.X6;
             zrX7[n] = z_r.X7; ziX7[n] = z_i.X7;
             if (z_r.X0 * z_r.X0 + z_i.X0 * z_i.X0 >= EscapeRadius2) break;
-            OD newZi = (z_r * z_i) * 2.0 + cy;
+            OD newZi = (z_r * z_i).Twice() + cy;
             z_r = z_r.Square() - z_i.Square() + cx;
             z_i = newZi;
         }
