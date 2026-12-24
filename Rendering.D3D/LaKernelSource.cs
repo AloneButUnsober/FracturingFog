@@ -25,6 +25,19 @@
 //
 // #1664 — BuildFloatExp: the same evaluator with no double (float-exp, as #1331's
 // CSPerturbFX), for GPUs with slow or no fp64.
+//
+// #1809 — the periodicity early-out (GpuPeriodicity, gPeriodicity), the CPU evaluator's
+// (#1804): where the stages restart at the top with a fresh δ (j = 0), what
+// follows depends on δ alone, except for the cap test on a step's length. A bit-exact
+// repeat of δ at a restart, while that test can't bind across the next cycle, puts the
+// pixel in set. Snapshots at doubling restart counts (Brent). In the AT, z' alone decides
+// what follows: compared between blocks of PERTURB_CHUNK steps. The mode is a parameter,
+// not a compiled variant as in the other deep kernels: the test runs at restarts only, so
+// a flag costs what a constant does, and one compiled kernel keeps the frames with and
+// without the check bit-identical. (As two variants, the D3D11 driver of a GT 710 fused other
+// multiply-adds of the fp64 kernel in each, and 20 to 76 of 153,600 counts moved.)
+// Values kept across the loop are kept few: three more registers cost the float-exp
+// kernel 40 % on that GPU.
 
 namespace FracturingFog.Rendering;
 
@@ -44,9 +57,8 @@ public static class LaKernelSource
 
     /// <summary>The kernel. Bindings: b0 params (144 bytes, <c>LaParams</c> on the host),
     /// t0 / t1 the reference orbit (refLen entries), t2 the steps (8 doubles each), t3 the
-    /// integers (2 per stage: first step, step count without the sentinel; then 2 per
-    /// step: Len, Next), t15 the #1394 mask; u0..u2 iter / smooth / finalZD, u3 gWork.</summary>
-    public static string Build() => $"#define PERTURB_CHUNK {MandelbrotKernelSource.PerturbChunk}\n" + (SkewPlainMagnitudesForTests ? "#define LA_SKEW_J0 1\n" : "") + @"
+    /// integers (<see cref="GpuLaInts"/>), t15 the #1394 mask; u0..u2 iter / smooth / finalZD, u3 gWork.</summary>
+    public static string Build() => $"#define PERTURB_CHUNK {MandelbrotKernelSource.PerturbChunk}\n#define LA_INTS {GpuLaInts.StepWords}\n" + (SkewPlainMagnitudesForTests ? "#define LA_SKEW_J0 1\n" : "") + @"
 // 12 doubles (96 bytes) then 12 ints (48 bytes). Matches the C# LaParams byte-for-byte.
 cbuffer PerturbParams : register(b0)
 {
@@ -69,11 +81,11 @@ cbuffer PerturbParams : register(b0)
     int    gRowBase;
     int    gStages;
     int    gAtLen;      // the AT's step length (0 = no AT)
-    int    gStepsBase;  // first step's index in gLaInt (= 2·gStages)
+    int    gMaxLen;     // the longest step (#1809)
     int    gWave;       // #1340: 1 = wavefront schedule
     int    gBandRows;
     int    gBand;
-    int    gPad0;
+    int    gPeriodicity; // #1809: a GpuPeriodicity mode (0 off, 1 on, 2 diagnostic)
 }
 
 StructuredBuffer<double> gRefZr : register(t0);
@@ -99,6 +111,10 @@ void CSPerturbLA(uint3 tid : SV_DispatchThreadID)
     double xr = 0.0, xi = 0.0, er = 0.0, ei = 0.0, cr = 0.0, ci = 0.0;   // the AT's z', dz'/dc', c'
     int n = 0, phase = 0, stage = 0, j = 0, k = 0, atMax = 0;
     int top = gStages - 1;
+    uint stepsBase = 2 * (uint)gStages;   // the first step's index in gLaInt
+    // #1809 — the last snapshot: δ at a restart and its n, or the AT's z' and its k.
+    double snapR = 0.0, snapI = 0.0;
+    int snapN = -1, restarts = 0, nextSnap = 1, periodicAt = 0;
     [loop] [allow_uav_condition]
     for (;;)
     {
@@ -119,6 +135,7 @@ void CSPerturbLA(uint3 tid : SV_DispatchThreadID)
             dr = 0.0; di = 0.0; zr = 0.0; zi = 0.0; drv = 1.0; div = 0.0;
             n = 0; stage = top; j = 0;
             phase = 1;
+            snapN = -1; restarts = 0; nextSnap = 1; periodicAt = 0;
             if (gAtLen > 0 && mdc <= gAtThrC)
             {
                 phase = 0;
@@ -129,6 +146,12 @@ void CSPerturbLA(uint3 tid : SV_DispatchThreadID)
             }
         }
 
+        // #1809 — z' repeats: the AT cycles for ever. Its last step (the cap) closes the pixel.
+        if (gPeriodicity != 0 && phase == 0 && k > 0)
+        {
+            if (snapN >= 0 && xr == snapR && xi == snapI) { periodicAt = k * gAtLen; k = atMax - 1; }
+            else if (k >= nextSnap) { snapR = xr; snapI = xi; snapN = k; nextSnap = 2 * k; }
+        }
         bool done = false;
         [loop]
         for (int trip = 0; trip < PERTURB_CHUNK && !done; trip++)
@@ -150,11 +173,23 @@ void CSPerturbLA(uint3 tid : SV_DispatchThreadID)
                     dr = zr; di = zi;
                     if (inSet) { n = gMaxIter; done = true; }
                     else { n = k * gAtLen; phase = 1; stage = top; j = 0; }
+                    snapN = -1; nextSnap = 1;   // the stages take their own snapshots
                 }
             }
             else if (phase == 1)
             {
                 // ── The stages (LaRunStages) ──
+                if (gPeriodicity != 0 && j == 0 && stage == top)
+                {
+                    // #1809 — a (re)start at the top with a fresh δ (LaCycleRepeats).
+                    if (snapN >= 0 && dr == snapR && di == snapI && gMaxIter - n >= (n - snapN) + gMaxLen)
+                    {
+                        periodicAt = n; n = gMaxIter; done = true;
+                    }
+                    else if (++restarts >= nextSnap) { snapR = dr; snapI = di; snapN = n; nextSnap = 2 * restarts; }
+                }
+                if (done) { }
+                else
                 // (Structured if / else, no continue: written so while chasing #1661. The
                 // hang was the tail's rebase test at j = 0, below, not the control flow.)
                 if (stage < 0)
@@ -164,7 +199,7 @@ void CSPerturbLA(uint3 tid : SV_DispatchThreadID)
                 else
                 {
                     uint s0 = gLaInt[2 * stage], last = gLaInt[2 * stage + 1];
-                    uint ei2 = gStepsBase + 2 * (s0 + (uint)j);
+                    uint ei2 = stepsBase + LA_INTS * (s0 + (uint)j);
                     if (mdc >= gLa[s0 * 8 + 7])
                     {
                         j = (int)gLaInt[ei2 + 1]; stage--;
@@ -256,7 +291,7 @@ void CSPerturbLA(uint3 tid : SV_DispatchThreadID)
         if (n >= gMaxIter)
         {
             gIter[idx]   = (uint)gMaxIter;
-            gSmooth[idx] = 0.0;
+            gSmooth[idx] = gPeriodicity == 2 && periodicAt > 0 ? -(float)periodicAt : 0.0;   // #1809 diagnostic
         }
         else
         {
@@ -312,13 +347,13 @@ void CSPerturbLA(uint3 tid : SV_DispatchThreadID)
         return (m, x);
     }
 
-    /// <summary>#1664 — the float-exp LA kernel. Bindings: b0 params (144 bytes, all
+    /// <summary>#1664 — the float-exp LA kernel. Bindings: b0 params (160 bytes, all
     /// 32-bit: <c>GpuLaFxParams</c> on the host), t0 / t1 the reference orbit
     /// (<see cref="PackRefFloatExp"/>), t2 the steps (five uint4 each), t3 the integers (as
     /// <see cref="Build"/>), t15 the #1394 mask; u0..u2 iter / smooth / finalZD, u3
     /// gWork.</summary>
-    public static string BuildFloatExp() => $"#define PERTURB_CHUNK {MandelbrotKernelSource.PerturbChunk}\n" + @"
-// 36 32-bit scalars (144 bytes). Matches the C# GpuLaFxParams byte-for-byte.
+    public static string BuildFloatExp() => $"#define PERTURB_CHUNK {MandelbrotKernelSource.PerturbChunk}\n#define LA_INTS {GpuLaInts.StepWords}\n" + @"
+// 40 32-bit scalars (160 bytes). Matches the C# GpuLaFxParams byte-for-byte.
 cbuffer PerturbLaFxParams : register(b0)
 {
     float gScaleM;      // pixel scale = (gScaleM + gScaleML) · 2^gScaleE, gScaleM in [1, 2]
@@ -332,7 +367,7 @@ cbuffer PerturbLaFxParams : register(b0)
     int   gRowBase;
     int   gStages;
     int   gAtLen;       // the AT's step length (0 = no AT)
-    int   gStepsBase;   // first step's index in gLaInt (= 2·gStages)
+    int   gMaxLen;      // the longest step (#1809)
     int   gWave;
     int   gBandRows;
     int   gBand;
@@ -357,6 +392,10 @@ cbuffer PerturbLaFxParams : register(b0)
     float gAtCIL;
     float gAtInvZRL;
     float gAtInvZIL;
+    int   gPeriodicity; // #1809: a GpuPeriodicity mode (0 off, 1 on, 2 diagnostic)
+    int   gPad0;
+    int   gPad1;
+    int   gPad2;
 }
 
 StructuredBuffer<float4> gRefM  : register(t0);   // Z_n: .xy high, .zw low mantissa
@@ -385,13 +424,15 @@ float ChebM(float2 m) { return max(abs(m.x), abs(m.y)); }
 Cx2 C2(float hx, float hy, float lx, float ly) { Cx2 r; r.h = float2(hx, hy); r.l = float2(lx, ly); return r; }
 Cx2 C2Bits(uint4 q) { Cx2 r; r.h = asfloat(q.xy); r.l = asfloat(q.zw); return r; }
 
-void FxWriteLa(int idx, int n, float2 z, float2 dzf)
+bool Same2(Cx2 a, Cx2 b) { return all(a.h == b.h) && all(a.l == b.l); }
+
+void FxWriteLa(int idx, int n, float2 z, float2 dzf, int periodicAt)
 {
     gFinalZD[idx] = float4(z.x, z.y, dzf.x, dzf.y);
     if (n >= gMaxIter)
     {
         gIter[idx]   = (uint)gMaxIter;
-        gSmooth[idx] = 0.0;
+        gSmooth[idx] = gPeriodicity == 2 && periodicAt > 0 ? -(float)periodicAt : 0.0;   // #1809 diagnostic
     }
     else
     {
@@ -415,7 +456,9 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
     Cx2 x = CZero2(), c = CZero2();                     // the AT's z', c'
     float2 eM = float2(0.0, 0.0); int eE = FxZeroExp;   // the AT's dz'/dc'
     int n = 0, phase = 0, stage = 0, j = 0, k = 0, atMax = 0;
-    int top = gStages - 1;
+    // #1809 — the last snapshot: δ at a restart and its n, or the AT's z' and its k.
+    Cx2 snap = CZero2(); int snapE = 0;
+    int snapN = -1, restarts = 0, nextSnap = 1;   // (caught: nextSnap = -1, restarts = the iteration)
     [loop] [allow_uav_condition]
     for (;;)
     {
@@ -437,8 +480,9 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
             d = CZero2(); dE = FxZeroExp;
             vM = float2(1.0, 0.0); vE = 0;
             z = float2(0.0, 0.0);
-            n = 0; stage = top; j = 0;
+            n = 0; stage = gStages - 1; j = 0;
             phase = 1;
+            snapN = -1; restarts = 0; nextSnap = 1;
             if (gAtLen > 0 && FxGE(gAtThrCM, gAtThrCE, mdcM, dcE))
             {
                 phase = 0;
@@ -451,6 +495,12 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
             }
         }
 
+        // #1809 — z' repeats: the AT cycles for ever. Its last step (the cap) closes the pixel.
+        if (gPeriodicity != 0 && phase == 0 && k > 0)
+        {
+            if (snapN >= 0 && Same2(x, snap)) { restarts = k * gAtLen; nextSnap = -1; k = atMax - 1; }
+            else if (k >= nextSnap) { snap = x; snapN = k; nextSnap = 2 * k; }
+        }
         bool done = false;
         [loop]
         for (int trip = 0; trip < PERTURB_CHUNK && !done; trip++)
@@ -476,20 +526,31 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
                     FxMul(eM, eE, float2(gAtCR, gAtCI), gAtCE, gM, gE);
                     FxMul(gM, gE, iz.h, gAtInvZE, vM, vE);
                     if (inSet) { n = gMaxIter; done = true; }
-                    else { n = k * gAtLen; phase = 1; stage = top; j = 0; }
+                    else { n = k * gAtLen; phase = 1; stage = gStages - 1; j = 0; }
+                    if (!inSet) { snapN = -1; nextSnap = 1; }   // the stages take their own snapshots
                 }
             }
             else if (phase == 1)
             {
                 // ── The stages (LaRunStages) ──
-                if (stage < 0)
+                if (gPeriodicity != 0 && j == 0 && stage == gStages - 1)
+                {
+                    // #1809 — a (re)start at the top with a fresh δ (LaCycleRepeats).
+                    if (snapN >= 0 && dE == snapE && Same2(d, snap) && gMaxIter - n >= (n - snapN) + gMaxLen)
+                    {
+                        restarts = n; nextSnap = -1; n = gMaxIter; done = true;
+                    }
+                    else if (++restarts >= nextSnap) { snap = d; snapE = dE; snapN = n; nextSnap = 2 * restarts; }
+                }
+                if (done) { }
+                else if (stage < 0)
                 {
                     phase = 2;   // j is the reference index
                 }
                 else
                 {
                     uint s0 = gLaInt[2 * stage], last = gLaInt[2 * stage + 1];
-                    uint ei2 = gStepsBase + 2 * (s0 + (uint)j);
+                    uint ei2 = 2 * (uint)gStages + LA_INTS * (s0 + (uint)j);
                     uint4 q0 = gLaFx[s0 * 5 + 4];
                     if (FxGE(mdcM, dcE, asfloat(q0.y), (int)q0.z))
                     {
@@ -535,7 +596,7 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
                             {
                                 j = 0; d = zn; dE = zE;   // rebase: Z_0 = 0 (δ = z, exact); climb back to the top
                                 F2Norm(d, dE);
-                                stage = top;
+                                stage = gStages - 1;
                             }
                         }
                     }
@@ -565,7 +626,7 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
                     {
                         d = zf; dE = zE;
                         F2Norm(d, dE);
-                        phase = 1; stage = top; j = 0;
+                        phase = 1; stage = gStages - 1; j = 0;
                     }
                     else
                     {
@@ -584,7 +645,7 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
         }
         if (!done) continue;
 
-        FxWriteLa(idx, n, z, FxToFloat(vM, vE + gScaleE));   // #1660: dz/dc · 2^gScaleE (DzOut)
+        FxWriteLa(idx, n, z, FxToFloat(vM, vE + gScaleE), nextSnap < 0 ? restarts : 0);   // #1660: dz/dc · 2^gScaleE (DzOut)
         idx = -1;
     }
 }

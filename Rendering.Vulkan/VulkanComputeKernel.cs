@@ -1973,7 +1973,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     private struct LaParamsBlob
     {
         public double Scale, EscapeR2, OffX0, OffY0, AtThrC, AtEsc2, AtRefCR, AtRefCI, AtCR, AtCI, AtInvZR, AtInvZI;
-        public int Width, Height, MaxIter, RefLen, RowBase, Stages, AtLen, StepsBase, Wave, BandRows, Band;   // the cbuffer's last int is padding: Size = 144 keeps it
+        public int Width, Height, MaxIter, RefLen, RowBase, Stages, AtLen, MaxLen, Wave, BandRows, Band, Periodicity;
     }
 
     private Allocated _laStepBuf, _laIntBuf;
@@ -2010,6 +2010,8 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         if (stages < 1 || laInts.Length < 2 * stages || laStepsFx.Length < LaKernelSource.StepWordsFloatExp)
             throw new ArgumentException("empty LA table");
         var blob = GpuLaFxParams.Make(width, height, scale, maxIter, escapeRadius2, offsetX0, offsetY0, refLen, stages, at, scaleExp2);
+        blob.MaxLen = GpuLaInts.MaxLen(laInts, stages);
+        blob.Periodicity = GpuPeriodicity.Mode;   // #1809
 
         EnsureShape(GpuGroupShapes.SlotPerturbFp32);
         long t0 = Stopwatch.GetTimestamp();
@@ -2133,7 +2135,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             AtThrC = at.ThrC, AtEsc2 = at.Esc2, AtRefCR = at.RefCRe, AtRefCI = at.RefCIm,
             AtCR = at.CRe, AtCI = at.CIm, AtInvZR = at.InvZRe, AtInvZI = at.InvZIm,
             Width = width, Height = height, MaxIter = maxIter, RefLen = refLen, RowBase = 0,
-            Stages = stages, AtLen = at.Len, StepsBase = 2 * stages,
+            Stages = stages, AtLen = at.Len, MaxLen = GpuLaInts.MaxLen(laInts, stages), Periodicity = GpuPeriodicity.Mode,
         };
         fixed (double* pr = refZr) WriteBytes(_refZrBuf, pr, refLen * sizeof(double));
         fixed (double* pi = refZi) WriteBytes(_refZiBuf, pi, refLen * sizeof(double));

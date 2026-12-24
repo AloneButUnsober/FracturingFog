@@ -98,7 +98,8 @@ public sealed class S1664FloatExpEncodingTests
     public void The_Params_Struct_Is_The_Kernels_144_Bytes()
     {
         Assert.Equal(GpuLaFxParams.Bytes, Marshal.SizeOf<GpuLaFxParams>());
-        Assert.Equal(144, GpuLaFxParams.Bytes);
+        Assert.Equal(160, GpuLaFxParams.Bytes);
+        Assert.Equal(144, (int)Marshal.OffsetOf<GpuLaFxParams>(nameof(GpuLaFxParams.Periodicity)));   // #1809
         Assert.Equal(108, (int)Marshal.OffsetOf<GpuLaFxParams>(nameof(GpuLaFxParams.ScaleML)));
         Assert.Equal(140, (int)Marshal.OffsetOf<GpuLaFxParams>(nameof(GpuLaFxParams.AtInvZIL)));
         Assert.Equal(64, (int)Marshal.OffsetOf<GpuLaFxParams>(nameof(GpuLaFxParams.AtThrCM)));

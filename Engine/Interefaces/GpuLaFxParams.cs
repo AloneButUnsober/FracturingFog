@@ -7,14 +7,14 @@ using System.Runtime.InteropServices;
 namespace FracturingFog.Rendering
 {
     /// <summary>#1664 — the cbuffer of the float-exp LA kernel (LaKernelSource.BuildFloatExp,
-    /// <c>PerturbLaFxParams</c>), byte for byte: 36 32-bit scalars, 144 bytes. Shared by the
+    /// <c>PerturbLaFxParams</c>), byte for byte: 40 32-bit scalars, 160 bytes. Shared by the
     /// D3D11 and Vulkan backends. #1819: the pixel scale and offsets, RefC, C and 1/Z have a
     /// low word each (the fields ending in L): two floats, high + low.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct GpuLaFxParams
     {
         public float ScaleM; public int ScaleE; public float OffX0, OffY0;
-        public int Width, Height, MaxIter, RefLen, RowBase, Stages, AtLen, StepsBase, Wave, BandRows, Band;
+        public int Width, Height, MaxIter, RefLen, RowBase, Stages, AtLen, MaxLen, Wave, BandRows, Band;
         public float EscapeR2;
         public float AtThrCM; public int AtThrCE; public float AtEsc2;
         public float AtRefCR, AtRefCI;
@@ -22,8 +22,9 @@ namespace FracturingFog.Rendering
         public float AtInvZR, AtInvZI; public int AtInvZE;
         public float ScaleML, OffX0L, OffY0L;
         public float AtRefCRL, AtRefCIL, AtCRL, AtCIL, AtInvZRL, AtInvZIL;
+        public int Periodicity, Pad0, Pad1, Pad2;   // #1809: a GpuPeriodicity mode
 
-        public const int Bytes = 144;
+        public const int Bytes = 160;
 
         /// <summary>#1887 — the float-exp LA kernel runs this AT: it has one, and its escape
         /// radius² fits the float the kernel compares |z'|² against.</summary>
@@ -34,7 +35,8 @@ namespace FracturingFog.Rendering
         /// from its zero exponent (<see cref="GpuFloatExp.ZeroExp"/>).</summary>
         public const int MaxScaleExponent = 500_000;
 
-        /// <summary>The frame's parameters (RowBase / Wave / BandRows / Band are set per band).
+        /// <summary>The frame's parameters (RowBase / Wave / BandRows / Band are set per band,
+        /// MaxLen from the steps, <see cref="GpuLaInts.MaxLen"/>, and Periodicity by the kernel).
         /// #1882 (epic #1428, C6b) — the pixel scale is <paramref name="scale"/> ·
         /// 2^<paramref name="scaleExp2"/>: past double's range (zoom past ~1e300) the host
         /// passes a FloatExp's mantissa and exponent.</summary>
@@ -52,7 +54,7 @@ namespace FracturingFog.Rendering
                 // #1887 — no AT where its escape radius² is past float's range (it runs to
                 // 2^256): leaving the AT at FLT_MAX instead (#1886's clamp) put up to 1.3 % of a
                 // minibrot frame's pixels off by up to 95 % (S1887); the stages alone are right.
-                Stages = stages, AtLen = AtUsable(at) ? at.Len : 0, StepsBase = 2 * stages,
+                Stages = stages, AtLen = AtUsable(at) ? at.Len : 0,
                 EscapeR2 = (float)escapeRadius2,
                 // #1886 — the kernel compares |z'|² in float: an Esc² past FLT_MAX (it runs to
                 // 2^256) became +∞, so the AT never escaped and a pixel that leaves it ran to

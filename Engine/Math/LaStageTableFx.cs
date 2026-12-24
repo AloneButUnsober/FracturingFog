@@ -137,10 +137,8 @@ namespace FracturingFog.FFMath
 
         private uint[] BuildGpuInts()
         {
-            int s = Stages;
-            var a = new uint[2 * s + 2 * Data.Length];
-            for (int k = 0; k < s; k++) { a[2 * k] = (uint)StageStart[k]; a[2 * k + 1] = (uint)StageCount[k]; }
-            for (int i = 0; i < Data.Length; i++) { a[2 * s + 2 * i] = (uint)Data[i].Len; a[2 * s + 2 * i + 1] = (uint)Data[i].Next; }
+            var a = FracturingFog.Rendering.GpuLaInts.Create(StageStart, StageCount, Data.Length);
+            for (int i = 0; i < Data.Length; i++) FracturingFog.Rendering.GpuLaInts.SetStep(a, Stages, i, Data[i].Len, Data[i].Next);
             return a;
         }
 

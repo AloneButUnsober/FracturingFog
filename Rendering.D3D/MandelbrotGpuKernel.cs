@@ -2171,7 +2171,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     private struct LaParams
     {
         public double Scale, EscapeR2, OffX0, OffY0, AtThrC, AtEsc2, AtRefCR, AtRefCI, AtCR, AtCI, AtInvZR, AtInvZI;
-        public int Width, Height, MaxIter, RefLen, RowBase, Stages, AtLen, StepsBase, Wave, BandRows, Band;   // the cbuffer's last int is padding: Size = 144 keeps it
+        public int Width, Height, MaxIter, RefLen, RowBase, Stages, AtLen, MaxLen, Wave, BandRows, Band, Periodicity;
     }
 
     private ID3D11Buffer? _laParamsBuf;
@@ -2257,7 +2257,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 AtThrC = at.ThrC, AtEsc2 = at.Esc2, AtRefCR = at.RefCRe, AtRefCI = at.RefCIm,
                 AtCR = at.CRe, AtCI = at.CIm, AtInvZR = at.InvZRe, AtInvZI = at.InvZIm,
                 Width = width, Height = height, MaxIter = maxIter, RefLen = refLen, RowBase = 0,
-                Stages = stages, AtLen = at.Len, StepsBase = 2 * stages,
+                Stages = stages, AtLen = at.Len, MaxLen = GpuLaInts.MaxLen(laInts, stages), Periodicity = GpuPeriodicity.Mode,
             };
 
             bool wave = GpuWavefront.UsePerturb;
@@ -2319,6 +2319,8 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         if (stages < 1 || laInts.Length < 2 * stages || laStepsFx.Length < FracturingFog.Rendering.LaKernelSource.StepWordsFloatExp)
             throw new ArgumentException("empty LA table");
         var p = GpuLaFxParams.Make(width, height, scale, maxIter, escapeRadius2, offsetX0, offsetY0, refLen, stages, at, scaleExp2);
+        p.MaxLen = GpuLaInts.MaxLen(laInts, stages);
+        p.Periodicity = GpuPeriodicity.Mode;   // #1809
 
         lock (_d3dGate)
         {

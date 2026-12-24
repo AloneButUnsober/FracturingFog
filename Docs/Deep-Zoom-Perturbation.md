@@ -215,8 +215,14 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
       so the cost is the compiled variant's own, not the comparison.
     - Off, on and diagnostic are byte-identical on both backends (escaping pixels' smooth
       and final z / dz included).
-  - **Not covered:** the GPU LA kernel (#1630; opt-in `FF_GPU_LA`, off by default): #1809.
-  - **Tests:** `S1805GpuDeepPeriodicityTests` (Vulkan, all four kernels).
+  - **The LA stage kernels** (#1630, #1664; opt-in `FF_GPU_LA` / `FF_GPU_LA_FX`) have it since #1809, as the CPU
+    evaluator (#1804): δ is compared where the stages restart at the top, z' of the AT between blocks of 32 steps.
+    - The mode is a kernel parameter there, not a compiled variant. As two variants, the GT 710's D3D11 driver fused
+      other multiply-adds of the fp64 kernel in each, and 20 to 76 of 153,600 counts moved.
+    - **Measured** (GT 710, 480×320): a view inside the period-3 nucleus at 1e40 5–7 s → under 40 ms; the period-448
+      minibrot whole at 4e33 (cap 1 M, 11 % in set, 92–95 % of it caught) 1.03–1.28×; the exterior view at 3e47 no
+      difference between off and on. Against a kernel without the code: 3–8 % on D3D11 and 0–4 % on Vulkan (two-float).
+  - **Tests:** `S1805GpuDeepPeriodicityTests` (Vulkan, all four kernels and the two-float ones), `S1809GpuLaPeriodicityTests` (the LA kernels).
 - **#1275 (cluster-rebase port) closed as superseded.** With BLA off, the default path
   matched "rebase every pixel" to the chaotic floor on every view tried (1e11–4e32,
   periods 61–998), and a per-lane Pauldelbrot soft-glitch test changed nothing. The
