@@ -265,6 +265,14 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
     - D3D11: 63 ms are left outside the bands, about 39 of them the colour pass and 13 the copy, both on the GPU.
     - Vulkan gains little on this card because its output buffers are in host memory (#2294), so the pass reads
       them over PCIe.
+    - An RTX 5080, same view (median of 5; the bands included):
+
+      | frame | D3D11, CPU → GPU colours | Vulkan, CPU → GPU colours |
+      |---|---|---|
+      | 1920×1080 | 21.8 → 7.6 ms | 22.7 → 6.5 ms |
+      | 3840×2160 | 57.6 → 18.5 ms | 60.1 → 19.1 ms |
+
+      At 4K, 4.4 ms (D3D11) and 5.0 ms (Vulkan) of the total are not the bands' GPU time. The CPU route takes 78 ms.
   - **Tests:** `S2028GpuDeepShadeTests` (Vulkan: themes, every deep kernel, float-exp pixels, lifetime, live host) and
     the check in `--deephostprobe` (both backends).
 - **#1275 (cluster-rebase port) closed as superseded.** With BLA off, the default path

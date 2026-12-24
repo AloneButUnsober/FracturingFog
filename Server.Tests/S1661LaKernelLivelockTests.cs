@@ -152,6 +152,7 @@ public sealed class S1661LaKernelLivelockTests : IDisposable
             using var k = Device();
             var c = Calc(s, k);
             Assert.True(c.LastFrameUsedGpuLa, $"the LA kernel did not run: {c.LastGpuRoute.Detail}");
+            _ = c.FinalDrBuffer;   // #2028: the frame's values are on the GPU until read; read them before the kernel goes
             return c;
         }
 

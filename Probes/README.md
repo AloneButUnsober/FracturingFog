@@ -12,6 +12,9 @@ Run one from a Release build, for example:
 ./bin/Release/net10.0-windows/FracturingFog.exe --solidregionprobe 1920 1080
 ```
 
+From cmd or PowerShell run `FracturingFog.com` instead (same folder, same program, built as a console
+app): `FracturingFog.exe` is a Windows app, so those shells don't wait for it and show no output.
+
 **New probes go in this folder** (#1468), and get a row in the table below. They keep the
 `FracturingFog` namespace and an `internal static class` with a `Run` method returning the exit
 code. Probes shared with other hosts live in `Engine/Diagnostics/` instead.
