@@ -1095,6 +1095,23 @@ more than eight params keeps the extras at their declared values.
   method; Dual Orbit's own Jacobian (#1128) against the map's; GPU against CPU by the pass rule; every family's
   pixel against its scene's trace with the colour arithmetic written out in the test.
 
+### 8.25 #2350 as built: the pass budget no longer shows
+
+- **Cause, confirmed.** A resumed pass worked the first stage k1 out again from the saved state. On paper it is the last
+  stage of the step before (Dormand-Prince reuses it); on a GPU it is compiled in another place, where a*b + c may be
+  contracted differently, and came out a last bit off. The step budget follows measured pass times, so two frames
+  of one view were interrupted in different places and differed. `--odegpuprobe passes` traces one job with several
+  budgets: before the fix, all 640 launches of the Driven Pendulum differed in fp64 on D3D11 at a budget of 7 steps, and
+  105 of 544 in fp32 on Three-Body, 7 of them with another fate.
+- **Fix.** k1 is saved with the state (with the tangent's k1 beside it), and a stage-loop family saves whether it has one,
+  since a Mixmaster segment asks for a new one. Result: 0 launches differ, bit for bit, for all seven ported
+  families on D3D11 and Vulkan, in fp32 and fp64 (Mixmaster and Black Hole + Ring have only fp64), plain and with the
+  tangent.
+- **What holds.** One kernel on one device gives one picture. Two routes, two GPUs or a driver update can still
+  differ in a last bit, and a chaotic launch then shows it.
+- **Cost.** On a GT 710 at 160 x 100, mean of two runs before and after: Three-Body and Magnetised Black Hole within 1 % in fp64;
+  in fp32 Three-Body 55 ms both times and Magnetised Black Hole 249 to 265 ms on D3D11.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

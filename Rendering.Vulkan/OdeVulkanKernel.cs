@@ -230,7 +230,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                     uint groups = (uint)((n + OdeKernelSource.GroupSize - 1) / OdeKernelSource.GroupSize);
                     bool firstPass = true;
                     long passes = 0;
-                    int budget = _budget.Start(fam.Key, dbl, n);
+                    int budget = job.FixedPassBudget > 0 ? job.FixedPassBudget : _budget.Start(fam.Key, dbl, n);
                     long runningBefore = n;
                     while (true)
                     {
@@ -250,8 +250,8 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                         firstPass = false;
                         uint running = 0;
                         Read(cbuf, new Span<byte>(&running, sizeof(uint)));
-                        if (running == 0) { _budget.Finished(fam.Key, dbl, budget, ms, runningBefore, n); break; }
-                        budget = _budget.Next(fam.Key, dbl, budget, ms, runningBefore, n);
+                        if (running == 0) { if (job.FixedPassBudget <= 0) _budget.Finished(fam.Key, dbl, budget, ms, runningBefore, n); break; }
+                        if (job.FixedPassBudget <= 0) budget = _budget.Next(fam.Key, dbl, budget, ms, runningBefore, n);
                         runningBefore = running;
                     }
                     // #2274 — staged outcomes: copy them out once the chunk's last pass ran.

@@ -290,6 +290,7 @@ namespace FracturingFog
             }
             if (wantTypes.Count == 0) wantTypes = families.Values.ToHashSet();
             if (words.Contains("chaos")) return Chaos(wantTypes, names.Where(x => x is not ("chaos" or "vulkan" or "d3d11" or "warp")).ToArray(), words, w, h);
+            if (words.Contains("passes")) return Passes(wantTypes, names.Where(x => x is not ("passes" or "vulkan" or "d3d11" or "warp" or "tangent" or "plain")).ToArray(), words, w, h);
             var regions = FractalRegionLibrary.Instance.BuiltIns.Where(r => wantTypes.Contains(r.FractalType)
                 && (names.Length == 0 || names.Contains(r.Name))).ToArray();
             int failures = 0;
@@ -666,6 +667,88 @@ namespace FracturingFog
             }
             Console.WriteLine(failures == 0 ? "RESULT: PASS" : $"RESULT: FAIL ({failures})");
             return failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>#2350 — where the passes interrupt a trajectory must not show: one job per preset, traced with
+        /// different fixed step budgets, compared bit for bit (fate, steps, time, final state, channels, chaos
+        /// values), in fp32 and fp64, with the plain kernel and the #2149 tangent one ("plain" / "tangent": only that).</summary>
+        private static int Passes(HashSet<FractalType> types, string[] names, string[] words, int w, int h)
+        {
+            int[] budgets = { 0, 64, 7 };   // 0: steered by pass time, as every render. No large fixed one: 1500 of the slowest kernel passes the GPU timeout
+            int failures = 0;
+            bool all = !words.Contains("vulkan") && !words.Contains("d3d11") && !words.Contains("warp");
+            Console.WriteLine($"odegpuprobe passes {w}x{h}: steered budgets, then {string.Join(" and ", budgets.Skip(1))}");
+            var kernels = new List<(string Name, IOdeTraceKernel K)>();
+            void Open(string name, Func<IOdeTraceKernel?> make)
+            {
+                try { if (make() is { } k) { kernels.Add((name, k)); return; } } catch (Exception ex) { Console.WriteLine($"  {name}: {ex.Message}"); }
+                Console.WriteLine($"  {name}: SKIP: unavailable");
+            }
+            if (all || words.Contains("d3d11")) Open("D3D11", () => OdeD3D11Kernel.TryCreateWithOwnDevice());
+            if (words.Contains("warp")) Open("WARP", () => OdeD3D11Kernel.TryCreateWithOwnDevice(warp: true));
+            if (all || words.Contains("vulkan")) Open("Vulkan", () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext());
+            foreach (var region in FractalRegionLibrary.Instance.BuiltIns.Where(r => types.Contains(r.FractalType) && (names.Length == 0 || names.Contains(r.Name))))
+            {
+                s_chaos = false;
+                var ad = AdapterFor(region);
+                if (ad == null) continue;
+                (double, double) View(int idx) => ad.PlaneAt(idx % w, idx / w, region.CenterX, region.CenterY, region.Zoom);
+                var state = new double[16];
+                var items = Enumerable.Range(0, w * h).Where(i => { var (a, b) = View(i); return ad.Launch(a, b, state); }).ToArray();
+                Console.WriteLine($"  {region.Name}: {items.Length:N0} traced");
+                foreach (var (name, k) in kernels)
+                    foreach (bool chaos in new[] { false, true })
+                        foreach (bool single in new[] { true, false })
+                        {
+                            if (chaos ? ad.Chaos == null || words.Contains("plain") : words.Contains("tangent")) continue;
+                            s_chaos = chaos;
+                            var t = ad.Job(single);
+                            s_chaos = false;
+                            if (single ? t.DoubleOnly : !k.SupportsDouble) continue;
+                            var runs = new OdeResult?[budgets.Length];
+                            var ms = new double[budgets.Length];
+                            for (int n = 0; n < budgets.Length; n++)
+                            {
+                                k.Prepare(t.Family, single);
+                                var sw = Stopwatch.StartNew();
+                                runs[n] = k.Trace(new OdeJob
+                                {
+                                    Family = t.Family, FamilyParams = t.FamilyParams, RelTol = t.RelTol, AbsTol = t.AbsTol,
+                                    InitialStep = t.InitialStep, MaxSteps = t.MaxSteps, Count = items.Length, Single = single, FixedPassBudget = budgets[n],
+                                    Launches = (first, count, dst) =>
+                                    {
+                                        var s = new double[16];
+                                        for (int i = 0; i < count; i++) { var (a, b) = View(items[first + i]); ad.Launch(a, b, s); Array.Copy(s, 0, dst, i * t.Family.Dimension, t.Family.Dimension); }
+                                    },
+                                });
+                                ms[n] = sw.Elapsed.TotalMilliseconds;
+                            }
+                            string label = $"{name} {(single ? "fp32" : "fp64")}{(chaos ? " tangent" : "")}";
+                            if (runs.Any(r => r == null)) { Console.WriteLine($"    {label,-22} FAIL: {k.LastError}"); failures++; continue; }
+                            int[] off = new int[budgets.Length], fates = new int[budgets.Length];
+                            for (int n = 1; n < budgets.Length; n++)
+                                for (int i = 0; i < items.Length; i++)
+                                {
+                                    if (!SameBits(runs[0]!, runs[n]!, i, t.Family)) off[n]++;
+                                    if ((runs[0]!.Fate[i], runs[0]!.Body[i]) != (runs[n]!.Fate[i], runs[n]!.Body[i])) fates[n]++;
+                                }
+                            bool bad = off.Any(x => x > 0);
+                            if (bad) failures++;
+                            Console.WriteLine($"    {label,-22} {string.Join("; ", Enumerable.Range(1, budgets.Length - 1).Select(n => $"budget {budgets[n]}: {off[n]} launches differ ({fates[n]} fates)"))}{(bad ? " FAIL" : "")}; {string.Join(" / ", ms.Select(x => x.ToString("0")))} ms; most steps {runs[0]!.Steps.Max():N0}");
+                        }
+            }
+            foreach (var (_, k) in kernels) k.Dispose();
+            Console.WriteLine(failures == 0 ? "RESULT: PASS" : $"RESULT: FAIL ({failures})");
+            return failures == 0 ? 0 : 1;
+        }
+
+        private static bool SameBits(OdeResult a, OdeResult b, int i, OdeFamily f)
+        {
+            static bool Eq(double x, double y) => BitConverter.DoubleToInt64Bits(x) == BitConverter.DoubleToInt64Bits(y);
+            if (a.Fate[i] != b.Fate[i] || a.Body[i] != b.Body[i] || a.Steps[i] != b.Steps[i] || !Eq(a.T[i], b.T[i])) return false;
+            for (int k = 0; k < f.Dimension; k++) if (!Eq(a.Final[i * f.Dimension + k], b.Final[i * f.Dimension + k])) return false;
+            for (int k = 0; k < f.Channels; k++) if (!Eq(a.Channels[i * f.Channels + k], b.Channels[i * f.Channels + k])) return false;
+            return a.Chaos == null || (Eq(a.Chaos[i].Megno, b.Chaos![i].Megno) && Eq(a.Chaos[i].Fli, b.Chaos[i].Fli) && Eq(a.Chaos[i].Ftle, b.Chaos[i].Ftle));
         }
 
         /// <summary>#2049 part B — solid blocks (SolidBlockFill) on every preset of the basin families, colours

@@ -145,7 +145,7 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
                     if (ct.IsCancellationRequested) return null;
                     n = _budget.Items(fam.Key, dbl, Math.Min(chunk, job.Count - first));   // #2348: no pass past the target
                     job.Launches(first, n, launch);
-                    if (!RunChunk(cs, pSrv, launch, n, dim, stride, OdeKernelSource.StateStride(dim, fam.Channels, dbl, fam.Tangent), dbl, fam.Key, job.MaxSteps, words, ct)) return null;
+                    if (!RunChunk(cs, pSrv, launch, n, dim, stride, OdeKernelSource.StateStride(dim, fam.Channels, dbl, fam.Tangent), dbl, fam.Key, job.MaxSteps, job.FixedPassBudget, words, ct)) return null;
                     OdeTraceBackends.Decode(words, first, n, fam, !dbl, result);
                 }
                 LastError = "";
@@ -161,7 +161,7 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
     }
 
     private bool RunChunk(ID3D11ComputeShader cs, ID3D11ShaderResourceView pSrv, double[] launch, int n, int dim, int stride,
-        int stateStride, bool dbl, string family, int maxSteps, uint[] words, CancellationToken ct)
+        int stateStride, bool dbl, string family, int maxSteps, int fixedBudget, uint[] words, CancellationToken ct)
     {
         ID3D11Buffer? lBuf = null, oBuf = null, sBuf = null, cBuf = null, stage = null, cStage = null, zero = null;
         ID3D11ShaderResourceView? lSrv = null;
@@ -188,7 +188,7 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
             uint groups = (uint)((n + OdeKernelSource.GroupSize - 1) / OdeKernelSource.GroupSize);
             bool first = true;
             long passes = 0;
-            int budget = _budget.Start(family, dbl, n);
+            int budget = fixedBudget > 0 ? fixedBudget : _budget.Start(family, dbl, n);
             long runningBefore = n;
             while (true)
             {
@@ -216,8 +216,8 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
                 var cm = _ctx.Map(cStage, 0, MapMode.Read, MapFlags.None);
                 unsafe { running = *(uint*)cm.DataPointer; }
                 _ctx.Unmap(cStage, 0);
-                if (running == 0) { _budget.Finished(family, dbl, budget, ms, runningBefore, n); break; }
-                budget = _budget.Next(family, dbl, budget, ms, runningBefore, n);
+                if (running == 0) { if (fixedBudget <= 0) _budget.Finished(family, dbl, budget, ms, runningBefore, n); break; }
+                if (fixedBudget <= 0) budget = _budget.Next(family, dbl, budget, ms, runningBefore, n);
                 runningBefore = running;
             }
             _ctx.CSSetUnorderedAccessView(0, null);

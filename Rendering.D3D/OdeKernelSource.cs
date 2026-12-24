@@ -108,7 +108,16 @@
 // initial step, then the family's FP(0..)), u0 = outcomes (uint words per item: fate |
 // (body + 1) << 4, steps, then REALs t, y[DIM], ch[NCH]; two words per double; #2149: then TAN_OUT
 // chaos values), u1 = the resumable state (uint words per item: status, steps, attempts, then REALs h,
-// t, y[DIM], ch[NCH]; #2149: then v[DIM] and the TAN_N accumulators), u2 = the Running counter (one uint).
+// t, y[DIM], ch[NCH]; #2149: then v[DIM] and the TAN_N accumulators; #2350: then the first stage k1[DIM], with the
+// tangent's), u2 = the Running counter (one uint).
+//
+// #2350 — a trajectory gives the same bits wherever the passes interrupt it. A resumed pass used to work
+// k1 out again from the saved y, which is the same number as the last stage it stands for only on paper: the
+// compilers and drivers may contract a*b + c inside f, and f(yn) next to the sums that make yn is not
+// compiled like f(y) at the start of a pass. A last bit there moved launches near a basin boundary, and
+// the step budget follows measured times, so two frames of one view differed (fp32 and fp64, on both
+// routes). k1 is now saved with the rest; a stage-loop family also saves whether it has one (bit 31 of
+// the attempts), since a segment restart asks for a new one. --odegpuprobe passes checks it.
 
 using System.Globalization;
 
@@ -132,7 +141,7 @@ public static class OdeKernelSource
 
     /// <summary>Resumable-state words per item.</summary>
     public static int StateStride(int dim, int channels, bool dbl, bool tangent = false)
-        => 3 + (2 + dim + System.Math.Max(1, channels) + (tangent ? dim + ChaosAccumulators : 0)) * (dbl ? 2 : 1);
+        => 3 + (2 + dim + System.Math.Max(1, channels) + (tangent ? dim + ChaosAccumulators : 0) + (tangent ? 2 : 1) * dim) * (dbl ? 2 : 1);
 
     /// <summary>A REAL literal (double with the L suffix, or float).</summary>
     public static string Lit(double v, bool dbl)
@@ -422,6 +431,19 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
     uint so = item * StateStride;
     REAL h, t;
     int steps, attempts;
+    // #2350: where k1 (and the tangent's) sits in the state.
+#ifdef FAM_TANGENT
+    uint sk = so + 3 + RW * (2 + DIM + NCH + DIM + TAN_N);
+#else
+    uint sk = so + 3 + RW * (2 + DIM + NCH);
+#endif
+#if defined(FAM_STAGE_LOOP) && !defined(FAM_MAP)
+    REAL ks[7][DIM];        // ks[0] = k1 ... ks[6] = k7 = f(yn)
+    bool haveK1 = false;    // the FSAL k1 is at hand (false at the launch and after a segment restart)
+#ifdef FAM_TANGENT
+    REAL kv[7][DIM], tv[DIM];   // the tangent's stages, and its stage state (after stage 6: the new v)
+#endif
+#endif
     if (FirstPass != 0)
     {
         [unroll] for (int i = 0; i < DIM; i++) y[i] = Launch[item * DIM + i];
@@ -438,13 +460,14 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         h = P[2] > {{c(0)}} ? P[2] : {{c(0.1)}};   // the loop clamps it to the step cap: min(initial, cap)
 #else
         h = min(P[2] > {{c(0)}} ? P[2] : {{c(0.1)}}, FAM_HMAX(y, t));
+        FamDeriv(y, k1);
 #endif
         steps = 0; attempts = 0;
     }
     else
     {
         if (State[so] != 0) return;   // finished in an earlier pass
-        steps = (int)State[so + 1]; attempts = (int)State[so + 2];
+        steps = (int)State[so + 1]; attempts = (int)(State[so + 2] & 0x7FFFFFFFu);
         h = Get(State, so + 3);
         t = Get(State, so + 3 + RW);
         [unroll] for (int i = 0; i < DIM; i++) y[i] = Get(State, so + 3 + RW * (2 + i));
@@ -452,6 +475,16 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 #ifdef FAM_TANGENT
         [unroll] for (int m = 0; m < DIM; m++) v[m] = Get(State, so + 3 + RW * (2 + DIM + NCH + m));
         [unroll] for (int r = 0; r < TAN_N; r++) q[r] = Get(State, so + 3 + RW * (2 + DIM + NCH + DIM + r));
+#endif
+#if defined(FAM_MAP)
+#elif defined(FAM_STAGE_LOOP)
+        haveK1 = (State[so + 2] >> 31) != 0;
+        [unroll] for (int e = 0; e < DIM; e++) ks[0][e] = Get(State, sk + RW * e);
+#ifdef FAM_TANGENT
+        [unroll] for (int g = 0; g < DIM; g++) kv[0][g] = Get(State, sk + RW * (DIM + g));
+#endif
+#else
+        [unroll] for (int e = 0; e < DIM; e++) k1[e] = Get(State, sk + RW * e);
 #endif
     }
     int fate = 3, body = -1;
@@ -480,11 +513,6 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         if (cl != 0) { fate = cl; body = b; break; }
     }
 #elif defined(FAM_STAGE_LOOP)
-    REAL ks[7][DIM];        // ks[0] = k1 ... ks[6] = k7 = f(yn)
-    bool haveK1 = false;    // the FSAL k1 is at hand (false at a pass start and after a segment restart)
-#ifdef FAM_TANGENT
-    REAL kv[7][DIM], tv[DIM];   // the tangent's stages, and its stage state (after stage 6: the new v)
-#endif
 #ifdef FAM_SEGMENT
     bool segEnd = false;
 #ifdef FAM_TANGENT
@@ -616,7 +644,6 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         }
     }
 #else
-    FamDeriv(y, k1);
     [loop] while (steps < maxSteps && attempts < attemptCap)
     {
         if (budget == 0) { done = false; break; }   // resume in the next pass
@@ -682,6 +709,16 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 #ifdef FAM_TANGENT
         [unroll] for (int m = 0; m < DIM; m++) Put(State, so + 3 + RW * (2 + DIM + NCH + m), v[m]);
         [unroll] for (int r = 0; r < TAN_N; r++) Put(State, so + 3 + RW * (2 + DIM + NCH + DIM + r), q[r]);
+#endif
+#if defined(FAM_MAP)
+#elif defined(FAM_STAGE_LOOP)
+        if (haveK1) State[so + 2] = (uint)attempts | 0x80000000u;
+        [unroll] for (int e = 0; e < DIM; e++) Put(State, sk + RW * e, ks[0][e]);
+#ifdef FAM_TANGENT
+        [unroll] for (int g = 0; g < DIM; g++) Put(State, sk + RW * (DIM + g), kv[0][g]);
+#endif
+#else
+        [unroll] for (int e = 0; e < DIM; e++) Put(State, sk + RW * e, k1[e]);
 #endif
         InterlockedAdd(Running[0], 1u);
         return;

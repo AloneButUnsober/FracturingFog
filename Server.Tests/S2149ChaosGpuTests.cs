@@ -26,11 +26,11 @@ public sealed class S2149ChaosGpuTests
     private readonly ITestOutputHelper _out;
     public S2149ChaosGpuTests(ITestOutputHelper output) => _out = output;
 
-    private delegate bool LaunchFn(double a, double b, double[] state);
-    private delegate int CpuFn(double a, double b, double tolScale, ChaosTrace? chaos);
-    private sealed record Case(Func<int, int, int, int, (double, double)> View, LaunchFn Launch, CpuFn Cpu, OdeJobTemplate Plain, OdeJobTemplate Chaos);
+    internal delegate bool LaunchFn(double a, double b, double[] state);
+    internal delegate int CpuFn(double a, double b, double tolScale, ChaosTrace? chaos);
+    internal sealed record Case(Func<int, int, int, int, (double, double)> View, LaunchFn Launch, CpuFn Cpu, OdeJobTemplate Plain, OdeJobTemplate Chaos);
 
-    private static Case For(string preset)
+    internal static Case For(string preset)
     {
         var region = FractalRegionLibrary.Instance.BuiltIns.Single(r => r.Name == preset);
         FractalParameters Params(double tol)

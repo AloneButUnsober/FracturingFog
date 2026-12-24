@@ -45,6 +45,10 @@ public sealed class OdeJob
     public required Action<int, int, double[]> Launches { get; init; }
     /// <summary>Single precision (fast option) instead of double.</summary>
     public bool Single { get; init; }
+    /// <summary>#2350 — attempts per item in every pass, for tests and the probe: where a trajectory is
+    /// interrupted must not show in the result. 0 (every render): steered to the target time per pass
+    /// (<see cref="OdePassBudget"/>). A fixed budget teaches the steering nothing.</summary>
+    public int FixedPassBudget { get; init; }
 }
 
 /// <summary>#2049 — the traced outcomes, item by item.</summary>
