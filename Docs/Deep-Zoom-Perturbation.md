@@ -223,6 +223,34 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
       minibrot whole at 4e33 (cap 1 M, 11 % in set, 92–95 % of it caught) 1.03–1.28×; the exterior view at 3e47 no
       difference between off and on. Against a kernel without the code: 3–8 % on D3D11 and 0–4 % on Vulkan (two-float).
   - **Tests:** `S1805GpuDeepPeriodicityTests` (Vulkan, all four kernels and the two-float ones), `S1809GpuLaPeriodicityTests` (the LA kernels).
+- **Colours on the GPU (#2028).** A GPU deep frame used to copy 24 bytes a pixel to the host, where a pass over every
+  pixel made the smooth count, distance, normals and colour. Where the theme has an HLSL palette, a small compute
+  pass (`DeepShadeKernelSource`, entry `CSDeepShade`, both backends) now does it after the last band, and only the
+  4-byte colours come back.
+  - **The rest follows on demand.** The iterations and the kernel's own final z / dz stay on the GPU (the #1332
+    deferral, `GpuDeferredAux`). The first reader (relief, lighting, equalisation, a recolour, an export) gets them,
+    with the smooth count, distance and normals filled in by the same host code as before, so those buffers are bit
+    for bit what they were. A plain live frame reads none of them.
+  - **The frame's statistics** (warp waste for the schedule, in-set and late counts for the iteration rescue) are
+    summed in the same pass, as integers. They equal the host's.
+  - **Colours** are within 2 per channel of the CPU pass, with at most 0.1 % of the pixels past that
+    (`GpuDeepShade.ColourTolerance`, `MaxFarShare`): the two round and evaluate `sin`, `exp` and `log` differently.
+  - **Still coloured on the CPU:** gradient, orbit and interior-aware themes (no HLSL); Painted, Painted Reversed and
+    Solar Wind MOD, whose HLSL gives other colours than their CPU map (#2361); past zoom ~3e32, a theme that reads
+    the raw distance, which a float no longer holds; frames of solid-region passes; and `--batch`, which reads
+    everything back at once, so its output is unchanged. `FF_GPU_DEEP_SHADE=0` switches the pass off.
+  - **Measured** on a GT 710, 4K, c = i at 1e15 (every pixel escapes early), median of 7 (`--deephostprobe 3840 2160`):
+
+    | backend | coloured on the CPU | coloured on the GPU |
+    |---|---|---|
+    | D3D11 | 683 ms | 589 ms |
+    | Vulkan | 650 ms | 631 ms |
+
+    - D3D11: 63 ms are left outside the bands, about 39 of them the colour pass and 13 the copy, both on the GPU.
+    - Vulkan gains little on this card because its output buffers are in host memory (#2294), so the pass reads
+      them over PCIe.
+  - **Tests:** `S2028GpuDeepShadeTests` (Vulkan: themes, every deep kernel, float-exp pixels, lifetime, live host) and
+    the check in `--deephostprobe` (both backends).
 - **#1275 (cluster-rebase port) closed as superseded.** With BLA off, the default path
   matched "rebase every pixel" to the chaotic floor on every view tried (1e11–4e32,
   periods 61–998), and a per-lane Pauldelbrot soft-glitch test changed nothing. The

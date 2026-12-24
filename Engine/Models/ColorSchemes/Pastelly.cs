@@ -32,6 +32,7 @@ namespace FracturingFog.Models
 ";
 
         public string PaletteId => "Pastelly/v1";
+        public bool ToleratesVanishingDistance => false;   // #2028: Map divides by the distance (NaN at 0, #2361)
 
         //public int Map(float smooth, float distance, int iterations)
         //{

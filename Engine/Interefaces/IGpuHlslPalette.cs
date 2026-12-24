@@ -39,6 +39,22 @@ public interface IGpuHlslPalette
     /// Same id → kernel reuses cached compiled shader; different id →
     /// recompile. Hash, GUID, or theme type-name all work.</summary>
     string PaletteId { get; }
+
+    /// <summary>#2028 — whether the colours survive a distance estimate, pixel scale and
+    /// dz/dc that a GPU float can't hold. In complex-plane units the first two go subnormal
+    /// past zoom ~1e38 (a GPU flushes that to 0) and dz/dc overflows; deep frames of a
+    /// palette without this are coloured on the CPU there. True by default only where the
+    /// body reads none of them. A palette that reads the distance as a bounded falloff
+    /// (exp(-k·dist), min(k·dist, 1)) overrides it: a vanishing distance gives the same
+    /// colour as 0.</summary>
+    bool ToleratesVanishingDistance
+        => !HlslPaletteBody.Contains("in_dist", System.StringComparison.Ordinal)
+           && !HlslPaletteBody.Contains("in_pxScale", System.StringComparison.Ordinal)
+           && !HlslPaletteBody.Contains("in_dz", System.StringComparison.Ordinal);
+
+    /// <summary>#2028 — false for a theme whose HLSL is known to give visibly other colours
+    /// than its CPU map (#2361): the CPU keeps colouring its deep frames, as it did.</summary>
+    bool MatchesCpuMap => true;
 }
 
 /// <summary>Canonical input order for the HLSL EvalPalette signature.

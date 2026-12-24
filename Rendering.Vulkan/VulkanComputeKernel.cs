@@ -380,6 +380,8 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         // #1394 — the tuning frames time whole frames, even when a masked pass asks first.
         var mask = PixelMask;
         PixelMask = null;
+        var shade = DeepShade;   // #2028
+        DeepShade = null;
         GpuGroupShape winner;
         try
         {
@@ -387,7 +389,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
                 GpuGroupShapes.SourceHash("vulkan-spv\n" + SlotSource(slot)), ShapeCandidates(),
                 shape => { SetShape(slot, shape); return GpuGroupShapes.Representative(this, slot); });
         }
-        finally { PixelMask = mask; }
+        finally { PixelMask = mask; DeepShade = shade; }
         SetShape(slot, winner);
     }
 
@@ -402,6 +404,8 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         _waveResolved = true;   // marked first: the tuning frames re-enter here (with the schedule set)
         var mask = PixelMask;
         PixelMask = null;
+        var shade = DeepShade;   // #2028
+        DeepShade = null;
         var budget = ShallowBudget;
         ShallowBudget = new ShallowBandBudget { TargetMs = budget.TargetMs };
         try
@@ -411,7 +415,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
                 GpuGroupShapes.SourceHash("vulkan-spv\n" + SlotSource(GpuGroupShapes.SlotEscape)),
                 threads => GpuWavefront.RepresentativeShallow(this, threads, frame));
         }
-        finally { PixelMask = mask; ShallowBudget = budget; }
+        finally { PixelMask = mask; DeepShade = shade; ShallowBudget = budget; }
     }
 
     // #2294 — Auto on a discrete GPU: the outputs' place, from the store or measured
@@ -427,6 +431,8 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
 
         var mask = PixelMask;
         PixelMask = null;   // whole frames
+        var shade = DeepShade;   // #2028
+        DeepShade = null;
         try
         {
             // VRAM first, so a shape tuning this triggers times the compute alone, not the bus.
@@ -447,7 +453,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             _mem.OutputsStaged = false;
             Debug.WriteLine($"[VulkanOutputPlacement] {key}: measurement failed, host outputs ({ex.Message})");
         }
-        finally { PixelMask = mask; }
+        finally { PixelMask = mask; DeepShade = shade; }
     }
 
     // Best of three timed frames after a warm-up (allocation, compile, upload).
@@ -1197,18 +1203,179 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         };
         _dispatchMask = ActiveMask(width, height);   // #1394 (DispatchBands binds it; the reads take it)
         DispatchPerturbPlain(_perturb, blob, width, height, maxIter, refZr, refZi, refLen, "",
-            Out(_buf[2], n * sizeof(uint)), Out(_buf[3], n * sizeof(float)), Out(_buf[4], n * 4 * sizeof(float)));
+            PerturbOuts(n));
 
+        ReadPerturbOutputs(n, t0, iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst, ActiveMask(width, height));
+    }
+
+    // What the last band of a deep dispatch copies out: the three outputs, or nothing when
+    // the colour pass (#2028) follows and the iterations and final z / dz stay pending.
+    private ReadbackSpan[] PerturbOuts(int n)
+        => ShadeProgram(n) != null ? []
+            : [Out(_buf[2], (long)n * sizeof(uint)), Out(_buf[3], (long)n * sizeof(float)), Out(_buf[4], (long)n * 4 * sizeof(float))];
+
+    /// <summary>After a deep dispatch: its outputs into the caller's arrays (#1394: a masked
+    /// frame's marked pixels), or its colours (#2028), and the frame's times.</summary>
+    private void ReadPerturbOutputs(int n, long t0, int[] iterDst, float[] smoothDst,
+        float[] finalZrDst, float[] finalZiDst, float[] finalDrDst, float[] finalDiDst, GpuPixelMask? mask)
+    {
+        var shader = ShadeProgram(n);
+        if (shader != null) ShadePerturbOutputs(DeepShade!, shader, n);
         long tDispatch = Stopwatch.GetTimestamp();
-        var mask = ActiveMask(width, height);   // #1394
-        ReadIter(_buf[2], iterDst, n, mask);
-        ReadFloats(_buf[3], smoothDst, n, mask);
-        ReadFinalZD(_buf[4], finalZrDst, finalZiDst, finalDrDst, finalDiDst, n, mask);
+        if (shader != null)
+        {
+            ReadUints(_buf[5], DeepShade!.ColorDst, n);
+            var stats = stackalloc uint[GpuDeepShade.StatWords];
+            var words = new Span<uint>(stats, GpuDeepShade.StatWords);
+            _mem.Read(_shadeStats, MemoryMarshal.AsBytes(words));
+            DeepShade.Complete(words);
+            _defIter = iterDst; _defSmooth = smoothDst;
+            _defZr = finalZrDst; _defZi = finalZiDst; _defDr = finalDrDst; _defDi = finalDiDst;
+            _defN = n;
+            _defPending = GpuAuxOutputs.Iterations | GpuAuxOutputs.FinalZ;
+            _defUncopied = true;
+        }
+        else
+        {
+            ReadIter(_buf[2], iterDst, n, mask);
+            ReadFloats(_buf[3], smoothDst, n, mask);
+            ReadFinalZD(_buf[4], finalZrDst, finalZiDst, finalDrDst, finalDiDst, n, mask);
+        }
         long tEnd = Stopwatch.GetTimestamp();
         EndFrameTiming();   // #1329
         double freq = Stopwatch.Frequency;
         LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
         LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
+    }
+
+    // ── #2028: the deep frame's colours on the GPU (GpuDeepShade) ────────────────
+
+    // By PaletteId; null = it didn't compile (the CPU colours that theme's deep frames).
+    private readonly Dictionary<string, Program?> _shadeByPalette = new(StringComparer.Ordinal);
+    private Allocated _shadeParams, _shadeStats;
+
+    public bool SupportsDeepShade => true;
+
+    /// <summary>#2028 — see <see cref="IGpuKernel.DeepShade"/>.</summary>
+    public GpuDeepShade? DeepShade { get; set; }
+
+    public bool PrepareDeepShade(IGpuHlslPalette palette)
+    {
+        string id = palette.PaletteId ?? "";
+        if (id.Length == 0) return false;
+        using var sync = Sync();
+        if (_disposed) return false;
+        if (_shadeByPalette.TryGetValue(id, out var known)) return known != null;
+        Program? prog = null;
+        try
+        {
+            if (DeepShadeKernelSource.Build(palette.HlslPrelude, palette.HlslPaletteBody) is { } hlsl)
+                prog = BuildProgram(hlsl, DeepShadeKernelSource.EntryPoint,
+                    0u, (uint)TShift, (uint)TShift + 1, (uint)UShift, (uint)ColorBinding);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[VulkanComputeKernel] palette '{id}' deep colour pass compile failed; staying on the CPU: {ex.Message}");
+        }
+        _shadeByPalette[id] = prog;
+        return prog != null;
+    }
+
+    // The program of the active request, when it asks for this dispatch.
+    private Program? ShadeProgram(int n)
+        => DeepShade is { } s && PixelMask == null && s.Matches(n) ? _shadeByPalette.GetValueOrDefault(s.Palette.PaletteId) : null;
+
+    /// <summary>The colour pass over the frame's iterations and final z / dz (_buf[2],
+    /// _buf[4]) in one submit, with the copy out of the colours and the counters.</summary>
+    private void ShadePerturbOutputs(GpuDeepShade s, Program prog, int n)
+    {
+        const int statBytes = GpuDeepShade.StatWords * sizeof(uint);
+        if (_shadeParams.Buffer.Handle == 0)
+        {
+            _shadeParams = AllocBuffer(GpuDeepShade.ConstantBytes, BufferUsageFlags.UniformBufferBit);
+            _shadeStats = AllocBuffer(statBytes, BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferDstBit, Residency.Output);
+        }
+        var constants = s.ToConstants();
+        WriteBytes(_shadeParams, &constants, GpuDeepShade.ConstantBytes);
+        ZeroDevice(_shadeStats);
+
+        DescriptorPool pool = default;
+        CommandBuffer cmd = default;
+        bool submitted = false;
+        try
+        {
+            var poolSizes = stackalloc DescriptorPoolSize[2]
+            {
+                new DescriptorPoolSize { Type = DescriptorType.UniformBuffer, DescriptorCount = 1 },
+                new DescriptorPoolSize { Type = DescriptorType.StorageBuffer, DescriptorCount = 4 },
+            };
+            var dpci = new DescriptorPoolCreateInfo
+            {
+                SType = StructureType.DescriptorPoolCreateInfo,
+                MaxSets = 1, PoolSizeCount = 2, PPoolSizes = poolSizes,
+            };
+            Check(_vk.CreateDescriptorPool(_device, in dpci, null, out pool), "vkCreateDescriptorPool");
+            var dslLocal = prog.Dsl;
+            var dsai = new DescriptorSetAllocateInfo
+            {
+                SType = StructureType.DescriptorSetAllocateInfo,
+                DescriptorPool = pool, DescriptorSetCount = 1, PSetLayouts = &dslLocal,
+            };
+            Check(_vk.AllocateDescriptorSets(_device, in dsai, out DescriptorSet set), "vkAllocateDescriptorSets");
+            ReadOnlySpan<Buffer> bufs = [_shadeParams.Buffer, _buf[2].Buffer, _buf[4].Buffer, _shadeStats.Buffer, _buf[5].Buffer];
+            var infos = stackalloc DescriptorBufferInfo[5];
+            var writes = stackalloc WriteDescriptorSet[5];
+            for (int i = 0; i < 5; i++)
+            {
+                infos[i] = new DescriptorBufferInfo { Buffer = bufs[i], Offset = 0, Range = Vk.WholeSize };
+                writes[i] = new WriteDescriptorSet
+                {
+                    SType = StructureType.WriteDescriptorSet,
+                    DstSet = set, DstBinding = prog.Bindings[i], DescriptorCount = 1,
+                    DescriptorType = i == 0 ? DescriptorType.UniformBuffer : DescriptorType.StorageBuffer,
+                    PBufferInfo = &infos[i],
+                };
+            }
+            _vk.UpdateDescriptorSets(_device, 5, writes, 0, null);
+
+            var cbai = new CommandBufferAllocateInfo
+            {
+                SType = StructureType.CommandBufferAllocateInfo,
+                CommandPool = _cmdPool, Level = CommandBufferLevel.Primary, CommandBufferCount = 1,
+            };
+            Check(_vk.AllocateCommandBuffers(_device, in cbai, out cmd), "vkAllocateCommandBuffers");
+            var begin = new CommandBufferBeginInfo
+            {
+                SType = StructureType.CommandBufferBeginInfo, Flags = CommandBufferUsageFlags.OneTimeSubmitBit,
+            };
+            Check(_vk.BeginCommandBuffer(cmd, in begin), "vkBeginCommandBuffer");
+            _timer.Begin(cmd);
+            FlushPending(cmd);   // the zeroed counters
+            var barrier = new MemoryBarrier
+            {
+                SType = StructureType.MemoryBarrier,
+                SrcAccessMask = AccessFlags.ShaderWriteBit, DstAccessMask = AccessFlags.ShaderReadBit,
+            };
+            _vk.CmdPipelineBarrier(cmd, PipelineStageFlags.ComputeShaderBit, PipelineStageFlags.ComputeShaderBit,
+                0, 1, &barrier, 0, null, 0, null);   // the bands' outputs, from their own submits
+            _vk.CmdBindPipeline(cmd, PipelineBindPoint.Compute, prog.Pipeline);
+            _vk.CmdBindDescriptorSets(cmd, PipelineBindPoint.Compute, prog.Layout, 0, 1, &set, 0, null);
+            _vk.CmdDispatch(cmd, s.GroupsX, s.GroupsY, 1);
+            _timer.Mark(cmd, GpuStage.Dispatch);
+            RecordReadback(cmd, Out(_buf[5], (long)n * sizeof(uint)), Out(_shadeStats, statBytes));
+            Check(_vk.EndCommandBuffer(cmd), "vkEndCommandBuffer");
+            var submit = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = 1, PCommandBuffers = &cmd };
+            submitted = true;
+            Check(_vk.QueueSubmit(_ctx.ComputeQueue, 1, &submit, default), "vkQueueSubmit");
+            WaitQueue();
+            submitted = false;
+        }
+        finally
+        {
+            if (submitted) _vk.QueueWaitIdle(_ctx.ComputeQueue);   // never free a running command buffer
+            if (cmd.Handle != 0) _vk.FreeCommandBuffers(_device, _cmdPool, 1, in cmd);
+            if (pool.Handle != 0) _vk.DestroyDescriptorPool(_device, pool, null);
+        }
     }
 
     /// <summary>#607 / G4.6 — the orbit kernel's double work is the plain kernel's.</summary>
@@ -1455,18 +1622,9 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             stackalloc Buffer[] { _fxRefZ.Buffer, _buf[2].Buffer, _buf[3].Buffer, _buf[4].Buffer, BandWork(BandCount(width, height, maxIter, prog.Shape)) },
             stackalloc uint[] { (uint)TShift, (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3 },
             wave,
-            Out(_buf[2], n * sizeof(uint)), Out(_buf[3], n * sizeof(float)), Out(_buf[4], n * 4 * sizeof(float)));
+            PerturbOuts(n));
 
-        long tDispatch = Stopwatch.GetTimestamp();
-        var mask = ActiveMask(width, height);   // #1394
-        ReadIter(_buf[2], iterDst, n, mask);
-        ReadFloats(_buf[3], smoothDst, n, mask);
-        ReadFinalZD(_buf[4], finalZrDst, finalZiDst, finalDrDst, finalDiDst, n, mask);
-        long tEnd = Stopwatch.GetTimestamp();
-        EndFrameTiming();   // #1329
-        double freq = Stopwatch.Frequency;
-        LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
-        LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
+        ReadPerturbOutputs(n, t0, iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst, ActiveMask(width, height));
     }
 
     /// <summary>#1334 — test hook (per thread): wait for the queue to go idle after
@@ -1950,18 +2108,9 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
                 (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3,
             },
             wave,
-            Out(_buf[2], n * sizeof(uint)), Out(_buf[3], n * sizeof(float)), Out(_buf[4], n * 4 * sizeof(float)));
+            PerturbOuts(n));
 
-        long tDispatch = Stopwatch.GetTimestamp();
-        var mask = ActiveMask(width, height);   // #1394
-        ReadIter(_buf[2], iterDst, n, mask);
-        ReadFloats(_buf[3], smoothDst, n, mask);
-        ReadFinalZD(_buf[4], finalZrDst, finalZiDst, finalDrDst, finalDiDst, n, mask);
-        long tEnd = Stopwatch.GetTimestamp();
-        EndFrameTiming();   // #1329
-        double freq = Stopwatch.Frequency;
-        LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
-        LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
+        ReadPerturbOutputs(n, t0, iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst, ActiveMask(width, height));
     }
 
     // ── #1630 (epic #1623, S7) — the LA stage perturbation kernel ─────────────────
@@ -2072,18 +2221,9 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
                 (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3,
             },
             wave,
-            Out(_buf[2], n * sizeof(uint)), Out(_buf[3], n * sizeof(float)), Out(_buf[4], n * 4 * sizeof(float)));
+            PerturbOuts(n));
 
-        long tDispatch = Stopwatch.GetTimestamp();
-        var mask = ActiveMask(width, height);
-        ReadIter(_buf[2], iterDst, n, mask);
-        ReadFloats(_buf[3], smoothDst, n, mask);
-        ReadFinalZD(_buf[4], finalZrDst, finalZiDst, finalDrDst, finalDiDst, n, mask);
-        long tEnd = Stopwatch.GetTimestamp();
-        EndFrameTiming();
-        double freq = Stopwatch.Frequency;
-        LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
-        LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
+        ReadPerturbOutputs(n, t0, iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst, ActiveMask(width, height));
     }
 
     public void RunPerturbLa(
@@ -2161,18 +2301,9 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
                 (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3,
             },
             wave,
-            Out(_buf[2], n * sizeof(uint)), Out(_buf[3], n * sizeof(float)), Out(_buf[4], n * 4 * sizeof(float)));
+            PerturbOuts(n));
 
-        long tDispatch = Stopwatch.GetTimestamp();
-        var mask = ActiveMask(width, height);
-        ReadIter(_buf[2], iterDst, n, mask);
-        ReadFloats(_buf[3], smoothDst, n, mask);
-        ReadFinalZD(_buf[4], finalZrDst, finalZiDst, finalDrDst, finalDiDst, n, mask);
-        long tEnd = Stopwatch.GetTimestamp();
-        EndFrameTiming();
-        double freq = Stopwatch.Frequency;
-        LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
-        LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
+        ReadPerturbOutputs(n, t0, iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst, ActiveMask(width, height));
     }
 
     // #88 / G4.5b — the flattened BLA table (t10). Always bound; a 5-double
@@ -2423,6 +2554,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     private int[]? _defIter;
     private float[]? _defSmooth, _defZr, _defZi, _defDr, _defDi;
     private int _defN;
+    private bool _defUncopied;   // #2028: the frame recorded no copy out of its pending outputs
 
     private readonly struct SyncScope : IDisposable
     {
@@ -2441,22 +2573,38 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         if (_disposed || !ReferenceEquals(iterDst, _defIter)) return;
         var parts = outputs & _defPending;
         if (parts == GpuAuxOutputs.None) return;
-        ReadAux(parts, _defN, _defIter!, _defSmooth!, _defZr!, _defZi!, _defDr!, _defDi!);
+        ReadPending(parts);
         _defPending &= ~parts;
         if (_defPending == GpuAuxOutputs.None) ClearDeferred();
+    }
+
+    public void DropDeferred(int[] iterDst)
+    {
+        using var sync = Sync();
+        if (ReferenceEquals(iterDst, _defIter)) ClearDeferred();
+    }
+
+    private void ReadPending(GpuAuxOutputs parts)
+    {
+        if (_defUncopied)   // #2028
+            SubmitReadback(
+                (parts & GpuAuxOutputs.Iterations) != 0 ? Out(_buf[2], (long)_defN * sizeof(uint)) : default,
+                (parts & GpuAuxOutputs.FinalZ) != 0 ? Out(_buf[4], (long)_defN * 4 * sizeof(float)) : default);
+        ReadAux(parts, _defN, _defIter!, _defSmooth!, _defZr!, _defZi!, _defDr!, _defDi!);
     }
 
     private void FlushDeferred(int[]? nextIterDst)
     {
         if (_defPending == GpuAuxOutputs.None) return;
         if (!ReferenceEquals(nextIterDst, _defIter))
-            ReadAux(_defPending, _defN, _defIter!, _defSmooth!, _defZr!, _defZi!, _defDr!, _defDi!);
+            ReadPending(_defPending);
         ClearDeferred();
     }
 
     private void ClearDeferred()
     {
         _defPending = GpuAuxOutputs.None;
+        _defUncopied = false;
         _defIter = null;
         _defSmooth = _defZr = _defZi = _defDr = _defDi = null;
         _defN = 0;
@@ -2540,6 +2688,9 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         DropFloat2Programs();   // #2030
         if (_perturbLaFx != null) { DestroyProgram(_perturbLaFx); _perturbLaFx = null; }   // #1664
         FreeBuffer(ref _laFxStepBuf);
+        foreach (var p in _shadeByPalette.Values) if (p != null) DestroyProgram(p);   // #2028
+        _shadeByPalette.Clear();
+        FreeBuffer(ref _shadeParams); FreeBuffer(ref _shadeStats);
         if (_perturbF32 != null) { DestroyProgram(_perturbF32); _perturbF32 = null; }
         FreeBuffer(ref _fxRefZ);
         FreeBuffer(ref _laFxRef);   // #1887

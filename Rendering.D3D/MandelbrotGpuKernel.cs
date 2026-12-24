@@ -369,6 +369,8 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         // #1394 — the tuning frames time whole frames, even when a masked pass asks first.
         var mask = PixelMask;
         PixelMask = null;
+        var shade = DeepShade;   // #2028
+        DeepShade = null;
         GpuGroupShape winner;
         try
         {
@@ -376,7 +378,7 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
                 GpuGroupShapes.SourceHash("fxc-cs_5_0\n" + SlotSource(slot)), GpuGroupShapes.Candidates,
                 shape => { SetShape(slot, shape); return GpuGroupShapes.Representative(this, slot); });
         }
-        finally { PixelMask = mask; }
+        finally { PixelMask = mask; DeepShade = shade; }
         SetShape(slot, winner);
     }
 
@@ -391,6 +393,8 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         _waveResolved = true;   // marked first: the tuning frames re-enter here (with the schedule set)
         var mask = PixelMask;
         PixelMask = null;
+        var shade = DeepShade;   // #2028
+        DeepShade = null;
         var budget = ShallowBudget;
         ShallowBudget = new ShallowBandBudget { TargetMs = budget.TargetMs };
         try
@@ -400,7 +404,7 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
                 GpuGroupShapes.SourceHash("fxc-cs_5_0\n" + SlotSource(GpuGroupShapes.SlotEscape)),
                 threads => GpuWavefront.RepresentativeShallow(this, threads, frame));
         }
-        finally { PixelMask = mask; ShallowBudget = budget; }
+        finally { PixelMask = mask; DeepShade = shade; ShallowBudget = budget; }
     }
 
     private void SetShape(string slot, GpuGroupShape shape)
@@ -655,6 +659,7 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         if (_iterBuf != null && _allocPixels == n) return;
 
         _iterSrv?.Dispose(); _iterSrv = null;   // #1332
+        _finalZDSrv?.Dispose(); _finalZDSrv = null;   // #2028
         _iterUav?.Dispose();
         _smoothUav?.Dispose();
         _finalZDUav?.Dispose();
@@ -836,6 +841,11 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         }
     }
 
+    public void DropDeferred(int[] iterDst)
+    {
+        lock (_d3dGate) { if (ReferenceEquals(iterDst, _defIter)) ClearDeferred(); }
+    }
+
     private void FlushDeferredLocked(int[] nextIterDst)
     {
         if (_defPending == GpuAuxOutputs.None) return;
@@ -932,6 +942,15 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     private ID3D11UnorderedAccessView? _escUav;
     private ID3D11ShaderResourceView? _iterSrv;
 
+    // One of the per-pixel output buffers as a shader input.
+    private ID3D11ShaderResourceView OutputSrv(ID3D11Buffer? buf)
+        => _device.CreateShaderResourceView(buf, new ShaderResourceViewDescription
+        {
+            Format = Vortice.DXGI.Format.Unknown,
+            ViewDimension = Vortice.Direct3D.ShaderResourceViewDimension.Buffer,
+            Buffer = new BufferShaderResourceView { FirstElement = 0, NumElements = (uint)_allocPixels },
+        });
+
     private void DispatchAnyEscaped(int n, int maxIter)
     {
         if (_csAnyEscaped == null)
@@ -955,12 +974,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 Buffer = new BufferUnorderedAccessView { FirstElement = 0, NumElements = 3, Flags = 0 },
             });
         }
-        _iterSrv ??= _device.CreateShaderResourceView(_iterBuf, new ShaderResourceViewDescription
-        {
-            Format = Vortice.DXGI.Format.Unknown,
-            ViewDimension = Vortice.Direct3D.ShaderResourceViewDimension.Buffer,
-            Buffer = new BufferShaderResourceView { FirstElement = 0, NumElements = (uint)_allocPixels },
-        });
+        _iterSrv ??= OutputSrv(_iterBuf);
         uint groups = (uint)((n + 255) / 256);
         uint gx = Math.Min(groups, 65535u), gy = (groups + gx - 1) / gx;
         var m = _ctx.Map(_escParams!, 0, Vortice.Direct3D11.MapMode.WriteDiscard, MapFlags.None);
@@ -2552,6 +2566,11 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         float[] finalZrDst, float[] finalZiDst, float[] finalDrDst, float[] finalDiDst,
         Action? extraCopies = null, GpuPixelMask? mask = null)
     {
+        if (extraCopies == null && mask == null && ShadeProgram(n) is { } shader)   // #2028
+        {
+            ShadePerturbOutputs(DeepShade!, shader, n, t0, iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst);
+            return;
+        }
         {
             _timer.Begin();
             CopyAux(GpuAuxOutputs.All);
@@ -2567,6 +2586,120 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
             LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
         }
+    }
+
+    // ── #2028: the deep frame's colours on the GPU (GpuDeepShade) ────────────────
+
+    // By PaletteId; null = it didn't compile (the CPU colours that theme's deep frames).
+    private readonly Dictionary<string, ID3D11ComputeShader?> _shadeByPalette = new(StringComparer.Ordinal);
+    private ID3D11Buffer? _shadeParams, _shadeStats, _shadeStatsStaging;
+    private ID3D11UnorderedAccessView? _shadeStatsUav;
+    private ID3D11ShaderResourceView? _finalZDSrv;
+
+    public bool SupportsDeepShade => true;
+
+    /// <summary>#2028 — see <see cref="IGpuKernel.DeepShade"/>.</summary>
+    public GpuDeepShade? DeepShade { get; set; }
+
+    public bool PrepareDeepShade(FracturingFog.Interefaces.IGpuHlslPalette palette)
+    {
+        string id = palette.PaletteId ?? "";
+        if (id.Length == 0) return false;
+        lock (_d3dGate)
+        {
+            if (_disposed) return false;
+            if (_shadeByPalette.TryGetValue(id, out var known)) return known != null;
+            ID3D11ComputeShader? cs = null;
+            try
+            {
+                if (DeepShadeKernelSource.Build(palette.HlslPrelude, palette.HlslPaletteBody) is { } hlsl)
+                    cs = CompileShader(hlsl, label: $"deepshade.{id}", DeepShadeKernelSource.EntryPoint);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"[MandelbrotGpuKernel] palette '{id}' deep colour pass compile failed; staying on the CPU: {ex.Message}");
+            }
+            _shadeByPalette[id] = cs;
+            return cs != null;
+        }
+    }
+
+    // The shader of the active request, when it asks for this dispatch.
+    private ID3D11ComputeShader? ShadeProgram(int n)
+        => DeepShade is { } s && s.Matches(n) ? _shadeByPalette.GetValueOrDefault(s.Palette.PaletteId) : null;
+
+    private void EnsureShadeBuffers()
+    {
+        _finalZDSrv ??= OutputSrv(_finalZDBuf);
+        _iterSrv ??= OutputSrv(_iterBuf);
+        if (_shadeStatsUav != null) return;
+        const uint bytes = GpuDeepShade.StatWords * sizeof(uint);
+        _shadeParams = _device.CreateBuffer(new BufferDescription(GpuDeepShade.ConstantBytes, BindFlags.ConstantBuffer,
+            ResourceUsage.Dynamic, CpuAccessFlags.Write));
+        _shadeStats = _device.CreateBuffer(new BufferDescription
+        {
+            ByteWidth = bytes, BindFlags = BindFlags.UnorderedAccess, Usage = ResourceUsage.Default,
+            MiscFlags = ResourceOptionFlags.BufferStructured, StructureByteStride = sizeof(uint),
+        });
+        _shadeStatsStaging = _device.CreateBuffer(new BufferDescription
+        {
+            ByteWidth = bytes, Usage = ResourceUsage.Staging, CPUAccessFlags = CpuAccessFlags.Read,
+        });
+        _shadeStatsUav = _device.CreateUnorderedAccessView(_shadeStats, new UnorderedAccessViewDescription
+        {
+            Format = Vortice.DXGI.Format.Unknown,
+            ViewDimension = UnorderedAccessViewDimension.Buffer,
+            Buffer = new BufferUnorderedAccessView { FirstElement = 0, NumElements = GpuDeepShade.StatWords, Flags = 0 },
+        });
+    }
+
+    /// <summary>The colour pass over the frame's iterations and final z / dz, then only the
+    /// colours read back; the inputs stay pending (<see cref="ReadDeferred"/>).</summary>
+    private unsafe void ShadePerturbOutputs(GpuDeepShade s, ID3D11ComputeShader shader, int n, long t0,
+        int[] iterDst, float[] smoothDst, float[] finalZrDst, float[] finalZiDst, float[] finalDrDst, float[] finalDiDst)
+    {
+        EnsureColorBuffers(n);
+        EnsureShadeBuffers();
+        var mapped = _ctx.Map(_shadeParams!, 0, Vortice.Direct3D11.MapMode.WriteDiscard, MapFlags.None);
+        *(GpuDeepShade.Constants*)mapped.DataPointer = s.ToConstants();
+        _ctx.Unmap(_shadeParams!, 0);
+        _ctx.ClearUnorderedAccessView(_shadeStatsUav!, new Vortice.Mathematics.Int4(0, 0, 0, 0));
+        _timer.Begin();
+        _ctx.CSSetShader(shader);
+        _ctx.CSSetConstantBuffer(0, _shadeParams);
+        _ctx.CSSetShaderResource(0, _iterSrv);
+        _ctx.CSSetShaderResource(1, _finalZDSrv);
+        _ctx.CSSetUnorderedAccessView(0, _shadeStatsUav);
+        _ctx.CSSetUnorderedAccessView(3, _colorUav);
+        _ctx.Dispatch(s.GroupsX, s.GroupsY, 1);
+        _ctx.CSUnsetUnorderedAccessView(3);
+        _ctx.CSUnsetUnorderedAccessView(0);
+        _ctx.CSUnsetShaderResource(1);
+        _ctx.CSUnsetShaderResource(0);
+        _timer.Mark(GpuStage.Dispatch);
+        _ctx.CopyResource(_colorStaging!, _colorBuf!);
+        _ctx.CopyResource(_shadeStatsStaging!, _shadeStats!);
+        _timer.Mark(GpuStage.CopyOut);
+
+        long tDispatch = System.Diagnostics.Stopwatch.GetTimestamp();
+        var colours = _ctx.Map(_colorStaging!, 0, Vortice.Direct3D11.MapMode.Read, MapFlags.None);
+        try { new ReadOnlySpan<uint>((void*)colours.DataPointer, n).CopyTo(s.ColorDst); }
+        finally { _ctx.Unmap(_colorStaging!, 0); }
+        var stats = _ctx.Map(_shadeStatsStaging!, 0, Vortice.Direct3D11.MapMode.Read, MapFlags.None);
+        try { s.Complete(new ReadOnlySpan<uint>((void*)stats.DataPointer, GpuDeepShade.StatWords)); }
+        finally { _ctx.Unmap(_shadeStatsStaging!, 0); }
+
+        _defIter = iterDst; _defSmooth = smoothDst;
+        _defZr = finalZrDst; _defZi = finalZiDst; _defDr = finalDrDst; _defDi = finalDiDst;
+        _defN = n;
+        _defPending = GpuAuxOutputs.Iterations | GpuAuxOutputs.FinalZ;
+
+        LastGpuStageTimes = _timer.EndFrame();
+        long tEnd = System.Diagnostics.Stopwatch.GetTimestamp();
+        double freq = System.Diagnostics.Stopwatch.Frequency;
+        LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
+        LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
     }
 
     // #88 / G4.5 — SA cbuffer (b0 of CSPerturbSA): 5 doubles then 10 ints = 80 bytes,
@@ -2746,6 +2879,11 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         try { _orbitOutUav?.Dispose(); } catch { }
         try { _orbitOutBuf?.Dispose(); } catch { }
         try { _orbitOutStaging?.Dispose(); } catch { }
+        foreach (var cs in _shadeByPalette.Values) try { cs?.Dispose(); } catch { }   // #2028
+        _shadeByPalette.Clear();
+        try { _finalZDSrv?.Dispose(); } catch { }
+        try { _shadeStatsUav?.Dispose(); } catch { }
+        try { _shadeStats?.Dispose(); _shadeStatsStaging?.Dispose(); _shadeParams?.Dispose(); } catch { }
         try { _saParamsBuf?.Dispose(); } catch { }
         try { _blaSrv?.Dispose(); } catch { }
         try { _blaBuf?.Dispose(); } catch { }

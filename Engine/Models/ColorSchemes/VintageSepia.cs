@@ -74,5 +74,6 @@ namespace FracturingFog.Models
 ";
 
         public string PaletteId => "VintageSepiaMap/v1";
+        public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
     }
 }

@@ -70,6 +70,8 @@ public sealed partial class MandelbrotCalculator
         double hd = Math.Sqrt(effImgW * effImgW * 0.25 + effImgH * effImgH * 0.25);
         SelectLaAtFx(t, scale * (hd + Math.Sqrt(PixelJitter.X * PixelJitter.X + PixelJitter.Y * PixelJitter.Y)));
         var gat = _laAtFx is { } afx ? FracturingFog.Rendering.GpuLaAt.FromFx(afx) : default;
+        TakeDeferredAux();   // #2028
+        var shade = DeepShadeFor(kernel, colorMap, maxIt, scaleE);   // #2028
         try
         {
             kernel.RunPerturbLaFloatExp(
@@ -86,12 +88,14 @@ public sealed partial class MandelbrotCalculator
             OnGpuPerturbationFailed(ex);
             return false;
         }
+        finally { if (shade != null) kernel.DeepShade = null; }
 
         // The kernel writes dz/dc · 2^scaleE (#1660). #1843: straight into the distance
         // unit (· 2^-scaleE-DistanceUnitExp2), finite past double's range.
         _po.CancellationToken = ct;
         int unitE = DistanceUnitExp2;
-        ParallelForRows(0, Height, _po, y =>
+        if (shade is { Done: true }) DeferDeepAux(kernel, shade, maxIt, 1.0, -scaleE - unitE);   // #2028: coloured already
+        else ParallelForRows(0, Height, _po, y =>
         {
             if (ct.IsCancellationRequested || !GpuRowMarked(y)) return;
             int rb = y * Width;

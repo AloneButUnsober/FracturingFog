@@ -71,5 +71,6 @@ namespace FracturingFog.Models
 ";
 
         public string PaletteId => "TwilightCyclicMap/v1";
+        public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
     }
 }

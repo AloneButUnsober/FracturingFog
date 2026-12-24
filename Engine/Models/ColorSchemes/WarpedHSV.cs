@@ -63,5 +63,6 @@ namespace FracturingFog.Models
 ";
 
         public string PaletteId => "WarpedHsvMap/v1";
+        public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
     }
 }

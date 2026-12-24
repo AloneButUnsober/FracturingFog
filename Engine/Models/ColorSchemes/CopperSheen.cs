@@ -76,5 +76,6 @@ namespace FracturingFog.Models
 ";
 
         public string PaletteId => "CopperSheenMap/v1";
+        public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
     }
 }
