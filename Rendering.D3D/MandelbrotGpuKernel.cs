@@ -369,6 +369,8 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         // #1394 — the tuning frames time whole frames, even when a masked pass asks first.
         var mask = PixelMask;
         PixelMask = null;
+        var shade = DeepShade;   // #2028
+        DeepShade = null;
         GpuGroupShape winner;
         try
         {
@@ -376,7 +378,7 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
                 GpuGroupShapes.SourceHash("fxc-cs_5_0\n" + SlotSource(slot)), GpuGroupShapes.Candidates,
                 shape => { SetShape(slot, shape); return GpuGroupShapes.Representative(this, slot); });
         }
-        finally { PixelMask = mask; }
+        finally { PixelMask = mask; DeepShade = shade; }
         SetShape(slot, winner);
     }
 
@@ -391,6 +393,8 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         _waveResolved = true;   // marked first: the tuning frames re-enter here (with the schedule set)
         var mask = PixelMask;
         PixelMask = null;
+        var shade = DeepShade;   // #2028
+        DeepShade = null;
         var budget = ShallowBudget;
         ShallowBudget = new ShallowBandBudget { TargetMs = budget.TargetMs };
         try
@@ -400,7 +404,7 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
                 GpuGroupShapes.SourceHash("fxc-cs_5_0\n" + SlotSource(GpuGroupShapes.SlotEscape)),
                 threads => GpuWavefront.RepresentativeShallow(this, threads, frame));
         }
-        finally { PixelMask = mask; ShallowBudget = budget; }
+        finally { PixelMask = mask; DeepShade = shade; ShallowBudget = budget; }
     }
 
     private void SetShape(string slot, GpuGroupShape shape)
@@ -655,6 +659,7 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         if (_iterBuf != null && _allocPixels == n) return;
 
         _iterSrv?.Dispose(); _iterSrv = null;   // #1332
+        _finalZDSrv?.Dispose(); _finalZDSrv = null;   // #2028
         _iterUav?.Dispose();
         _smoothUav?.Dispose();
         _finalZDUav?.Dispose();
@@ -836,6 +841,11 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
         }
     }
 
+    public void DropDeferred(int[] iterDst)
+    {
+        lock (_d3dGate) { if (ReferenceEquals(iterDst, _defIter)) ClearDeferred(); }
+    }
+
     private void FlushDeferredLocked(int[] nextIterDst)
     {
         if (_defPending == GpuAuxOutputs.None) return;
@@ -932,6 +942,15 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     private ID3D11UnorderedAccessView? _escUav;
     private ID3D11ShaderResourceView? _iterSrv;
 
+    // One of the per-pixel output buffers as a shader input.
+    private ID3D11ShaderResourceView OutputSrv(ID3D11Buffer? buf)
+        => _device.CreateShaderResourceView(buf, new ShaderResourceViewDescription
+        {
+            Format = Vortice.DXGI.Format.Unknown,
+            ViewDimension = Vortice.Direct3D.ShaderResourceViewDimension.Buffer,
+            Buffer = new BufferShaderResourceView { FirstElement = 0, NumElements = (uint)_allocPixels },
+        });
+
     private void DispatchAnyEscaped(int n, int maxIter)
     {
         if (_csAnyEscaped == null)
@@ -955,12 +974,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 Buffer = new BufferUnorderedAccessView { FirstElement = 0, NumElements = 3, Flags = 0 },
             });
         }
-        _iterSrv ??= _device.CreateShaderResourceView(_iterBuf, new ShaderResourceViewDescription
-        {
-            Format = Vortice.DXGI.Format.Unknown,
-            ViewDimension = Vortice.Direct3D.ShaderResourceViewDimension.Buffer,
-            Buffer = new BufferShaderResourceView { FirstElement = 0, NumElements = (uint)_allocPixels },
-        });
+        _iterSrv ??= OutputSrv(_iterBuf);
         uint groups = (uint)((n + 255) / 256);
         uint gx = Math.Min(groups, 65535u), gy = (groups + gx - 1) / gx;
         var m = _ctx.Map(_escParams!, 0, Vortice.Direct3D11.MapMode.WriteDiscard, MapFlags.None);
@@ -2428,6 +2442,8 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         int timed = MandelbrotKernelSource.PerturbBudgetMs > 0 ? MandelbrotKernelSource.PerturbTimedBands(bandCount) : Math.Min(bandCount - 1, 1);
         long tStart = 0;
         double band0Ms = 0, band1Ms = 0;
+        double bandMs = 0;     // #2206: the time per band, from the last waits
+        long tWaited = 0;
         for (int bandIndex = 0; bandIndex < bandCount; bandIndex++)
         {
             var (rowBase, rows) = bands[bandIndex];
@@ -2447,7 +2463,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             if (bandIndex == 0) tStart = tBand;
             if (bandIndex < timed)
             {
-                WaitBand(_bandDone[bandIndex % BandEvents], spin: true);   // nothing queued behind it: don't oversleep
+                WaitBand(_bandDone[bandIndex % BandEvents], queuedMs: 0);   // nothing queued behind it: don't oversleep
                 long now = System.Diagnostics.Stopwatch.GetTimestamp();
                 double ms = (now - tBand) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 double elapsed = (now - tStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -2456,17 +2472,21 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                     throw new TimeoutException(MandelbrotKernelSource.PerturbTooSlowMessage(band0Ms, band1Ms, timed, bandCount, label));
                 if (PerturbBandLookahead < 0) lookahead = AutoLookahead(bandIndex == 0 ? band0Ms : Math.Min(band0Ms, band1Ms));
                 LastPerturbLookahead = lookahead;
-            }
-            else if (lookahead == 0)
-            {
-                WaitBand(_bandDone[bandIndex % BandEvents]);   // one band at a time
+                bandMs = bandIndex == 0 ? band0Ms : Math.Min(band0Ms, band1Ms);
+                tWaited = now;
             }
             else if (bandIndex >= lookahead)
             {
-                WaitBand(_bandDone[(bandIndex - lookahead) % BandEvents]);   // keep at most lookahead + 1 queued
+                // Keep at most lookahead + 1 queued (0: one band at a time).
+                WaitBand(_bandDone[(bandIndex - lookahead) % BandEvents], lookahead * bandMs);
+                // #2206 — the queue ran since the last wait, so the time between two waits is
+                // a band's: later bands may be far shorter than the timed ones (or longer).
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (bandIndex - lookahead >= timed) bandMs = (now - tWaited) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                tWaited = now;
             }
         }
-        WaitBand(_bandDone![(bandCount - 1) % BandEvents], spin: true);   // the readback below then finds the GPU idle
+        WaitBand(_bandDone![(bandCount - 1) % BandEvents], queuedMs: 0);   // the readback below then finds the GPU idle
     }
 
     /// <summary>#1318 — bands queued ahead of the one the CPU waits for; a present waits
@@ -2475,10 +2495,12 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     /// band 0's time. Test / probe hook.</summary>
     public static int PerturbBandLookahead = -1;
 
-    /// <summary>#1318 — the GPU work kept queued ahead of the wait (ms). The wait polls
+    /// <summary>#1318 — the GPU work kept queued ahead of the wait (ms). The wait polled
     /// with Sleep(1), which on Windows can take a whole ~15.6 ms timer tick: with less
     /// queued than that the GPU ran dry between short bands (68 bands of ~9 ms on a
-    /// GT 710: +14 % wall time at one band ahead).</summary>
+    /// GT 710: +14 % wall time at one band ahead). Bands under ~5 ms never got there,
+    /// <see cref="BandEvents"/> being the most that are queued: see <see cref="WaitBand"/>
+    /// (#2206).</summary>
     public const double QueueTargetMs = 32.0;
 
     /// <summary>#1318 — bands to keep queued for bands of <paramref name="bandMs"/>:
@@ -2491,6 +2513,9 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
 
     /// <summary>#1318 — the perturbation bands of the last deep frame.</summary>
     public int LastPerturbBandCount { get; private set; }
+
+    private ShortSleep? _sleep;
+    private bool _sleepTried;
 
     private const int BandEvents = 8;   // > the largest lookahead used
     private ID3D11Query[]? _bandDone;
@@ -2507,11 +2532,18 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     /// so another thread can present meanwhile. Called with the gate held (once); it is
     /// held again on return. A lost device ends the wait (the readback then throws);
     /// a kernel disposed meanwhile (the host rebuilds kernels under the gate) throws.
-    /// <paramref name="spin"/>: poll with Thread.Yield only. Sleep(1) can take a whole
-    /// ~15.6 ms Windows timer tick, which idles the GPU when nothing is queued behind
-    /// the band waited for (band 0, the last band).</summary>
-    private void WaitBand(ID3D11Query done, bool spin = false)
+    /// <para>#2206 — <paramref name="queuedMs"/>: the GPU work queued behind the band waited
+    /// for. The wait must end before that runs out, or the GPU idles. Thread.Sleep(1) can
+    /// take a whole ~15.6 ms Windows timer tick: 135 bands of 0.17 ms on an RTX 5080, eight
+    /// queued at a time, made a 22.7 ms frame take 218 ms. So the wait sleeps on a
+    /// high-resolution timer (<see cref="ShortSleep"/>), and polls with Thread.Yield alone
+    /// when less is queued than that sleep may take (band 0, the last band, a fast GPU's
+    /// short bands). Without such a timer (before Windows 10 1803) it is Sleep(1) or
+    /// Yield by the same rule (<see cref="GpuBandWaits"/>).</para></summary>
+    private void WaitBand(ID3D11Query done, double queuedMs)
     {
+        if (!_sleepTried) { _sleepTried = true; _sleep = ShortSleep.Create(); }
+        var wait = GpuBandWaits.For(_sleep != null, queuedMs);
         for (int polls = 0; ; polls++)
         {
             var r = _ctx.GetData(done, IntPtr.Zero, 0, AsyncGetDataFlags.None);
@@ -2519,8 +2551,9 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             System.Threading.Monitor.Exit(_d3dGate);
             try
             {
-                if (spin || polls < 16) System.Threading.Thread.Yield();
-                else System.Threading.Thread.Sleep(1);
+                if (polls < 16 || wait == GpuBandWait.Spin) System.Threading.Thread.Yield();
+                else if (wait == GpuBandWait.Tick) System.Threading.Thread.Sleep(1);
+                else if (!_sleep!.Sleep(GpuBandWaits.ShortSleepMs)) wait = GpuBandWait.Spin;   // the timer failed
             }
             finally { System.Threading.Monitor.Enter(_d3dGate); }
             if (_disposed) throw new ObjectDisposedException(nameof(MandelbrotGpuKernel), "disposed during a deep frame");
@@ -2533,6 +2566,11 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         float[] finalZrDst, float[] finalZiDst, float[] finalDrDst, float[] finalDiDst,
         Action? extraCopies = null, GpuPixelMask? mask = null)
     {
+        if (extraCopies == null && mask == null && ShadeProgram(n) is { } shader)   // #2028
+        {
+            ShadePerturbOutputs(DeepShade!, shader, n, t0, iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst);
+            return;
+        }
         {
             _timer.Begin();
             CopyAux(GpuAuxOutputs.All);
@@ -2548,6 +2586,120 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
             LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
         }
+    }
+
+    // ── #2028: the deep frame's colours on the GPU (GpuDeepShade) ────────────────
+
+    // By PaletteId; null = it didn't compile (the CPU colours that theme's deep frames).
+    private readonly Dictionary<string, ID3D11ComputeShader?> _shadeByPalette = new(StringComparer.Ordinal);
+    private ID3D11Buffer? _shadeParams, _shadeStats, _shadeStatsStaging;
+    private ID3D11UnorderedAccessView? _shadeStatsUav;
+    private ID3D11ShaderResourceView? _finalZDSrv;
+
+    public bool SupportsDeepShade => true;
+
+    /// <summary>#2028 — see <see cref="IGpuKernel.DeepShade"/>.</summary>
+    public GpuDeepShade? DeepShade { get; set; }
+
+    public bool PrepareDeepShade(FracturingFog.Interefaces.IGpuHlslPalette palette)
+    {
+        string id = palette.PaletteId ?? "";
+        if (id.Length == 0) return false;
+        lock (_d3dGate)
+        {
+            if (_disposed) return false;
+            if (_shadeByPalette.TryGetValue(id, out var known)) return known != null;
+            ID3D11ComputeShader? cs = null;
+            try
+            {
+                if (DeepShadeKernelSource.Build(palette.HlslPrelude, palette.HlslPaletteBody) is { } hlsl)
+                    cs = CompileShader(hlsl, label: $"deepshade.{id}", DeepShadeKernelSource.EntryPoint);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"[MandelbrotGpuKernel] palette '{id}' deep colour pass compile failed; staying on the CPU: {ex.Message}");
+            }
+            _shadeByPalette[id] = cs;
+            return cs != null;
+        }
+    }
+
+    // The shader of the active request, when it asks for this dispatch.
+    private ID3D11ComputeShader? ShadeProgram(int n)
+        => DeepShade is { } s && s.Matches(n) ? _shadeByPalette.GetValueOrDefault(s.Palette.PaletteId) : null;
+
+    private void EnsureShadeBuffers()
+    {
+        _finalZDSrv ??= OutputSrv(_finalZDBuf);
+        _iterSrv ??= OutputSrv(_iterBuf);
+        if (_shadeStatsUav != null) return;
+        const uint bytes = GpuDeepShade.StatWords * sizeof(uint);
+        _shadeParams = _device.CreateBuffer(new BufferDescription(GpuDeepShade.ConstantBytes, BindFlags.ConstantBuffer,
+            ResourceUsage.Dynamic, CpuAccessFlags.Write));
+        _shadeStats = _device.CreateBuffer(new BufferDescription
+        {
+            ByteWidth = bytes, BindFlags = BindFlags.UnorderedAccess, Usage = ResourceUsage.Default,
+            MiscFlags = ResourceOptionFlags.BufferStructured, StructureByteStride = sizeof(uint),
+        });
+        _shadeStatsStaging = _device.CreateBuffer(new BufferDescription
+        {
+            ByteWidth = bytes, Usage = ResourceUsage.Staging, CPUAccessFlags = CpuAccessFlags.Read,
+        });
+        _shadeStatsUav = _device.CreateUnorderedAccessView(_shadeStats, new UnorderedAccessViewDescription
+        {
+            Format = Vortice.DXGI.Format.Unknown,
+            ViewDimension = UnorderedAccessViewDimension.Buffer,
+            Buffer = new BufferUnorderedAccessView { FirstElement = 0, NumElements = GpuDeepShade.StatWords, Flags = 0 },
+        });
+    }
+
+    /// <summary>The colour pass over the frame's iterations and final z / dz, then only the
+    /// colours read back; the inputs stay pending (<see cref="ReadDeferred"/>).</summary>
+    private unsafe void ShadePerturbOutputs(GpuDeepShade s, ID3D11ComputeShader shader, int n, long t0,
+        int[] iterDst, float[] smoothDst, float[] finalZrDst, float[] finalZiDst, float[] finalDrDst, float[] finalDiDst)
+    {
+        EnsureColorBuffers(n);
+        EnsureShadeBuffers();
+        var mapped = _ctx.Map(_shadeParams!, 0, Vortice.Direct3D11.MapMode.WriteDiscard, MapFlags.None);
+        *(GpuDeepShade.Constants*)mapped.DataPointer = s.ToConstants();
+        _ctx.Unmap(_shadeParams!, 0);
+        _ctx.ClearUnorderedAccessView(_shadeStatsUav!, new Vortice.Mathematics.Int4(0, 0, 0, 0));
+        _timer.Begin();
+        _ctx.CSSetShader(shader);
+        _ctx.CSSetConstantBuffer(0, _shadeParams);
+        _ctx.CSSetShaderResource(0, _iterSrv);
+        _ctx.CSSetShaderResource(1, _finalZDSrv);
+        _ctx.CSSetUnorderedAccessView(0, _shadeStatsUav);
+        _ctx.CSSetUnorderedAccessView(3, _colorUav);
+        _ctx.Dispatch(s.GroupsX, s.GroupsY, 1);
+        _ctx.CSUnsetUnorderedAccessView(3);
+        _ctx.CSUnsetUnorderedAccessView(0);
+        _ctx.CSUnsetShaderResource(1);
+        _ctx.CSUnsetShaderResource(0);
+        _timer.Mark(GpuStage.Dispatch);
+        _ctx.CopyResource(_colorStaging!, _colorBuf!);
+        _ctx.CopyResource(_shadeStatsStaging!, _shadeStats!);
+        _timer.Mark(GpuStage.CopyOut);
+
+        long tDispatch = System.Diagnostics.Stopwatch.GetTimestamp();
+        var colours = _ctx.Map(_colorStaging!, 0, Vortice.Direct3D11.MapMode.Read, MapFlags.None);
+        try { new ReadOnlySpan<uint>((void*)colours.DataPointer, n).CopyTo(s.ColorDst); }
+        finally { _ctx.Unmap(_colorStaging!, 0); }
+        var stats = _ctx.Map(_shadeStatsStaging!, 0, Vortice.Direct3D11.MapMode.Read, MapFlags.None);
+        try { s.Complete(new ReadOnlySpan<uint>((void*)stats.DataPointer, GpuDeepShade.StatWords)); }
+        finally { _ctx.Unmap(_shadeStatsStaging!, 0); }
+
+        _defIter = iterDst; _defSmooth = smoothDst;
+        _defZr = finalZrDst; _defZi = finalZiDst; _defDr = finalDrDst; _defDi = finalDiDst;
+        _defN = n;
+        _defPending = GpuAuxOutputs.Iterations | GpuAuxOutputs.FinalZ;
+
+        LastGpuStageTimes = _timer.EndFrame();
+        long tEnd = System.Diagnostics.Stopwatch.GetTimestamp();
+        double freq = System.Diagnostics.Stopwatch.Frequency;
+        LastDispatchMs = (tDispatch - t0) * 1000.0 / freq;
+        LastReadbackMs = (tEnd - tDispatch) * 1000.0 / freq;
     }
 
     // #88 / G4.5 — SA cbuffer (b0 of CSPerturbSA): 5 doubles then 10 ints = 80 bytes,
@@ -2684,6 +2836,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         _disposed = true;
         ClearDeferred();   // #1332 — a pending frame's GPU data goes with the device
         if (_bandDone != null) foreach (var q in _bandDone) { try { q.Dispose(); } catch { } }   // #1318
+        _sleep?.Dispose();   // #2206 (a wait in flight keeps its handle, then sees _disposed)
         try { _csAnyEscaped?.Dispose(); } catch { }
         try { _workUav?.Dispose(); } catch { }
         try { _workBuf?.Dispose(); } catch { }
@@ -2726,6 +2879,11 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         try { _orbitOutUav?.Dispose(); } catch { }
         try { _orbitOutBuf?.Dispose(); } catch { }
         try { _orbitOutStaging?.Dispose(); } catch { }
+        foreach (var cs in _shadeByPalette.Values) try { cs?.Dispose(); } catch { }   // #2028
+        _shadeByPalette.Clear();
+        try { _finalZDSrv?.Dispose(); } catch { }
+        try { _shadeStatsUav?.Dispose(); } catch { }
+        try { _shadeStats?.Dispose(); _shadeStatsStaging?.Dispose(); _shadeParams?.Dispose(); } catch { }
         try { _saParamsBuf?.Dispose(); } catch { }
         try { _blaSrv?.Dispose(); } catch { }
         try { _blaBuf?.Dispose(); } catch { }

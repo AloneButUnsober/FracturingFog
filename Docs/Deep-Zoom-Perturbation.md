@@ -102,6 +102,22 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
     shares the table.
   - In the QD band (1e25–1e50) the rebasing CPU rows cap ε at 1e-10 (#1613), and so
     does the GPU SA / BLA kernel, which rebases too (#1791).
+    - **What #1613 costs, and buys (#2014).** rith's 0.7.2 bench found the kit's spiral path at 1e33 slower than in
+      0.7.1 (2.1 against 1.5 s on a 5950X). Most of that was JIT warm-up (#2038, rule 6 in §9). The rest is #1613:
+      0.7.1 was faster there by getting pixels wrong.
+    - Measured on an i5-13420H, 3840×2160, 2,859 iterations, `--batch`, a fresh process per run, median of 3, builds
+      taken turn by turn. "Wrong" is the share of 1,500 random pixels whose colour is off exact (big-integer)
+      iteration of the pixel:
+
+      | build | default | `DOTNET_TieredPGO=0` | wrong |
+      |---|---|---|---|
+      | 0.7.1 | 3.20 s | 2.62 s | 4.1 % |
+      | just before #1613 | 3.02 s | 2.67 s | 4.1 % |
+      | just after #1613 (BLA rows) | 4.47 s | 4.64 s | 0.3 % |
+      | with #2028 (LA stages, #1629, #2038) | 3.73 s | 3.95 s | 0.1 % |
+
+    - 0.7.1's picture differs from today's on 4.1 % of the frame. Of 600 such pixels, exact iteration agrees with
+      today's on 586 and with 0.7.1's on one.
   - `BlaTable.Lookup` starts at the level the iteration is aligned to (trailing zeros),
     not at the top, with the same answers. Before, a tight ε made BLA slower than BLA off.
 - **Periodicity early-out, deep orbit paths (#1368).** The CPU deep orbit path
@@ -223,6 +239,42 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
       minibrot whole at 4e33 (cap 1 M, 11 % in set, 92–95 % of it caught) 1.03–1.28×; the exterior view at 3e47 no
       difference between off and on. Against a kernel without the code: 3–8 % on D3D11 and 0–4 % on Vulkan (two-float).
   - **Tests:** `S1805GpuDeepPeriodicityTests` (Vulkan, all four kernels and the two-float ones), `S1809GpuLaPeriodicityTests` (the LA kernels).
+- **Colours on the GPU (#2028).** A GPU deep frame used to copy 24 bytes a pixel to the host, where a pass over every
+  pixel made the smooth count, distance, normals and colour. Where the theme has an HLSL palette, a small compute
+  pass (`DeepShadeKernelSource`, entry `CSDeepShade`, both backends) now does it after the last band, and only the
+  4-byte colours come back.
+  - **The rest follows on demand.** The iterations and the kernel's own final z / dz stay on the GPU (the #1332
+    deferral, `GpuDeferredAux`). The first reader (relief, lighting, equalisation, a recolour, an export) gets them,
+    with the smooth count, distance and normals filled in by the same host code as before, so those buffers are bit
+    for bit what they were. A plain live frame reads none of them.
+  - **The frame's statistics** (warp waste for the schedule, in-set and late counts for the iteration rescue) are
+    summed in the same pass, as integers. They equal the host's.
+  - **Colours** are within 2 per channel of the CPU pass, with at most 0.1 % of the pixels past that
+    (`GpuDeepShade.ColourTolerance`, `MaxFarShare`): the two round and evaluate `sin`, `exp` and `log` differently.
+  - **Still coloured on the CPU:** gradient, orbit and interior-aware themes (no HLSL); Painted, Painted Reversed and
+    Solar Wind MOD, whose HLSL gives other colours than their CPU map (#2361); past zoom ~3e32, a theme that reads
+    the raw distance, which a float no longer holds; frames of solid-region passes; and `--batch`, which reads
+    everything back at once, so its output is unchanged. `FF_GPU_DEEP_SHADE=0` switches the pass off.
+  - **Measured** on a GT 710, 4K, c = i at 1e15 (every pixel escapes early), median of 7 (`--deephostprobe 3840 2160`):
+
+    | backend | coloured on the CPU | coloured on the GPU |
+    |---|---|---|
+    | D3D11 | 683 ms | 589 ms |
+    | Vulkan | 650 ms | 631 ms |
+
+    - D3D11: 63 ms are left outside the bands, about 39 of them the colour pass and 13 the copy, both on the GPU.
+    - Vulkan gains little on this card because its output buffers are in host memory (#2294), so the pass reads
+      them over PCIe.
+    - An RTX 5080, same view (median of 5; the bands included):
+
+      | frame | D3D11, CPU → GPU colours | Vulkan, CPU → GPU colours |
+      |---|---|---|
+      | 1920×1080 | 21.8 → 7.6 ms | 22.7 → 6.5 ms |
+      | 3840×2160 | 57.6 → 18.5 ms | 60.1 → 19.1 ms |
+
+      At 4K, 4.4 ms (D3D11) and 5.0 ms (Vulkan) of the total are not the bands' GPU time. The CPU route takes 78 ms.
+  - **Tests:** `S2028GpuDeepShadeTests` (Vulkan: themes, every deep kernel, float-exp pixels, lifetime, live host) and
+    the check in `--deephostprobe` (both backends).
 - **#1275 (cluster-rebase port) closed as superseded.** With BLA off, the default path
   matched "rebase every pixel" to the chaotic floor on every view tried (1e11–4e32,
   periods 61–998), and a per-lane Pauldelbrot soft-glitch test changed nothing. The

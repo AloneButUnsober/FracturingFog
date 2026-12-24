@@ -181,6 +181,27 @@ namespace FracturingFog.Rendering
         /// the kernel's dispatches.</summary>
         void ReadDeferred(int[] iterDst, GpuAuxOutputs outputs) { }
 
+        /// <summary>#2028 — forget the pending deferred frame <paramref name="iterDst"/> names
+        /// (no-op when it isn't pending): its owner is about to overwrite those arrays
+        /// itself, and a later dispatch of another frame must not copy it into them.</summary>
+        void DropDeferred(int[] iterDst) { }
+
+        /// <summary>#2028 — the backend honours <see cref="DeepShade"/>.</summary>
+        bool SupportsDeepShade => false;
+
+        /// <summary>#2028 — compile the deep colour pass for a palette (cached by PaletteId).
+        /// False when it has no HLSL body or doesn't compile: the CPU colours then.</summary>
+        bool PrepareDeepShade(FracturingFog.Interefaces.IGpuHlslPalette palette) => false;
+
+        /// <summary>#2028 — when set, a following <see cref="RunPerturb"/>,
+        /// <see cref="RunPerturbSA"/>, <see cref="RunPerturbLa"/>, <see cref="RunPerturbFloatExp"/>,
+        /// <see cref="RunPerturbFloat2"/> or <see cref="RunPerturbLaFloatExp"/> of its size
+        /// colours the frame on the GPU, reads only the colour back, leaves the iterations
+        /// and the final z / dz pending (<see cref="ReadDeferred"/>) and marks the request
+        /// <see cref="GpuDeepShade.Done"/>. The smooth array is not written. Ignored under a
+        /// <see cref="PixelMask"/>.</summary>
+        GpuDeepShade? DeepShade { get => null; set { } }
+
         /// <summary>#1332 — right after <see cref="RunDeferred"/>: whether any pixel of
         /// that frame escaped (iteration &lt; maxIter), counted on the GPU, so a caller
         /// can answer "is the frame all in set?" without reading the iterations back.

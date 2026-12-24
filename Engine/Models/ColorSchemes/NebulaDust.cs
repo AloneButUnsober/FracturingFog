@@ -60,5 +60,6 @@ namespace FracturingFog.Models
 ";
 
         public string PaletteId => "NebulaDustMap/v1";
+        public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
     }
 }

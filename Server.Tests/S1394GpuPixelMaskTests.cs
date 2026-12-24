@@ -449,6 +449,7 @@ public sealed class S1394GpuPixelMaskTests(ITestOutputHelper output) : IDisposab
             CenterX = -1.9998000000003664, CenterXLo = -4.9205478607770514e-17, CenterY = 4.404058120451339e-27,
             Zoom = 8.8e24, MaxIterations = 20000, ColorMap = skip ? counting : new HsvPalette(),
             UseGpuCompute = true, GpuKernel = k, SolidRegionSkip = skip, SolidRegionAuto = false, CaptureFilledMask = true,
+            UseGpuDeepShade = false,   // #2028: solid-region frames are coloured on the CPU, so the reference is too
         };
         var off = Make(false); off.Calculate(CancellationToken.None);
         var on = Make(true); on.Calculate(CancellationToken.None);

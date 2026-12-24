@@ -63,8 +63,10 @@ namespace FracturingFog
     {
         /// <summary>Bump when the calibration procedure changes what a row means: a file
         /// written under another version is ignored (and rewritten by the next store).
-        /// 2: the float-exp route is timed on the two-float kernel (#2030).</summary>
-        public const int SchemaVersion = 2;
+        /// 2: the float-exp route is timed on the two-float kernel (#2030).
+        /// 3: the D3D11 deep kernels no longer idle between short bands (#2206), which a
+        /// fast GPU's rows were timed with.</summary>
+        public const int SchemaVersion = 3;
 
         public const string FileName = "deep-route-calibration.json";
 

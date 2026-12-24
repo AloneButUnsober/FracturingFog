@@ -43,6 +43,7 @@
     <Compile Include="..\Rendering.D3D\MandelbrotKernelSource.cs" Link="Shared\MandelbrotKernelSource.cs" />
     <Compile Include="..\Rendering.D3D\LaKernelSource.cs" Link="Shared\LaKernelSource.cs" />   <!-- #1630 -->
     <Compile Include="..\Rendering.D3D\Float2KernelSource.cs" Link="Shared\Float2KernelSource.cs" />   <!-- #2030 -->
+    <Compile Include="..\Rendering.D3D\DeepShadeKernelSource.cs" Link="Shared\DeepShadeKernelSource.cs" />   <!-- #2028 -->
     <!-- #838 (G4.7): the Buddhabrot sample-pass kernel, shared with D3D11 (FXC). -->
     <Compile Include="..\Rendering.D3D\BuddhaKernelSource.cs" Link="Shared\BuddhaKernelSource.cs" />
     <!-- Relief 3D Slice 3c (#161): the same dependency-free relief kernel source

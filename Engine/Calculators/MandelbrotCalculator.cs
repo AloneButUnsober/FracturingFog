@@ -1010,12 +1010,16 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     // #1843 — DeDist for a dz/dc already in the distance unit (dz/dc · 2^-e).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private float DeDistUnit(double mag, double dr, double di, out float mapDist)
+        => DeDistUnit(mag, dr, di, _distExp2, _mapDistExp2, out mapDist);
+
+    // #2028 — for explicit units (a deferred frame's fill, FillDeepAux).
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static float DeDistUnit(double mag, double dr, double di, int e, int mapExp2, out float mapDist)
     {
-        int e = _distExp2;
         double dMag = Math.Sqrt(dr * dr + di * di);
         if (!(dMag > (e == 0 ? 1e-10 : Math.ScaleB(1e-10, -e)))) { mapDist = 0f; return 0f; }
         double q = mag * Math.Log(mag) / dMag;
-        mapDist = _mapDistExp2 == 0 ? (float)q : (float)Math.ScaleB(q, -_mapDistExp2);
+        mapDist = mapExp2 == 0 ? (float)q : (float)Math.ScaleB(q, -mapExp2);
         return (float)q;
     }
 
@@ -1137,8 +1141,11 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
         return false;
     }
 
-    public float[] NormalXBuffer { get; private set; } = Array.Empty<float>();
-    public float[] NormalYBuffer { get; private set; } = Array.Empty<float>();
+    // #2028 — a deep frame coloured on the GPU leaves these pending too.
+    private float[] _normalXBuffer = Array.Empty<float>();
+    public float[] NormalXBuffer { get { _gpuAux.Need(GpuDeferredAux.Normals); return _normalXBuffer; } private set => _normalXBuffer = value; }
+    private float[] _normalYBuffer = Array.Empty<float>();
+    public float[] NormalYBuffer { get { _gpuAux.Need(GpuDeferredAux.Normals); return _normalYBuffer; } private set => _normalYBuffer = value; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
 
     // Orbit-aware auxiliary buffers — populated only when an
@@ -1651,6 +1658,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
         _lastFrameUsedLa = false; _lastFrameUsedLaSimd = false;   // #1629: set by the LA rows only
         GpuFrameAnyEscaped = null;         // #1332: set by a counted deferred GPU frame
         GpuFrameCounts = null;             // #1426: likewise
+        LastFrameUsedGpuDeepShade = false;   // #2028
         // #607 — the GPU perturbation flags are also set by the deep orbit path, which
         // bypasses CalculateHighPrecision's reset, so clear them for every frame.
         LastFrameUsedGpuPerturbation = false;
@@ -2810,20 +2818,16 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void FillNormal(int idx, double zr, double zi, double dr, double di)
+        => (NormalXBuffer[idx], NormalYBuffer[idx]) = Normal(zr, zi, dr, di);
+
+    // The direction of z · conj(dz/dc), 0 where it has none.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static (float X, float Y) Normal(double zr, double zi, double dr, double di)
     {
         double u = zr * dr + zi * di;
         double v = zi * dr - zr * di;
         double m = Math.Sqrt(u * u + v * v);
-        if (m > 1e-10)
-        {
-            NormalXBuffer[idx] = (float)(u / m);
-            NormalYBuffer[idx] = (float)(v / m);
-        }
-        else
-        {
-            NormalXBuffer[idx] = 0f;
-            NormalYBuffer[idx] = 0f;
-        }
+        return m > 1e-10 ? ((float)(u / m), (float)(v / m)) : (0f, 0f);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -3391,10 +3395,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     private void CalculateHighPrecision<TMap>(TMap colorMap, CancellationToken ct)
         where TMap : IColorMap
     {
-        // #2013 — a deferred readback still pending from an earlier shallow GPU frame (#1332)
-        // lands now, once: the per-pixel writers below (FillAuxAndColorHPUnit) write the
-        // backing arrays, not the getters that would land it on their first write.
-        _gpuAux.Need(GpuDeferredAux.Iterations | GpuDeferredAux.Smooth | GpuDeferredAux.FinalZ | GpuDeferredAux.Distance);
+        _deepHostStart = System.Diagnostics.Stopwatch.GetTimestamp();   // #2206
         // D-6b — sub-rect mode derives per-pixel world geometry from the
         // FULL image's centre + dims, so all tiles of one image share a
         // single reference orbit. When inactive (Image* / SubRect* zero)
@@ -3457,6 +3458,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
                 _panFrameComplete = false;
                 return;
             }
+            LandDeferredAux();
             CalculateFloatExpRows(colorMap, maxIt, ct);
             LastHpStageMs = new HpStageMs(Ms(tStage0, tStageOrbit), 0, 0, Ms(tStageOrbit, Stopwatch.GetTimestamp()));
             _panFrameComplete = false;
@@ -3506,6 +3508,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
                 return;
             }
         }
+        LandDeferredAux();
 
         // Build / refresh the BLA table now that the reference orbit is current.
         // dcMaxAbs is the worst-case pixel offset from view centre (corner
@@ -3716,7 +3719,9 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     {
         var kernel = GpuKernel;
         if (kernel == null) return false;
+        long tOrbit = System.Diagnostics.Stopwatch.GetTimestamp();   // #2206
         bool useSa = false, useBla = false, wave = false, useLa = false, useLaFx = false;
+        FracturingFog.Rendering.GpuDeepShade? shade = null;   // #2028
         FracturingFog.FFMath.LaStageTableFx? laTableFx = null;   // #1880
         // #1340 — the deep kernels' schedule for this dispatch (Auto: the last frame's hint).
         // #1394 — a sparse solid-region pass takes the wavefront schedule: its threads pull
@@ -3762,6 +3767,8 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
                 _gpuSkip = GpuRoute.Cpu($"zoom > {MaxGpuPerturbZoom:0e0}", $"past the GPU perturbation zoom limit ({MaxGpuPerturbZoom:0e0})");
                 return false;
             }
+            TakeDeferredAux();   // #2028: before the seed frame, whose dispatch would land it
+            shade = DeepShadeFor(kernel, colorMap, maxIt, Math.ILogB(scale));
             if (useLaFx)
             {
                 // #1880 — the double table, or the float-exp one (no AT: as the CPU's FX rows).
@@ -3896,13 +3903,17 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             OnGpuPerturbationFailed(ex);
             return false;
         }
-        finally { GpuWavefront.PerturbHint = false; }
+        finally { GpuWavefront.PerturbHint = false; if (shade != null) kernel.DeepShade = null; }
 
+        long tKernel = System.Diagnostics.Stopwatch.GetTimestamp();   // #2206
         _po.CancellationToken = ct;
         var po = _po;
         // #1660 — the kernels write dz/dc · 2^ILogB(scale) (a plain float overflowed
         // past ~1e35); back to dz/dc in double before the normals and distance.
         double dzUn = FracturingFog.Rendering.GpuPerturbDerivative.Unscale(scale);
+        if (shade is { Done: true }) DeferDeepAux(kernel, shade, maxIt, dzUn, null);   // #2028: coloured already
+        else
+        {
         // #2013 — the buffers once (their getters check the deferred readback, #1332).
         int[] itB = IterationBuffer; float[] zrB = FinalZrBuffer, ziB = FinalZiBuffer, drB = FinalDrBuffer, diB = FinalDiBuffer;
         int w = Width;
@@ -3919,6 +3930,10 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
                     drB[idx] * dzUn, diB[idx] * dzUn, colorMap);
             }
         });
+        }
+        static double Ms(long from, long to) => (to - from) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        LastGpuDeepHostTimes = new GpuDeepHostTimes(Ms(_deepHostStart, tOrbit),
+            Math.Max(0, Ms(tOrbit, tKernel) - kernel.LastDispatchMs - kernel.LastReadbackMs), Ms(tKernel, System.Diagnostics.Stopwatch.GetTimestamp()));
         LastFrameUsedGpuPerturbation = true;
         s_gpuTooSlowStrikes = 0;   // #2012
         LastFrameUsedGpuSeriesApproximation = useSa;
@@ -3933,19 +3948,134 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
         // #1394 — a solid-region pass computed only its marked pixels: no warp-waste
         // sample for the next frame's hint.
         if (_gpuPassMask != null) _gpuPassMasked = true;
-        else MeasureWavefrontHint();
+        else MeasureWavefrontHint(shade);
         LogGpuPerturbEngaged();
         return true;
     }
 
+    // ── #2028: a deep frame coloured on the GPU (GpuDeepShade) ───────────────────
+
+    /// <summary>#2028 — a GPU deep frame with a theme that has an HLSL palette is coloured on
+    /// the GPU and reads only the colours back; its other outputs follow on demand. Off
+    /// with <c>FF_GPU_DEEP_SHADE=0</c>; also off without the deferred readback
+    /// (<see cref="FracturingFog.Rendering.GpuDeferredReadback"/>: the batch renderer).</summary>
+    public bool UseGpuDeepShade { get; set; } = s_gpuDeepShadeDefault;
+    private static readonly bool s_gpuDeepShadeDefault = Environment.GetEnvironmentVariable("FF_GPU_DEEP_SHADE") != "0";
+
+    /// <summary>#2028 — true when the last frame was a deep one coloured on the GPU.</summary>
+    public bool LastFrameUsedGpuDeepShade { get; private set; }
+
+    // Past a map distance unit of 2^-108 complex-plane units (zoom ~3e32) a float distance in
+    // those units gets close to a GPU's smallest normal number (2^-126).
+    private const int MaxShadeMapExp2 = 108;
+
+    // The request for this frame (put on the kernel), or null: the CPU colours it.
+    // <paramref name="scaleE"/>: the kernel's dz output is dz/dc · 2^scaleE (#1660).
+    private FracturingFog.Rendering.GpuDeepShade? DeepShadeFor<TMap>(
+        FracturingFog.Rendering.IGpuKernel kernel, TMap colorMap, int maxIt, int scaleE)
+        where TMap : IColorMap
+    {
+        if (!UseGpuDeepShade || !FracturingFog.Rendering.GpuDeferredReadback.Enabled
+            || !kernel.SupportsDeferredReadback || !kernel.SupportsDeepShade
+            || _gpuPassMask != null || _deferWholeFramePasses   // a solid-region pass reads its pixels now
+            || colorMap is not FracturingFog.Interefaces.IGpuHlslPalette palette
+            || palette is FracturingFog.Interefaces.IGpuOrbitPalette { OrbitInputs: not FracturingFog.Interefaces.GpuOrbitInputs.None }
+            || !palette.MatchesCpuMap
+            || (_mapDistExp2 > MaxShadeMapExp2 && !palette.ToleratesVanishingDistance)
+            || !kernel.PrepareDeepShade(palette))
+            return null;
+        // The kernel's dz times 2^(-scaleE - DistanceUnitExp2) is the distance unit's.
+        int dzE = -scaleE - _distExp2 + _mapDistExp2;
+        return kernel.DeepShade = new FracturingFog.Rendering.GpuDeepShade
+        {
+            Width = Width, Height = Height, MaxIter = maxIt,
+            Palette = palette, ColorDst = ColorBuffer,
+            InSetColor = colorMap is IColorMapHandlesInSet
+                ? (uint)colorMap.Map(0f, 0f, maxIt, 0f, 0f, 0f, 0f, 0f, 0f) : colorMap.InSetColor,
+            PixelScale = MapDistanceUnit(colorMap).Scale,
+            DzExp2 = dzE,
+            DzMin = Math.ScaleB(1e-10, scaleE),   // |dz/dc| > 1e-10 (DeDistUnit)
+        };
+    }
+
+    // The frame's colours are in; everything else stays on the GPU until it is asked for.
+    // <paramref name="dzUn"/> / <paramref name="fxShift"/>: the kernel's dz to the distance
+    // unit, as the eager colour passes do it (TryRunGpuPerturbation, TryRunGpuFloatExpPixels).
+    private void DeferDeepAux(FracturingFog.Rendering.IGpuKernel kernel, FracturingFog.Rendering.GpuDeepShade shade,
+        int maxIt, double dzUn, int? fxShift)
+    {
+        int w = Width, h = Height, e = _distExp2;
+        var po = new ParallelOptions { MaxDegreeOfParallelism = _po.MaxDegreeOfParallelism };
+        _gpuAux.Defer(kernel, _iterationBuffer,
+            FracturingFog.Rendering.GpuAuxOutputs.Iterations | FracturingFog.Rendering.GpuAuxOutputs.FinalZ,
+            () => FillDeepAux(maxIt, w, h, po, dzUn, fxShift, e),
+            GpuDeferredAux.Smooth | GpuDeferredAux.FinalZ | GpuDeferredAux.Distance | GpuDeferredAux.Normals);
+        LastFrameUsedGpuDeepShade = true;
+        GpuFrameAnyEscaped = shade.AnyEscaped;
+        GpuFrameCounts = shade.Counts;
+    }
+
+    // The deferred buffers of a GPU-coloured deep frame, by the code the eager colour pass
+    // runs: from the iterations and the kernel's own final z / dz, which the final z
+    // arrays hold until this rewrites them.
+    private void FillDeepAux(int maxIt, int w, int h, ParallelOptions po, double dzUn, int? fxShift, int distExp2)
+    {
+        int[] itB = _iterationBuffer;
+        float[] zrB = _finalZrBuffer, ziB = _finalZiBuffer, drB = _finalDrBuffer, diB = _finalDiBuffer;
+        ParallelForRows(0, h, po, y =>
+        {
+            for (int idx = y * w, end = idx + w; idx < end; idx++)
+            {
+                double dr, di;
+                if (fxShift is int shift)
+                {
+                    dr = Math.ScaleB((double)drB[idx], shift);
+                    di = Math.ScaleB((double)diB[idx], shift);
+                }
+                else
+                {
+                    dr = drB[idx] * dzUn;
+                    di = diB[idx] * dzUn;
+                    if (distExp2 != 0) { dr = Math.ScaleB(dr, -distExp2); di = Math.ScaleB(di, -distExp2); }   // ToDistanceUnit
+                }
+                FillAuxHPUnit(idx, itB[idx], maxIt, zrB[idx], ziB[idx], dr, di, distExp2, 0);
+            }
+        });
+    }
+
+    // Before a GPU deep dispatch: it overwrites every pending buffer, so an earlier frame's
+    // are moot, except under a solid-region mask (the other pixels keep that frame's).
+    private void TakeDeferredAux()
+    {
+        if (_gpuPassMask != null || _deferWholeFramePasses) LandDeferredAux();
+        else _gpuAux.Drop();
+    }
+
+    // #2013 — before the CPU rows: a readback still pending from an earlier GPU frame (#1332,
+    // #2028) lands now, once: the per-pixel writers (FillAuxAndColorHPUnit) write the backing
+    // arrays, not the getters that would land it on their first write.
+    private void LandDeferredAux() => _gpuAux.Need(GpuDeferredAux.Everything);
+
+    private long _deepHostStart;
+
+    /// <summary>#2206 — the last GPU deep frame's host stages, ms: up to the end of the
+    /// reference orbit; the kernel's tables (SA / BLA / LA); the colour pass over the read-back
+    /// buffers. The kernel's own times are IGpuKernel.LastDispatchMs and LastReadbackMs.
+    /// For --deephostprobe.</summary>
+    public readonly record struct GpuDeepHostTimes(double OrbitMs, double TablesMs, double ColourMs);
+
+    /// <summary>#2206 — see <see cref="GpuDeepHostTimes"/>.</summary>
+    public GpuDeepHostTimes LastGpuDeepHostTimes { get; private set; }
+
     // #1340 — Auto: this GPU deep frame's warp waste picks the next frame's schedule
     // (#1386: as this view's hint).
-    private void MeasureWavefrontHint()
+    // #2028 — a frame coloured on the GPU was measured there (its iterations stay on it).
+    private void MeasureWavefrontHint(FracturingFog.Rendering.GpuDeepShade? shade = null)
     {
         LastGpuWarpWaste = 0;
         if (GpuWavefront.Mode == GpuWavefront.On && GpuWavefront.PerturbMode == GpuWavefront.Auto)
         {
-            LastGpuWarpWaste = GpuWavefront.WarpWaste(IterationBuffer, Width, Height);
+            LastGpuWarpWaste = shade is { Done: true } ? shade.WarpWaste : GpuWavefront.WarpWaste(IterationBuffer, Width, Height);
             SetWavefrontHint(LastGpuWarpWaste);
         }
     }
@@ -4310,6 +4440,44 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
 
     // ── HP per-pixel color fill (inline, no second pass) ─────────────────────
 
+    // A pixel's smooth count, distance, normal and final z / dz from its iterations and
+    // final z and dz/dc (the latter in the distance unit 2^-distExp2); returns the distance
+    // a map with shift <paramref name="mapExp2"/> gets. On the backing arrays: it also fills
+    // a deferred frame (FillDeepAux), where the getters would wait for that fill.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private float FillAuxHPUnit(int idx, int iters, int maxIter,
+        double zrD, double ziD, double drD, double diD, int distExp2, int mapExp2)
+    {
+        if (iters >= maxIter)
+        {
+            _smoothBuffer[idx] = 0f;
+            _distanceBuffer[idx] = 0f;
+            _normalXBuffer[idx] = 0f;
+            _normalYBuffer[idx] = 0f;
+            _finalZrBuffer[idx] = 0f;
+            _finalZiBuffer[idx] = 0f;
+            _finalDrBuffer[idx] = 0f;
+            _finalDiBuffer[idx] = 0f;
+            return 0f;
+        }
+        double mag = Math.Sqrt(zrD * zrD + ziD * ziD);
+        _smoothBuffer[idx] = (float)(iters + 1.0 - Math.Log2(Math.Log2(mag)));
+
+        // Distance estimate: mag·ln(mag)/|d|. Derivative tracked as plain
+        // double in the PT path — same magnitude domain as SP, so the
+        // formula transfers without precision loss. Restores 3D-theme
+        // shading (Phong/PBR) at deep zoom.
+        _distanceBuffer[idx] = DeDistUnit(mag, drD, diD, distExp2, mapExp2, out float mapDist);
+
+        (_normalXBuffer[idx], _normalYBuffer[idx]) = Normal(zrD, ziD, drD, diD);
+
+        _finalZrBuffer[idx] = (float)zrD;
+        _finalZiBuffer[idx] = (float)ziD;
+        _finalDrBuffer[idx] = (float)drD;
+        _finalDiBuffer[idx] = (float)diD;
+        return mapDist;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void FillAuxAndColorHP<TMap>(
         int idx, int iters, int maxIter,
@@ -4346,44 +4514,17 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
         TMap colorMap)
         where TMap : IColorMap
     {
+        float mapDist = FillAuxHPUnit(idx, iters, maxIter, zrD, ziD, drD, diD, _distExp2, _mapDistExp2);
         if (iters < maxIter)
         {
-            double mag = Math.Sqrt(zrD * zrD + ziD * ziD);
-            float smooth = (float)(iters + 1.0 - Math.Log2(Math.Log2(mag)));
-            _smoothBuffer[idx] = smooth;
-
-            // Distance estimate: mag·ln(mag)/|d|. Derivative tracked as plain
-            // double in the PT path — same magnitude domain as SP, so the
-            // formula transfers without precision loss. Restores 3D-theme
-            // shading (Phong/PBR) at deep zoom.
-            float dist = DeDistUnit(mag, drD, diD, out float mapDist);
-            _distanceBuffer[idx] = dist;
-
-            FillNormal(idx, zrD, ziD, drD, diD);
-
-            float fzr = (float)zrD, fzi = (float)ziD;
-            float fdr = (float)drD, fdi = (float)diD;
-            _finalZrBuffer[idx] = fzr;
-            _finalZiBuffer[idx] = fzi;
-            _finalDrBuffer[idx] = fdr;
-            _finalDiBuffer[idx] = fdi;
-
             int iterArg = colorMap is IColorMapHandlesInSet ? iters : maxIter;
             ColorBuffer[idx] = (uint)colorMap.Map(
-                smooth, mapDist, iterArg,
-                NormalXBuffer[idx], NormalYBuffer[idx],
-                fzr, fzi, MapDz(drD, _mapDistExp2), MapDz(diD, _mapDistExp2));   // #1843
+                _smoothBuffer[idx], mapDist, iterArg,
+                _normalXBuffer[idx], _normalYBuffer[idx],
+                (float)zrD, (float)ziD, MapDz(drD, _mapDistExp2), MapDz(diD, _mapDistExp2));   // #1843
         }
         else
         {
-            _smoothBuffer[idx] = 0f;
-            _distanceBuffer[idx] = 0f;
-            NormalXBuffer[idx] = 0f;
-            NormalYBuffer[idx] = 0f;
-            _finalZrBuffer[idx] = 0f;
-            _finalZiBuffer[idx] = 0f;
-            _finalDrBuffer[idx] = 0f;
-            _finalDiBuffer[idx] = 0f;
             if (colorMap is IColorMapHandlesInSet)
             {
                 ColorBuffer[idx] = (uint)colorMap.Map(

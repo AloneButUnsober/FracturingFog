@@ -41,5 +41,7 @@ namespace FracturingFog.Models
 ";
 
         public string PaletteId => "Painted/v1";
+        public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
+        public bool MatchesCpuMap => false;   // #2361
     }
 }

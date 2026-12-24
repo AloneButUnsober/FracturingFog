@@ -12,6 +12,9 @@ Run one from a Release build, for example:
 ./bin/Release/net10.0-windows/FracturingFog.exe --solidregionprobe 1920 1080
 ```
 
+From cmd or PowerShell run `FracturingFog.com` instead (same folder, same program, built as a console
+app): `FracturingFog.exe` is a Windows app, so those shells don't wait for it and show no output.
+
 **New probes go in this folder** (#1468), and get a row in the table below. They keep the
 `FracturingFog` namespace and an `internal static class` with a `Run` method returning the exit
 code. Probes shared with other hosts live in `Engine/Diagnostics/` instead.
@@ -47,7 +50,8 @@ code. Probes shared with other hosts live in `Engine/Diagnostics/` instead.
 | `Fp32ParityProbe.cs` | `--fp32parityprobe [W H]`, `--fp32parityprobe arith` | #2017, #2030 | The GPU deep routes (double with and without SA / BLA, fp32, fp32x2; the fp32 ones also on the float-exp entry) against the CPU route on five built-in views, or a directory of .kfr scenes (`FF_FP32_KFR`, e.g. the fractadyne bench-kit's): bit-identical colour, same iteration count, same in / out, iteration off by > 1 / > 10, smooth drift where the count matches, dispatch time, and which side an exact orbit agrees with where they differ. `arith` checks the two-float arithmetic itself on the device. D3D11 (`FF_FP32_WARP=1`: software device; `FF_FP32_BACKEND=vulkan`) |
 | `GpuDeferredReadbackProbe.cs` | `--gpudeferprobe` | #1332, #1426 | D3D11 deferred readback; GPU escape counts (any, in-set, late) |
 | `GpuDeepPeriodProbe.cs` | `--gpudeepperiodprobe` | #1805, #1809 | GPU deep kernels' periodicity check (plain, SA + BLA, float-exp, scaled fp32; the LA stage kernels in fp64 and two floats; D3D11 and Vulkan): off == on == diagnostic, catches, interior speed-up and exterior cost. `FF_GPUDEEPPERIOD_LA=1`: the LA kernels alone |
-| `GpuGateProbe.cs` | `--gpugateprobe` | #1318 | D3D11 deep perturbation frame releasing the shared D3D gate between bands: a concurrent present's wait (median / worst) held vs lookahead 0 / 1 / 3, frame time, byte-identical frames |
+| `DeepHostProbe.cs` | `--deephostprobe [W H]` | #2206, #2028 | A GPU deep frame split into stages: orbit, tables, dispatch wall vs GPU time, readback, colour pass, and the CPU route's time, per view and backend; frames coloured on the GPU against the same frame coloured on the CPU. Then the colour check: every HLSL theme over four views from 1e15 to 1e47, colours within `GpuDeepShade`'s bar and every other buffer bit for bit (exit 1 when not). `FF_DEEPHOST_VIEW`, `FF_DEEPHOST_BACKEND`, `FF_DEEPHOST_REPS`, `FF_DEEPHOST_CPU=0`, `FF_DEEPHOST_CHECK=0` (skip the check) / `1` (only the check) |
+| `GpuGateProbe.cs` | `--gpugateprobe` | #1318 | D3D11 deep perturbation frame releasing the shared D3D gate between bands: a concurrent present's wait (median / worst) held vs lookahead 0 / 1 / 3, frame time, byte-identical frames; #2206: 135 short bands keep the GPU busy |
 | `GpuGroupShapeProbe.cs` | `--gpugroupshapeprobe` | #1339, #1377 | Tuned compute thread-group shapes (D3D11 and Vulkan): the 2D kernels, the relief raymarch and the froxel passes |
 | `SimdPeriodicityProbe.cs` | `--simdperiodicityprobe [W H]` | #2298 | The CPU shallow double-precision SIMD rows (no GPU), 960x540: exterior-heavy views and interiors of period-3+ components, frame time (median of 5) and a hash of every output; build it on main too for the before / after (exterior hashes must match) |
 | `VulkanPlacementProbe.cs` | `--vulkanplacementprobe [remeasure]` | #2294 | Vulkan frame outputs in host memory vs VRAM: the Auto choice for this device (measured once, stored), whole 1080p / 4K shallow frames in both layouts (wall time with copy out and readback, GPU stages), byte-identical |

@@ -18,6 +18,10 @@
 // Checked: every mode's frame (with the presenter running, after a frame of another
 // view dirtied the buffers) is byte-identical to a quiet held frame, and with the gate
 // released the worst wait is under the whole frame.
+// #2206 — then a frame of 135 short bands (64x1080 at 200 iterations, zoom 1e15: about
+// 0.3 ms each on a GT 710, as a 1080p frame's are on a fast card), eight queued at a time:
+// the GPU must not run dry between them. Checked: the frame's wall time over the GPU's own
+// (timestamps) is under 20 ms + a quarter of it (the wait's Sleep(1) used to add over 100 ms).
 // Exit 0 = pass or SKIP; 1 = a check failed.
 
 using System;
@@ -148,6 +152,26 @@ namespace FracturingFog
                                       $"{sorted.Length,3} presents, wait median {med,6:F1} ms, worst {worst,6:F1} ms; " +
                                       $"lookahead used {k.LastPerturbLookahead}, {(same ? "== reference" : "DIFFERS")}{(latencyOk ? "" : ", worst wait not under the frame")}");
                 }
+
+                // #2206 — short bands. One frame to warm up, then the quickest of five.
+                MandelbrotGpuKernel.PerturbBandLookahead = -1;
+                RowsOverride.SetValue(null, 8);
+                const int ShortW = 64, ShortIter = 200;
+                var (sr, si, sl) = Orbit(-0.743643887037151, 0.131825904205330, ShortIter);
+                var sf = new Frame();
+                double wall = double.MaxValue, gpu = 0;
+                for (int i = 0; i < 6; i++)
+                {
+                    long t = Stopwatch.GetTimestamp();
+                    k.RunPerturb(ShortW, H, 3.5 / (ShortW * 1e15), ShortIter, 512.0 * 512.0, -ShortW / 2, -H / 2, sr, si, sl,
+                        sf.It, sf.Sm, sf.Zr, sf.Zi, sf.Dr, sf.Di);
+                    double ms = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
+                    if (i > 0 && ms < wall) { wall = ms; gpu = k.LastGpuStageTimes?.DispatchMs ?? double.NaN; }
+                }
+                bool dry = !double.IsNaN(gpu) && wall - gpu > 20 + gpu / 4;
+                if (dry) failures++;
+                Console.WriteLine($"  short bands         : {k.LastPerturbBandCount} bands, {k.LastPerturbLookahead + 1} queued, frame {wall:F1} ms for {gpu:F1} ms on the GPU" +
+                                  (dry ? " FAIL: the GPU ran dry between bands" : ""));
             }
             finally
             {

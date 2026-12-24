@@ -2318,6 +2318,24 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   the 32 lanes of a warp land on different slots. 2654435761 is 0x9E3779B1, eight below the article's
   constant; FF already used the same constant in `TiffWriter`, `FlameRenderer` and several probes and tests.
   The credit commonly given to Knuth is listed under [Citations awaiting verification](#citations-awaiting-verification).
+- <a id="windows-high-resolution-timer"></a>**Windows high-resolution waitable timer** — how the D3D11 deep
+  kernels wait for a row band without idling the GPU (`Rendering.D3D/ShortSleep.cs`, #2206). Pages read
+  2026-12-24 through a fetch tool's summary; no bylines:
+  - Microsoft Learn. *CreateWaitableTimerExW function (synchapi.h)*.
+    <https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createwaitabletimerexw>. The flag
+    `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (0x00000002) creates a high-resolution timer, for time-critical
+    waits that can't take a delay of a few milliseconds; supported from Windows 10, version 1803. Page dated
+    2024-11-20.
+  - Microsoft Learn. *Sleep function (synchapi.h)*.
+    <https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-sleep>. A sleep's length depends
+    on the system clock's tick: between one and two ticks asked for may last anywhere between one and two. The
+    page gives no tick length; the ~15.6 ms FF's comments name was measured here (`--deephostprobe`). Page
+    dated 2025-08-27.
+  - Microsoft Learn. *timeBeginPeriod function (timeapi.h)*.
+    <https://learn.microsoft.com/en-us/windows/win32/api/timeapi/nf-timeapi-timebeginperiod>. The alternative not
+    used: it raises the calling process's timer resolution (every process's before Windows 10, version 2004),
+    and Windows 11 doesn't guarantee it to a process whose windows are hidden or minimised. Page dated
+    2024-02-22.
 - <a id="windows-tdr"></a>**Windows GPU timeout detection and recovery (TDR)** — the ~2 s watchdog the shallow
   and deep GPU kernels split their frames into row bands for (#1334, #1481), and that the #2296 band budget
   keeps inside: TargetBandMs (100 ms) for a band of all-at-cap pixels, and MaxFloorBandMs (500 ms, a quarter of
@@ -2552,7 +2570,8 @@ Programs and galleries the project measured itself against, learned from, or pay
   Follow-up runs for #2014, the same day (a direct message): the 1.0e33 spiral path with `FF_LA=0`,
   `FF_LA_SIMD=1`, `--deep-route-calibration force`, and the .NET runtime switches `DOTNET_TieredPGO=0`,
   `DOTNET_ReadyToRun=0` and `DOTNET_TieredCompilation=0` against 0.7.1. They showed 0.7.2's deep path
-  needing dynamic PGO (x1.37 slower with it off) and became #2038.
+  needing dynamic PGO (x1.37 slower with it off) and became #2038. What was left of the slowdown after that
+  is the cost of #1613's correct pixels (`Docs/Deep-Zoom-Perturbation.md` §2).
 
 <a id="dotnet-runtime-compilation-config"></a>
 

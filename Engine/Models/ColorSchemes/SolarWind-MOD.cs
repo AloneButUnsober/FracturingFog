@@ -74,5 +74,7 @@ namespace FracturingFog.Models
 ";
 
         public string PaletteId => "SolarWindMapMOD/v1";
+        public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
+        public bool MatchesCpuMap => false;   // #2361
     }
 }
