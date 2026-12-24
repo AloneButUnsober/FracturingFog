@@ -976,7 +976,7 @@ more than eight params keeps the extras at their declared values.
   frames (`MaskExact` false), each with its own blocks.
 - **What it misses**: an island inside a tile that does not touch its ring. `--odegpuprobe solid` fails when a
   pixel that was traced in both CPU frames differs, so a miss is always such an island. On the GPU in fp32 two
-  full frames already differ by a few boundary pixels (#2350, older than this work), so there the probe allows
+  full frames differed by a few boundary pixels (#2350, fixed since: §8.25), so there the probe allows
   max(1 in 10,000, twice what two full frames differ by).
 - **Checks** (`Server.Tests/S2049SolidBlocksTests.cs`): presets of all nine families equal their full frame
   pixel for pixel, colours and outcomes, with the one island they show at 128 × 80 (3 pixels of Black Hole + Ring's
@@ -1073,7 +1073,8 @@ more than eight params keeps the extras at their declared values.
 - **Values outside the tangent.** A variable the outcome does not depend on through the motion (the carried time, a phase that
   only counts turns) has no tangent of its own. Mixmaster's vector is kept on the tangent of its constraint. The
   energy correction of User Hamiltonian is not part of it.
-- **GPU.** `FAM_TANGENT` compiles a second kernel per family; kernels without it are unchanged, byte for byte.
+- **GPU.** Seven of the nine families: User Potential and User Hamiltonian have no GPU kernel and measure on the CPU.
+  `FAM_TANGENT` compiles a second kernel per family; kernels without it are unchanged, byte for byte.
 - **FXC build time was the hard part.** Mixmaster took 80 s and Spinning Binary more than 190 s at first. What cut it:
   one loop that forms the orbit's and the tangent's stage sums together; one shared reciprocal per denominator
   (`RealExpressionHlsl.Emit(..., reciprocal)`) and one `sincos` per angle; the software reciprocal instead of a
@@ -1081,7 +1082,7 @@ more than eight params keeps the extras at their declared values.
   D3D11 in fp64: Hénon-Heiles and Three-Body 1 s, Spinning Binary 4 s, Magnetised Black Hole 9 s, Mixmaster 24 s, Black
   Hole and Ring 31 s. Once per machine: the shader blob cache keeps them.
 - **Pass rule.** A pixel is off when a value differs by more than 1/255 of its colour scale. fp64: 0 interior pixels off on all
-  nine families on both routes; maps are held to twice the CPU's own floor (the launch moved by 1e-12), since a
+  seven GPU families on both routes; maps are held to twice the CPU's own floor (the launch moved by 1e-12), since a
   chaotic map amplifies the last bit. The fp32 floor is the CPU with its state rounded to single precision after each step.
 - **Colours.** `ChaosColours`: a fixed scale each. MEGNO diverges at 2 in Okabe-Ito blue and amber; FLI and FTLE use
   Cividis. With *hue = fate* they set the brightness, dark to bright. ColorGen reads `megno`, `fli`, `ftle`; *Two
