@@ -46,6 +46,9 @@ Memory: `project_detail_depth_limit`, `project_viewcamera_input`,
   DD, QD, OD and the GPU's QD against exact arithmetic. With it, a quad-double reference on a small minibrot
   comes back to its nucleus: the p448 view (5.2e33) now stops at its period (448) instead of running to the cap. The square's order of summation is the QD library's
   (`sqr` in `qd_inline.h`; bibliography: Hida, Li and Bailey).
+- **The four-lane double-double (`DD4`) multiplied in plain double until #2359:** its product's rounding error
+  had the wrong sign. Only a generated calculator's direct frame ("DD-HP4", when the engine and the
+  perturbation are off or refuse) uses it: at 1e20 none of 176 sampled counts was right, now all are.
 - Thresholds (`MandelbrotCalculator`): `QDZoomThreshold=1e25` (QD reference
   orbit), `ODZoomThreshold=1e50` (OD reference orbit). Past 1e100 (the Unbounded
   tier) the reference orbit is built in BigFloat from `ApReferenceZoomLog10 = 110`

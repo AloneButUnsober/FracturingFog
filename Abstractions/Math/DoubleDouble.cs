@@ -337,13 +337,13 @@ namespace FracturingFog.FFMath
             return (s, e);
         }
 
-        // VFNMADD: e = -(a*b) + p  →  exact round-off of p = a*b
+        // VFMSUB: e = a*b - p, the exact round-off of p = a*b
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static (Vector256<double> p, Vector256<double> e) TwoProduct(
             Vector256<double> a, Vector256<double> b)
         {
             var p = Avx.Multiply(a, b);
-            var e = Fma.MultiplyAddNegated(a, b, p);   // -(a*b)+p
+            var e = Fma.MultiplySubtract(a, b, p);   // a*b - p (#2359: it was p - a*b, which doubled the error)
             return (p, e);
         }
 

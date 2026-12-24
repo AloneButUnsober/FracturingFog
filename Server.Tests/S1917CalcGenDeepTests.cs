@@ -124,6 +124,26 @@ public sealed class S1917CalcGenDeepTests(ITestOutputHelper output)
         Check(output, $"{t.Name} 1e{zl}", got, f, 512.0 * 512.0, centre, scale, maxIter, derivative: false);
     }
 
+    // #2359 — the whole frame in the four-lane double-double, with no reference orbit (the
+    // fallback when the engine and the perturbation are off or refuse). Its product used to
+    // keep double precision only, so at 1e20 every pixel of a row got nearly the same value.
+    [Fact]
+    public void The_Four_Lane_Direct_Frame_Matches_Direct_Iteration()
+    {
+        if (!FracturingFog.FFMath.DD4.IsSupported) Assert.Skip("no AVX2 / FMA on this machine");
+        const int Zl = 20;
+        var (t, f, gr, gi) = View("Z2");
+        double scale = 3.5 / W / Math.Pow(10, Zl);
+        var centre = Off(Misiurewicz(f, gr, gi, Zl), scale, Zl);
+        var c = Make(t, W, H);
+        Setup(c, centre, Math.Pow(10, Zl), 2000);
+        c.UseEngine = false; c.UsePerturbation = false;
+        c.Calculate(CancellationToken.None);
+        Assert.Equal("DD-HP4", (string)c.LastPrecisionLabel);
+        var got = new Result(((int[])c.IterationBuffer).Take(W * H).ToArray(), new double[W * H], new double[W * H], default);
+        Check(output, "DD-HP4 1e20", got, f, 512.0 * 512.0, centre, scale, 2000, derivative: false);
+    }
+
     [Theory]
     [InlineData(40)]
     [InlineData(120)]

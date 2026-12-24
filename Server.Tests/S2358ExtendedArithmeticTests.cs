@@ -90,6 +90,7 @@ public sealed class S2358ExtendedArithmeticTests(ITestOutputHelper output) : IDi
 
     [Theory]
     [InlineData("DD", 2, -103)]
+    [InlineData("DD4", 2, -103)]
     [InlineData("QD", 4, -208)]
     [InlineData("GpuQD", 4, -208)]
     [InlineData("OD", 8, -418)]
