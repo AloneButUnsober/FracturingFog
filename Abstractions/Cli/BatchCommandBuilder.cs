@@ -146,6 +146,10 @@ namespace FracturingFog.Cli
         public FracturingFog.Render.TrustOverlaySettings? TrustOverlay { get; init; }
         /// <summary>#2265 — write the trust mask here (<c>--trust-mask</c>).</summary>
         public string? TrustMaskPath { get; init; }
+        /// <summary>#2235 — <c>--run-report</c>: "on", "off" or a .json file (null = automatic).</summary>
+        public string? RunReport { get; init; }
+        /// <summary>#2235 — <c>--convergence-check</c>: launches, 0 = every one (null = off).</summary>
+        public int? ConvergenceCheck { get; init; }
 
         /// <summary>The live per-family settings as region-snapshot
         /// <c>Key=Value</c> pairs (#997) — Julia constant, 3D camera, … — emitted
@@ -514,6 +518,10 @@ namespace FracturingFog.Cli
                 { parts.Add(BatchFlags.TrustColor); parts.Add(FracturingFog.Render.TrustOverlaySettings.FormatColour(trust.Rgb)); }
                 if (!string.IsNullOrEmpty(snap.TrustMaskPath)) { parts.Add(BatchFlags.TrustMask); parts.Add(snap.TrustMaskPath); }
             }
+
+            // #2235 — the run report and the convergence check.
+            if (!string.IsNullOrEmpty(snap.RunReport)) { parts.Add(BatchFlags.RunReport); parts.Add(snap.RunReport); }
+            if (snap.ConvergenceCheck is { } check) { parts.Add(BatchFlags.ConvergenceCheck); parts.Add(check <= 0 ? "full" : check.ToString(CultureInfo.InvariantCulture)); }
 
             // #1718 — the Math Plane 3D mesh export.
             if (!string.IsNullOrEmpty(snap.MathPlane3DMeshPath))

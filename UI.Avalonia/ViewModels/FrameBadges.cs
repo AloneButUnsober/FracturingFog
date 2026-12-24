@@ -202,7 +202,7 @@ public static class FrameBadges
         double limit = TrustLimits.Drift(t.Tolerance, single);
         bool warn = t.DriftMedian > limit;
         return new(Drift, $"{UserSysDriftReadout.Sci(t.DriftMedian)} median · {UserSysDriftReadout.Sci(t.DriftMax)} max",
-            warn ? $"The {what} should be kept, but its median drift is over {UserSysDriftReadout.Sci(limit)}: lower the tolerance."
+            warn ? $"The {what} should be kept, but its median drift is over {UserSysDriftReadout.Sci(limit)}: {(double.IsNaN(t.Tolerance) ? "take a shorter step" : "lower the tolerance")}."
                  : $"The {what} is kept to {UserSysDriftReadout.Sci(t.DriftMedian)} for half of the launches or more.",
             $"Relative change of the {what} between launch and outcome, over {N(t.DriftCount)} launches"
             + (double.IsNaN(t.Tolerance) ? "." : $"; tolerance {UserSysDriftReadout.Sci(t.Tolerance)}" + (single ? ", drawn in fp32." : ".")),

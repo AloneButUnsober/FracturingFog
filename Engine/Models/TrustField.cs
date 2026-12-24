@@ -45,8 +45,13 @@ public sealed class TrustField
     /// <summary>The conserved quantity, or null.</summary>
     public string? DriftOf { get; private set; }
 
-    /// <summary>The integrator's relative tolerance, or NaN.</summary>
+    /// <summary>The integrator's relative tolerance; NaN for a fixed-step method (#2235).</summary>
     public double Tolerance => _tolerance;
+
+    /// <summary>#2235 — the step budget and the time limit the frame ran with (NaN: the limit is not a time).</summary>
+    public int MaxSteps => _maxSteps;
+    /// <inheritdoc cref="MaxSteps"/>
+    public double TimeLimit => _timeCap;
 
     private int _maxSteps;
     private double _timeCap, _tolerance;

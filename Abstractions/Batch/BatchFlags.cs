@@ -119,6 +119,9 @@ namespace FracturingFog.Batch
         public const string TrustDrift      = "--trust-drift";
         public const string TrustColor      = "--trust-color";
         public const string TrustMask       = "--trust-mask";
+        // #2235 — the run report beside a still, and the convergence check it can carry.
+        public const string RunReport        = "--run-report";
+        public const string ConvergenceCheck = "--convergence-check";
         public const string Verbose        = "--verbose";
         public const string Help           = "--help";
 

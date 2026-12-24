@@ -65,6 +65,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
     // #2257 — the right column: Inspector (the shared User System sections) | Symbols.
     private readonly ScrollViewer _inspectorScroll;
     private readonly UserSystemSectionsView _sections = new() { Margin = new Thickness(10, 8) };
+    private readonly ReliabilityView _reliability = new() { Margin = new Thickness(10, 0, 10, 8) };   // #2235
     private readonly TextBlock _noSections = new()
     {
         Text = "Open or write a system to see its params, launch, outcomes, colouring and integrator.",
@@ -98,9 +99,10 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_editor, "physics.language");
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_symbolsScroll, "physics.symbols");
         _sections.Bind(DataContextProperty, new AvBinding(nameof(PhysicsLabViewModel.Sections)));
+        _reliability.Bind(DataContextProperty, new AvBinding(nameof(PhysicsLabViewModel.Sections) + "." + nameof(FractalParamsViewModel.Reliability)));
         _inspectorScroll = new ScrollViewer
         {
-            Content = new StackPanel { Children = { _noSections, _sections } },
+            Content = new StackPanel { Children = { _noSections, _sections, _reliability } },
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_inspectorScroll, "physics.inspector");   // the sections carry their own
@@ -187,7 +189,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
     private void SyncSectionsVisibility()
     {
         bool has = _vm?.Sections != null;
-        _sections.IsVisible = has;
+        _sections.IsVisible = _reliability.IsVisible = has;
         _noSections.IsVisible = !has;
     }
 

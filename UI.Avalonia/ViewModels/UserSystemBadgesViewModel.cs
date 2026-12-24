@@ -102,11 +102,13 @@ public sealed record UserSysDriftReadout(UserSysDriftState State, string Label, 
         if (model is RealSystemModelKind.Dissipative or RealSystemModelKind.Driven)
             return new(UserSysDriftState.NotACheck, label + " · not a check",
                 $"Not a check: a {model.ToString().ToLowerInvariant()} model is meant to change its energy. " + what);
-        double limit = DriftWarnFactor * Math.Max(tolerance, 1e-15);
+        double limit = FracturingFog.Render.TrustLimits.Drift(tolerance, false);
+        bool fixedStep = double.IsNaN(tolerance);   // #2235
         if (model == RealSystemModelKind.Conservative && r.DriftMedian > limit)
             return new(UserSysDriftState.Warning, "⚠ " + label,
-                $"The energy should be kept, but the median drift is over {Sci(limit)} ({DriftWarnFactor:0} × the tolerance): "
-                + "lower the tolerance or the largest step. " + what);
+                $"The energy should be kept, but the median drift is over {Sci(limit)} "
+                + (fixedStep ? "with a fixed step: take a shorter step in the 'method' line. "
+                    : $"({DriftWarnFactor:0} × the tolerance): lower the tolerance or the largest step. ") + what);
         return new(UserSysDriftState.Ok, label, what);
     }
 
@@ -219,7 +221,7 @@ public sealed class UserSystemBadgesViewModel : ViewModelBase, IDisposable
 
     // ── Drift ──
     public UserSysDriftReadout Drift => UserSysDriftReadout.Of(_report, ModelClass?.Kind ?? RealSystemModelKind.Unclassified,
-                                                                _params()?.UserSysTolerance ?? 1e-8);
+                                                                _report?.Tolerance ?? _params()?.UserSysTolerance ?? 1e-8);
     public string DriftLabel => Drift.Label;
     public string DriftDetail => Drift.Detail;
     public bool HasDrift => Drift.Label.Length > 0;

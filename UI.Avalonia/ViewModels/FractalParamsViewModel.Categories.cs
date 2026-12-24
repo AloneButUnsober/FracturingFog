@@ -34,6 +34,11 @@ public sealed partial class FractalParamsViewModel
     /// <summary>#2234 — the Lyapunov spectrum of the launch at the centre of the view.</summary>
     public LyapunovReadoutViewModel LyapunovReadout => _lyapunov ??= new LyapunovReadoutViewModel(() => FractalType, () => _p);
 
+    private ReliabilityViewModel? _reliability;
+
+    /// <summary>#2235 — how the frame on screen was integrated, and the convergence check.</summary>
+    public ReliabilityViewModel Reliability => _reliability ??= new ReliabilityViewModel(() => FractalType, () => _p);
+
     /// <summary>The legend rows, "none" last.</summary>
     public ObservableCollection<CategoryLegendRow> Categories { get; } = new();
 

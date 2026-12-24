@@ -106,6 +106,12 @@
 // outcome test share one loop, so the family's rules keep their one call site.
 // It needs FAM_STAGE_LOOP or FAM_MAP; a map has no past. Families without it compile to the same kernel as before.
 //
+// #2235 — FAM_FIXED: a fixed-step method instead of the adaptive pair (the twin of
+// Engine/Scattering/FixedStepIntegrator.cs, whose header has the methods and their sources). The family supplies
+//   bool FamStep(REAL y[DIM], REAL t, REAL h, out REAL yn[DIM]);     one whole step; false = no usable result
+// and its step cap is the step itself (or the shorter rest to where it must land). There is no first stage to carry
+// and no error test; FAM_TANGENT and FAM_DESCRIPTOR do not go with it.
+//
 // #2163: the double build also carries the software double library (SoftDoubleSource: FDLIBM
 // ports of exp / log / pow / sin / cos / atan / atan2, plus tan, asin, acos, sqrt, a corrected
 // divide, floor / ceil / trunc). A family calls them through R_sin, R_cos, R_tan, R_exp, R_log,
@@ -440,6 +446,9 @@ REAL DescMapStep(REAL y0[DIM], REAL y1[DIM], REAL t0, REAL sum)
 #define FAM_CHECK(yy, tt, cc, bb) FamClassify(yy, FAM_TIME(tt), cc, bb)
 #endif
 
+#if defined(FAM_FIXED) && (defined(FAM_TANGENT) || defined(FAM_DESCRIPTOR) || defined(FAM_STAGE_LOOP) || defined(FAM_MAP))
+#error FAM_FIXED stands alone
+#endif
 #ifdef FAM_STAGE_LOOP
 // #2163 — the Dormand-Prince rows of stages 0-6 (row 6 = the 5th-order weights, so stage 6 is f(yn)),
 // six coefficients each, as exact bits.
@@ -543,8 +552,8 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         FamTangentInit(y, v);
         [unroll] for (int m = 0; m < TAN_N; m++) q[m] = {{c(0)}};
 #endif
-#if defined(FAM_MAP)
-        h = {{c(0)}};   // no step size
+#if defined(FAM_MAP) || defined(FAM_FIXED)
+        h = {{c(0)}};   // no step size to carry
 #elif defined(FAM_STAGE_LOOP)
         h = P[2] > {{c(0)}} ? P[2] : {{c(0.1)}};   // the loop clamps it to the step cap: min(initial, cap)
 #else
@@ -568,7 +577,7 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         [unroll] for (int m = 0; m < DIM; m++) v[m] = Get(State, so + 3 + RW * (2 + DIM + NCH + m));
         [unroll] for (int r = 0; r < TAN_N; r++) q[r] = Get(State, so + 3 + RW * (2 + DIM + NCH + DIM + r));
 #endif
-#if defined(FAM_MAP)
+#if defined(FAM_MAP) || defined(FAM_FIXED)
 #elif defined(FAM_STAGE_LOOP)
         haveK1 = (State[so + 2] >> 31) != 0;
         [unroll] for (int e = 0; e < DIM; e++) ks[0][e] = Get(State, sk + RW * e);
@@ -607,6 +616,30 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         int cl = FAM_CHECK(y, t, ch, b);
         if (cl != 0) { fate = cl; body = b; break; }
     }
+#elif defined(FAM_FIXED)
+    // Thousands of equal steps round t the same way each time, so the time is a compensated sum (Kahan 1965, Commun. ACM 8, 40): what a
+    // sum lost goes into the next step. h carries it between passes.
+    REAL lost = h;
+    [loop] while (steps < maxSteps)
+    {
+        if (budget == 0) { done = false; break; }   // resume in the next pass
+        budget--;
+        h = FAM_HMAX(y, t);
+        if (!(h > {{c(0)}}) || !Finite(h)) break;
+        if (!FamStep(y, t, h, yn)) break;
+        [unroll] for (int i = 0; i < DIM; i++) y[i] = yn[i];
+        precise REAL dt = h + lost;
+        precise REAL sum = t + dt;
+        precise REAL kept = sum - t;
+        lost = dt - kept;
+        t = sum;
+        steps++;
+        FamObserve(y, h, ch);
+        int b;
+        int cl = FAM_CHECK(y, t, ch, b);
+        if (cl != 0) { fate = cl; body = b; break; }
+    }
+    h = lost;
 #elif defined(FAM_STAGE_LOOP)
 #ifdef FAM_SEGMENT
     bool segEnd = false;
@@ -844,7 +877,7 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         [unroll] for (int m = 0; m < DIM; m++) Put(State, so + 3 + RW * (2 + DIM + NCH + m), v[m]);
         [unroll] for (int r = 0; r < TAN_N; r++) Put(State, so + 3 + RW * (2 + DIM + NCH + DIM + r), q[r]);
 #endif
-#if defined(FAM_MAP)
+#if defined(FAM_MAP) || defined(FAM_FIXED)
 #elif defined(FAM_STAGE_LOOP)
         if (haveK1) State[so + 2] = (uint)attempts | 0x80000000u;
         [unroll] for (int e = 0; e < DIM; e++) Put(State, sk + RW * e, ks[0][e]);

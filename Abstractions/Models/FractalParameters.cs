@@ -1853,6 +1853,10 @@ namespace FracturingFog.Models
             "launch theta omega\n" +
             "exit if theta > 20*pi     // runs away forwards, 10 turns (fate 0)\n" +
             "exit if theta < -20*pi    // runs away backwards (fate 1)";
+        /// <summary>#2235 — how the physics families trace a launch again for the convergence check. Not a setting: it is
+        /// never saved, copied or shown, and only the check sets it, on its own copy.</summary>
+        [JsonIgnore] public IntegrationCheck IntegrationCheck { get; set; }
+
         /// <summary>#2161 — the system text (Equations/RealSystem.cs). Default: the driven pendulum.</summary>
         public string UserSysText { get; set; } = UserSysDefaultText;
         /// <summary>#2161 — value of the system's 1st declared param (slot 0). Default 0.5 (gamma).</summary>

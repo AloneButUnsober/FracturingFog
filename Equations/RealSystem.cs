@@ -35,6 +35,10 @@
 //   exit FATE if COND               fate = floor(FATE) when COND is true (negative: keep going)
 //   classify EXPR                   at the time limit: fate = round(EXPR) (negative: no fate)
 //   maxstep = EXPR                  step-size cap at the current state
+//   method NAME step EXPR           #2235: how the motion is integrated instead of the adaptive
+//                                   Dormand-Prince pair: a fixed step with verlet, symplectic4 or
+//                                   midpoint, whose energy error stays bounded on long runs of a
+//                                   conservative system (Engine/Scattering/FixedStepIntegrator.cs)
 //   section every EXPR              stroboscopic sampling (#2165): attractors are checked only at
 //                                   t = 0, T, 2T, ... (the integrator lands on each), so periodic
 //                                   orbits of a driven flow settle as fixed points of the sampled map
@@ -96,6 +100,10 @@ namespace FracturingFog.Models
     /// relative to, so that an invariant that happens to be 0 at the launch still has one.</summary>
     public sealed record RealSystemInvariant(string Name, RealExpression Value, RealExpression Size);
 
+    /// <summary>#2235 — the <c>method</c> statement: the adaptive Dormand-Prince pair (no statement), or one of the
+    /// fixed-step methods.</summary>
+    public enum RealSystemMethod { Adaptive, Verlet, Symplectic4, Midpoint }
+
     /// <summary>#2161 — which shorthand generated the equations, if any.</summary>
     public enum RealSystemShorthand { None, Potential, Hamiltonian }
 
@@ -147,6 +155,13 @@ namespace FracturingFog.Models
         public IReadOnlyList<RealExpression> Forbids { get; }
         public RealExpression? MaxStep { get; }
         public RealExpression? SectionEvery { get; }
+        /// <summary>#2235 — how the motion is integrated.</summary>
+        public RealSystemMethod Method { get; }
+        /// <summary>#2235 — the fixed step of <see cref="Method"/> (of the params only), or null for the adaptive one.</summary>
+        public RealExpression? MethodStep { get; }
+        /// <summary>#2235 — for verlet and symplectic4, per state variable: 0 = positions (moved by the drift), 1 =
+        /// momenta or velocities (moved by the kick); each half's rates depend on the other half only. Else null.</summary>
+        public IReadOnlyList<byte>? Halves { get; }
         public RealSystemShorthand Shorthand { get; }
         public IReadOnlyList<string> Warnings { get; }
 
@@ -197,6 +212,9 @@ namespace FracturingFog.Models
             Forbids = p.ForbidRoots.Select(f => p.Wrap("forbid", f)).ToArray();
             MaxStep = p.MaxStepRoot != null ? p.Wrap("maxstep", p.MaxStepRoot) : null;
             SectionEvery = p.SectionRoot != null ? p.Wrap("section every", p.SectionRoot) : null;
+            Method = p.Method;
+            MethodStep = p.MethodStepRoot != null ? p.Wrap("method step", p.MethodStepRoot) : null;
+            Halves = p.Halves;
             Shorthand = p.Shorthand;
             Warnings = p.Warnings.ToArray();
         }
@@ -264,8 +282,11 @@ namespace FracturingFog.Models
         private static readonly string[] StatementWords =
         {
             "state", "param", "let", "energy", "exit", "classify", "launch", "init", "forbid", "maxstep",
-            "section", "potential", "hamiltonian", "attractor", "monitor", "invariant",
+            "section", "potential", "hamiltonian", "attractor", "monitor", "invariant", "method",
         };
+
+        /// <summary>#2235 — the names after <c>method</c>, in <see cref="RealSystemMethod"/> order from 1.</summary>
+        public static readonly IReadOnlyList<string> MethodNames = new[] { "verlet", "symplectic4", "midpoint" };
 
         private sealed class SystemTextException : Exception
         {
@@ -285,7 +306,9 @@ namespace FracturingFog.Models
             public RNode?[] Rates = Array.Empty<RNode?>();
             private int[] _rateLine = Array.Empty<int>();
             private bool[] _rateGenerated = Array.Empty<bool>();
-            public RNode? EnergyRoot, ClassifyRoot, MaxStepRoot, SectionRoot;
+            public RNode? EnergyRoot, ClassifyRoot, MaxStepRoot, SectionRoot, MethodStepRoot;
+            public RealSystemMethod Method;
+            public byte[]? Halves;
             public readonly List<(RNode Cond, RNode? Fate, int Ordinal)> ExitRoots = new();
             public readonly List<(string Name, RNode[] At, RNode Radius, RNode? For, int Ordinal)> AttractorRoots = new();
             /// <summary>#2165 — exit and attractor rules so far (their fate numbers, in statement order).</summary>
@@ -307,7 +330,7 @@ namespace FracturingFog.Models
             private readonly Dictionary<string, RNode> _lets = new(StringComparer.Ordinal);
             private readonly Dictionary<string, int> _later = new(StringComparer.Ordinal);
             private readonly Dictionary<string, (string Kind, int Pos)> _names = new(StringComparer.Ordinal);
-            private int _energyPos = -1, _classifyPos = -1, _maxStepPos = -1, _launchPos = -1, _sectionPos = -1, _shorthandPos = -1;
+            private int _energyPos = -1, _classifyPos = -1, _maxStepPos = -1, _launchPos = -1, _sectionPos = -1, _shorthandPos = -1, _methodPos = -1;
             private int _launchAPos, _launchBPos, _launchCPos;
 
             private readonly List<int> _lineStarts = new() { 0 };
@@ -387,6 +410,15 @@ namespace FracturingFog.Models
                         throw Err($"'maxstep' at {At(_maxStepPos)} caps the integrator's step; a map has no step size (it takes one iteration at a time).");
                     if (_sectionPos >= 0)
                         throw Err($"'section every' at {At(_sectionPos)} samples a flow at fixed times; a map is already sampled once per iteration.");
+                    if (_methodPos >= 0)
+                        throw Err($"'method' at {At(_methodPos)} chooses how differential equations are integrated; a map is iterated as written.");
+                }
+                if (Method != RealSystemMethod.Adaptive)
+                {
+                    if (_maxStepPos >= 0)
+                        throw Err($"'maxstep' at {At(_maxStepPos)} changes the step along the orbit, but method {MethodNames[(int)Method - 1]} " +
+                                  $"(line {LineOf(_methodPos)}) takes a fixed one, which its bounded energy error rests on. Remove one of the two.");
+                    if (Method != RealSystemMethod.Midpoint) Halves = Split_();
                 }
                 if (_launchPos < 0) { LaunchA = 0; LaunchB = 1; }
                 foreach (var (index, _, _, _, pos) in InitRoots)
@@ -460,6 +492,51 @@ namespace FracturingFog.Models
                 var c = new Cursor(Text, start, end);
                 c.Ws();
                 if (c.Pos < end) list.Add((c.Pos, end));
+            }
+
+            // ── #2235: the two halves verlet and symplectic4 step in turn
+
+            /// <summary>Two groups of state variables, each with rates that depend on the other group only (and on t, the
+            /// params and variables that never change): a two-colouring of the graph of "a' depends on b". The first
+            /// variable of each connected part goes with the positions.</summary>
+            private byte[] Split_()
+            {
+                int n = State.Count;
+                var reads = new bool[n, n];
+                for (int b = 0; b < n; b++)
+                {
+                    if (Rates[b] is RConst { Value: 0 }) continue;   // never changes: a constant of the launch
+                    var c = new DCtx(b);
+                    for (int a = 0; a < n; a++) reads[a, b] = c.Uses(Rates[a]!);
+                }
+                SystemTextException No(string why) => Err(
+                    $"'method {MethodNames[(int)Method - 1]}' at {At(_methodPos)} steps positions and velocities in turn, so the rates of each may " +
+                    $"depend only on the other (x' = v, v' = -sin(x)). Here {why}. Use method midpoint, which takes any equations.");
+                var half = new int[n];
+                Array.Fill(half, -1);
+                var queue = new Queue<int>();
+                for (int start = 0; start < n; start++)
+                {
+                    if (half[start] >= 0) continue;
+                    half[start] = 0;
+                    queue.Enqueue(start);
+                    while (queue.Count > 0)
+                    {
+                        int a = queue.Dequeue();
+                        if (reads[a, a]) throw No($"{State[a]}' depends on {State[a]} itself");
+                        for (int b = 0; b < n; b++)
+                        {
+                            if (!reads[a, b] && !reads[b, a]) continue;
+                            if (half[b] < 0) { half[b] = 1 - half[a]; queue.Enqueue(b); }
+                            else if (half[b] == half[a])
+                            {
+                                var (to, from) = reads[a, b] ? (a, b) : (b, a);
+                                throw No($"{State[to]}' depends on {State[from]}, and the other equations put {State[to]} and {State[from]} in the same half");
+                            }
+                        }
+                    }
+                }
+                return half.Select(v => (byte)v).ToArray();
             }
 
             // ── Names
@@ -613,6 +690,7 @@ namespace FracturingFog.Models
                         SectionRoot = Rest(c, "a period after 'section every'");
                         return;
                     case "attractor": Attractor(c, headPos); return;
+                    case "method": MethodLine(c, headPos); return;
                     case "map":
                         throw Err($"'map' at {At(headPos)}: a discrete map is written one line per state variable, NAME -> NEW VALUE " +
                                   "(for example x -> 1 - a*x^2 + y).");
@@ -625,7 +703,32 @@ namespace FracturingFog.Models
                 }
                 throw Err($"Unknown statement '{head}' at {At(headPos)}.{EquationSyntax.DidYouMean(head, StatementWords)} " +
                           "Statements: state, param, let, NAME' = ..., NAME -> ..., potential, hamiltonian, energy, launch, init, forbid if, " +
-                          "exit if, attractor, classify, maxstep, section every, monitor, invariant.");
+                          "exit if, attractor, classify, maxstep, section every, method, monitor, invariant.");
+            }
+
+            // #2235 — method NAME step EXPR: a fixed-step integrator instead of the adaptive one.
+            private void MethodLine(Cursor c, int headPos)
+            {
+                Once(ref _methodPos, headPos, "method");
+                c.Ws();
+                int namePos = c.Pos;
+                string name = c.Ident();
+                int k = -1;
+                for (int i = 0; i < MethodNames.Count; i++) if (MethodNames[i] == name) k = i;
+                string example = "for example: method verlet step 0.02";
+                if (name.Length == 0) throw Err($"Expected a method at {At(namePos)}: {string.Join(", ", MethodNames)} ({example}).");
+                if (k < 0)
+                    throw Err($"Unknown method '{name}' at {At(namePos)}.{EquationSyntax.DidYouMean(name, MethodNames)} Methods: {string.Join(", ", MethodNames)}; " +
+                              "without a method line the step adapts to the tolerance (Dormand-Prince).");
+                c.Ws();
+                int stepPos = c.Pos;
+                if (c.Ident() != "step") throw Err($"Expected 'step' and its size after 'method {name}' at {At(stepPos)}, {example}");
+                MethodStepRoot = Rest(c, $"the step size after 'method {name} step'");
+                for (int i = 0; i <= State.Count; i++)
+                    if (new DCtx(i).Uses(MethodStepRoot))
+                        throw Err($"The step of 'method {name}' at {At(stepPos)} reads {Vars[i]}: a fixed step may use params and numbers, not the state or t " +
+                                  "(its bounded energy error rests on the step not changing).");
+                Method = (RealSystemMethod)(k + 1);
             }
 
             // #2261 — monitor NAME = EXPR: a value of the final state for ColorGen themes (m0..m7).

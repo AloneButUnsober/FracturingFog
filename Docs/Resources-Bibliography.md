@@ -1257,7 +1257,43 @@ the "FF use" notes are the planned use, not a claim about the paper's content.
   Springer Series in Computational Mathematics, Springer-Verlag, 2006. DOI 10.1007/3-540-30666-8.
   (Crossref has no author record for this DOI; authors and edition confirmed on the publisher's page
   2026-12-13. Any subtitle is not confirmed here.) FF use: symplectic integrators
-  for long conservative runs (O2).
+  for long conservative runs (O2, #2235): credited for the implicit midpoint rule as a symplectic method. The book
+  itself was not read; the scheme and the property were read in the Wikipedia article "Midpoint method", 2026-12-24.
+- <a id="hairer-lubich-wanner-2003"></a>**Ernst Hairer, Christian Lubich, Gerhard Wanner.** *Geometric numerical
+  integration illustrated by the Störmer–Verlet method.* Acta Numerica 12, 399–450, 2003. DOI
+  10.1017/S0962492902000144. (Read 2026-12-24 in a copy at <https://tlakoba.w3.uvm.edu/math337/paper_VerletReview.pdf>.)
+  FF use: `method verlet` in the system language (#2235, `Engine/Scattering/FixedStepIntegrator.cs`): the scheme
+  (eqs. 1.24 and 1.25), that it is symplectic (theorem 2.2), that its energy error stays of the order of the step squared over
+  very long times (theorem 5.1), and that other methods drift in proportion to the time (section 5.2), which the
+  tests check on a pendulum and a Kepler orbit.
+- <a id="suzuki-1990"></a>**Masuo Suzuki.** *Fractal decomposition of exponential operators with applications to many-body
+  theories and Monte Carlo simulations.* Physics Letters A 146(6), 319–323, 1990. DOI 10.1016/0375-9601(90)90962-N.
+  (Details checked at Crossref 2026-12-24; the paper itself was not read. The formula was read as eqs. 43–45 of the next
+  entry.) FF use: the five step sizes of `method symplectic4` (#2235).
+- <a id="hatano-suzuki-2005"></a>**Naomichi Hatano, Masuo Suzuki.** *Finding Exponential Product Formulas of Higher
+  Orders.* arXiv:math-ph/0506007, 2005. (Read 2026-12-24.) FF use: the source the fourth-order composition was taken from (#2235).
+- <a id="yoshida-1990"></a>**Haruo Yoshida.** *Construction of higher order symplectic integrators.* Physics Letters A
+  150(5–7), 262–268, 1990. DOI 10.1016/0375-9601(90)90092-3. (Details checked at Crossref 2026-12-24; only the abstract was
+  read.) FF use: prior art for compositions of Störmer–Verlet steps (#2235). FF uses Suzuki's five steps.
+- <a id="skokos-gerlach-2010"></a>**Ch. Skokos, E. Gerlach.** *Numerical integration of variational equations.* Physical
+  Review E 82, 036704, 2010. DOI 10.1103/PhysRevE.82.036704, arXiv:1006.0154. (Abstract and section VI.C read in the arXiv
+  version 2026-12-24.) FF use: the chaos indicators of a system with a `method` line take the method's own tangent map (#2235).
+- <a id="gragg-1965"></a>**William B. Gragg.** *On Extrapolation Algorithms for Ordinary Initial Value Problems.* Journal of
+  the Society for Industrial and Applied Mathematics, Series B: Numerical Analysis 2(3), 384–403, 1965. DOI 10.1137/0702030.
+  (Details checked at Crossref 2026-12-24; the paper itself was not read. The method was read in the Wikipedia article
+  "Bulirsch–Stoer algorithm".) FF use: the modified midpoint rule, its error in even powers and its smoothing step, in the second method of the
+  convergence check (#2235, `Engine/Scattering/ExtrapolationIntegrator.cs`).
+- <a id="bulirsch-stoer-1966"></a>**Roland Bulirsch, Josef Stoer.** *Numerical treatment of ordinary differential equations by
+  extrapolation methods.* Numerische Mathematik 8(1), 1–13, 1966. DOI 10.1007/BF02165234. (Details checked at Crossref
+  2026-12-24; the paper itself was not read, see [Gragg 1965](#gragg-1965).) FF use: the extrapolation scheme with
+  error control as the second method of the convergence check (#2235). They extrapolate with rational functions; FF uses polynomials.
+- <a id="wilson-1927"></a>**Edwin B. Wilson.** *Probable Inference, the Law of Succession, and Statistical Inference.* Journal
+  of the American Statistical Association 22(158), 209–212, 1927. DOI 10.1080/01621459.1927.10502953. (Details checked at
+  Crossref 2026-12-24. The formula was read in the Wikipedia article "Binomial proportion confidence interval".) FF use:
+  the 95 % range of a share measured on a sample of launches (#2235, `Abstractions/Render/RunReport.cs`).
+- <a id="kahan-1965"></a>**W. Kahan.** *Pracniques: further remarks on reducing truncation errors.* Communications of the ACM
+  8(1), 40, 1965. DOI 10.1145/363707.363723. (Details checked at Crossref 2026-12-24; the paper itself was not read.) FF use:
+  compensated summation of the clock in the fixed-step GPU kernel (#2235, `Rendering.D3D/OdeKernelSource.cs`).
 - <a id="higham-sde-2001"></a>**Desmond J. Higham.** *An Algorithmic Introduction to Numerical Simulation
   of Stochastic Differential Equations.* SIAM Review 43(3), 525–546, 2001. DOI
   10.1137/S0036144500378302. FF use: Euler–Maruyama and Milstein schemes for `sde` systems (S1).

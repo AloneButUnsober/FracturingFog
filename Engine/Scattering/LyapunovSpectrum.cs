@@ -303,6 +303,13 @@ internal struct FrameSystem<TSys> : IScatteringSystem where TSys : struct, IScat
         Frame.Apply(Chaos, y[..N], y[(2 * N)..], dy[(2 * N)..]);
     }
 
+    public void Part(ReadOnlySpan<double> y, Span<double> dy, bool kick)   // #2235
+    {
+        Inner.Part(y[..N], dy[..N], kick);
+        Chaos.Apply(y[..N], y.Slice(N, N), dy.Slice(N, N));
+        Frame.Apply(Chaos, y[..N], y[(2 * N)..], dy[(2 * N)..]);
+    }
+
     public ScatterFate Classify(ReadOnlySpan<double> y, out int body) => Inner.Classify(y[..N], out body);
     public double MaxStep(ReadOnlySpan<double> y) => Inner.MaxStep(y[..N]);
     public void Observe(ReadOnlySpan<double> y, double h) => Inner.Observe(y[..N], h);

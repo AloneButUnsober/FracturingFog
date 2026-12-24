@@ -14,12 +14,14 @@ order: 5
 How the system is stepped forward in time.
 
 ```text
-  Method         adaptive Dormand–Prince 5(4); symplectic methods for
-                 Hamiltonian systems are planned (#2235)
+  Method         adaptive Dormand–Prince 5(4); a method line in the
+                 text picks a symplectic one with equal steps instead
+                 (#2235; see the System language page)
   Tolerance      relative error per step (1e-6, 1e-8, 1e-10 or a
-                 typed value); the absolute tolerance is 1e-3 × it
+                 typed value); the absolute tolerance is 1e-3 × it.
+                 Not used with a method line: its step decides
   Max step       the largest step; a maxstep line in the text can
-                 lower it further
+                 lower it further. It also caps a method line's step
   Max time       the time limit (the same as Launch › Time span)
   First step     the first trial step of each launch
   Step cap       the most steps per launch; a launch that hits it
@@ -42,5 +44,11 @@ The integrator is Dormand and Prince's embedded Runge–Kutta pair
 Batch: `--param UserSysTolerance`, `UserSysMaxStep`, `UserSysMaxTime`,
 `UserSysInitialStep`, `UserSysStepBudget`, `UserSysGpuPrecision`.
 
-See also: [Physics Lab](../physics-lab.md#badges-and-render-states-2258)
+Whether the settings are fine enough for the picture on screen is what
+**Reliability** below these sections answers: it traces a sample of the
+launches again, more accurately, and counts the ones that end differently
+([Reliability](../../guide/reliability.md)).
+
+See also: [Fixed-step methods](../../reference/system-language.md#fixed-step-methods),
+[Physics Lab](../physics-lab.md#badges-and-render-states-2258)
 (the Route badge says where the last frame ran).

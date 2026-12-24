@@ -256,6 +256,9 @@ namespace FracturingFog.Imaging
         /// Set it without <see cref="TrustOverlay"/>'s style to get the mask and leave the picture alone.</summary>
         public TrustOverlayCapture? TrustCapture { get; init; }
 
+        /// <summary>#2235 — filled by the render: its run report, from the same first sample. A reference, as above.</summary>
+        public RunReportCapture? RunCapture { get; init; }
+
         /// <summary>#1410 — runtime state of a QR extruded into the relief (set by
         /// <see cref="PosterRenderer.RenderToFile"/> when <see cref="Qr"/> asks for it;
         /// filled by the relief stage, consumed when the QR is applied).</summary>
@@ -340,6 +343,16 @@ namespace FracturingFog.Imaging
         /// <summary>What to look for. The style is not used here.</summary>
         public FracturingFog.Render.TrustOverlaySettings Settings { get; init; } = new();
         public TrustMask? Mask { get; set; }
+    }
+
+    /// <summary>#2235 — the run report of a render, and the outcomes it drew (null: the type has none), at the size of the
+    /// calculated view.</summary>
+    public sealed class RunReportCapture
+    {
+        public FracturingFog.Render.RunReport? Report { get; set; }
+        public int[]? Outcomes { get; set; }
+        /// <summary>The view that was calculated: the inner rectangle of a letterboxed picture, the canvas of a turned one.</summary>
+        public PosterRequest? View { get; set; }
     }
 
     /// <summary>#1735 — what a render did with <see cref="PosterRequest.MathOverlay3D"/>.</summary>
@@ -655,9 +668,15 @@ namespace FracturingFog.Imaging
             return buffer;
         }
 
-        // #2265 — the trust mask of the sample just calculated, for the request that asked for one.
+        // #2265 / #2235 — the trust mask and the run report of the sample just calculated, for the request that asked for one.
         private static void CaptureTrust(PosterRequest req, object calc, int w, int h)
         {
+            if (req.RunCapture is { } run)
+            {
+                run.Report = RunReportBuilder.Of(calc, req, w, h);
+                run.Outcomes = (int[]?)BasinFieldPass.OutcomesOf(calc, req.FractalType, req.FractalParameters ?? new FractalParameters())?.Outcomes.Clone();
+                run.View = req with { Width = w, Height = h };
+            }
             if (req.TrustCapture is not { } c) return;
             var p = req.FractalParameters ?? new FractalParameters();
             c.Mask = p.Relief2DEnabled && p.Relief2DRaymarch

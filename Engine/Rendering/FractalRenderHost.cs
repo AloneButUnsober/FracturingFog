@@ -2598,6 +2598,7 @@ namespace FracturingFog.Rendering
                     }
                     else InteractionTrace.Mark(TraceKind.Dropped, job.Seq, (long)DropReason.FinalSuperseded);
                     _lastGpuRoute = FrameGpuRoute(_calculator, altCalc, useAlt: true);   // #1173-M
+                    KeepRun(null, null);   // #2235: two views in one picture
                     if (IsLatestTrigger(in job))   // #1424: a superseded frame says nothing
                     FrameCompleted?.Invoke(this, new RenderFrameInfo(
                         altCalc.CenterX, altCalc.CenterY, altCalc.Zoom, altCalc.MaxIterations,
@@ -3813,13 +3814,16 @@ namespace FracturingFog.Rendering
                     // readout and the trust numbers: the calculators say them (FrameTrust.cs).
                     string? lbl = ((useAlt ? altCalc! : (object)calc) as IPrecisionLabelSource)?.LastPrecisionLabel;
                     bool hp = useAlt ? lbl != null && (lbl.StartsWith("DD") || lbl.StartsWith("QD")) : calc.IsHighPrecisionActive;
-                    FrameCompleted?.Invoke(this, Describe(new RenderFrameInfo(
+                    var fp = ViewState.FractalParameters ?? new FractalParameters();
+                    var done = Describe(new RenderFrameInfo(
                         curCx, curCy, curZoom, curIter, ms, curW, curH,
                         hp, ViewState.IterLocked, ViewState.FractalType, lbl, maxUseful, _lastGpuRoute,
                         infoZoomLog10,
                         IterationsRaised: useAlt ? 0 : RaisedIterations(calc)),   // #1426
-                        useAlt ? altCalc! : calc, ViewState.FractalParameters ?? new FractalParameters(),
-                        approximate: Interlocked.Read(ref _temporalSettleSeq) == job.Seq));
+                        useAlt ? altCalc! : calc, fp,
+                        approximate: Interlocked.Read(ref _temporalSettleSeq) == job.Seq);
+                    NoteRun(useAlt ? altCalc! : calc, in done, fp);   // #2235
+                    FrameCompleted?.Invoke(this, done);
                 }
 
                 if (ShowPerfHud) _perfStats.RecordFrame(ms);

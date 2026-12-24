@@ -43,7 +43,7 @@ namespace FracturingFog.Render
     /// <param name="DriftCount">Launches it was measured on.</param>
     /// <param name="DriftMedian">Median relative drift (to about 1 %), or NaN.</param>
     /// <param name="DriftMax">Largest relative drift, or NaN.</param>
-    /// <param name="Tolerance">The integrator's relative tolerance, or NaN.</param>
+    /// <param name="Tolerance">The integrator's relative tolerance; NaN when it has none (#2235: a fixed-step method).</param>
     public sealed record FrameTrust(long Pixels, long? Undecided = null, long? AtIterationCap = null, long LateEscapes = 0,
         long StepCap = 0, long StepCollapsed = 0, long NonFinite = 0,
         string? DriftOf = null, long DriftCount = 0, double DriftMedian = double.NaN, double DriftMax = double.NaN,

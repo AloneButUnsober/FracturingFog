@@ -151,16 +151,20 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, ITrustSource, 
         Section(scene, lamCol, p.BhRingColour, ct);
     }
 
+    /// <summary>#2235 — trace only the marked pixels of a Fates view (the convergence check's sample).</summary>
+    internal byte[]? PixelMask { get; set; }
+
     private void Fates(BhRingScene scene, double[] lamCol, CancellationToken ct)
     {
         int w = Width, h = Height;
+        var mask = PixelMask is { } m && m.Length >= w * h ? m : null;
         var (frameW, frameH, offX, offY) = Frame.Resolve(w, h);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom, vs = scene.VelocityScale;
         var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
                                        CategoryColours.From(FractalType.BlackHoleRingOrbits, FractalParameters), pixels: Width * Height);
         double shadeRef = Math.Log(1.0 + scene.FateTime);
-        var trust = Trust = _trust = TrustField.Begin(_trust, w * h, scene.Settings.MaxSteps, scene.FateTime, scene.Settings.RelTol, "4-velocity norm", masked: false);   // #2272
-        var solid = SolidBlocks.For(FractalType.BlackHoleRingOrbits, FractalParameters, ColorMap, null, GateBuffer, SmoothBuffer, ColorBuffer, trust: trust);   // #2049
+        var trust = Trust = _trust = TrustField.Begin(_trust, w * h, scene.Settings.MaxSteps, scene.FateTime, scene.Settings.RelTol, "4-velocity norm", masked: mask != null);   // #2272
+        var solid = SolidBlocks.For(FractalType.BlackHoleRingOrbits, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer, trust: trust);   // #2049
         void Store(int idx, int gate, double time, int steps, ReadOnlySpan<double> fin, ChaosValues? chaos)
         {
             GateBuffer[idx] = (sbyte)gate;
@@ -201,7 +205,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, ITrustSource, 
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
             FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
             BlackHoleRingGpu.Job(scene, paint.NeedsChaos),
-            w, h, null, Launch,
+            w, h, mask, Launch,
             (idx, res, i) => { var (gate, time) = BlackHoleRingGpu.OutcomeOf(res, i); Store(idx, gate, time, res.Steps[i], res.Final.AsSpan(i * BlackHoleRingGpu.StateSize, BlackHoleRingGpu.StateSize), res.ChaosOf(i)); },
             CpuPixel, ct, solid, paint.Wants.CpuOnly);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
@@ -220,7 +224,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, ITrustSource, 
         {
             if (ct.IsCancellationRequested) return;
             Span<double> s = stackalloc double[BlackHoleRingGpu.StateSize];
-            for (int x = 0; x < w; x++) Pixel(y * w + x, s);
+            for (int x = 0; x < w; x++) if (mask == null || mask[y * w + x] != 0) Pixel(y * w + x, s);
         });
         if (!ct.IsCancellationRequested) paint.Finish(ColorBuffer);   // #2266
     }

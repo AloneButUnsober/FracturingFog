@@ -397,7 +397,7 @@ public sealed class BlackHoleShadowCalculator : IFractalCalculator, FracturingFo
                     AbsTol = tol * 1e-3,
                     MaxSteps = Math.Clamp(p.BlackHoleMaxSteps, 100, 1_000_000),
                     InitialStep = 1.0,
-                },
+                }.Checked(p.IntegrationCheck),   // #2235
             };
         }
     }

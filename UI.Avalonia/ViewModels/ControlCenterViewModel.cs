@@ -470,6 +470,8 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
                                                : Shell.Main.RenderHost.MathOverlayPin == null),
             MathOverlay3D  = Shell.Main.RenderHost.CurrentMathOverlay3DPin(),   // #1735 — --math-overlay-3d
             TrustOverlay   = Shell.Main.RenderHost.TrustOverlay is { On: true, InExports: true } trust ? trust : null,   // #2265
+            RunReport      = fp != null && FracturingFog.Render.ConvergenceReport.Has(main.SelectedFractalType, fp)
+                             && !FracturingFog.Models.RunReportPrefsStore.Load().SaveBesidePictures ? "off" : null,   // #2235
             Parameters  = fp,
             // #998 — a saved Lighting & FX preset equal to the live lighting carries
             // the settings no individual flag can; a playing animation is a gap.

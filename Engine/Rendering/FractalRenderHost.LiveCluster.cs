@@ -177,6 +177,7 @@ namespace FracturingFog.Rendering
                 FrameLanded?.Invoke(this, LandedArgs(in job));
             }
             else InteractionTrace.Mark(TraceKind.Dropped, seq, (long)DropReason.FinalSuperseded);
+            KeepRun(null, null);   // #2235: its launches were traced elsewhere
             if (IsLatestTrigger(in job))
                 FrameCompleted?.Invoke(this, new RenderFrameInfo(
                     state.CenterX, state.CenterY, state.Zoom, frameCalc.MaxIterations,

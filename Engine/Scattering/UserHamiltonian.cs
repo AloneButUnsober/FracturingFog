@@ -213,7 +213,9 @@ public sealed class UserHamiltonianScene : ILaunchMap
     public double TimeCap { get; }
     public double StepCap { get; }
     public int ProjectEvery { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
 
     [ThreadStatic] private static double[]? t_scratch;
     private static double[] Scratch() => t_scratch ??= new double[16];
@@ -234,7 +236,7 @@ public sealed class UserHamiltonianScene : ILaunchMap
         Settings = new ScatterSettings { RelTol = tol, AbsTol = tol * 1e-3, MaxSteps = steps, InitialStep = 0.05 };
     }
 
-    public static UserHamiltonianScene Build(FractalParameters p) => new(p);
+    public static UserHamiltonianScene Build(FractalParameters p) => new(p) { Check = p.IntegrationCheck };
 
     /// <summary>The launch state at view point (a, b), or false where none exists.</summary>
     public bool LaunchState(double a, double b, Span<double> s)

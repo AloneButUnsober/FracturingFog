@@ -194,7 +194,9 @@ public sealed class MixmasterScene : ILaunchMap
     public double AlphaDot { get; }
     public double BetaDot { get; }
     public double TimeCap { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
 
     public MixmasterScene(MixmasterView view, double uExit, double omegaDot, double omega, double alphaDot, double betaDot,
                           double timeCap, double tolerance)
@@ -213,7 +215,7 @@ public sealed class MixmasterScene : ILaunchMap
     }
 
     public static MixmasterScene Build(FractalParameters p)
-        => new(p.MixView, p.MixUExit, p.MixOmegaDot, p.MixOmega, p.MixAlphaDot, p.MixBetaDot, p.MixMaxTime, p.MixTolerance);
+        => new(p.MixView, p.MixUExit, p.MixOmegaDot, p.MixOmega, p.MixAlphaDot, p.MixBetaDot, p.MixMaxTime, p.MixTolerance) { Check = p.IntegrationCheck };
 
     /// <summary>Initial state for view point (x, y); false where it does not exist.</summary>
     public bool LaunchState(double x, double y, Span<double> s)

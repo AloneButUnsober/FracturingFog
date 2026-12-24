@@ -150,6 +150,13 @@ A researcher must be able to ask "is this picture real?":
   Numerical Integration*), selectable for Hamiltonian systems so that drift is bounded rather
   than secular. Listed as a #2048 follow-up; this slice files it.
 
+**As built (#2235).** Details: [Physics-DSL-DesignPlan.md §8.31](Physics-DSL-DesignPlan.md).
+
+- `--convergence-check N|full` and *Check convergence* in the Reliability panel, for all ten types that trace one orbit per pixel.
+- `NAME.report.json` beside saved pictures of those types (`--run-report on|off|PATH`), with a format name and a version for O3.
+- `method verlet|symplectic4|midpoint step EXPR` in the system text, on the CPU and the GPU.
+- Not in it: reports for video and slideshow frames; a fixed-step method for the built-in families, which keep the adaptive pair.
+
 ### 5.3 O3: Raw data export and run manifest
 
 - **Physics AOVs:** fate, time travelled, step count and every §5.1 observable as float

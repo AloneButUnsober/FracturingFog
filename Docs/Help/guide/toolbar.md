@@ -138,7 +138,8 @@ badge is there only when it has something to say. Yellow with ⚠ is a warning.
   the magnetised black hole, the length of the 4-velocity for the black hole with
   a ring) between launch and outcome. It warns when the median is over 1000 times
   the tolerance. A small drift says the integrator kept that quantity, not that
-  every fate is right.
+  every fate is right: for that, use **Check convergence** under
+  [Reliability](reliability.md).
 - **Model**: User System views: conservative, dissipative or driven. Route and
   Drift have more detail there too (see the Physics Lab page, "Badges and render
   states").

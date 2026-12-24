@@ -638,6 +638,19 @@ namespace FracturingFog.Batch
                     "Also write the doubtful pixels as a .png of the picture's size: white = marked, black = not. Works with or "
                     + "without --trust-overlay.", hint: "PATH")
                     with { Example = "mask.png" },
+                // #2235 — the run report and the convergence check.
+                Txt(BatchFlags.RunReport, Output, BatchModes.Image,
+                    "A .json file on how the picture was made: method, tolerance, device and precision, launches without an outcome "
+                    + "and why, and how far the conserved quantities moved. Types that integrate trajectories write NAME.report.json "
+                    + "beside the picture without being asked. on = also for other types, off = none, PATH = this file instead.",
+                    hint: "on|off|PATH", def: "beside the picture for trajectory types")
+                    with { Example = "off" },
+                Txt(BatchFlags.ConvergenceCheck, Output, BatchModes.Image,
+                    "Types that integrate trajectories: trace launches again at a tighter tolerance and with a second method, print how "
+                    + "many change their outcome and whether they lie on a boundary, and add it to the run report. full = every "
+                    + "launch (it takes several times the picture's own time), N = an even sample of about N launches.",
+                    hint: "full|N")
+                    with { Example = "2000" },
 
                 // ── Video ──
                 Dbl(BatchFlags.Seconds, Video, BatchModes.Sequence,

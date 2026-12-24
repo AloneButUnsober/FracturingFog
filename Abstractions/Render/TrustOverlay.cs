@@ -103,9 +103,13 @@ namespace FracturingFog.Render
         /// <summary>fp32 cannot meet a tolerance below its rounding, 2^-23.</summary>
         public const double SingleRounding = 1.1920929e-7;
 
-        /// <summary>The relative drift that is suspect at an integrator tolerance.</summary>
+        /// <summary>#2235 — the drift that is suspect with a fixed step, which has no tolerance to hold it against: 1 in 100.
+        /// The normal energy error of such a method swings with the orbit and is of the order of the step squared.</summary>
+        public const double FixedStepDrift = 0.01;
+
+        /// <summary>The relative drift that is suspect at an integrator tolerance (NaN: a fixed-step method).</summary>
         public static double Drift(double tolerance, bool fp32)
-            => DriftFactor * Math.Max(double.IsNaN(tolerance) ? 0 : tolerance, fp32 ? SingleRounding : 1e-15);
+            => double.IsNaN(tolerance) ? FixedStepDrift : DriftFactor * Math.Max(tolerance, fp32 ? SingleRounding : 1e-15);
 
         /// <summary>The frame was calculated in fp32.</summary>
         public static bool IsFp32(GpuRoute route) => route.Mode?.StartsWith("fp32", StringComparison.Ordinal) == true;

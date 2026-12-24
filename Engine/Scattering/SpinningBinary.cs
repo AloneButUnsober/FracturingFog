@@ -265,7 +265,9 @@ public sealed class SpinningBinaryScene : ILaunchMap
     public double MergeRadius { get; }
     public double SeparateRadius { get; }
     public double MaxOrbits { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
 
     /// <summary>Gates. Fates: 0 merged, 1 separated, 2 still orbiting after the orbit cap.
     /// MergerSide: 0 merged with z &gt; 0, 1 merged with z &lt; 0, 2 separated, −1 still orbiting.</summary>
@@ -295,7 +297,7 @@ public sealed class SpinningBinaryScene : ILaunchMap
     public static SpinningBinaryScene Build(FractalParameters p)
         => new(p.SpinBinMassRatio, p.SpinBinChi1, p.SpinBinChi2, p.SpinBinPhi1, p.SpinBinPhi2, p.SpinBinSeparation,
                p.SpinBinVelocity, p.SpinBinRadiationReaction, p.SpinBinOutcome, p.SpinBinMergeRadius,
-               p.SpinBinSeparateRadius, p.SpinBinMaxOrbits, p.SpinBinTolerance);
+               p.SpinBinSeparateRadius, p.SpinBinMaxOrbits, p.SpinBinTolerance) { Check = p.IntegrationCheck };
 
     /// <summary>Initial state for spin polar angles (θ1, θ2) in radians.</summary>
     public void LaunchState(double theta1, double theta2, Span<double> s)

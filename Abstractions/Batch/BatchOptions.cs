@@ -291,6 +291,12 @@ namespace FracturingFog.Batch
         /// <summary>#2265 — <c>--trust-mask PATH</c>. Null = off.</summary>
         public string? TrustMask { get; set; }
 
+        /// <summary>#2235 — <c>--run-report</c>: null = automatic (beside the picture for types that integrate trajectories),
+        /// "on" = beside it for any type, "off" = none, else the .json file to write.</summary>
+        public string? RunReport { get; set; }
+        /// <summary>#2235 — <c>--convergence-check</c>: launches to check, 0 = every one. Null = off.</summary>
+        public int? ConvergenceCheck { get; set; }
+
         /// <summary>#1718 — <c>--math-plane-3d-mesh PATH</c>: also write the Math Plane 3D
         /// scene's visible surfaces, after the map at the current t, as a mesh
         /// (.glb / .gltf / .stl). Null = off.</summary>
@@ -1138,6 +1144,21 @@ namespace FracturingFog.Batch
                         if (!Next(args, ref i, a, out string tmp, out error)) return false;
                         opts.TrustMask = tmp;
                         break;
+
+                    case BatchFlags.RunReport:   // #2235
+                        if (!Next(args, ref i, a, out string rrp, out error)) return false;
+                        opts.RunReport = rrp.ToLowerInvariant() is "on" or "off" ? rrp.ToLowerInvariant() : rrp;
+                        break;
+
+                    case BatchFlags.ConvergenceCheck:
+                    {
+                        if (!Next(args, ref i, a, out string ccs, out error)) return false;
+                        if (string.Equals(ccs, "full", StringComparison.OrdinalIgnoreCase)) { opts.ConvergenceCheck = 0; break; }
+                        if (!int.TryParse(ccs, NumberStyles.None, CultureInfo.InvariantCulture, out int ccn) || ccn < 100)
+                            { error = $"{a} takes \"full\" (every launch) or how many launches to check, at least 100."; return false; }
+                        opts.ConvergenceCheck = ccn;
+                        break;
+                    }
 
                     case BatchFlags.MathPlane3DMesh:   // #1718
                         if (!Next(args, ref i, a, out string m3p, out error)) return false;
@@ -2369,6 +2390,13 @@ namespace FracturingFog.Batch
                 if (opts.AovExr) { error = "The --trust-* flags do not go with --aov-exr (it writes layers, not a finished picture)."; return false; }
                 if (opts.TrustMask != null && !string.Equals(System.IO.Path.GetExtension(opts.TrustMask), ".png", StringComparison.OrdinalIgnoreCase))
                     { error = $"{BatchFlags.TrustMask} writes a .png file."; return false; }
+            }
+            // #2235
+            if (opts.RunReport != null || opts.ConvergenceCheck != null)
+            {
+                if (opts.Mode != BatchMode.Image) { error = $"{(opts.RunReport != null ? BatchFlags.RunReport : BatchFlags.ConvergenceCheck)} is image mode only."; return false; }
+                if (opts.RunReport is not (null or "on" or "off") && !string.Equals(System.IO.Path.GetExtension(opts.RunReport), ".json", StringComparison.OrdinalIgnoreCase))
+                    { error = $"{BatchFlags.RunReport} takes on, off or a .json file to write."; return false; }
             }
             if (opts.MathPlane3DMesh != null
                 && System.Array.IndexOf(MathPlane3DMeshExtensions, System.IO.Path.GetExtension(opts.MathPlane3DMesh).ToLowerInvariant()) < 0)

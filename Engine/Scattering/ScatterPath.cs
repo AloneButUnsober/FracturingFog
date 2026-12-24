@@ -47,6 +47,7 @@ public struct RecordingSystem<TSys, TRec> : IScatteringSystem
     public readonly void Derivative(ReadOnlySpan<double> y, Span<double> dy) => Inner.Derivative(y, dy);
     public ScatterFate Classify(ReadOnlySpan<double> y, out int body) => Inner.Classify(y, out body);
     public readonly double MaxStep(ReadOnlySpan<double> y) => Inner.MaxStep(y);
+    public readonly void Part(ReadOnlySpan<double> y, Span<double> dy, bool kick) => Inner.Part(y, dy, kick);   // #2235
 
     public void Observe(ReadOnlySpan<double> y, double h)
     {

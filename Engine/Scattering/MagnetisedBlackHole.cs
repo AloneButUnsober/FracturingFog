@@ -147,7 +147,9 @@ public sealed class MagnetisedBhScene : ILaunchMap
     public double LaunchAngle { get; }
     public double EscapeHeight { get; }
     public double TimeCap { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
 
     public MagnetisedBhScene(MagnetisedBhView view, double field, MagnetisedBhBranch branch, double energy, double angularMomentum,
                              double launchAngleDeg, double escapeHeight, double timeCap, double tolerance)
@@ -167,7 +169,7 @@ public sealed class MagnetisedBhScene : ILaunchMap
 
     public static MagnetisedBhScene Build(FractalParameters p)
         => new(p.MagBhView, p.MagBhField, p.MagBhBranch, p.MagBhEnergy, p.MagBhAngularMomentum,
-               p.MagBhLaunchAngle, p.MagBhEscapeHeight, p.MagBhMaxTime, p.MagBhTolerance);
+               p.MagBhLaunchAngle, p.MagBhEscapeHeight, p.MagBhMaxTime, p.MagBhTolerance) { Check = p.IntegrationCheck };
 
     /// <summary>The launch for view point (a, c) (c up). Returns ℓ and ℰ through out parameters.
     /// Kick: (a, c) = (ρ0, ℰ); the particle sits on the circular equatorial orbit at ρ0 (branch

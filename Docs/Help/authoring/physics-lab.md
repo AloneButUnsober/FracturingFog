@@ -115,7 +115,8 @@ for the reason and a link here.
           the mean steps per launch and the launches that used the whole
           step budget. For a conservative model it is a trust readout:
           yellow when the median is over 1000 x the tolerance (lower the
-          tolerance or the largest step). For a dissipative or driven
+          tolerance or the largest step), or over 0.01 with a fixed-step
+          method line (shorten its step). For a dissipative or driven
           model it is "not a check": the energy is meant to change.
 ```
 

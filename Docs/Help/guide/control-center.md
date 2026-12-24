@@ -183,7 +183,7 @@ miss). It is off at every start. Choose what to look for:
   ended as a number that is not finite.
 - **Drift**: launches whose energy, or other conserved quantity, moved by more than the
   **Drift limit** between launch and outcome. Empty means automatic: 1000 times the
-  integrator's tolerance, as the Drift badge. A User System whose friction or drive
+  integrator's tolerance, as the Drift badge (0.01 for a fixed-step method). A User System whose friction or drive
   changes the energy has no drift to mark. A block filled from its outline
   (solid-region skipping) takes the drift of its outline, as it takes its outcome.
 - **Iteration cap**: escape-time pixels that used every iteration. They are drawn as
@@ -206,7 +206,8 @@ too. From the command line (image mode):
 --trust-mask mask.png           (white = marked; works without --trust-overlay)
 ```
 
-The run prints how many pixels were marked and why. The status bar's badges give the
+The run prints how many pixels were marked and why. Whether the pixels that are
+not marked are right is another question: see [Reliability](reliability.md). The status bar's badges give the
 same facts as numbers, see [Toolbar](toolbar.md#badges-2272).
 
 ### UI & text scale

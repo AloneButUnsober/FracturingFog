@@ -371,6 +371,12 @@ internal struct VariationalSystem<TSys> : IScatteringSystem where TSys : struct,
         Chaos.Apply(y[..N], y[N..], dy[N..]);
     }
 
+    public void Part(ReadOnlySpan<double> y, Span<double> dy, bool kick)   // #2235
+    {
+        Inner.Part(y[..N], dy[..N], kick);
+        Chaos.Apply(y[..N], y[N..], dy[N..]);
+    }
+
     public ScatterFate Classify(ReadOnlySpan<double> y, out int body) => Inner.Classify(y[..N], out body);
     public double MaxStep(ReadOnlySpan<double> y) => Inner.MaxStep(y[..N]);
     public void Observe(ReadOnlySpan<double> y, double h) => Inner.Observe(y[..N], h);

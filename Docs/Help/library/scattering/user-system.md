@@ -94,6 +94,11 @@ Very large systems are refused with the reason: more than 1000
 levels of nesting or 20000 distinct operations after merging.
 ```
 
+One more statement, `method NAME step EXPR` (#2235), takes equal steps of a
+symplectic method (`verlet`, `symplectic4` or `midpoint`) instead of the
+adaptive one, for long runs of a system that keeps its energy
+([Fixed-step methods](../../reference/system-language.md#fixed-step-methods)).
+
 Settings: time limit, tolerance, largest step, first step and step
 budget (UserSysMaxTime, UserSysTolerance, UserSysMaxStep,
 UserSysInitialStep, UserSysStepBudget), and GPU precision

@@ -217,7 +217,9 @@ public sealed class UserPotentialScene : ILaunchMap
     public bool Rotating { get; }
     public double TimeCap { get; }
     public double StepCap { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
 
     [ThreadStatic] private static double[]? t_scratch;
 
@@ -245,7 +247,7 @@ public sealed class UserPotentialScene : ILaunchMap
         => new(UserPotentialModel.For(p.UserPotentialSource, p.UserPotentialExitIf), p.UserPotentialEnergy, p.UserPotentialView,
                p.UserPotentialLaunch, p.UserPotentialLaunchAngle, p.UserPotentialExitRadius, p.UserPotentialSectors,
                p.UserPotentialSectorOffset, p.UserPotentialRotating, p.UserPotentialMaxTime, p.UserPotentialTolerance,
-               p.UserPotentialMaxStep);
+               p.UserPotentialMaxStep) { Check = p.IntegrationCheck };
 
     private static double[] Scratch() => t_scratch ??= new double[8];
 
