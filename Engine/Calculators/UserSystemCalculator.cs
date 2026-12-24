@@ -83,6 +83,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     public int[] StepsBuffer { get; private set; } = Array.Empty<int>();
     /// <summary>#2258 — this calculator's last frame report (also published to <see cref="UserSystemFrameReport.Published"/>).</summary>
     public UserSystemFrameReport? LastReport { get; private set; }
+    private string? _noChaos;   // #2149
     /// <summary>#2258 — set on the quick-look twin so its report says so.</summary>
     private bool _quickLookFrame;
     private UserSystemCalculator? _quickLook;
@@ -140,7 +141,15 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         var scene = UserSystemScene.Build(p);
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         LastError = scene.Model.Error;
-        LastPrecisionLabel = LastError ?? (scene.Model.Warnings.Count > 0 ? scene.Model.Warnings[0] : null);
+        // #2149 — the chaos indicators need the system's tangent equations; without them: the fate colours.
+        bool chaos = LastError == null && ChaosColours.Needed(ChaosColours.Of(scene.ColourBy), ColorMap);
+        _noChaos = null;
+        if (chaos && scene.Tangent == null)
+        {
+            chaos = false;
+            scene.Model.TangentOrNull(out _noChaos);
+        }
+        LastPrecisionLabel = LastError ?? (_noChaos == null ? null : "no chaos indicators: " + _noChaos) ?? (scene.Model.Warnings.Count > 0 ? scene.Model.Warnings[0] : null);
         LastGpuBackend = null;
         LastFrameApproximate = false;
         if (LastError != null)
@@ -192,19 +201,19 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         {
             Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
             var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            Store(idx, scene.Trace(a, b, s));
+            Store(idx, scene.Trace(a, b, s, chaos ? ChaosTrace.ForThread.Clear() : null));
         }
 
         UserSystemRenderProgress.Begin(height);   // #2258 — the slow-render state
         try
         {
             // #2162 / #2197 — the GPU route (fp32): see the file header.
-            if (TryGpu(p, scene, width, height, cx, cy, zoom, mask, solid, Store, Pixel, ct))
+            if (TryGpu(p, scene, chaos, width, height, cx, cy, zoom, mask, solid, Store, Pixel, ct))
             {
                 LastSolidFilled = solid?.Filled ?? 0;
                 two?.Finish(ColorBuffer); BasinFieldPass.Apply(p, GateBuffer, Width, Height, ColorBuffer, ct);
-                PublishShares(scene);
                 PublishReport(scene, started, cancelled: false);
+                PublishShares(scene);   // after the report: the sections read both then
                 return;
             }
             if (ct.IsCancellationRequested) { PublishReport(scene, started, cancelled: true); return; }
@@ -235,8 +244,9 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         }
         finally { UserSystemRenderProgress.End(); }
         bool cut = ct.IsCancellationRequested;
-        if (!cut) { two?.Finish(ColorBuffer); BasinFieldPass.Apply(p, GateBuffer, Width, Height, ColorBuffer, ct); PublishShares(scene); }
+        if (!cut) { two?.Finish(ColorBuffer); BasinFieldPass.Apply(p, GateBuffer, Width, Height, ColorBuffer, ct); }
         PublishReport(scene, started, cancelled: cut);
+        if (!cut) PublishShares(scene);   // after the report: the sections read both then
     }
 
     /// <summary>#2258 — the frame's route and the Drift readout's statistics, over every launch in the
@@ -266,7 +276,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         UserSystemFrameReport.Publish(LastReport = new UserSystemFrameReport(
             LastGpuRoute, launches, drifts.Count, UserSystemFrameReport.Median(drifts), driftMax,
             launches == 0 ? 0 : (double)stepSum / launches, stepMax, atCap, budget,
-            cancelled, _quickLookFrame, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, LastError));
+            cancelled, _quickLookFrame, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, LastError, _noChaos));
     }
 
     /// <summary>#2258 — one frame at a quarter of the size (<see cref="UserSystemQuickLook"/>), nearest-upscaled.</summary>
@@ -301,7 +311,8 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     /// Fate: the fate's colour (<c>UserSysFateColors</c>, else the default fate palette of design board 43),
     /// darker for later outcomes by <see cref="UserSystemScene.ShadeByTime"/>; classify fates at full
     /// brightness (they all end at the time limit). Time to fate / Steps / Energy drift: the active palette
-    /// on the channel (<see cref="ChannelValue"/>). No fate: <c>UserSysNoFateColor</c> (#2A2A2A); not a
+    /// on the channel (<see cref="ChannelValue"/>). #2149: MEGNO / FLI / FTLE: the indicator's own scale; the
+    /// fate colours for an outcome without one (a launch-volume cell, a system without tangent equations). No fate: <c>UserSysNoFateColor</c> (#2A2A2A); not a
     /// launch: dark grey. A categorical (billiard) colour theme overrides the fate colours; a theme that
     /// reads outcome inputs (#2261) colours every launch itself.</summary>
     public static Func<UserSystemOutcome, uint> ColourFn(IColorMap colorMap, int maxIterations, UserSystemScene scene)
@@ -316,6 +327,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         var overrides = scene.FateColours;
         double scale = scene.ChannelScale;
         bool shadeFates = scene.ShadeFates;   // #2262
+        var indicator = ChaosColours.Of(by);   // #2149
         int angleState = scene.AngleState < Math.Min(scene.Model.N, OutcomeVector.Length) ? scene.AngleState : -1;
         // #2261 — a theme that reads the outcome record colours every launch, whatever the colouring is.
         if (colorMap is IOutcomeColorMap outcomeMap)
@@ -327,7 +339,10 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         return o =>
         {
             if (!o.Valid) return ForbiddenColor;
-            if (by != UserSystemColourBy.Fate)
+            if (indicator != ChaosIndicator.None && o.Chaos is { } values)
+                return ChaosColours.Paint(indicator, in values, scale, shadeFates, o.Gate, gateCount, billiardMap,
+                    o.Gate < 0 ? 0 : unchecked((int)UserSystemFatePalette.ColourFor(o.Gate, overrides)), noFate);
+            if (by != UserSystemColourBy.Fate && indicator == ChaosIndicator.None)
             {
                 bool angle = by == UserSystemColourBy.FinalAngle;
                 // An outcome without the state (a launch-volume cell) has no angle.
@@ -360,13 +375,13 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     }
 
     /// <summary>The record without the scene's angle.</summary>
-    internal static OutcomeSample SampleOf(in UserSystemOutcome o, int fateCount, int stateCount, double logCap) => new()
+    internal static OutcomeSample SampleOf(in UserSystemOutcome o, int fateCount, int stateCount, double logCap) => OutcomePainter.WithChaos(new()
     {
         Fate = o.Gate, FateCount = fateCount, Classified = o.Classified,
         Time = o.Time, TimeNorm = Math.Clamp(Math.Log(1.0 + o.Time) / Math.Max(1e-9, logCap), 0.0, 1.0),
         Steps = o.Steps, StateCount = stateCount, State = o.State, Monitors = o.Monitors,
         EnergyDrift = !o.HasDrift ? 0.0 : double.IsNaN(o.EnergyDrift) ? 1.0 : o.EnergyDrift, HasEnergy = o.HasDrift,
-    };
+    }, o.Chaos);
 
     /// <summary>#2257 — the raw channel of a colouring (before the palette scale): ln(1 + t),
     /// ln(1 + steps), or 16 + log10(relative energy drift) clamped at 0 (a drift of 1e-16 or less is 0, a
@@ -385,14 +400,14 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     public const double DriftDecades = 16.0;
 
     /// <summary>#2162 — run the frame on the GPU when the route allows; sets the route either way.</summary>
-    private bool TryGpu(FractalParameters p, UserSystemScene scene, int width, int height, double cx, double cy, double zoom,
+    private bool TryGpu(FractalParameters p, UserSystemScene scene, bool chaos, int width, int height, double cx, double cy, double zoom,
         byte[]? mask, SolidBlocks? solid, StoreFn store, Action<int> pixel, CancellationToken ct)
     {
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         var fx = p.Lighting;
         if (FracturingFog.Calculators.Gpu.OdeGpuRoute.Gate(GpuComputeAllowed, in fx) is { } gate) { LastGpuRoute = gate; return false; }
         bool familySingle = p.UserSysGpuPrecision == BlackHoleGpuPrecision.Single;
-        var job = UserSystemGpu.Job(scene, familySingle, out string? refusal);
+        var job = UserSystemGpu.Job(scene, familySingle, out string? refusal, chaos);
         if (job == null)
         {
             LastGpuRoute = GpuRoute.Cpu("system not on GPU", refusal);

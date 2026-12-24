@@ -5009,6 +5009,24 @@ namespace FracturingFog.Models
                     HenonHeilesLaunch = (int)FracturingFog.HenonHeilesLaunch.FixedAngle, HenonHeilesLaunchAngle = 90.0,
                 },
             },
+            // #2149 — the chaos indicators' own view: a section below the escape energy, where nothing leaves.
+            new()
+            {
+                Name          = "Henon-Heiles - MEGNO Section",
+                CenterX       =  0.1,
+                CenterY       =  0.0,
+                Zoom          =  2.0,
+                Iterations    =  256,
+                Description   = "The section (y, py) at energy 1/8, where no particle can leave: each launch is coloured by its MEGNO (Cincotta & Simo 2000), the mean growth of the gap to a launch right next to it. Pale is 2, the value of regular motion; blue is below it (orbits near a stable periodic one), amber to brown is chaotic. The pale islands sit in the chaotic sea that Henon and Heiles found at this energy in 1964.",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.HenonHeilesBasins,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    HenonHeilesEnergy = 0.125, HenonHeilesView = (int)FracturingFog.HenonHeilesView.Section,
+                    HenonHeilesChannel = (int)FracturingFog.HenonHeilesChannel.Megno, HenonHeilesMaxTime = 300.0,
+                },
+            },
             // #1943 — restricted three-body basins (Nagler 2004 / 2005 fates; Zotos 2016 Newton-Raphson basins).
             new()
             {

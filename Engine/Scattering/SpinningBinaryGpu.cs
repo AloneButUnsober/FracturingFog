@@ -129,12 +129,12 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body)
 }
 """);
 
-    /// <summary>The job settings of a frame.</summary>
-    public static OdeJobTemplate Job(SpinningBinaryScene scene, bool single)
+    /// <summary>The job settings of a frame (<paramref name="chaos"/>: with the chaos values, #2149).</summary>
+    public static OdeJobTemplate Job(SpinningBinaryScene scene, bool single, bool chaos = false)
     {
         var sys = scene.System();
         double On(PnTerms f) => (scene.Terms & f) != 0 ? 1.0 : 0.0;
-        return new OdeJobTemplate(Family,
+        return new OdeJobTemplate(chaos ? TangentHlsl.SpinningBinary : Family,
             new[] { scene.M1, scene.M2, On(PnTerms.PN1), On(PnTerms.SpinOrbit), On(PnTerms.PN2), On(PnTerms.SpinSpin),
                     On(PnTerms.RadiationReaction), scene.MergeRadius, scene.SeparateRadius, sys.MaxOrbitAngle },
             scene.Settings.RelTol, scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps, single);

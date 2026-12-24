@@ -68,6 +68,21 @@ public sealed class UserHamiltonianModel
         AxisA = a; AxisB = b; Solve = solve; Fixed = fixedVals;
     }
 
+    private TangentModel? _tangent;
+    /// <summary>#2149 — the variational equations: H's second derivatives.</summary>
+    public TangentModel Tangent
+    {
+        get
+        {
+            if (_tangent != null) return _tangent;
+            var rates = new RealExpression[2 * N];
+            var state = new int[2 * N];
+            for (int i = 0; i < N; i++) { rates[i] = H.Derivative(N + i); rates[N + i] = H.Derivative(i).Scale(-1); }
+            for (int k = 0; k < 2 * N; k++) state[k] = k;
+            return _tangent = new TangentModel(rates, state);
+        }
+    }
+
     private static readonly ConcurrentDictionary<string, UserHamiltonianModel> s_cache = new();
 
     public static UserHamiltonianModel For(FractalParameters p)
@@ -294,16 +309,23 @@ public sealed class UserHamiltonianScene
         return Model.Hf(v);
     }
 
-    public UserHamiltonianOutcome Trace(double a, double b, Span<double> s)
+    /// <summary>#2149 — the family's variational equations with this scene's constants.</summary>
+    public TangentField Tangent => _tangent ??= new TangentField(Model.Tangent);
+    private TangentField? _tangent;
+
+    /// <summary>Trace view point (a, b). #2149: with <paramref name="chaos"/>, its tangent vector is carried
+    /// along (the outcome is the same; the small energy corrections of the state are not applied to it).</summary>
+    public UserHamiltonianOutcome Trace(double a, double b, Span<double> s, ChaosTrace? chaos = null)
     {
         var none = default(NoPathRecorder);
-        return Trace(a, b, s, ref none);
+        return Trace(a, b, s, ref none, chaos);
     }
 
-    public UserHamiltonianOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    public UserHamiltonianOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec, ChaosTrace? chaos = null) where TRec : IPathRecorder
     {
         if (!LaunchState(a, b, s)) return new UserHamiltonianOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
+        chaos?.Begin(Tangent, s);
         var sys = new UserHamiltonianSystem
         {
             Model = Model, ExitRadius = ExitRadius, Sectors = Sectors, SectorOffset = SectorOffset,
@@ -321,7 +343,7 @@ public sealed class UserHamiltonianScene
             var seg = settings with { MaxSteps = ProjectEvery };
             while (true)
             {
-                var o = ScatteringIntegrator.Trace(ref wrapped, s, in seg);
+                var o = ChaosIntegrator.Trace(ref wrapped, s, in seg, chaos);
                 total += o.Steps;
                 fate = o.Fate;
                 if (fate != ScatterFate.Undecided || wrapped.Inner.Time >= TimeCap || o.Steps == 0 || total >= settings.MaxSteps) break;
@@ -331,7 +353,7 @@ public sealed class UserHamiltonianScene
         }
         else
         {
-            var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
+            var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
             total = o.Steps; fate = o.Fate;
         }
         rec = wrapped.Recorder;

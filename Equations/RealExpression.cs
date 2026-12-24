@@ -89,7 +89,7 @@ namespace FracturingFog.Models
         public readonly int Index;
         public RVar(int i) { Index = i; }
         internal override double Eval(ReadOnlySpan<double> v) => v[Index];
-        internal override RNode D(DCtx c) => c.K == Index ? R.One : R.Zero;
+        internal override RNode D(DCtx c) => c.DVar(Index);
         internal override LE Build(BuildCtx c) => LE.ArrayIndex(c.Vars, LE.Constant(Index));
         internal override string KeyHead => "V" + Index.ToString(CultureInfo.InvariantCulture);
         public override string ToString() => "$" + Index;
@@ -579,6 +579,36 @@ namespace FracturingFog.Models
         /// <summary>The symbolic partial derivative with respect to the named variable.</summary>
         public RealExpression Derivative(string variable) => Derivative(IndexOf(variable));
 
+        /// <summary>#2149 — the tangent of a map or a system's right-hand sides: the directional derivative
+        /// Σ_k ∂f/∂x_k · v_k of every expression in <paramref name="f"/> (all over the same variables),
+        /// where v_k is a new variable for each index in <paramref name="moving"/>, appended after the
+        /// existing ones in that order (named <c>d_NAME</c>). Variables not listed do not move.</summary>
+        public static RealExpression[] Tangent(IReadOnlyList<RealExpression> f, IReadOnlyList<int> moving)
+        {
+            if (f == null || f.Count == 0) throw new ArgumentException("No expressions.", nameof(f));
+            var vars = f[0].Variables;
+            foreach (var e in f)
+                if (!e.Variables.SequenceEqual(vars, StringComparer.Ordinal))
+                    throw new ArgumentException("Every expression must use the same variables, in the same order.", nameof(f));
+            var names = new List<string>(vars);
+            var seed = new int[vars.Count];
+            Array.Fill(seed, -1);
+            for (int i = 0; i < moving.Count; i++)
+            {
+                seed[moving[i]] = vars.Count + i;
+                names.Add("d_" + vars[moving[i]]);
+            }
+            var c = new DCtx(seed);   // one pass, so parts shared between the expressions are differentiated once
+            return f.Select(e => new RealExpression("d(" + e.Source + ")", names, c.D(e.Root))).ToArray();
+        }
+
+        /// <summary>#2149 — variable <paramref name="k"/> of <paramref name="variables"/>, as an expression.</summary>
+        public static RealExpression Variable(IReadOnlyList<string> variables, int k) => new(variables[k], variables, new RVar(k));
+
+        /// <summary>#2149 — this expression times a constant.</summary>
+        public RealExpression Scale(double factor)
+            => new("(" + Source + ") * " + factor.ToString("R", CultureInfo.InvariantCulture), Variables, R.Mul(R.Const(factor), Root));
+
         public int IndexOf(string variable)
         {
             for (int i = 0; i < Variables.Count; i++) if (Variables[i] == variable) return i;
@@ -788,9 +818,22 @@ namespace FracturingFog.Models
     internal sealed class DCtx
     {
         public readonly int K;
+        private readonly int[]? _seed;   // #2149: variable -> the variable holding its tangent, or -1
         private readonly Dictionary<RNode, RNode> _d = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<RNode, bool> _uses = new(ReferenceEqualityComparer.Instance);
         public DCtx(int k) { K = k; }
+
+        /// <summary>#2149 — a directional derivative: variable k moves at the rate held by variable
+        /// <paramref name="seed"/>[k] (-1 = it does not move). One pass gives J v, so the result grows with
+        /// the expression, not with the number of variables as a full Jacobian does.</summary>
+        public DCtx(int[] seed) { K = -1; _seed = seed; }
+
+        /// <summary>The derivative of variable <paramref name="index"/> itself.</summary>
+        public RNode DVar(int index)
+            => _seed == null ? (index == K ? R.One : R.Zero)
+             : _seed[index] >= 0 ? new RVar(_seed[index]) : R.Zero;
+
+        private bool Moves(int index) => _seed == null ? index == K : _seed[index] >= 0;
 
         public RNode D(RNode n)
         {
@@ -805,7 +848,7 @@ namespace FracturingFog.Models
         {
             switch (n)
             {
-                case RVar v: return v.Index == K;
+                case RVar v: return Moves(v.Index);
                 case RConst: return false;
             }
             if (_uses.TryGetValue(n, out bool u)) return u;

@@ -312,23 +312,38 @@ public sealed class SpinningBinaryScene
         MaxOrbitAngle = 2 * Math.PI * MaxOrbits, End = -1,
     };
 
+    /// <summary>#2149 — the family's variational equations with this scene's constants.</summary>
+    public TangentField Tangent
+    {
+        get
+        {
+            if (_tangent != null) return _tangent;
+            double On(PnTerms f) => (Terms & f) != 0 ? 1.0 : 0.0;
+            return _tangent = new TangentField(FamilyTangents.SpinningBinary, ("m1", M1), ("m2", M2), ("p1", On(PnTerms.PN1)),
+                ("so", On(PnTerms.SpinOrbit)), ("p2", On(PnTerms.PN2)), ("ss", On(PnTerms.SpinSpin)), ("rr", On(PnTerms.RadiationReaction)));
+        }
+    }
+    private TangentField? _tangent;
+
     /// <summary>Trace the binary for spin angles (θ1, θ2). <paramref name="s"/> (length ≥ 13) ends as
-    /// the final state.</summary>
-    public SpinningBinaryOutcome Trace(double theta1, double theta2, Span<double> s)
+    /// the final state. #2149: with <paramref name="chaos"/>, its tangent vector is carried along (the
+    /// outcome is the same).</summary>
+    public SpinningBinaryOutcome Trace(double theta1, double theta2, Span<double> s, ChaosTrace? chaos = null)
     {
         var none = default(NoPathRecorder);
-        return Trace(theta1, theta2, s, ref none);
+        return Trace(theta1, theta2, s, ref none, chaos);
     }
 
     /// <summary>#1996 — <see cref="Trace(double, double, Span{double})"/> with every state recorded
     /// (the launch, then each accepted step) for the Math Plane 3D orbit3 statement.</summary>
-    public SpinningBinaryOutcome Trace<TRec>(double theta1, double theta2, Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    public SpinningBinaryOutcome Trace<TRec>(double theta1, double theta2, Span<double> s, ref TRec rec, ChaosTrace? chaos = null) where TRec : IPathRecorder
     {
         LaunchState(theta1, theta2, s);
         rec.Record(s);
+        chaos?.Begin(Tangent, s);
         var wrapped = new RecordingSystem<SpinningBinarySystem, TRec>(System(), rec);
         var settings = Settings;
-        var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
+        var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
         var sys = wrapped.Inner; rec = wrapped.Recorder;
         int gate = sys.End;
         if (Mode == SpinningBinaryOutcomeMode.MergerSide)

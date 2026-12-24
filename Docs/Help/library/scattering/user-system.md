@@ -222,7 +222,9 @@ Colouring (#2257):
                  how well the integrator kept a conserved energy,
                  or how much a damped system lost. Without an
                  energy line it shows the no-fate colour
-  FTLE, FLI, MEGNO  shown, not yet available (#2149)
+  FTLE, FLI, MEGNO  how fast launches next to each other part:
+                 regular motion against chaos, each on its own
+                 fixed scale (#2149)
 The default fate colours are design board 43's seven, chosen to stay
 apart (min CIE76 distance 25) under protan, deutan and tritan
 simulation (Machado, Oliveira & Fernandes 2009); a colour theme
@@ -230,7 +232,8 @@ chosen in Colour still overrides them. The launch volume uses the
 same colours.
 Batch keys: UserSysFateColors (comma-separated hex per fate,
 empty = default, e.g. "#4881F2,,#8C4D81"), UserSysNoFateColor,
-UserSysColourBy (Fate, TimeToFate, Steps, EnergyDrift),
+UserSysColourBy (Fate, TimeToFate, Steps, EnergyDrift, FinalAngle,
+Megno, Fli, Ftle),
 UserSysShadeByTime (0..1, animatable), UserSysChannelScale
 (0.01..100, animatable).
 ```
@@ -243,6 +246,10 @@ state line, first eight) picks it. It colours launches with no fate
 too. Hue = fate, brightness = this channel (PhysicsShadeFates) keeps
 each fate's colour and draws Time to fate, Steps, Energy drift or
 the angle as brightness stripes on it.
+
+FTLE, FLI and MEGNO need the derivatives of the system's own equations.
+FF works them out from the text, for flows and maps
+([Chaos indicators](../../guide/chaos-indicators.md)).
 
 A Categorical theme also gets a second drive here (#2262): bands of
 the time to fate, four per unit of ln(1 + t) times Palette scale, as

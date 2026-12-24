@@ -88,6 +88,24 @@ public readonly struct ScatterSettings
     public static ScatterSettings Default => new() { RelTol = 1e-9, AbsTol = 1e-12, MaxSteps = 20000, InitialStep = 0.1 };
 }
 
+/// <summary>#2149 — sees each accepted step before it is stored, and may rescale part of the new state
+/// (the tangent vector of <see cref="ChaosIntegrator"/>). A struct, so the plain trace, which passes
+/// <see cref="NoStepHook"/>, compiles to the same loop as without it.</summary>
+internal interface IStepHook
+{
+    /// <summary>How many leading components the error control reads.</summary>
+    int Controlled(int dimension);
+    /// <summary>An accepted step of <paramref name="h"/> from <paramref name="y0"/> (derivative
+    /// <paramref name="k0"/>) to <paramref name="y1"/> (derivative <paramref name="k1"/>).</summary>
+    void Accepted(ReadOnlySpan<double> y0, ReadOnlySpan<double> k0, Span<double> y1, Span<double> k1, double h);
+}
+
+internal struct NoStepHook : IStepHook
+{
+    public readonly int Controlled(int dimension) => dimension;
+    public readonly void Accepted(ReadOnlySpan<double> y0, ReadOnlySpan<double> k0, Span<double> y1, Span<double> k1, double h) { }
+}
+
 public static class ScatteringIntegrator
 {
     /// <summary>Largest state dimension the stack scratch holds.</summary>
@@ -109,18 +127,30 @@ public static class ScatteringIntegrator
 
     /// <summary>Trace <paramref name="y"/> (updated in place to the final state) under
     /// <paramref name="sys"/> until it is classified or the step cap is hit.</summary>
-    [SkipLocalsInit]
     public static ScatterOutcome Trace<TSystem>(ref TSystem sys, Span<double> y, in ScatterSettings s)
         where TSystem : struct, IScatteringSystem
     {
-        int n = sys.Dimension;
-        if (n <= 0 || n > MaxDimension || y.Length < n)
-            throw new ArgumentException($"state dimension {n} out of range", nameof(y));
+        var none = default(NoStepHook);
+        return Trace(ref sys, ref none, y, in s);
+    }
 
-        Span<double> buf = stackalloc double[MaxDimension * 9];
-        Span<double> k1 = buf.Slice(0, n), k2 = buf.Slice(16, n), k3 = buf.Slice(32, n),
-                     k4 = buf.Slice(48, n), k5 = buf.Slice(64, n), k6 = buf.Slice(80, n),
-                     k7 = buf.Slice(96, n), tmp = buf.Slice(112, n), yNew = buf.Slice(128, n);
+    /// <summary>#2149 — as <see cref="Trace{TSystem}"/>, with <paramref name="hook"/> told of every accepted
+    /// step. The scratch is twice as wide when there is one: a system with its tangent vector.</summary>
+    [SkipLocalsInit]
+    internal static ScatterOutcome Trace<TSystem, THook>(ref TSystem sys, ref THook hook, Span<double> y, in ScatterSettings s)
+        where TSystem : struct, IScatteringSystem
+        where THook : struct, IStepHook
+    {
+        int w = typeof(THook) == typeof(NoStepHook) ? MaxDimension : 2 * MaxDimension;
+        int n = sys.Dimension;
+        if (n <= 0 || n > w || y.Length < n)
+            throw new ArgumentException($"state dimension {n} out of range", nameof(y));
+        int controlled = hook.Controlled(n);
+
+        Span<double> buf = stackalloc double[w * 9];
+        Span<double> k1 = buf.Slice(0, n), k2 = buf.Slice(w, n), k3 = buf.Slice(2 * w, n),
+                     k4 = buf.Slice(3 * w, n), k5 = buf.Slice(4 * w, n), k6 = buf.Slice(5 * w, n),
+                     k7 = buf.Slice(6 * w, n), tmp = buf.Slice(7 * w, n), yNew = buf.Slice(8 * w, n);
         Span<double> state = y.Slice(0, n);
 
         double rtol = s.RelTol > 0 ? s.RelTol : 1e-9;
@@ -154,7 +184,7 @@ public static class ScatteringIntegrator
 
             double err = 0.0;
             bool finite = true;
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < controlled; i++)
             {
                 double e = h * (E1 * k1[i] + E3 * k3[i] + E4 * k4[i] + E5 * k5[i] + E6 * k6[i] + E7 * k7[i]);
                 double sc = atol + rtol * Math.Max(Math.Abs(state[i]), Math.Abs(yNew[i]));
@@ -167,6 +197,7 @@ public static class ScatteringIntegrator
             {
                 lambda += h;
                 steps++;
+                hook.Accepted(state, k1, yNew, k7, h);
                 yNew.CopyTo(state);
                 k7.CopyTo(k1);   // FSAL
                 sys.Observe(state, h);

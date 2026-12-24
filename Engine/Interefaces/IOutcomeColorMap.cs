@@ -34,7 +34,8 @@ namespace FracturingFog.Interefaces
         Monitors = 4,
         /// <summary>energyDrift.</summary>
         Drift = 8,
-        /// <summary>ftle / fli / megno: reserved, 0 until #2149.</summary>
+        /// <summary>#2149 — ftle / fli / megno. They need the tangent vector traced along (about twice the
+        /// time), so a family computes them only for a theme that reads them or a colouring that shows one.</summary>
         Chaos = 16,
         /// <summary>#1525 — rayDensity. A theme that reads it (or a crossing or divergence input) paints a
         /// Billiard Rays pixel itself; any other colour is faded by the density, as the built-in ones are.</summary>
@@ -109,8 +110,9 @@ namespace FracturingFog.Interefaces
         /// <summary>#2266 — the family's final angle in radians, when it has one (<see cref="HasAngle"/>).</summary>
         public double Angle;
         public bool HasAngle;
-        /// <summary>Reserved for the chaos indicators (#2149): 0 until then.</summary>
+        /// <summary>#2149 — the chaos indicators, when the frame computed them (<see cref="HasChaos"/>).</summary>
         public double Ftle, Fli, Megno;
+        public bool HasChaos;
         /// <summary>#1525 — Billiard Rays only.</summary>
         public RayPixel Rays;
     }

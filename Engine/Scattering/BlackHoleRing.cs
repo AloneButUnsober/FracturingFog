@@ -175,7 +175,7 @@ public readonly struct WeylBhRing
         return sum + Gauss(start, b, f, 6);
     }
 
-    private static void SchwGrad(double rho, double z, out double nr, out double nz)
+    internal static void SchwGrad(double rho, double z, out double nr, out double nz)
     {
         double d1 = Math.Sqrt(rho * rho + (z - 1) * (z - 1)), d2 = Math.Sqrt(rho * rho + (z + 1) * (z + 1));
         double s = d1 + d2, f = 2 / (s * s - 4);
@@ -351,6 +351,11 @@ public sealed class BhRingScene
         if (!(r > 2.0)) return double.NaN;
         return Field.Lambda(Math.Sqrt(r * (r - 2.0)), 0);
     }
+
+    /// <summary>#2149 — the family's variational equations with this scene's constants.</summary>
+    public TangentField Tangent
+        => _tangent ??= new TangentField(FamilyTangents.BlackHoleRing(Field), ("en", E), ("l", L));
+    private TangentField? _tangent;
 
     public BhRingSystem System(double timeCap, List<(double R, double Ur)>? crossings = null)
         => new() { Field = Field, E = E, L = L, TimeCap = timeCap, Gate = -1, Crossings = crossings };

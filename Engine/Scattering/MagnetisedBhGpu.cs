@@ -76,9 +76,9 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body)
 }
 """);
 
-    /// <summary>The job settings of a frame.</summary>
-    public static OdeJobTemplate Job(MagnetisedBhScene scene, bool single)
-        => new(Family, new[] { scene.Field, scene.EscapeHeight, scene.TimeCap, MagnetisedBhSystem.CaptureRadius },
+    /// <summary>The job settings of a frame (<paramref name="chaos"/>: with the chaos values, #2149).</summary>
+    public static OdeJobTemplate Job(MagnetisedBhScene scene, bool single, bool chaos = false)
+        => new(chaos ? TangentHlsl.MagnetisedBh : Family, new[] { scene.Field, scene.EscapeHeight, scene.TimeCap, MagnetisedBhSystem.CaptureRadius },
                scene.Settings.RelTol, scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps, single);
 
     /// <summary>The GPU launch of view point (a, c): the CPU's launch plus (ℰ, ℓ). False where the

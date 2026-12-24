@@ -32,6 +32,8 @@
 // #2163: --odegpuprobe functions checks the library itself (SoftDoubleCheck) on each backend.
 // #2280: --odegpuprobe nanstep checks that a step with a NaN stage is rejected (GpuNanStepCheck) on
 // each backend, fp32 and fp64, unrolled and stage-loop forms.
+// #2149: --odegpuprobe chaos [W H] [vulkan] [d3d11] [warp] [family] [preset...] compares the chaos indicators
+// (MEGNO, FLI, FTLE), CPU against GPU, in the same way (Chaos below).
 // #2163: magbh, mixmaster and bhring (the Fates view): the families that waited for the library, held
 // to the double rule. Mixmaster runs double only (no fp32 line); Black Hole + Ring's Section view has
 // no GPU form (skipped).
@@ -65,7 +67,13 @@ namespace FracturingFog
             public required Func<bool, OdeJobTemplate> Job;
             public required Func<OdeResult, int, int> GpuGate;
             public required Func<int, int, double, double, double, (double, double)> PlaneAt;
+            // #2149: the CPU's chaos values at (a, b), and at the tolerance x (1 + 1e-12).
+            public Action<double, double, ChaosTrace>? Chaos, ChaosPerturbed;
+            public Action<double, double, ChaosTrace>? ChaosFp32Tolerance;   // same, at the fp32 kernel's tolerance
         }
+
+        /// <summary>#2149 — the jobs carry the variational equations.</summary>
+        private static bool s_chaos;
 
         private static int s_w, s_h;
 
@@ -75,20 +83,27 @@ namespace FracturingFog
             region.Params!.ApplyTo(p);
             var p2 = new FractalParameters();
             region.Params!.ApplyTo(p2);
+            var p4 = new FractalParameters();   // #2149: at the fp32 kernel's tolerance
+            region.Params!.ApplyTo(p4);
+            double Fp32(double tol) => Math.Max(tol, OdeTraceBackends.SingleMinRelTol);
             switch (region.FractalType)
             {
                 case FractalType.HenonHeilesBasins:
                 {
                     var scene = HenonHeilesScene.Build(p);
                     p2.HenonHeilesTolerance *= 1.0 + 1e-12;
+                    p4.HenonHeilesTolerance = Fp32(p4.HenonHeilesTolerance);
+                    var scene4 = HenonHeilesScene.Build(p4);
                     var scene2 = HenonHeilesScene.Build(p2);
                     return new Adapter
                     {
                         Launch = (a, b, s) => scene.LaunchState(a, b, s) && s[0] * s[0] + s[1] * s[1] <= 4.0,
                         CpuGate = (a, b) => { Span<double> s = stackalloc double[4]; return scene.Trace(a, b, s).Exit; },
                         CpuGatePerturbed = (a, b) => { Span<double> s = stackalloc double[4]; return scene2.Trace(a, b, s).Exit; },
-                        Job = single => new OdeJobTemplate(HenonHeilesGpu.Family, new[] { scene.TimeCap }, scene.Settings.RelTol,
-                            scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps, single),
+                        Job = single => HenonHeilesGpu.Job(scene, single, s_chaos),
+                        Chaos = (a, b, c) => { Span<double> s = stackalloc double[4]; scene.Trace(a, b, s, c); },
+                        ChaosPerturbed = (a, b, c) => { Span<double> s = stackalloc double[4]; scene2.Trace(a, b, s, c); },
+                        ChaosFp32Tolerance = (a, b, c) => { Span<double> s = stackalloc double[4]; scene4.Trace(a, b, s, c); },
                         GpuGate = (r, i) => HenonHeilesGpu.OutcomeOf(r, i).Exit,
                         PlaneAt = (x, y, cx, cy, z) => HenonHeilesCalculator.PlaneAt(x + 0.5, y + 0.5, s_w, s_h, cx, cy, z),
                     };
@@ -98,6 +113,8 @@ namespace FracturingFog
                     if (p.ThreeBodyView == ThreeBodyView.LagrangeBasins) return null;   // a Newton map, CPU only
                     var scene = ThreeBodyScene.Build(p);
                     p2.ThreeBodyTolerance *= 1.0 + 1e-12;
+                    p4.ThreeBodyTolerance = Fp32(p4.ThreeBodyTolerance);
+                    var scene4 = ThreeBodyScene.Build(p4);
                     var scene2 = ThreeBodyScene.Build(p2);
                     double e2 = scene.EscapeRadius * scene.EscapeRadius;
                     return new Adapter
@@ -105,7 +122,10 @@ namespace FracturingFog
                         Launch = (a, b, s) => scene.LaunchState(a, b, s) && a * a + b * b <= e2,
                         CpuGate = (a, b) => { Span<double> s = stackalloc double[4]; return scene.Trace(a, b, s).Gate; },
                         CpuGatePerturbed = (a, b) => { Span<double> s = stackalloc double[4]; return scene2.Trace(a, b, s).Gate; },
-                        Job = single => ThreeBodyGpu.Job(scene, single),
+                        Job = single => ThreeBodyGpu.Job(scene, single, s_chaos),
+                        Chaos = (a, b, c) => { Span<double> s = stackalloc double[4]; scene.Trace(a, b, s, c); },
+                        ChaosPerturbed = (a, b, c) => { Span<double> s = stackalloc double[4]; scene2.Trace(a, b, s, c); },
+                        ChaosFp32Tolerance = (a, b, c) => { Span<double> s = stackalloc double[4]; scene4.Trace(a, b, s, c); },
                         GpuGate = (r, i) => ThreeBodyGpu.OutcomeOf(r, i).Gate,
                         PlaneAt = (x, y, cx, cy, z) => ThreeBodyCalculator.PlaneAt(x + 0.5, y + 0.5, s_w, s_h, cx, cy, z),
                     };
@@ -114,13 +134,18 @@ namespace FracturingFog
                 {
                     var scene = SpinningBinaryScene.Build(p);
                     p2.SpinBinTolerance *= 1.0 + 1e-12;
+                    p4.SpinBinTolerance = Fp32(p4.SpinBinTolerance);
+                    var scene4 = SpinningBinaryScene.Build(p4);
                     var scene2 = SpinningBinaryScene.Build(p2);
                     return new Adapter
                     {
                         Launch = (a, b, s) => { scene.LaunchState(a, b, s); return true; },
                         CpuGate = (a, b) => { Span<double> s = stackalloc double[SpinningBinarySystem.StateSize]; return scene.Trace(a, b, s).Gate; },
                         CpuGatePerturbed = (a, b) => { Span<double> s = stackalloc double[SpinningBinarySystem.StateSize]; return scene2.Trace(a, b, s).Gate; },
-                        Job = single => SpinningBinaryGpu.Job(scene, single),
+                        Job = single => SpinningBinaryGpu.Job(scene, single, s_chaos),
+                        Chaos = (a, b, c) => { Span<double> s = stackalloc double[SpinningBinarySystem.StateSize]; scene.Trace(a, b, s, c); },
+                        ChaosPerturbed = (a, b, c) => { Span<double> s = stackalloc double[SpinningBinarySystem.StateSize]; scene2.Trace(a, b, s, c); },
+                        ChaosFp32Tolerance = (a, b, c) => { Span<double> s = stackalloc double[SpinningBinarySystem.StateSize]; scene4.Trace(a, b, s, c); },
                         GpuGate = (r, i) => SpinningBinaryGpu.OutcomeOf(scene, r, i).Gate,
                         PlaneAt = (x, y, cx, cy, z) => SpinningBinaryCalculator.PlaneAt(x + 0.5, y + 0.5, s_w, s_h, cx, cy, z),
                     };
@@ -132,6 +157,8 @@ namespace FracturingFog
                     if (scene.Model.Error != null) return null;
                     if (UserSystemGpu.For(scene.Model).Family == null) return null;   // no GPU form (past the node budget)
                     p2.UserSysTolerance *= 1.0 + 1e-12;
+                    p4.UserSysTolerance = Fp32(p4.UserSysTolerance);
+                    var scene4 = UserSystemScene.Build(p4);
                     var scene2 = UserSystemScene.Build(p2);
                     var p3 = new FractalParameters();
                     region.Params!.ApplyTo(p3);
@@ -146,7 +173,19 @@ namespace FracturingFog
                         CpuGateFp32Tolerance = (a, b) => { Span<double> s = stackalloc double[16]; return Code(scene3.Trace(a, b, s)); },
                         Pointwise = k => PointwiseUserSystem(k, scene, single: true)
                                          + (k.SupportsDouble ? "\n    " + new string(' ', 27) + "fp64: " + PointwiseUserSystem(k, scene, single: false) : ""),
-                        Job = single => UserSystemGpu.Job(scene, single, out _)!,
+                        Job = single => UserSystemGpu.Job(scene, single, out string? why, s_chaos) ?? throw new InvalidOperationException(why),
+                        Chaos = scene.Tangent == null ? null : (a, b, c) => { Span<double> s = stackalloc double[16]; scene.Trace(a, b, s, c); },
+                        // A map takes no tolerance: its launch moves instead, which its rounding does as well.
+                        ChaosPerturbed = (a, b, c) =>
+                        {
+                            Span<double> s = stackalloc double[16];
+                            if (scene.Model.IsMap) scene.Trace(a * (1 + 1e-12), b * (1 + 1e-12), s, c); else scene2.Trace(a, b, s, c);
+                        },
+                        ChaosFp32Tolerance = (a, b, c) =>
+                        {
+                            Span<double> s = stackalloc double[16];
+                            if (scene.Model.IsMap) scene.Trace(a * (1 + 1e-7), b * (1 + 1e-7), s, c); else scene4.Trace(a, b, s, c);
+                        },
                         GpuGate = (r, i) => Code(UserSystemGpu.OutcomeOf(scene, r, i)),
                         PlaneAt = (x, y, cx, cy, z) => UserSystemCalculator.PlaneAt(x + 0.5, y + 0.5, s_w, s_h, cx, cy, z),
                     };
@@ -155,13 +194,18 @@ namespace FracturingFog
                 {
                     var scene = MagnetisedBhScene.Build(p);
                     p2.MagBhTolerance *= 1.0 + 1e-12;
+                    p4.MagBhTolerance = Fp32(p4.MagBhTolerance);
+                    var scene4 = MagnetisedBhScene.Build(p4);
                     var scene2 = MagnetisedBhScene.Build(p2);
                     return new Adapter
                     {
                         Launch = (a, c, s) => MagnetisedBhGpu.Launch(scene, a, c, s),
                         CpuGate = (a, c) => { Span<double> s = stackalloc double[MagnetisedBhGpu.StateSize]; return scene.Trace(a, c, s).Gate; },
                         CpuGatePerturbed = (a, c) => { Span<double> s = stackalloc double[MagnetisedBhGpu.StateSize]; return scene2.Trace(a, c, s).Gate; },
-                        Job = single => MagnetisedBhGpu.Job(scene, single),
+                        Job = single => MagnetisedBhGpu.Job(scene, single, s_chaos),
+                        Chaos = (a, b, c) => { Span<double> s = stackalloc double[MagnetisedBhGpu.StateSize]; scene.Trace(a, b, s, c); },
+                        ChaosPerturbed = (a, b, c) => { Span<double> s = stackalloc double[MagnetisedBhGpu.StateSize]; scene2.Trace(a, b, s, c); },
+                        ChaosFp32Tolerance = (a, b, c) => { Span<double> s = stackalloc double[MagnetisedBhGpu.StateSize]; scene4.Trace(a, b, s, c); },
                         GpuGate = (r, i) => MagnetisedBhGpu.OutcomeOf(r, i).Gate,
                         PlaneAt = (x, y, cx, cy, z) => MagnetisedBlackHoleCalculator.PlaneAt(x + 0.5, y + 0.5, s_w, s_h, cx, cy, z),
                     };
@@ -176,7 +220,9 @@ namespace FracturingFog
                         Launch = (x, y, s) => scene.LaunchState(x, y, s),
                         CpuGate = (x, y) => { Span<double> s = stackalloc double[MixmasterGpu.StateSize]; return scene.Trace(x, y, s).Gate; },
                         CpuGatePerturbed = (x, y) => { Span<double> s = stackalloc double[MixmasterGpu.StateSize]; return scene2.Trace(x, y, s).Gate; },
-                        Job = _ => MixmasterGpu.Job(scene),   // double only
+                        Job = _ => MixmasterGpu.Job(scene, s_chaos),   // double only
+                        Chaos = (a, b, c) => { Span<double> s = stackalloc double[MixmasterGpu.StateSize]; scene.Trace(a, b, s, c); },
+                        ChaosPerturbed = (a, b, c) => { Span<double> s = stackalloc double[MixmasterGpu.StateSize]; scene2.Trace(a, b, s, c); },
                         GpuGate = (r, i) => MixmasterGpu.OutcomeOf(r, i).Gate,
                         PlaneAt = (x, y, cx, cy, z) => MixmasterCalculator.PlaneAt(x + 0.5, y + 0.5, s_w, s_h, cx, cy, z),
                     };
@@ -191,13 +237,14 @@ namespace FracturingFog
                     var lam = new System.Collections.Concurrent.ConcurrentDictionary<double, double>();
                     double Lam(double r) => lam.GetOrAdd(r, rr => rr > BhRingSystem.CaptureR ? scene.EquatorLambda(rr) : double.NaN);
                     bool LaunchAt(double r, double ur, Span<double> s) { double l = Lam(r); return double.IsFinite(l) && scene.LaunchState(r, ur, s, l); }
-                    int Cpu(BhRingScene sc, double r, double ur)
+                    int Cpu(BhRingScene sc, double r, double ur, ChaosTrace? c = null)
                     {
                         Span<double> s = stackalloc double[BlackHoleRingGpu.StateSize];
                         if (!LaunchAt(r, ur, s)) return -2;
                         var sys = sc.System(sc.FateTime);
                         var settings = sc.Settings;
-                        ScatteringIntegrator.Trace(ref sys, s, in settings);
+                        c?.Begin(sc.Tangent, s);
+                        ChaosIntegrator.Trace(ref sys, s, in settings, c);
                         return sys.Gate;
                     }
                     return new Adapter
@@ -205,7 +252,9 @@ namespace FracturingFog
                         Launch = (r, ur, s) => LaunchAt(r, ur, s),
                         CpuGate = (r, ur) => Cpu(scene, r, ur),
                         CpuGatePerturbed = (r, ur) => Cpu(scene2, r, ur),
-                        Job = _ => BlackHoleRingGpu.Job(scene),
+                        Job = _ => BlackHoleRingGpu.Job(scene, s_chaos),
+                        Chaos = (r, ur, c) => Cpu(scene, r, ur, c),
+                        ChaosPerturbed = (r, ur, c) => Cpu(scene2, r, ur, c),
                         GpuGate = (r, i) => BlackHoleRingGpu.OutcomeOf(r, i).Gate,
                         PlaneAt = (x, y, cx, cy, z) => BlackHoleRingCalculator.PlaneAt(x + 0.5, y + 0.5, s_w, s_h, cx, cy, z, scene.VelocityScale),
                     };
@@ -240,6 +289,8 @@ namespace FracturingFog
                 return Solid(words, wantTypes, names.Where(x => x is not ("solid" or "gpu" or "single") && !extra.ContainsKey(x)).ToArray(), w, h);
             }
             if (wantTypes.Count == 0) wantTypes = families.Values.ToHashSet();
+            if (words.Contains("chaos")) return Chaos(wantTypes, names.Where(x => x is not ("chaos" or "vulkan" or "d3d11" or "warp")).ToArray(), words, w, h);
+            if (words.Contains("passes")) return Passes(wantTypes, names.Where(x => x is not ("passes" or "vulkan" or "d3d11" or "warp" or "tangent" or "plain")).ToArray(), words, w, h);
             var regions = FractalRegionLibrary.Instance.BuiltIns.Where(r => wantTypes.Contains(r.FractalType)
                 && (names.Length == 0 || names.Contains(r.Name))).ToArray();
             int failures = 0;
@@ -481,6 +532,223 @@ namespace FracturingFog
             Try("Vulkan", () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext());
             Console.WriteLine(failures == 0 ? "RESULT: PASS" : $"RESULT: FAIL ({failures})");
             return failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>#2149 — the chaos indicators, CPU against GPU: on every preset, the pixels whose MEGNO, FLI
+        /// or FTLE sits more than one 8-bit colour step away on its scale (ChaosColours.Position), or whose
+        /// steps or fate differ, and the same count for the CPU against itself at the tolerance x (1 + 1e-12).
+        /// Interior pixels (all 8 neighbours share the CPU's fate) follow #2049's rule in fp64: at most
+        /// max(1 in 10,000, twice the floor). In fp32 the floor is the CPU's own change at that kernel's looser
+        /// tolerance: a launch that leaves is recorded at the end of its last step, and longer steps end later. Also the plain kernel's time, and the
+        /// largest difference over the pixels whose floor is clean.</summary>
+        private static int Chaos(HashSet<FractalType> types, string[] names, string[] words, int w, int h)
+        {
+            int failures = 0;
+            bool all = !words.Contains("vulkan") && !words.Contains("d3d11") && !words.Contains("warp");
+            Console.WriteLine($"odegpuprobe chaos {w}x{h}");
+            foreach (var region in FractalRegionLibrary.Instance.BuiltIns.Where(r => types.Contains(r.FractalType) && (names.Length == 0 || names.Contains(r.Name))))
+            {
+                s_chaos = false;
+                var ad = AdapterFor(region);
+                if (ad?.Chaos == null) { Console.WriteLine($"  {region.Name}: not an ODE view, or no GPU form (skipped)"); continue; }
+                (double, double) View(int idx) => ad.PlaneAt(idx % w, idx / w, region.CenterX, region.CenterY, region.Zoom);
+                var state = new double[16];
+                var fate = new int[w * h];
+                var items = new List<int>();
+                for (int i = 0; i < w * h; i++)
+                {
+                    var (a, b) = View(i);
+                    if (ad.Launch(a, b, state)) items.Add(i); else fate[i] = -2;
+                }
+                double[] Places(in ChaosValues v) => new[]
+                {
+                    ChaosColours.Position(ChaosIndicator.Megno, v.Megno), ChaosColours.Position(ChaosIndicator.Fli, v.Fli),
+                    ChaosColours.Position(ChaosIndicator.Ftle, v.Ftle),
+                };
+                double Off(double[] a, double[] b) => Math.Max(Math.Abs(a[0] - b[0]), Math.Max(Math.Abs(a[1] - b[1]), Math.Abs(a[2] - b[2])));
+                const double step = 1.0 / 255;
+                Parallel.For(0, items.Count, k => { var (a, b) = View(items[k]); fate[items[k]] = ad.CpuGate(a, b); });
+                bool Interior(int i)
+                {
+                    int x = i % w, y = i / w;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int xx = x + dx, yy = y + dy;
+                            if (xx < 0 || yy < 0 || xx >= w || yy >= h || fate[yy * w + xx] != fate[i]) return false;
+                        }
+                    return true;
+                }
+                var cpu = new double[items.Count][];
+                var floor = new double[items.Count];
+                var plainMs = Stopwatch.StartNew();
+                Parallel.For(0, items.Count, k => { var (a, b) = View(items[k]); ad.CpuGate(a, b); });
+                double plain = plainMs.Elapsed.TotalMilliseconds;
+                var sw = Stopwatch.StartNew();
+                Parallel.For(0, items.Count, k => { var (a, b) = View(items[k]); var c = ChaosTrace.ForThread; ad.Chaos(a, b, c); cpu[k] = Places(c.Values); });
+                double cpuMs = sw.Elapsed.TotalMilliseconds;
+                Parallel.For(0, items.Count, k => { var (a, b) = View(items[k]); var c = ChaosTrace.ForThread; ad.ChaosPerturbed!(a, b, c); floor[k] = Off(cpu[k], Places(c.Values)); });
+                int interior = 0, floorIn = 0, floor32 = 0;
+                var loose = new double[items.Count];
+                if (ad.ChaosFp32Tolerance is { } at32)
+                    Parallel.For(0, items.Count, k => { var (a, b) = View(items[k]); var c = ChaosTrace.ForThread; c.SingleState = true; at32(a, b, c); c.SingleState = false; loose[k] = Off(cpu[k], Places(c.Values)); });
+                for (int k = 0; k < items.Count; k++) if (Interior(items[k])) { interior++; if (floor[k] > step) floorIn++; if (loose[k] > step) floor32++; }
+                int allowed = Math.Max((int)Math.Floor(MaxInteriorShare * interior), 2 * floorIn), allowed32 = Math.Max(allowed, 2 * floor32);
+                Console.WriteLine($"  {region.Name}: {items.Count:N0} traced ({interior:N0} interior); CPU {plain:0} ms plain, {cpuMs:0} ms with the indicators; floor {floorIn} interior (allowed {allowed}), at the fp32 kernel's tolerance and state {floor32} (allowed {allowed32})");
+                void Try(string name, Func<IOdeTraceKernel?> make)
+                {
+                    IOdeTraceKernel? kernel;
+                    try { kernel = make(); } catch (Exception ex) { Console.WriteLine($"    {name}: SKIP: {ex.Message}"); return; }
+                    if (kernel == null) { Console.WriteLine($"    {name}: SKIP: unavailable"); return; }
+                    using (kernel)
+                        foreach (bool single in new[] { true, false })
+                        {
+                            string label = $"{name} {(single ? "fp32" : "fp64")}";
+                            if (!single && !kernel.SupportsDouble) { Console.WriteLine($"    {label,-22} SKIP: no fp64"); continue; }
+                            OdeResult? Trace(bool chaos, out double ms, out double build)
+                            {
+                                s_chaos = chaos;
+                                var t = ad.Job(single);
+                                s_chaos = false;
+                                ms = build = 0;
+                                if (single && t.DoubleOnly) return null;
+                                var bw = Stopwatch.StartNew();
+                                kernel.Prepare(t.Family, single);
+                                build = bw.Elapsed.TotalMilliseconds;
+                                var tw = Stopwatch.StartNew();
+                                var res = kernel.Trace(new OdeJob
+                                {
+                                    Family = t.Family, FamilyParams = t.FamilyParams, RelTol = t.RelTol, AbsTol = t.AbsTol,
+                                    InitialStep = t.InitialStep, MaxSteps = t.MaxSteps, Count = items.Count, Single = single,
+                                    Launches = (first, n, dst) =>
+                                    {
+                                        int dim = t.Family.Dimension;
+                                        var s = new double[16];
+                                        for (int i = 0; i < n; i++) { var (a, b) = View(items[first + i]); ad.Launch(a, b, s); Array.Copy(s, 0, dst, i * dim, dim); }
+                                    },
+                                });
+                                ms = tw.Elapsed.TotalMilliseconds;
+                                return res;
+                            }
+                            var p = Trace(false, out double pMs, out _);
+                            double longPlain = kernel.LongestPassMs;
+                            var r = Trace(true, out double ms, out double build);
+                            if (r == null && p == null) { Console.WriteLine($"    {label,-22} SKIP: double only"); continue; }
+                            if (r?.Chaos == null || p == null) { Console.WriteLine($"    {label,-22} FAIL: {kernel.LastError}"); failures++; continue; }
+                            int bad = 0, moved = 0; double worst = 0;
+                            for (int k = 0; k < items.Count; k++)
+                            {
+                                if (p.Steps[k] != r.Steps[k] || p.Fate[k] != r.Fate[k] || p.Body[k] != r.Body[k]) moved++;
+                                double off = Off(Places(r.Chaos[k]), cpu[k]);
+                                if (Interior(items[k]) && !(off <= step)) bad++;
+                                if (floor[k] < step / 16) worst = Math.Max(worst, off);
+                            }
+                            bool fail = bad > (single ? allowed32 : allowed), longPass = !name.Contains("WARP") && kernel.LongestPassMs > MaxPassMs;
+                            if (fail || longPass) failures++;
+                            if (fail)   // a few of the launches that differ, spread over the frame
+                            {
+                                var off = Enumerable.Range(0, items.Count).Where(k => Interior(items[k]) && !(Off(Places(r.Chaos[k]), cpu[k]) <= step)).ToArray();
+                                for (int n = 0; n < Math.Min(6, off.Length); n++)
+                                {
+                                    int k = off[n * off.Length / Math.Min(6, off.Length)];
+                                    var c = ChaosTrace.ForThread;
+                                    var (a, b) = View(items[k]);
+                                    ad.Chaos(a, b, c);
+                                    var (g, v) = (r.Chaos[k], c.Values);
+                                    Console.WriteLine($"      ({a:G6}, {b:G6}) fate {r.Fate[k]}, steps {r.Steps[k]}: MEGNO {g.Megno:G6} (CPU {v.Megno:G6}), FLI {g.Fli:G6} ({v.Fli:G6}), FTLE {g.Ftle:G5} ({v.Ftle:G5})");
+                                }
+                            }
+                            Console.WriteLine($"    {label,-22} {ms,8:0} ms ({pMs:0} plain), built in {build / 1000:0.0} s; {bad} interior off{(fail ? " FAIL" : "")}, worst {worst:E1} where the floor is clean; {moved} orbits differ from the plain kernel's; longest pass {kernel.LongestPassMs:0} ms ({longPlain:0} plain){(longPass ? " FAIL (TDR risk)" : "")}  [{kernel.DeviceName}]");
+                        }
+                }
+                if (all || words.Contains("d3d11")) Try("D3D11", () => OdeD3D11Kernel.TryCreateWithOwnDevice());
+                if (words.Contains("warp")) Try("WARP", () => OdeD3D11Kernel.TryCreateWithOwnDevice(warp: true));
+                if (all || words.Contains("vulkan")) Try("Vulkan", () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext());
+            }
+            Console.WriteLine(failures == 0 ? "RESULT: PASS" : $"RESULT: FAIL ({failures})");
+            return failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>#2350 — where the passes interrupt a trajectory must not show: one job per preset, traced with
+        /// different fixed step budgets, compared bit for bit (fate, steps, time, final state, channels, chaos
+        /// values), in fp32 and fp64, with the plain kernel and the #2149 tangent one ("plain" / "tangent": only that).</summary>
+        private static int Passes(HashSet<FractalType> types, string[] names, string[] words, int w, int h)
+        {
+            int[] budgets = { 0, 64, 7 };   // 0: steered by pass time, as every render. No large fixed one: 1500 of the slowest kernel passes the GPU timeout
+            int failures = 0;
+            bool all = !words.Contains("vulkan") && !words.Contains("d3d11") && !words.Contains("warp");
+            Console.WriteLine($"odegpuprobe passes {w}x{h}: steered budgets, then {string.Join(" and ", budgets.Skip(1))}");
+            var kernels = new List<(string Name, IOdeTraceKernel K)>();
+            void Open(string name, Func<IOdeTraceKernel?> make)
+            {
+                try { if (make() is { } k) { kernels.Add((name, k)); return; } } catch (Exception ex) { Console.WriteLine($"  {name}: {ex.Message}"); }
+                Console.WriteLine($"  {name}: SKIP: unavailable");
+            }
+            if (all || words.Contains("d3d11")) Open("D3D11", () => OdeD3D11Kernel.TryCreateWithOwnDevice());
+            if (words.Contains("warp")) Open("WARP", () => OdeD3D11Kernel.TryCreateWithOwnDevice(warp: true));
+            if (all || words.Contains("vulkan")) Open("Vulkan", () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext());
+            foreach (var region in FractalRegionLibrary.Instance.BuiltIns.Where(r => types.Contains(r.FractalType) && (names.Length == 0 || names.Contains(r.Name))))
+            {
+                s_chaos = false;
+                var ad = AdapterFor(region);
+                if (ad == null) continue;
+                (double, double) View(int idx) => ad.PlaneAt(idx % w, idx / w, region.CenterX, region.CenterY, region.Zoom);
+                var state = new double[16];
+                var items = Enumerable.Range(0, w * h).Where(i => { var (a, b) = View(i); return ad.Launch(a, b, state); }).ToArray();
+                Console.WriteLine($"  {region.Name}: {items.Length:N0} traced");
+                foreach (var (name, k) in kernels)
+                    foreach (bool chaos in new[] { false, true })
+                        foreach (bool single in new[] { true, false })
+                        {
+                            if (chaos ? ad.Chaos == null || words.Contains("plain") : words.Contains("tangent")) continue;
+                            s_chaos = chaos;
+                            var t = ad.Job(single);
+                            s_chaos = false;
+                            if (single ? t.DoubleOnly : !k.SupportsDouble) continue;
+                            var runs = new OdeResult?[budgets.Length];
+                            var ms = new double[budgets.Length];
+                            for (int n = 0; n < budgets.Length; n++)
+                            {
+                                k.Prepare(t.Family, single);
+                                var sw = Stopwatch.StartNew();
+                                runs[n] = k.Trace(new OdeJob
+                                {
+                                    Family = t.Family, FamilyParams = t.FamilyParams, RelTol = t.RelTol, AbsTol = t.AbsTol,
+                                    InitialStep = t.InitialStep, MaxSteps = t.MaxSteps, Count = items.Length, Single = single, FixedPassBudget = budgets[n],
+                                    Launches = (first, count, dst) =>
+                                    {
+                                        var s = new double[16];
+                                        for (int i = 0; i < count; i++) { var (a, b) = View(items[first + i]); ad.Launch(a, b, s); Array.Copy(s, 0, dst, i * t.Family.Dimension, t.Family.Dimension); }
+                                    },
+                                });
+                                ms[n] = sw.Elapsed.TotalMilliseconds;
+                            }
+                            string label = $"{name} {(single ? "fp32" : "fp64")}{(chaos ? " tangent" : "")}";
+                            if (runs.Any(r => r == null)) { Console.WriteLine($"    {label,-22} FAIL: {k.LastError}"); failures++; continue; }
+                            int[] off = new int[budgets.Length], fates = new int[budgets.Length];
+                            for (int n = 1; n < budgets.Length; n++)
+                                for (int i = 0; i < items.Length; i++)
+                                {
+                                    if (!SameBits(runs[0]!, runs[n]!, i, t.Family)) off[n]++;
+                                    if ((runs[0]!.Fate[i], runs[0]!.Body[i]) != (runs[n]!.Fate[i], runs[n]!.Body[i])) fates[n]++;
+                                }
+                            bool bad = off.Any(x => x > 0);
+                            if (bad) failures++;
+                            Console.WriteLine($"    {label,-22} {string.Join("; ", Enumerable.Range(1, budgets.Length - 1).Select(n => $"budget {budgets[n]}: {off[n]} launches differ ({fates[n]} fates)"))}{(bad ? " FAIL" : "")}; {string.Join(" / ", ms.Select(x => x.ToString("0")))} ms; most steps {runs[0]!.Steps.Max():N0}");
+                        }
+            }
+            foreach (var (_, k) in kernels) k.Dispose();
+            Console.WriteLine(failures == 0 ? "RESULT: PASS" : $"RESULT: FAIL ({failures})");
+            return failures == 0 ? 0 : 1;
+        }
+
+        private static bool SameBits(OdeResult a, OdeResult b, int i, OdeFamily f)
+        {
+            static bool Eq(double x, double y) => BitConverter.DoubleToInt64Bits(x) == BitConverter.DoubleToInt64Bits(y);
+            if (a.Fate[i] != b.Fate[i] || a.Body[i] != b.Body[i] || a.Steps[i] != b.Steps[i] || !Eq(a.T[i], b.T[i])) return false;
+            for (int k = 0; k < f.Dimension; k++) if (!Eq(a.Final[i * f.Dimension + k], b.Final[i * f.Dimension + k])) return false;
+            for (int k = 0; k < f.Channels; k++) if (!Eq(a.Channels[i * f.Channels + k], b.Channels[i * f.Channels + k])) return false;
+            return a.Chaos == null || (Eq(a.Chaos[i].Megno, b.Chaos![i].Megno) && Eq(a.Chaos[i].Fli, b.Chaos[i].Fli) && Eq(a.Chaos[i].Ftle, b.Chaos[i].Ftle));
         }
 
         /// <summary>#2049 part B — solid blocks (SolidBlockFill) on every preset of the basin families, colours

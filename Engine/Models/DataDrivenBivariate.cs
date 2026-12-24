@@ -147,16 +147,26 @@ public class DataDrivenBivariate : GradientColorMap, ITwoChannelColorMap, IOutco
 
     // ── physics types ────────────────────────────────────────────────────────
 
-    public OutcomeInputs Needs => OutcomeInputs.Fate | (_physics == TwoChannelPhysicsPair.AngleEnergy ? OutcomeInputs.Drift : 0);
+    public OutcomeInputs Needs => OutcomeInputs.Fate | _physics switch
+    {
+        TwoChannelPhysicsPair.AngleEnergy => OutcomeInputs.Drift,
+        TwoChannelPhysicsPair.FtleTime => OutcomeInputs.Chaos,   // #2149
+        _ => 0,
+    };
 
-    /// <summary>The raw channels of an outcome. A family without a final angle uses the fate in its place, a
-    /// system without an energy the time, so the pair is never half empty.</summary>
+    /// <summary>The raw channels of an outcome. A family without a final angle (or the FTLE, #2149) uses the
+    /// fate in its place, a system without an energy the time, so the pair is never half empty.</summary>
     public bool OutcomeChannels(in OutcomeSample s, out double a, out double b)
     {
         b = _physics == TwoChannelPhysicsPair.AngleEnergy && s.HasEnergy
             ? Math.Clamp(1.0 + Math.Log10(Math.Max(s.EnergyDrift, 1e-300)) / UserSystemCalculator.DriftDecades, 0.0, 1.0)
             : Math.Clamp(s.TimeNorm, 0.0, 1.0);
-        if (_physics != TwoChannelPhysicsPair.FateTime && s.HasAngle)
+        if (_physics == TwoChannelPhysicsPair.FtleTime && s.HasChaos)
+        {
+            a = ChaosColours.Position(ChaosIndicator.Ftle, s.Ftle);
+            if (!double.IsNaN(a)) return true;
+        }
+        if (_physics is TwoChannelPhysicsPair.AngleTime or TwoChannelPhysicsPair.AngleEnergy && s.HasAngle)
         {
             a = 1.0 - Math.Abs(2.0 * OutcomePainter.Turn(s.Angle) - 1.0);   // 0 and a full turn meet
             return true;

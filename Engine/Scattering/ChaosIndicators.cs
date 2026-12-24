@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Bradley Brown
+
+// ChaosIndicators.cs (#2149, orbital chaos epic #2148; Physics DSL P2, epic #2159)
+//
+// How fast do two launches that start next to each other move apart? For an ODE y' = f(y) the
+// answer to first order is the tangent (deviation) vector v, which obeys the variational equation
+// v' = J(y) v, J = ∂f/∂y, integrated along with the orbit; for a map y -> f(y) it is v -> J(y) v
+// (Skokos 2010, eqs. 8 and 11). With L(t) = ln(|v(t)| / |v(0)|) this file accumulates three
+// indicators of the same vector:
+//
+//   • FTLE, the finite-time Lyapunov exponent L(T)/T (Skokos 2010, eq. 54; Benettin et al. 1980 is
+//     the standard source for the exponents). It is the growth of ONE launched vector: the largest
+//     growth over all directions, and the other exponents, belong to #2234, which adds
+//     re-orthonormalisation on top of this file.
+//   • FLI, the fast Lyapunov indicator: the largest L reached so far, starting at 0 (Froeschlé, Lega
+//     & Gonczi 1997, in the later form sup ln|v| with |v(0)| = 1 that Skokos 2010 gives). Roughly
+//     ln T on a regular orbit, λT on a chaotic one.
+//   • MEGNO, the mean exponential growth factor of nearby orbits (Cincotta & Simó 2000):
+//     Y(t) = (2/t) ∫ (|v|'/|v|) s ds and its running mean <Y>(t) = (1/t) ∫ Y ds, the value shown.
+//     <Y> tends to 2 on a quasi-periodic orbit and grows like λt/2 on a chaotic one. FF took the
+//     definition and limits from two open papers: Maffione, Giordano & Cincotta (arXiv:1108.5481)
+//     and Hinse, Christou & Alvarellos (arXiv:0907.4886). Integrating by parts, Y = 2 (L − mean of L
+//     over [0, t]), which is the form accumulated here.
+//     For a map, the recursion Y(j) = ((j−1)/j) Y(j−1) + 2 ln(|v_j|/|v_j−1|), <Y>(j) = mean of the
+//     Y(i): Hubaux, Libert & Carletti (arXiv:1011.6207, eq. 17), who credit Breiter et al. 2005 and,
+//     for maps, Cincotta, Giordano & Simó 2003.
+//
+// Numerics (FF's own choices):
+//   • The tangent vector rides through the same Runge-Kutta stages as the orbit but takes no part in
+//     the error control. The orbit, its steps, its fate and its final state are therefore the plain
+//     trace's bit for bit, and v is the exact derivative of the numerical step map (at fixed step
+//     sizes). Because v' = J v is linear, v can be rescaled to length 1 after every step, with its
+//     stored derivative, without changing anything but the bookkeeping: L adds up the logs.
+//     Integrating the unit direction instead (its equation is nonlinear) goes wrong on straight
+//     stretches, where the orbit's error is zero and the steps grow without limit.
+//   • The integrals of L and Y over a step use the corrected trapezoid rule,
+//     h (a + b)/2 + h² (a' − b')/12, since both ends' slopes are at hand (L' = v·Jv / v·v).
+//   • Every launch starts from the same vector (Maffione et al., arXiv:1108.2196, use one set of
+//     deviation vectors for a whole sample): a fixed one with no special direction. Values depend on
+//     the coordinates and the norm (Skokos 2010), here the Euclidean norm of the family's own state.
+//   • A tangent vector that vanishes or is not finite (J undefined at a point) freezes the indicators
+//     at their last values; the orbit goes on.
+
+using System;
+
+namespace FracturingFog.Scattering;
+
+/// <summary>#2149 — the chaos indicators of one launch (see the file header).</summary>
+/// <param name="Megno">The mean MEGNO: 2 on a regular orbit, growing like λT/2 on a chaotic one.</param>
+/// <param name="Fli">The largest ln(|v|/|v0|) reached (0 or more).</param>
+/// <param name="Ftle">ln(|v|/|v0|) / T.</param>
+public readonly record struct ChaosValues(double Megno, double Fli, double Ftle)
+{
+    /// <summary>From the accumulators (the GPU kernel returns the same four).</summary>
+    public static ChaosValues From(double log, double max, double sumY, double time)
+        => time > 0 ? new(sumY / time, max, log / time) : default;
+}
+
+/// <summary>#2149 — the running tangent vector of one trace, its accumulators and its scratch. One per
+/// thread; <see cref="Begin"/> resets it. The values survive a trace made of several segments.</summary>
+public sealed class ChaosTrace
+{
+    [ThreadStatic] private static ChaosTrace? t_instance;
+    /// <summary>This thread's instance.</summary>
+    public static ChaosTrace ForThread => t_instance ??= new ChaosTrace();
+
+    private TangentField _field = null!;
+    private int _n;
+    internal readonly double[] V = new double[ScatteringIntegrator.MaxDimension];
+    private double[] _vars = Array.Empty<double>(), _out = Array.Empty<double>();
+    private double _log, _max, _sumL, _sumY;
+
+    /// <summary>The tangent vector, scaled to length 1 (all 0 once frozen).</summary>
+    public ReadOnlySpan<double> Vector => V.AsSpan(0, _n);
+    /// <summary>Time (iterations) the indicators cover.</summary>
+    public double Time { get; private set; }
+    /// <summary>L = ln(|v| / |v0|).</summary>
+    public double Log => _log;
+    /// <summary>The unaveraged MEGNO, Y(T).</summary>
+    public double RawMegno { get; private set; }
+    public ChaosValues Values => ChaosValues.From(_log, _max, _sumY, Time);
+
+    /// <summary>Round orbit and tangent to float after every accepted step: what a kernel that keeps its
+    /// state in single precision loses at the least. For measuring (<c>--odegpuprobe chaos</c>); false in
+    /// every render.</summary>
+    public bool SingleState { get; set; }
+
+    /// <summary>Start a trace of <paramref name="field"/> from launch state <paramref name="y"/>, with the
+    /// field's own first vector or <paramref name="seed"/> (scaled to length 1).</summary>
+    public void Begin(TangentField field, ReadOnlySpan<double> y, ReadOnlySpan<double> seed = default)
+    {
+        _field = field; _n = field.Dimension;
+        if (_vars.Length < field.Constants.Length) _vars = new double[Math.Max(64, field.Constants.Length)];
+        if (_out.Length < _n) _out = new double[32];
+        Array.Copy(field.Constants, _vars, field.Constants.Length);
+        for (int k = 0; k < _n; k++) V[k] = seed.IsEmpty ? field.Model.Seed[k] : seed[k];
+        field.Model.Constrain?.Invoke(y, V);
+        double s = 0;
+        for (int k = 0; k < _n; k++) s += V[k] * V[k];
+        s = 1.0 / Math.Sqrt(s);
+        for (int k = 0; k < _n; k++) V[k] *= s;
+        _log = _max = _sumL = _sumY = 0; Time = 0; RawMegno = 0;
+    }
+
+    /// <summary>Forget the last launch: every value 0 until <see cref="Begin"/> and a step (a launch that ends
+    /// before it is traced has no growth).</summary>
+    public ChaosTrace Clear()
+    {
+        _n = 0; _log = _max = _sumL = _sumY = 0; Time = 0; RawMegno = 0;
+        return this;
+    }
+
+    /// <summary>Set a constant that belongs to the launch (variable <paramref name="index"/> of the model).</summary>
+    public void SetConstant(int index, double value) => _vars[index] = value;
+
+    /// <summary>dv = J(y) v (a map: at iteration <paramref name="t"/>).</summary>
+    public void Apply(ReadOnlySpan<double> y, ReadOnlySpan<double> v, Span<double> dv, double t = 0)
+    {
+        var m = _field.Model;
+        var a = _vars;
+        for (int k = 0; k < _n; k++)
+        {
+            a[m.StateVariable[k]] = y[k];
+            if (m.TangentVariable[k] >= 0) a[m.TangentVariable[k]] = v[k];
+        }
+        if (m.IterationVariable >= 0) a[m.IterationVariable] = t;
+        m.Auxiliary?.Invoke(a);
+        m.Function.Evaluate(a, _out);
+        for (int k = 0; k < _n; k++) dv[k] = _out[k];
+    }
+
+    /// <summary>The tangent of a constraint correction of the state, between two segments.</summary>
+    public void Constrain(ReadOnlySpan<double> y) => _field.Model.Constrain?.Invoke(y, V);
+
+    /// <summary>One accepted step: v0 (derivative d0) → v1 (derivative d1). Adds to the indicators and
+    /// rescales v1 and d1 to |v1| = 1.</summary>
+    internal void Step(ReadOnlySpan<double> v0, ReadOnlySpan<double> d0, Span<double> v1, Span<double> d1, double h)
+    {
+        double n0 = 0, n1 = 0, p0 = 0, p1 = 0;
+        for (int k = 0; k < v0.Length; k++)
+        {
+            n0 += v0[k] * v0[k]; p0 += v0[k] * d0[k];
+            n1 += v1[k] * v1[k]; p1 += v1[k] * d1[k];
+        }
+        if (!(n0 > 0) || !(n1 > 0) || !double.IsFinite(n1) || !double.IsFinite(p1))
+        {
+            v1.Clear(); d1.Clear();   // frozen from here on
+            return;
+        }
+        double s0 = p0 / n0, s1 = p1 / n1;                       // L' at both ends
+        double l0 = _log, l1 = l0 + 0.5 * Math.Log(n1 / n0);
+        double t0 = Time, t1 = t0 + h;
+        double y0 = RawMegno, r0 = t0 > 0 ? 2 * s0 - y0 / t0 : s0;   // Y' = 2 L' − Y / t; at t = 0, Y = L' t
+        _sumL += h * (0.5 * (l0 + l1) + h * (s0 - s1) / 12.0);
+        double y1 = 2 * (l1 - _sumL / t1), r1 = 2 * s1 - y1 / t1;
+        _sumY += h * (0.5 * (y0 + y1) + h * (r0 - r1) / 12.0);
+        _log = l1; Time = t1; RawMegno = y1;
+        if (l1 > _max) _max = l1;
+        double inv = 1.0 / Math.Sqrt(n1);
+        for (int k = 0; k < v1.Length; k++) { v1[k] *= inv; d1[k] *= inv; }
+    }
+
+    /// <summary>One iteration of a map: v → J(y) v at the old state <paramref name="y"/>.</summary>
+    public void MapStep(ReadOnlySpan<double> y, double t)
+    {
+        Span<double> w = stackalloc double[ScatteringIntegrator.MaxDimension];
+        double n0 = 0, n1 = 0;
+        for (int k = 0; k < _n; k++) n0 += V[k] * V[k];
+        if (!(n0 > 0)) return;
+        Apply(y, V, w, t);
+        for (int k = 0; k < _n; k++) n1 += w[k] * w[k];
+        if (!(n1 > 0) || !double.IsFinite(n1)) { Array.Clear(V, 0, _n); return; }
+        double g = 0.5 * Math.Log(n1 / n0), j = Time + 1;
+        _log += g; Time = j;
+        RawMegno = (j - 1) / j * RawMegno + 2 * g;
+        _sumY += RawMegno;
+        if (_log > _max) _max = _log;
+        double inv = 1.0 / Math.Sqrt(n1);
+        for (int k = 0; k < _n; k++) V[k] = w[k] * inv;
+    }
+}
+
+/// <summary>#2149 — a system and its tangent vector as one system of twice the dimension. Exits, step
+/// caps and channels are the inner system's, on the inner state.</summary>
+internal struct VariationalSystem<TSys> : IScatteringSystem where TSys : struct, IScatteringSystem
+{
+    public TSys Inner;
+    public ChaosTrace Chaos;
+    public int N;
+
+    public readonly int Dimension => 2 * N;
+
+    public void Derivative(ReadOnlySpan<double> y, Span<double> dy)
+    {
+        Inner.Derivative(y[..N], dy[..N]);
+        Chaos.Apply(y[..N], y[N..], dy[N..]);
+    }
+
+    public ScatterFate Classify(ReadOnlySpan<double> y, out int body) => Inner.Classify(y[..N], out body);
+    public double MaxStep(ReadOnlySpan<double> y) => Inner.MaxStep(y[..N]);
+    public void Observe(ReadOnlySpan<double> y, double h) => Inner.Observe(y[..N], h);
+}
+
+internal struct ChaosHook : IStepHook
+{
+    public ChaosTrace Chaos;
+    public int N;
+    public readonly int Controlled(int dimension) => N;
+    public readonly void Accepted(ReadOnlySpan<double> y0, ReadOnlySpan<double> k0, Span<double> y1, Span<double> k1, double h)
+    {
+        Chaos.Step(y0[N..], k0[N..], y1[N..], k1[N..], h);
+        if (!Chaos.SingleState) return;
+        for (int k = 0; k < y1.Length; k++) { y1[k] = (float)y1[k]; k1[k] = (float)k1[k]; }
+    }
+}
+
+/// <summary>#2149 — <see cref="ScatteringIntegrator"/> with the chaos indicators.</summary>
+public static class ChaosIntegrator
+{
+    /// <summary>Trace <paramref name="y"/> as <see cref="ScatteringIntegrator.Trace{TSystem}"/> does (same
+    /// steps, same fate, same final state) and, with <paramref name="chaos"/> (begun on this launch), carry
+    /// its tangent vector along.</summary>
+    public static ScatterOutcome Trace<TSystem>(ref TSystem sys, Span<double> y, in ScatterSettings s, ChaosTrace? chaos)
+        where TSystem : struct, IScatteringSystem
+    {
+        if (chaos == null) return ScatteringIntegrator.Trace(ref sys, y, in s);
+        int n = sys.Dimension;
+        Span<double> z = stackalloc double[2 * ScatteringIntegrator.MaxDimension];
+        y[..n].CopyTo(z);
+        chaos.V.AsSpan(0, n).CopyTo(z[n..]);
+        var both = new VariationalSystem<TSystem> { Inner = sys, Chaos = chaos, N = n };
+        var hook = new ChaosHook { Chaos = chaos, N = n };
+        var o = ScatteringIntegrator.Trace(ref both, ref hook, z, in s);
+        sys = both.Inner;
+        z[..n].CopyTo(y);
+        z.Slice(n, n).CopyTo(chaos.V);
+        return o;
+    }
+}

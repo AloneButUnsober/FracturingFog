@@ -66,8 +66,8 @@ int FamClassify(REAL s[DIM], REAL t, REAL ch[NCH], out int body)
 }
 """);
 
-    /// <summary>The job settings of a Fates frame.</summary>
-    public static OdeJobTemplate Job(ThreeBodyScene scene, bool single) => new(Family,
+    /// <summary>The job settings of a Fates frame (<paramref name="chaos"/>: with the chaos values, #2149).</summary>
+    public static OdeJobTemplate Job(ThreeBodyScene scene, bool single, bool chaos = false) => new(chaos ? TangentHlsl.ThreeBody : Family,
         new[] { scene.Mu, scene.CrashRadius, scene.EscapeRadius, scene.TimeCap },
         scene.Settings.RelTol, scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps, single);
 

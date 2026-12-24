@@ -123,7 +123,8 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
         {
             Span<double> s = stackalloc double[4];
             var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            var o = scene.Trace(a, b, s);
+            var chaos = paint.Chaos();   // #2149
+            var o = scene.Trace(a, b, s, chaos);
             if (!o.Valid)
             {
                 GateBuffer[idx] = ForbiddenGate;
@@ -135,7 +136,7 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
             double logT = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)logT;
             float pl = (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
-            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, pl, o.Steps, s),
+            ColorBuffer[idx] = paint.Paint(OutcomePainter.Sample(o.Gate, gateCount, o.Time, pl, o.Steps, s, chaos?.Values),
                                            Math.Min(o.Turns, MaxTurnsShade), MaxTurnsShade, pl, 1f - 0.75f * pl, Math.Atan2(s[1], s[0]), idx: idx);
         }
 

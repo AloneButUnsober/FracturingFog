@@ -136,9 +136,9 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body)
 }
 """);
 
-    /// <summary>The job settings of a frame (double only).</summary>
-    public static OdeJobTemplate Job(MixmasterScene scene)
-        => new(Family,
+    /// <summary>The job settings of a frame (double only; <paramref name="chaos"/>: with the chaos values, #2149).</summary>
+    public static OdeJobTemplate Job(MixmasterScene scene, bool chaos = false)
+        => new(chaos ? TangentHlsl.Mixmaster : Family,
                new[] { scene.UExit, MixmasterSystem.KasnerFraction, MixmasterSystem.MaxStepCeiling, 1e-300, scene.TimeCap },
                scene.Settings.RelTol, scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps,
                Single: false, DoubleOnly: true);

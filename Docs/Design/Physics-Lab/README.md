@@ -105,7 +105,7 @@ it while signed in). They continue the numbering of the
   - Launch axes are ComboBoxes over the state names. Their ranges are two-way with the
     view (pan / zoom).
   - Tolerance uses `SegChoice` plus a typeable value.
-  - FTLE / FLI / MEGNO are enabled once P2 #2149 lands.
+  - FTLE / FLI / MEGNO work since P2 #2149.
 - **43:**
   - Badge reasons come from the compile result: GPU emitter, parity probe or node budget.
   - The model kind is derived from the AST (explicit `t` → driven; damping terms →

@@ -77,6 +77,11 @@ how fast the palette cycles. Hue = fate, brightness = this channel
 (PhysicsShadeFates) keeps each fate's colour and draws the channel
 as brightness stripes on it.
 
+Megno, Fli and Ftle under Colour by (#2149) show how fast launches next to
+each other part: regular motion against chaos, each on its own fixed
+scale. Growth is counted per unit of arc length
+([Chaos indicators](../../guide/chaos-indicators.md)).
+
 ### Presets
 
 Mixmaster - Kasner Basins

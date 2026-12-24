@@ -261,6 +261,10 @@ public sealed class MixmasterScene
 
     public MixmasterSystem System() => new() { UExit = UExit, TimeCap = TimeCap, Gate = -1 };
 
+    /// <summary>#2149 — the family's variational equations with this scene's constants.</summary>
+    public TangentField Tangent => _tangent ??= new TangentField(FamilyTangents.Mixmaster);
+    private TangentField? _tangent;
+
     /// <summary>Accepted steps per segment between constraint corrections.</summary>
     public const int SegmentSteps = 32;
 
@@ -273,33 +277,38 @@ public sealed class MixmasterScene
     /// velocities shrink at every bounce, so its share of the kinetic term doubles each bounce until
     /// it acts like spurious matter. Every <see cref="SegmentSteps"/> steps the volume velocity Ω′ is
     /// shifted by the smallest δ that restores H = 0 (all three (ln x)′ by δ:
-    /// 3δ² + 2δΣ(ln x)′ + H = 0).</summary>
-    public MixmasterOutcome Trace(double x, double y, Span<double> s)
+    /// 3δ² + 2δΣ(ln x)′ + H = 0).
+    ///
+    /// #2149: with <paramref name="chaos"/>, its tangent vector is carried along (the outcome is the same)
+    /// and put back on δH = 0 at every correction. Its clock is λ.</summary>
+    public MixmasterOutcome Trace(double x, double y, Span<double> s, ChaosTrace? chaos = null)
     {
         var none = default(NoPathRecorder);
-        return Trace(x, y, s, ref none);
+        return Trace(x, y, s, ref none, chaos);
     }
 
     /// <summary>#1996 — <see cref="Trace(double, double, Span{double})"/> with every state recorded
     /// (the launch, then each accepted step; the constraint projection between segments is applied
     /// to the state, not recorded as a step) for the Math Plane 3D orbit3 statement.</summary>
-    public MixmasterOutcome Trace<TRec>(double x, double y, Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    public MixmasterOutcome Trace<TRec>(double x, double y, Span<double> s, ref TRec rec, ChaosTrace? chaos = null) where TRec : IPathRecorder
     {
         if (!LaunchState(x, y, s)) return new MixmasterOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
+        chaos?.Begin(Tangent, s);
         var wrapped = new RecordingSystem<MixmasterSystem, TRec>(System(), rec);
         var settings = Settings with { MaxSteps = SegmentSteps };
         int total = 0;
         ScatterFate fate;
         while (true)
         {
-            var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
+            var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
             var sys = wrapped.Inner;
             total += o.Steps;
             fate = o.Fate;
             if (fate != ScatterFate.Undecided || sys.Time >= TimeCap || o.Steps == 0 || total >= Settings.MaxSteps)
                 break;
             Project(s);
+            chaos?.Constrain(s);
             settings = settings with { InitialStep = Math.Max(1e-12, o.Lambda / Math.Max(1, o.Steps)) };
         }
         rec = wrapped.Recorder;

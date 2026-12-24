@@ -13,8 +13,8 @@
 //               section period.
 //   Outcomes    one row per fate (swatch, name, rule, share of pixels in the last frame) plus "no fate
 //               yet"; a swatch sets UserSysFateColors / UserSysNoFateColor.
-//   Colouring   Fate / Time to fate / Steps / Energy drift (UserSysColourBy), Shade by time, palette scale.
-//               FTLE / FLI / MEGNO are listed, disabled, until #2149.
+//   Colouring   Fate / Time to fate / Steps / Energy drift / Final angle / FTLE / FLI / MEGNO
+//               (UserSysColourBy), Shade by time, palette scale.
 //   Integrator  method (Dormand–Prince 5(4), Dormand & Prince 1980, already credited), tolerance presets
 //               plus a typeable value, max step, max time, step cap.
 // Every control is a FractalParameters key, so --param and the Command builder carry it (batch parity).
@@ -64,7 +64,7 @@ public sealed partial class FractalParamsViewModel
             _usSharesSub = Observable.FromEvent<UserSystemFateShares>(h => UserSystemFateShares.Published += h, h => UserSystemFateShares.Published -= h)
                 .Sample(TimeSpan.FromMilliseconds(250))
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
-                .Subscribe(s => { _usShares = s; UpdateUserSysShares(); });
+                .Subscribe(s => { _usShares = s; UpdateUserSysShares(); SetUserSysNoChaos(UserSystemFrameReport.Last?.NoChaos); });
         }
         RebuildUserSysSections();
         foreach (var n in new[] { nameof(UserSysColourBy), nameof(UserSysShadeByTime), nameof(UserSysChannelScale),
@@ -322,22 +322,43 @@ public sealed partial class FractalParamsViewModel
         }
     }
 
+    /// <summary>#2149 — why a chosen chaos indicator cannot be drawn ("" when it can): the render keeps the
+    /// fate colours then.</summary>
+    public string UserSysChaosNote
+    {
+        get
+        {
+            if (_usColourBy is not (UserSystemColourBy.Megno or UserSystemColourBy.Fli or UserSystemColourBy.Ftle)) return "";
+            if (!IsUserSystemBasins) return "A launch volume keeps only each cell's fate and time, so it shows the fate colours.";
+            return _usNoChaos is { } why ? why + " The launches keep their fate colours." : "";
+        }
+    }
+
+    /// <summary>From the last frame's report (raised on the UI thread).</summary>
+    private void SetUserSysNoChaos(string? why)
+    {
+        if (_usNoChaos == why) return;
+        _usNoChaos = why;
+        this.RaisePropertyChanged(nameof(UserSysChaosNote));
+    }
+    private string? _usNoChaos;
+
     public bool UserSysColourIsFate => _usColourBy == UserSystemColourBy.Fate;
     public bool UserSysColourIsChannel => !UserSysColourIsFate;
     /// <summary>The system declares an energy (the Energy drift colouring has something to show).</summary>
     public bool UserSysHasEnergy => _usHasEnergy;
 
-    /// <summary>The colourings, in board order, with what each shows (FTLE / FLI / MEGNO disabled until #2149).</summary>
+    /// <summary>The colourings, in board order, with what each shows.</summary>
     public static IReadOnlyList<UserSysColouring> UserSysColourings { get; } = new[]
     {
-        new UserSysColouring(UserSystemColourBy.Fate, "Fate", "which exit or attractor the launch reached", true),
-        new UserSysColouring(UserSystemColourBy.TimeToFate, "Time to fate", "how long it took; boundaries take longest", true),
-        new UserSysColouring(UserSystemColourBy.Steps, "Steps", "integrator steps used: shows where the system is stiff", true),
-        new UserSysColouring(UserSystemColourBy.EnergyDrift, "Energy drift", "how far the declared energy moved: an integrator trust map (not a check for a system meant to lose energy)", true),
-        new UserSysColouring(UserSystemColourBy.FinalAngle, "Final angle", "where an angle variable points at the end (a pendulum's theta), one turn on the blue-amber Phase Wheel", true),
-        new UserSysColouring(null, "FTLE", "how fast nearby launches separate over the time span (needs #2149)", false),
-        new UserSysColouring(null, "FLI", "fast Lyapunov indicator: separates chaotic from regular orbits quickly (needs #2149)", false),
-        new UserSysColouring(null, "MEGNO", "levels off near 2 on regular orbits, keeps growing on chaotic ones (needs #2149)", false),
+        new UserSysColouring(UserSystemColourBy.Fate, "Fate", "which exit or attractor the launch reached"),
+        new UserSysColouring(UserSystemColourBy.TimeToFate, "Time to fate", "how long it took; boundaries take longest"),
+        new UserSysColouring(UserSystemColourBy.Steps, "Steps", "integrator steps used: shows where the system is stiff"),
+        new UserSysColouring(UserSystemColourBy.EnergyDrift, "Energy drift", "how far the declared energy moved: an integrator trust map (not a check for a system meant to lose energy)"),
+        new UserSysColouring(UserSystemColourBy.FinalAngle, "Final angle", "where an angle variable points at the end (a pendulum's theta), one turn on the blue-amber Phase Wheel"),
+        new UserSysColouring(UserSystemColourBy.Ftle, "FTLE", "how fast nearby launches separate, averaged over the time span (finite-time Lyapunov exponent)"),
+        new UserSysColouring(UserSystemColourBy.Fli, "FLI", "the largest log separation reached (fast Lyapunov indicator): separates chaotic from regular orbits quickly"),
+        new UserSysColouring(UserSystemColourBy.Megno, "MEGNO", "levels off near 2 on regular orbits (pale), keeps growing on chaotic ones (amber to brown)"),
     };
 
     public double UserSysShadeByTime
@@ -415,4 +436,4 @@ public sealed class UserSysFateRow : ViewModelBase
 public sealed record UserSysFrozenParam(string Name, string Value);
 
 /// <summary>#2257 — one colouring of the Colouring section (<see cref="By"/> null: not available yet).</summary>
-public sealed record UserSysColouring(UserSystemColourBy? By, string Label, string Description, bool Enabled);
+public sealed record UserSysColouring(UserSystemColourBy By, string Label, string Description);

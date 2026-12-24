@@ -159,9 +159,10 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body)
 }
 """);
 
-    /// <summary>The job settings of a Fates frame: double only (see the header).</summary>
-    public static OdeJobTemplate Job(BhRingScene scene)
-        => new(Family,
+    /// <summary>The job settings of a Fates frame: double only (see the header); <paramref name="chaos"/>:
+    /// with the chaos values (#2149).</summary>
+    public static OdeJobTemplate Job(BhRingScene scene, bool chaos = false)
+        => new(chaos ? TangentHlsl.BlackHoleRing : Family,
                new[] { scene.E, scene.L, scene.Field.Mring, scene.Field.B, scene.FateTime, BhRingSystem.CaptureR,
                        BhRingSystem.RingHitDistance * BhRingSystem.RingHitDistance, BhRingSystem.EscapeR },
                scene.Settings.RelTol, scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps,

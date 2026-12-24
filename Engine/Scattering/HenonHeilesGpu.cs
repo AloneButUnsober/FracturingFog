@@ -83,6 +83,12 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body)
 """;
     }
 
+    /// <summary>The job settings of a frame. #2149: with <paramref name="chaos"/> the kernel carries the
+    /// variational equations and returns the chaos values (OdeResult.Chaos).</summary>
+    public static OdeJobTemplate Job(HenonHeilesScene scene, bool single, bool chaos = false)
+        => new(chaos ? TangentHlsl.HenonHeiles : Family, new[] { scene.TimeCap },
+               scene.Settings.RelTol, scene.Settings.AbsTol, scene.Settings.InitialStep, scene.Settings.MaxSteps, single);
+
     /// <summary>Trace the view points of <paramref name="items"/> (pixel indices whose launch is
     /// valid and inside the exit circle) on <paramref name="kernel"/>; null on failure.</summary>
     public static HenonHeilesOutcome[]? Trace(IOdeTraceKernel kernel, HenonHeilesScene scene, IReadOnlyList<int> items,

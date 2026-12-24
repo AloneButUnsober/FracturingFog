@@ -211,16 +211,22 @@ public sealed class MagnetisedBhScene
         return true;
     }
 
-    /// <summary>Trace view point (a, c). <paramref name="s"/> (length ≥ 4) ends as the final state.</summary>
-    public MagnetisedBhOutcome Trace(double a, double c, Span<double> s)
+    /// <summary>#2149 — the family's variational equations with this scene's field (ℰ and ℓ belong to the launch).</summary>
+    public TangentField Tangent => _tangent ??= new TangentField(FamilyTangents.MagnetisedBh, ("b", Field));
+    private TangentField? _tangent;
+    private static readonly int s_en = FamilyTangents.MagnetisedBh.Index("en"), s_l = FamilyTangents.MagnetisedBh.Index("l");
+
+    /// <summary>Trace view point (a, c). <paramref name="s"/> (length ≥ 4) ends as the final state.
+    /// #2149: with <paramref name="chaos"/>, its tangent vector is carried along (the outcome is the same).</summary>
+    public MagnetisedBhOutcome Trace(double a, double c, Span<double> s, ChaosTrace? chaos = null)
     {
         var none = default(NoPathRecorder);
-        return Trace(a, c, s, ref none);
+        return Trace(a, c, s, ref none, chaos);
     }
 
     /// <summary>#1993 — <see cref="Trace(double, double, Span{double})"/> with every state recorded
     /// (the launch, then each accepted step) for the Math Plane trajectory statement.</summary>
-    public MagnetisedBhOutcome Trace<TRec>(double a, double c, Span<double> s, ref TRec rec) where TRec : IPathRecorder
+    public MagnetisedBhOutcome Trace<TRec>(double a, double c, Span<double> s, ref TRec rec, ChaosTrace? chaos = null) where TRec : IPathRecorder
     {
         if (!LaunchState(a, c, s, out double e, out double l))
         {
@@ -232,9 +238,14 @@ public sealed class MagnetisedBhScene
             Energy = e, AngularMomentum = l, Field = Field, EscapeHeight = EscapeHeight, TimeCap = TimeCap, Gate = -1,
         };
         rec.Record(s);
+        if (chaos != null)
+        {
+            chaos.Begin(Tangent, s);
+            chaos.SetConstant(s_en, e); chaos.SetConstant(s_l, l);
+        }
         var settings = Settings;
         var wrapped = new RecordingSystem<MagnetisedBhSystem, TRec>(sys, rec);
-        var o = ScatteringIntegrator.Trace(ref wrapped, s, in settings);
+        var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
         sys = wrapped.Inner; rec = wrapped.Recorder;
         int gate = o.Fate is ScatterFate.Captured or ScatterFate.Escaped ? sys.Gate : -1;
         return new MagnetisedBhOutcome { Valid = true, Gate = gate, Time = sys.Time, Steps = o.Steps };
