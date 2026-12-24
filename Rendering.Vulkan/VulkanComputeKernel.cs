@@ -132,7 +132,8 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         public float ScaleM; public int ScaleE; public float OffX0, OffY0;
         public int Width, Height, MaxIter, RefLen, RowBase;
         public float EscapeR2;
-        public int Wave, BandRows, Band, Pad0, Pad1, Pad2;   // #1384 (Wave / BandRows were Pad0 / Pad1)
+        public int Wave, BandRows, Band;   // #1384 (Wave / BandRows were Pad0 / Pad1)
+        public float ScaleML, OffX0L, OffY0L;   // #2030: the two-float kernels' low words (were Pad0..2)
     }
 
     // TDR row-band tiling helper lives in MandelbrotKernelSource (shared with the
@@ -498,6 +499,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             default:
                 if (_perturbFx != null) { DestroyProgram(_perturbFx); _perturbFx = null; }
                 if (_perturbF32 != null) { DestroyProgram(_perturbF32); _perturbF32 = null; }
+                DropFloat2Programs();   // #2030
                 if (_perturbLaFx != null) { DestroyProgram(_perturbLaFx); _perturbLaFx = null; }   // #1664
                 break;
         }
@@ -1300,6 +1302,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     // ── #1331 float-exp perturbation ────────────────────────────────────────────
 
     private Program? _perturbFx, _perturbF32;
+    private Program? _perturbFx2, _perturbF32x2, _float2Check;   // #2030: two-float
 
     // #1805 — the GpuPeriodicity mode the deep programs were built for; a change rebuilds them.
     private int _perturbPeriodicity = -1;
@@ -1312,7 +1315,15 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         if (_perturbSa != null) { DestroyProgram(_perturbSa); _perturbSa = null; }
         if (_perturbFx != null) { DestroyProgram(_perturbFx); _perturbFx = null; }
         if (_perturbF32 != null) { DestroyProgram(_perturbF32); _perturbF32 = null; }
+        DropFloat2Programs();   // #2030
         _perturbPeriodicity = mode;
+    }
+
+    private void DropFloat2Programs()
+    {
+        if (_perturbFx2 != null) { DestroyProgram(_perturbFx2); _perturbFx2 = null; }
+        if (_perturbF32x2 != null) { DestroyProgram(_perturbF32x2); _perturbF32x2 = null; }
+        if (_float2Check != null) { DestroyProgram(_float2Check); _float2Check = null; }
     }
 
     /// <summary>#1331 — the last float-exp frame ran the scaled-fp32 entry (not float-exp).</summary>
@@ -1327,11 +1338,43 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
     /// <summary>#1331 — test hook: always the float-exp entry, never scaled fp32.</summary>
     [ThreadStatic] public static bool ForceFloatExpEntry;
 
+    /// <summary>#2030 — test hook: <see cref="RunPerturbFloat2"/> runs the arithmetic check
+    /// (GpuFloat2Check) instead of a frame.</summary>
+    [ThreadStatic] public static bool RunFloat2CheckEntry;
+
     /// <summary>#1331 — <see cref="RunPerturb"/> on the float-exp kernel
     /// (MandelbrotKernelSource.BuildPerturbFloatExp): δ and dz/dc as a float
     /// mantissa + int exponent, the reference orbit as float. Same outputs, bands
     /// and too-slow abort.</summary>
     public void RunPerturbFloatExp(
+        int width, int height,
+        double scale, int maxIter, double escapeRadius2,
+        double offsetX0, double offsetY0,
+        double[] refZr, double[] refZi, int refLen,
+        int[] iterDst, float[] smoothDst,
+        float[] finalZrDst, float[] finalZiDst,
+        float[] finalDrDst, float[] finalDiDst)
+        => RunPerturbFp32(false, width, height, scale, maxIter, escapeRadius2, offsetX0, offsetY0, refZr, refZi, refLen,
+            iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst);
+
+    /// <summary>#2030 — the two-float kernels need no double shader ops either.</summary>
+    public bool SupportsPerturbationFloat2 => true;
+
+    /// <summary>#2030 — <see cref="RunPerturbFloatExp"/> in two-float arithmetic
+    /// (Float2KernelSource.BuildPerturb).</summary>
+    public void RunPerturbFloat2(
+        int width, int height,
+        double scale, int maxIter, double escapeRadius2,
+        double offsetX0, double offsetY0,
+        double[] refZr, double[] refZi, int refLen,
+        int[] iterDst, float[] smoothDst,
+        float[] finalZrDst, float[] finalZiDst,
+        float[] finalDrDst, float[] finalDiDst)
+        => RunPerturbFp32(true, width, height, scale, maxIter, escapeRadius2, offsetX0, offsetY0, refZr, refZi, refLen,
+            iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst);
+
+    // #1331 / #2030 — the fp32 kernels, one float (f2 = false) or two per number.
+    private void RunPerturbFp32(bool f2,
         int width, int height,
         double scale, int maxIter, double escapeRadius2,
         double offsetX0, double offsetY0,
@@ -1353,11 +1396,12 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         BeginFrameTiming();   // #1329
         int n = width * height;
         EnsureBuffers(width, height, iterDst);
-        if (_fxRefZ.Buffer.Handle == 0 || _fxRefAlloc < refLen)
+        int zw = f2 ? 4 : 2;   // #2030: high and low words
+        if (_fxRefZ.Buffer.Handle == 0 || _fxRefAlloc < refLen * zw)
         {
             FreeBuffer(ref _fxRefZ);
-            _fxRefZ = AllocBuffer((ulong)(refLen * 2 * sizeof(float)), BufferUsageFlags.StorageBufferBit, Residency.Upload);
-            _fxRefAlloc = refLen;
+            _fxRefZ = AllocBuffer((ulong)(refLen * zw * sizeof(float)), BufferUsageFlags.StorageBufferBit, Residency.Upload);
+            _fxRefAlloc = refLen * zw;   // (floats)
         }
         // scale = m · 2^e, m in [1, 2); the scaled-fp32 entry while 2^e is in float range.
         int e = Math.ILogB(scale);
@@ -1365,14 +1409,30 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         bool f32 = e >= MandelbrotKernelSource.PerturbF32MinScaleExponent && !ForceFloatExpEntry;
         LastPerturbFloatExpWasScaledF32 = f32;
         EnsurePerturbPeriodicity();   // #1805
-        Program prog = f32
+        Program prog = f2 && RunFloat2CheckEntry
+            ? _float2Check ??= BuildBandProgram(GpuGroupShapes.SlotPerturbFp32, Float2KernelSource.BuildPerturb(), Float2KernelSource.CheckEntryPoint,
+                0u, (uint)TShift, (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3)
+            : f2
+            ? f32
+                ? _perturbF32x2 ??= BuildBandProgram(GpuGroupShapes.SlotPerturbFp32, Float2KernelSource.BuildPerturb(_perturbPeriodicity), MandelbrotKernelSource.PerturbF32EntryPoint,
+                    0u, (uint)TShift, (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3)
+                : _perturbFx2 ??= BuildBandProgram(GpuGroupShapes.SlotPerturbFp32, Float2KernelSource.BuildPerturb(_perturbPeriodicity), MandelbrotKernelSource.PerturbFxEntryPoint,
+                    0u, (uint)TShift, (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3)
+            : f32
             ? _perturbF32 ??= BuildBandProgram(GpuGroupShapes.SlotPerturbFp32, MandelbrotKernelSource.BuildPerturbFloatExp(_perturbPeriodicity), MandelbrotKernelSource.PerturbF32EntryPoint,
                 0u, (uint)TShift, (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3)   // u3: gWork (#1384)
             : _perturbFx ??= BuildBandProgram(GpuGroupShapes.SlotPerturbFp32, MandelbrotKernelSource.BuildPerturbFloatExp(_perturbPeriodicity), MandelbrotKernelSource.PerturbFxEntryPoint,
                 0u, (uint)TShift, (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3);
 
-        var z = new float[refLen * 2];
-        for (int i = 0; i < refLen; i++) { z[2 * i] = (float)refZr[i]; z[2 * i + 1] = (float)refZi[i]; }
+        var z = new float[refLen * zw];
+        if (f2)
+            for (int i = 0; i < refLen; i++)
+            {
+                (z[4 * i], z[4 * i + 2]) = GpuFloat2.Split(refZr[i]);
+                (z[4 * i + 1], z[4 * i + 3]) = GpuFloat2.Split(refZi[i]);
+            }
+        else
+            for (int i = 0; i < refLen; i++) { z[2 * i] = (float)refZr[i]; z[2 * i + 1] = (float)refZi[i]; }
         fixed (float* pz = z) WriteBytes(_fxRefZ, pz, z.Length * sizeof(float));
 
         bool wave = GpuWavefront.UsePerturb;   // #1384
@@ -1383,8 +1443,14 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             Width = width, Height = height, MaxIter = maxIter, RefLen = refLen,
             EscapeR2 = (float)escapeRadius2, Wave = wave ? 1 : 0,
         };
+        if (f2)
+        {
+            (blob.ScaleM, blob.ScaleML) = GpuFloat2.Split(Math.ScaleB(scale, -e));
+            (blob.OffX0, blob.OffX0L) = GpuFloat2.Split(offsetX0);
+            (blob.OffY0, blob.OffY0L) = GpuFloat2.Split(offsetY0);
+        }
         _dispatchMask = ActiveMask(width, height);   // #1394
-        DispatchBands(prog, width, height, maxIter, f32 ? " (scaled fp32)" : " (float-exp)", sizeof(PerturbFxParamsBlob),
+        DispatchBands(prog, width, height, maxIter, (f32 ? " (scaled fp32" : " (float-exp") + (f2 ? "x2)" : ")"), sizeof(PerturbFxParamsBlob),
             (rowBase, rows, band, dst) => { var b = blob; b.RowBase = rowBase; b.BandRows = rows; b.Band = band; *(PerturbFxParamsBlob*)dst = b; },
             stackalloc Buffer[] { _fxRefZ.Buffer, _buf[2].Buffer, _buf[3].Buffer, _buf[4].Buffer, BandWork(BandCount(width, height, maxIter, prog.Shape)) },
             stackalloc uint[] { (uint)TShift, (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3 },
@@ -2466,6 +2532,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         foreach (var p in _perturbOrbit.Values) DestroyProgram(p);   // #607
         if (_buddha != null) { DestroyProgram(_buddha); _buddha = null; }   // #838
         if (_perturbFx != null) { DestroyProgram(_perturbFx); _perturbFx = null; }   // #1331
+        DropFloat2Programs();   // #2030
         if (_perturbLaFx != null) { DestroyProgram(_perturbLaFx); _perturbLaFx = null; }   // #1664
         FreeBuffer(ref _laFxStepBuf);
         if (_perturbF32 != null) { DestroyProgram(_perturbF32); _perturbF32 = null; }

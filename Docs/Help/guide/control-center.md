@@ -277,8 +277,11 @@ starts to skip every saved switch for that one launch; the title bar then shows
 ### Recipes
 
 A recipe is a named set of switches for a route comparison or a benchmark: **CPU only (deep)**,
-**GPU deep: double**, **GPU deep: fp32 (float-exp)**, **LA off**, **LA forced on**, **GPU LA
-(opt-in kernels)** and **Diagnostics: GPU route log** come built in. Pick one to see what it sets
+**GPU deep: double**, **GPU deep: fp32x2 (two floats)**, **GPU deep: fp32 (float-exp)**, **LA
+off**, **LA forced on**, **GPU LA (opt-in kernels)** and **Diagnostics: GPU route log** come built
+in. The two-float recipe needs no double precision on the graphics card and gives the double
+kernel's picture; the plain fp32 one is faster and gets some pixels wrong near minibrots and
+spirals. Pick one to see what it sets
 and what it would change. **Apply recipe** fills the switches with it, and every switch it does
 not name goes back to default, so recipes never pile up. **Save** (or **Apply and restart**) then
 uses it. **Save as recipe** keeps the current switches under a name; **Rename** and **Delete** work

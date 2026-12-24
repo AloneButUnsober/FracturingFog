@@ -37,7 +37,7 @@ public sealed class S1805GpuDeepPeriodicityTests(ITestOutputHelper output) : IDi
         VulkanComputeKernel.ForceFloatExpEntry = false;
     }
 
-    public enum Kernel { Plain, SaBla, FloatExp, ScaledF32 }
+    public enum Kernel { Plain, SaBla, FloatExp, ScaledF32, FloatExp2, ScaledF32x2 }   // #2030: two-float
 
     private const double C = -1.7548776662466927;
     private const int Dim = 96, MaxIter = 5000, P = 3, N = Dim * Dim;
@@ -87,9 +87,12 @@ public sealed class S1805GpuDeepPeriodicityTests(ITestOutputHelper output) : IDi
                         f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di, bla.GpuCoefficients, bla.Levels);
                     break;
                 default:
-                    VulkanComputeKernel.ForceFloatExpEntry = kind == Kernel.FloatExp;
-                    k.RunPerturbFloatExp(Dim, Dim, scale, MaxIter, EscapeR2, offX0, offY0, zr, zi, P + 1, f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di);
-                    Assert.Equal(kind == Kernel.ScaledF32, k.LastPerturbFloatExpWasScaledF32);
+                    VulkanComputeKernel.ForceFloatExpEntry = kind is Kernel.FloatExp or Kernel.FloatExp2;
+                    if (kind is Kernel.FloatExp2 or Kernel.ScaledF32x2)
+                        k.RunPerturbFloat2(Dim, Dim, scale, MaxIter, EscapeR2, offX0, offY0, zr, zi, P + 1, f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di);
+                    else
+                        k.RunPerturbFloatExp(Dim, Dim, scale, MaxIter, EscapeR2, offX0, offY0, zr, zi, P + 1, f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di);
+                    Assert.Equal(kind is Kernel.ScaledF32 or Kernel.ScaledF32x2, k.LastPerturbFloatExpWasScaledF32);
                     VulkanComputeKernel.ForceFloatExpEntry = false;
                     break;
             }
@@ -105,6 +108,8 @@ public sealed class S1805GpuDeepPeriodicityTests(ITestOutputHelper output) : IDi
     [InlineData(Kernel.SaBla)]
     [InlineData(Kernel.FloatExp)]
     [InlineData(Kernel.ScaledF32)]
+    [InlineData(Kernel.FloatExp2)]
+    [InlineData(Kernel.ScaledF32x2)]
     public void The_Gpu_Check_Changes_No_Pixel_And_Its_Diagnostic_Catches_The_Interior(Kernel kind)
     {
         using var k = Device(kind);

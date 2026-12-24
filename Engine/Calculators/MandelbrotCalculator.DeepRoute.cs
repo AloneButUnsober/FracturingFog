@@ -93,6 +93,17 @@ namespace FracturingFog
         private bool FloatExpHere(FracturingFog.Rendering.IGpuKernel k)
             => CalibrationRoute is { } r ? r == DeepRouteCandidate.GpuFloatExp && k.SupportsPerturbationFloatExp : UseFloatExpKernel(k);
 
+        // #2030 — that kernel in two-float arithmetic. The calibration's float-exp route is
+        // the two-float one where the device has it: only that one is accurate enough to win.
+        private bool Float2Here(FracturingFog.Rendering.IGpuKernel k)
+            => CalibrationRoute != null ? k.SupportsPerturbationFloat2 : ResolveDeepPrecision(k) == GpuDeepPrecision.Fp32x2;
+
+        // #2030 — IGpuKernel.RunPerturbFloatExp / RunPerturbFloat2.
+        private delegate void Fp32Perturb(
+            int width, int height, double scale, int maxIter, double escapeRadius2,
+            double offsetX0, double offsetY0, double[] refZr, double[] refZi, int refLen,
+            int[] iterDst, float[] smoothDst, float[] finalZrDst, float[] finalZiDst, float[] finalDrDst, float[] finalDiDst);
+
         // #1786 — the forced route's LA mode (null = not forced).
         private DeepLaMode? CalibrationLaMode => CalibrationRoute switch
         {
@@ -127,13 +138,14 @@ namespace FracturingFog
         }
 
         /// <summary>#1665 — GpuDeepPrecision.Auto's choice on <paramref name="kernel"/>: the
-        /// measured faster kernel where both exist, else the fp32 kernels only without fp64.</summary>
-        private static bool AutoPicksFloatExp(FracturingFog.Rendering.IGpuKernel kernel)
+        /// measured faster kernel where both exist, else fp32 only without fp64. #2030: fp32
+        /// here is the two-float kernel; one float per number runs only when asked for.</summary>
+        private static GpuDeepPrecision AutoDeepPrecision(FracturingFog.Rendering.IGpuKernel kernel)
             => CalibratedGpu(kernel)?.Precision switch
             {
-                GpuDeepPrecision.Fp32 => true,
-                GpuDeepPrecision.Double when kernel.SupportsPerturbation => false,
-                _ => !kernel.SupportsPerturbation,
+                GpuDeepPrecision.Fp32 or GpuDeepPrecision.Fp32x2 => GpuDeepPrecision.Fp32x2,
+                GpuDeepPrecision.Double when kernel.SupportsPerturbation => GpuDeepPrecision.Double,
+                _ => kernel.SupportsPerturbation ? GpuDeepPrecision.Double : GpuDeepPrecision.Fp32x2,
             };
     }
 }

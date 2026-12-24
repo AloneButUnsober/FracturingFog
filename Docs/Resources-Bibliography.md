@@ -1591,6 +1591,27 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   Also the software double divide of the GPU ODE kernels, `SD_Div` in `Rendering.D3D/SoftDoubleSource.cs`
   (#2163): shader model 5.0 has no double divide, so the quotient from a refined reciprocal is corrected
   once by the remainder a − q·b, with q·b formed exactly by Dekker's splitting and product.
+  Also the two-float deep GPU kernels (`Rendering.D3D/Float2KernelSource.cs`, #2030): the renormalising
+  sum of a larger and a smaller number, and the exact two-product, which Ogita, Rump and Oishi credit to
+  **G. W. Veltkamp** in this paper. FF splits a float by masking 12 mantissa bits instead of Dekker's
+  multiplication.
+- <a id="ogita-rump-oishi-2005"></a>**Takeshi Ogita, Siegfried M. Rump, Shin'ichi Oishi.** *Accurate Sum and
+  Dot Product.* SIAM Journal on Scientific Computing 26(6), 1955–1988, 2005, DOI 10.1137/030601818; read in the
+  authors' copy, <https://www.tuhh.de/ti3/paper/rump/OgRuOi05.pdf>, 2026-12-24. Algorithm 5.3 (Dot2), a dot
+  product as accurate as in twice the working precision: the products' and sums' error terms are accumulated in
+  working precision and added once. The step of the two-float deep GPU kernels, δ' = (2Z + δ)·δ + δc, is that sum
+  on three terms per component (`CMulAdd2`, #2030). Its Algorithms 3.1 (TwoSum, credited to Knuth) and 3.3
+  (TwoProduct, credited to Veltkamp in Dekker 1971) are the error-free steps.
+- <a id="hlsl-precise"></a>**Microsoft.** *Variable Syntax* (HLSL reference), the `precise` storage class,
+  <https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-variable-syntax>, and the archived
+  post *Precise and IEEE Strictness in HLSL* (blog of `marcelolr`),
+  <https://learn.microsoft.com/en-us/archive/blogs/marcelolr/precise-and-ieee-strictness-in-hlsl>, both read
+  2026-12-24: the operations that feed a `precise` variable keep their order and are not fused into a `mad`. The
+  two-float helpers (#2030) are correct only under that promise; `GpuFloat2Check` tests it on the device.
+- <a id="d3d11-functional-spec"></a>**Microsoft.** *Direct3D 11.3 Functional Specification*, v1.17,
+  <https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm>, §3.1.3, read 2026-12-24: 32-bit
+  add and multiply are within 0.5 ulp, rounded to nearest even, and denormals flush to zero in arithmetic. What the
+  two-float helpers (#2030) assume of the hardware.
 - <a id="sterbenz-lemma"></a>**Sterbenz's lemma** — Wikipedia contributors. *Sterbenz lemma.* Wikipedia,
   revision oldid=1379635490, <https://en.wikipedia.org/wiki/Sterbenz_lemma>, read 2026-12-15: if y/2 ≤ x ≤ 2y
   for floating-point x and y, then x − y is a floating-point number, so the subtraction is exact. The article
@@ -1602,7 +1623,8 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
 - <a id="knuth-taocp-2"></a>**Donald E. Knuth.** *The Art of Computer Programming, Vol. 2: Seminumerical Algorithms*, 3rd
   edition, Addison-Wesley, 1997, §4.2 (floating-point arithmetic). Background for `BigFloat`'s
   align-operate-round-once arithmetic and for exact radix conversion (#1830). FF does not claim the
-  method as its own.
+  method as its own. Also TwoSum, the exact error of a floating-point sum, in the two-float GPU helpers
+  (`Rendering.D3D/Float2KernelSource.cs`, #2030), as Ogita, Rump and Oishi credit it (their Algorithm 3.1).
 - <a id="mpfr"></a>**The GNU MPFR library** (multiple-precision floating-point with correct rounding),
   <https://www.mpfr.org/>. Considered for #1428's arbitrary-precision orbit and rejected for slice C1:
   it would add a native dependency to every platform of `FracturingFog.App`. `BigFloat` is managed

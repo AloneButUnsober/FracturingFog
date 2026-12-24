@@ -156,13 +156,15 @@ public sealed class S1394GpuPixelMaskTests(ITestOutputHelper output) : IDisposab
         return (zr, zi);
     }
 
-    public enum DeepKernel { Double, Sa, FloatExp, ScaledF32 }
+    public enum DeepKernel { Double, Sa, FloatExp, ScaledF32, FloatExp2, ScaledF32x2 }   // #2030: two-float
 
     [Theory]
     [InlineData(DeepKernel.Double)]
     [InlineData(DeepKernel.Sa)]
     [InlineData(DeepKernel.FloatExp)]
     [InlineData(DeepKernel.ScaledF32)]
+    [InlineData(DeepKernel.FloatExp2)]
+    [InlineData(DeepKernel.ScaledF32x2)]
     public void A_Masked_Deep_Dispatch_Writes_Exactly_The_Marked_Pixels(DeepKernel kernel)
     {
         using var k = Device();
@@ -182,7 +184,7 @@ public sealed class S1394GpuPixelMaskTests(ITestOutputHelper output) : IDisposab
                 k.PixelMask = mark == null ? null : GpuPixelMask.FromBytes(mark, w, h);
                 GpuWavefront.Mode = GpuWavefront.On;
                 GpuWavefront.PerturbMode = wave;
-                VulkanComputeKernel.ForceFloatExpEntry = kernel == DeepKernel.FloatExp;
+                VulkanComputeKernel.ForceFloatExpEntry = kernel is DeepKernel.FloatExp or DeepKernel.FloatExp2;
                 try
                 {
                     switch (kernel)
@@ -194,6 +196,11 @@ public sealed class S1394GpuPixelMaskTests(ITestOutputHelper output) : IDisposab
                         case DeepKernel.Sa:
                             k.RunPerturbSA(w, h, scale, maxIt, EscapeR2, -w / 2.0 + 0.25, -h / 2.0 + 0.25, rz, ri, maxIt,
                                 1e-6, 0, zero, zero, zero, zero, zero, zero, zero, zero, o.It, o.Sm, o.Zr, o.Zi, o.Dr, o.Di);
+                            break;
+                        case DeepKernel.FloatExp2 or DeepKernel.ScaledF32x2:
+                            k.RunPerturbFloat2(w, h, scale, maxIt, EscapeR2, -w / 2.0 + 0.25, -h / 2.0 + 0.25, rz, ri, maxIt,
+                                o.It, o.Sm, o.Zr, o.Zi, o.Dr, o.Di);
+                            Assert.Equal(kernel == DeepKernel.ScaledF32x2, k.LastPerturbFloatExpWasScaledF32);
                             break;
                         default:
                             k.RunPerturbFloatExp(w, h, scale, maxIt, EscapeR2, -w / 2.0 + 0.25, -h / 2.0 + 0.25, rz, ri, maxIt,

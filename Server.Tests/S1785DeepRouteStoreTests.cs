@@ -327,7 +327,7 @@ public sealed class S1785DeepRouteStoreTests : IDisposable
         var good = runs.Select(t => t with { Disagreement = 0.001 }).ToArray();
         var (_, gpu2) = DeepRouteChooser.Choose(good, "t");
         Assert.True(gpu2!.GpuDeep);
-        Assert.Equal(GpuDeepPrecision.Fp32, gpu2.Precision);
+        Assert.Equal(GpuDeepPrecision.Fp32x2, gpu2.Precision);   // #2030: the route's kernel is the two-float one
     }
 
     [Fact]

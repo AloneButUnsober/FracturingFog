@@ -217,6 +217,24 @@ namespace FracturingFog.Rendering
             float[] finalDrDst, float[] finalDiDst)
             => throw new NotSupportedException("This GPU kernel has no float-exp perturbation path.");
 
+        /// <summary>#2030 — the two-float perturbation kernel (δ and the reference orbit as
+        /// unevaluated sums of two floats, ~48 bits, no fp64) is available:
+        /// <see cref="RunPerturbFloat2"/>.</summary>
+        bool SupportsPerturbationFloat2 => false;
+
+        /// <summary>#2030 — <see cref="RunPerturbFloatExp"/> in two-float arithmetic: the
+        /// same inputs, outputs and entries (scaled / float-exp), about the double
+        /// kernel's accuracy.</summary>
+        void RunPerturbFloat2(
+            int width, int height,
+            double scale, int maxIter, double escapeRadius2,
+            double offsetX0, double offsetY0,
+            double[] refZr, double[] refZi, int refLen,
+            int[] iterDst, float[] smoothDst,
+            float[] finalZrDst, float[] finalZiDst,
+            float[] finalDrDst, float[] finalDiDst)
+            => throw new NotSupportedException("This GPU kernel has no two-float perturbation path.");
+
         /// <summary>#1173-M — short backend name for the HUD / status bar
         /// ("D3D11", "Vulkan").</summary>
         string BackendLabel => GetType().Name;

@@ -88,7 +88,7 @@ public sealed class S1340GpuWavefrontDeepTests(ITestOutputHelper output) : IDisp
         public Frame(int n) { It = new int[n]; Sm = new float[n]; Zr = new float[n]; Zi = new float[n]; Dr = new float[n]; Di = new float[n]; }
     }
 
-    private enum Kernel { Plain, Sa, SaBla, Orbit, FloatExp, ScaledF32 }   // #1384: Orbit / FloatExp / ScaledF32
+    private enum Kernel { Plain, Sa, SaBla, Orbit, FloatExp, ScaledF32, FloatExp2, ScaledF32x2 }   // #1384: Orbit / FloatExp / ScaledF32; #2030: two-float
 
     /// <summary>One deep frame of <paramref name="v"/> (offset by <paramref name="shift"/>
     /// view widths for the dirty frame) under the given schedule.</summary>
@@ -108,6 +108,13 @@ public sealed class S1340GpuWavefrontDeepTests(ITestOutputHelper output) : IDisp
                 f.Orbit = new float[w * h * MandelbrotKernelSource.PerturbOrbitStride(MandelbrotKernelSource.OrbAll)];
                 k.RunPerturbOrbit(w, h, scale, v.MaxIter, EscapeR2, off0x, off0y, r.Zr, r.Zi, r.Len,
                     MandelbrotKernelSource.OrbAll, v.Cx, v.Cy, f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di, f.Orbit);
+            }
+            else if (kernel is Kernel.FloatExp2 or Kernel.ScaledF32x2)
+            {
+                VulkanComputeKernel.ForceFloatExpEntry = kernel == Kernel.FloatExp2;
+                try { k.RunPerturbFloat2(w, h, scale, v.MaxIter, EscapeR2, off0x, off0y, r.Zr, r.Zi, r.Len, f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di); }
+                finally { VulkanComputeKernel.ForceFloatExpEntry = false; }
+                Assert.Equal(kernel == Kernel.ScaledF32x2, k.LastPerturbFloatExpWasScaledF32);
             }
             else if (kernel is Kernel.FloatExp or Kernel.ScaledF32)
             {
@@ -160,6 +167,8 @@ public sealed class S1340GpuWavefrontDeepTests(ITestOutputHelper output) : IDisp
     [InlineData(4, 97, 61, 8)]
     [InlineData(5, 96, 64, 0)]     // #1384: scaled fp32
     [InlineData(5, 97, 61, 8)]
+    [InlineData(6, 97, 61, 8)]     // #2030: two-float
+    [InlineData(7, 97, 61, 8)]
     public void Wavefront_Is_Bit_Identical_To_One_Thread_Per_Pixel(int kernelIndex, int w, int h, int bandRows)
     {
         var kernel = (Kernel)kernelIndex;

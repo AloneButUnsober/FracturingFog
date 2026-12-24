@@ -172,7 +172,7 @@ namespace FracturingFog
 
         // ── Exact iteration and the reference (fixed-point BigInteger) ──────────────
 
-        private static BigInteger Fixed(double d, int bits)
+        internal static BigInteger Fixed(double d, int bits)
         {
             if (d == 0) return BigInteger.Zero;
             long b = BitConverter.DoubleToInt64Bits(d);
@@ -192,7 +192,7 @@ namespace FracturingFog
             return (double)(v >> drop) * Math.Pow(2, drop - bits);
         }
 
-        private static int Exact(BigInteger cr, BigInteger ci, int maxIter, int bits)
+        internal static int Exact(BigInteger cr, BigInteger ci, int maxIter, int bits)
         {
             BigInteger er2 = new BigInteger(512 * 512) << bits, zr = 0, zi = 0;
             for (int n = 0; n < maxIter; n++)
