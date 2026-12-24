@@ -2428,6 +2428,8 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         int timed = MandelbrotKernelSource.PerturbBudgetMs > 0 ? MandelbrotKernelSource.PerturbTimedBands(bandCount) : Math.Min(bandCount - 1, 1);
         long tStart = 0;
         double band0Ms = 0, band1Ms = 0;
+        double bandMs = 0;     // #2206: the time per band, from the last waits
+        long tWaited = 0;
         for (int bandIndex = 0; bandIndex < bandCount; bandIndex++)
         {
             var (rowBase, rows) = bands[bandIndex];
@@ -2447,7 +2449,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             if (bandIndex == 0) tStart = tBand;
             if (bandIndex < timed)
             {
-                WaitBand(_bandDone[bandIndex % BandEvents], spin: true);   // nothing queued behind it: don't oversleep
+                WaitBand(_bandDone[bandIndex % BandEvents], queuedMs: 0);   // nothing queued behind it: don't oversleep
                 long now = System.Diagnostics.Stopwatch.GetTimestamp();
                 double ms = (now - tBand) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 double elapsed = (now - tStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -2456,17 +2458,21 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                     throw new TimeoutException(MandelbrotKernelSource.PerturbTooSlowMessage(band0Ms, band1Ms, timed, bandCount, label));
                 if (PerturbBandLookahead < 0) lookahead = AutoLookahead(bandIndex == 0 ? band0Ms : Math.Min(band0Ms, band1Ms));
                 LastPerturbLookahead = lookahead;
-            }
-            else if (lookahead == 0)
-            {
-                WaitBand(_bandDone[bandIndex % BandEvents]);   // one band at a time
+                bandMs = bandIndex == 0 ? band0Ms : Math.Min(band0Ms, band1Ms);
+                tWaited = now;
             }
             else if (bandIndex >= lookahead)
             {
-                WaitBand(_bandDone[(bandIndex - lookahead) % BandEvents]);   // keep at most lookahead + 1 queued
+                // Keep at most lookahead + 1 queued (0: one band at a time).
+                WaitBand(_bandDone[(bandIndex - lookahead) % BandEvents], lookahead * bandMs);
+                // #2206 — the queue ran since the last wait, so the time between two waits is
+                // a band's: later bands may be far shorter than the timed ones (or longer).
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (bandIndex - lookahead >= timed) bandMs = (now - tWaited) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                tWaited = now;
             }
         }
-        WaitBand(_bandDone![(bandCount - 1) % BandEvents], spin: true);   // the readback below then finds the GPU idle
+        WaitBand(_bandDone![(bandCount - 1) % BandEvents], queuedMs: 0);   // the readback below then finds the GPU idle
     }
 
     /// <summary>#1318 — bands queued ahead of the one the CPU waits for; a present waits
@@ -2475,10 +2481,12 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     /// band 0's time. Test / probe hook.</summary>
     public static int PerturbBandLookahead = -1;
 
-    /// <summary>#1318 — the GPU work kept queued ahead of the wait (ms). The wait polls
+    /// <summary>#1318 — the GPU work kept queued ahead of the wait (ms). The wait polled
     /// with Sleep(1), which on Windows can take a whole ~15.6 ms timer tick: with less
     /// queued than that the GPU ran dry between short bands (68 bands of ~9 ms on a
-    /// GT 710: +14 % wall time at one band ahead).</summary>
+    /// GT 710: +14 % wall time at one band ahead). Bands under ~5 ms never got there,
+    /// <see cref="BandEvents"/> being the most that are queued: see <see cref="WaitBand"/>
+    /// (#2206).</summary>
     public const double QueueTargetMs = 32.0;
 
     /// <summary>#1318 — bands to keep queued for bands of <paramref name="bandMs"/>:
@@ -2491,6 +2499,9 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
 
     /// <summary>#1318 — the perturbation bands of the last deep frame.</summary>
     public int LastPerturbBandCount { get; private set; }
+
+    private ShortSleep? _sleep;
+    private bool _sleepTried;
 
     private const int BandEvents = 8;   // > the largest lookahead used
     private ID3D11Query[]? _bandDone;
@@ -2507,11 +2518,18 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     /// so another thread can present meanwhile. Called with the gate held (once); it is
     /// held again on return. A lost device ends the wait (the readback then throws);
     /// a kernel disposed meanwhile (the host rebuilds kernels under the gate) throws.
-    /// <paramref name="spin"/>: poll with Thread.Yield only. Sleep(1) can take a whole
-    /// ~15.6 ms Windows timer tick, which idles the GPU when nothing is queued behind
-    /// the band waited for (band 0, the last band).</summary>
-    private void WaitBand(ID3D11Query done, bool spin = false)
+    /// <para>#2206 — <paramref name="queuedMs"/>: the GPU work queued behind the band waited
+    /// for. The wait must end before that runs out, or the GPU idles. Thread.Sleep(1) can
+    /// take a whole ~15.6 ms Windows timer tick: 135 bands of 0.17 ms on an RTX 5080, eight
+    /// queued at a time, made a 22.7 ms frame take 218 ms. So the wait sleeps on a
+    /// high-resolution timer (<see cref="ShortSleep"/>), and polls with Thread.Yield alone
+    /// when less is queued than that sleep may take (band 0, the last band, a fast GPU's
+    /// short bands). Without such a timer (before Windows 10 1803) it is Sleep(1) or
+    /// Yield by the same rule (<see cref="GpuBandWaits"/>).</para></summary>
+    private void WaitBand(ID3D11Query done, double queuedMs)
     {
+        if (!_sleepTried) { _sleepTried = true; _sleep = ShortSleep.Create(); }
+        var wait = GpuBandWaits.For(_sleep != null, queuedMs);
         for (int polls = 0; ; polls++)
         {
             var r = _ctx.GetData(done, IntPtr.Zero, 0, AsyncGetDataFlags.None);
@@ -2519,8 +2537,9 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             System.Threading.Monitor.Exit(_d3dGate);
             try
             {
-                if (spin || polls < 16) System.Threading.Thread.Yield();
-                else System.Threading.Thread.Sleep(1);
+                if (polls < 16 || wait == GpuBandWait.Spin) System.Threading.Thread.Yield();
+                else if (wait == GpuBandWait.Tick) System.Threading.Thread.Sleep(1);
+                else if (!_sleep!.Sleep(GpuBandWaits.ShortSleepMs)) wait = GpuBandWait.Spin;   // the timer failed
             }
             finally { System.Threading.Monitor.Enter(_d3dGate); }
             if (_disposed) throw new ObjectDisposedException(nameof(MandelbrotGpuKernel), "disposed during a deep frame");
@@ -2684,6 +2703,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         _disposed = true;
         ClearDeferred();   // #1332 — a pending frame's GPU data goes with the device
         if (_bandDone != null) foreach (var q in _bandDone) { try { q.Dispose(); } catch { } }   // #1318
+        _sleep?.Dispose();   // #2206 (a wait in flight keeps its handle, then sees _disposed)
         try { _csAnyEscaped?.Dispose(); } catch { }
         try { _workUav?.Dispose(); } catch { }
         try { _workBuf?.Dispose(); } catch { }

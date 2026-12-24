@@ -3391,6 +3391,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     private void CalculateHighPrecision<TMap>(TMap colorMap, CancellationToken ct)
         where TMap : IColorMap
     {
+        _deepHostStart = System.Diagnostics.Stopwatch.GetTimestamp();   // #2206
         // #2013 — a deferred readback still pending from an earlier shallow GPU frame (#1332)
         // lands now, once: the per-pixel writers below (FillAuxAndColorHPUnit) write the
         // backing arrays, not the getters that would land it on their first write.
@@ -3716,6 +3717,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     {
         var kernel = GpuKernel;
         if (kernel == null) return false;
+        long tOrbit = System.Diagnostics.Stopwatch.GetTimestamp();   // #2206
         bool useSa = false, useBla = false, wave = false, useLa = false, useLaFx = false;
         FracturingFog.FFMath.LaStageTableFx? laTableFx = null;   // #1880
         // #1340 — the deep kernels' schedule for this dispatch (Auto: the last frame's hint).
@@ -3898,6 +3900,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
         }
         finally { GpuWavefront.PerturbHint = false; }
 
+        long tKernel = System.Diagnostics.Stopwatch.GetTimestamp();   // #2206
         _po.CancellationToken = ct;
         var po = _po;
         // #1660 — the kernels write dz/dc · 2^ILogB(scale) (a plain float overflowed
@@ -3919,6 +3922,9 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
                     drB[idx] * dzUn, diB[idx] * dzUn, colorMap);
             }
         });
+        static double Ms(long from, long to) => (to - from) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        LastGpuDeepHostTimes = new GpuDeepHostTimes(Ms(_deepHostStart, tOrbit),
+            Math.Max(0, Ms(tOrbit, tKernel) - kernel.LastDispatchMs - kernel.LastReadbackMs), Ms(tKernel, System.Diagnostics.Stopwatch.GetTimestamp()));
         LastFrameUsedGpuPerturbation = true;
         s_gpuTooSlowStrikes = 0;   // #2012
         LastFrameUsedGpuSeriesApproximation = useSa;
@@ -3937,6 +3943,17 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
         LogGpuPerturbEngaged();
         return true;
     }
+
+    private long _deepHostStart;
+
+    /// <summary>#2206 — the last GPU deep frame's host stages, ms: up to the end of the
+    /// reference orbit; the kernel's tables (SA / BLA / LA); the colour pass over the read-back
+    /// buffers. The kernel's own times are IGpuKernel.LastDispatchMs and LastReadbackMs.
+    /// For --deephostprobe.</summary>
+    public readonly record struct GpuDeepHostTimes(double OrbitMs, double TablesMs, double ColourMs);
+
+    /// <summary>#2206 — see <see cref="GpuDeepHostTimes"/>.</summary>
+    public GpuDeepHostTimes LastGpuDeepHostTimes { get; private set; }
 
     // #1340 — Auto: this GPU deep frame's warp waste picks the next frame's schedule
     // (#1386: as this view's hint).

@@ -97,6 +97,9 @@ static class Program
         if (args.Length > 0 && args[0] == "--deeproutecalprobe")
             return DeepRouteCalProbe.Run(args);
 
+        if (args.Length > 0 && args[0] == "--deephostprobe")
+            return DeepHostProbe.Run(args);   // #2206
+
         if (args.Length > 0 && args[0] == "--gpudeepperiodprobe")
             return GpuDeepPeriodProbe.Run();   // #1805
 
