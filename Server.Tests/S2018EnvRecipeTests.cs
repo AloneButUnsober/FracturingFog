@@ -36,7 +36,7 @@ public sealed class S2018EnvRecipeTests : IDisposable
     [Fact]
     public void Built_In_Recipes_Validate_Against_The_Catalog()
     {
-        var names = new[] { "CPU only (deep)", "GPU deep: double", "GPU deep: fp32 (float-exp)", "LA off", "LA forced on",
+        var names = new[] { "CPU only (deep)", "GPU deep: double", "GPU deep: fp32x2 (two floats)", "GPU deep: fp32 (float-exp)", "LA off", "LA forced on",
                             "GPU LA (opt-in kernels)", "Diagnostics: GPU route log" };
         Assert.Equal(names, EnvRecipeLibrary.BuiltIns.Select(r => r.Name));
         foreach (var r in EnvRecipeLibrary.BuiltIns)

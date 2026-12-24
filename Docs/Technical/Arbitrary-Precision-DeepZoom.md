@@ -844,6 +844,7 @@ This is the "SIMD" speed item. Measuring first changed what it does.
   - The reference packing decodes to Z within a float rounding, including below FLT_MIN.
   - S1664's packing test now uses the 13-word layout.
   - **`--gpulaprobe`**, `FF_GPULA_MINIBROT=1`, 160×90, GT 710: D3D11 and Vulkan both 0.4–0.9 % iteration difference at p66, p125 and p250, in / out ≤ 2 of 14,400.
+  - *#1819 gave the kernel two floats per number: the same views now have 0 pixels off the CPU frame at 480×270 (0.54–1.23 % before), and the reference packing is a two-float mantissa and an exponent.*
 - **Mutation checks:** 5 of 7 caught. The survivors are the tail's Z_n as float and the exact rebase in the tail. On these views the tail never meets a Z_n below FLT_MIN, because the LA steps carry the period; both are defensive.
 
 ## 34. Close-out (2026-11-18)

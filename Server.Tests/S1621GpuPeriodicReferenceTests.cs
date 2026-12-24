@@ -19,10 +19,8 @@
 //     3 % S1614 allows the CPU, and on smooth values where those agree;
 //   • a view whose reference is not periodic renders byte-identically with
 //     detection on or off.
-// No QD-band (1e25..1e50) periodic view: the QD centre (~1e-64) lands within a
-// pixel of a nucleus only for minibrots wider than ~1e-32, and the kit has none
-// there (S1614's p953 nucleus at 1e45 is not detected). The kernels get the same
-// Hi-limb doubles at every tier.
+// p448 (5.2e33) is the periodic view on the quad-double tier; it was the non-periodic
+// case until #2358 (QD.Square() lost a limb, so the orbit missed the nucleus).
 // Mutant: dropping the clamp (k <= refLen again) fails the agreement test.
 
 using System;
@@ -47,7 +45,7 @@ public sealed class S1621GpuPeriodicReferenceTests(ITestOutputHelper output)
         "-7.145519235131990488163335631423597550599502471617637408317e-1",
         "3.540207347648327221719984333721934753758406620526068439482e-1", 1.256030e13, 3840, 128);
 
-    // The period-448 minibrot at 5.2e33: its reference is not detected as periodic (S1614).
+    // The period-448 minibrot at 5.2e33 (a quad-double reference).
     private static readonly Scene P448 = new("p448",
         [
             -0.7145519151951202, -2.0790192891565988e-17, 1.1753166641509792e-33, -8.102457136962753e-50,
@@ -57,7 +55,7 @@ public sealed class S1621GpuPeriodicReferenceTests(ITestOutputHelper output)
             -0.35402073332318235, 2.5477179573089096e-17, -6.072997541261718e-34, -1.8911088656798612e-50,
             -4.820603700098655e-67, -3.1189999875481587e-83, 1.2339668272603997e-99, -9.480108552256602e-117,
         ],
-        5.176068e33, 13440, 0);
+        5.176068e33, 13440, 448);
 
     private static Scene Kfr(string name, string re, string im, double kfZoom, int iter, int period)
     {
@@ -135,10 +133,12 @@ public sealed class S1621GpuPeriodicReferenceTests(ITestOutputHelper output)
         return n;
     }
 
-    [Fact]
-    public void The_Gpu_Takes_The_Periodic_Reference_And_Matches_Exact_Iteration()
+    [Theory]
+    [InlineData("p128")]
+    [InlineData("p448")]
+    public void The_Gpu_Takes_The_Periodic_Reference_And_Matches_Exact_Iteration(string name)
     {
-        var s = P128;
+        var s = name == "p128" ? P128 : P448;
         using var k = Device();
         var on = Render(k, s, periodic: true);
         var off = Render(k, s, periodic: false);
@@ -161,10 +161,12 @@ public sealed class S1621GpuPeriodicReferenceTests(ITestOutputHelper output)
         Assert.True(onOk >= offOk - 1, $"periodic {onOk}/{n} vs full orbit {offOk}/{n}");
     }
 
-    [Fact]
-    public void Periodic_And_Full_Orbit_Gpu_Frames_Agree()
+    [Theory]
+    [InlineData("p128")]
+    [InlineData("p448")]
+    public void Periodic_And_Full_Orbit_Gpu_Frames_Agree(string name)
     {
-        var s = P128;
+        var s = name == "p128" ? P128 : P448;
         using var k = Device();
         var on = Render(k, s, periodic: true);
         var off = Render(k, s, periodic: false);
@@ -187,8 +189,10 @@ public sealed class S1621GpuPeriodicReferenceTests(ITestOutputHelper output)
     public void A_Non_Periodic_Reference_Renders_Byte_Identically_On_The_Gpu()
     {
         using var k = Device();
-        var on = Render(k, P448, periodic: true);
-        var off = Render(k, P448, periodic: false);
+        var path = S1664Scenes.Path;   // a spiral: no nucleus near the centre
+        var s = new Scene(path.Name, path.X, path.Y, S1664Scenes.FfZoom(path, W, H), path.Iter, 0);
+        var on = Render(k, s, periodic: true);
+        var off = Render(k, s, periodic: false);
         Assert.Equal(0, on.ReferencePeriod);
         Assert.Equal(off.ReferenceOrbitLength, on.ReferenceOrbitLength);
         Assert.True(on.IterationBuffer.AsSpan().SequenceEqual(off.IterationBuffer));

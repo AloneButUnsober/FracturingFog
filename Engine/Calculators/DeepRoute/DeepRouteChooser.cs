@@ -27,7 +27,8 @@ namespace FracturingFog
         CpuLaSimd,
         /// <summary>GPU SA / BLA, the fp64 kernel.</summary>
         GpuSaFp64,
-        /// <summary>GPU deep perturbation, the float-exp / scaled-fp32 kernel (#1331).</summary>
+        /// <summary>GPU deep perturbation, the float-exp / scaled-fp32 kernel in two-float
+        /// arithmetic (#2030; #1331's one-float kernel before).</summary>
         GpuFloatExp,
         /// <summary>GPU LA stages, fp64 (#1630).</summary>
         GpuLaFp64,
@@ -124,11 +125,11 @@ namespace FracturingFog
             if (fp64 && fx)
             {
                 var both = scenes.Where(s => Ms(DeepRouteCandidate.GpuSaFp64, s.Scene) != null && Ms(DeepRouteCandidate.GpuFloatExp, s.Scene) != null).ToList();
-                precision = Beats(Total(DeepRouteCandidate.GpuFloatExp, both), Total(DeepRouteCandidate.GpuSaFp64, both)) ? GpuDeepPrecision.Fp32 : GpuDeepPrecision.Double;
+                precision = Beats(Total(DeepRouteCandidate.GpuFloatExp, both), Total(DeepRouteCandidate.GpuSaFp64, both)) ? GpuDeepPrecision.Fp32x2 : GpuDeepPrecision.Double;
             }
             else if (fp64) precision = GpuDeepPrecision.Double;
-            else if (fx) precision = GpuDeepPrecision.Fp32;
-            var plain = precision == GpuDeepPrecision.Fp32 ? DeepRouteCandidate.GpuFloatExp : DeepRouteCandidate.GpuSaFp64;
+            else if (fx) precision = GpuDeepPrecision.Fp32x2;   // #2030
+            var plain = precision == GpuDeepPrecision.Fp32x2 ? DeepRouteCandidate.GpuFloatExp : DeepRouteCandidate.GpuSaFp64;
 
             bool? gpuLa = null;
             if (ok.Contains(DeepRouteCandidate.GpuLaFp64) && ok.Contains(plain))

@@ -10,6 +10,9 @@
 //     diagnostic's catches; the time off vs on (best of 3);
 //   • the time off vs on on the seahorse at zoom 1e5 with its full-length reference (no
 //     periodic wrap: the per-block check's cost on an exterior frame).
+// #1809: the same for the LA stage kernels (fp64 and two-float), with a CPU LA frame's
+// orbit, table and AT: the period-3 nucleus at 1e40 (all interior), the period-448 minibrot
+// at 4e33 (cap 1M; with and without the AT) and the exterior view at 3e47.
 // Exit 0 = pass or SKIP; 1 = a frame differs.
 
 using System;
@@ -32,6 +35,7 @@ namespace FracturingFog
 
         public static int Run()
         {
+            bool laOnly = Environment.GetEnvironmentVariable("FF_GPUDEEPPERIOD_LA") == "1";   // the #1809 part alone
             if (Environment.GetEnvironmentVariable("FF_GPU_PERTURB_BUDGET_MS") == null)
                 Environment.SetEnvironmentVariable("FF_GPU_PERTURB_BUDGET_MS", "600000");
             int failures = 0;
@@ -45,14 +49,15 @@ namespace FracturingFog
                 try
                 {
                     using var k = new MandelbrotGpuKernel(device, context, new object());
-                    failures += Backend("D3D11", k, f => MandelbrotGpuKernel.ForceFloatExpEntry = f);
+                    if (!laOnly) failures += Backend("D3D11", k, f => MandelbrotGpuKernel.ForceFloatExpEntry = f);
+                    failures += LaBackend("D3D11", k);
                 }
                 finally { context.Dispose(); device.Dispose(); }
             }
             VulkanComputeKernel? vk = null;
             try { vk = VulkanComputeKernel.TryCreateWithOwnContext(); } catch { }
             if (vk == null) Console.WriteLine("gpudeepperiodprobe Vulkan SKIP: no device.");
-            else using (vk) failures += Backend("Vulkan", vk, f => VulkanComputeKernel.ForceFloatExpEntry = f);
+            else using (vk) failures += (laOnly ? 0 : Backend("Vulkan", vk, f => VulkanComputeKernel.ForceFloatExpEntry = f)) + LaBackend("Vulkan", vk);
             Console.WriteLine(failures == 0 ? "gpudeepperiodprobe OK" : $"gpudeepperiodprobe FAIL: {failures} frame(s) differ");
             return failures == 0 ? 0 : 1;
         }
@@ -110,6 +115,114 @@ namespace FracturingFog
             return f;
         }
 
+        // ── #1809: the LA stage kernels ──────────────────────────────────────────
+
+        private sealed record LaView(string Name, double[] X, double[] Y, double Zoom, int Iter, bool NoAt = false);
+
+        private static LaView[] LaViews()
+        {
+            var c = new QD(-1.7548776662466927, 0, 0, 0);   // the period-3 nucleus, by Newton
+            for (int k = 0; k < 8; k++)
+            {
+                QD z = QD.Zero, dz = QD.Zero;
+                for (int n = 0; n < 3; n++) { dz = 2.0 * (z * dz) + 1.0; z = z * z + c; }
+                c = c - z / dz;
+            }
+            // Centres: Probes/DeepCostProbe.cs (the bench kit's period-448 minibrot, conjugated) and S1630 (3e47).
+            double[] px = [-0.7145519151951202, -2.0790192891565988e-17, 1.1753166641509792e-33, -8.102457136962753e-50, -1.0894092006534645e-66];
+            double[] py = [-0.35402073332318235, 2.5477179573089096e-17, -6.072997541261718e-34, -1.8911088656798612e-50, -4.820603700098655e-67];
+            return
+            [
+                new("nucleus3 1e40", [c.X0, c.X1, c.X2, c.X3, 0], new double[5], 1e40, 20000),
+                new("p448 4e33", px, py, 4e33, 1_000_000),
+                new("p448, no AT", px, py, 4e33, 1_000_000, NoAt: true),
+                new("3e47 exterior", [-1.9918151296901943, -7.8219844803880472E-17, 1.660139930392911E-34, 8.217274172159319E-51, 0],
+                    [-5.5240415753972429E-06, -2.8659813126937928E-22, 6.6910924119662832E-39, 6.2394735914401016E-55, 0], 3e47, 20000),
+            ];
+        }
+
+        private static int LaBackend(string name, IGpuKernel k)
+        {
+            int failures = 0;
+            foreach (var v in LaViews())
+            {
+                var c = new MandelbrotCalculator(W, H)
+                {
+                    Quality = FracturingFog.Models.QualityPreset.Extreme, ColorMap = new FracturingFog.Models.HsvPalette(),
+                    CenterX = v.X[0], CenterXLo = v.X[1], CenterX2 = v.X[2], CenterX3 = v.X[3], CenterX4 = v.X[4],
+                    CenterY = v.Y[0], CenterYLo = v.Y[1], CenterY2 = v.Y[2], CenterY3 = v.Y[3], CenterY4 = v.Y[4],
+                    Zoom = v.Zoom, MaxIterations = v.Iter, LaMode = DeepLaMode.On,
+                };
+                c.Calculate();
+                var t = c.LaTable!;
+                int len = c.ReferenceOrbitLength;
+                var zr = new double[len + 1]; var zi = new double[len + 1];
+                for (int i = 0; i <= len; i++) { var (re, im) = c.ReferenceOrbitPoint(i); zr[i] = re.X0; zi[i] = im.X0; }
+                var at = !v.NoAt && c.LastLaAt is { } a ? new GpuLaAt(a.Len, a.ThrC, a.Esc2, a.RefCRe, a.RefCIm, a.CRe, a.CIm, a.InvZRe, a.InvZIm) : default;
+                double scale = 3.5 / W / v.Zoom;
+                foreach (bool fp32 in new[] { false, true })
+                {
+                    if (!fp32 && !k.SupportsPerturbationLa) { Console.WriteLine($"  {name} LA fp64: SKIP (no fp64)"); continue; }
+                    Frame Run(int mode, int reps)
+                    {
+                        var f = new Frame { Ms = double.MaxValue };
+                        GpuPeriodicity.Mode = mode;
+                        try
+                        {
+                            for (int r = 0; r <= reps; r++)   // the first builds the shader
+                            {
+                                long t0 = Stopwatch.GetTimestamp();
+                                if (fp32)
+                                    k.RunPerturbLaFloatExp(W, H, scale, v.Iter, EscapeR2, -W / 2, -H / 2, zr, zi, len, t.GpuStepsFloatExp, t.GpuInts, t.Stages, at, f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di);
+                                else
+                                    k.RunPerturbLa(W, H, scale, v.Iter, EscapeR2, -W / 2, -H / 2, zr, zi, len, t.GpuSteps, t.GpuInts, t.Stages, at, f.It, f.Sm, f.Zr, f.Zi, f.Dr, f.Di);
+                                if (r > 0) f.Ms = Math.Min(f.Ms, Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+                            }
+                        }
+                        finally { GpuPeriodicity.Reset(); }
+                        return f;
+                    }
+                    try
+                    {
+                        // One timed frame is enough on the nucleus: it takes seconds without the check.
+                        Frame off = Run(GpuPeriodicity.Off, v.Name == "nucleus3 1e40" ? 1 : 4), on = Run(GpuPeriodicity.On, 4), diag = Run(GpuPeriodicity.Diagnostic, 1);
+                        string? diff = Diff(off, on, diag, v.Iter);
+                        if (diff != null) failures++;
+                        int inSet = off.It.Count(i => i >= v.Iter), caught = diag.Sm.Count(s => s < 0);
+                        Console.WriteLine($"  {name,-6} LA {(fp32 ? "fp32x2" : "fp64  ")} {v.Name,-14}: {inSet,6} in set, caught {caught,6}, off {off.Ms,7:F1} ms, on {on.Ms,7:F1} ms ({off.Ms / on.Ms,6:F2}x); " +
+                                          $"{(diff == null ? "off == on == diagnostic" : "DIFFERS: " + diff)}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"  FAIL {name} LA {(fp32 ? "fp32x2" : "fp64")} {v.Name}: {ex.GetType().Name}: {ex.Message}");
+                        failures++;
+                    }
+                }
+            }
+            return failures;
+        }
+
+        // Null: the three frames agree (iterations everywhere; smooth, z and dz on escaping pixels).
+        private static string? Diff(Frame off, Frame on, Frame diag, int cap)
+        {
+            int its = 0, bits = 0; double worst = 0;
+            for (int i = 0; i < N; i++)
+            {
+                if (off.It[i] != on.It[i] || off.It[i] != diag.It[i]) { its++; continue; }
+                if (off.It[i] >= cap) continue;
+                bool same = Bits(off.Sm[i]) == Bits(diag.Sm[i]);
+                foreach (var (a, b) in new[] { (off.Sm, on.Sm), (off.Zr, on.Zr), (off.Zi, on.Zi), (off.Dr, on.Dr), (off.Di, on.Di) })
+                {
+                    if (Bits(a[i]) == Bits(b[i])) continue;
+                    same = false;
+                    worst = Math.Max(worst, Math.Abs((double)a[i] - b[i]) / Math.Max(Math.Abs((double)a[i]), 1e-30));
+                }
+                if (!same) bits++;
+            }
+            if (its + bits > 0) return $"{its} iteration counts, {bits} pixels' smooth / z / dz (worst relative {worst:E1})";
+            return null;
+        }
+
         private static int Bits(float x) => BitConverter.SingleToInt32Bits(x);
 
         private static int Backend(string name, IGpuKernel k, Action<bool> forceFx)
@@ -127,14 +240,7 @@ namespace FracturingFog
                     var off = Render(k, kind, GpuPeriodicity.Off, nucleus, sc, -W / 2 + 60, -H / 2, forceFx);
                     var on = Render(k, kind, GpuPeriodicity.On, nucleus, sc, -W / 2 + 60, -H / 2, forceFx);
                     var diag = Render(k, kind, GpuPeriodicity.Diagnostic, nucleus, sc, -W / 2 + 60, -H / 2, forceFx);
-                    string? diff = null;
-                    for (int i = 0; i < N && diff == null; i++)
-                    {
-                        if (off.It[i] != on.It[i] || off.It[i] != diag.It[i]) diff = $"iteration at {i}";
-                        else if (off.It[i] < MaxIter && (Bits(off.Sm[i]) != Bits(on.Sm[i]) || Bits(off.Sm[i]) != Bits(diag.Sm[i])
-                            || Bits(off.Zr[i]) != Bits(on.Zr[i]) || Bits(off.Zi[i]) != Bits(on.Zi[i])
-                            || Bits(off.Dr[i]) != Bits(on.Dr[i]) || Bits(off.Di[i]) != Bits(on.Di[i]))) diff = $"pixel {i}";
-                    }
+                    string? diff = Diff(off, on, diag, MaxIter);
                     if (diff != null) failures++;
                     int inSet = off.It.Count(i => i >= MaxIter), caught = diag.Sm.Count(s => s < 0);
                     double tOff = Enumerable.Range(0, 3).Min(_ => Render(k, kind, GpuPeriodicity.Off, nucleus, sc, -W / 2 + 60, -H / 2, forceFx).Ms);

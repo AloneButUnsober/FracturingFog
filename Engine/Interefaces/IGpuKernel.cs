@@ -217,6 +217,24 @@ namespace FracturingFog.Rendering
             float[] finalDrDst, float[] finalDiDst)
             => throw new NotSupportedException("This GPU kernel has no float-exp perturbation path.");
 
+        /// <summary>#2030 — the two-float perturbation kernel (δ and the reference orbit as
+        /// unevaluated sums of two floats, ~48 bits, no fp64) is available:
+        /// <see cref="RunPerturbFloat2"/>.</summary>
+        bool SupportsPerturbationFloat2 => false;
+
+        /// <summary>#2030 — <see cref="RunPerturbFloatExp"/> in two-float arithmetic: the
+        /// same inputs, outputs and entries (scaled / float-exp), about the double
+        /// kernel's accuracy.</summary>
+        void RunPerturbFloat2(
+            int width, int height,
+            double scale, int maxIter, double escapeRadius2,
+            double offsetX0, double offsetY0,
+            double[] refZr, double[] refZi, int refLen,
+            int[] iterDst, float[] smoothDst,
+            float[] finalZrDst, float[] finalZiDst,
+            float[] finalDrDst, float[] finalDiDst)
+            => throw new NotSupportedException("This GPU kernel has no two-float perturbation path.");
+
         /// <summary>#1173-M — short backend name for the HUD / status bar
         /// ("D3D11", "Vulkan").</summary>
         string BackendLabel => GetType().Name;
@@ -258,7 +276,7 @@ namespace FracturingFog.Rendering
 
         /// <summary>#1630 — the GPU twin of <c>MandelbrotCalculator.EvaluateLa</c> (AT,
         /// stages, plain tail with climbing back): <paramref name="laSteps"/> /
-        /// <paramref name="laInts"/> are <c>LaStageTable.GpuSteps</c> / <c>GpuInts</c>,
+        /// <paramref name="laInts"/> are <c>LaStageTable.GpuSteps</c> / <c>GpuInts</c> (or <c>GpuIntsNoClimb</c>),
         /// <paramref name="at"/> the frame's AT (Len 0 = none). Same outputs as
         /// <see cref="RunPerturb"/>. Only valid when <see cref="SupportsPerturbationLa"/>.</summary>
         void RunPerturbLa(
@@ -278,7 +296,8 @@ namespace FracturingFog.Rendering
 
         /// <summary>#1664 — <see cref="RunPerturbLa"/> in float-exp (LaKernelSource.BuildFloatExp):
         /// <paramref name="laStepsFx"/> is <c>LaStageTable.GpuStepsFloatExp</c>, the reference
-        /// orbit goes up as float. Same outputs. Only valid when
+        /// orbit goes up with an exponent per entry. #1819 — δ and what it depends on are two
+        /// floats per number (~48 bits). Same outputs. Only valid when
         /// <see cref="SupportsPerturbationLaFloatExp"/>. #1882 — the pixel scale is
         /// <paramref name="scale"/> · 2^<paramref name="scaleExp2"/> (past double's range), and
         /// the derivative outputs are dz/dc · 2^E with E = ILogB(scale) + scaleExp2.</summary>

@@ -256,6 +256,12 @@ namespace FracturingFog.FFMath
             // O(eps³) self-product corrections
             p4 += 2.0 * X0 * X3 + 2.0 * X1 * X2 + q3;
 
+            // #2358 — p2 (2·X0·X2) and p3 (X1²) are the same size, and Renorm5's
+            // QuickTwoSum needs its larger operand first: unsummed, it dropped the low
+            // half of whichever X1² carried, and the square was only good to ~2^-160
+            // (three limbs). The QD library's sqr (qd_inline.h) sums the two with a TwoSum too.
+            (p2, p3) = TwoSum(p2, p3);
+
             var (r0, r1, r2, r3) = Renorm5(p0, p1, p2, p3, p4);
             return new QD(r0, r1, r2, r3);
         }

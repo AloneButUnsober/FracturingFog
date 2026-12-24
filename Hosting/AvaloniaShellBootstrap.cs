@@ -665,7 +665,7 @@ namespace FracturingFog.Hosting
                         Console.Error.WriteLine(fp64
                             ? "[Vulkan] deep-zoom GPU perturbation ENABLED (shaderFloat64 present)."
                             : fp32
-                                ? "[Vulkan] deep-zoom GPU perturbation ENABLED in fp32 (no shaderFloat64; FF_GPU_PERTURB_PRECISION=double turns it off)."
+                                ? "[Vulkan] deep-zoom GPU perturbation ENABLED in two-float fp32 (no shaderFloat64; FF_GPU_PERTURB_PRECISION=double turns it off)."
                                 : "[Vulkan] deep-zoom GPU perturbation disabled (no shaderFloat64, fp32 ruled out); deep zoom stays CPU.");
                     }
                     else

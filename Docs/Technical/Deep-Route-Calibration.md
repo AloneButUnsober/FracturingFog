@@ -30,11 +30,11 @@ The issues are the canonical task list.
   - `LaSimd`.
   - Keyed by `CpuKey` = CPU brand string (CPUID) | architecture | thread count | SIMD set.
 - **GPU rows** (`DeepRouteGpuResult`):
-  - `GpuDeep`, `GpuLa`, and `Precision` (Double or Fp32).
+  - `GpuDeep`, `GpuLa`, and `Precision` (Double, or Fp32x2: the two-float kernel, #2030).
   - Keyed by the CPU key plus `IGpuKernel.DeviceKey`. That is the #1339 key: backend, adapter, ids and driver. The CPU is part of the key because "is the GPU faster" depends on both.
 - **Invalidation:**
   - A new CPU, GPU or driver is a new key, so the old row stops matching.
-  - Bumping `SchemaVersion` ignores the whole file. Bump it whenever the calibration procedure changes.
+  - Bumping `SchemaVersion` ignores the whole file. Bump it whenever the calibration procedure changes. Version 2 (#2030): the float-exp route is timed on the two-float kernel, so each device is measured again.
   - `Reset()` forgets everything.
 
 ## How the switches read it (S1)
@@ -57,7 +57,7 @@ The issues are the canonical task list.
 | GPU deep perturbation | `GpuPerturbationEnabled(kernel)`. All gates use it: frame gate, orbit path, solid regions, route reason, render host, #1640's `CpuOnlyView` (any GPU row for this CPU) |
 | `UseGpuLa` | `GpuLaEnabled(kernel)` |
 | `LaSimd` | `LaSimdWanted` |
-| `GpuDeepPrecision.Auto` | `AutoPicksFloatExp(kernel)`. Never picks fp64 on a device without it, and never picks float-exp on a kernel without it. |
+| `GpuDeepPrecision.Auto` | `AutoDeepPrecision(kernel)`, through `ResolveDeepPrecision`. Never picks fp64 on a device without it, and never picks a float kernel the device lacks. Its float choice is the two-float kernel (#2030). |
 
 **Vulkan default-on (S2, #1786).** A Vulkan session turns GPU deep on by default. The host marks that with `UseGpuPerturbationIsDefault`, so a stored "GPU slower" result turns it off. `FF_GPU_PERTURB=1`, or an explicit opt-in, still keeps it on.
 
@@ -97,6 +97,19 @@ A field stays null, so the default applies, where the runs can't decide.
 - **`--batch`:** never automatically; S4 adds the flag.
 - **On demand:** `RunNow`.
 - **Measuring only:** `--deeproutecalprobe` measures without storing.
+
+**The float-exp route is two-float since #2030.** The one-float kernel was off by up to 13 % of pixels on some views, so the 2 % bound decided whether a device could use fp32 at all. With two floats per number the route passes on every scene. GT 710, D3D11, 480×270 (disagreement with CPU LA):
+
+| Scene | GPU fp64 SA / BLA | GPU two-float | Best CPU route |
+|---|---|---|---|
+| p448 1e15 | 121 ms (0.84 %) | 80 ms (0.84 %) | 22 ms |
+| p448 1e22 | 131 ms (3.96 %) | 116 ms (1.13 %) | 26 ms |
+| p448 1e27 | 261 ms (0.26 %) | 169 ms (0.11 %) | 38 ms |
+| p448 1e31 | 311 ms (0.29 %) | 434 ms (0.16 %) | 48 ms |
+| p448 3e33 | 394 ms (0.31 %) | 1,105 ms (0.14 %) | 44 ms |
+| 3E47 | 179 ms (0.00 %) | 879 ms (0.00 %) | 25 ms |
+
+This card keeps the CPU, and would keep fp64 on the GPU: its two-float frames win to about 1e27, where the scaled entry runs, and lose deeper, where fp64 has BLA to skip with and the two-float kernel does not.
 
 **Kernel choice fix.** Once the float-exp kernel is chosen (Fp32 mode, a measured Fp32, or the calibration route), it now runs instead of the fp64 SA / BLA kernel. Before, the SA / BLA kernel took precedence on fp64 devices, so Fp32 never ran there with SA or BLA on.
 

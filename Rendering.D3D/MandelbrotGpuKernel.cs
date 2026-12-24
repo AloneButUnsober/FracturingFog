@@ -435,6 +435,10 @@ public sealed class MandelbrotGpuKernel : IGpuKernel, IShallowBandStats
                 _csPerturbFx = null;
                 try { _csPerturbF32?.Dispose(); } catch { }
                 _csPerturbF32 = null;
+                try { _csPerturbFx2?.Dispose(); } catch { }   // #2030
+                try { _csPerturbF32x2?.Dispose(); } catch { }
+                try { _csFloat2Check?.Dispose(); } catch { }
+                _csPerturbFx2 = _csPerturbF32x2 = _csFloat2Check = null;
                 try { _csPerturbLaFx?.Dispose(); } catch { }   // #1664
                 _csPerturbLaFx = null;
                 break;
@@ -1570,14 +1574,20 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         public float ScaleM; public int ScaleE; public float OffX0, OffY0;
         public int Width, Height, MaxIter, RefLen, RowBase;
         public float EscapeR2;
-        public int Wave, BandRows, Band, Pad0, Pad1, Pad2;   // #1384 (Wave / BandRows were Pad0 / Pad1): 64 bytes
+        public int Wave, BandRows, Band;   // #1384 (Wave / BandRows were Pad0 / Pad1)
+        public float ScaleML, OffX0L, OffY0L;   // #2030: the two-float kernels' low words (were Pad0..2): 64 bytes
     }
 
     private ID3D11ComputeShader? _csPerturbFx, _csPerturbF32;
+    private ID3D11ComputeShader? _csPerturbFx2, _csPerturbF32x2, _csFloat2Check;   // #2030: two-float
 
     /// <summary>#1805 — test / probe hook: take the float-exp entry even where the
     /// scaled-fp32 one applies (as VulkanComputeKernel.ForceFloatExpEntry).</summary>
     [ThreadStatic] public static bool ForceFloatExpEntry;
+
+    /// <summary>#2030 — probe hook: <see cref="RunPerturbFloat2"/> runs the arithmetic check
+    /// (GpuFloat2Check) instead of a frame.</summary>
+    [ThreadStatic] public static bool RunFloat2CheckEntry;
 
     // #1805 — the GpuPeriodicity mode the deep shaders (_csPerturb, _csPerturbSa,
     // _csPerturbFx, _csPerturbF32) were compiled for; a change rebuilds them.
@@ -1591,12 +1601,17 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         try { _csPerturbSa?.Dispose(); } catch { }
         try { _csPerturbFx?.Dispose(); } catch { }
         try { _csPerturbF32?.Dispose(); } catch { }
-        _csPerturb = _csPerturbSa = _csPerturbFx = _csPerturbF32 = null;
+        try { _csPerturbFx2?.Dispose(); } catch { }   // #2030
+        try { _csPerturbF32x2?.Dispose(); } catch { }
+        _csPerturb = _csPerturbSa = _csPerturbFx = _csPerturbF32 = _csPerturbFx2 = _csPerturbF32x2 = null;
         _perturbPeriodicity = mode;
     }
     private ID3D11Buffer? _fxParamsBuf, _fxRefZBuf;
     private ID3D11ShaderResourceView? _fxRefZSrv;
     private int _fxRefAlloc;
+    private ID3D11Buffer? _f2RefZBuf;   // #2030
+    private ID3D11ShaderResourceView? _f2RefZSrv;
+    private int _f2RefAlloc;
 
     /// <summary>#1331 — the fp32 kernels need no double shader ops.</summary>
     public bool SupportsPerturbationFloatExp => true;
@@ -1604,34 +1619,55 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     // #1331 — the reference orbit as float2 (t0 of the float-exp kernels); #1664 shares it.
     private void UploadFxRefOrbit(double[] refZr, double[] refZi, int refLen)
     {
-        if (_fxRefZBuf == null || _fxRefAlloc < refLen)
-        {
-            _fxRefZSrv?.Dispose();
-            _fxRefZBuf?.Dispose();
-            _fxRefZBuf = _device.CreateBuffer(new BufferDescription
-            {
-                ByteWidth = (uint)(refLen * 2 * sizeof(float)),
-                BindFlags = BindFlags.ShaderResource,
-                Usage = ResourceUsage.Dynamic,
-                CPUAccessFlags = CpuAccessFlags.Write,
-                MiscFlags = ResourceOptionFlags.BufferStructured,
-                StructureByteStride = 2 * sizeof(float),
-            });
-            _fxRefZSrv = _device.CreateShaderResourceView(_fxRefZBuf, new ShaderResourceViewDescription
-            {
-                Format = Vortice.DXGI.Format.Unknown,
-                ViewDimension = Vortice.Direct3D.ShaderResourceViewDimension.Buffer,
-                Buffer = new BufferShaderResourceView { FirstElement = 0, NumElements = (uint)refLen },
-            });
-            _fxRefAlloc = refLen;
-        }
-        var zm = _ctx.Map(_fxRefZBuf, 0, Vortice.Direct3D11.MapMode.WriteDiscard, MapFlags.None);
+        EnsureFloatRefBuffer(ref _fxRefZBuf, ref _fxRefZSrv, ref _fxRefAlloc, refLen, 2);
+        var zm = _ctx.Map(_fxRefZBuf!, 0, Vortice.Direct3D11.MapMode.WriteDiscard, MapFlags.None);
         unsafe
         {
             float* dst = (float*)zm.DataPointer;
             for (int i = 0; i < refLen; i++) { dst[2 * i] = (float)refZr[i]; dst[2 * i + 1] = (float)refZi[i]; }
         }
-        _ctx.Unmap(_fxRefZBuf, 0);
+        _ctx.Unmap(_fxRefZBuf!, 0);
+    }
+
+    // #2030 — the reference orbit as float4: high words (re, im), low words (re, im).
+    private void UploadFloat2RefOrbit(double[] refZr, double[] refZi, int refLen)
+    {
+        EnsureFloatRefBuffer(ref _f2RefZBuf, ref _f2RefZSrv, ref _f2RefAlloc, refLen, 4);
+        var zm = _ctx.Map(_f2RefZBuf!, 0, Vortice.Direct3D11.MapMode.WriteDiscard, MapFlags.None);
+        unsafe
+        {
+            float* dst = (float*)zm.DataPointer;
+            for (int i = 0; i < refLen; i++, dst += 4)
+            {
+                (dst[0], dst[2]) = GpuFloat2.Split(refZr[i]);
+                (dst[1], dst[3]) = GpuFloat2.Split(refZi[i]);
+            }
+        }
+        _ctx.Unmap(_f2RefZBuf!, 0);
+    }
+
+    // A dynamic structured buffer of refLen × floats words, grown as needed.
+    private void EnsureFloatRefBuffer(ref ID3D11Buffer? buf, ref ID3D11ShaderResourceView? srv, ref int alloc, int refLen, int floats)
+    {
+        if (buf != null && alloc >= refLen) return;
+        srv?.Dispose();
+        buf?.Dispose();
+        buf = _device.CreateBuffer(new BufferDescription
+        {
+            ByteWidth = (uint)(refLen * floats * sizeof(float)),
+            BindFlags = BindFlags.ShaderResource,
+            Usage = ResourceUsage.Dynamic,
+            CPUAccessFlags = CpuAccessFlags.Write,
+            MiscFlags = ResourceOptionFlags.BufferStructured,
+            StructureByteStride = (uint)(floats * sizeof(float)),
+        });
+        srv = _device.CreateShaderResourceView(buf, new ShaderResourceViewDescription
+        {
+            Format = Vortice.DXGI.Format.Unknown,
+            ViewDimension = Vortice.Direct3D.ShaderResourceViewDimension.Buffer,
+            Buffer = new BufferShaderResourceView { FirstElement = 0, NumElements = (uint)refLen },
+        });
+        alloc = refLen;
     }
 
     /// <summary>#1331 — the last fp32 frame ran the scaled-fp32 entry (not float-exp).</summary>
@@ -1641,6 +1677,34 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     /// (MandelbrotKernelSource.BuildPerturbFloatExp): scaled fp32 while the pixel
     /// scale is in float range, float-exp deeper. Same outputs and bands.</summary>
     public void RunPerturbFloatExp(
+        int width, int height,
+        double scale, int maxIter, double escapeRadius2,
+        double offsetX0, double offsetY0,
+        double[] refZr, double[] refZi, int refLen,
+        int[] iterDst, float[] smoothDst,
+        float[] finalZrDst, float[] finalZiDst,
+        float[] finalDrDst, float[] finalDiDst)
+        => RunPerturbFp32(false, width, height, scale, maxIter, escapeRadius2, offsetX0, offsetY0, refZr, refZi, refLen,
+            iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst);
+
+    /// <summary>#2030 — the two-float kernels need no double shader ops either.</summary>
+    public bool SupportsPerturbationFloat2 => true;
+
+    /// <summary>#2030 — <see cref="RunPerturbFloatExp"/> in two-float arithmetic
+    /// (Float2KernelSource.BuildPerturb).</summary>
+    public void RunPerturbFloat2(
+        int width, int height,
+        double scale, int maxIter, double escapeRadius2,
+        double offsetX0, double offsetY0,
+        double[] refZr, double[] refZi, int refLen,
+        int[] iterDst, float[] smoothDst,
+        float[] finalZrDst, float[] finalZiDst,
+        float[] finalDrDst, float[] finalDiDst)
+        => RunPerturbFp32(true, width, height, scale, maxIter, escapeRadius2, offsetX0, offsetY0, refZr, refZi, refLen,
+            iterDst, smoothDst, finalZrDst, finalZiDst, finalDrDst, finalDiDst);
+
+    // #1331 / #2030 — the fp32 kernels, one float (f2 = false) or two per number.
+    private void RunPerturbFp32(bool f2,
         int width, int height,
         double scale, int maxIter, double escapeRadius2,
         double offsetX0, double offsetY0,
@@ -1666,13 +1730,23 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             _fxParamsBuf ??= _device.CreateBuffer(new BufferDescription(
                 byteWidth: 64, bindFlags: BindFlags.ConstantBuffer,   // #1384
                 usage: ResourceUsage.Dynamic, cpuAccessFlags: CpuAccessFlags.Write));
-            UploadFxRefOrbit(refZr, refZi, refLen);
+            if (f2) UploadFloat2RefOrbit(refZr, refZi, refLen);   // #2030
+            else UploadFxRefOrbit(refZr, refZi, refLen);
 
             int e = Math.ILogB(scale);
             float m = (float)Math.ScaleB(scale, -e);
             bool f32 = e >= MandelbrotKernelSource.PerturbF32MinScaleExponent && !ForceFloatExpEntry;
             LastPerturbFloatExpWasScaledF32 = f32;
-            var cs = f32
+            var cs = f2 && RunFloat2CheckEntry
+                ? _csFloat2Check ??= CompileShaped(GpuGroupShapes.SlotPerturbFp32, Float2KernelSource.BuildPerturb(), label: "float2-check",
+                    entryPoint: Float2KernelSource.CheckEntryPoint)
+                : f2
+                ? f32
+                    ? _csPerturbF32x2 ??= CompileShaped(GpuGroupShapes.SlotPerturbFp32, Float2KernelSource.BuildPerturb(_perturbPeriodicity), label: $"perturb-f32x2-p{_perturbPeriodicity}",
+                        entryPoint: MandelbrotKernelSource.PerturbF32EntryPoint)
+                    : _csPerturbFx2 ??= CompileShaped(GpuGroupShapes.SlotPerturbFp32, Float2KernelSource.BuildPerturb(_perturbPeriodicity), label: $"perturb-fx2-p{_perturbPeriodicity}",
+                        entryPoint: MandelbrotKernelSource.PerturbFxEntryPoint)
+                : f32
                 ? _csPerturbF32 ??= CompileShaped(GpuGroupShapes.SlotPerturbFp32, MandelbrotKernelSource.BuildPerturbFloatExp(_perturbPeriodicity), label: $"perturb-f32-p{_perturbPeriodicity}",
                     entryPoint: MandelbrotKernelSource.PerturbF32EntryPoint)
                 : _csPerturbFx ??= CompileShaped(GpuGroupShapes.SlotPerturbFp32, MandelbrotKernelSource.BuildPerturbFloatExp(_perturbPeriodicity), label: $"perturb-fx-p{_perturbPeriodicity}",
@@ -1683,13 +1757,20 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 Width = width, Height = height, MaxIter = maxIter, RefLen = refLen,
                 EscapeR2 = (float)escapeRadius2,
             };
+            if (f2)
+            {
+                (p.ScaleM, p.ScaleML) = GpuFloat2.Split(Math.ScaleB(scale, -e));
+                (p.OffX0, p.OffX0L) = GpuFloat2.Split(offsetX0);
+                (p.OffY0, p.OffY0L) = GpuFloat2.Split(offsetY0);
+            }
             bool wave = GpuWavefront.UsePerturb;   // #1384
             LastFrameWavefront = wave;
             p.Wave = wave ? 1 : 0;
-            DispatchPerturbBands(Shape(GpuGroupShapes.SlotPerturbFp32), width, height, maxIter, srvCount: 1, f32 ? " (scaled fp32)" : " (float-exp)", () =>
+            DispatchPerturbBands(Shape(GpuGroupShapes.SlotPerturbFp32), width, height, maxIter, srvCount: 1,
+                (f32 ? " (scaled fp32" : " (float-exp") + (f2 ? "x2)" : ")"), () =>
             {
                 _ctx.CSSetShader(cs);
-                _ctx.CSSetShaderResource(0, _fxRefZSrv);   // t0
+                _ctx.CSSetShaderResource(0, f2 ? _f2RefZSrv : _fxRefZSrv);   // t0
             }, (rowBase, rows, band) =>
             {
                 p.RowBase = rowBase;
@@ -2090,7 +2171,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     private struct LaParams
     {
         public double Scale, EscapeR2, OffX0, OffY0, AtThrC, AtEsc2, AtRefCR, AtRefCI, AtCR, AtCI, AtInvZR, AtInvZI;
-        public int Width, Height, MaxIter, RefLen, RowBase, Stages, AtLen, StepsBase, Wave, BandRows, Band;   // the cbuffer's last int is padding: Size = 144 keeps it
+        public int Width, Height, MaxIter, RefLen, RowBase, Stages, AtLen, MaxLen, Wave, BandRows, Band, Periodicity;
     }
 
     private ID3D11Buffer? _laParamsBuf;
@@ -2176,7 +2257,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 AtThrC = at.ThrC, AtEsc2 = at.Esc2, AtRefCR = at.RefCRe, AtRefCI = at.RefCIm,
                 AtCR = at.CRe, AtCI = at.CIm, AtInvZR = at.InvZRe, AtInvZI = at.InvZIm,
                 Width = width, Height = height, MaxIter = maxIter, RefLen = refLen, RowBase = 0,
-                Stages = stages, AtLen = at.Len, StepsBase = 2 * stages,
+                Stages = stages, AtLen = at.Len, MaxLen = GpuLaInts.MaxLen(laInts, stages), Periodicity = GpuPeriodicity.Mode,
             };
 
             bool wave = GpuWavefront.UsePerturb;
@@ -2211,9 +2292,9 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     private ID3D11Buffer? _laFxStepBuf;
     private ID3D11ShaderResourceView? _laFxStepSrv;
     private int _laFxStepAlloc;
-    private ID3D11Buffer? _laFxRefBuf;          // #1887
-    private ID3D11ShaderResourceView? _laFxRefSrv;
-    private int _laFxRefAlloc;
+    private ID3D11Buffer? _laFxRefBuf, _laFxRefExpBuf;          // #1887; #1819: mantissas (two-float), exponents
+    private ID3D11ShaderResourceView? _laFxRefSrv, _laFxRefExpSrv;
+    private int _laFxRefAlloc, _laFxRefExpAlloc;
 
     /// <summary>#1664 — needs no double shader ops. Under the same D3D11 gate as the fp64
     /// LA kernel (#1661).</summary>
@@ -2238,6 +2319,8 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         if (stages < 1 || laInts.Length < 2 * stages || laStepsFx.Length < FracturingFog.Rendering.LaKernelSource.StepWordsFloatExp)
             throw new ArgumentException("empty LA table");
         var p = GpuLaFxParams.Make(width, height, scale, maxIter, escapeRadius2, offsetX0, offsetY0, refLen, stages, at, scaleExp2);
+        p.MaxLen = GpuLaInts.MaxLen(laInts, stages);
+        p.Periodicity = GpuPeriodicity.Mode;   // #1809
 
         lock (_d3dGate)
         {
@@ -2245,15 +2328,17 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             BeginFrameTiming();
             EnsureOutputBuffers(width, height, iterDst);
-            // #1887 — the reference as float-exp words (its own buffer: the plain float-exp
-            // kernel keeps the float2 one).
-            uint[] refFx = FracturingFog.Rendering.LaKernelSource.PackRefFloatExp(refZr, refZi, refLen);
-            EnsureStructured(ref _laFxRefBuf, ref _laFxRefSrv, ref _laFxRefAlloc, refFx.Length, sizeof(uint));
-            UploadUInts(_laFxRefBuf!, refFx);
+            // #1887 — the reference with an exponent per entry (its own buffers: the plain
+            // fp32 kernels keep the float ones). #1819 — two-float mantissas.
+            var (refM, refE) = FracturingFog.Rendering.LaKernelSource.PackRefFloatExp(refZr, refZi, refLen);
+            EnsureStructured(ref _laFxRefBuf, ref _laFxRefSrv, ref _laFxRefAlloc, refLen, 4 * sizeof(uint));
+            EnsureStructured(ref _laFxRefExpBuf, ref _laFxRefExpSrv, ref _laFxRefExpAlloc, refLen, sizeof(uint));
+            UploadUInts(_laFxRefBuf!, refM);
+            UploadUInts(_laFxRefExpBuf!, refE);
             _laFxParamsBuf ??= _device.CreateBuffer(new BufferDescription(
                 byteWidth: GpuLaFxParams.Bytes, bindFlags: BindFlags.ConstantBuffer,
                 usage: ResourceUsage.Dynamic, cpuAccessFlags: CpuAccessFlags.Write));
-            EnsureStructured(ref _laFxStepBuf, ref _laFxStepSrv, ref _laFxStepAlloc, laStepsFx.Length, sizeof(uint));
+            EnsureStructured(ref _laFxStepBuf, ref _laFxStepSrv, ref _laFxStepAlloc, laStepsFx.Length / 4, 4 * sizeof(uint));
             EnsureStructured(ref _laIntBuf, ref _laIntSrv, ref _laIntAlloc, laInts.Length, sizeof(uint));
             _csPerturbLaFx ??= CompileShaped(GpuGroupShapes.SlotPerturbFp32, FracturingFog.Rendering.LaKernelSource.BuildFloatExp(), label: "perturb-la-fx",
                 entryPoint: FracturingFog.Rendering.LaKernelSource.FloatExpEntryPoint);
@@ -2266,7 +2351,8 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             DispatchPerturbBands(Shape(GpuGroupShapes.SlotPerturbFp32), width, height, maxIter, srvCount: 4, " (LA, float-exp)", () =>
             {
                 _ctx.CSSetShader(_csPerturbLaFx);
-                _ctx.CSSetShaderResource(0, _laFxRefSrv);   // t0 (#1887: float-exp words)
+                _ctx.CSSetShaderResource(0, _laFxRefSrv);     // t0
+                _ctx.CSSetShaderResource(1, _laFxRefExpSrv);  // t1
                 _ctx.CSSetShaderResource(2, _laFxStepSrv);  // t2
                 _ctx.CSSetShaderResource(3, _laIntSrv);     // t3
             }, (rowBase, rows, band) =>
@@ -2626,9 +2712,15 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         try { _csPerturbFx?.Dispose(); } catch { }   // #1331
         try { _csPerturbLaFx?.Dispose(); _laFxParamsBuf?.Dispose(); _laFxStepSrv?.Dispose(); _laFxStepBuf?.Dispose(); } catch { }   // #1664
         try { _laFxRefSrv?.Dispose(); _laFxRefBuf?.Dispose(); } catch { }   // #1887
+        try { _laFxRefExpSrv?.Dispose(); _laFxRefExpBuf?.Dispose(); } catch { }   // #1819
         try { _csPerturbF32?.Dispose(); } catch { }
+        try { _csPerturbFx2?.Dispose(); } catch { }   // #2030
+        try { _csPerturbF32x2?.Dispose(); } catch { }
+        try { _csFloat2Check?.Dispose(); } catch { }
         try { _fxRefZSrv?.Dispose(); } catch { }
         try { _fxRefZBuf?.Dispose(); } catch { }
+        try { _f2RefZSrv?.Dispose(); } catch { }
+        try { _f2RefZBuf?.Dispose(); } catch { }
         try { _fxParamsBuf?.Dispose(); } catch { }
         _csPerturbOrbit.Clear();
         try { _orbitOutUav?.Dispose(); } catch { }

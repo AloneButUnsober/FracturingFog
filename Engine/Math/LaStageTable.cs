@@ -149,7 +149,7 @@ namespace FracturingFog.FFMath
         public long Bytes => (long)Data.Length * System.Runtime.CompilerServices.Unsafe.SizeOf<LaStep>();
 
         private double[]? _gpuSteps;
-        private uint[]? _gpuInts;
+        private uint[]? _gpuInts, _gpuIntsNoClimb;
 
         /// <summary>#1630 — the steps for the GPU LA kernel: 8 doubles each (Ref re/im, A
         /// re/im, B re/im, Thr, ThrC), in <see cref="Data"/> order, sentinels included.
@@ -157,38 +157,29 @@ namespace FracturingFog.FFMath
         public double[] GpuSteps => _gpuSteps ??= BuildGpuSteps();
 
         /// <summary>#1630 — the integers for the GPU LA kernel: 2 per stage (its first step's
-        /// index, its step count without the sentinel), then 2 per step (Len, Next).</summary>
-        public uint[] GpuInts => _gpuInts ??= BuildGpuInts();
+        /// index, its step count without the sentinel), then 3 per step (Len, Next, and
+        /// <see cref="Up"/>, #1822).</summary>
+        public uint[] GpuInts => _gpuInts ??= BuildGpuInts(climb: true);
+
+        /// <summary>#1822 — <see cref="GpuInts"/> without the climb (every Up = -1), for
+        /// <c>LaAscend</c> off.</summary>
+        public uint[] GpuIntsNoClimb => _gpuIntsNoClimb ??= BuildGpuInts(climb: false);
 
         private uint[]? _gpuStepsFx;
 
-        /// <summary>#1664 — the steps for the float-exp GPU LA kernel: 12 words each (Ref
-        /// re / im as float; A and B as a float-exp complex, mantissa re / im then exponent;
-        /// Thr and ThrC as float-exp reals, mantissa then exponent), in <see cref="Data"/>
-        /// order, sentinels included. Built once per table. #1887 — 13 words: Ref is a
-        /// float-exp complex too (mantissa re / im, exponent), then A, B, Thr, ThrC.</summary>
+        /// <summary>#1664 — the steps for the float-exp GPU LA kernel, in <see cref="Data"/>
+        /// order, sentinels included; built once per table. 20 words each
+        /// (<see cref="FracturingFog.Rendering.GpuFloatExp.PackStep(in LaStep, Span{uint})"/>): Ref, A
+        /// and B with two-float mantissas since #1819 (one float before; Ref has an exponent
+        /// of its own since #1887), Thr and ThrC with one.</summary>
         public uint[] GpuStepsFloatExp => _gpuStepsFx ??= BuildGpuStepsFloatExp();
 
         private uint[] BuildGpuStepsFloatExp()
         {
-            var a = new uint[Data.Length * 13];
-            static uint F(float f) => BitConverter.SingleToUInt32Bits(f);
+            const int words = FracturingFog.Rendering.GpuFloatExp.StepWords;
+            var a = new uint[Data.Length * words];
             for (int i = 0; i < Data.Length; i++)
-            {
-                ref readonly var d = ref Data[i];
-                int o = i * 13;
-                // #1887 — Ref as float-exp (a float flushed |Ref| below FLT_MIN near a nucleus).
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.RefRe, d.RefIm, out float rr, out float ri, out int re);
-                a[o] = F(rr); a[o + 1] = F(ri); a[o + 2] = (uint)re;
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.ARe, d.AIm, out float ar, out float ai, out int ae);
-                a[o + 3] = F(ar); a[o + 4] = F(ai); a[o + 5] = (uint)ae;
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.BRe, d.BIm, out float br, out float bi, out int be);
-                a[o + 6] = F(br); a[o + 7] = F(bi); a[o + 8] = (uint)be;
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.Thr, out float tm, out int te);
-                a[o + 9] = F(tm); a[o + 10] = (uint)te;
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.ThrC, out float cm, out int ce);
-                a[o + 11] = F(cm); a[o + 12] = (uint)ce;
-            }
+                FracturingFog.Rendering.GpuFloatExp.PackStep(Data[i], a.AsSpan(i * words, words));
             return a;
         }
 
@@ -205,12 +196,11 @@ namespace FracturingFog.FFMath
             return a;
         }
 
-        private uint[] BuildGpuInts()
+        private uint[] BuildGpuInts(bool climb)
         {
-            int s = Stages;
-            var a = new uint[2 * s + 2 * Data.Length];
-            for (int k = 0; k < s; k++) { a[2 * k] = (uint)StageStart[k]; a[2 * k + 1] = (uint)StageCount[k]; }
-            for (int i = 0; i < Data.Length; i++) { a[2 * s + 2 * i] = (uint)Data[i].Len; a[2 * s + 2 * i + 1] = (uint)Data[i].Next; }
+            int[]? up = climb ? Up : null;
+            var a = FracturingFog.Rendering.GpuLaInts.Create(StageStart, StageCount, Data.Length);
+            for (int i = 0; i < Data.Length; i++) FracturingFog.Rendering.GpuLaInts.SetStep(a, Stages, i, Data[i].Len, Data[i].Next, up?[i] ?? -1);
             return a;
         }
 

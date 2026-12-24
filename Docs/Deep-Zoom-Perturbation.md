@@ -37,6 +37,18 @@ Memory: `project_detail_depth_limit`, `project_viewcamera_input`,
   measures whether pixels stay distinct, not whether the orbit is right — a
   deep-precision change needs an orbit-vs-exact check (`S1319OdExactAddTests`
   measures against BigInteger rationals) and a minibrot-vs-main-set render.
+- **QD's square and OD · double held their limbs only since #2358.** `QD.Square()` passed two terms of the
+  same size to a renormalisation that needs them in order, and was good to three limbs (2^-160, not 2^-211).
+  The QD reference orbit (1e25 to 1e50) uses it, so a view there showed a centre slightly off: 2 pixels at
+  3e47, ten times more per decade. No route noticed, since they all share the reference; exact iteration of
+  sampled pixels did. `OD * double` had the same kind of loss (2^-211 of 2^-420; the orbits only used it for
+  ×2, which is exact; `OD / OD` is built on it). `S2358ExtendedArithmeticTests` now holds every operation of
+  DD, QD, OD and the GPU's QD against exact arithmetic. With it, a quad-double reference on a small minibrot
+  comes back to its nucleus: the p448 view (5.2e33) now stops at its period (448) instead of running to the cap. The square's order of summation is the QD library's
+  (`sqr` in `qd_inline.h`; bibliography: Hida, Li and Bailey).
+- **The four-lane double-double (`DD4`) multiplied in plain double until #2359:** its product's rounding error
+  had the wrong sign. Only a generated calculator's direct frame ("DD-HP4", when the engine and the
+  perturbation are off or refuse) uses it: at 1e20 none of 176 sampled counts was right, now all are.
 - Thresholds (`MandelbrotCalculator`): `QDZoomThreshold=1e25` (QD reference
   orbit), `ODZoomThreshold=1e50` (OD reference orbit). Past 1e100 (the Unbounded
   tier) the reference orbit is built in BigFloat from `ApReferenceZoomLog10 = 110`
@@ -176,7 +188,7 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
     caught pixels bounded on their exact orbit (the whole minibrot's edge included), the
     AT check, and the restart predicate's near-misses.
 - **Periodicity in the GPU deep kernels (#1805, `FF_GPU_PERIODICITY`).** `CSPerturb`,
-  `CSPerturbSA` (SA + BLA), `CSPerturbFX` (float-exp) and `CSPerturbF32` (scaled fp32) are
+  `CSPerturbSA` (SA + BLA), `CSPerturbFX` (float-exp) and `CSPerturbF32` (scaled fp32; both also with two floats per number, #2030) are
   compiled with the check under `GpuPeriodicity.Mode`. Both backends rebuild their deep
   shaders when the mode changes; `Diagnostic` writes smooth = −(the catch iteration).
   - **The fp64 and scaled-fp32 kernels** compare (δ, m) between 32-step blocks, as #1368's
@@ -203,8 +215,14 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
       so the cost is the compiled variant's own, not the comparison.
     - Off, on and diagnostic are byte-identical on both backends (escaping pixels' smooth
       and final z / dz included).
-  - **Not covered:** the GPU LA kernel (#1630; opt-in `FF_GPU_LA`, off by default): #1809.
-  - **Tests:** `S1805GpuDeepPeriodicityTests` (Vulkan, all four kernels).
+  - **The LA stage kernels** (#1630, #1664; opt-in `FF_GPU_LA` / `FF_GPU_LA_FX`) have it since #1809, as the CPU
+    evaluator (#1804): δ is compared where the stages restart at the top, z' of the AT between blocks of 32 steps.
+    - The mode is a kernel parameter there, not a compiled variant. As two variants, the GT 710's D3D11 driver fused
+      other multiply-adds of the fp64 kernel in each, and 20 to 76 of 153,600 counts moved.
+    - **Measured** (GT 710, 480×320): a view inside the period-3 nucleus at 1e40 5–7 s → under 40 ms; the period-448
+      minibrot whole at 4e33 (cap 1 M, 11 % in set, 92–95 % of it caught) 1.03–1.28×; the exterior view at 3e47 no
+      difference between off and on. Against a kernel without the code: 3–8 % on D3D11 and 0–4 % on Vulkan (two-float).
+  - **Tests:** `S1805GpuDeepPeriodicityTests` (Vulkan, all four kernels and the two-float ones), `S1809GpuLaPeriodicityTests` (the LA kernels).
 - **#1275 (cluster-rebase port) closed as superseded.** With BLA off, the default path
   matched "rebase every pixel" to the chaotic floor on every view tried (1e11–4e32,
   periods 61–998), and a per-lane Pauldelbrot soft-glitch test changed nothing. The
@@ -474,27 +492,83 @@ every one of those pixels.
 - **Effect on the image:** no pixel crosses between inside and outside the set. The wrong counts sit in the
   pixel-scale detail near the set, where rith saw no difference to the eye. On high-iteration minibrot and spiral
   views, though, a tenth of the pixels take a different count, some by tens of iterations.
-- **The fix** is float-float δ and Z for the fp32 SA / BLA / plain kernels, as #1819 does for the float-exp LA
-  kernel: #2030.
+- **The fix** is two floats per number for δ and Z: the `fp32x2` kernels below (#2030).
 
 The error comes from both halves. On the disagreeing pixels:
 - a double Z with a float δ is right on only 30 / 80;
 - a float Z with a double δ is right on 11 / 80.
 
-Closing the gap needs float-float arithmetic for both, which costs most of the
-speed.
+### Two floats per number: `fp32x2` (#2030)
+
+`Float2KernelSource.BuildPerturb` holds the same two entries with δ, δc and the reference orbit Z as unevaluated sums
+of two floats: about 48 bits of mantissa, still without fp64. The derivative, the escape and rebase tests and the
+smooth value stay one float; they read z rounded from its two-float sum.
+
+- **The step** δ' = (2Z + δ)·δ + δc is one dot product of three terms per component, evaluated as in twice the working
+  precision: Ogita, Rump and Oishi's Dot2 (bibliography `#ogita-rump-oishi-2005`) on Knuth's two-sum
+  (`#knuth-taocp-2`) and Veltkamp's two-product (`#dekker-1971`), with the low words' cross products added to the
+  error sum. Operands are split by masking 12 mantissa bits, which can't overflow.
+- **It rests on `precise`.** Every operation has to be rounded on its own and in order (`#hlsl-precise`). The check
+  `GpuFloat2Check` runs the shipped helpers on the device and holds them against exact arithmetic:
+  `--fp32parityprobe arith`. On the GT 710 (D3D11 and Vulkan) and on WARP they are exact; without `precise` three of
+  the four fail on all of them.
+
+**Measured** with `--fp32parityprobe 480 270` on the GT 710 under D3D11. *Same iteration* is against the CPU route.
+*Exact orbit* takes up to 48 of the pixels where the two differ, iterates them in 400-bit fixed point, and counts how
+often the CPU and the GPU route are right.
+
+| View | Route | Same iteration | Exact orbit: CPU / route | Dispatch |
+|---|---|---|---|---|
+| minibrot p128 (1.3e13) | double, SA + BLA | 97.77 % | 4 / 7 of 48 | 219 ms |
+| | double, plain | 93.01 % | 0 / 48 | 435 ms |
+| | `fp32` | 90.92 % | 18 / 3 | 45 ms |
+| | **`fp32x2`** | 93.01 % | **0 / 48** | 171 ms |
+| spiral path 1e13 | double, SA + BLA | 99.98 % | 5 / 0 of 29 | 111 ms |
+| | double, plain | 99.88 % | 0 / 46 | 200 ms |
+| | `fp32` | 93.31 % | 47 / 0 | 28 ms |
+| | **`fp32x2`** | 99.88 % | 0 / 39 | 77 ms |
+| saprobe 1e15 | double, SA + BLA | 99.98 % | 31 / 0 of 31 | 43 ms |
+| | double, plain | 100 % | – | 116 ms |
+| | `fp32` | 99.65 % | 48 / 0 | 24 ms |
+| | **`fp32x2`** | 100 % (1 pixel) | 1 / 0 of 1 | 43 ms |
+| spiral path 1e33 | double, SA + BLA | 99.82 % | 24 / 1 | 272 ms |
+| | double, plain | 99.92 % | 2 / 32 | 577 ms |
+| | `fp32` | 90.68 % | 46 / 0 | 164 ms |
+| | **`fp32x2`** | 99.92 % | 4 / 27 | 348 ms |
+| minibrot p448 (5.2e33) | double, SA + BLA | 99.76 % | 28 / 3 | 399 ms |
+| | double, plain | 99.90 % | 4 / 27 | 2,619 ms |
+| | `fp32` | 86.86 % | 48 / 0 | 742 ms |
+| | **`fp32x2`** | 99.86 % | 18 / 1 | 1,572 ms |
+
+- **Accuracy: the plain double kernel's**, on every view, both entries and both backends. Vulkan gives the same
+  percentages.
+- **The p128 row is the CPU's error, not the GPU's.** The CPU frame uses BLA at its default tolerance (1e-6), which
+  is off on 7 % of that view (#1346: `BlaTolerance` tightens it). The exact orbit sides with `fp32x2` on every pixel
+  sampled.
+- **Speed:** 1.6–2.7 times the plain double kernel on this card, whose fp64 runs at 1/24 of fp32. Against the double
+  kernel with SA + BLA it is ahead or level to 1e15 and behind deeper (1.3–4 times slower), because the fp32 kernels
+  have no SA or BLA to skip with. Cards at 1/32 or 1/64 move that line in its favour; the calibration measures it.
+- **Cost against one float:** 2–4 times.
+- **The LA kernel** of the fp32 route (`FF_GPU_LA_FX=1`) carries two floats in every fp32 mode (#1819): one float
+  was wrong on half the pixels of a high-period minibrot, and two cost it 1.1–1.5 times the dispatch
+  (`Docs/Technical/Period-Synchronised-LA-DesignPlan.md` §4.8.1).
 
 **Hence the policy** (`MandelbrotCalculator.GpuDeepPrecisionMode`, from
-`FF_GPU_PERTURB_PRECISION`):
+`FF_GPU_PERTURB_PRECISION`; `ResolveDeepPrecision` picks the kernel):
 
 | Mode | Behaviour |
 |---|---|
-| `auto` (default) | fp32 only on a device without fp64, where deep zoom would otherwise stay on the CPU |
-| `fp32` | opts in on any device |
+| `auto` (default) | the faster of the double and the two-float kernel where the deep-route calibration measured them (#1665); else double; `fp32x2` on a device without fp64 |
+| `fp32x2` | two floats per number, on any device |
+| `fp32` | one float per number, on any device: the fastest, with the errors above |
 | `double` | never uses fp32 |
 
-A Vulkan session on a device with no `shaderFloat64` now enables GPU deep zoom
-in fp32. When an fp32 kernel ran, the status bar reads `[GPU fp32: card]` (#2196: the tag names the graphics card).
+One float per number never runs unless it is asked for. Before #2030, `auto` took it on a device without fp64, and the
+calibration timed it against the double kernel.
+
+A Vulkan session on a device with no `shaderFloat64` enables GPU deep zoom
+in two-float fp32. When an fp32 kernel ran, the status bar reads `[GPU fp32x2: card]` or `[GPU fp32: card]`
+(#2196: the tag names the graphics card).
 
 `--batch` takes the same route since #1611 / #1788 (`--gpu-deep`, `FF_GPU_PERTURB_PRECISION`).
 

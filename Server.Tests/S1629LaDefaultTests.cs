@@ -62,10 +62,15 @@ public sealed class S1629LaDefaultTests(ITestOutputHelper output)
         Assert.Equal(DeepLaMode.Auto, new MandelbrotCalculator(4, 4).LaMode);
         if (MandelbrotCalculator.LaModeOverride != null) { output.WriteLine("FF_LA set: rule not checked"); return; }
 
-        // Zoom >= 1e30, non-periodic reference (p448 at 5.2e33 as the kit's view): LA.
+        // Zoom >= 1e30, periodic reference (p448 at 5.2e33 as the kit's view; its period is
+        // found since #2358): LA. The same for a non-periodic one (the kit's spiral path).
         var deep = Run(Calc(P448X, P448Y, 5.176068e33 * 3.5 * H / (4.0 * W), 13440));
-        Assert.Equal(0, deep.ReferencePeriod);   // precondition
+        Assert.Equal(448, deep.ReferencePeriod);   // precondition
         Assert.True(deep.LastFrameUsedLa);
+        var spiral = S1664Scenes.Path;
+        var path = Run(Calc(spiral.X, spiral.Y, S1664Scenes.FfZoom(spiral, W, H), spiral.Iter));
+        Assert.Equal(0, path.ReferencePeriod);   // precondition
+        Assert.True(path.LastFrameUsedLa);
         Assert.EndsWith(" LA", deep.LastPrecisionLabel);
 
         // Below 1e30, non-periodic ("Deep Lightning in Space", 7.6e26): the BLA rows.

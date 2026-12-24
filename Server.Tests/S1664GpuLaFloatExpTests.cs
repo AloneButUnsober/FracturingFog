@@ -8,8 +8,8 @@
 // Invariants:
 //   • the float-exp encoding: decodes back to the double within a float rounding, the
 //     mantissa normalised to [1, 2), zero at the zero exponent; the packed step table
-//     decodes to the double table;
-//   • the cbuffer struct is the kernel's 112 bytes;
+//     decodes to the double table (#1819: Ref, A and B to 47 bits, two floats each);
+//   • the cbuffer struct is the kernel's 144 bytes (#1819: 112 before the low words);
 //   • on the Vulkan device (skipped without one): the float-exp LA frame against the CPU
 //     LA frame disagrees no more than the plain float-exp kernel's frame does (the #1331
 //     error budget; LA must not make it worse), with the AT (p448) and without (path,
@@ -17,10 +17,10 @@
 //   • exact iteration (fixed-point BigInteger) on sampled pixels: at least as good as the
 //     plain float-exp frame;
 //   • past the GPU deep limit (1e50): p951,094 at 2.1e68 runs on the float-exp LA kernel
-//     and agrees with the CPU LA frame on the in-set pixels, with a median relative count
-//     difference below 1e-4; its colours differ from CPU LA's about as often as the CPU's
-//     own BLA frame's do (the counts run to millions; the fp32 mantissa costs a few
-//     hundred iterations there); the plain kernels stay on the CPU there;
+//     and agrees with the CPU LA frame on the in-set pixels; its counts and colours are no
+//     further from CPU LA's than the CPU's own BLA frame's are (the counts run to millions:
+//     #1819, before it the 24-bit mantissa cost a few hundred iterations there); the plain
+//     kernels stay on the CPU there;
 //   • the route: only with the switch, only where the float-exp kernel is the device's
 //     deep kernel; the label and the route name it.
 
@@ -74,36 +74,48 @@ public sealed class S1664FloatExpEncodingTests
         double[] d = t.GpuSteps;
         Assert.Equal(d.Length / 8 * LaKernelSource.StepWordsFloatExp, fx.Length);
         static float F(uint u) => BitConverter.UInt32BitsToSingle(u);
-        static bool Close(double got, double want, double mag) => Math.Abs(got - want) <= Math.Max(mag, 1e-300) * 1.2e-7;
         for (int i = 0; i < d.Length / 8; i++)
         {
-            // #1887 — 13 words: Ref, A, B as float-exp complexes, then Thr, ThrC (was 12, Ref as float).
+            // #1819 — 20 words: Ref, A, B as two-float mantissas (four words each), the
+            // exponents of the three and of Thr, then Thr's mantissa and ThrC.
             int o = i * LaKernelSource.StepWordsFloatExp, q = i * 8;
-            foreach (var (m, w) in new[] { (0, 0), (3, 2), (6, 4) })
+            for (int m = 0; m < 3; m++)
             {
-                var (re, im) = GpuFloatExp.Decode(F(fx[o + m]), F(fx[o + m + 1]), (int)fx[o + m + 2]);
-                double mag = Math.Max(Math.Abs(d[q + w]), Math.Abs(d[q + w + 1]));
-                Assert.True(Close(re, d[q + w], mag) && Close(im, d[q + w + 1], mag), $"step {i} word {m}");
+                var (re, im) = GpuFloatExp.Decode2(fx.AsSpan(o + 4 * m, 4), (int)fx[o + 12 + m]);
+                double mag = Math.Max(Math.Abs(d[q + 2 * m]), Math.Abs(d[q + 2 * m + 1]));
+                Assert.True(Math.Abs(re - d[q + 2 * m]) <= mag * Math.ScaleB(1, -47) && Math.Abs(im - d[q + 2 * m + 1]) <= mag * Math.ScaleB(1, -47), $"step {i} part {m}");
+                if (mag > 0) Assert.InRange(Math.Max(Math.Abs(F(fx[o + 4 * m])), Math.Abs(F(fx[o + 4 * m + 1]))), 1f, 1.9999999f);
             }
-            foreach (var (m, w) in new[] { (9, 6), (11, 7) })
+            foreach (var (m, e, w) in new[] { (16, 15, 6), (17, 18, 7) })
             {
-                var (v, _) = GpuFloatExp.Decode(F(fx[o + m]), 0, (int)fx[o + m + 1]);
-                Assert.True(Close(v, d[q + w], d[q + w]), $"step {i} threshold {m}");
+                var (v, _) = GpuFloatExp.Decode(F(fx[o + m]), 0, (int)fx[o + e]);
+                Assert.True(Math.Abs(v - d[q + w]) <= d[q + w] * 1.2e-7, $"step {i} threshold {m}");
             }
         }
     }
 
     [Fact]
-    public void The_Params_Struct_Is_The_Kernels_112_Bytes()
+    public void The_Params_Struct_Is_The_Kernels_144_Bytes()
     {
         Assert.Equal(GpuLaFxParams.Bytes, Marshal.SizeOf<GpuLaFxParams>());
-        Assert.Equal(112, GpuLaFxParams.Bytes);
-        Assert.Equal(108, (int)Marshal.OffsetOf<GpuLaFxParams>(nameof(GpuLaFxParams.Pad0)));
+        Assert.Equal(160, GpuLaFxParams.Bytes);
+        Assert.Equal(144, (int)Marshal.OffsetOf<GpuLaFxParams>(nameof(GpuLaFxParams.Periodicity)));   // #1809
+        Assert.Equal(108, (int)Marshal.OffsetOf<GpuLaFxParams>(nameof(GpuLaFxParams.ScaleML)));
+        Assert.Equal(140, (int)Marshal.OffsetOf<GpuLaFxParams>(nameof(GpuLaFxParams.AtInvZIL)));
         Assert.Equal(64, (int)Marshal.OffsetOf<GpuLaFxParams>(nameof(GpuLaFxParams.AtThrCM)));
         // No AT: every AT exponent is zero's.
         var p = GpuLaFxParams.Make(8, 8, 1e-60, 100, 4, -4, -4, 10, 1, default);
         Assert.Equal(GpuFloatExp.ZeroExp, p.AtThrCE);
         Assert.Equal(-200, p.ScaleE);
+        // #1819 — the scale, offsets and AT constants in two floats, to 47 bits.
+        var at = new GpuLaAt(31, 1e-40, 1e6, -0.7123456789012345, 0.3123456789012345, 1.23456789012345e40, -4.56789012345678e39, 3.14159265358979e-20, 2.71828182845905e-21);
+        p = GpuLaFxParams.Make(8, 8, 1.1e-60, 100, 4, -959.7123456789, -539.3987654321, 10, 1, at);
+        static void Two(double want, float h, float l, int e) => Assert.True(Math.Abs(Math.ScaleB((double)h + l, e) - want) <= Math.Abs(want) * Math.ScaleB(1, -45), $"{want:R} vs {h:R} + {l:R} e{e}");
+        Two(1.1e-60, p.ScaleM, p.ScaleML, p.ScaleE);
+        Two(-959.7123456789, p.OffX0, p.OffX0L, 0); Two(-539.3987654321, p.OffY0, p.OffY0L, 0);
+        Two(at.RefCRe, p.AtRefCR, p.AtRefCRL, 0); Two(at.RefCIm, p.AtRefCI, p.AtRefCIL, 0);
+        Two(at.CRe, p.AtCR, p.AtCRL, p.AtCE); Two(at.CIm, p.AtCI, p.AtCIL, p.AtCE);
+        Two(at.InvZRe, p.AtInvZR, p.AtInvZRL, p.AtInvZE); Two(at.InvZIm, p.AtInvZI, p.AtInvZIL, p.AtInvZE);
     }
 }
 
@@ -224,7 +236,9 @@ public sealed class S1664GpuLaFloatExpTests : IDisposable
         int InOut(MandelbrotCalculator g) => Enumerable.Range(0, W * H).Count(i => (g.IterationBuffer[i] >= s.Iter) != (cpu.IterationBuffer[i] >= s.Iter));
         _out.WriteLine($"{name}: AT {(cpu.LastLaAt is { } a ? $"stage {a.Stage}" : "none")}; vs CPU LA: float-exp LA {dLa:P2} (in/out {InOut(laFx)}), float-exp {dFx:P2} (in/out {InOut(fx)})");
         Assert.True(dLa <= dFx + 0.01, $"{name}: float-exp LA {dLa:P2} vs float-exp {dFx:P2}");
+        Assert.True(dLa <= 0.005, $"{name}: float-exp LA {dLa:P2} off CPU LA");   // #1819: 0-0.04 % measured (one float: 0.01-6.1 %)
         Assert.True(InOut(laFx) <= InOut(fx) + W * H / 200, $"{name}: in/out {InOut(laFx)} vs {InOut(fx)}");
+        Assert.Equal("fp32x2", laFx.LastGpuRoute.Mode);   // #1819: also in fp32 mode
 
         // The derivative: normals against CPU LA where all three frames agree on the
         // count, the float-exp LA frame no further off than the plain float-exp frame
@@ -338,14 +352,13 @@ public sealed class S1664GpuLaFloatExpTests : IDisposable
         _out.WriteLine($"pixels whose colour differs from CPU LA by > 16 levels: float-exp LA {ColourOff(laFx)}, CPU BLA {ColourOff(bla)} of {w * h}");
         Assert.True(inSet > 0 && rel.Length > w * h / 2, "precondition: both in-set and escaping pixels");
         Assert.True(inOut <= w * h / 100, $"in/out {inOut}");
-        // Measured (GT 710, Vulkan): float-exp LA median 3.4e-5, p95 2.2e-2; CPU BLA 4.4e-6,
-        // 7.6e-3. The fp32 mantissa puts the float-exp counts ~8x (median) / ~3x (p95)
-        // further from CPU LA than CPU BLA's: a few hundred iterations in millions. At these
-        // counts the colour is chaotic for every method (CPU BLA and CPU LA already differ by
-        // > 16 levels on most pixels), so the bar is the colour against that yardstick.
+        // Measured (GT 710, Vulkan), #1819: float-exp LA median 1.0e-6, p95 2.2e-3; CPU BLA
+        // 4.2e-6, 9.3e-3. (One float per number: 3.4e-5, 2.2e-2.) At these counts the colour
+        // is chaotic for every method (CPU BLA and CPU LA already differ by > 16 levels on
+        // most pixels), so the bar is that yardstick: no further from CPU LA than CPU BLA is.
         int offLa = ColourOff(laFx), offBla = ColourOff(bla);
-        Assert.True(Q(rel, 50) < 1e-4, $"float-exp LA median relative difference {Q(rel, 50):E2}");
-        Assert.True(offLa <= offBla + w * h * 15 / 100, $"colour off at {offLa} px (CPU BLA {offBla})");
+        Assert.True(Q(rel, 50) <= Q(relBla, 50), $"float-exp LA median relative difference {Q(rel, 50):E2} (CPU BLA {Q(relBla, 50):E2})");
+        Assert.True(offLa <= offBla, $"colour off at {offLa} px (CPU BLA {offBla})");
     }
 
     [Fact]

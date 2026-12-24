@@ -348,7 +348,11 @@ namespace FracturingFog.FFMath
             AddToExpansion(exp, slot, a * b);
         }
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        /// <summary>OD · double: the eight exact products (high and low part each), summed by
+        /// the exact expansion sum of <c>operator +</c>. #2358 — two sweeps of carries and
+        /// then plain adds, as before, dropped the rounding errors of the fourth limb and
+        /// left the product (and <c>operator /</c>, built on it) good to ~2^-211 instead of
+        /// ~2^-420.</summary>
         public static OD operator *(OD a, double b)
         {
             var (p0, q0) = TwoProduct(a.X0, b);
@@ -358,33 +362,13 @@ namespace FracturingFog.FFMath
             var (p4, q4) = TwoProduct(a.X4, b);
             var (p5, q5) = TwoProduct(a.X5, b);
             var (p6, q6) = TwoProduct(a.X6, b);
-            double p7 = a.X7 * b;
-
-            // Cascade carries: q_i (low part of a.X_i * b) feeds into p_{i+1}.
-            (p1, q0) = TwoSum(p1, q0);
-            (p2, q1) = TwoSum(p2, q1);
-            (p3, q2) = TwoSum(p3, q2);
-            (p4, q3) = TwoSum(p4, q3);
-            (p5, q4) = TwoSum(p5, q4);
-            (p6, q5) = TwoSum(p6, q5);
-            p7 += q6;
-
-            // Second-pass carry sweep.
-            (p2, q0) = TwoSum(p2, q0);
-            (p3, q1) = TwoSum(p3, q1);
-            (p4, q2) = TwoSum(p4, q2);
-            (p5, q3) = TwoSum(p5, q3);
-            (p6, q4) = TwoSum(p6, q4);
-            p7 += q5;
-
-            p3 += q0;
-            p4 += q1;
-            p5 += q2;
-            p6 += q3;
-            p7 += q4;
-
-            return Renorm9(p0, p1, p2, p3, p4, p5, p6, p7, 0.0);
+            var (p7, q7) = TwoProduct(a.X7, b);
+            return new OD(p0, p1, p2, p3, p4, p5, p6, p7) + new OD(q0, q1, q2, q3, q4, q5, q6, q7);
         }
+
+        /// <summary>2 · this, exact (#2358: the reference orbits' 2·zr·zi).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public OD Twice() => new(2 * X0, 2 * X1, 2 * X2, 2 * X3, 2 * X4, 2 * X5, 2 * X6, 2 * X7);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static OD operator *(double a, OD b) => b * a;

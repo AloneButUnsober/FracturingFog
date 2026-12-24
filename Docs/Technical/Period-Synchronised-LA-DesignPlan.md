@@ -484,7 +484,7 @@ Setup:
 **Where LA pays: FF's 76 deep built-in regions** (`Installer/Stage/Resources/regions.json`, every Mandelbrot region at zoom ≥ 1e13, 480×270, best of 2, `FF_DEEPCOST_REGIONS`):
 - **Below 1e30:** the BLA rows were faster on 48 of the 58 regions (×0.48–0.97, LA's speed relative to BLA). The default path there seldom needs its scalar rebased loop, and its 4-wide rows beat LA's scalar tail. "Deep Lightning in Space" (7.6e26) was the worst at ×0.48.
 - **At zoom ≥ 1e30:** LA was faster on all but two regions, ×1.24–1.71. The two were Propellers (×0.83 / ×0.92 in two runs) and Flower Sun (×0.88 / ×1.03), both within run-to-run noise.
-- **All 76 references are non-periodic.**
+- **All 76 references are non-periodic.** (Measured before #2358; quad-double references, 1e25 to 1e50, can find a period since.)
 - **FF's own deep views at 960×540** (`FF_DEEPCOST_FFVIEWS`, the S1274 views):
 
   | view | LA against default |
@@ -682,7 +682,7 @@ Not caught: removing the tail's \|z\| < \|δ\| rebase. With climbing back the ta
   - **p15,248:** 457 k iterations. Half the pixels' counts differ from CPU LA, by a median of 1.1e-5 (about 5 iterations).
   - **Exact iteration on 24 pixels:** CPU LA matches 23 and CPU BLA 23; float-exp LA matches 13, with total error 28,280.
   - **p951,094:** no pixel changes between in-set and escaping. The median relative count difference is 3.4e-5, against 4.4e-6 for the CPU's own BLA frame. At these counts the colour is chaotic anyway: CPU BLA and CPU LA differ by more than 16 levels on 450 of 576 pixels, and float-exp LA on 526.
-  - **The cause:** the 24-bit mantissa of δ and of Z, as #1331 found. The cure would be float-float δ (#1819).
+  - **The cause:** the 24-bit mantissa of δ and of Z, as #1331 found. The cure is two floats per number (#1819, below).
 
 **Tests** (`S1664GpuLaFloatExpTests`, Vulkan; `S1664FloatExpEncodingTests`):
 - the encoding and the packed table decode to the doubles;
@@ -691,6 +691,45 @@ Not caught: removing the tail's \|z\| < \|δ\| rebase. With climbing back the ta
 - exact iteration at least as good as the plain float-exp frame;
 - p951,094 past 1e50, on the bars above;
 - the route: the switch, the precision mode, LA Off / On, and precedence over the fp64 LA kernel.
+
+#### 4.8.1 Two floats per number (#1819, 2026-12-24)
+
+**The kernel now carries ~48 bits in everything δ depends on:** δ, w = δ·(2·Ref + δ), δc, each step's Ref, A and B, the reference orbit, and the AT's z′, c′, C and 1/Z. The arithmetic is the two-float helpers of #2030 (`Float2KernelSource`; sources in the bibliography: `#ogita-rump-oishi-2005`, `#dekker-1971`, `#knuth-taocp-2`). Each number keeps the int exponent it had. The derivative, the thresholds and the escape and rebase tests stay one float.
+
+- **δ' = A·w + B·δc** is one Dot2 sum per component on the larger exponent of the two terms; so is the tail's (2Z + δ)·δ + δc.
+- **Steps on the host:** 20 words per step, read as five `uint4` (`GpuFloatExp.PackStep`; 13 words before).
+- **Reference:** a two-float mantissa and an exponent per entry, in two buffers. **Parameters:** 144 bytes (112 before).
+
+**Accuracy** (`--gpulaprobe`, `FF_GPULA_SAMPLES`; GT 710, D3D11; Vulkan and WARP give the same counts). *Exact* counts the sampled pixels whose iteration count equals exact iteration's.
+
+| view | pixels off CPU LA, one float | two floats | exact, CPU LA | one float | two floats |
+|---|---|---|---|---|---|
+| p448 5.2e33 | 5.20 % | 0.04 % | 96 / 96 | 90 | 96 |
+| path 1e33 | 6.09 % | 0.03 % | 95 / 96 | 89 | 95 |
+| e45test04 1.1e47 | 0.34 % | 0.00 % | 96 / 96 (*) | – | 96 (*) |
+| 3E47 Test | 0.02 % | 0.00 % | 96 / 96 (*) | – | 96 (*) |
+| p15,248 2.1e57 | 49.0 % | 0.88 % | 93 / 96 (error 4) | 48 (24,019) | 93 (5) |
+| p121,984 1.7e66 | 84.8 % | 44.1 % | 15 / 24 (error 154) | 1 (2,388) | 16 (160) |
+| antenna p66, p125, p250 (1e78–1e299) | 0.54–1.23 % | 0 | | | |
+
+(*) With the reference orbit of #2358. This comparison found that bug: before it, every route, CPU and GPU, was right on 65 and 53 of these pixels.
+
+- The kernel is now as good as the CPU's LA rows. At p121,984 the two differ on 44 % of pixels because both are off exact iteration by a few counts in 3.7 million, each its own way.
+- p951,094: median relative count difference from CPU LA 1.0e-6, against 4.2e-6 for the CPU's own BLA frame (one float: 3.4e-5).
+
+**Cost** (dispatch, ms, 480×270; p15,248 at 240×135):
+
+| view | D3D11, one float | two floats | Vulkan, one float | two floats |
+|---|---|---|---|---|
+| p448 | 174 | 259 | 279 | 323 |
+| path | 168 | 241 | 244 | 295 |
+| 3E47 | 82 | 120 | 122 | 143 |
+| e45test04 | 114 | 164 | 171 | 200 |
+| p15,248 | 70 | 106 | 140 | 146 |
+
+**Decision: replace, not a mode.** Two floats cost 1.4–1.5 times the dispatch on D3D11 and 1.05–1.2 times on Vulkan, and one float is wrong on up to half the pixels on the views this kernel exists for. Every fp32 mode runs the two-float LA kernel, and the status bar says `fp32x2`.
+
+**Tests:** `S1819Float2LaTests` (exact iteration at p15,248 and p121,984; both schedules bit-identical), and tighter bars in `S1664GpuLaFloatExpTests` (≤ 0.5 % off CPU LA; p951,094 no further off than CPU BLA) and `S1887GpuLaFxMinibrotTests` (≤ 0.2 %; 0 measured).
 
 ### 4.9 Climbing back and stage bits (#1614, 2026-11-16)
 
@@ -762,7 +801,33 @@ Not caught: removing the tail's \|z\| < \|δ\| rebase. With climbing back the ta
   - All five escape in exact iteration, within 0.3 % of the cap. Imagina's stages get 3 of them right, the default 1.
 - Where the stages and the steps taken are the same (p953, p15,248, the shallow views), the frames are byte-identical.
 
-**The GPU LA kernels** (#1630, #1664) do not climb back yet. They read the same table, so on p951,094 they get the 3-bit stages. Follow-up: see the PR.
+**The GPU LA kernels** (#1630, #1664) climb back since #1822 (2026-12-24).
+- `Up` is the third word of each step in the kernels' integer buffer (`GpuLaInts`, both backends). `LaAscend` off uploads the same buffer with every `Up` at −1.
+- **Same walk as the CPU.** Which steps a pixel takes decides the last bits of its z, and on these chaotic scenes its count. 64×36, counts that differ of 2,304 (GT 710, Vulkan):
+
+  | scene | CPU, climb against none | fp64 kernel against the CPU's same setting | two-float kernel | either kernel against the CPU's other setting |
+  |---|---|---|---|---|
+  | p121,984 | 1,026 | 22 / 27 | 63 / 75 | 1,026–1,027 |
+  | p951,094 | 1,470 | 65 / 64 | 205 / 161 | 1,470 |
+
+  (two figures: without / with the climb)
+- **Against exact iteration,** 96 pixels, two floats, D3D11: p121,984 53 right with the climb and 66 without, p951,094 31 and 33. CPU LA gets the same numbers in each case, so the loss in the table above is the climb's own on both devices.
+- **Time,** GT 710, dispatch. "Rows": one thread per pixel. "Queue": threads pull pixels (`FF_GPU_WAVEFRONT_PERTURB=1`).
+
+  | scene | kernel | D3D11, no climb → climb | Vulkan |
+  |---|---|---|---|
+  | p448, path, e45test04 (480×270) | both | no change | no change |
+  | 3E47 (480×270) | fp64 | 175 → 156 ms | 165 → 147 |
+  | 3E47 | two floats | 136 → 121 | 160 → 143 |
+  | p121,984 (320×180) | two floats | 377 → 377 | 487 → 499 |
+  | p951,094 (320×180), rows | two floats | 2,496 → 2,030 (×1.23) | 3,206 → 2,984 (×1.07) |
+  | p951,094 (320×180), queue | two floats | 2,209 → 1,550 (×1.43) | 5,607 → 3,417 (×1.64) |
+  | p951,094 (640×360), queue | two floats | 8,212 → 5,573 (×1.47) | not measured |
+
+- **Why less than the CPU's gain in steps.** On p951,094 (64×36) a pixel's loop trips fall from 4,158 to 2,569, ×1.62; 229 of the 2,569 are refused steps, 129 of them right after a climb. The slowest pixel only falls from 10,264 to 8,905 trips, and in rows a group waits for it.
+- **Tests:** `S1822GpuLaClimbTests`: the buffer's layout, which buffer the calculator uploads on its three routes, and the table above as a test.
+
+**The periodicity early-out in the GPU LA kernels** (#1809) is described with the other kernels' in `Docs/Deep-Zoom-Perturbation.md`.
 
 **Tests** (`S1614LaAscendTests`):
 - **Up:** a stage-k index maps to a stage-(k + 1) step exactly when both begin at the same reference iteration (prefix sums of Len), and every step above stage 0 is mapped once.

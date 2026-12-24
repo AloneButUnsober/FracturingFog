@@ -67,7 +67,15 @@ namespace FracturingFog;
 
 /// <summary>#1331 — the GPU deep-zoom kernel precision (see
 /// MandelbrotCalculator.GpuDeepPrecisionMode).</summary>
-public enum GpuDeepPrecision { Auto, Double, Fp32 }
+public enum GpuDeepPrecision
+{
+    Auto,
+    Double,
+    /// <summary>One float per number: fast, 24 bits.</summary>
+    Fp32,
+    /// <summary>#2030 — two floats per number (~48 bits), no fp64.</summary>
+    Fp32x2,
+}
 
 public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisionLabelSource, Interefaces.IHeightFieldSource, Interefaces.ITrapFieldSource, Interefaces.ISupportsHistogramEq,
     Interefaces.IDistanceFieldSource, Interefaces.IIterationFieldSource,   // #1489
@@ -430,11 +438,14 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     public const double MaxGpuPerturbZoom = ODZoomThreshold;
 
     /// <summary>#1331 — which kernel the plain GPU deep-zoom frame runs:
-    /// <c>Auto</c> = the fp32 kernels (scaled fp32 / float-exp) only on a device
-    /// without fp64, the double kernel otherwise; <c>Fp32</c> = the fp32 kernels
-    /// wherever available (3–8× faster on weak-fp64 cards, but ~0.1–0.4% of
-    /// pixels wrong at hard views: a 24-bit mantissa); <c>Double</c> = never fp32.
-    /// Process-wide; from FF_GPU_PERTURB_PRECISION (auto / double / fp32).</summary>
+    /// <c>Auto</c> = the faster of the double and the two-float kernel where the device
+    /// was calibrated (#1665), else the double kernel, or the two-float one on a device
+    /// without fp64; <c>Fp32x2</c> = the fp32 kernels (scaled fp32 / float-exp) with two
+    /// floats per number (#2030: the plain double kernel's iteration counts, 1.6–2.7× its
+    /// speed on a GT 710); <c>Fp32</c> = the same kernels with one float per number (another
+    /// 2–4× faster, but on minibrot and spiral views up to ~13 % of pixels take another
+    /// iteration count: a 24-bit mantissa); <c>Double</c> = never fp32.
+    /// Process-wide; from FF_GPU_PERTURB_PRECISION (auto / double / fp32 / fp32x2).</summary>
     public static GpuDeepPrecision GpuDeepPrecisionMode { get; set; } =
         ParseGpuDeepPrecision(Environment.GetEnvironmentVariable("FF_GPU_PERTURB_PRECISION"));
 
@@ -443,6 +454,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     {
         "double" or "fp64" => GpuDeepPrecision.Double,
         "fp32" or "float" or "fast" => GpuDeepPrecision.Fp32,
+        "fp32x2" or "float2" => GpuDeepPrecision.Fp32x2,   // #2030
         _ => GpuDeepPrecision.Auto,
     };
 
@@ -456,6 +468,9 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
 
     /// <summary>#1331 — the last frame's GPU perturbation ran an fp32 kernel.</summary>
     public bool LastFrameUsedGpuFloatExp { get; private set; }
+
+    /// <summary>#2030 — that fp32 kernel ran in two-float arithmetic (~48 bits).</summary>
+    public bool LastFrameUsedGpuFloat2 { get; private set; }
 
     /// <summary>#1340 — true when the last GPU perturbation frame ran the wavefront
     /// schedule (<see cref="GpuWavefront"/>). Reset at the start of every frame.</summary>
@@ -570,13 +585,20 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
         SetWavefrontHint(est);
     }
 
-    /// <summary>#1331 — the fp32 kernels for this device under the current mode.</summary>
-    public static bool UseFloatExpKernel(FracturingFog.Rendering.IGpuKernel k) => k.SupportsPerturbationFloatExp && GpuDeepPrecisionMode switch
+    /// <summary>#1331 — an fp32 kernel (one float or two) for this device under the current mode.</summary>
+    public static bool UseFloatExpKernel(FracturingFog.Rendering.IGpuKernel k) => ResolveDeepPrecision(k) != GpuDeepPrecision.Double;
+
+    /// <summary>#2030 — the arithmetic of the plain deep kernel on <paramref name="k"/> under
+    /// the current mode: never Auto. A mode the device has no kernel for falls to the next
+    /// fp32 one, then to Double (whether or not the device has fp64: the caller checks
+    /// <c>SupportsPerturbation</c>).</summary>
+    public static GpuDeepPrecision ResolveDeepPrecision(FracturingFog.Rendering.IGpuKernel k)
     {
-        GpuDeepPrecision.Fp32 => true,
-        GpuDeepPrecision.Auto => AutoPicksFloatExp(k),   // #1665: the measured choice, else fp32 only without fp64
-        _ => false,
-    };
+        var want = GpuDeepPrecisionMode == GpuDeepPrecision.Auto ? AutoDeepPrecision(k) : GpuDeepPrecisionMode;
+        if (want == GpuDeepPrecision.Fp32x2 && !k.SupportsPerturbationFloat2) want = GpuDeepPrecision.Fp32;
+        if (want == GpuDeepPrecision.Fp32 && !k.SupportsPerturbationFloatExp) want = GpuDeepPrecision.Double;
+        return want;
+    }
 
     /// <summary>V6 (#82): master toggle for the GPU deep-zoom perturbation path.
     /// Off by default — the deep path stays CPU unless explicitly enabled AND a
@@ -683,7 +705,9 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     /// (<see cref="IGpuKernel.RunPerturbLaFloatExp"/>) where the frame wants LA and the
     /// float-exp kernel is this device's deep kernel (<see cref="UseFloatExpKernel"/>). Off
     /// by default until measured on a GPU it pays on; FF_GPU_LA_FX=1 turns it on. Takes
-    /// precedence over the fp64 LA kernel when both apply.</summary>
+    /// precedence over the fp64 LA kernel when both apply. #1819 — its numbers are two floats
+    /// each, whichever fp32 mode asked for it: with one it was wrong on half the pixels of a
+    /// high-period minibrot, and two cost it 1.1–1.5 times the dispatch.</summary>
     public static bool UseGpuLaFloatExp { get; set; } = Environment.GetEnvironmentVariable("FF_GPU_LA_FX") == "1";
 
     /// <summary>#1664 — true when the last GPU perturbation frame ran the float-exp LA kernel.</summary>
@@ -786,11 +810,13 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             return GpuRoute.OnDevice(label, device, "deep-zoom orbit perturbation"   // #607
                 + (LastFrameUsedGpuWavefront ? " + wavefront" : ""));   // #1384
         if (hp && LastFrameUsedGpuPerturbation && LastFrameUsedGpuFloatExp)   // #1331
-            return GpuRoute.OnDevice(label, device, "deep-zoom perturbation in fp32"
+            return GpuRoute.OnDevice(label, device, (LastFrameUsedGpuFloat2 ? "deep-zoom perturbation in two-float fp32" : "deep-zoom perturbation in fp32")
                 + (LastFrameUsedGpuLaFloatExp ? " + LA stages" : "")   // #1664
                 + (LastFrameUsedGpuWavefront ? " + wavefront" : "")   // #1384
-                + " (24-bit mantissa: on minibrot and spiral views up to ~12 % of pixels near the set take another iteration count, #2017; FF_GPU_PERTURB_PRECISION=double for the double kernel)")
-                with { Mode = "fp32" };
+                + (LastFrameUsedGpuFloat2
+                    ? " (~48-bit mantissa: the double kernel's iteration counts, #2030)"
+                    : " (24-bit mantissa: on minibrot and spiral views up to ~13 % of pixels near the set take another iteration count, #2017; FF_GPU_PERTURB_PRECISION=fp32x2 or double for the exact kernels)"))
+                with { Mode = LastFrameUsedGpuFloat2 ? "fp32x2" : "fp32" };
         if (hp && LastFrameUsedGpuPerturbation)
             return GpuRoute.OnDevice(label, device, "deep-zoom perturbation"
                 + (LastFrameUsedGpuLa ? " + LA stages" : "")   // #1630
@@ -1632,6 +1658,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
         LastFrameUsedGpuBla = false;
         LastFrameUsedGpuOrbitPerturbation = false;
         LastFrameUsedGpuFloatExp = false;          // #1331
+        LastFrameUsedGpuFloat2 = false;            // #2030
         LastFrameUsedGpuWavefront = false;         // #1340
         LastFrameRanWavefrontSeed = false;         // #1386
         LastFrameBuiltGpuReferenceOrbit = false;   // #1166
@@ -3739,7 +3766,8 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             {
                 // #1880 — the double table, or the float-exp one (no AT: as the CPU's FX rows).
                 uint[] steps = laTableFx?.GpuStepsFloatExp ?? _laTable!.GpuStepsFloatExp;
-                uint[] ints = laTableFx?.GpuInts ?? _laTable!.GpuInts;
+                uint[] ints = laTableFx != null ? (LaAscend ? laTableFx.GpuInts : laTableFx.GpuIntsNoClimb)
+                                                : (LaAscend ? _laTable!.GpuInts : _laTable!.GpuIntsNoClimb);   // #1822
                 int stages = laTableFx?.Stages ?? _laTable!.Stages;
                 var g = laTableFx == null && _laAt is { } a
                     ? new FracturingFog.Rendering.GpuLaAt(a.Len, a.ThrC, a.Esc2, a.RefCRe, a.RefCIm, a.CRe, a.CIm, a.InvZRe, a.InvZIm)
@@ -3765,23 +3793,25 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
                     FinalZrBuffer, FinalZiBuffer, FinalDrBuffer, FinalDiBuffer);
                 useLa = true;   // the LA labels and work below
                 LastFrameUsedGpuFloatExp = true;
+                LastFrameUsedGpuFloat2 = true;   // #1819: two floats per number in every fp32 mode
             }
             else if (useLa)
             {
                 var t = _laTable!;
+                uint[] ints = LaAscend ? t.GpuInts : t.GpuIntsNoClimb;   // #1822
                 var g = _laAt is { } a
                     ? new FracturingFog.Rendering.GpuLaAt(a.Len, a.ThrC, a.Esc2, a.RefCRe, a.RefCIm, a.CRe, a.CIm, a.InvZRe, a.InvZIm)
                     : default;
                 SeedWavefrontIfAsked((w, h, sc, ox, oy, it, sm, zr, zi, dr, di) => kernel.RunPerturbLa(   // #1386
                     w, h, sc, maxIt, EscapeRadius2, ox, oy, _refZr, _refZi, _refOrbitLen,
-                    t.GpuSteps, t.GpuInts, t.Stages, g, it, sm, zr, zi, dr, di), scale, offX0, offY0);
+                    t.GpuSteps, ints, t.Stages, g, it, sm, zr, zi, dr, di), scale, offX0, offY0);
                 GpuWavefront.PerturbHint = Hint();
                 wave = GpuWavefront.UsePerturb;
                 kernel.RunPerturbLa(
                     Width, Height, scale, maxIt, EscapeRadius2,
                     offX0, offY0,
                     _refZr, _refZi, _refOrbitLen,
-                    t.GpuSteps, t.GpuInts, t.Stages, g,
+                    t.GpuSteps, ints, t.Stages, g,
                     IterationBuffer, SmoothBuffer,
                     FinalZrBuffer, FinalZiBuffer, FinalDrBuffer, FinalDiBuffer);
             }
@@ -3830,18 +3860,21 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             else if (!useLa && fxChosen)
             {
                 // #1331 — the all-fp32 float-exp kernel (weak / no fp64); #1384: wavefront too.
-                SeedWavefrontIfAsked((w, h, sc, ox, oy, it, sm, zr, zi, dr, di) => kernel.RunPerturbFloatExp(   // #1386
+                // #2030: in one float per number, or two.
+                Fp32Perturb run = Float2Here(kernel) ? kernel.RunPerturbFloat2 : kernel.RunPerturbFloatExp;
+                SeedWavefrontIfAsked((w, h, sc, ox, oy, it, sm, zr, zi, dr, di) => run(   // #1386
                     w, h, sc, maxIt, EscapeRadius2, ox, oy, _refZr, _refZi, _refOrbitLen,
                     it, sm, zr, zi, dr, di), scale, offX0, offY0);
                 GpuWavefront.PerturbHint = Hint();   // (the seed may have set the hint)
                 wave = GpuWavefront.UsePerturb;
-                kernel.RunPerturbFloatExp(
+                run(
                     Width, Height, scale, maxIt, EscapeRadius2,
                     offX0, offY0,
                     _refZr, _refZi, _refOrbitLen,
                     IterationBuffer, SmoothBuffer,
                     FinalZrBuffer, FinalZiBuffer, FinalDrBuffer, FinalDiBuffer);
                 LastFrameUsedGpuFloatExp = true;
+                LastFrameUsedGpuFloat2 = Float2Here(kernel);
             }
             else if (!useLa)
             {
@@ -5085,7 +5118,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             // growth no longer corresponds to resolvable detail (that tail would
             // otherwise inflate the estimate ~5 decades over the real collapse).
             if (zmag2 > 0.0 && zmag2 <= 4.0) logDerivSum += 0.5 * Math.Log10(4.0 * zmag2);
-            OD newZi = (zr * zi) * 2.0 + cy;
+            OD newZi = (zr * zi).Twice() + cy;
             zr = zr.Square() - zi.Square() + cx;
             zi = newZi;
             if (period > 0) { n++; break; }
@@ -5319,7 +5352,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             double newDi = 2.0 * (zrH * di + ziH * dr);
             dr = newDr; di = newDi;
 
-            OD newZi = (zr * zi) * 2.0 + cy;
+            OD newZi = (zr * zi).Twice() + cy;
             OD newZr = zr.Square() - zi.Square() + cx;
             zr = newZr; zi = newZi;
 
@@ -7361,7 +7394,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             zrX6[n] = z_r.X6; ziX6[n] = z_i.X6;
             zrX7[n] = z_r.X7; ziX7[n] = z_i.X7;
             if (z_r.X0 * z_r.X0 + z_i.X0 * z_i.X0 >= EscapeRadius2) break;
-            OD newZi = (z_r * z_i) * 2.0 + cy;
+            OD newZi = (z_r * z_i).Twice() + cy;
             z_r = z_r.Square() - z_i.Square() + cx;
             z_i = newZi;
         }

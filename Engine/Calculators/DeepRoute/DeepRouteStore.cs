@@ -54,7 +54,7 @@ namespace FracturingFog
         /// <summary>The GPU LA stage kernel (#1630) measured faster than GPU SA / BLA.</summary>
         public bool? GpuLa { get; init; }
         /// <summary>The faster plain deep kernel: <see cref="GpuDeepPrecision.Double"/> or
-        /// <see cref="GpuDeepPrecision.Fp32"/> (float-exp). Used under Auto only.</summary>
+        /// <see cref="GpuDeepPrecision.Fp32x2"/> (two-float, #2030). Used under Auto only.</summary>
         public GpuDeepPrecision? Precision { get; init; }
         public string? Measured { get; init; }
     }
@@ -62,8 +62,9 @@ namespace FracturingFog
     public static class DeepRouteStore
     {
         /// <summary>Bump when the calibration procedure changes what a row means: a file
-        /// written under another version is ignored (and rewritten by the next store).</summary>
-        public const int SchemaVersion = 1;
+        /// written under another version is ignored (and rewritten by the next store).
+        /// 2: the float-exp route is timed on the two-float kernel (#2030).</summary>
+        public const int SchemaVersion = 2;
 
         public const string FileName = "deep-route-calibration.json";
 

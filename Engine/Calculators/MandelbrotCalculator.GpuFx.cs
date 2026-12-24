@@ -76,7 +76,7 @@ public sealed partial class MandelbrotCalculator
                 Width, Height, scale.M, maxIt, EscapeRadius2,
                 offX0, offY0,
                 _refZr, _refZi, _refOrbitLen,
-                t!.GpuStepsFloatExp, t.GpuInts, t.Stages, gat,
+                t!.GpuStepsFloatExp, LaAscend ? t.GpuInts : t.GpuIntsNoClimb, t.Stages, gat,
                 IterationBuffer, SmoothBuffer,
                 FinalZrBuffer, FinalZiBuffer, FinalDrBuffer, FinalDiBuffer,
                 scaleE);
@@ -107,6 +107,7 @@ public sealed partial class MandelbrotCalculator
         LastFrameUsedGpuPerturbation = true;
         s_gpuTooSlowStrikes = 0;   // #2012
         LastFrameUsedGpuFloatExp = true;
+        LastFrameUsedGpuFloat2 = true;   // #1819
         LastFrameUsedGpuLa = true;
         LastFrameUsedGpuLaFloatExp = true;
         LastFrameUsedGpuLaTableFx = true;
