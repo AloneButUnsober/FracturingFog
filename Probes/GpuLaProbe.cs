@@ -28,11 +28,15 @@
 // #1887: FF_GPULA_MINIBROT=1 adds S1864's antenna minibrots of periods 66, 125 and 250
 // (~1e78, ~1e149, ~1e299; Newton from −2, framed through the atom size), CPU against the
 // float-exp LA kernel: before #1887 the kernel returned the cap for every pixel there.
+// #1819: FF_GPULA_SAMPLES=N iterates N pixels of each scene exactly (LaProbe.Exact,
+// fixed-point BigInteger, no perturbation) and counts how many of them each column got
+// right, with the total |error|; the GPU's own dispatch time is printed beside the frame's.
 // Exit 0 always.
 
 using System;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using FracturingFog.FFMath;
 using FracturingFog.Interefaces;
 using FracturingFog.Rendering;
@@ -92,6 +96,7 @@ namespace FracturingFog
             if (!k.SupportsPerturbationLaFloatExp) modes = modes.Replace("5", "");
             bool saved = MandelbrotCalculator.UseGpuPerturbation, savedFx = MandelbrotCalculator.UseGpuLaFloatExp, savedLa = MandelbrotCalculator.UseGpuLa;
             var savedPrec = MandelbrotCalculator.GpuDeepPrecisionMode;
+            int samples = int.TryParse(Environment.GetEnvironmentVariable("FF_GPULA_SAMPLES"), out int ns) ? Math.Max(0, ns) : 0;
             try
             {
                 foreach (var s in scenes)
@@ -99,6 +104,7 @@ namespace FracturingFog
                     double zoom = s.FfZoom ? s.KfZoom : s.KfZoom * 3.5 * h / (4.0 * Math.Max(w, h));
                     var best = new double[6];
                     Array.Fill(best, double.MaxValue);
+                    var dispatch = new double[6];
                     MandelbrotCalculator?[] last = new MandelbrotCalculator?[6];
                     bool past = zoom > MandelbrotCalculator.MaxGpuPerturbZoom;
                     for (int rep = 0; rep < reps; rep++)
@@ -116,7 +122,7 @@ namespace FracturingFog
                             if (gpu) c.GpuKernel = k;
                             var sw = Stopwatch.StartNew();
                             c.Calculate();
-                            best[m] = Math.Min(best[m], sw.Elapsed.TotalMilliseconds);
+                            if (sw.Elapsed.TotalMilliseconds < best[m]) { best[m] = sw.Elapsed.TotalMilliseconds; dispatch[m] = gpu ? k.LastDispatchMs : 0; }
                             last[m] = c;
                         }
                     var refIt = last[1]?.IterationBuffer ?? last.First(x => x != null)!.IterationBuffer;
@@ -129,6 +135,8 @@ namespace FracturingFog
                                       $"GPU LA {T(3)}{(last[3] == null || gLa ? "" : " (not LA!)")} | GPU fx {T(4)}{(last[4] == null || fxOn ? "" : " (not fx!)")} | " +
                                       $"GPU fx LA {T(5)}{(last[5] == null || fxLa ? "" : " (not fx LA!)")} ms | fx LA {R(4, 5)} vs fx, {R(1, 5)} vs CPU LA | " +
                                       $"iter diff vs CPU LA: fx LA {D(5)}, fx {D(4)}, GPU LA {D(3)}, GPU SA/BLA {D(2)}, CPU BLA {D(0)}");
+                    Console.WriteLine($"      dispatch ms: GPU SA/BLA {dispatch[2]:F0}, GPU LA {dispatch[3]:F0}, fx {dispatch[4]:F0}, fx LA {dispatch[5]:F0}");
+                    if (samples > 0 && s.Iter < 5_000_000) ExactSamples(s, zoom, w, h, samples, last);
                 }
             }
             finally
@@ -138,6 +146,35 @@ namespace FracturingFog
                 MandelbrotCalculator.UseGpuLa = savedLa;
                 MandelbrotCalculator.GpuDeepPrecisionMode = savedPrec;
             }
+        }
+
+        // #1819 — how many of n sampled pixels each column's frame counts as exact iteration
+        // does (the bench-kit centres are exact to their eight doubles, FF's own strings too).
+        private static void ExactSamples(DeepCostProbe.Scene s, double zoom, int w, int h, int n, MandelbrotCalculator?[] frames)
+        {
+            const int bits = 400;
+            var (cr, ci) = LaProbe.Centre(s, bits);
+            double scale = 3.5 / Math.Max(w, h) / zoom;
+            var rng = new Random(1819);
+            var pts = Enumerable.Range(0, n).Select(_ => (X: rng.Next(w), Y: rng.Next(h))).ToArray();
+            var exact = new int[n];
+            var sw = Stopwatch.StartNew();
+            Parallel.For(0, n, i => exact[i] = LaProbe.Exact(cr + LaProbe.Fixed((pts[i].X - w * 0.5) * scale, bits), ci + LaProbe.Fixed((pts[i].Y - h * 0.5) * scale, bits), s.Iter, bits));
+            string[] names = { "CPU BLA", "CPU LA", "GPU SA/BLA", "GPU LA", "GPU fx", "GPU fx LA" };
+            var parts = new System.Collections.Generic.List<string>();
+            for (int m = 0; m < 6; m++)
+                if (frames[m] is { } f)
+                {
+                    int ok = 0; double err = 0;
+                    for (int i = 0; i < n; i++)
+                    {
+                        int it = f.IterationBuffer[pts[i].Y * w + pts[i].X];
+                        if (it == exact[i]) ok++;
+                        err += Math.Abs((double)it - exact[i]);
+                    }
+                    parts.Add($"{names[m]} {ok}/{n} (total |err| {err:F0})");
+                }
+            Console.WriteLine($"      exact ({sw.Elapsed.TotalSeconds:F0} s): {string.Join(", ", parts)}");
         }
 
         // #1887 — S1864's antenna minibrot of period n: Newton on z_n(c) = 0 from c = −2, the

@@ -296,7 +296,8 @@ namespace FracturingFog.Rendering
 
         /// <summary>#1664 — <see cref="RunPerturbLa"/> in float-exp (LaKernelSource.BuildFloatExp):
         /// <paramref name="laStepsFx"/> is <c>LaStageTable.GpuStepsFloatExp</c>, the reference
-        /// orbit goes up as float. Same outputs. Only valid when
+        /// orbit goes up with an exponent per entry. #1819 — δ and what it depends on are two
+        /// floats per number (~48 bits). Same outputs. Only valid when
         /// <see cref="SupportsPerturbationLaFloatExp"/>. #1882 — the pixel scale is
         /// <paramref name="scale"/> · 2^<paramref name="scaleExp2"/> (past double's range), and
         /// the derivative outputs are dz/dc · 2^E with E = ILogB(scale) + scaleExp2.</summary>

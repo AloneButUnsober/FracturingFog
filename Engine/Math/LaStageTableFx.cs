@@ -119,7 +119,7 @@ namespace FracturingFog.FFMath
         private uint[]? _gpuStepsFx, _gpuInts;
 
         /// <summary>#1880 (epic #1428, C6a) — the steps for the float-exp GPU LA kernel, in
-        /// <see cref="LaStageTable.GpuStepsFloatExp"/>'s layout (13 words each since #1887), from the
+        /// <see cref="LaStageTable.GpuStepsFloatExp"/>'s layout, from the
         /// FloatExp coefficients: past where the double table overflows.</summary>
         public uint[] GpuStepsFloatExp => _gpuStepsFx ??= BuildGpuStepsFloatExp();
 
@@ -128,24 +128,10 @@ namespace FracturingFog.FFMath
 
         private uint[] BuildGpuStepsFloatExp()
         {
-            var a = new uint[Data.Length * 13];
-            static uint F(float f) => BitConverter.SingleToUInt32Bits(f);
+            const int words = FracturingFog.Rendering.GpuFloatExp.StepWords;
+            var a = new uint[Data.Length * words];
             for (int i = 0; i < Data.Length; i++)
-            {
-                ref readonly var d = ref Data[i];
-                int o = i * 13;
-                // #1887 — Ref as float-exp (a float flushed |Ref| below FLT_MIN near a nucleus).
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.RefRe, d.RefIm, out float rr, out float ri, out int re);
-                a[o] = F(rr); a[o + 1] = F(ri); a[o + 2] = (uint)re;
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.A, out float ar, out float ai, out int ae);
-                a[o + 3] = F(ar); a[o + 4] = F(ai); a[o + 5] = (uint)ae;
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.B, out float br, out float bi, out int be);
-                a[o + 6] = F(br); a[o + 7] = F(bi); a[o + 8] = (uint)be;
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.Thr, out float tm, out int te);
-                a[o + 9] = F(tm); a[o + 10] = (uint)te;
-                FracturingFog.Rendering.GpuFloatExp.Encode(d.ThrC, out float cm, out int ce);
-                a[o + 11] = F(cm); a[o + 12] = (uint)ce;
-            }
+                FracturingFog.Rendering.GpuFloatExp.PackStep(Data[i], a.AsSpan(i * words, words));
             return a;
         }
 

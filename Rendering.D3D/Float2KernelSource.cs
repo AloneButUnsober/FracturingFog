@@ -91,6 +91,20 @@ Cx2 CAdd2Loose(Cx2 a, Cx2 b)
     return r;
 }
 
+// a . b: CMulAdd2 without the third term.
+Cx2 CMul2(Cx2 a, Cx2 b)
+{
+    float2 ayh = float2(-a.h.y, a.h.y), ayl = float2(-a.l.y, a.l.y);
+    float2 p1, e1, p2, e2, s, f;
+    TwoProd2(a.h.xx, b.h.xy, p1, e1);
+    TwoProd2(ayh, b.h.yx, p2, e2);
+    TwoSum2(p1, p2, s, f);
+    float2 lo = f + (e1 + e2)
+              + (a.h.xx * b.l.xy + a.l.xx * b.h.xy)
+              + (ayh * b.l.yx + ayl * b.h.yx);
+    return Quick2(s, lo);
+}
+
 // a . b + c: each component is a dot product of three terms, summed as Dot2 does (the
 // highs with their errors, the low words' cross products with the errors).
 Cx2 CMulAdd2(Cx2 a, Cx2 b, Cx2 c)
@@ -109,6 +123,40 @@ Cx2 CMulAdd2(Cx2 a, Cx2 b, Cx2 c)
 
 // a . k for a power of two k (exact while it stays normal).
 Cx2 CScale2(Cx2 a, float k) { a.h *= k; a.l *= k; return a; }
+
+Cx2 CZero2() { Cx2 r; r.h = float2(0.0, 0.0); r.l = float2(0.0, 0.0); return r; }
+";
+
+    /// <summary>Two-float mantissas with an int exponent: a . 2^e, max(|a.h|) in [1, 2).
+    /// Needs <see cref="MandelbrotKernelSource.FxHelpers"/> and <see cref="Helpers"/>, and
+    /// a cbuffer with gScaleM / gScaleML, gOffX0 / gOffX0L, gOffY0 / gOffY0L.</summary>
+    public const string FxHelpers2 = @"
+void F2Norm(inout Cx2 a, inout int e)
+{
+    float t = max(abs(a.h.x), abs(a.h.y));
+    if (t == 0.0) { a = CZero2(); e = FxZeroExp; return; }
+    int k = clamp((int)((asuint(t) >> 23) & 0xFF) - 127, -126, 126);
+    a = CScale2(a, Pow2(-k));
+    e += k;
+}
+
+// a . 2^k for k <= 0: a term brought to a larger exponent. 0 once it is past the reach of a
+// two-float mantissa (with room for a cancelling partner).
+Cx2 F2Down(Cx2 a, int k)
+{
+    if (k < -100) return CZero2();
+    return CScale2(a, Pow2(k));
+}
+
+// The pixel's dc over 2^gScaleE.
+Cx2 PixelDc(int px, int py)
+{
+    float2 s, e, p, q;
+    TwoSum2(float2(gOffX0, gOffY0), float2((float)px, (float)py), s, e);
+    Cx2 o = Quick2(s, e + float2(gOffX0L, gOffY0L));
+    TwoProd2(o.h, gScaleM.xx, p, q);
+    return Quick2(p, q + (o.h * gScaleML + o.l * gScaleM));
+}
 ";
 
     /// <summary>The two-float perturbation kernel: MandelbrotKernelSource.BuildPerturbFloatExp's
@@ -144,30 +192,9 @@ RWStructuredBuffer<uint>   gIter    : register(u0);
 RWStructuredBuffer<float>  gSmooth  : register(u1);
 RWStructuredBuffer<float4> gFinalZD : register(u2);   // .xy = zr,zi  .zw = drv,div
 RWStructuredBuffer<uint>   gWork    : register(u3);
-" + MandelbrotKernelSource.WaveFetch + "\n" + MandelbrotKernelSource.FxHelpers + Helpers + @"
+" + MandelbrotKernelSource.WaveFetch + "\n" + MandelbrotKernelSource.FxHelpers + Helpers + FxHelpers2 + @"
 
 Cx2 RefZ(int m) { float4 q = gRefZ[m]; Cx2 r; r.h = q.xy; r.l = q.zw; return r; }
-
-// The pixel's dc over 2^gScaleE.
-Cx2 PixelDc(int px, int py)
-{
-    float2 s, e, p, q;
-    TwoSum2(float2(gOffX0, gOffY0), float2((float)px, (float)py), s, e);
-    Cx2 o = Quick2(s, e + float2(gOffX0L, gOffY0L));
-    TwoProd2(o.h, gScaleM.xx, p, q);
-    return Quick2(p, q + (o.h * gScaleML + o.l * gScaleM));
-}
-
-Cx2 CZero2() { Cx2 r; r.h = float2(0.0, 0.0); r.l = float2(0.0, 0.0); return r; }
-
-void F2Norm(inout Cx2 a, inout int e)
-{
-    float t = max(abs(a.h.x), abs(a.h.y));
-    if (t == 0.0) { a = CZero2(); e = FxZeroExp; return; }
-    int k = max((int)((asuint(t) >> 23) & 0xFF) - 127, -126);
-    a = CScale2(a, Pow2(-k));
-    e += k;
-}
 
 void F2Write(int idx, int iter, float2 z, float2 dzf)
 {

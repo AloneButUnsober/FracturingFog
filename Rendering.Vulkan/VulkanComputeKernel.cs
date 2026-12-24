@@ -1983,7 +1983,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
 
     private Program? _perturbLaFx;
     private Allocated _laFxStepBuf;
-    private Allocated _laFxRef;   // #1887: the LA-fx kernel's float-exp reference
+    private Allocated _laFxRef, _laFxRefExp;   // #1887: the LA-fx kernel's reference; #1819: mantissas (two-float), exponents
     private int _laFxRefAlloc;
     private int _laFxStepAlloc;
 
@@ -2016,14 +2016,16 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         BeginFrameTiming();
         int n = width * height;
         EnsureBuffers(width, height, iterDst);
-        // #1887 — the reference as float-exp words (its own buffer: the plain float-exp
-        // kernel keeps the float2 one).
-        uint[] refFx = LaKernelSource.PackRefFloatExp(refZr, refZi, refLen);
-        if (_laFxRef.Buffer.Handle == 0 || _laFxRefAlloc < refFx.Length)
+        // #1887 — the reference with an exponent per entry (its own buffers: the plain fp32
+        // kernels keep the float ones). #1819 — two-float mantissas.
+        var (refM, refE) = LaKernelSource.PackRefFloatExp(refZr, refZi, refLen);
+        if (_laFxRef.Buffer.Handle == 0 || _laFxRefAlloc < refLen)
         {
             FreeBuffer(ref _laFxRef);
-            _laFxRef = AllocBuffer((ulong)(refFx.Length * sizeof(uint)), BufferUsageFlags.StorageBufferBit, Residency.Upload);
-            _laFxRefAlloc = refFx.Length;
+            FreeBuffer(ref _laFxRefExp);
+            _laFxRef = AllocBuffer((ulong)refM.Length * sizeof(uint), BufferUsageFlags.StorageBufferBit, Residency.Upload);
+            _laFxRefExp = AllocBuffer((ulong)refE.Length * sizeof(uint), BufferUsageFlags.StorageBufferBit, Residency.Upload);
+            _laFxRefAlloc = refLen;
         }
         if (_laFxStepBuf.Buffer.Handle == 0 || _laFxStepAlloc < laStepsFx.Length)
         {
@@ -2038,10 +2040,11 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             _laIntAlloc = laInts.Length;
         }
         _perturbLaFx ??= BuildBandProgram(GpuGroupShapes.SlotPerturbFp32, LaKernelSource.BuildFloatExp(), LaKernelSource.FloatExpEntryPoint,
-            0u, (uint)TShift, (uint)TShift + 2, (uint)TShift + 3,
+            0u, (uint)TShift, (uint)TShift + 1, (uint)TShift + 2, (uint)TShift + 3,
             (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3);
 
-        fixed (uint* pr = refFx) WriteBytes(_laFxRef, pr, refFx.Length * sizeof(uint));
+        fixed (uint* pr = refM) WriteBytes(_laFxRef, pr, refM.Length * sizeof(uint));
+        fixed (uint* pe = refE) WriteBytes(_laFxRefExp, pe, refE.Length * sizeof(uint));
         fixed (uint* p = laStepsFx) WriteBytes(_laFxStepBuf, p, laStepsFx.Length * sizeof(uint));
         fixed (uint* p = laInts) WriteBytes(_laIntBuf, p, laInts.Length * sizeof(uint));
 
@@ -2058,12 +2061,12 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
             },
             stackalloc Buffer[]
             {
-                _laFxRef.Buffer, _laFxStepBuf.Buffer, _laIntBuf.Buffer,
+                _laFxRef.Buffer, _laFxRefExp.Buffer, _laFxStepBuf.Buffer, _laIntBuf.Buffer,
                 _buf[2].Buffer, _buf[3].Buffer, _buf[4].Buffer, work,
             },
             stackalloc uint[]
             {
-                (uint)TShift, (uint)TShift + 2, (uint)TShift + 3,
+                (uint)TShift, (uint)TShift + 1, (uint)TShift + 2, (uint)TShift + 3,
                 (uint)UShift, (uint)UShift + 1, (uint)UShift + 2, (uint)UShift + 3,
             },
             wave,
@@ -2538,6 +2541,7 @@ public sealed unsafe class VulkanComputeKernel : IGpuKernel, IShallowBandStats
         if (_perturbF32 != null) { DestroyProgram(_perturbF32); _perturbF32 = null; }
         FreeBuffer(ref _fxRefZ);
         FreeBuffer(ref _laFxRef);   // #1887
+        FreeBuffer(ref _laFxRefExp);   // #1819
         _perturbOrbit.Clear();
         foreach (var p in _colorByIdKind.Values) DestroyProgram(p);
         _colorByIdKind.Clear();

@@ -2292,9 +2292,9 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     private ID3D11Buffer? _laFxStepBuf;
     private ID3D11ShaderResourceView? _laFxStepSrv;
     private int _laFxStepAlloc;
-    private ID3D11Buffer? _laFxRefBuf;          // #1887
-    private ID3D11ShaderResourceView? _laFxRefSrv;
-    private int _laFxRefAlloc;
+    private ID3D11Buffer? _laFxRefBuf, _laFxRefExpBuf;          // #1887; #1819: mantissas (two-float), exponents
+    private ID3D11ShaderResourceView? _laFxRefSrv, _laFxRefExpSrv;
+    private int _laFxRefAlloc, _laFxRefExpAlloc;
 
     /// <summary>#1664 — needs no double shader ops. Under the same D3D11 gate as the fp64
     /// LA kernel (#1661).</summary>
@@ -2326,15 +2326,17 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             BeginFrameTiming();
             EnsureOutputBuffers(width, height, iterDst);
-            // #1887 — the reference as float-exp words (its own buffer: the plain float-exp
-            // kernel keeps the float2 one).
-            uint[] refFx = FracturingFog.Rendering.LaKernelSource.PackRefFloatExp(refZr, refZi, refLen);
-            EnsureStructured(ref _laFxRefBuf, ref _laFxRefSrv, ref _laFxRefAlloc, refFx.Length, sizeof(uint));
-            UploadUInts(_laFxRefBuf!, refFx);
+            // #1887 — the reference with an exponent per entry (its own buffers: the plain
+            // fp32 kernels keep the float ones). #1819 — two-float mantissas.
+            var (refM, refE) = FracturingFog.Rendering.LaKernelSource.PackRefFloatExp(refZr, refZi, refLen);
+            EnsureStructured(ref _laFxRefBuf, ref _laFxRefSrv, ref _laFxRefAlloc, refLen, 4 * sizeof(uint));
+            EnsureStructured(ref _laFxRefExpBuf, ref _laFxRefExpSrv, ref _laFxRefExpAlloc, refLen, sizeof(uint));
+            UploadUInts(_laFxRefBuf!, refM);
+            UploadUInts(_laFxRefExpBuf!, refE);
             _laFxParamsBuf ??= _device.CreateBuffer(new BufferDescription(
                 byteWidth: GpuLaFxParams.Bytes, bindFlags: BindFlags.ConstantBuffer,
                 usage: ResourceUsage.Dynamic, cpuAccessFlags: CpuAccessFlags.Write));
-            EnsureStructured(ref _laFxStepBuf, ref _laFxStepSrv, ref _laFxStepAlloc, laStepsFx.Length, sizeof(uint));
+            EnsureStructured(ref _laFxStepBuf, ref _laFxStepSrv, ref _laFxStepAlloc, laStepsFx.Length / 4, 4 * sizeof(uint));
             EnsureStructured(ref _laIntBuf, ref _laIntSrv, ref _laIntAlloc, laInts.Length, sizeof(uint));
             _csPerturbLaFx ??= CompileShaped(GpuGroupShapes.SlotPerturbFp32, FracturingFog.Rendering.LaKernelSource.BuildFloatExp(), label: "perturb-la-fx",
                 entryPoint: FracturingFog.Rendering.LaKernelSource.FloatExpEntryPoint);
@@ -2347,7 +2349,8 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             DispatchPerturbBands(Shape(GpuGroupShapes.SlotPerturbFp32), width, height, maxIter, srvCount: 4, " (LA, float-exp)", () =>
             {
                 _ctx.CSSetShader(_csPerturbLaFx);
-                _ctx.CSSetShaderResource(0, _laFxRefSrv);   // t0 (#1887: float-exp words)
+                _ctx.CSSetShaderResource(0, _laFxRefSrv);     // t0
+                _ctx.CSSetShaderResource(1, _laFxRefExpSrv);  // t1
                 _ctx.CSSetShaderResource(2, _laFxStepSrv);  // t2
                 _ctx.CSSetShaderResource(3, _laIntSrv);     // t3
             }, (rowBase, rows, band) =>
@@ -2707,6 +2710,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         try { _csPerturbFx?.Dispose(); } catch { }   // #1331
         try { _csPerturbLaFx?.Dispose(); _laFxParamsBuf?.Dispose(); _laFxStepSrv?.Dispose(); _laFxStepBuf?.Dispose(); } catch { }   // #1664
         try { _laFxRefSrv?.Dispose(); _laFxRefBuf?.Dispose(); } catch { }   // #1887
+        try { _laFxRefExpSrv?.Dispose(); _laFxRefExpBuf?.Dispose(); } catch { }   // #1819
         try { _csPerturbF32?.Dispose(); } catch { }
         try { _csPerturbFx2?.Dispose(); } catch { }   // #2030
         try { _csPerturbF32x2?.Dispose(); } catch { }

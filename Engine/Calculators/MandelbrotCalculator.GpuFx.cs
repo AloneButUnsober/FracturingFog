@@ -107,6 +107,7 @@ public sealed partial class MandelbrotCalculator
         LastFrameUsedGpuPerturbation = true;
         s_gpuTooSlowStrikes = 0;   // #2012
         LastFrameUsedGpuFloatExp = true;
+        LastFrameUsedGpuFloat2 = true;   // #1819
         LastFrameUsedGpuLa = true;
         LastFrameUsedGpuLaFloatExp = true;
         LastFrameUsedGpuLaTableFx = true;

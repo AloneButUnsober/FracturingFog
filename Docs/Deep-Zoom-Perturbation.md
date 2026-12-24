@@ -531,6 +531,9 @@ often the CPU and the GPU route are right.
   kernel with SA + BLA it is ahead or level to 1e15 and behind deeper (1.3–4 times slower), because the fp32 kernels
   have no SA or BLA to skip with. Cards at 1/32 or 1/64 move that line in its favour; the calibration measures it.
 - **Cost against one float:** 2–4 times.
+- **The LA kernel** of the fp32 route (`FF_GPU_LA_FX=1`) carries two floats in every fp32 mode (#1819): one float
+  was wrong on half the pixels of a high-period minibrot, and two cost it 1.1–1.5 times the dispatch
+  (`Docs/Technical/Period-Synchronised-LA-DesignPlan.md` §4.8.1).
 
 **Hence the policy** (`MandelbrotCalculator.GpuDeepPrecisionMode`, from
 `FF_GPU_PERTURB_PRECISION`; `ResolveDeepPrecision` picks the kernel):

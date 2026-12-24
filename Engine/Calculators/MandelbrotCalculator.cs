@@ -705,7 +705,9 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     /// (<see cref="IGpuKernel.RunPerturbLaFloatExp"/>) where the frame wants LA and the
     /// float-exp kernel is this device's deep kernel (<see cref="UseFloatExpKernel"/>). Off
     /// by default until measured on a GPU it pays on; FF_GPU_LA_FX=1 turns it on. Takes
-    /// precedence over the fp64 LA kernel when both apply.</summary>
+    /// precedence over the fp64 LA kernel when both apply. #1819 — its numbers are two floats
+    /// each, whichever fp32 mode asked for it: with one it was wrong on half the pixels of a
+    /// high-period minibrot, and two cost it 1.1–1.5 times the dispatch.</summary>
     public static bool UseGpuLaFloatExp { get; set; } = Environment.GetEnvironmentVariable("FF_GPU_LA_FX") == "1";
 
     /// <summary>#1664 — true when the last GPU perturbation frame ran the float-exp LA kernel.</summary>
@@ -3790,6 +3792,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
                     FinalZrBuffer, FinalZiBuffer, FinalDrBuffer, FinalDiBuffer);
                 useLa = true;   // the LA labels and work below
                 LastFrameUsedGpuFloatExp = true;
+                LastFrameUsedGpuFloat2 = true;   // #1819: two floats per number in every fp32 mode
             }
             else if (useLa)
             {

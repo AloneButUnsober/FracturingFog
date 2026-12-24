@@ -7,8 +7,9 @@ using System.Runtime.InteropServices;
 namespace FracturingFog.Rendering
 {
     /// <summary>#1664 — the cbuffer of the float-exp LA kernel (LaKernelSource.BuildFloatExp,
-    /// <c>PerturbLaFxParams</c>), byte for byte: 28 32-bit scalars, 112 bytes. Shared by the
-    /// D3D11 and Vulkan backends.</summary>
+    /// <c>PerturbLaFxParams</c>), byte for byte: 36 32-bit scalars, 144 bytes. Shared by the
+    /// D3D11 and Vulkan backends. #1819: the pixel scale and offsets, RefC, C and 1/Z have a
+    /// low word each (the fields ending in L): two floats, high + low.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct GpuLaFxParams
     {
@@ -19,9 +20,10 @@ namespace FracturingFog.Rendering
         public float AtRefCR, AtRefCI;
         public float AtCR, AtCI; public int AtCE;
         public float AtInvZR, AtInvZI; public int AtInvZE;
-        public int Pad0;
+        public float ScaleML, OffX0L, OffY0L;
+        public float AtRefCRL, AtRefCIL, AtCRL, AtCIL, AtInvZRL, AtInvZIL;
 
-        public const int Bytes = 112;
+        public const int Bytes = 144;
 
         /// <summary>#1887 — the float-exp LA kernel runs this AT: it has one, and its escape
         /// radius² fits the float the kernel compares |z'|² against.</summary>
@@ -45,8 +47,7 @@ namespace FracturingFog.Rendering
             int e = (int)el;
             var p = new GpuLaFxParams
             {
-                ScaleM = (float)Math.ScaleB(scale, -Math.ILogB(scale)), ScaleE = e,
-                OffX0 = (float)offsetX0, OffY0 = (float)offsetY0,
+                ScaleE = e,
                 Width = width, Height = height, MaxIter = maxIter, RefLen = refLen,
                 // #1887 — no AT where its escape radius² is past float's range (it runs to
                 // 2^256): leaving the AT at FLT_MAX instead (#1886's clamp) put up to 1.3 % of a
@@ -57,25 +58,33 @@ namespace FracturingFog.Rendering
                 // 2^256) became +∞, so the AT never escaped and a pixel that leaves it ran to
                 // the cap (in set). #1887: such an AT is not passed at all (AtLen 0, above).
                 AtEsc2 = (float)Math.Min(at.Esc2, float.MaxValue),
-                AtRefCR = (float)at.RefCRe, AtRefCI = (float)at.RefCIm,
             };
+            (p.ScaleM, p.ScaleML) = GpuFloat2.Split(Math.ScaleB(scale, -Math.ILogB(scale)));
+            (p.OffX0, p.OffX0L) = GpuFloat2.Split(offsetX0);
+            (p.OffY0, p.OffY0L) = GpuFloat2.Split(offsetY0);
+            (p.AtRefCR, p.AtRefCRL) = GpuFloat2.Split(at.RefCRe);
+            (p.AtRefCI, p.AtRefCIL) = GpuFloat2.Split(at.RefCIm);
+            Span<uint> c = stackalloc uint[4], iz = stackalloc uint[4];
             if (p.AtLen > 0 && at.CFx is { } cfx && at.InvZFx is { } izfx && at.ThrCFx is { } tfx)
             {
                 // #1886 — the float-exp AT (past double).
                 GpuFloatExp.Encode(tfx, out p.AtThrCM, out p.AtThrCE);
-                GpuFloatExp.Encode(cfx, out p.AtCR, out p.AtCI, out p.AtCE);
-                GpuFloatExp.Encode(izfx, out p.AtInvZR, out p.AtInvZI, out p.AtInvZE);
+                GpuFloatExp.Encode2(cfx, c, out p.AtCE);
+                GpuFloatExp.Encode2(izfx, iz, out p.AtInvZE);
             }
             else if (p.AtLen > 0)
             {
                 GpuFloatExp.Encode(at.ThrC, out p.AtThrCM, out p.AtThrCE);
-                GpuFloatExp.Encode(at.CRe, at.CIm, out p.AtCR, out p.AtCI, out p.AtCE);
-                GpuFloatExp.Encode(at.InvZRe, at.InvZIm, out p.AtInvZR, out p.AtInvZI, out p.AtInvZE);
+                GpuFloatExp.Encode2(at.CRe, at.CIm, c, out p.AtCE);
+                GpuFloatExp.Encode2(at.InvZRe, at.InvZIm, iz, out p.AtInvZE);
             }
             else
             {
                 p.AtThrCE = p.AtCE = p.AtInvZE = GpuFloatExp.ZeroExp;
             }
+            static float F(uint u) => BitConverter.UInt32BitsToSingle(u);
+            p.AtCR = F(c[0]); p.AtCI = F(c[1]); p.AtCRL = F(c[2]); p.AtCIL = F(c[3]);
+            p.AtInvZR = F(iz[0]); p.AtInvZI = F(iz[1]); p.AtInvZRL = F(iz[2]); p.AtInvZIL = F(iz[3]);
             return p;
         }
     }

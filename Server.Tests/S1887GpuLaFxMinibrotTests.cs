@@ -10,11 +10,11 @@
 // are float-exp. Checked on the Vulkan device (skipped without one):
 //   • S1864's antenna minibrots of periods 40 … 415 (~1e46 … ~1e498; past 1e290 on C6b's
 //     float-exp-pixel route), at their home framing: the GPU frame against the CPU frame
-//     within the #1664 budget (counts differ on ≤ 1.35 % of pixels, in / out ≤ 0.5 %) and no
-//     count more than 1 % off, with the AT (C5g) and without. (An AT whose escape radius²
+//     (counts differ on ≤ 0.2 % of pixels since #1819's two floats per number, ≤ 1.35 % with
+//     one; in / out ≤ 0.5 %) and no count more than 1 % off, with the AT (C5g) and without. (An AT whose escape radius²
 //     is past FLT_MAX, which #1886 clamped, put ~1.3 % of these frames' pixels off by up to
 //     95 %: the kernel now runs no AT there.)
-//   • the packed reference: each entry decodes to Z_n within a float rounding, including
+//   • the packed reference: each entry decodes to Z_n within a two-float rounding, including
 //     |Z_n| far below FLT_MIN.
 
 using System;
@@ -32,14 +32,15 @@ public sealed class S1887RefPackingTests
     [InlineData(5.77e-40, 0.0)]       // the p66 view's Z_66: a float denormal
     [InlineData(-3.1e-200, 2.2e-201)]
     [InlineData(0.0, 0.0)]
-    public void A_Reference_Entry_Decodes_To_Z_Within_A_Float_Rounding(double re, double im)
+    public void A_Reference_Entry_Decodes_To_Z_Within_A_Two_Float_Rounding(double re, double im)
     {
-        var w = LaKernelSource.PackRefFloatExp(new[] { 0.5, re }, new[] { 0.0, im }, 2);
-        Assert.Equal(2 * LaKernelSource.RefWordsFloatExp, w.Length);
-        var (dr, di) = GpuFloatExp.Decode(BitConverter.UInt32BitsToSingle(w[3]), BitConverter.UInt32BitsToSingle(w[4]), (int)w[5]);
-        double mag = Math.Max(Math.Abs(re), Math.Abs(im));
-        Assert.True(Math.Abs(dr - re) <= mag * 1.2e-7 && Math.Abs(di - im) <= mag * 1.2e-7, $"{re},{im} -> {dr},{di}");
-        if (mag > 0) Assert.InRange(Math.Max(Math.Abs(BitConverter.UInt32BitsToSingle(w[3])), Math.Abs(BitConverter.UInt32BitsToSingle(w[4]))), 1f, 1.9999999f);
+        // #1819 — two-float mantissas (four words) and the exponents beside them.
+        var (m, e) = LaKernelSource.PackRefFloatExp(new[] { 0.5, re }, new[] { 0.0, im }, 2);
+        Assert.Equal((8, 2), (m.Length, e.Length));
+        var (dr, di) = GpuFloatExp.Decode2(m.AsSpan(4, 4), (int)e[1]);
+        double mag = Math.Max(Math.Abs(re), Math.Abs(im)), eps = mag * Math.ScaleB(1, -47);
+        Assert.True(Math.Abs(dr - re) <= eps && Math.Abs(di - im) <= eps, $"{re},{im} -> {dr},{di}");
+        if (mag > 0) Assert.InRange(Math.Max(Math.Abs(BitConverter.UInt32BitsToSingle(m[4])), Math.Abs(BitConverter.UInt32BitsToSingle(m[5]))), 1f, 1.9999999f);
     }
 }
 
@@ -103,8 +104,8 @@ public sealed class S1887GpuLaFxMinibrotTests : IDisposable
         _out.WriteLine($"p{n} 1e{zl:F1} AT {at}: differ {differ}/{N} (max relative {maxRel:E2}), in/out {inOut}, CPU in set {inSet}; " +
                        $"fx px {gpu.LastFrameUsedGpuFloatExpPixels}, fx table {gpu.LastFrameUsedGpuLaTableFx}, fx AT {gpu.LastFrameUsedGpuLaAtFx}");
         Assert.True(inSet > 0 && inSet < N, "precondition: in-set and escaping pixels");
-        Assert.True(differ <= N * 135 / 10000, $"p{n}: counts differ on {differ}/{N}");
-        // The fp32 mantissa's error, not a wrong path: no count more than 1 % off.
+        Assert.True(differ <= N / 500, $"p{n}: counts differ on {differ}/{N}");   // #1819: 0 measured (one float: up to 1.3 %)
+        // A rounding's error, not a wrong path: no count more than 1 % off.
         Assert.True(maxRel < 0.01, $"p{n}: a count {maxRel:P1} off");
         // The kernel's AT is the CPU's where its Esc² fits a float, none where it doesn't (#1887).
         if (gpu.LastFrameUsedGpuLaAtFx) Assert.True(gpu.LastLaAtFx is { } a && a.Esc2 <= float.MaxValue);

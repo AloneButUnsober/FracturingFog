@@ -192,6 +192,13 @@ namespace FracturingFog
             return (double)(v >> drop) * Math.Pow(2, drop - bits);
         }
 
+        /// <summary>#1819 — a scene's centre in fixed point: the exact sum of its limbs.</summary>
+        internal static (BigInteger Re, BigInteger Im) Centre(DeepCostProbe.Scene s, int bits)
+        {
+            BigInteger Sum(string v) => v.Split('|').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).Aggregate(BigInteger.Zero, (a, l) => a + Fixed(l, bits));
+            return (Sum(s.X), Sum(s.Y));
+        }
+
         internal static int Exact(BigInteger cr, BigInteger ci, int maxIter, int bits)
         {
             BigInteger er2 = new BigInteger(512 * 512) << bits, zr = 0, zi = 0;

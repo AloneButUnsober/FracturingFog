@@ -269,60 +269,61 @@ void CSPerturbLA(uint3 tid : SV_DispatchThreadID)
 }
 ";
 
-    // ── #1664 — the same evaluator on the float-exp kernels (#1331) ─────────────
+    // ── #1664 / #1819 — the same evaluator on the float-exp kernels (#1331) ─────
     //
     // CSPerturbLA with no double: for GPUs whose fp64 runs at 1/32..1/64 of fp32 (or not
-    // at all), where the fast deep path is the float-exp one. Every value that leaves
-    // float range at depth is float-exp (a float mantissa, max(|m.x|, |m.y|) in [1, 2),
-    // with one shared int exponent; MandelbrotKernelSource.FxHelpers): δ, dc, dz/dc, the
-    // steps' A and B, both thresholds, and the AT's δc bound, C and 1/Z. The reference
-    // orbit, a step's reference point, z = Z + δ and the AT's own iterate z' and c' are
-    // O(1) and plain float, as in CSPerturbFX. The threshold tests compare float-exp
-    // numbers exactly (exponent, then mantissa), so a pixel takes the steps the double
-    // kernel takes except where a test falls within a float rounding of its bound.
+    // at all), where the fast deep path is the float-exp one. A value that leaves float
+    // range at depth has an int exponent of its own: δ, w, dc, dz/dc, the steps' Ref, A and
+    // B, the reference orbit, both thresholds, and the AT's δc bound, C and 1/Z.
+    // #1819: every mantissa δ depends on is two floats (~48 bits, Float2KernelSource, #2030:
+    // the sources of the arithmetic are named there): δ, w, dc, Ref, A, B, Z, and the AT's
+    // z', c', C and 1/Z. With one float (#1664) δ and Z were short for a pixel that runs
+    // through hundreds of thousands of iterations: half the pixels of the period-15,248
+    // minibrot view (1e57) took another count than on the CPU. The derivative, the
+    // thresholds and the escape and rebase tests stay one float (the tests read the high
+    // words), so a pixel takes the steps the double kernel takes except where a test falls
+    // within a float rounding of its bound.
     // Steps, schedules and outputs are CSPerturbLA's; the derivative goes out as
     // CSPerturbFX's (dz/dc · 2^gScaleE, #1660).
 
     /// <summary>#1664 — the float-exp LA entry point (<see cref="BuildFloatExp"/>).</summary>
     public const string FloatExpEntryPoint = "CSPerturbLAFX";
 
-    /// <summary>#1664 — 32-bit words per step of the float-exp step buffer (t2):
-    /// Ref re, im (float); A re, im (float mantissa), A exponent; B re, im, B exponent;
-    /// Thr mantissa, exponent; ThrC mantissa, exponent (<c>LaStageTable.GpuStepsFloatExp</c>).</summary>
-    public const int StepWordsFloatExp = 13;   // #1887: Ref as float-exp (was 12, Ref as float)
+    /// <summary>#1664 — 32-bit words per step of the float-exp step buffer (t2), read as
+    /// five uint4 (#1819; <c>GpuFloatExp.PackStep</c>): Ref high re, im, low re, im; A the
+    /// same; B the same; the exponents of Ref, A, B and Thr; Thr's mantissa, ThrC's mantissa
+    /// and exponent, 0.</summary>
+    public const int StepWordsFloatExp = GpuFloatExp.StepWords;
 
-    /// <summary>#1887 — the words per reference-orbit entry of the float-exp LA kernel's
-    /// <c>gRefFx</c>: Z_n as a float-exp complex (mantissa re, im, exponent).</summary>
-    public const int RefWordsFloatExp = 3;
-
-    /// <summary>#1887 — the reference orbit for the float-exp LA kernel (<c>gRefFx</c>, t0):
-    /// each Z_n as a float-exp complex. A plain float flushed |Z_n| below FLT_MIN (1.2e-38)
-    /// — near a nucleus the reference passes that close to 0 at every period on a minibrot
-    /// view past ~1e77 — and lost the 2·Z·δ term: every pixel ran to the cap.</summary>
-    public static uint[] PackRefFloatExp(double[] refZr, double[] refZi, int refLen)
+    /// <summary>#1887 / #1819 — the reference orbit for the float-exp LA kernel: each Z_n as
+    /// a two-float mantissa (t0, four words: high re, im, low re, im) and an exponent (t1).
+    /// A plain float flushed |Z_n| below FLT_MIN (1.2e-38) — near a nucleus the reference
+    /// passes that close to 0 at every period on a minibrot view past ~1e77 — and lost the
+    /// 2·Z·δ term: every pixel ran to the cap.</summary>
+    public static (uint[] Mantissa, uint[] Exp) PackRefFloatExp(double[] refZr, double[] refZi, int refLen)
     {
-        var a = new uint[refLen * RefWordsFloatExp];
+        var m = new uint[refLen * 4];
+        var x = new uint[refLen];
         for (int i = 0; i < refLen; i++)
         {
-            GpuFloatExp.Encode(refZr[i], refZi[i], out float mr, out float mi, out int e);
-            a[3 * i] = System.BitConverter.SingleToUInt32Bits(mr);
-            a[3 * i + 1] = System.BitConverter.SingleToUInt32Bits(mi);
-            a[3 * i + 2] = (uint)e;
+            GpuFloatExp.Encode2(refZr[i], refZi[i], System.MemoryExtensions.AsSpan(m, 4 * i, 4), out int e);
+            x[i] = (uint)e;
         }
-        return a;
+        return (m, x);
     }
 
-    /// <summary>#1664 — the float-exp LA kernel. Bindings: b0 params (112 bytes, all
-    /// 32-bit: <c>LaFxParams</c> on the host), t0 the reference orbit as float2, t2 the
-    /// float-exp steps (12 words each), t3 the integers (as <see cref="Build"/>), t15 the
-    /// #1394 mask; u0..u2 iter / smooth / finalZD, u3 gWork. (t1 is unused.)</summary>
+    /// <summary>#1664 — the float-exp LA kernel. Bindings: b0 params (144 bytes, all
+    /// 32-bit: <c>GpuLaFxParams</c> on the host), t0 / t1 the reference orbit
+    /// (<see cref="PackRefFloatExp"/>), t2 the steps (five uint4 each), t3 the integers (as
+    /// <see cref="Build"/>), t15 the #1394 mask; u0..u2 iter / smooth / finalZD, u3
+    /// gWork.</summary>
     public static string BuildFloatExp() => $"#define PERTURB_CHUNK {MandelbrotKernelSource.PerturbChunk}\n" + @"
-// 28 32-bit scalars (112 bytes). Matches the C# LaFxParams byte-for-byte.
+// 36 32-bit scalars (144 bytes). Matches the C# GpuLaFxParams byte-for-byte.
 cbuffer PerturbLaFxParams : register(b0)
 {
-    float gScaleM;      // pixel scale = gScaleM · 2^gScaleE, gScaleM in [1, 2)
+    float gScaleM;      // pixel scale = (gScaleM + gScaleML) · 2^gScaleE, gScaleM in [1, 2]
     int   gScaleE;
-    float gOffX0;
+    float gOffX0;       // (+ gOffX0L)
     float gOffY0;
     int   gWidth;
     int   gHeight;
@@ -339,7 +340,7 @@ cbuffer PerturbLaFxParams : register(b0)
     float gAtThrCM;     // the AT's δc bound (Chebyshev), float-exp
     int   gAtThrCE;
     float gAtEsc2;      // the AT's escape radius squared
-    float gAtRefCR;     // c' = RefC + C·δc (RefC plain float)
+    float gAtRefCR;     // c' = RefC + C·δc (RefC O(1), no exponent)
     float gAtRefCI;
     float gAtCR;        // C, float-exp
     float gAtCI;
@@ -347,18 +348,27 @@ cbuffer PerturbLaFxParams : register(b0)
     float gAtInvZR;     // z = InvZ·z', float-exp
     float gAtInvZI;
     int   gAtInvZE;
-    int   gPadL0;
+    float gScaleML;     // #1819: the low words
+    float gOffX0L;
+    float gOffY0L;
+    float gAtRefCRL;
+    float gAtRefCIL;
+    float gAtCRL;
+    float gAtCIL;
+    float gAtInvZRL;
+    float gAtInvZIL;
 }
 
-StructuredBuffer<uint>   gRefFx : register(t0);   // #1887: Z_n float-exp, 3 words (m.x, m.y, e)
-StructuredBuffer<uint>   gLaFx  : register(t2);
+StructuredBuffer<float4> gRefM  : register(t0);   // Z_n: .xy high, .zw low mantissa
+StructuredBuffer<int>    gRefE  : register(t1);   // its exponent (#1887)
+StructuredBuffer<uint4>  gLaFx  : register(t2);
 StructuredBuffer<uint>   gLaInt : register(t3);
 
 RWStructuredBuffer<uint>   gIter    : register(u0);
 RWStructuredBuffer<float>  gSmooth  : register(u1);
 RWStructuredBuffer<float4> gFinalZD : register(u2);
 RWStructuredBuffer<uint>   gWork    : register(u3);
-" + MandelbrotKernelSource.WaveFetch + MandelbrotKernelSource.FxHelpers + @"
+" + MandelbrotKernelSource.WaveFetch + MandelbrotKernelSource.FxHelpers + Float2KernelSource.Helpers + Float2KernelSource.FxHelpers2 + @"
 // a · b, float-exp.
 void FxMul(float2 am, int ae, float2 bm, int be, out float2 rm, out int re)
 {
@@ -370,27 +380,10 @@ void FxMul(float2 am, int ae, float2 bm, int be, out float2 rm, out int re)
 // FxZeroExp, the smallest exponent).
 bool FxGE(float am, int ae, float bm, int be) { return ae > be || (ae == be && am >= bm); }
 
-// A non-negative float as float-exp.
-void FxReal(float a, out float m, out int e)
-{
-    float2 v = float2(a, 0.0); e = 0;
-    FxNorm(v, e);
-    m = v.x;
-}
-
 float ChebM(float2 m) { return max(abs(m.x), abs(m.y)); }
 
-// #1887 — |a|² < |b|² for normalised float-exp complexes (mantissas' larger part in [1, 2),
-// so |m|² is in [1, 8)): decided by the exponents beyond a gap of 2.
-bool FxNormLess(float2 am, int ae, float2 bm, int be)
-{
-    if (bm.x == 0.0 && bm.y == 0.0) return false;
-    if (am.x == 0.0 && am.y == 0.0) return true;
-    int d = ae - be;
-    if (d >= 2) return false;
-    if (d <= -2) return true;
-    return dot(am, am) * Pow2(2 * d) < dot(bm, bm);
-}
+Cx2 C2(float hx, float hy, float lx, float ly) { Cx2 r; r.h = float2(hx, hy); r.l = float2(lx, ly); return r; }
+Cx2 C2Bits(uint4 q) { Cx2 r; r.h = asfloat(q.xy); r.l = asfloat(q.zw); return r; }
 
 void FxWriteLa(int idx, int n, float2 z, float2 dzf)
 {
@@ -414,12 +407,12 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
     uint rows = (uint)min(gBandRows, gHeight - gRowBase);
     bool taken = false;
     int idx = -1;
-    float2 dcM = float2(0.0, 0.0); int dcE = FxZeroExp;
-    float mdcM = 0.0; int mdcE = FxZeroExp;
-    float2 dM = float2(0.0, 0.0); int dE = FxZeroExp;   // δ
+    Cx2 dc = CZero2(); int dcE = FxZeroExp;
+    float mdcM = 0.0;                                   // max(|dc|), on dcE
+    Cx2 d = CZero2(); int dE = FxZeroExp;               // δ
     float2 vM = float2(1.0, 0.0); int vE = 0;           // dz/dc
     float2 z = float2(0.0, 0.0);
-    float2 x = float2(0.0, 0.0), c = float2(0.0, 0.0);  // the AT's z', c'
+    Cx2 x = CZero2(), c = CZero2();                     // the AT's z', c'
     float2 eM = float2(0.0, 0.0); int eE = FxZeroExp;   // the AT's dz'/dc'
     int n = 0, phase = 0, stage = 0, j = 0, k = 0, atMax = 0;
     int top = gStages - 1;
@@ -437,23 +430,24 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
             idx = py * gWidth + px;
             if (MaskSkips(idx)) { idx = -1; continue; }   // #1394
 
-            dcM = float2(gOffX0 + (float)px, gOffY0 + (float)py) * gScaleM;
+            dc = PixelDc(px, py);
             dcE = gScaleE;
-            FxNorm(dcM, dcE);
-            mdcM = ChebM(dcM); mdcE = dcE;
-            dM = float2(0.0, 0.0); dE = FxZeroExp;
+            F2Norm(dc, dcE);
+            mdcM = ChebM(dc.h);
+            d = CZero2(); dE = FxZeroExp;
             vM = float2(1.0, 0.0); vE = 0;
             z = float2(0.0, 0.0);
             n = 0; stage = top; j = 0;
             phase = 1;
-            if (gAtLen > 0 && FxGE(gAtThrCM, gAtThrCE, mdcM, mdcE))
+            if (gAtLen > 0 && FxGE(gAtThrCM, gAtThrCE, mdcM, dcE))
             {
                 phase = 0;
                 atMax = (gMaxIter - 1) / gAtLen + 1;
-                float2 tM; int tE;
-                FxMul(dcM, dcE, float2(gAtCR, gAtCI), gAtCE, tM, tE);
-                c = FxToFloat(tM, tE) + float2(gAtRefCR, gAtRefCI);
-                x = float2(0.0, 0.0); eM = float2(0.0, 0.0); eE = FxZeroExp; k = 0;
+                // c' = C·δc + RefC. C·δc is O(1) under the AT's bound.
+                c = C2(gAtRefCR, gAtRefCI, gAtRefCRL, gAtRefCIL);
+                int ce = dcE + gAtCE;
+                if (ce >= -100) c = CMulAdd2(C2(gAtCR, gAtCI, gAtCRL, gAtCIL), CScale2(dc, Pow2(min(ce, 127))), c);
+                x = CZero2(); eM = float2(0.0, 0.0); eE = FxZeroExp; k = 0;
             }
         }
 
@@ -464,23 +458,23 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
             if (phase == 0)
             {
                 // ── The AT (RunLaAt) ──
-                float2 neM = CMul(2.0 * x, eM); int neE = eE;
+                float2 neM = CMul(2.0 * x.h, eM); int neE = eE;
                 FxNorm(neM, neE);
                 FxAdd(neM, neE, float2(1.0, 0.0), 0, eM, eE);
-                x = CMul(x, x) + c;
+                x = CMulAdd2(x, x, c);
                 k++;
                 bool inSet = k >= atMax;
-                if (inSet || dot(x, x) > gAtEsc2)
+                if (inSet || dot(x.h, x.h) > gAtEsc2)
                 {
-                    float2 xm = x; int xe = 0;
-                    FxNorm(xm, xe);
-                    float2 zM; int zE;
-                    FxMul(xm, xe, float2(gAtInvZR, gAtInvZI), gAtInvZE, zM, zE);
-                    z = FxToFloat(zM, zE);
+                    Cx2 iz = C2(gAtInvZR, gAtInvZI, gAtInvZRL, gAtInvZIL);
+                    Cx2 xm = x; int xe = 0;
+                    F2Norm(xm, xe);
+                    d = CMul2(xm, iz); dE = xe + gAtInvZE;   // δ = z (reference index 0)
+                    F2Norm(d, dE);
+                    z = FxToFloat(d.h, dE);
                     float2 gM; int gE;
                     FxMul(eM, eE, float2(gAtCR, gAtCI), gAtCE, gM, gE);
-                    FxMul(gM, gE, float2(gAtInvZR, gAtInvZI), gAtInvZE, vM, vE);
-                    dM = zM; dE = zE;   // δ = z (reference index 0)
+                    FxMul(gM, gE, iz.h, gAtInvZE, vM, vE);
                     if (inSet) { n = gMaxIter; done = true; }
                     else { n = k * gAtLen; phase = 1; stage = top; j = 0; }
                 }
@@ -496,55 +490,51 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
                 {
                     uint s0 = gLaInt[2 * stage], last = gLaInt[2 * stage + 1];
                     uint ei2 = gStepsBase + 2 * (s0 + (uint)j);
-                    uint f0 = s0 * 13;
-                    if (FxGE(mdcM, mdcE, asfloat(gLaFx[f0 + 11]), asint(gLaFx[f0 + 12])))
+                    uint4 q0 = gLaFx[s0 * 5 + 4];
+                    if (FxGE(mdcM, dcE, asfloat(q0.y), (int)q0.z))
                     {
                         j = (int)gLaInt[ei2 + 1]; stage--;
                     }
                     else
                     {
-                        uint e = (s0 + (uint)j) * 13;
-                        // #1887 — Ref in float-exp (near a nucleus |Ref| falls below FLT_MIN).
-                        float2 sRM = float2(asfloat(gLaFx[e]), asfloat(gLaFx[e + 1])); int sRE = asint(gLaFx[e + 2]);
-                        float2 sAM = float2(asfloat(gLaFx[e + 3]), asfloat(gLaFx[e + 4])); int sAE = asint(gLaFx[e + 5]);
-                        float2 sBM = float2(asfloat(gLaFx[e + 6]), asfloat(gLaFx[e + 7])); int sBE = asint(gLaFx[e + 8]);
-                        float sThrM = asfloat(gLaFx[e + 9]); int sThrE = asint(gLaFx[e + 10]);
-                        float sThrCM = asfloat(gLaFx[e + 11]); int sThrCE = asint(gLaFx[e + 12]);
+                        uint e = (s0 + (uint)j) * 5;
+                        Cx2 sR = C2Bits(gLaFx[e]), sA = C2Bits(gLaFx[e + 1]), sB = C2Bits(gLaFx[e + 2]);
+                        int4 sE = (int4)gLaFx[e + 3];          // exponents of Ref, A, B, Thr
+                        uint4 sT = gLaFx[e + 4];
                         int sLen = (int)gLaInt[ei2], sNext = (int)gLaInt[ei2 + 1];
-                        float2 rdM; int rdE;
-                        FxAdd(sRM, sRE, dM, dE, rdM, rdE);          // Ref + δ
-                        float2 r2M; int r2E;
-                        FxAdd(sRM, sRE + 1, dM, dE, r2M, r2E);      // 2·Ref + δ
-                        float2 wM; int wE;
-                        FxMul(dM, dE, r2M, r2E, wM, wE);            // w = δ·(2·Ref + δ)
-                        if (FxGE(ChebM(wM), wE, sThrM, sThrE) || FxGE(mdcM, mdcE, sThrCM, sThrCE) || sLen > gMaxIter - n)
+
+                        // w = δ·(2·Ref + δ), the sum on the larger exponent of the two.
+                        int tE = max(sE.x + 1, dE);
+                        Cx2 da = F2Down(d, dE - tE);
+                        Cx2 T = CAdd2Loose(F2Down(sR, sE.x + 1 - tE), da);
+                        Cx2 w = CMul2(d, T); int wE = dE + tE;
+                        F2Norm(w, wE);
+                        if (FxGE(ChebM(w.h), wE, asfloat(sT.x), sE.w) || FxGE(mdcM, dcE, asfloat(sT.y), (int)sT.z) || sLen > gMaxIter - n)
                         {
                             j = sNext; stage--;
                         }
                         else
                         {
-                            // dz/dc' = A·(2·zs·dz/dc) + B
-                            float2 tM; int tE;
-                            FxMul(rdM, rdE + 1, vM, vE, tM, tE);
-                            float2 atM; int atE;
-                            FxMul(sAM, sAE, tM, tE, atM, atE);
-                            FxAdd(atM, atE, sBM, sBE, vM, vE);
-                            // δ' = A·w + B·δc
-                            float2 awM; int awE;
-                            FxMul(sAM, sAE, wM, wE, awM, awE);
-                            float2 bcM; int bcE;
-                            FxMul(sBM, sBE, dcM, dcE, bcM, bcE);
-                            FxAdd(awM, awE, bcM, bcE, dM, dE);
+                            // dz/dc' = A·(2·(Ref + δ)·dz/dc) + B, 2·(Ref + δ) = T + δ
+                            float2 aM = CMul(sA.h, CMul((T.h + da.h) + (T.l + da.l), vM)); int aE = sE.y + tE + vE;
+                            FxNorm(aM, aE);
+                            FxAdd(aM, aE, sB.h, sE.z, vM, vE);
+                            // δ' = A·w + B·δc, on the larger exponent of the two.
+                            int awE = sE.y + wE, bcE = sE.z + dcE;
+                            dE = max(awE, bcE);
+                            d = CMulAdd2(sA, F2Down(w, awE - dE), F2Down(CMul2(sB, dc), bcE - dE));
+                            F2Norm(d, dE);
                             n += sLen;
                             j++;
-                            uint nx = (s0 + (uint)j) * 13;
-                            float2 zM; int zE;
-                            FxAdd(float2(asfloat(gLaFx[nx]), asfloat(gLaFx[nx + 1])), asint(gLaFx[nx + 2]), dM, dE, zM, zE);
-                            z = FxToFloat(zM, zE);
-                            float zcM = ChebM(zM);
-                            if ((uint)j == last || (FxGE(ChebM(dM), dE, zcM, zE) && !(dE == zE && ChebM(dM) == zcM)))
+                            uint nx = (s0 + (uint)j) * 5;
+                            int nE = (int)gLaFx[nx + 3].x, zE = max(nE, dE);
+                            Cx2 dn = F2Down(d, dE - zE);
+                            Cx2 zn = CAdd2(F2Down(C2Bits(gLaFx[nx]), nE - zE), dn);
+                            z = FxToFloat(zn.h, zE);
+                            if ((uint)j == last || ChebM(dn.h) > ChebM(zn.h))
                             {
-                                j = 0; dM = zM; dE = zE;   // rebase: Z_0 = 0 (δ = z, exact); climb back to the top
+                                j = 0; d = zn; dE = zE;   // rebase: Z_0 = 0 (δ = z, exact); climb back to the top
+                                F2Norm(d, dE);
                                 stage = top;
                             }
                         }
@@ -560,33 +550,33 @@ void CSPerturbLAFX(uint3 tid : SV_DispatchThreadID)
                 }
                 else
                 {
-                    // #1887 — Z_n and z = Z_n + δ in float-exp (|Z_n| can be below FLT_MIN).
-                    uint r = 3u * (uint)j;
-                    float2 ZM = float2(asfloat(gRefFx[r]), asfloat(gRefFx[r + 1])); int ZE = asint(gRefFx[r + 2]);
-                    float2 zM; int zE;
-                    FxAdd(ZM, ZE, dM, dE, zM, zE);
-                    z = FxToFloat(zM, zE);
-                    float zmag2 = dot(z, z);
+                    // #1887 — Z_n and z = Z_n + δ keep their exponents (|Z_n| can be below FLT_MIN).
+                    float4 rm = gRefM[j]; int ZE = gRefE[j];
+                    int zE = max(ZE, dE);
+                    Cx2 Z = F2Down(C2(rm.x, rm.y, rm.z, rm.w), ZE - zE), da = F2Down(d, dE - zE);
+                    Cx2 zf = CAdd2(Z, da);
+                    z = FxToFloat(zf.h, zE);
                     // #1661 — no magnitude rebase at j = 0 (see CSPerturbLA).
-                    if (zmag2 >= gEscapeR2)
+                    if (dot(z, z) >= gEscapeR2)
                     {
                         done = true;
                     }
-                    else if ((j > 0 && FxNormLess(zM, zE, dM, dE)) || j + 1 >= gRefLen)
+                    else if ((j > 0 && dot(zf.h, zf.h) < dot(da.h, da.h)) || j + 1 >= gRefLen)
                     {
-                        dM = zM; dE = zE;
+                        d = zf; dE = zE;
+                        F2Norm(d, dE);
                         phase = 1; stage = top; j = 0;
                     }
                     else
                     {
-                        float2 nvM; int nvE;
-                        FxMul(zM, zE + 1, vM, vE, nvM, nvE);        // 2·z·dz/dc
+                        float2 nvM = CMul(zf.h, vM); int nvE = zE + 1 + vE;   // 2·z·dz/dc + 1
+                        FxNorm(nvM, nvE);
                         FxAdd(nvM, nvE, float2(1.0, 0.0), 0, vM, vE);
-                        float2 sM; int sE;
-                        FxAdd(ZM, ZE + 1, dM, dE, sM, sE);          // 2·Z + δ
-                        float2 tM; int tE;
-                        FxMul(sM, sE, dM, dE, tM, tE);
-                        FxAdd(tM, tE, dcM, dcE, dM, dE);
+                        // δ' = (2·Z + δ)·δ + δc, on the larger exponent of the two terms.
+                        Cx2 T = CAdd2Loose(CScale2(Z, 2.0), da);
+                        int pE = zE + dE, nE = max(pE, dcE);
+                        d = CMulAdd2(T, F2Down(d, pE - nE), F2Down(dc, dcE - nE)); dE = nE;
+                        F2Norm(d, dE);
                         j++; n++;
                     }
                 }
