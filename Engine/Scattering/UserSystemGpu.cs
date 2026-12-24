@@ -137,7 +137,8 @@ public static class UserSystemGpu
         sb.Append(m.IsMap ? "void UsMap(REAL y[DIM], REAL t, out REAL dy[DIM])\n{\n" : "void UsDeriv(REAL y[DIM], out REAL dy[DIM])\n{\n");
         var targets = new string[n];
         for (int k = 0; k < n; k++) targets[k] = $"dy[{k}]";
-        sb.Append(RealExpressionHlsl.Emit(sys.Rates, targets, k => Var(k, m.IsMap), "ur", "    ", out distinct));
+        string rates = RealExpressionHlsl.Emit(sys.Rates, targets, k => Var(k, m.IsMap), "ur", "    ", out distinct);
+        sb.Append(rates);
         if (m.CarriesTime) sb.Append($"    dy[{n}] = (REAL)1;\n");
         sb.Append("}\n\n");
 
@@ -171,6 +172,12 @@ public static class UserSystemGpu
         sb.Append("    return 0;\n}\n\n");
         if (state) EmitState(sb, m, sys, Var, ref distinct);
         if (m.IsMap) return sb.ToString();   // no integrator, no step cap
+
+        // #2353 — double functions are software (SoftDoubleSource) and FXC inlines every call: with a sine and a cosine in
+        // each of the seven stages it took two minutes (Driven Pendulum). A system whose rates call one therefore takes
+        // the template's loop over the stages, with the rates written once (5 s). Others keep the unrolled step, which
+        // runs 10 to 40 % faster in fp64 (GT 710).
+        if (s_software.IsMatch(rates)) sb.Append("#if DBL\n#define FAM_STAGE_LOOP 1\n#endif\n");
 
         // Step cap (UserSystemSystem.MaxStep), read through the template's FAM_MAXSTEP_T hook.
         sb.Append("#define FAM_MAXSTEP_T 1\n");
@@ -242,6 +249,10 @@ public static class UserSystemGpu
         if (sections) sb.Append("    }\n");
         sb.Append($"    if (t >= FP(0)) {{ body = {TimeLimitBody}; return 3; }}\n    return 0;\n}}\n\n");
     }
+
+    /// <summary>The functions that cost FXC most in double.</summary>
+    private static readonly System.Text.RegularExpressions.Regex s_software =
+        new(@"US_(a?(sin|cos|tan)h?|atan2|exp|log|pow)\(", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     private const string ProductionTail = """
 

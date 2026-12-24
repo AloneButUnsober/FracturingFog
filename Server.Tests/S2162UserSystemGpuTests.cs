@@ -186,6 +186,13 @@ public sealed class S2162UserSystemGpuTests
         string src = FracturingFog.Rendering.OdeKernelSource.Build(info.Family.Hlsl, info.Family.Dimension, info.Family.Channels, dbl: false);
         Assert.Contains("FAM_HMAX(y, t)", src);
 
+        // #2353: a sine in software doubles, seven times over, took FXC two minutes, so such a system loops over the
+        // stages in double; a system of plain arithmetic keeps the unrolled step, which runs faster.
+        const string loop = "#if DBL\n#define FAM_STAGE_LOOP 1\n#endif";
+        Assert.Contains(loop, info.Family.Hlsl);
+        foreach (var (rate, loops) in new[] { ("x*v - x^3/(1 + v^2) + sqrt(abs(x)) - sign(v)", false), ("-tanh(x)", true), ("exp(-x)", true), ("atan2(x, v)", true), ("abs(x)^1.5", true) })
+            Assert.Equal(loops, UserSystemGpu.For(UserSystemModel.For($"state x v\nx' = v\nv' = {rate}")).Family!.Hlsl.Contains(loop));
+
         // Same text = same family; another text = another key; an error has a reason.
         Assert.Same(info, UserSystemGpu.For(UserSystemModel.For(FractalParameters.UserSysDefaultText)));
         var other = UserSystemGpu.For(UserSystemModel.For(RegionFractalParams.UserSysDampedPendulumText));

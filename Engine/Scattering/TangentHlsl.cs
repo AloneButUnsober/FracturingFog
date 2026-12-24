@@ -47,9 +47,10 @@ public static class TangentHlsl
         (string From, string To)[]? replace = null)
     {
         var sb = new StringBuilder();
-        if (!family.Hlsl.Contains("FAM_STAGE_LOOP") && !family.Hlsl.Contains("FAM_MAP")) sb.Append("#define FAM_STAGE_LOOP 1\n");
         if (!family.Hlsl.Contains("US_true(")) sb.Append(RealExpressionHlsl.Prelude).Append('\n');
-        sb.Append(family.Hlsl).Append("\n\n// #2149 — the variational equations\n#define FAM_TANGENT 1\n").Append(functions);
+        sb.Append(family.Hlsl).Append("\n\n// #2149 — the variational equations\n#define FAM_TANGENT 1\n");
+        if (!family.Hlsl.Contains("FAM_MAP")) sb.Append("#ifndef FAM_STAGE_LOOP\n#define FAM_STAGE_LOOP 1\n#endif\n");   // some families loop in double only
+        sb.Append(functions);
 
         int n = model.Dimension;
         string? Var(int k)

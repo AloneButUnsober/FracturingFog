@@ -1112,6 +1112,13 @@ more than eight params keeps the extras at their declared values.
 - **Cost.** On a GT 710 at 160 x 100, mean of two runs before and after: Three-Body and Magnetised Black Hole within 1 % in fp64;
   in fp32 Three-Body 55 ms both times and Magnetised Black Hole 249 to 265 ms on D3D11.
 
+### 8.26 #2353 as built: user systems with functions build in seconds
+
+A user system whose rates call sin, exp or another function built its fp64 shader on D3D11 in up to two minutes: the
+unrolled step held seven copies of each software double function (§8.12). Such a system now takes the stage
+loop in double, as the built-in families with functions do: Driven Pendulum 119 s to 4.6 s, Driven Duffing
+Sections 21 s to 4.7 s. Systems of plain arithmetic keep the unrolled step, which runs 10 to 40 % faster in fp64.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in
