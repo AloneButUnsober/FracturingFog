@@ -30,11 +30,23 @@ What each pixel's colour shows.
                  unit of time, FLI the largest growth reached, MEGNO
                  a mean that settles at 2 on regular motion (pale)
                  and rises on chaotic motion (amber to brown)
+  FTLE, launch plane; Lyapunov exponent
+                 growth over every direction in the picture, and one
+                 exponent of the Lyapunov spectrum or their sum
+                 (#2234); pick it under Exponent
+  Invariant drift
+                 how far the declared invariants moved, the worst of
+                 them: the same trust map for any quantity the system
+                 should keep. It needs an invariant line (#2234)
+  Path length; Path length, after; Path length, before
+                 how much ground the orbit covers within Window, both
+                 ways, after the launch or before it (#2263). Creases
+                 mark the borders between kinds of motion
 ```
 
-Time to fate, Steps and Energy drift use the active colour theme;
+Time to fate, Steps, Energy drift and Invariant drift use the active colour theme;
 Palette scale sets how fast they cycle it (palette units per unit of
-the channel, × 24).
+the channel, × 24). Path length uses the theme too, ten times as densely.
 
 ```text
   Final angle    where an angle variable points at the end of the
@@ -48,7 +60,8 @@ Hue = fate, brightness = this channel keeps each fate's colour and
 draws the picked channel as brightness stripes on it: one dark-light-dark
 cycle per unit of the channel at Palette scale 1. The User System Volume
 keeps only each cell's fate and time, so there Steps, Energy drift,
-Final angle, FTLE, FLI and MEGNO have nothing to show.
+Final angle, Invariant drift, FTLE, FLI, MEGNO and the exponents have
+nothing to show.
 
 FTLE, FLI and MEGNO have a fixed scale each, whatever the theme; a higher
 Palette scale reaches its end sooner. With Hue = fate they run each fate's
@@ -56,9 +69,19 @@ colour from dark to bright. FF derives the extra equations from the text. If
 they pass the size limit, the section says so and the fates keep their
 colours. More: [Chaos indicators](../../guide/chaos-indicators.md).
 
+Path length has three settings of its own: **Window** (how far to follow each
+orbit), **Adds up** (arc length, or a p-norm with sharper creases) and **p**. It works for
+systems with no exit or attractor at all, and needs no derivatives. More:
+[Path length](../../guide/lagrangian-descriptors.md).
+
+The status bar's Drift badge and *Chaos at the view centre* under the
+parameters read the invariants too: the badge the whole frame, the panel the
+launch in the middle of the view.
+
 Batch: `--param UserSysColourBy=...`, `UserSysShadeByTime`,
 `UserSysChannelScale`, `PhysicsShadeFates`, `PhysicsAngleState`
-(counted from 0).
+(counted from 0), `PhysicsLyapunovIndex` (0 = the sum), `PhysicsLagrangianWindow`,
+`PhysicsLagrangianNorm`, `PhysicsLagrangianPower`.
 
 See also: [Physics Lab](../physics-lab.md#badges-and-render-states-2258)
 (the Drift badge reads the same drift).

@@ -37,7 +37,7 @@ public sealed class S1942HenonHeilesTests
     {
         "Henon-Heiles - Exit Basins", "Henon-Heiles - Poincare Section", "Henon-Heiles - Near Escape Energy",
         "Henon-Heiles - High Energy", "Henon-Heiles - Escape Time", "Henon-Heiles - Parallel Launch",
-        "Henon-Heiles - MEGNO Section",
+        "Henon-Heiles - MEGNO Section", "Henon-Heiles - Path Length Section",
     };
     private static readonly string[] Animations = { "Henon-Heiles: rising energy", "Henon-Heiles: turning launch" };
 

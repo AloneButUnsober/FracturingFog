@@ -136,7 +136,7 @@ public readonly struct MagnetisedBhOutcome
 }
 
 /// <summary>#1944 — one magnetised-black-hole scene built from <see cref="FractalParameters"/>.</summary>
-public sealed class MagnetisedBhScene
+public sealed class MagnetisedBhScene : ILaunchMap
 {
     public MagnetisedBhView View { get; }
     public double Field { get; }
@@ -213,7 +213,14 @@ public sealed class MagnetisedBhScene
 
     /// <summary>#2149 — the family's variational equations with this scene's field (ℰ and ℓ belong to the launch).</summary>
     public TangentField Tangent => _tangent ??= new TangentField(FamilyTangents.MagnetisedBh, ("b", Field));
-    private TangentField? _tangent;
+    private TangentField? _tangent, _launchTangent;
+    /// <summary>#2234 — the launch state, then ℰ and ℓ.</summary>
+    bool ILaunchMap.Launch(double a, double b, Span<double> s)
+    {
+        if (!LaunchState(a, b, s, out double e, out double l)) return false;
+        s[4] = e; s[5] = l;
+        return true;
+    }
     private static readonly int s_en = FamilyTangents.MagnetisedBh.Index("en"), s_l = FamilyTangents.MagnetisedBh.Index("l");
 
     /// <summary>Trace view point (a, c). <paramref name="s"/> (length ≥ 4) ends as the final state.
@@ -242,6 +249,7 @@ public sealed class MagnetisedBhScene
         {
             chaos.Begin(Tangent, s);
             chaos.SetConstant(s_en, e); chaos.SetConstant(s_l, l);
+            chaos.BeginPlane(this, a, c, _launchTangent ??= new TangentField(FamilyTangents.MagnetisedBhLaunch, ("b", Field)));   // #2234
         }
         var settings = Settings;
         var wrapped = new RecordingSystem<MagnetisedBhSystem, TRec>(sys, rec);

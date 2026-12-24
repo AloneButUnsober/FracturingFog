@@ -51,6 +51,16 @@ namespace FracturingFog.Rendering
         /// <summary>#2285 — measure and publish the frame on screen (the readout just opened).</summary>
         public void RefreshBasinStats() => Task.Run(PublishBasins);
 
+        /// <summary>#2234 — measure the launch at the centre of the view on screen, off the UI thread, on a copy
+        /// of its parameters.</summary>
+        public Task<LyapunovReport?> MeasureLyapunov()
+        {
+            var type = ViewState.FractalType;
+            var p = (ViewState.FractalParameters ?? new FractalParameters()).Clone();
+            double x = ViewState.CenterX, y = ViewState.CenterY;
+            return Task.Run(() => FracturingFog.Scattering.LyapunovReadout.AtViewCentre(type, p, x, y));
+        }
+
         /// <summary>Publish the legend of the frame on screen (a legend just opened). A theme's categories
         /// need the escape counts, which may be on the GPU: those come with a fresh frame.</summary>
         public void RefreshCategoryLegend()

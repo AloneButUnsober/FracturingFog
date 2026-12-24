@@ -30,6 +30,8 @@ public static class UserSystemExamples
             "Which well a damped double-well oscillator settles in."),
         ("User System - Driven Duffing Sections", "Driven Duffing sections", UserSystemGroups.Oscillators, false,
             "Four periodic motions of the driven oscillator, sampled once per drive period: fractal boundaries."),
+        ("User System - Duffing Tangle", "Duffing tangle (path length)", UserSystemGroups.Oscillators, false,
+            "No damping, no fates: the length of each orbit shows the curves that cross into a tangle at the saddle."),
         ("User System Volume - Duffing over Damping", "Duffing over damping (volume)", UserSystemGroups.Oscillators, false,
             "Duffing wells stacked over the damping: the basin boundaries as surfaces in 3D."),
         ("User System - Henon Map", "Henon map", UserSystemGroups.Maps, true,

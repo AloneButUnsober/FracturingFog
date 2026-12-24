@@ -135,14 +135,15 @@ public static class ScatteringIntegrator
     }
 
     /// <summary>#2149 — as <see cref="Trace{TSystem}"/>, with <paramref name="hook"/> told of every accepted
-    /// step. The scratch is twice as wide when there is one: a system with its tangent vector.</summary>
+    /// step. The scratch is twice as wide when there is one: a system with its tangent vector (#2234: as wide
+    /// as the system, when more columns go along).</summary>
     [SkipLocalsInit]
     internal static ScatterOutcome Trace<TSystem, THook>(ref TSystem sys, ref THook hook, Span<double> y, in ScatterSettings s)
         where TSystem : struct, IScatteringSystem
         where THook : struct, IStepHook
     {
-        int w = typeof(THook) == typeof(NoStepHook) ? MaxDimension : 2 * MaxDimension;
         int n = sys.Dimension;
+        int w = typeof(THook) == typeof(NoStepHook) || typeof(THook) == typeof(LagrangianHook) ? MaxDimension : typeof(THook) == typeof(FrameHook) ? Math.Max(1, n) : 2 * MaxDimension;
         if (n <= 0 || n > w || y.Length < n)
             throw new ArgumentException($"state dimension {n} out of range", nameof(y));
         int controlled = hook.Controlled(n);

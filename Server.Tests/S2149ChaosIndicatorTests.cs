@@ -282,9 +282,9 @@ public class S2149ChaosIndicatorTests
 
     // ── Whole traces ────────────────────────────────────────────────────────────────────────────────
 
-    private delegate (double[] Final, string Outcome) Tracer(double a, double b, ChaosTrace? chaos);
+    internal delegate (double[] Final, string Outcome) Tracer(double a, double b, ChaosTrace? chaos);
 
-    private static (string Name, Tracer Trace, double A0, double A1, double B0, double B1)[] Scenes()
+    internal static (string Name, Tracer Trace, double A0, double A1, double B0, double B1)[] Scenes()
     {
         static (double[], string) Run<T>(int n, Func<double[], T> f) { var s = new double[16]; var o = f(s); return (s, o!.ToString() + "|" + System.Text.Json.JsonSerializer.Serialize(o)); }
         var hh = new HenonHeilesScene(0.2, HenonHeilesView.Section, HenonHeilesLaunch.Tangential, 0, 200, 1e-8);

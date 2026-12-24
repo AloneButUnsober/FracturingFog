@@ -171,7 +171,7 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, Fracturi
                 return MagnetisedBhGpu.Launch(scene, a, c, st);
             },
             (idx, res, i) => Store(idx, MagnetisedBhGpu.OutcomeOf(res, i), res.Final.AsSpan(i * MagnetisedBhGpu.StateSize, stateCount), res.ChaosOf(i)),
-            CpuPixel, ct, solid);
+            CpuPixel, ct, solid, paint.Wants.CpuOnly);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;

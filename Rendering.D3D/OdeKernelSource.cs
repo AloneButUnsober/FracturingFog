@@ -95,6 +95,17 @@
 // maximum, the integral of Y and the time. It needs FAM_STAGE_LOOP (or FAM_MAP), which keeps each family
 // function at one call site. Families without it compile to the same kernel as before.
 //
+// #2263 — FAM_DESCRIPTOR: a Lagrangian descriptor beside the orbit, the twin of
+// Engine/Scattering/LagrangianDescriptor.cs, whose header has the definitions, their sources and the limits of
+// what it shows. 1 = arc length, 2 = p-norm. FAM_DESC_N = the state variables that count, FAM_DESC_FP = the
+// family constant that holds the window, followed by the p and the direction (1, or -1 for a launch's past:
+// the rates change sign, the family's rules read a time that runs backward, and the trace ends with the
+// window). One REAL is carried between passes and written last. The velocities and their powers are worked
+// out in single precision in both builds: what a step adds is good to seven digits, far below a colour.
+// A last step counts up to where it met the exit rule, found by bisection on the interpolated orbit; that and the
+// outcome test share one loop, so the family's rules keep their one call site.
+// It needs FAM_STAGE_LOOP or FAM_MAP; a map has no past. Families without it compile to the same kernel as before.
+//
 // #2163: the double build also carries the software double library (SoftDoubleSource: FDLIBM
 // ports of exp / log / pow / sin / cos / atan / atan2, plus tan, asin, acos, sqrt, a corrected
 // divide, floor / ceil / trunc). A family calls them through R_sin, R_cos, R_tan, R_exp, R_log,
@@ -135,13 +146,14 @@ public static class OdeKernelSource
     /// <summary>#2149 — chaos values per item (after the channels), and the accumulators a pass carries.</summary>
     public const int ChaosOutputs = 4, ChaosAccumulators = 5;
 
-    /// <summary>Output words per item (<paramref name="tangent"/>: with the chaos values, #2149).</summary>
-    public static int Stride(int dim, int channels, bool dbl, bool tangent = false)
-        => 2 + (1 + dim + System.Math.Max(1, channels) + (tangent ? ChaosOutputs : 0)) * (dbl ? 2 : 1);
+    /// <summary>Output words per item (<paramref name="tangent"/>: with the chaos values, #2149;
+    /// <paramref name="descriptor"/>: with a Lagrangian descriptor, #2263).</summary>
+    public static int Stride(int dim, int channels, bool dbl, bool tangent = false, bool descriptor = false)
+        => 2 + (1 + dim + System.Math.Max(1, channels) + (tangent ? ChaosOutputs : 0) + (descriptor ? 1 : 0)) * (dbl ? 2 : 1);
 
     /// <summary>Resumable-state words per item.</summary>
-    public static int StateStride(int dim, int channels, bool dbl, bool tangent = false)
-        => 3 + (2 + dim + System.Math.Max(1, channels) + (tangent ? dim + ChaosAccumulators : 0) + (tangent ? 2 : 1) * dim) * (dbl ? 2 : 1);
+    public static int StateStride(int dim, int channels, bool dbl, bool tangent = false, bool descriptor = false)
+        => 3 + (2 + dim + System.Math.Max(1, channels) + (tangent ? dim + ChaosAccumulators : 0) + (tangent ? 2 : 1) * dim + (descriptor ? 1 : 0)) * (dbl ? 2 : 1);
 
     /// <summary>A REAL literal (double with the L suffix, or float).</summary>
     public static string Lit(double v, bool dbl)
@@ -344,6 +356,77 @@ REAL TanMapStep(REAL v0[DIM], REAL v1[DIM], inout REAL q[TAN_N])
 }
 #endif
 
+#ifdef FAM_DESCRIPTOR
+#if !defined(FAM_STAGE_LOOP) && !defined(FAM_MAP)
+#error FAM_DESCRIPTOR needs FAM_STAGE_LOOP or FAM_MAP
+#endif
+#define DESC_WINDOW FP(FAM_DESC_FP)
+#define DESC_POWER FP(FAM_DESC_FP + 1)
+#define DESC_DIR FP(FAM_DESC_FP + 2)
+#define DESC_MAX {{c(1e12)}}
+REAL DescAdd(REAL sum, float mean, REAL h)
+{
+    REAL add = (REAL)mean * h;
+    return Finite(add) ? min(sum + add, DESC_MAX) : sum;
+}
+// LagrangianDescriptor.Step: from y0 (rates d0) to y1 (rates d1) over h, begun at t0, up to the share met; the new sum.
+REAL DescStep(REAL y0[DIM], REAL d0[DIM], REAL y1[DIM], REAL d1[DIM], REAL h, REAL t0, REAL met, REAL sum)
+{
+    REAL rest = DESC_WINDOW - t0;
+    if (!(rest > {{c(0)}})) return sum;
+    REAL inv = RCP(h);
+    float part = min((float)met, rest < h ? (float)(rest * inv) : 1.0f);
+    float m[FAM_DESC_N], a[FAM_DESC_N], b[FAM_DESC_N];
+    [unroll] for (int i = 0; i < FAM_DESC_N; i++) { m[i] = 6.0f * (float)((y1[i] - y0[i]) * inv); a[i] = (float)d0[i]; b[i] = (float)d1[i]; }
+    float s = 0.0f;
+#if FAM_DESCRIPTOR == 1
+    [loop] for (int g = 0; g < 3; g++)   // Gauss-Legendre
+    {
+        float q = part * (g == 0 ? 0.11270167f : g == 1 ? 0.5f : 0.88729833f), r = 1.0f - q;
+        float u[FAM_DESC_N], big = 0.0f, d = 0.0f;
+        [unroll] for (int i = 0; i < FAM_DESC_N; i++) { u[i] = m[i] * q * r + a[i] * r * (1.0f - 3.0f * q) + b[i] * q * (3.0f * q - 2.0f); big = max(big, abs(u[i])); }
+        float scale = big > 0.0f ? 1.0f / big : 0.0f;   // squares stay inside the float range
+        [unroll] for (int j = 0; j < FAM_DESC_N; j++) d += (u[j] * scale) * (u[j] * scale);
+        s += (g == 1 ? 0.44444444f : 0.27777778f) * big * sqrt(d);
+    }
+#else
+    float p = (float)DESC_POWER;
+    float u0[FAM_DESC_N], f0[FAM_DESC_N];
+    [loop] for (int g = 0; g < 5; g++)   // the cuts of a step in four
+    {
+        float q = part * 0.25f * (float)g, r = 1.0f - q;
+        [unroll] for (int i = 0; i < FAM_DESC_N; i++)
+        {
+            float u = m[i] * q * r + a[i] * r * (1.0f - 3.0f * q) + b[i] * q * (3.0f * q - 2.0f);
+            float f = u * pow(abs(u), p), du = g == 0 ? 0.0f : u - u0[i], big = g == 0 ? 0.0f : max(abs(u), abs(u0[i]));
+            if (g > 0) s += 0.25f * (abs(du) > 1e-2f * big ? (f - f0[i]) / ((p + 1.0f) * du) : pow(abs(0.5f * (u + u0[i])), p));
+            u0[i] = u; f0[i] = f;
+        }
+    }
+#endif
+    return DescAdd(sum, s * part, h);
+}
+// LagrangianDescriptor.MapStep: one iteration.
+REAL DescMapStep(REAL y0[DIM], REAL y1[DIM], REAL t0, REAL sum)
+{
+    if (!(t0 + {{c(1)}} <= DESC_WINDOW)) return sum;
+    float s = 0.0f;
+#if FAM_DESCRIPTOR == 1
+    float u[FAM_DESC_N], big = 0.0f, d = 0.0f;
+    [unroll] for (int i = 0; i < FAM_DESC_N; i++) { u[i] = (float)(y1[i] - y0[i]); big = max(big, abs(u[i])); }
+    float scale = big > 0.0f ? 1.0f / big : 0.0f;
+    [unroll] for (int j = 0; j < FAM_DESC_N; j++) d += (u[j] * scale) * (u[j] * scale);
+    s = big * sqrt(d);
+#else
+    [unroll] for (int i = 0; i < FAM_DESC_N; i++) s += pow(abs((float)(y1[i] - y0[i])), (float)DESC_POWER);
+#endif
+    return DescAdd(sum, s, {{c(1)}});
+}
+#define FAM_TIME(tt) (DESC_DIR * (tt))
+#else
+#define FAM_TIME(tt) tt
+#endif
+
 #ifdef FAM_MAXSTEP_CH
 #define FAM_HMAX(yy, tt) FamMaxStepCh(yy, tt, ch)
 #elif defined(FAM_MAXSTEP_T)
@@ -354,7 +437,7 @@ REAL TanMapStep(REAL v0[DIM], REAL v1[DIM], inout REAL q[TAN_N])
 #ifdef FAM_CHECK_STATE
 #define FAM_CHECK(yy, tt, cc, bb) FamCheck(yy, tt, cc, bb)
 #else
-#define FAM_CHECK(yy, tt, cc, bb) FamClassify(yy, tt, cc, bb)
+#define FAM_CHECK(yy, tt, cc, bb) FamClassify(yy, FAM_TIME(tt), cc, bb)
 #endif
 
 #ifdef FAM_STAGE_LOOP
@@ -424,6 +507,9 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 #ifdef FAM_TANGENT
     REAL v[DIM], q[TAN_N];
 #endif
+#ifdef FAM_DESCRIPTOR
+    REAL desc = {{c(0)}};
+#endif
     REAL rtol = P[0] > {{c(0)}} ? P[0] : {{c(1e-9)}};
     REAL atol = P[1] > {{c(0)}} ? P[1] : {{c(1e-12)}};
     int maxSteps = max(1, (int)MaxSteps);
@@ -436,6 +522,9 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
     uint sk = so + 3 + RW * (2 + DIM + NCH + DIM + TAN_N);
 #else
     uint sk = so + 3 + RW * (2 + DIM + NCH);
+#endif
+#ifdef FAM_DESCRIPTOR
+    uint sd = so + StateStride - RW;   // the last REAL
 #endif
 #if defined(FAM_STAGE_LOOP) && !defined(FAM_MAP)
     REAL ks[7][DIM];        // ks[0] = k1 ... ks[6] = k7 = f(yn)
@@ -468,6 +557,9 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
     {
         if (State[so] != 0) return;   // finished in an earlier pass
         steps = (int)State[so + 1]; attempts = (int)(State[so + 2] & 0x7FFFFFFFu);
+#ifdef FAM_DESCRIPTOR
+        desc = Get(State, sd);
+#endif
         h = Get(State, so + 3);
         t = Get(State, so + 3 + RW);
         [unroll] for (int i = 0; i < DIM; i++) y[i] = Get(State, so + 3 + RW * (2 + i));
@@ -504,6 +596,9 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
             REAL g = TanMapStep(v, w, q);
             [unroll] for (int m = 0; m < DIM; m++) v[m] = g > {{c(0)}} ? w[m] * g : {{c(0)}};
         }
+#endif
+#ifdef FAM_DESCRIPTOR
+        desc = DescMapStep(y, yn, t, desc);
 #endif
         [unroll] for (int i = 0; i < DIM; i++) y[i] = yn[i];
         steps++;
@@ -545,7 +640,7 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         ch[FAM_SEG_CH + 1] += {{c(1)}};
 #endif
         attempts++;
-        REAL hMax = FAM_HMAX(y, t);
+        REAL hMax = FAM_HMAX(y, FAM_TIME(t));
         if (h > hMax) h = hMax;
         if (!(h > {{c(0)}}) || !Finite(h))
         {
@@ -585,7 +680,11 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 #endif
             REAL kn[DIM];
             FamDeriv(tmp, kn);
+#ifdef FAM_DESCRIPTOR
+            [unroll] for (int i = 0; i < DIM; i++) ks[st][i] = DESC_DIR * kn[i];
+#else
             [unroll] for (int i = 0; i < DIM; i++) ks[st][i] = kn[i];
+#endif
 #ifdef FAM_TANGENT
             FamTangent(tmp, tv, kn);
             [unroll] for (int m = 0; m < DIM; m++) kv[st][m] = kn[m];
@@ -607,6 +706,10 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 
         if (finite && err <= {{c(1)}})
         {
+#ifdef FAM_DESCRIPTOR
+            REAL y0[DIM], e0[DIM], e1[DIM], begun = t;
+            [unroll] for (int e = 0; e < DIM; e++) { y0[e] = y[e]; e0[e] = ks[0][e]; e1[e] = ks[6][e]; }
+#endif
             t += h;
             steps++;
 #ifdef FAM_SEGMENT
@@ -623,9 +726,37 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
 #endif
             [unroll] for (int i = 0; i < DIM; i++) { y[i] = tmp[i]; ks[0][i] = ks[6][i]; }
             FamObserve(y, h, ch);
+#ifdef FAM_DESCRIPTOR
+            int b = -1, cl = 0;
+            REAL lo = {{c(0)}}, met = {{c(1)}}, at = {{c(1)}};
+            [loop] for (int e = 0; e <= 16; e++)   // 0: the outcome test; then where the step met it
+            {
+                REAL ye[DIM], ce[NCH], te = t, r = {{c(1)}} - at;
+                if (e > 0) te = t - r * h;
+                [unroll] for (int i = 0; i < DIM; i++)
+                    ye[i] = e == 0 ? y[i] : r * r * ({{c(1)}} + {{c(2)}} * at) * y0[i] + at * at * ({{c(3)}} - {{c(2)}} * at) * y[i] + h * at * r * (r * e0[i] - at * e1[i]);
+                [unroll] for (int j = 0; j < NCH; j++) ce[j] = ch[j];
+                int be;
+                int f = FAM_CHECK(ye, te, ce, be);
+                if (e == 0)
+                {
+                    cl = f; b = be; t = te;
+                    [unroll] for (int m = 0; m < NCH; m++) ch[m] = ce[m];
+                    if (cl == 0 || cl == 3) break;
+                }
+                else if (f != 0) met = at;
+                else lo = at;
+                at = RL(0.5) * (lo + met);
+            }
+            desc = DescStep(y0, e0, y, e1, h, begun, met, desc);
+#else
             int b;
             int cl = FAM_CHECK(y, t, ch, b);
+#endif
             if (cl != 0) { fate = cl; body = b; break; }
+#ifdef FAM_DESCRIPTOR
+            if (DESC_DIR < {{c(0)}} && (t >= DESC_WINDOW || desc >= DESC_MAX)) break;   // the past ends with the window
+#endif
             REAL f = err == {{c(0)}} ? {{c(5)}} : min({{c(5)}}, max({{c(0.2)}}, {{c(0.9)}} * pw));
             h *= f;
 #ifdef FAM_SEGMENT
@@ -702,6 +833,9 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
     {
         State[so] = 0;
         State[so + 1] = (uint)steps; State[so + 2] = (uint)attempts;
+#ifdef FAM_DESCRIPTOR
+        Put(State, sd, desc);
+#endif
         Put(State, so + 3, h);
         Put(State, so + 3 + RW, t);
         [unroll] for (int i = 0; i < DIM; i++) Put(State, so + 3 + RW * (2 + i), y[i]);
@@ -735,6 +869,9 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
     Put(Out, o + 2 + RW * (2 + DIM + NCH), q[1]);
     Put(Out, o + 2 + RW * (3 + DIM + NCH), q[3]);
     Put(Out, o + 2 + RW * (4 + DIM + NCH), q[4]);
+#endif
+#ifdef FAM_DESCRIPTOR
+    Put(Out, o + Stride - RW, desc);
 #endif
 }
 """;

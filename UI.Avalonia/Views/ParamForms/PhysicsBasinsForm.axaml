@@ -409,7 +409,7 @@
 
             <!-- #1942 — Hénon-Heiles exit basins. -->
             <Grid IsVisible="{Binding IsHenonHeilesBasins}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="View:" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="0" Grid.Column="1"
                           ItemsSource="{Binding HenonHeilesViews}"
@@ -419,12 +419,17 @@
                 <ComboBox Grid.Row="1" Grid.Column="1"
                           ItemsSource="{Binding HenonHeilesChannels}"
                           SelectedItem="{Binding HenonHeilesChannel, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="Exit: which channel the particle leaves through. EscapeTime: how long it stays. TurningPoints: how often it turns back. SaddleDistance: how close it passes a saddle. FinalAngle: the direction it ends up in, one turn on the blue-amber Phase Wheel. Megno, Fli, Ftle: how fast launches next to each other part, each on its own fixed scale (Megno: pale at 2 = regular, amber to brown = chaotic). They take two to four times as long." />
+                          ToolTip.Tip="Exit: which channel the particle leaves through. EscapeTime: how long it stays. TurningPoints: how often it turns back. SaddleDistance: how close it passes a saddle. FinalAngle: the direction it ends up in, one turn on the blue-amber Phase Wheel. Megno, Fli, Ftle: how fast launches next to each other part, each on its own fixed scale (Megno: pale at 2 = regular, amber to brown = chaotic). They take two to four times as long. FtleMax: the fastest parting over every direction in the picture; its bright ridges run along the borders between flows. Lyapunov: one exponent of the spectrum, pale at 0. Those two run on the CPU. LagrangianForward, LagrangianBackward, LagrangianSum: how much ground the orbit covers after the launch, before it, or both, within a window; creases mark the borders between kinds of motion." />
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Channel scale:" VerticalAlignment="Center" IsVisible="{Binding HhUsesChannel}" />
                 <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding HhUsesChannel}"
                                Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
                                Value="{Binding HenonHeilesChannelScale, Mode=TwoWay}" Margin="0,2"
-                               ToolTip.Tip="Palette density of the channel colouring. Megno, Fli, Ftle: higher values reach the end of the scale sooner." />
+                               ToolTip.Tip="Palette density of the channel colouring. Megno, Fli, Ftle, FtleMax, Lyapunov: higher values reach the end of the scale sooner." />
+                <TextBlock Grid.Row="7" Grid.Column="0" Text="Exponent:" VerticalAlignment="Center" IsVisible="{Binding PicksLyapunov}" />
+                <ComboBox Grid.Row="7" Grid.Column="1" IsVisible="{Binding PicksLyapunov}" c:Help.Topic="params.chaos"
+                          ItemsSource="{Binding PhysicsLyapunovChoices}"
+                          SelectedIndex="{Binding PhysicsLyapunovIndex, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Which exponent of the Lyapunov spectrum to draw: amber where nearby launches part in that direction, blue where they close in. A motion with fewer directions than this has none. The sum is how fast a small volume grows (0 for a motion that keeps its energy). --param PhysicsLyapunovIndex=2 (0 = the sum)" />
                 <CheckBox Grid.Row="6" Grid.Column="1" IsVisible="{Binding HhUsesChannel}" Content="Hue = exit, brightness = this channel"
                           IsChecked="{Binding PhysicsShadeFates, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Keep each exit's colour and draw the channel as brightness stripes on it (batch: PhysicsShadeFates)." />
@@ -436,7 +441,7 @@
                           ToolTip.Tip="With flat exit colours, trace only the ring of each 16 x 16 tile and fill tiles whose ring has one outcome. Faster, on the CPU and on the GPU; can miss an island of another exit smaller than a tile. Off with Relief 3D and with a theme that colours by more than the exit." />
                 <TextBlock Grid.Row="5" Grid.Column="1" IsVisible="{Binding SolidBlocksWaiting}" Text="{Binding SolidBlocksWaitingText}"
                            TextWrapping="Wrap" FontSize="11" Foreground="#FFCC00" Margin="0,2" />
-                <TextBlock Grid.Row="7" Grid.Column="1"
+                <TextBlock Grid.Row="8" Grid.Column="1"
                            Text="Each exit channel is its own colour (up, lower left, lower right); dark grey is the potential wall where no launch has this energy. A Billiard theme colours the exits directly."
                            TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4" />
             </Grid>
@@ -517,11 +522,11 @@
 
             <!-- #2262 — the shared outcome colouring. -->
             <Grid IsVisible="{Binding PhColourRows}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding PhysicsColourBys}"
                           SelectedItem="{Binding PhysicsColourBy, Mode=TwoWay}" Margin="0,2"
-                          ToolTip.Tip="Fate: one colour per outcome, darker for later ones. Time: how long it took. Steps: integrator steps used. FinalAngle: the angle at the end (which one depends on the type; see its help page), one turn on the blue-amber Phase Wheel. Megno, Fli, Ftle: how fast launches next to each other part, each on its own fixed scale (Megno: pale at 2 = regular, amber to brown = chaotic). They take two to four times as long." />
+                          ToolTip.Tip="Fate: one colour per outcome, darker for later ones. Time: how long it took. Steps: integrator steps used. FinalAngle: the angle at the end (which one depends on the type; see its help page), one turn on the blue-amber Phase Wheel. Megno, Fli, Ftle: how fast launches next to each other part, each on its own fixed scale (Megno: pale at 2 = regular, amber to brown = chaotic). They take two to four times as long. FtleMax: the fastest parting over every direction in the picture; its bright ridges run along the borders between flows. Lyapunov: one exponent of the spectrum, pale at 0. Those two run on the CPU. LagrangianForward, LagrangianBackward, LagrangianSum: how much ground the orbit covers after the launch, before it, or both, within a window; creases mark the borders between kinds of motion." />
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Angle variable:" VerticalAlignment="Center" IsVisible="{Binding PhPicksAngle}" />
                 <ComboBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding PhPicksAngle}"
                           ItemsSource="{Binding PhysicsAngleNames}"
@@ -531,7 +536,12 @@
                 <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding PhUsesChannel}"
                                Minimum="0.01" Maximum="100" Increment="0.1" FormatString="0.##########"
                                Value="{Binding PhysicsChannelScale, Mode=TwoWay}" Margin="0,2"
-                               ToolTip.Tip="Palette density of the channel: higher values cycle the palette (or the stripes) faster. An angle repeats this many times per turn, rounded. Megno, Fli, Ftle: higher values reach the end of the scale sooner." />
+                               ToolTip.Tip="Palette density of the channel: higher values cycle the palette (or the stripes) faster. An angle repeats this many times per turn, rounded. Megno, Fli, Ftle, FtleMax, Lyapunov: higher values reach the end of the scale sooner." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Exponent:" VerticalAlignment="Center" IsVisible="{Binding PicksLyapunov}" />
+                <ComboBox Grid.Row="6" Grid.Column="1" IsVisible="{Binding PicksLyapunov}" c:Help.Topic="params.chaos"
+                          ItemsSource="{Binding PhysicsLyapunovChoices}"
+                          SelectedIndex="{Binding PhysicsLyapunovIndex, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Which exponent of the Lyapunov spectrum to draw: amber where nearby launches part in that direction, blue where they close in. A motion with fewer directions than this has none. The sum is how fast a small volume grows (0 for a motion that keeps its energy). --param PhysicsLyapunovIndex=2 (0 = the sum)" />
                 <CheckBox Grid.Row="3" Grid.Column="1" IsVisible="{Binding PhUsesChannel}" Content="Hue = fate, brightness = this channel"
                           IsChecked="{Binding PhysicsShadeFates, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Keep each outcome's colour and draw the channel as brightness stripes on it (Megno, Fli, Ftle: from dark to bright)." />
@@ -542,6 +552,25 @@
                 <TextBlock Grid.Row="5" Grid.Column="1" IsVisible="{Binding SolidBlocksWaiting}" Text="{Binding SolidBlocksWaitingText}"
                            TextWrapping="Wrap" FontSize="11" Foreground="#FFCC00" Margin="0,2" />
             </Grid>
+
+            <!-- #2263 — the Lagrangian descriptor's own settings, for Hénon-Heiles and the shared colouring alike. -->
+            <Grid IsVisible="{Binding PhPicksLagrangian}" ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto" c:Help.Topic="params.lagrangian">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Window:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0.01" Maximum="100000" Increment="1" FormatString="0.######"
+                               Value="{Binding PhysicsLagrangianWindow, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="How far to follow each orbit, in the system's own time, after the launch and before it. A longer window shows finer creases; it is never longer than the time limit. --param PhysicsLagrangianWindow=10" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Adds up:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding PhysicsLagrangianNorms}"
+                          SelectedIndex="{Binding PhysicsLagrangianNormIndex, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Arc length: the length of the orbit in the space of positions and velocities. p-norm: every variable's speed to the power p, which draws the creases sharper. --param PhysicsLagrangianNorm=PNorm" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="p:" VerticalAlignment="Center" IsVisible="{Binding PicksLagrangianPower}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding PicksLagrangianPower}"
+                               Minimum="0.05" Maximum="1" Increment="0.05" FormatString="0.##"
+                               Value="{Binding PhysicsLagrangianPower, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="The power of the p-norm. Smaller: sharper creases. --param PhysicsLagrangianPower=0.5" />
+            </Grid>
+            <TextBlock Text="{Binding PhLagrangianNote}" IsVisible="{Binding PhLagrangianNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       TextWrapping="Wrap" FontSize="11" Foreground="#FFCC00" Margin="160,2,0,2" />
         </StackPanel>
 
         <StackPanel x:Name="IntegrationPage" Spacing="6">

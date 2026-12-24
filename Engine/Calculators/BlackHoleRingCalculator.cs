@@ -172,9 +172,9 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
         }
         void Pixel(int idx, Span<double> s)
         {
+            var (r, ur) = PlaneAt(idx % w + offX + 0.5, idx / w + offY + 0.5, frameW, frameH, cx, cy, zoom, vs);
             if (!Launch(idx, s))
             {
-                var (r, _) = PlaneAt(idx % w + offX + 0.5, idx / w + offY + 0.5, frameW, frameH, cx, cy, zoom, vs);
                 var (col, g) = NoLaunch(r);
                 GateBuffer[idx] = g; SmoothBuffer[idx] = 0f; ColorBuffer[idx] = col;
                 return;
@@ -183,6 +183,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             var settings = scene.Settings;
             var chaos = paint.Chaos();   // #2149
             chaos?.Begin(scene.Tangent, s);
+            chaos?.BeginPlane(scene, r, ur);   // #2234
             var o = ChaosIntegrator.Trace(ref sys, s, in settings, chaos);
             Store(idx, sys.Gate, sys.Time, o.Steps, s, chaos?.Values);
         }
@@ -194,7 +195,7 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, FracturingFog.
             BlackHoleRingGpu.Job(scene, paint.NeedsChaos),
             w, h, null, Launch,
             (idx, res, i) => { var (gate, time) = BlackHoleRingGpu.OutcomeOf(res, i); Store(idx, gate, time, res.Steps[i], res.Final.AsSpan(i * BlackHoleRingGpu.StateSize, BlackHoleRingGpu.StateSize), res.ChaosOf(i)); },
-            CpuPixel, ct, solid);
+            CpuPixel, ct, solid, paint.Wants.CpuOnly);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;

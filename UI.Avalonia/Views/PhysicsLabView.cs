@@ -466,6 +466,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         _symbols.Children.Add(Pair("Lets", vm.SymLets));
         _symbols.Children.Add(Pair("Fates", vm.SymFates));
         _symbols.Children.Add(Pair("Monitors", vm.SymMonitors));
+        _symbols.Children.Add(Pair("Invariants", vm.SymInvariants));
 
         _symbols.Children.Add(Heading("What FF will integrate"));
         _symbols.Children.Add(new TextBlock

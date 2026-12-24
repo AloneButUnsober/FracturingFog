@@ -951,6 +951,10 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public bool? PhysicsShadeFates { get; set; }   // #2262
         [JsonIgnore(Condition = OmitNull)] public double? PhysicsChannelScale { get; set; }   // #2262
         [JsonIgnore(Condition = OmitNull)] public int? PhysicsAngleState { get; set; }   // #2262
+        [JsonIgnore(Condition = OmitNull)] public int? PhysicsLyapunovIndex { get; set; }   // #2234
+        [JsonIgnore(Condition = OmitNull)] public double? PhysicsLagrangianWindow { get; set; }   // #2263
+        [JsonIgnore(Condition = OmitNull)] public int? PhysicsLagrangianNorm { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? PhysicsLagrangianPower { get; set; }
         [JsonIgnore(Condition = OmitNull)] public bool? PhysicsSolidBlocks { get; set; }   // #2049
         [JsonIgnore(Condition = OmitNull)] public string? CategoryColors { get; set; }   // #2267
         [JsonIgnore(Condition = OmitNull)] public double? CategoryShade { get; set; }   // #2267
@@ -2495,13 +2499,27 @@ namespace FracturingFog.Models
                 double? scale = channel ? Nd(p.PhysicsChannelScale, D.PhysicsChannelScale) : null;
                 bool? shade = p.PhysicsShadeFates != D.PhysicsShadeFates ? p.PhysicsShadeFates : null;
                 int? angle = PhysicsColouringCapabilities.UsesAngleState(type) && p.PhysicsAngleState != D.PhysicsAngleState ? p.PhysicsAngleState : null;
-                if (by != null || scale != null || shade != null || angle != null)
+                int? exponent = type != FractalType.UserSystemVolume && p.PhysicsLyapunovIndex != D.PhysicsLyapunovIndex ? p.PhysicsLyapunovIndex : null;   // #2234
+                if (by != null || scale != null || shade != null || angle != null || exponent != null)
                 {
                     rp ??= new RegionFractalParams();
                     rp.PhysicsColourBy = by;
                     rp.PhysicsChannelScale = scale;
                     rp.PhysicsShadeFates = shade;
                     rp.PhysicsAngleState = angle;
+                    rp.PhysicsLyapunovIndex = exponent;
+                }
+            }
+
+            // #2263 — the Lagrangian descriptor's settings, when not at their defaults.
+            if (PhysicsColouringCapabilities.UsesLagrangian(type))
+            {
+                double? window = Nd(p.PhysicsLagrangianWindow, D.PhysicsLagrangianWindow), power = Nd(p.PhysicsLagrangianPower, D.PhysicsLagrangianPower);
+                int? norm = p.PhysicsLagrangianNorm != D.PhysicsLagrangianNorm ? (int)p.PhysicsLagrangianNorm : null;
+                if (window != null || norm != null || power != null)
+                {
+                    rp ??= new RegionFractalParams();
+                    (rp.PhysicsLagrangianWindow, rp.PhysicsLagrangianNorm, rp.PhysicsLagrangianPower) = (window, norm, power);
                 }
             }
 
@@ -2721,6 +2739,15 @@ namespace FracturingFog.Models
             "attractor left   at -0.900028, 0.013354 radius 0.02 for 2*pi/w   // fate 1\n" +
             "attractor upper  at  0.485660, 0.419185 radius 0.02 for 2*pi/w   // fate 2\n" +
             "attractor swing  at -0.703792, 0.542968 radius 0.02 for 2*pi/w   // fate 3";
+
+        /// <summary>#2263 — the double-well Duffing oscillator with a weak drive and no damping.</summary>
+        public const string UserSysDuffingTangleText =
+            "// Double-well Duffing oscillator, weakly driven, no damping: no fates, coloured by path length\n" +
+            "state x v\n" +
+            "param eps = 0.1 [0, 0.5]\n" +
+            "x' = v\n" +
+            "v' = x - x^3 + eps*sin(t)\n" +
+            "launch x v";
 
         /// <summary>#1994 — the "exit if" rule of the Copenhagen preset: gate 0 / 1 for a crash into the
         /// mass at (-1/2, 0) / (1/2, 0) (radius 0.01, as ThreeBodySystem's default), gate 2 past r = 10.</summary>
@@ -3316,6 +3343,10 @@ namespace FracturingFog.Models
             if (PhysicsShadeFates.HasValue) p.PhysicsShadeFates = PhysicsShadeFates.Value;
             if (PhysicsChannelScale.HasValue) p.PhysicsChannelScale = PhysicsChannelScale.Value;
             if (PhysicsAngleState.HasValue) p.PhysicsAngleState = PhysicsAngleState.Value;
+            if (PhysicsLyapunovIndex.HasValue) p.PhysicsLyapunovIndex = PhysicsLyapunovIndex.Value;   // #2234
+            if (PhysicsLagrangianWindow.HasValue) p.PhysicsLagrangianWindow = PhysicsLagrangianWindow.Value;   // #2263
+            if (PhysicsLagrangianNorm is { } lagNorm && Enum.IsDefined(typeof(FracturingFog.LagrangianNorm), lagNorm)) p.PhysicsLagrangianNorm = (FracturingFog.LagrangianNorm)lagNorm;
+            if (PhysicsLagrangianPower.HasValue) p.PhysicsLagrangianPower = PhysicsLagrangianPower.Value;
             if (PhysicsSolidBlocks.HasValue) p.PhysicsSolidBlocks = PhysicsSolidBlocks.Value;   // #2049
             // #2267 — category colours. The caller (FractalRegion.ApplyFamilyParams) names the family.
             if (CategoryColors != null) { p.CategoryColors = CategoryColors; p.CategoryColorsFamily = ""; }
@@ -5027,6 +5058,25 @@ namespace FracturingFog.Models
                     HenonHeilesChannel = (int)FracturingFog.HenonHeilesChannel.Megno, HenonHeilesMaxTime = 300.0,
                 },
             },
+            // #2263 — the same section through its Lagrangian descriptor.
+            new()
+            {
+                Name          = "Henon-Heiles - Path Length Section",
+                CenterX       =  0.1,
+                CenterY       =  0.0,
+                Zoom          =  2.0,
+                Iterations    =  256,
+                Description   = "The section (y, py) at energy 1/8, each launch coloured by how much ground its orbit covers in the 100 time units before and after it (a Lagrangian descriptor: Mancho, Wiggins, Curbelo & Mendoza 2013). Smooth ovals are islands of regular motion. Between them the length jumps from launch to launch, along the curves that lead to and from the unstable periodic orbits: the chaotic sea. The picture is symmetric because the motion looks the same run backward.",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.HenonHeilesBasins,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    HenonHeilesEnergy = 0.125, HenonHeilesView = (int)FracturingFog.HenonHeilesView.Section,
+                    HenonHeilesChannel = (int)FracturingFog.HenonHeilesChannel.LagrangianSum, HenonHeilesChannelScale = 2.0,
+                    HenonHeilesMaxTime = 100.0, PhysicsLagrangianWindow = 100.0,
+                },
+            },
             // #1943 — restricted three-body basins (Nagler 2004 / 2005 fates; Zotos 2016 Newton-Raphson basins).
             new()
             {
@@ -5934,6 +5984,25 @@ namespace FracturingFog.Models
                     UserSysText = RegionFractalParams.UserSysDrivenDuffingText,
                     UserSysP0 = 0.15, UserSysP1 = 0.1, UserSysP2 = 1.0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
                     UserSysMaxTime = 400.0,
+                },
+            },
+            // #2263 — no attractor and no exit: the descriptor colours launches that have no fate.
+            new()
+            {
+                Name          = "User System - Duffing Tangle",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  1.1,
+                Iterations    =  256,
+                Description   = "The double-well Duffing oscillator with a weak drive and no damping. Nothing settles and nothing leaves, so no launch has a fate; the colour is the length of the orbit from 15 time units before the launch to 15 after (a Lagrangian descriptor: Mancho, Wiggins, Curbelo & Mendoza 2013). The creases follow the curves that lead into and out of the saddle between the wells. Without the drive (eps = 0) they are one figure of eight; the drive pulls them apart and they cross again and again, the tangle that makes the motion chaotic.",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserSystemBasins,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserSysText = RegionFractalParams.UserSysDuffingTangleText,
+                    UserSysP0 = 0.1, UserSysP1 = 0, UserSysP2 = 0, UserSysP3 = 0, UserSysP4 = 0, UserSysP5 = 0, UserSysP6 = 0, UserSysP7 = 0,
+                    UserSysMaxTime = 15.0, UserSysColourBy = (int)FracturingFog.UserSystemColourBy.LagrangianSum, UserSysChannelScale = 0.5, PhysicsLagrangianWindow = 15.0,
                 },
             },
             // #1994 — User Potential: Hénon–Heiles written as V (parity), FF's own four-exit

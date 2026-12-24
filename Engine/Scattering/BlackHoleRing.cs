@@ -295,8 +295,10 @@ public struct BhRingSystem : IScatteringSystem
 }
 
 /// <summary>#1947 — one black hole + ring scene built from <see cref="FractalParameters"/>.</summary>
-public sealed class BhRingScene
+public sealed class BhRingScene : ILaunchMap
 {
+    bool ILaunchMap.Launch(double a, double b, Span<double> s) => LaunchState(a, b, s);   // #2234
+
     public WeylBhRing Field { get; }
     public double E { get; }
     public double L { get; }

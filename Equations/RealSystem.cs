@@ -21,6 +21,9 @@
 //   monitor NAME = EXPR             #2261: a named value of the final state (at most 8), read by
 //                                   ColorGen themes as m0, m1, ... in statement order; it changes
 //                                   nothing in the trace
+//   invariant NAME = EXPR           #2234: a quantity the motion should keep (at most 8), such as an
+//                                   angular momentum; FF measures how far it drifts between the launch
+//                                   and the outcome. It changes nothing in the trace either
 //   launch x y                      the two pixel axes (default: the first two state variables)
 //   launch x y z                    #2167: a third launch variable, the depth of a launch volume
 //                                   (User System Volume); 2D views set it to the third launch value
@@ -88,6 +91,11 @@ namespace FracturingFog.Models
     /// <summary>#2261 — one <c>monitor NAME = EXPR</c>: a value of the final state, for colouring.</summary>
     public sealed record RealSystemMonitor(string Name, RealExpression Value);
 
+    /// <summary>#2234 — one <c>invariant NAME = EXPR</c>: a quantity the motion should keep. <see cref="Size"/> is
+    /// the sum of the absolute values of its terms (x*vy - y*vx: |x*vy| + |y*vx|), the scale a drift is
+    /// relative to, so that an invariant that happens to be 0 at the launch still has one.</summary>
+    public sealed record RealSystemInvariant(string Name, RealExpression Value, RealExpression Size);
+
     /// <summary>#2161 — which shorthand generated the equations, if any.</summary>
     public enum RealSystemShorthand { None, Potential, Hamiltonian }
 
@@ -103,6 +111,8 @@ namespace FracturingFog.Models
         public const int MaxFate = 15;
         /// <summary>#2261 — monitors a system may declare (ColorGen's m0..m7).</summary>
         public const int MaxMonitors = 8;
+        /// <summary>#2234 — invariants a system may declare.</summary>
+        public const int MaxInvariants = 8;
         public const int MaxSourceLength = 100_000;
 
         public string Source { get; }
@@ -119,6 +129,8 @@ namespace FracturingFog.Models
         public RealExpression? Energy { get; }
         /// <summary>#2261 — the monitors, in statement order.</summary>
         public IReadOnlyList<RealSystemMonitor> Monitors { get; }
+        /// <summary>#2234 — the declared invariants, in statement order.</summary>
+        public IReadOnlyList<RealSystemInvariant> Invariants { get; }
         public IReadOnlyList<RealSystemExit> Exits { get; }
         /// <summary>#2165 — the attractor rules, in statement order.</summary>
         public IReadOnlyList<RealSystemAttractor> Attractors { get; }
@@ -159,6 +171,9 @@ namespace FracturingFog.Models
             UsesTime = !IsMap && rates.Any(r => r.Uses(TimeIndex));
             Energy = p.EnergyRoot != null ? p.Wrap("energy", p.EnergyRoot) : null;
             Monitors = p.MonitorRoots.Select(m => new RealSystemMonitor(m.Name, p.Wrap("monitor " + m.Name, m.Root))).ToArray();
+            Invariants = p.InvariantRoots.Select(m => new RealSystemInvariant(m.Name, p.Wrap("invariant " + m.Name, m.Root),
+                                                                              p.Wrap("invariant " + m.Name + " size",
+                                                                                     TermSize(m.Root, new Dictionary<RNode, RNode>(ReferenceEqualityComparer.Instance))))).ToArray();
             Exits = p.ExitRoots.Select(e => new RealSystemExit(p.Wrap("exit", e.Cond), e.Fate != null ? p.Wrap("exit fate", e.Fate) : null, e.Ordinal)).ToArray();
             Attractors = p.AttractorRoots.Select(a =>
             {
@@ -184,6 +199,18 @@ namespace FracturingFog.Models
             SectionEvery = p.SectionRoot != null ? p.Wrap("section every", p.SectionRoot) : null;
             Shorthand = p.Shorthand;
             Warnings = p.Warnings.ToArray();
+        }
+
+        /// <summary>#2234 — |term| summed over the terms of a sum or difference.</summary>
+        private static RNode TermSize(RNode n, Dictionary<RNode, RNode> memo)
+        {
+            if (memo.TryGetValue(n, out var done)) return done;   // lets share their trees (#2160)
+            return memo[n] = n switch
+            {
+                RBinary { Op: "+" or "-" } b => R.Add(TermSize(b.A, memo), TermSize(b.B, memo)),
+                RUnary { Op: '-' } u => TermSize(u.A, memo),
+                _ => R.Call("abs", n),
+            };
         }
 
         /// <summary>Parse a system text. The error names the line and column.</summary>
@@ -237,7 +264,7 @@ namespace FracturingFog.Models
         private static readonly string[] StatementWords =
         {
             "state", "param", "let", "energy", "exit", "classify", "launch", "init", "forbid", "maxstep",
-            "section", "potential", "hamiltonian", "attractor", "monitor",
+            "section", "potential", "hamiltonian", "attractor", "monitor", "invariant",
         };
 
         private sealed class SystemTextException : Exception
@@ -270,6 +297,8 @@ namespace FracturingFog.Models
             public readonly List<RNode> ForbidRoots = new();
             /// <summary>#2261 — monitors, in statement order.</summary>
             public readonly List<(string Name, RNode Root)> MonitorRoots = new();
+            /// <summary>#2234 — invariants, in statement order.</summary>
+            public readonly List<(string Name, RNode Root)> InvariantRoots = new();
             public int LaunchA = -1, LaunchB = -1, LaunchC = -1;
             public RealSystemShorthand Shorthand;
             private RNode? _shorthandRoot;
@@ -559,6 +588,7 @@ namespace FracturingFog.Models
                         EnergyRoot = Rest(c, "an expression for the energy");
                         return;
                     case "monitor": Monitor(c, headPos); return;
+                    case "invariant": Invariant(c, headPos); return;
                     case "maxstep":
                         Once(ref _maxStepPos, headPos, "maxstep");
                         ExpectEq(c, "maxstep");
@@ -595,7 +625,7 @@ namespace FracturingFog.Models
                 }
                 throw Err($"Unknown statement '{head}' at {At(headPos)}.{EquationSyntax.DidYouMean(head, StatementWords)} " +
                           "Statements: state, param, let, NAME' = ..., NAME -> ..., potential, hamiltonian, energy, launch, init, forbid if, " +
-                          "exit if, attractor, classify, maxstep, section every, monitor.");
+                          "exit if, attractor, classify, maxstep, section every, monitor, invariant.");
             }
 
             // #2261 — monitor NAME = EXPR: a value of the final state for ColorGen themes (m0..m7).
@@ -610,6 +640,20 @@ namespace FracturingFog.Models
                     throw Err($"'monitor {name}' at {At(headPos)}: a system takes at most {MaxMonitors} monitors.");
                 ExpectEq(c, "monitor " + name);
                 MonitorRoots.Add((name, Rest(c, $"an expression for monitor '{name}'")));
+            }
+
+            // #2234 — invariant NAME = EXPR: a quantity the motion should keep; its drift is measured.
+            private void Invariant(Cursor c, int headPos)
+            {
+                c.Ws();
+                int namePos = c.Pos;
+                string name = c.Ident();
+                if (name.Length == 0) throw Err($"Expected a name after 'invariant' at {At(namePos)}, for example: invariant spin = x*vy - y*vx");
+                CheckNewName(name, namePos, "invariant");
+                if (InvariantRoots.Count >= MaxInvariants)
+                    throw Err($"'invariant {name}' at {At(headPos)}: a system takes at most {MaxInvariants} invariants.");
+                ExpectEq(c, "invariant " + name);
+                InvariantRoots.Add((name, Rest(c, $"an expression for invariant '{name}'")));
             }
 
             private void Once(ref int seen, int pos, string what)

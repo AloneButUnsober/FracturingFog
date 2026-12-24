@@ -89,10 +89,15 @@ public sealed record UserSysDriftReadout(UserSysDriftState State, string Label, 
         if (r == null || r.Launches == 0) return new(UserSysDriftState.None, "", "");
         string steps = $"{r.StepsMean.ToString("0.#", CultureInfo.InvariantCulture)} steps per launch (most {r.StepsMax:N0})"
                        + (r.AtStepCap > 0 ? $" · {r.AtStepCap:N0} launch{(r.AtStepCap == 1 ? "" : "es")} at the step cap ({r.StepBudget:N0})" : "");
+        // #2234 — the declared invariants, beside the energy.
+        bool invariants = !double.IsNaN(r.InvariantMedian);
+        string kept = invariants ? $"invariants {Sci(r.InvariantMedian)} median · {Sci(r.InvariantMax)} max" : "";
+        if (invariants) steps = "Invariant drift |I_end - I_0| relative to the size of I's terms, the worst of the declared invariants per launch. " + steps;
         if (r.DriftCount == 0)
-            return new(UserSysDriftState.None, "no energy line",
+            return invariants ? new(UserSysDriftState.Ok, kept, steps)
+                : new(UserSysDriftState.None, "no energy line",
                 "The system declares no energy, so the drift is not measured. " + steps);
-        string label = $"drift {Sci(r.DriftMedian)} median · {Sci(r.DriftMax)} max";
+        string label = $"drift {Sci(r.DriftMedian)} median · {Sci(r.DriftMax)} max" + (invariants ? " · " + kept : "");
         string what = $"Relative energy drift |E_end - E_0| / |E_0| over {r.DriftCount:N0} launches. " + steps;
         if (model is RealSystemModelKind.Dissipative or RealSystemModelKind.Driven)
             return new(UserSysDriftState.NotACheck, label + " · not a check",

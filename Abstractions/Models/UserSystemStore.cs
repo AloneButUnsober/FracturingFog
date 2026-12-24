@@ -85,11 +85,14 @@ namespace FracturingFog.Models
         /// read/write <c>UserSys*</c> property of a simple type, except the text (the entry's
         /// <see cref="Source"/>). Found by name so a setting added later (P5c's fate colours) is
         /// saved without touching this file. Plus the shared physics settings a user system reads
-        /// (the colouring of #2262, the solid blocks of #2049).</summary>
+        /// (the colouring of #2262 and #2234, the solid blocks of #2049).</summary>
         public static IReadOnlyList<PropertyInfo> SettingProperties => s_props ??= typeof(FractalParameters)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(pi => (pi.Name.StartsWith("UserSys", StringComparison.Ordinal)
                           || pi.Name is nameof(FractalParameters.PhysicsShadeFates) or nameof(FractalParameters.PhysicsAngleState)   // #2262
+                          or nameof(FractalParameters.PhysicsLyapunovIndex)   // #2234
+                          or nameof(FractalParameters.PhysicsLagrangianWindow) or nameof(FractalParameters.PhysicsLagrangianNorm)   // #2263
+                          or nameof(FractalParameters.PhysicsLagrangianPower)
                           or nameof(FractalParameters.PhysicsSolidBlocks))   // #2049
                          && pi.Name != nameof(FractalParameters.UserSysText)
                          && pi.CanRead && pi.CanWrite && pi.GetIndexParameters().Length == 0 && IsSimple(pi.PropertyType))

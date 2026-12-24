@@ -182,7 +182,9 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
         var outcomeMap = colorMap as IOutcomeColorMap;   // #2261: colours every outcome itself
         var two = TwoChannelFrame.For(colorMap, width * height);   // #2266
         var indicator = ChaosColours.Of(channel);   // #2149
-        bool needsChaos = ChaosColours.Needed(indicator, colorMap);
+        int exponent = ChaosColours.Exponent(p);   // #2234
+        var lagrangian = LagrangianColours.Of(channel);   // #2263
+        var wants = ChaosWants.For(indicator, exponent, colorMap).AndLagrangian(lagrangian, colorMap, p);
         uint ColourOutcome(int idx, in OutcomeSample s)
         {
             two?.Record(idx, in s);
@@ -205,20 +207,24 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
                     Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0), o.Steps, fin, chaos), Math.Atan2(fin[1], fin[0])))
                 : indicator != ChaosIndicator.None
                 ? ChaosColours.Paint(indicator, chaos ?? default, scale, shadeFates, o.Exit, HenonHeilesSystem.ExitCount,
-                    cat.Has(o.Exit) ? null : billiardMap, cat.Base(o.Exit, BilliardColorHelper.GateColor(o.Exit)), undecided)
+                    cat.Has(o.Exit) ? null : billiardMap, cat.Base(o.Exit, BilliardColorHelper.GateColor(o.Exit)), undecided, exponent)
+                : lagrangian != LagrangianView.None
+                ? LagrangianColours.Paint(chaos is { } c ? LagrangianColours.Value(lagrangian, c.LagrangianForward, c.LagrangianBackward) : 0.0,
+                    scale, shadeFates, o.Exit, HenonHeilesSystem.ExitCount, cat.Has(o.Exit) ? null : billiardMap, colorMap,
+                    cat.Base(o.Exit, BilliardColorHelper.GateColor(o.Exit)), undecided)
                 : Colour(channel, o, logT, logCap, scale, billiardMap, colorMap, undecided, shade, shadeFates, Math.Atan2(fin[1], fin[0]), cat);
         }
         void Pixel(int x, int y, Span<double> s)
         {
             var (a, b) = PlaneAt(x + offX + 0.5, y + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            var chaos = needsChaos ? ChaosTrace.ForThread.Clear() : null;
+            var chaos = wants.Trace();
             var o = scene.Trace(a, b, s, chaos);
             Store(y * width + x, o, s, chaos?.Values);
         }
         void CpuPixel(int idx) { Span<double> s = stackalloc double[4]; Pixel(idx % width, idx / width, s); }
 
         // #2049 — the GPU route (shared ODE frame: route, kernel, Auto, trivial pixels on the CPU).
-        var job = HenonHeilesGpu.Job(scene, p.HenonHeilesGpuPrecision == BlackHoleGpuPrecision.Single, needsChaos);
+        var job = HenonHeilesGpu.Job(scene, p.HenonHeilesGpuPrecision == BlackHoleGpuPrecision.Single, wants.Tangent, wants.Lagrangian);
         double exit2 = HenonHeilesSystem.ExitRadius * HenonHeilesSystem.ExitRadius;
         var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, p.Lighting, GpuSelection, "FF_GPU_HENON_HEILES",
             job, width, height, mask,
@@ -228,7 +234,7 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, FracturingFog.Re
                 return scene.LaunchState(a, b, st) && st[0] * st[0] + st[1] * st[1] <= exit2;
             },
             (idx, r, i) => Store(idx, HenonHeilesGpu.OutcomeOf(r, i), r.Final.AsSpan(i * 4, 4), r.ChaosOf(i)),
-            CpuPixel, ct, solid);
+            CpuPixel, ct, solid, wants.CpuOnly);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route;
         LastGpuBackend = gpu.Backend;

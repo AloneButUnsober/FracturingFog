@@ -70,6 +70,12 @@ Megno, Fli and Ftle under Colour by (#2149) show how fast launches next to
 each other part: regular motion against chaos, each on its own fixed
 scale ([Chaos indicators](../../guide/chaos-indicators.md)).
 
+FtleMax and Lyapunov (#2234) do the same over every direction: the
+fastest growth over the directions in the picture, and one exponent of
+the Lyapunov spectrum (batch: PhysicsColourBy, PhysicsLyapunovIndex). Both run
+on the CPU. Chaos at the view centre, under the parameters, lists every
+exponent of the launch in the middle of the view.
+
 The merge radius is Fracturing Fog's choice: Levin's text gives
 no number for it.
 

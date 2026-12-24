@@ -630,9 +630,11 @@ namespace FracturingFog.Batch
                     return 2;
                 }
                 EnsureDirectoryForFile(opts.BasinStats);
-                File.WriteAllText(opts.BasinStats, BasinStatsReport.Json(req, basins));
+                var launch = BasinStatsReport.Lyapunov(req);   // #2234
+                File.WriteAllText(opts.BasinStats, BasinStatsReport.Json(req, basins, launch));
                 Console.WriteLine($"  basins  : {opts.BasinStats}");
                 foreach (string line in basins.Lines()) Console.WriteLine($"            {line}");
+                foreach (string line in launch?.Lines() ?? Array.Empty<string>()) Console.WriteLine($"            {line}");
             }
             // #1718 — the scene's surfaces as a mesh, from the same parameters.
             if (opts.MathPlane3DMesh != null && req.FractalParameters is { } mfp)

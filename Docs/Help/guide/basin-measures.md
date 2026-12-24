@@ -114,7 +114,9 @@ a line of them along a smooth boundary looks like a third outcome.
 `--basin-stats` prints the figures and writes them as JSON with the view, the
 size, the iterations and every distance measured. It renders the view once
 more at the output size, one sample per pixel, so anti-aliasing and the drawn
-field do not change the figures.
+field do not change the figures. For a physics type the file also has
+`centreLaunch`: the Lyapunov exponents and drifts of the launch in the middle of
+the view ([Chaos indicators](chaos-indicators.md)).
 
 ## Sources
 

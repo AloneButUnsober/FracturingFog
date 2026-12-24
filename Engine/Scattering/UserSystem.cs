@@ -81,6 +81,10 @@ public sealed class UserSystemModel
     internal readonly RealSystemFunction? Monitors;
     /// <summary>#2261 — monitors the system declares.</summary>
     public int MonitorCount { get; }
+    /// <summary>#2234 — the invariants as one function, outputs [2k] = value, [2k + 1] = the size of its terms; or null.</summary>
+    internal readonly RealSystemFunction? Invariants;
+    /// <summary>#2234 — invariants the system declares.</summary>
+    public int InvariantCount { get; }
     internal readonly (int Index, Func<double[], double> Value, Func<double[], double>? Target, int Sign)[] Inits =
         Array.Empty<(int, Func<double[], double>, Func<double[], double>?, int)>();
     internal readonly Func<double[], double>[] Forbids = Array.Empty<Func<double[], double>>();
@@ -134,6 +138,8 @@ public sealed class UserSystemModel
         Energy = sys.Energy?.Compile();
         MonitorCount = sys.Monitors.Count;
         if (MonitorCount > 0) Monitors = RealSystemFunction.Compile(sys.Monitors.Select(m => m.Value).ToList());
+        InvariantCount = sys.Invariants.Count;
+        if (InvariantCount > 0) Invariants = RealSystemFunction.Compile(sys.Invariants.SelectMany(m => new[] { m.Value, m.Size }).ToList());
         MaxStep = sys.MaxStep?.Compile();
         Inits = sys.Inits.Select(i => (i.Index, i.Value.Compile(), i.Target?.Compile(), i.Sign)).ToArray();
         Forbids = sys.Forbids.Select(f => f.Compile()).ToArray();
@@ -210,6 +216,8 @@ public struct UserSystemSystem : IScatteringSystem
     /// (t the integrated time, or the iteration number for a map): the Math Plane path.</summary>
     public ScatterPathRecorder? Path;
     public double[]? PathBuf;
+    /// <summary>#2263 — no attractor rules (the launch's past).</summary>
+    public bool ExitsOnly;
 
     public readonly int Dimension => Model.Dimension;
 
@@ -272,7 +280,7 @@ public struct UserSystemSystem : IScatteringSystem
                 NextSection = Sections * SectionPeriod;
             }
         }
-        if (check && Model.Attractors is { } att)
+        if (check && !ExitsOnly && Model.Attractors is { } att)
         {
             att.Evaluate(Vars, Out);
             int inside = -1;
@@ -355,12 +363,27 @@ public readonly struct UserSystemOutcome
     /// <summary>#2262 — <see cref="State"/> was filled (not a launch-volume cell).</summary>
     public bool HasState { get; init; }
     public OutcomeVector Monitors { get; init; }
+    /// <summary>#2234 — true when the system declares invariants, so the drifts below are measured.</summary>
+    public bool HasInvariants { get; init; }
+    /// <summary>#2234 — per declared invariant I: |I_end − I_0| over the larger of the sizes of its terms at the two ends
+    /// (<see cref="RealSystemInvariant.Size"/>); NaN when a value is not a number.</summary>
+    public OutcomeVector InvariantDrifts { get; init; }
+    /// <summary>#2234 — the largest of <see cref="InvariantDrifts"/> (NaN when one is not a number).</summary>
+    public double InvariantDrift { get; init; }
     /// <summary>#2149 — the chaos indicators, when the trace carried the tangent vector (null: it did not).</summary>
     public ChaosValues? Chaos { get; init; }
 }
 
+/// <summary>#2234 — what a launch started with: its energy (NaN: none declared) and its invariants with the sizes
+/// of their terms, to measure the drifts from.</summary>
+public struct UserSystemStart
+{
+    public double Energy;
+    public OutcomeVector Values, Sizes;
+}
+
 /// <summary>#2161 — one User System scene, built from <see cref="FractalParameters"/>.</summary>
-public sealed class UserSystemScene
+public sealed class UserSystemScene : ILaunchMap
 {
     public UserSystemModel Model { get; }
     /// <summary>Param values in declaration order: slot k (0-7) when finite, else the declared value.</summary>
@@ -383,6 +406,8 @@ public sealed class UserSystemScene
     /// <summary>#2262 — hue = fate, brightness = channel; and the state variable of the Final angle colouring.</summary>
     public bool ShadeFates { get; }
     public int AngleState { get; }
+    /// <summary>#2234 — the exponent the Lyapunov colouring shows (0 = the sum of the spectrum).</summary>
+    public int Exponent { get; }
 
     [ThreadStatic] private static double[]? t_vars, t_out;
 
@@ -410,6 +435,7 @@ public sealed class UserSystemScene
         ChannelScale = double.IsFinite(p.UserSysChannelScale) ? Math.Clamp(p.UserSysChannelScale, 0.01, 100.0) : 1.0;
         ShadeFates = p.PhysicsShadeFates;
         AngleState = p.PhysicsAngleState;
+        Exponent = Math.Clamp(p.PhysicsLyapunovIndex, 0, OutcomeVector.Length);
     }
 
     public static UserSystemScene Build(FractalParameters p) => new(p);
@@ -424,7 +450,7 @@ public sealed class UserSystemScene
 
     private double[] Outs()
     {
-        int need = Math.Max(Math.Max(Model.N, Model.ExitOutputs), Math.Max(3 * Model.AttractorFates.Length, Model.MonitorCount));
+        int need = Math.Max(Math.Max(Model.N, Model.ExitOutputs), Math.Max(3 * Model.AttractorFates.Length, Math.Max(Model.MonitorCount, 2 * Model.InvariantCount)));
         var o = t_out;
         if (o == null || o.Length < need) t_out = o = new double[Math.Max(need, 32)];
         return o;
@@ -444,6 +470,7 @@ public sealed class UserSystemScene
     /// <summary>The launch state at view point (a, b) (length ≥ <see cref="UserSystemModel.Dimension"/>),
     /// or false where the point is not a launch.</summary>
     public bool LaunchState(double a, double b, Span<double> s) => LaunchState(a, b, LaunchCValue, s);
+    bool ILaunchMap.Launch(double a, double b, Span<double> s) => LaunchState(a, b, LaunchCValue, s);   // #2234
 
     /// <summary>#2167 — the launch state at (a, b, c): c sets the third launch variable (ignored by a
     /// 2D launch).</summary>
@@ -596,15 +623,26 @@ public sealed class UserSystemScene
         Path = path, PathBuf = path == null ? null : new double[Model.N + 1],
     };
 
+    /// <summary>#2263 — the system at a launch, to be run backward: the equations, the exits and the step cap, without
+    /// the rules about the future (sections, attractors, classify).</summary>
+    private UserSystemSystem PastSystem() => new()
+    {
+        Model = Model, Vars = Fresh(0.0), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap, Gate = -1, SettleIn = -1, ExitsOnly = true,
+    };
+
     private UserSystemOutcome Trace<TRec>(double a, double b, double launchC, Span<double> s, ref TRec rec, List<double[]>? sink, int limit,
                                           ScatterPathRecorder? path = null, ChaosTrace? chaos = null)
         where TRec : IPathRecorder
     {
         if (!LaunchState(a, b, launchC, s)) return new UserSystemOutcome { Valid = false, Gate = -1 };
-        // #2257 — the declared energy at launch, for the energy-drift colouring.
-        double e0 = Model.Energy != null ? EnergyAt(s, 0.0) : double.NaN;
+        var e0 = StartOf(s);   // #2257, #2234: for the drifts
         rec.Record(s);
-        chaos?.Begin(Tangent!, s);
+        if (chaos is { CarriesTangent: true })
+        {
+            chaos.Begin(Tangent!, s);
+            chaos.BeginPlane(this, a, b);   // #2234: with the third launch variable as it is
+        }
+        chaos?.BeginLagrangian(s[..Model.Dimension], Model.N, Model.IsMap ? MapIterations : TimeCap, hasPast: !Model.IsMap);   // #2263: a carried t does not count
         if (Model.IsMap) return WithDrift(Iterate(s, ref rec, path, chaos), e0, s);
         var sys = NewSystem(s, sink, limit, path);
         sys.RecordPath(s);
@@ -624,6 +662,7 @@ public sealed class UserSystemScene
             gate = c;
             classified = true;
         }
+        ChaosIntegrator.TracePast(PastSystem(), in settings, chaos);   // #2263
         return WithDrift(new UserSystemOutcome { Valid = true, Gate = gate, Classified = classified, Time = end.Time, Steps = o.Steps }, e0, s);
     }
 
@@ -641,15 +680,46 @@ public sealed class UserSystemScene
         return o with { State = state, HasState = true, Monitors = m };
     }
 
-    /// <summary>#2257 — <paramref name="o"/> with the energy drift from <paramref name="e0"/> (the launch's
+    /// <summary>#2257, #2234 — the declared energy and invariants of launch state <paramref name="s"/>.</summary>
+    public UserSystemStart StartOf(ReadOnlySpan<double> s)
+    {
+        var start = new UserSystemStart { Energy = Model.Energy != null ? EnergyAt(s, 0.0) : double.NaN };
+        if (Model.Invariants != null) InvariantsAt(s, 0.0, ref start.Values, ref start.Sizes);
+        return start;
+    }
+
+    private void InvariantsAt(ReadOnlySpan<double> s, double t, ref OutcomeVector values, ref OutcomeVector sizes)
+    {
+        var v = Fresh(t);
+        for (int k = 0; k < Model.N; k++) v[k] = s[k];
+        var o = Outs();
+        Model.Invariants!.Evaluate(v, o);
+        for (int k = 0; k < Model.InvariantCount; k++) { values[k] = o[2 * k]; sizes[k] = o[2 * k + 1]; }
+    }
+
+    /// <summary>#2257 — <paramref name="o"/> with the energy drift from <paramref name="start"/> (the launch's
     /// energy; NaN: no energy declared) to the energy of <paramref name="s"/> at the outcome's time.
-    /// #2261: and with the final state and the monitors.</summary>
-    public UserSystemOutcome WithDrift(UserSystemOutcome o, double e0, ReadOnlySpan<double> s)
+    /// #2261: and with the final state and the monitors. #2234: and the drifts of the declared invariants.</summary>
+    public UserSystemOutcome WithDrift(UserSystemOutcome o, in UserSystemStart start, ReadOnlySpan<double> s)
     {
         o = WithState(o, s);
-        if (double.IsNaN(e0) && Model.Energy == null) return o;
+        if (Model.Invariants != null)
+        {
+            OutcomeVector i1 = default, z1 = default, drifts = default;
+            InvariantsAt(s, o.Time, ref i1, ref z1);
+            double worst = 0;
+            for (int k = 0; k < Model.InvariantCount; k++)
+            {
+                double change = Math.Abs(i1[k] - start.Values[k]), size = Math.Max(start.Sizes[k], z1[k]);
+                double d = change == 0 ? 0.0 : change / size;   // both ends 0: no drift, whatever the size
+                drifts[k] = double.IsFinite(d) ? d : double.NaN;
+                if (!(drifts[k] <= worst)) worst = double.IsNaN(worst) ? worst : drifts[k];
+            }
+            o = o with { HasInvariants = true, InvariantDrifts = drifts, InvariantDrift = worst };
+        }
+        if (Model.Energy == null) return o;
         double e1 = EnergyAt(s, o.Time);
-        return o with { HasDrift = true, EnergyDrift = RelativeDrift(e0, e1) };
+        return o with { HasDrift = true, EnergyDrift = RelativeDrift(start.Energy, e1) };
     }
 
     /// <summary>#2257 — |e1 − e0| / max(|e0|, 1e-12); NaN when either is not a number.</summary>
@@ -678,6 +748,7 @@ public sealed class UserSystemScene
             for (int k = 0; k < n; k++) v[k] = s[k];
             v[n] = steps;
             Model.Rates.Evaluate(v, o);
+            chaos?.LagrangianMapStep(s, o);   // #2263
             for (int k = 0; k < n; k++) s[k] = o[k];
             steps++;
             sys.Time = steps;

@@ -147,7 +147,7 @@ public sealed class S2149ChaosGpuTests
         var floor = new double[items.Count];
         Parallel.For(0, items.Count, n =>
         {
-            var trace = ChaosTrace.ForThread;
+            var trace = ChaosTrace.ForThread.Clear();
             var (a, b) = At(items[n]);
             fate[items[n]] = c.Cpu(a, b, 1, trace);
             cpu[n] = Places(trace.Values);

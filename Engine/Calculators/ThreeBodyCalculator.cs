@@ -139,7 +139,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
         var scene = ThreeBodyScene.Build(FractalParameters);
         bool lagrange = scene.View == ThreeBodyView.LagrangeBasins;
         int gateCount = GateCount(scene.View);
-        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters),
+        var paint = new OutcomePainter(ColorMap, MaxIterations, OutcomeColouring.From(FractalParameters, lagrangian: true),
                                        CategoryColours.From(FractalType.ThreeBodyBasins, FractalParameters), pixels: Width * Height);
         var cat = CategoryColours.From(FractalType.ThreeBodyBasins, FractalParameters);
         var newtonMap = lagrange ? ColorMap as INewtonColorMap : null;
@@ -194,7 +194,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
             double esc2 = scene.EscapeRadius * scene.EscapeRadius;
             var gpu = FracturingFog.Calculators.Gpu.OdeGpuFrame.TryRun(this, FractalParameters.Lighting,
                 FracturingFog.Calculators.Gpu.OdeGpuRoute.Shared, "FF_GPU_ODE",
-                ThreeBodyGpu.Job(scene, FractalParameters.ThreeBodyGpuPrecision == BlackHoleGpuPrecision.Single, paint.NeedsChaos),
+                ThreeBodyGpu.Job(scene, FractalParameters.ThreeBodyGpuPrecision == BlackHoleGpuPrecision.Single, paint.NeedsChaos, paint.Wants.Lagrangian),
                 width, height, mask,
                 (idx, st) =>
                 {
@@ -206,7 +206,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                     var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                     Store(idx, px, py, ThreeBodyGpu.OutcomeOf(res, i), res.Final.AsSpan(i * 4, 4), res.ChaosOf(i));
                 },
-                CpuPixel, ct, solid);
+                CpuPixel, ct, solid, paint.Wants.CpuOnly);
             if (gpu.Cancelled) { LastGpuRoute = lastRoute; return; }
             LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
             LastFrameApproximate = gpu.Approximate;

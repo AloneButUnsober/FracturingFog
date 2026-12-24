@@ -48,6 +48,20 @@ namespace FracturingFog.Interefaces
         RayCrossings = 256,
         /// <summary>#1525 — rayDivergences / rayDivergeValue.</summary>
         RayDivergences = 512,
+        /// <summary>#2234 — ftleMax: two more tangent vectors, on the CPU.</summary>
+        FtleMax = 1024,
+        /// <summary>#2234 — lyap1 .. lyap8 / lyapSum: one more tangent vector per exponent after the first, on the
+        /// CPU (<see cref="IOutcomeColorMap.ExponentsRead"/>).</summary>
+        Lyapunov = 2048,
+        /// <summary>#2234 — invariantDrift.</summary>
+        Invariants = 4096,
+        /// <summary>#2263 — lagForward.</summary>
+        LagrangianForward = 8192,
+        /// <summary>#2263 — lagBackward / lagSum: the launch's past is traced too.</summary>
+        LagrangianBackward = 16384,
+        AnyLagrangian = LagrangianForward | LagrangianBackward,
+        /// <summary>#2234 — every group that needs the tangent vector traced along.</summary>
+        AnyChaos = Chaos | FtleMax | Lyapunov,
     }
 
     /// <summary>#2261 — eight values in place (the first eight state variables, or the monitors), so
@@ -113,6 +127,18 @@ namespace FracturingFog.Interefaces
         /// <summary>#2149 — the chaos indicators, when the frame computed them (<see cref="HasChaos"/>).</summary>
         public double Ftle, Fli, Megno;
         public bool HasChaos;
+        /// <summary>#2234 — the launch plane's largest FTLE (0: not measured there).</summary>
+        public double FtleMax;
+        /// <summary>#2234 — the Lyapunov exponents (0 past <see cref="LyapunovCount"/>), and the sum of all of them.</summary>
+        public OutcomeVector Lyapunov;
+        public int LyapunovCount;
+        public double LyapunovSum;
+        /// <summary>#2234 — the largest drift among the declared invariants (0 without one).</summary>
+        public double InvariantDrift;
+        /// <summary>#2263 — the Lagrangian descriptor of the launch's future and past, when the frame measured it
+        /// (<see cref="HasLagrangian"/>); backward is NaN when only the future was (a map has no past here).</summary>
+        public double LagrangianForward, LagrangianBackward;
+        public bool HasLagrangian;
         /// <summary>#1525 — Billiard Rays only.</summary>
         public RayPixel Rays;
     }
@@ -122,6 +148,10 @@ namespace FracturingFog.Interefaces
     {
         /// <summary>The input groups the theme reads.</summary>
         OutcomeInputs Needs { get; }
+
+        /// <summary>#2234 — Lyapunov exponents the theme reads, counted from the first (0: none; the sum reads
+        /// all of them). The more, the longer a launch takes.</summary>
+        int ExponentsRead => (Needs & OutcomeInputs.Lyapunov) != 0 ? FracturingFog.Scattering.ScatteringIntegrator.MaxDimension : 0;
 
         /// <summary>Packed ARGB for one outcome.</summary>
         int MapOutcome(in OutcomeSample s);

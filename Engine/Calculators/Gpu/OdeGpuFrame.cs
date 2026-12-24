@@ -65,13 +65,16 @@ public static class OdeGpuFrame
 
     /// <summary>Run the frame on the GPU when the route allows. <paramref name="frame"/> is the calling
     /// calculator (its live flag, live precision and the host's GPU compute switch), <paramref name="fx"/>
-    /// its Lighting &amp; FX (the GPU render switch outside the live host, OdeGpuRoute.Gate).</summary>
+    /// its Lighting &amp; FX (the GPU render switch outside the live host, OdeGpuRoute.Gate). #2234:
+    /// <paramref name="cpuOnly"/> says why the frame needs the CPU trace (null: it does not).</summary>
     public static Outcome TryRun(FracturingFog.Rendering.ILiveFrameCalculator frame,
         in FracturingFog.Rendering.Lighting.LightingFxData fx, OdeGpuRoute.Mode mode, string envName, OdeJobTemplate t, int width, int height, byte[]? mask,
-        LaunchFn launch, StoreFn store, CpuPixelFn cpuPixel, CancellationToken ct, SolidBlocks? solid = null)
+        LaunchFn launch, StoreFn store, CpuPixelFn cpuPixel, CancellationToken ct, SolidBlocks? solid = null, string? cpuOnly = null)
     {
         if (OdeGpuRoute.Gate(frame.GpuComputeAllowed, in fx) is { } gate)
             return new Outcome(false, gate, null, null);
+        if (cpuOnly != null)
+            return new Outcome(false, GpuRoute.Cpu("CPU measurement", cpuOnly), null, null);
         bool live = frame.LiveFrame;
         var livePrecision = frame.LivePrecision;
         if (mode == OdeGpuRoute.Mode.Cpu)
@@ -103,21 +106,15 @@ public static class OdeGpuFrame
                 if (marked != null && marked[idx] == 0) continue;
                 if (launch(idx, probe)) items.Add(idx); else trivial.Add(idx);
             }
-            var job = new OdeJob
+            var r = t.Trace(kernel, items.Count, (first, n, dst) =>
             {
-                Family = t.Family, FamilyParams = t.FamilyParams, RelTol = t.RelTol, AbsTol = t.AbsTol,
-                InitialStep = t.InitialStep, MaxSteps = t.MaxSteps, Count = items.Count, Single = single,
-                Launches = (first, n, dst) =>
+                Span<double> s = stackalloc double[dim];
+                for (int i = 0; i < n; i++)
                 {
-                    Span<double> s = stackalloc double[dim];
-                    for (int i = 0; i < n; i++)
-                    {
-                        launch(items[first + i], s);
-                        for (int k = 0; k < dim; k++) dst[i * dim + k] = s[k];
-                    }
-                },
-            };
-            var r = kernel.Trace(job, stop);
+                    launch(items[first + i], s);
+                    for (int k = 0; k < dim; k++) dst[i * dim + k] = s[k];
+                }
+            }, single, stop);
             gpuMs = sw.Elapsed.TotalMilliseconds;
             if (r == null || ct.IsCancellationRequested) return null;
             Parallel.For(0, items.Count, i => store(items[i], r, i));
@@ -141,6 +138,7 @@ public static class OdeGpuFrame
         if (measure)
         {
             kernel.Prepare(t.Family, single);
+            if (t.Past != null) kernel.Prepare(t.Past.Family, single);   // #2263
             var sample = new List<int>();
             for (int i = 0; i < pixels; i++)
             {
@@ -185,4 +183,26 @@ public static class OdeGpuFrame
 /// #2163: <paramref name="DoubleOnly"/> — the family has no fp32 form (Mixmaster: its velocities
 /// fall past the float range), so a live frame never trades its double for fp32.</summary>
 public sealed record OdeJobTemplate(OdeFamily Family, double[] FamilyParams, double RelTol, double AbsTol,
-    double InitialStep, int MaxSteps, bool Single, bool DoubleOnly = false);
+    double InitialStep, int MaxSteps, bool Single, bool DoubleOnly = false)
+{
+    /// <summary>#2263 — a second trace of the same launches, backward in time, for the Lagrangian descriptor of their
+    /// past (null: none). Only that number is kept of it.</summary>
+    public OdeJobTemplate? Past { get; init; }
+
+    /// <summary>The job of <paramref name="count"/> launches.</summary>
+    public OdeJob Of(int count, Action<int, int, double[]> launches, bool single) => new()
+    {
+        Family = Family, FamilyParams = FamilyParams, RelTol = RelTol, AbsTol = AbsTol, InitialStep = InitialStep, MaxSteps = MaxSteps,
+        Count = count, Single = single, Launches = launches,
+    };
+
+    /// <summary>Trace on <paramref name="kernel"/>, the past too when there is one (null as <see cref="IOdeTraceKernel.Trace"/>).</summary>
+    public OdeResult? Trace(IOdeTraceKernel kernel, int count, Action<int, int, double[]> launches, bool single, CancellationToken ct = default)
+    {
+        var r = kernel.Trace(Of(count, launches, single), ct);
+        if (r == null || Past == null) return r;
+        if (kernel.Trace(Past.Of(count, launches, single), ct) is not { } past) return null;
+        r.LagrangianPast = past.Lagrangian;
+        return r;
+    }
+}

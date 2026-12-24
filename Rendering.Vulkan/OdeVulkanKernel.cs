@@ -171,7 +171,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
         bool dbl = !job.Single;
         if (dbl && !_ctx.SupportsFloat64) { LastError = $"{DeviceName}: no Vulkan shaderFloat64 (use single precision)"; return null; }
         var fam = job.Family;
-        int dim = fam.Dimension, stride = OdeKernelSource.Stride(dim, fam.Channels, dbl, fam.Tangent);
+        int dim = fam.Dimension, stride = OdeKernelSource.Stride(dim, fam.Channels, dbl, fam.Tangent, fam.Descriptor);
         var result = new OdeResult(job.Count, fam);
         if (job.Count == 0) return result;
         lock (_gate)
@@ -189,7 +189,7 @@ public sealed unsafe class OdeVulkanKernel : IOdeTraceKernel
                 int chunk = Math.Min(OdeTraceBackends.ChunkItems, job.Count);
                 lbuf = Alloc((ulong)(chunk * dim * es), BufferUsageFlags.StorageBufferBit, VulkanResidency.Upload);
                 obuf = Alloc((ulong)chunk * (ulong)stride * sizeof(uint), BufferUsageFlags.StorageBufferBit, VulkanResidency.Output);
-                int stateStride = OdeKernelSource.StateStride(dim, fam.Channels, dbl, fam.Tangent);
+                int stateStride = OdeKernelSource.StateStride(dim, fam.Channels, dbl, fam.Tangent, fam.Descriptor);
                 sbuf = Alloc((ulong)chunk * (ulong)stateStride * sizeof(uint), BufferUsageFlags.StorageBufferBit, VulkanResidency.Device);   // #2274: read and written every pass, GPU only
                 cbuf = Alloc(sizeof(uint), BufferUsageFlags.StorageBufferBit, VulkanResidency.Readback);   // #2274: atomics stay off the bus
 

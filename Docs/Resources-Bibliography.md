@@ -1212,11 +1212,46 @@ the "FF use" notes are the planned use, not a claim about the paper's content.
   for computing all of them. Part 1: Theory.* Meccanica 15(1), 9–20, 1980. DOI 10.1007/BF02128236. FF
   use: Lyapunov spectrum by re-orthonormalised variational equations (O1). #2149 uses the same idea with one
   vector, rescaled to length 1 after every step (as [Skokos 2010](#skokos-2010) describes it), and its test
-  compares with the gap between two orbits.
+  compares with the gap between two orbits. #2234 (`Engine/Scattering/LyapunovSpectrum.cs`) measures the whole
+  spectrum with one vector per direction, made orthogonal after every step. The paper itself was not read (its
+  publisher refused access, 2026-12-23); the formulas are as Skokos (2010) restates them.
+- <a id="lorenz-1963"></a>**Edward N. Lorenz.** *Deterministic Nonperiodic Flow.* Journal of the Atmospheric
+  Sciences 20(2), 130–141, 1963. DOI 10.1175/1520-0469(1963)020<0130:DNF>2.0.CO;2. (Details checked at Crossref
+  2026-12-23; the paper itself was not read.) FF use: the convection equations with σ = 10, ρ = 28, β = 8/3 as the
+  test of the Lyapunov spectrum (#2234): the three exponents must add up to the constant divergence −(σ + 1 + β).
 - <a id="shadden-lekien-marsden-2005"></a>**Shawn C. Shadden, Francois Lekien, Jerrold E. Marsden.**
   *Definition and properties of Lagrangian coherent structures from finite-time Lyapunov exponents in
   two-dimensional aperiodic flows.* Physica D 212(3–4), 271–304, 2005. DOI
-  10.1016/j.physd.2005.10.007. FF use: FTLE fields over the launch plane (O1).
+  10.1016/j.physd.2005.10.007. FF use: FTLE fields over the launch plane (O1; the
+  *FtleMax* colouring, #2234: the largest singular value of the flow map's gradient on the picture's own plane).
+- <a id="mancho-2013"></a>**Ana M. Mancho, Stephen Wiggins, Jezabel Curbelo, Carolina Mendoza.** *Lagrangian
+  descriptors: A method for revealing phase space structures of general time dependent dynamical systems.*
+  Communications in Nonlinear Science and Numerical Simulation 18(12), 3530–3557, 2013. DOI
+  10.1016/j.cnsns.2013.05.002, arXiv:1106.1306 (the definitions, eqs. 2–4, read in the arXiv version 2026-12-23).
+  FF use: the path-length colourings of the physics types (#2263, `Engine/Scattering/LagrangianDescriptor.cs`):
+  the arc length of an orbit forward and backward over a window.
+- <a id="jimenez-madrid-mancho-2009"></a>**J. A. Jiménez Madrid, Ana M. Mancho.** *Distinguished trajectories in time
+  dependent vector fields.* Chaos 19(1), 013111, 2009. DOI 10.1063/1.3056050. (Details checked at Crossref
+  2026-12-23; the paper itself was not read.) FF use: credited in Mancho et al. (2013) as the origin of the function M (#2263).
+- <a id="mendoza-mancho-2010"></a>**Carolina Mendoza, Ana M. Mancho.** *Hidden Geometry of Ocean Flows.* Physical
+  Review Letters 105(3), 038501, 2010. DOI 10.1103/PhysRevLett.105.038501. (Details checked at Crossref
+  2026-12-23; the paper itself was not read.) FF use: the function M drawn as a picture of a flow (#2263, prior art).
+- <a id="lopesino-2017"></a>**Carlos Lopesino, Francisco Balibrea-Iniesta, Víctor J. García-Garrido, Stephen Wiggins,
+  Ana M. Mancho.** *A Theoretical Framework for Lagrangian Descriptors.* International Journal of Bifurcation and
+  Chaos 27(1), 1730001, 2017. DOI 10.1142/S0218127417300014, arXiv:1705.10213 (eqs. 2 and 7 read in the arXiv
+  version 2026-12-23). FF use: the p-norm variant, 0 < p ≤ 1 (#2263).
+- <a id="lopesino-2015"></a>**Carlos Lopesino, Francisco Balibrea, Stephen Wiggins, Ana M. Mancho.** *Lagrangian descriptors for
+  two dimensional, area preserving, autonomous and nonautonomous maps.* Communications in Nonlinear Science and
+  Numerical Simulation 27(1–3), 40–51, 2015. DOI 10.1016/j.cnsns.2015.02.022, arXiv:1705.11057 (eqs. 2–4 read in
+  the arXiv version 2026-12-23). FF use: the sum over the jumps of a map (#2263, forward only: FF does not invert a map).
+- <a id="ruiz-herrera-2016"></a>**Alfonso Ruiz-Herrera.** *Performance of Lagrangian descriptors and their variants in
+  incompressible flows.* Chaos 26(10), 103116, 2016. DOI 10.1063/1.4966176, arXiv:1510.04838. (Details checked at
+  Crossref and arXiv 2026-12-23; only the abstract was read: barriers to transport are not always coded by singular
+  features of M.) FF use: the limits stated in the help page and in the code (#2263).
+- <a id="balibrea-iniesta-2016"></a>**F. Balibrea-Iniesta, J. Curbelo, V. J. García-Garrido, C. Lopesino, A. M. Mancho,
+  C. Mendoza, S. Wiggins.** *Response to: "Limitations of the Method of Lagrangian Descriptors" [arXiv:1510.04838].*
+  arXiv:1602.04243, 2016. (Details checked at arXiv 2026-12-23; only the abstract was read.) FF use: cited beside the
+  criticism it answers (#2263).
 - <a id="hairer-lubich-wanner-2006"></a>**Ernst Hairer, Christian Lubich, Gerhard Wanner.** *Geometric
   Numerical Integration.* 2nd ed.,
   Springer Series in Computational Mathematics, Springer-Verlag, 2006. DOI 10.1007/3-540-30666-8.

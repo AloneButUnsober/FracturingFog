@@ -39,6 +39,8 @@ lets written above it.
   potential V = ...         x' = vx, vx' = -dV/dx, ... from a potential
   hamiltonian H = ...       q' = dH/dp, p' = -dH/dq from a Hamiltonian
   energy = ...              a monitored quantity (not enforced)
+  invariant NAME = ...      a quantity the motion should keep; FF shows
+                            how far it drifts (at most 8)
   monitor NAME = ...        a value of the final state for a ColorGen
                             theme (at most 8: inputs m0 to m7)
   launch x y [z]            the pixel axes
@@ -286,6 +288,42 @@ it too: an energy that never changes means a conservative system, one
 that only falls a dissipative one (see the Physics Lab page, "Badges
 and render states").
 
+## Invariants
+
+`invariant NAME = EXPR` declares a quantity the motion should keep, such as an
+angular momentum (#2234). FF does not enforce it. It compares the value at the
+end of each launch with the value at the start:
+
+- the Colouring section can colour by the drift (*Invariant drift*, the worst
+  of them per launch);
+- the status bar's Drift badge gives the median and the largest of the frame;
+- *Chaos at the view centre* lists each one for the launch in the middle;
+- a ColorGen theme reads the worst as `invariantDrift`.
+
+The drift is the change divided by the size of the terms the expression adds up,
+so a quantity that is 0 because its terms cancel still gets a fair number.
+The Physics Lab also says whether the equations keep it ("kept" or "not kept by
+the equations"), worked out from the text. If they do, any drift is the
+integrator's error, and a smaller tolerance reduces it.
+
+A planet with its angular momentum and one part of the vector that points along
+the orbit's long axis:
+
+```system
+state x y vx vy
+let r = sqrt(x^2 + y^2)
+x' = vx
+y' = vy
+vx' = -x/r^3
+vy' = -y/r^3
+init vy = 0.9
+energy = (vx^2 + vy^2)/2 - 1/r
+invariant L = x*vy - y*vx
+invariant ex = vy*(x*vy - y*vx) - x/r
+forbid if r < 0.2
+exit if r > 5
+```
+
 ## Monitors
 
 `monitor NAME = EXPR` names a value of your own, taken once per launch
@@ -315,6 +353,7 @@ exit if abs(theta) > 4
   params with a slot  8 (UserSysP0..P7); more params keep their value
   fates               0..15
   monitors            8
+  invariants          8
   text                100,000 characters
   nesting             1000 levels
   node budget         20,000 distinct operations per part after

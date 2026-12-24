@@ -96,6 +96,18 @@ Megno, Fli and Ftle under Colour by (#2149) show how fast launches next to
 each other part: regular motion against chaos, each on its own fixed
 scale (Fates view only; [Chaos indicators](../../guide/chaos-indicators.md)).
 
+FtleMax and Lyapunov (#2234) do the same over every direction: the
+fastest growth over the directions in the picture, and one exponent of
+the Lyapunov spectrum (batch: PhysicsColourBy, PhysicsLyapunovIndex). Both run
+on the CPU. Chaos at the view centre, under the parameters, lists every
+exponent of the launch in the middle of the view.
+
+LagrangianForward, LagrangianBackward and LagrangianSum (#2263) show how much ground
+the orbit covers after the launch, before it, or both, within a window of time.
+Creases mark the borders between kinds of motion
+([Path length](../../guide/lagrangian-descriptors.md); batch: PhysicsColourBy,
+PhysicsLagrangianWindow, PhysicsLagrangianNorm, PhysicsLagrangianPower).
+
 ### Settings
 
 Mass ratio mu (0 < mu <= 0.5), Jacobi constant, launch direction

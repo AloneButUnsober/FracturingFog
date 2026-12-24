@@ -743,6 +743,7 @@ namespace FracturingFog.Hosting
             s_renderHost.FrameCompleted += (_, info) => s_lastFrame = info;
             FracturingFog.Models.CategoryFrame.Refresh = s_renderHost.RefreshCategoryLegend;   // #2267
             FracturingFog.Models.BasinStats.Refresh = s_renderHost.RefreshBasinStats;   // #2285
+            FracturingFog.Models.LyapunovReport.AtViewCentre = s_renderHost.MeasureLyapunov;   // #2234
             s_input = new FractalInputController(viewState);
 
             // The swap-chain HWND composites on top of all Avalonia content, so

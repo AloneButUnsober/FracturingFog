@@ -66,6 +66,10 @@ namespace FracturingFog.Models
             }
         }
 
+        /// <summary>#2234 — the declared invariants, each with whether the equations keep it.</summary>
+        public string InvariantsLine => System.Invariants.Count == 0 ? "—" : string.Join(" · ", System.Invariants.Select((v, k) =>
+            v.Name + (RealSystemModelClass.Keeps(System, k) switch { true => " (kept)", false => " (not kept by the equations)", _ => "" })));
+
         public string KindLine => (System.IsMap ? "discrete map" : "differential equations")
             + (System.Shorthand switch
             {

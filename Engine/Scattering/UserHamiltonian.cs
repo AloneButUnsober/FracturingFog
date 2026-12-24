@@ -200,8 +200,10 @@ public readonly struct UserHamiltonianOutcome
 }
 
 /// <summary>#1997 — one User Hamiltonian scene, built from <see cref="FractalParameters"/>.</summary>
-public sealed class UserHamiltonianScene
+public sealed class UserHamiltonianScene : ILaunchMap
 {
+    bool ILaunchMap.Launch(double a, double b, Span<double> s) => LaunchState(a, b, s);   // #2234
+
     public UserHamiltonianModel Model { get; }
     public double Energy { get; }
     public int SolveSign { get; }
@@ -321,11 +323,34 @@ public sealed class UserHamiltonianScene
         return Trace(a, b, s, ref none, chaos);
     }
 
+    /// <summary>#2263 — the descriptor of the launch's past, with the same energy corrections as the orbit's own trace.</summary>
+    private void TracePast(UserHamiltonianSystem sys, in ScatterSettings settings, ChaosTrace chaos)
+    {
+        if (ProjectEvery <= 0 || Model.Solve < 0) { ChaosIntegrator.TracePast(sys, in settings, chaos); return; }
+        Span<double> y = stackalloc double[2 * Model.N];
+        if (!chaos.BeginPast(sys, out var past, y)) return;
+        var seg = settings with { MaxSteps = ProjectEvery };
+        for (int total = 0; ;)
+        {
+            var o = LagrangianDescriptor.Trace(ref past, y, in seg, chaos);
+            total += o.Steps;
+            if (o.Fate != ScatterFate.Undecided || o.Steps == 0 || total >= settings.MaxSteps) break;
+            Project(y);
+            seg = seg with { InitialStep = Math.Max(1e-12, o.Lambda / Math.Max(1, o.Steps)) };
+        }
+        chaos.EndPast();
+    }
+
     public UserHamiltonianOutcome Trace<TRec>(double a, double b, Span<double> s, ref TRec rec, ChaosTrace? chaos = null) where TRec : IPathRecorder
     {
         if (!LaunchState(a, b, s)) return new UserHamiltonianOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
-        chaos?.Begin(Tangent, s);
+        if (chaos is { CarriesTangent: true })
+        {
+            chaos.Begin(Tangent, s);
+            chaos.BeginPlane(this, a, b);   // #2234
+        }
+        chaos?.BeginLagrangian(s[..(2 * Model.N)], 2 * Model.N, TimeCap);   // #2263
         var sys = new UserHamiltonianSystem
         {
             Model = Model, ExitRadius = ExitRadius, Sectors = Sectors, SectorOffset = SectorOffset,
@@ -356,6 +381,7 @@ public sealed class UserHamiltonianScene
             var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
             total = o.Steps; fate = o.Fate;
         }
+        if (chaos != null) TracePast(sys, in settings, chaos);   // #2263: sys is still the launch's
         rec = wrapped.Recorder;
         var end = wrapped.Inner;
         return new UserHamiltonianOutcome { Valid = true, Gate = fate == ScatterFate.Escaped ? end.Gate : -1, Time = end.Time, Steps = total };
