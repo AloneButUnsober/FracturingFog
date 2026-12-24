@@ -1556,10 +1556,14 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
     - It applies to Burning Ship and hybrids.
   - **Rebasing:** implemented only for formulas with a single critical point at 0; hybrids need one
     reference per phase.
+    - With several critical points the post asks for a reference orbit from each, and switches a pixel to
+      the nearest of them (read again 2026-12-24; the author marks this case as not yet tried).
   - **FF use:** the same design plan, §3, §4.2–4.3.
     - `Engine/Perturbation/Bla2.cs` (#1909) is the 2×2 matrix BLA: merge and radius with operator
       norms, for Tricorn and conj / re / im formulas.
     - Rebasing is used only where ∂f/∂z vanishes at z = 0.
+    - #1936 uses the several-critical-points rule for one more target: a point that is critical and
+      fixed for every c (Magnet's z = 1), whose reference orbit is a constant.
     - #1910 bounds the BLA radius by half the distance to each `abs` fold's sign change. For
       Burning Ship that is the post's min(|X|, |Y|) / 2.
 - <a id="ultra-fractal-perturbation"></a>**Frederik Slijkerman / Ultra Fractal.** *Perturbation equations*, Ultra Fractal formula

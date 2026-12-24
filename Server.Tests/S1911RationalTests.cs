@@ -63,7 +63,7 @@ public sealed class S1911RationalTests(ITestOutputHelper output)
     };
 
     // ((z³ + 3(c − 1)z + (c − 1)(c − 2)) / (3z² + 3(c − 2)z + c² − 3c + 3))²
-    private static readonly Step Magnet2 = (zr, zi, cr, ci, p) =>
+    internal static readonly Step Magnet2 = (zr, zi, cr, ci, p) =>
     {
         var ar = BigFloat.Sub(cr, K(1, p), p); var br = BigFloat.Sub(cr, K(2, p), p);
         var (z2r, z2i) = M(zr, zi, zr, zi, p); var (z3r, z3i) = M(z2r, z2i, zr, zi, p);

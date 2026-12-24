@@ -98,7 +98,24 @@ public sealed class R2Plan : IRealPerturbationPlan
             zero &= j.M11 == 0 && j.M12 == 0 && j.M21 == 0 && j.M22 == 0;
         }
         CanRebase = zero && parameterPlane && initialZ == default;   // #1959: a rebase restarts at Z₀ = 0
+        // #1936 — z = 1, fixed and critical for every c (Magnet 1 and 2, typed in or built in): checked
+        // the same way, at three generic c. Only looked for where the plan can't rebase to 0.
+        if (!CanRebase && HasDiv(step))
+        {
+            bool fix = true;
+            foreach (var (cr, ci) in new[] { (0.3125, -0.6875), (-1.0625, 0.21875), (0.046875, 1.28125) })
+            {
+                const int p = 160;
+                var (vr, vi) = AstPlan.Eval(step, BigFloat.FromDouble(1, p), BigFloat.Zero(p), BigFloat.FromDouble(cr, p), BigFloat.FromDouble(ci, p), p);
+                fix &= Math.Abs(BigFloat.Sub(vr, BigFloat.FromDouble(1, p), p).ToDouble()) < 1e-30 && Math.Abs(vi.ToDouble()) < 1e-30;
+                fix &= fix && DzJacobian(1, 0, cr, ci).Norm < 1e-13;
+            }
+            if (fix) CriticalFixedPoint = (1, 0);
+        }
     }
+
+    /// <summary>#1936 — see <see cref="IRealPerturbationPlan.CriticalFixedPoint"/>.</summary>
+    public (double Re, double Im)? CriticalFixedPoint { get; }
 
     /// <summary>The plan for z_{n+1} = <paramref name="step"/>(z, c), z₀ = 0, the pixel c; null with
     /// <paramref name="why"/> when the step uses an operator outside this plan's set (+ − ×, integer

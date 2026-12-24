@@ -146,4 +146,9 @@ public interface IRealPerturbationPlan : IPerturbationPlan
     /// denominator Q the pixel's cancels. Small means Q + ΔQ lost its digits (a pixel by a pole the
     /// reference is not by).</summary>
     double PoleRatio2(double zr, double zi, double cr, double ci, double dr, double di, double er, double ei);
+
+    /// <summary>#1936 — a point z* with f(z*, c) = z* and ∂f/∂z(z*, c) = 0 for every c (Magnet's z = 1),
+    /// or null. The constant orbit z* is then a valid reference for every pixel, and a pixel is rebased
+    /// onto it as onto the critical point 0 (PerturbationEngine.OnFixedPoint).</summary>
+    (double Re, double Im)? CriticalFixedPoint => null;
 }

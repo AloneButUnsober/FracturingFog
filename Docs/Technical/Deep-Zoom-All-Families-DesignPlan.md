@@ -509,8 +509,8 @@ Each slice is checked against an **independent** oracle:
     step escapes (bailout 100), so it does not matter. A user formula with a removable
     singularity (numerator and denominator both 0) is not handled.
   - Magnet 1's z = 1 is superattracting (f′(1) = 0), so the generalised Pauldelbrot test fires near
-    convergence. Results are exact through secondary references and direct BigFloat, but costly in
-    escape-only mode (#1936).
+    convergence. Results were exact through secondary references and direct BigFloat, but costly in
+    escape-only mode. Solved by #1936 (below): z = 1 is a second rebase target.
 - **Mutants:**
   - **Caught:** the naive difference, the quotient tangent, the convergence stop.
   - **Survive:**
@@ -985,6 +985,35 @@ in the same PR.
 **Order of value:** D1 → D2 → D3 gives deep zoom to Multibrot, Julia, Generated Z2–Z5 and every
 polynomial user equation. D4 / D5 add Tricorn and Burning Ship, which is the original #1253. D6–D10
 widen the user equation language.
+
+**#1936 as built: Magnet's z = 1 is a rebase target.**
+- **Why it works.** f(1, c) = 1 and ∂f/∂z(1, c) = 0 for every c, in Magnet 1 and 2. The constant orbit
+  z = 1 is therefore an exact reference for every pixel, with the pixel's own c and ε = 0, and it sits on
+  a critical point. That is what Zhuoran's rebase needs of z = 0 in z² + c. mathr 2022 (§10) describes the
+  general case: one reference orbit from each critical point, and a pixel switches to the nearest one. FF
+  uses that rule; what is particular to Magnet is only that this orbit is a constant, so none is computed.
+- **The rule.** A pixel moves to that orbit when |z − 1| ≤ |δ|. It also moves there where it would glitch,
+  meet a pole or run out of reference, if |δ| ≥ √τ·|z − 1|: its offset is then as large as its orbit, so
+  no digits are lost that the glitch test would keep.
+- **After the move** there is no glitch test, no BLA and no end of the reference
+  (`PerturbationEngine.OnFixedPoint`). A pixel whose δ and derivative repeat has settled: it is in set and
+  stops there. The reference orbit stops iterating once it has reached 1 too.
+- **Detection.** `R2Plan.CriticalFixedPoint` checks z = 1 at three generic c, so a typed-in Magnet formula
+  gets it as well. Only looked for where the plan can't rebase to 0.
+- **Measured** (`S1911RationalTests`' views, 48×32; all still 176/176 against direct BigFloat):
+
+  | View | References | Glitched | Direct BigFloat |
+  |---|---|---|---|
+  | Magnet 1, 1e40, escape only | 8 → 1 | 677 → 0 | 588 → 0 |
+  | Magnet 2, 1e40 | 8 → 1 | 709 → 0 | 193 → 0 |
+  | Magnet 1, 1e40 / 1e100 | 4 → 1 | 159 / 222 → 0 | 0 |
+
+  - The steps an escape-only frame runs no longer grow with the cap: 88,805 at caps of 500 and 50,000
+    (the in-set pixels alone ran 5.2 million before, at 50,000).
+- **Values** (`S1936MagnetFixedPointTests`): z at an escape, and |z − 1| at the stop and one step before,
+  agree with BigFloat to 2e-8 without the BLA. With it they are up to 6e-5 off, with or without this rule:
+  the chaotic part of the orbit amplifies the BLA's own tolerance.
+- **Mutants caught:** each half of the rule removed; a c that is 1e-9 off.
 
 ## 10. Prior art and credits
 
