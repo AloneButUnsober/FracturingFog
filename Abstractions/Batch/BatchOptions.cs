@@ -285,6 +285,18 @@ namespace FracturingFog.Batch
         /// view does. Null = off.</summary>
         public FracturingFog.ViewState.MathOverlay3DSpec? MathOverlay3D { get; set; }
 
+        /// <summary>#2265 — <c>--trust-overlay</c> and its settings; off without the flag. Its doubts and drift limit
+        /// also apply to <see cref="TrustMask"/>.</summary>
+        public FracturingFog.Render.TrustOverlaySettings TrustOverlay { get; set; } = new();
+        /// <summary>#2265 — <c>--trust-mask PATH</c>. Null = off.</summary>
+        public string? TrustMask { get; set; }
+
+        /// <summary>#2235 — <c>--run-report</c>: null = automatic (beside the picture for types that integrate trajectories),
+        /// "on" = beside it for any type, "off" = none, else the .json file to write.</summary>
+        public string? RunReport { get; set; }
+        /// <summary>#2235 — <c>--convergence-check</c>: launches to check, 0 = every one. Null = off.</summary>
+        public int? ConvergenceCheck { get; set; }
+
         /// <summary>#1718 — <c>--math-plane-3d-mesh PATH</c>: also write the Math Plane 3D
         /// scene's visible surfaces, after the map at the current t, as a mesh
         /// (.glb / .gltf / .stl). Null = off.</summary>
@@ -1086,6 +1098,67 @@ namespace FracturingFog.Batch
                         if (!Next(args, ref i, a, out string bsp, out error)) return false;
                         opts.BasinStats = bsp;
                         break;
+
+                    case BatchFlags.TrustOverlay:   // #2265
+                    {
+                        if (!Next(args, ref i, a, out string tos, out error)) return false;
+                        FracturingFog.Render.TrustOverlayStyle? style = tos.ToLowerInvariant() switch
+                        {
+                            "desaturate" => FracturingFog.Render.TrustOverlayStyle.Desaturate,
+                            "hatch" => FracturingFog.Render.TrustOverlayStyle.Hatch,
+                            "marker" => FracturingFog.Render.TrustOverlayStyle.Marker,
+                            _ => null,
+                        };
+                        if (style == null) { error = $"{a} must be desaturate|hatch|marker (got '{tos}')."; return false; }
+                        opts.TrustOverlay = opts.TrustOverlay with { Style = style.Value };
+                        break;
+                    }
+
+                    case BatchFlags.TrustDoubts:
+                    {
+                        if (!Next(args, ref i, a, out string tds, out error)) return false;
+                        if (!FracturingFog.Render.TrustOverlaySettings.TryParseDoubts(tds, out var doubts))
+                        { error = $"{a} takes all, or a list of undecided,stopped,drift,cap,frame (got '{tds}')."; return false; }
+                        opts.TrustOverlay = opts.TrustOverlay with { Doubts = doubts };
+                        break;
+                    }
+
+                    case BatchFlags.TrustDrift:
+                    {
+                        if (!NextDouble(args, ref i, a, out double tdv, out error)) return false;
+                        if (!(tdv >= 0) || double.IsInfinity(tdv)) { error = $"{a} must be 0 or more."; return false; }
+                        opts.TrustOverlay = opts.TrustOverlay with { DriftLimit = tdv };
+                        break;
+                    }
+
+                    case BatchFlags.TrustColor:
+                    {
+                        if (!Next(args, ref i, a, out string tcv, out error)) return false;
+                        if (!FracturingFog.Render.TrustOverlaySettings.TryParseColour(tcv, out uint trgb))
+                        { error = $"{a} must be RRGGBB (got '{tcv}')."; return false; }
+                        opts.TrustOverlay = opts.TrustOverlay with { Rgb = trgb };
+                        break;
+                    }
+
+                    case BatchFlags.TrustMask:
+                        if (!Next(args, ref i, a, out string tmp, out error)) return false;
+                        opts.TrustMask = tmp;
+                        break;
+
+                    case BatchFlags.RunReport:   // #2235
+                        if (!Next(args, ref i, a, out string rrp, out error)) return false;
+                        opts.RunReport = rrp.ToLowerInvariant() is "on" or "off" ? rrp.ToLowerInvariant() : rrp;
+                        break;
+
+                    case BatchFlags.ConvergenceCheck:
+                    {
+                        if (!Next(args, ref i, a, out string ccs, out error)) return false;
+                        if (string.Equals(ccs, "full", StringComparison.OrdinalIgnoreCase)) { opts.ConvergenceCheck = 0; break; }
+                        if (!int.TryParse(ccs, NumberStyles.None, CultureInfo.InvariantCulture, out int ccn) || ccn < 100)
+                            { error = $"{a} takes \"full\" (every launch) or how many launches to check, at least 100."; return false; }
+                        opts.ConvergenceCheck = ccn;
+                        break;
+                    }
 
                     case BatchFlags.MathPlane3DMesh:   // #1718
                         if (!Next(args, ref i, a, out string m3p, out error)) return false;
@@ -2309,6 +2382,21 @@ namespace FracturingFog.Batch
                 if (opts.Mode != BatchMode.Image) { error = $"{BatchFlags.BasinStats} is image mode only."; return false; }
                 if (!string.Equals(System.IO.Path.GetExtension(opts.BasinStats), ".json", StringComparison.OrdinalIgnoreCase))
                     { error = $"{BatchFlags.BasinStats} writes a .json file."; return false; }
+            }
+            // #2265
+            if (opts.TrustOverlay != new FracturingFog.Render.TrustOverlaySettings() || opts.TrustMask != null)
+            {
+                if (opts.Mode != BatchMode.Image) { error = "The --trust-* flags are image mode only."; return false; }
+                if (opts.AovExr) { error = "The --trust-* flags do not go with --aov-exr (it writes layers, not a finished picture)."; return false; }
+                if (opts.TrustMask != null && !string.Equals(System.IO.Path.GetExtension(opts.TrustMask), ".png", StringComparison.OrdinalIgnoreCase))
+                    { error = $"{BatchFlags.TrustMask} writes a .png file."; return false; }
+            }
+            // #2235
+            if (opts.RunReport != null || opts.ConvergenceCheck != null)
+            {
+                if (opts.Mode != BatchMode.Image) { error = $"{(opts.RunReport != null ? BatchFlags.RunReport : BatchFlags.ConvergenceCheck)} is image mode only."; return false; }
+                if (opts.RunReport is not (null or "on" or "off") && !string.Equals(System.IO.Path.GetExtension(opts.RunReport), ".json", StringComparison.OrdinalIgnoreCase))
+                    { error = $"{BatchFlags.RunReport} takes on, off or a .json file to write."; return false; }
             }
             if (opts.MathPlane3DMesh != null
                 && System.Array.IndexOf(MathPlane3DMeshExtensions, System.IO.Path.GetExtension(opts.MathPlane3DMesh).ToLowerInvariant()) < 0)

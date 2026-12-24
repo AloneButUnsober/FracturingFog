@@ -1753,6 +1753,7 @@ namespace FracturingFog.Rendering
                     ? mop with { Steps = MathOverlaySteps } : null,
                 // #1735 — so is a pinned 3D one (drawn with the export's own camera and depth).
                 MathOverlay3D = CurrentMathOverlay3DPin(),
+                TrustOverlay = TrustOverlay is { On: true, InExports: true } trust ? trust : null,   // #2265 — only when asked
             };
             return FracturingFog.Imaging.PosterRenderer.WithFraming(
                 request, _calculator.Width, _calculator.Height, aspectMode);
@@ -2597,12 +2598,13 @@ namespace FracturingFog.Rendering
                     }
                     else InteractionTrace.Mark(TraceKind.Dropped, job.Seq, (long)DropReason.FinalSuperseded);
                     _lastGpuRoute = FrameGpuRoute(_calculator, altCalc, useAlt: true);   // #1173-M
+                    KeepRun(null, null);   // #2235: two views in one picture
                     if (IsLatestTrigger(in job))   // #1424: a superseded frame says nothing
                     FrameCompleted?.Invoke(this, new RenderFrameInfo(
                         altCalc.CenterX, altCalc.CenterY, altCalc.Zoom, altCalc.MaxIterations,
                         job.Sw.ElapsedMilliseconds, altCalc.Width, altCalc.Height,
                         false, ViewState.IterLocked, ViewState.FractalType,
-                        "3D-SBS", double.PositiveInfinity, _lastGpuRoute, FrameZoomLog10(altCalc.Zoom)));
+                        null, double.PositiveInfinity, _lastGpuRoute, FrameZoomLog10(altCalc.Zoom), Readout: "Side-by-side 3D"));
                 }
                 else
                 {
@@ -3774,34 +3776,6 @@ namespace FracturingFog.Rendering
                 }
                 else InteractionTrace.Mark(TraceKind.Dropped, job.Seq, (long)DropReason.FinalSuperseded);
 
-                // Pull the richer LastPrecisionLabel from the generated calcs
-                // (PT, QD-PT, DD-HP4, etc.) and from MandelbrotCalculator (#1321:
-                // SP / DD-PT / QD-PT / OD-PT) so the status bar can show what
-                // path actually ran — essential for diagnosing perf at deep zoom.
-                string? lbl = useAlt
-                    ? altCalc switch
-                    {
-                        FracturingFog.Calculators.Generated.MandelbrotZ2Calculator g2 => g2.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.MandelbrotZ3Calculator g3 => g3.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.MandelbrotZ4Calculator g4 => g4.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.MandelbrotZ5Calculator g5 => g5.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.TricornCalculator     tc => tc.LastPrecisionLabel,
-                        FracturingFog.Calculators.Generated.BurningShipCalculator bs => bs.LastPrecisionLabel,
-                        BilliardRaysCalculator br => br.LastPrecisionLabel,   // #1510 escaped / crossing / trapped counts
-                        BlackHoleShadowCalculator bh => bh.LastPrecisionLabel, // #1927 tolerance / past fp64
-                        MathPlaneCalculator mp => mp.LastPrecisionLabel,      // #1548 scene parse error
-                        MathPlane3DCalculator mp3 => mp3.LastPrecisionLabel,  // #1713
-                        CosmicWebCalculator cw => cw.LastPrecisionLabel,      // #2021 points / clumps / cap / model D
-                        UserSystemCalculator us => us.LastPrecisionLabel,     // #2161 system text error (line, col) / warning
-                        UserSystemVolumeCalculator usv => usv.LastPrecisionLabel,   // #2167 error / grid summary
-                        SlitCascadeCalculator sc => sc.LastPrecisionLabel,    // #1571 D0 / D1 / D2 / Dq
-                        TalbotCarpetCalculator tc2 => tc2.LastPrecisionLabel, // #1601 slice graph dimension
-                        _ => null
-                    }
-                    : calc.LastPrecisionLabel;
-                bool hp = useAlt
-                    ? (lbl != null && (lbl.StartsWith("DD") || lbl.StartsWith("QD")))
-                    : calc.IsHighPrecisionActive;
                 int curW = useAlt ? altCalc!.Width : calc.Width;
                 int curH = useAlt ? altCalc!.Height : calc.Height;
                 int curIter = useAlt ? altCalc!.MaxIterations : calc.MaxIterations;
@@ -3836,11 +3810,20 @@ namespace FracturingFog.Rendering
                         curW = _displayWidth;
                         curH = _displayHeight;
                     }
-                    FrameCompleted?.Invoke(this, new RenderFrameInfo(
+                    // #2272 — the arithmetic that ran (SP / DD-PT / QD-PT …), the calculator's own
+                    // readout and the trust numbers: the calculators say them (FrameTrust.cs).
+                    string? lbl = ((useAlt ? altCalc! : (object)calc) as IPrecisionLabelSource)?.LastPrecisionLabel;
+                    bool hp = useAlt ? lbl != null && (lbl.StartsWith("DD") || lbl.StartsWith("QD")) : calc.IsHighPrecisionActive;
+                    var fp = ViewState.FractalParameters ?? new FractalParameters();
+                    var done = Describe(new RenderFrameInfo(
                         curCx, curCy, curZoom, curIter, ms, curW, curH,
                         hp, ViewState.IterLocked, ViewState.FractalType, lbl, maxUseful, _lastGpuRoute,
                         infoZoomLog10,
-                        IterationsRaised: useAlt ? 0 : RaisedIterations(calc)));   // #1426
+                        IterationsRaised: useAlt ? 0 : RaisedIterations(calc)),   // #1426
+                        useAlt ? altCalc! : calc, fp,
+                        approximate: Interlocked.Read(ref _temporalSettleSeq) == job.Seq);
+                    NoteRun(useAlt ? altCalc! : calc, in done, fp);   // #2235
+                    FrameCompleted?.Invoke(this, done);
                 }
 
                 if (ShowPerfHud) _perfStats.RecordFrame(ms);
@@ -5250,7 +5233,7 @@ namespace FracturingFog.Rendering
             long st = InteractionTrace.Enabled ? InteractionTrace.Now() : 0;   // #1763 — per-stage times
             // #1009 — resolve before any pass swaps src for a scratch buffer.
             float[]? depthStereo3D = srcAlreadyProcessed ? null : DepthStereoDepthFor(src, w, h);
-            if (!srcAlreadyProcessed) CaptureOverlay3DFrame(src, w, h);   // #1734 — before src is swapped
+            if (!srcAlreadyProcessed) { CaptureOverlay3DFrame(src, w, h); NoteTrustFrame(src, w, h); }   // #1734, #2265 — before src is swapped
             Stage(PostStage.DepthLookup, ref st);
             if (denoised != null) src = denoised;   // #1392 — after the depth lookup (it keys on the calc's buffer)
             int n = w * h;
@@ -5700,6 +5683,9 @@ namespace FracturingFog.Rendering
             // authoritative ASCII source again.
             _lastUploadExternal = false;
             Stage(PostStage.PreOverlaySnapshot, ref st);
+
+            // #2265 — the trust overlay: on the shown frame only, after the snapshot that saves and exports read.
+            if (TrustOverlay.On) PaintTrustOverlay(dst, w, h);
 
             // Composite grid + watermark on top of the post-FX buffer so the
             // overlay survives every backend (Windows HWND swap-chain
@@ -6217,6 +6203,7 @@ namespace FracturingFog.Rendering
                 int n = w * h;
                 buf = new uint[n];
                 Array.Copy(src, buf, n);
+                if (TrustOverlay is { On: true, InExports: true }) PaintTrustOverlay(buf, w, h);   // #2265
             }
 
             // Resolve through the shared chain. ActiveWatermark = non-null when

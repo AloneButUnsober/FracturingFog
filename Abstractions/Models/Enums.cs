@@ -1509,6 +1509,9 @@ namespace FracturingFog
         LagrangianForward, LagrangianBackward, LagrangianSum,
     }
 
+    /// <summary>#2235 — how the convergence check traces a launch again: at a tighter tolerance, or with a second method.</summary>
+    public enum IntegrationCheck : byte { None, Tighter, SecondMethod }
+
     /// <summary>#2262 — what colours a pixel of the physics families without a channel setting of their own
     /// (three-body, spinning binaries, Mixmaster, magnetised black hole, black hole and ring, user potential,
     /// user Hamiltonian). <see cref="Fate"/> (default): the outcome's colour, darker for later outcomes.

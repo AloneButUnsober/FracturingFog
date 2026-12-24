@@ -111,7 +111,7 @@ public readonly record struct BilliardRayLaunch(BilliardRayLaunch.LaunchKind Kin
     }
 }
 
-public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSource, ILowResPreviewCalculator
+public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, IHeightFieldSource, ILowResPreviewCalculator
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -159,6 +159,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, IHeightFieldSou
     /// <summary>#1510 — status-bar text: the Escaped mode's class counts; null in other modes. (The
     /// host shows calculators' LastPrecisionLabel in the status bar.)</summary>
     public string? LastPrecisionLabel { get; private set; }
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
 
     /// <summary>#1510 — Escaped mode's Grey colour for escaped rays.</summary>
     public const uint EscapedGreyColor = 0xFFB0B0B0;

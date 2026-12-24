@@ -15,12 +15,9 @@
                    Text="{Binding LocalServerIndicator}"
                    Foreground="{Binding LocalServerBrush}"
                    FontFamily="Consolas,Menlo,monospace"
+                   VerticalAlignment="Center"
                    Margin="12,0,0,0"
                    ToolTip.Tip="Local FracturingFog render server status" />
-        <!-- #2258 — User System Route / Model / Drift badges (the render surface is a native
-             window, so they sit here rather than over it). -->
-        <views:PhysicsBadgeStrip DockPanel.Dock="Right" Margin="12,0,0,0"
-                                 DataContext="{Binding PhysicsBadges}" />
         <!-- Render-busy chip (scene export, poster prints, server jobs, …).
              Yellow dot stays legible for red/green-colorblind users. -->
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
@@ -37,8 +34,15 @@
                     Padding="6,1" FontSize="11"
                     ToolTip.Tip="Cancel the running render" />
         </StackPanel>
-        <TextBlock Text="{Binding Main.StatusText}"
-                   Foreground="#C0C0C0"
-                   FontFamily="Consolas,Menlo,monospace" />
+        <!-- #2272 — the frame's badges, for every type (the render surface is a native
+             window, so they sit here rather than over it). -->
+        <ctl:StatusLinePanel MinHeight="21">
+            <TextBlock Text="{Binding Main.StatusText}"
+                       Foreground="#C0C0C0"
+                       FontFamily="Consolas,Menlo,monospace"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding Main.StatusText}" />
+            <views:FrameBadgeStrip DataContext="{Binding StatusBadges}" />
+        </ctl:StatusLinePanel>
     </DockPanel>
 </UserControl>

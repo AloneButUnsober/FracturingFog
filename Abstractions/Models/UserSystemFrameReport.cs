@@ -37,11 +37,13 @@ namespace FracturingFog.Models
     /// <param name="InvariantMedian">#2234 — median over the launches of the largest drift among the declared
     /// invariants, or NaN (none declared).</param>
     /// <param name="InvariantMax">#2234 — the largest invariant drift of the frame, or NaN.</param>
+    /// <param name="Tolerance">#2235 — the relative tolerance the frame ran at; NaN for a fixed-step method; null = the
+    /// view's setting.</param>
     public sealed record UserSystemFrameReport(
         GpuRoute Route, long Launches, long DriftCount, double DriftMedian, double DriftMax,
         double StepsMean, int StepsMax, long AtStepCap, int StepBudget,
         bool Cancelled, bool QuickLook, double ElapsedMs, string? Error, string? NoChaos = null,
-        double InvariantMedian = double.NaN, double InvariantMax = double.NaN)
+        double InvariantMedian = double.NaN, double InvariantMax = double.NaN, double? Tolerance = null)
     {
         /// <summary>The last report (null before the first User System frame).</summary>
         public static UserSystemFrameReport? Last { get; private set; }

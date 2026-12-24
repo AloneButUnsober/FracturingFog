@@ -24,7 +24,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, IHeightFieldSource, ISupportsHistogramEq
+public sealed partial class NewtonCalculator : IFractalCalculator, FracturingFog.Render.IPrecisionLabelSource, FracturingFog.Rendering.IAdaptiveAaCalculator, IHeightFieldSource, ISupportsHistogramEq
 {
     public int Width { get; private set; }
     public int Height { get; private set; }

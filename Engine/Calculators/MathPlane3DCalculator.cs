@@ -97,7 +97,7 @@ public sealed class MathPlane3DSurfaceMesh
     public (double X, double Y, double Z) At(int i, int j) => Vertices[j * (N + 1) + i];
 }
 
-public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource,
+public sealed class MathPlane3DCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, IStereoEyeCamera, IDepthAovSource,
     FracturingFog.Rendering.IDeferAaWhileInteractive,   // #1760 — drag frames skip the quality AA; the host settles with it
     FracturingFog.Rendering.ISubPixelJitter   // #1760 — the AA's sub-pixel shift moves the projection
 {
@@ -135,6 +135,8 @@ public sealed class MathPlane3DCalculator : IFractalCalculator, IStereoEyeCamera
     /// <summary>#1996 — the traced scattering paths of the last scene, by object.</summary>
     public System.Collections.Generic.Dictionary<MathPlaneObject, FracturingFog.Scattering.ScatterPath3D> Paths3D { get; } = new();
     public string? LastPrecisionLabel => LastSceneError is { } e ? "Scene error: " + e : null;
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
+    bool FracturingFog.Render.IFrameReadoutSource.LastReadoutIsProblem => LastSceneError != null;
 
     /// <summary>The z-buffer (1/z in view space; 0 = nothing drawn) of the last render.</summary>
     public float[] ZBuffer { get; private set; } = Array.Empty<float>();

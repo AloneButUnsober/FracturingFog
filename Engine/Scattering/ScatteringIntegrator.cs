@@ -23,6 +23,8 @@
 using System;
 using System.Runtime.CompilerServices;
 
+using FracturingFog.Models;
+
 namespace FracturingFog.Scattering;
 
 /// <summary>How a traced trajectory ended.</summary>
@@ -59,6 +61,11 @@ public interface IScatteringSystem
     /// <summary>Called after every accepted step with the new state, for per-ray channels
     /// (closest approach, winding, …). Cheap; may do nothing.</summary>
     void Observe(ReadOnlySpan<double> y, double h);
+
+    /// <summary>#2235 — the rates of one half of the state (<see cref="ScatterSettings.Halves"/>): the kicked half, or the
+    /// drifting one with a carried t. The other entries of <paramref name="dy"/> mean nothing. A system that can evaluate
+    /// a half alone overrides it; this one works them all out.</summary>
+    void Part(ReadOnlySpan<double> y, Span<double> dy, bool kick) => Derivative(y, dy);
 }
 
 /// <summary>Result of one traced trajectory.</summary>
@@ -73,6 +80,21 @@ public readonly struct ScatterOutcome
     public double Lambda { get; init; }
 }
 
+/// <summary>#2235 — how a trace is integrated.</summary>
+public enum ScatterMethod : byte
+{
+    /// <summary>The adaptive Dormand-Prince 5(4) pair.</summary>
+    DormandPrince,
+    /// <summary>Adaptive extrapolation (<see cref="ExtrapolationIntegrator"/>): the second method of the convergence check.</summary>
+    Extrapolation,
+    /// <summary>Fixed step (<see cref="FixedStepIntegrator"/>): Störmer-Verlet, order 2.</summary>
+    Verlet,
+    /// <summary>Fixed step: Suzuki's five-fold composition of Verlet steps, order 4.</summary>
+    Symplectic4,
+    /// <summary>Fixed step: the implicit midpoint rule, order 2.</summary>
+    Midpoint,
+}
+
 /// <summary>Integrator settings shared by every family.</summary>
 public readonly struct ScatterSettings
 {
@@ -84,6 +106,48 @@ public readonly struct ScatterSettings
     public int MaxSteps { get; init; }
     /// <summary>First trial step.</summary>
     public double InitialStep { get; init; }
+    /// <summary>#2235 — how the trace is integrated.</summary>
+    public ScatterMethod Method { get; init; }
+    /// <summary>#2235 — the step of a fixed-step method (not a positive number: the trace takes none and is undecided).</summary>
+    public double FixedStep { get; init; }
+    /// <summary>#2235 — for Verlet and Symplectic4, the <see cref="PartitionHalf"/> of each state variable.</summary>
+    public byte[]? Halves { get; init; }
+    /// <summary>#2235 — the step does not follow a tolerance.</summary>
+    public bool IsFixedStep => Method >= ScatterMethod.Verlet;
+
+    /// <summary>#2235 — the tolerance to state for a run: NaN for a fixed-step method, which does not use one.</summary>
+    public double StatedTolerance => IsFixedStep ? double.NaN : RelTol;
+
+    /// <summary>#2235 — the tolerance of the convergence check's traces: a thousand times tighter and no looser than 1e-11 (two
+    /// loose traces that disagree would prove nothing), down to where the error estimate of a double is still above its
+    /// rounding.</summary>
+    public double CheckTolerance => Math.Min(RelTol, Math.Clamp(RelTol * 1e-3, 2e-14, 1e-11));
+
+    /// <summary>#2235 — these settings as the convergence check traces a launch again, at <see cref="CheckTolerance"/>. Tighter:
+    /// the adaptive pair (for a fixed-step method too: half its step would still have half its error). SecondMethod:
+    /// extrapolation. The step budget grows with the steps the tolerance costs (the 5(4) pair: its fifth root), so a launch
+    /// that ran out of steps gets about as far.</summary>
+    public ScatterSettings Checked(IntegrationCheck check)
+    {
+        if (check == IntegrationCheck.None) return this;
+        double tight = CheckTolerance, times = 1.0 + Math.Ceiling(Math.Pow(RelTol / tight, 0.2));
+        return this with
+        {
+            RelTol = tight, AbsTol = AbsTol * (tight / RelTol), MaxSteps = (int)Math.Min(int.MaxValue / 16, times * MaxSteps), FixedStep = 0.0,
+            Method = check == IntegrationCheck.SecondMethod ? ScatterMethod.Extrapolation : ScatterMethod.DormandPrince,
+        };
+    }
+
+    /// <summary>#2235 — the method in words.</summary>
+    public string MethodName => Method switch
+    {
+        ScatterMethod.DormandPrince => "Dormand-Prince 5(4)",
+        ScatterMethod.Extrapolation => "Gragg-Bulirsch-Stoer extrapolation",
+        ScatterMethod.Verlet => "Stormer-Verlet",
+        ScatterMethod.Symplectic4 => "Suzuki's fourth-order composition of Stormer-Verlet",
+        ScatterMethod.Midpoint => "implicit midpoint rule",
+        _ => Method.ToString(),
+    };
 
     public static ScatterSettings Default => new() { RelTol = 1e-9, AbsTol = 1e-12, MaxSteps = 20000, InitialStep = 0.1 };
 }
@@ -147,6 +211,9 @@ public static class ScatteringIntegrator
         if (n <= 0 || n > w || y.Length < n)
             throw new ArgumentException($"state dimension {n} out of range", nameof(y));
         int controlled = hook.Controlled(n);
+        if (s.Method != ScatterMethod.DormandPrince)   // #2235
+            return s.IsFixedStep ? FixedStepIntegrator.Trace(ref sys, ref hook, y.Slice(0, n), in s, w)
+                                 : ExtrapolationIntegrator.Trace(ref sys, ref hook, y.Slice(0, n), in s, w, controlled);
 
         Span<double> buf = stackalloc double[w * 9];
         Span<double> k1 = buf.Slice(0, n), k2 = buf.Slice(w, n), k3 = buf.Slice(2 * w, n),

@@ -27,7 +27,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, ISolidBlockSource
 {
     /// <summary>#2049 — pixels the last frame filled from a traced ring (solid blocks), 0 when it traced all.</summary>
@@ -68,11 +68,17 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
     public string? LastError { get; private set; }
     /// <summary>Status-bar text: the error, if any.</summary>
     public string? LastPrecisionLabel => LastError;
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
+    bool FracturingFog.Render.IFrameReadoutSource.LastReadoutIsProblem => LastError != null;
 
     public const uint ForbiddenColor = HenonHeilesCalculator.ForbiddenColor;
     /// <summary>Errors are yellow, not red (colour-blind-safe convention).</summary>
     public const uint ErrorColor = 0xFFFFCC00;
     public const int MaxTurnsShade = HenonHeilesCalculator.MaxTurnsShade;
+
+    /// <inheritdoc/>
+    public TrustField? Trust { get; private set; }   // #2272
+    private TrustField? _trust;
 
     public UserPotentialCalculator(int width, int height) => Resize(width, height);
 
@@ -102,6 +108,7 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
         LastError = scene.Model.Error;
         if (LastError != null)
         {
+            Trust = null;   // #2272
             Array.Fill(ColorBuffer, ErrorColor);
             Array.Fill(SmoothBuffer, 0f);
             Array.Fill(GateBuffer, ForbiddenGate);
@@ -116,7 +123,8 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
-        var solid = SolidBlocks.For(FractalType.UserPotentialBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
+        var trust = Trust = _trust = TrustField.Begin(_trust, width * height, scene.Settings.MaxSteps, scene.TimeCap, scene.Settings.RelTol, "energy", masked: mask != null);   // #2272
+        var solid = SolidBlocks.For(FractalType.UserPotentialBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer, trust: trust);   // #2049
         LastSolidFilled = 0;
 
         void Pixel(int idx)
@@ -130,9 +138,11 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
                 GateBuffer[idx] = ForbiddenGate;
                 SmoothBuffer[idx] = 0f;
                 ColorBuffer[idx] = ForbiddenColor;
+                trust.Skip(idx);
                 return;
             }
             GateBuffer[idx] = (sbyte)o.Gate;
+            trust.Set(idx, o.Gate, o.Steps, o.Time, s, scene.EnergyDrift(s));
             double logT = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)logT;
             float pl = (float)Math.Clamp(logT / Math.Max(1e-9, logCap), 0.0, 1.0);
@@ -169,6 +179,7 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
         _preview.CenterX = CenterX; _preview.CenterY = CenterY; _preview.Zoom = Zoom;
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
         _preview.Calculate(ct);
+        Trust = _preview.Trust;   // #2272
         LastError = _preview.LastError;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);
         return true;

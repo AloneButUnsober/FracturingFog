@@ -36,6 +36,11 @@
 //     In fp32 the two "has the time come" tests (a section, a settle time) use a tolerance of a few
 //     float ulps instead of the CPU's 1e-9 / 1e-12: a landing step reaches k·period only to an ulp.
 //     A system with none of these is written exactly as before, so its shader and its cached blob stay.
+//   • #2235 — a fixed-step method (`method verlet|symplectic4|midpoint step ...`) runs on the template's FAM_FIXED hook:
+//     FamStep mirrors FixedStepIntegrator (the drift and the kick are each written once, in a loop over the parts of a
+//     step; the midpoint rule iterates as there, down to the rounding of the precision). FP(1) is then the step, and with
+//     sections a channel holds the launch's own step, which divides its period. The chaos indicators and the Lagrangian
+//     descriptor of such a system stay on the CPU.
 //   • Family key "UserSystem.<hash of the HLSL>": each system is its own shader, compiled once and
 //     kept by the backends' blob cache (#456); OdeGpuRoute's Auto measurement is per system too.
 //   • The probe family (Probe) evaluates the emitted functions once per state into the channels
@@ -87,6 +92,7 @@ public static class UserSystemGpu
     {
         var plain = For(m);
         if (plain.Family == null) return plain;
+        if (IsFixed(m)) return new Info(null, null, FixedRefusal, 0);   // #2235
         if (m.TangentOrNull(out string? error) is not { } tangent) return new Info(null, null, error, 0);
         try
         {
@@ -126,7 +132,11 @@ public static class UserSystemGpu
 
     /// <summary>#2249 — channels of a system: [ball, since] with attractors, then [period, count] with
     /// sections; none for a system with neither.</summary>
-    private static int StateChannels(RealSystem sys) => (sys.Attractors.Count > 0 ? 2 : 0) + (sys.SectionEvery != null ? 2 : 0);
+    private static int StateChannels(RealSystem sys) => (sys.Attractors.Count > 0 ? 2 : 0) + (sys.SectionEvery == null ? 0 : sys.Method == RealSystemMethod.Adaptive ? 2 : 3);
+
+    /// <summary>#2235 — the system steps with a fixed-step method.</summary>
+    private static bool IsFixed(UserSystemModel m) => m.Method >= ScatterMethod.Verlet;
+    private const string FixedRefusal = "chaos indicators and Lagrangian descriptors of a fixed-step method run on the CPU";
 
     /// <summary>#2249 — the first section channel (the period; the count follows).</summary>
     private static int SectionChannel(RealSystem sys) => sys.Attractors.Count > 0 ? 2 : 0;
@@ -187,7 +197,7 @@ public static class UserSystemGpu
         // each of the seven stages it took two minutes (Driven Pendulum). A system whose rates call one therefore takes
         // the template's loop over the stages, with the rates written once (5 s). Others keep the unrolled step, which
         // runs 10 to 40 % faster in fp64 (GT 710).
-        if (s_software.IsMatch(rates)) sb.Append("#if DBL\n#define FAM_STAGE_LOOP 1\n#endif\n");
+        if (!IsFixed(m) && s_software.IsMatch(rates)) sb.Append("#if DBL\n#define FAM_STAGE_LOOP 1\n#endif\n");
 
         // Step cap (UserSystemSystem.MaxStep), read through the template's FAM_MAXSTEP_T hook.
         sb.Append("#define FAM_MAXSTEP_T 1\n");
@@ -199,10 +209,85 @@ public static class UserSystemGpu
             sb.Append("    if (um > (REAL)0 && um < h) h = um;\n");
         }
         if (sys.Classify != null)
-            sb.Append("    REAL rest = FP(0) - t;\n    if (rest > (REAL)0 && rest < h) h = rest;\n");
+            sb.Append($"    REAL rest = FP(0) - t;\n    if (rest > (REAL)0 && {Lands(m)}) h = rest;\n");
         sb.Append("    return h;\n}\n");
+        if (IsFixed(m)) EmitFixed(sb, m, sys, k => Var(k, false));
         return sb.ToString();
     }
+
+    /// <summary>The test that the rest to a landing time is the step to take. #2235: a fixed step may be stretched by
+    /// rounding, so that no sliver of a step is left after it.</summary>
+    private static string Lands(UserSystemModel m) => IsFixed(m) ? "rest <= h * ((REAL)1 + RLX(1e-9L, 1e-6f))" : "rest < h";
+
+    /// <summary>#2235 — FamStep of a fixed-step method (FixedStepIntegrator's Split and Midpoint).</summary>
+    private static void EmitFixed(StringBuilder sb, UserSystemModel m, RealSystem sys, Func<int, string?> var)
+    {
+        int n = m.N;
+        sb.Append("#define FAM_FIXED 1\n");
+        if (m.Method == ScatterMethod.Midpoint)
+        {
+            sb.Append(MidpointStep.Replace("$CLOCK", m.CarriesTime ? $"y[{n}] = t;" : ""));
+            return;
+        }
+        void Half(string name, int[] index, string prefix)
+        {
+            sb.Append($"void {name}(REAL y[DIM], out REAL dy[DIM])\n{{\n    [unroll] for (int i = 0; i < DIM; i++) dy[i] = (REAL)0;\n");
+            if (index.Length > 0)
+                sb.Append(RealExpressionHlsl.Emit(Array.ConvertAll(index, k => sys.Rates[k]), Array.ConvertAll(index, k => $"dy[{k}]"), var, prefix, "    ", out _));
+            sb.Append("}\n");
+        }
+        Half("UsDrift", m.DriftIndex, "uv");
+        Half("UsKick", m.KickIndex, "uf");
+        var w = FixedStepIntegrator.Weights(m.Method);
+        string L(double v) => $"RL({v.ToString("R", System.Globalization.CultureInfo.InvariantCulture)})";
+        sb.Append(w.Length == 1 ? "REAL UsWeight(int i) { return i == 0 ? (REAL)1 : (REAL)0; }\n"
+            : $"REAL UsWeight(int i) {{ return i < 0 || i >= {w.Length} ? (REAL)0 : i == {w.Length / 2} ? {L(w[w.Length / 2])} : {L(w[0])}; }}\n");
+        sb.Append($"bool FamStep(REAL y[DIM], REAL t, REAL h, out REAL yn[DIM])\n{{\n    REAL d[DIM];\n    [unroll] for (int j = 0; j < DIM; j++) yn[j] = y[j];\n" +
+                  (m.CarriesTime ? $"    yn[{n}] = t;   // the compensated sum, not the state's own\n" : "") +
+                  $"    [loop] for (int i = 0; i <= {w.Length}; i++)\n    {{\n        UsDrift(yn, d);\n" +
+                  "        REAL c = RL(0.5) * (UsWeight(i - 1) + UsWeight(i)) * h, k = UsWeight(i) * h;\n");
+        foreach (int j in m.DriftIndex) sb.Append($"        yn[{j}] += c * d[{j}];\n");
+        sb.Append($"        if (i < {w.Length})\n        {{\n");
+        if (m.CarriesTime) sb.Append($"            yn[{n}] += RL(0.5) * k;\n");
+        sb.Append("            UsKick(yn, d);\n");
+        foreach (int j in m.KickIndex) sb.Append($"            yn[{j}] += k * d[{j}];\n");
+        if (m.CarriesTime) sb.Append($"            yn[{n}] += RL(0.5) * k;\n");
+        sb.Append("        }\n    }\n    bool ok = true;\n    [unroll] for (int e = 0; e < DIM; e++) if (!Finite(yn[e])) ok = false;\n    return ok;\n}\n");
+    }
+
+    private const string MidpointStep = """
+bool FamStep(REAL y[DIM], REAL t, REAL h, out REAL yn[DIM])
+{
+    REAL k[DIM], d[DIM];
+    $CLOCK
+    [unroll] for (int j = 0; j < DIM; j++) { k[j] = (REAL)0; yn[j] = y[j]; }
+    REAL last = RL(1e30), change = RL(1e30);
+    bool ok = true;
+    [loop] for (int it = 0; it < 100; it++)
+    {
+        [unroll] for (int a = 0; a < DIM; a++) yn[a] = y[a] + RL(0.5) * h * k[a];
+        UsDeriv(yn, d);
+        REAL size = (REAL)0, worst = (REAL)0, ratio = (REAL)0;
+        [unroll] for (int i = 0; i < DIM; i++)
+        {
+            REAL e = abs(d[i] - k[i]) * h, own = abs(y[i]) + abs(d[i]) * h;
+            if (!Finite(e)) ok = false;
+            size = max(size, own);
+            worst = max(worst, e);
+            if (own > RL(1e-30)) ratio = max(ratio, e * RCP(own));
+            k[i] = d[i];
+        }
+        if (!ok) break;
+        change = size > RL(1e-30) ? worst * RCP(size) : (REAL)0;
+        if (ratio <= RLX(4e-16L, 2.4e-7f) || (change <= RLX(1e-10L, 1e-5f) && ratio >= last)) break;
+        last = ratio;
+    }
+    if (!(change <= RLX(1e-10L, 1e-5f))) ok = false;
+    [unroll] for (int m = 0; m < DIM; m++) yn[m] = y[m] + h * k[m];
+    return ok;
+}
+
+""";
 
     /// <summary>#2249 — the settle clock and the sections: UsInside (the first ball the state is in),
     /// UsStart (the check at the launch) and UsCheck (the whole outcome test).</summary>
@@ -236,6 +321,8 @@ public static class UserSystemGpu
             sb.Append(RealExpressionHlsl.Emit(new[] { sys.SectionEvery! }, new[] { "us" }, k => k == n ? "(REAL)0" : var(k, true), "uq", "    ", out int ds));
             distinct = Math.Max(distinct, ds);
             sb.Append($"    ch[{sc}] = us;\n    ch[{sc + 1}] = (REAL)1;   // section 0, at the launch\n");
+            if (IsFixed(m))   // #2235: UserSystemScene.SectionStep
+                sb.Append($"    ch[{sc + 2}] = R_div(us, max((REAL)1, R_ceil(R_div(us, FP(1)) * ((REAL)1 - RLX(1e-9L, 1e-6f)))));\n");
         }
         sb.Append("}\n\n");
 
@@ -287,9 +374,11 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { return UsClas
         if (sys.SectionEvery != null)
         {
             int sc = SectionChannel(sys);
-            sb.Append("#define FAM_MAXSTEP_CH 1\nREAL FamMaxStepCh(REAL y[DIM], REAL t, REAL ch[NCH])\n{\n    REAL h = FamMaxStepT(y, t);\n" +
+            // #2235: a fixed step is the launch's own, and the time limit still cuts it.
+            string own = IsFixed(m) ? $"    REAL h = min(ch[{sc + 2}], FamMaxStepT(y, t));\n" : "    REAL h = FamMaxStepT(y, t);\n";
+            sb.Append("#define FAM_MAXSTEP_CH 1\nREAL FamMaxStepCh(REAL y[DIM], REAL t, REAL ch[NCH])\n{\n" + own +
                       $"    REAL rest = ch[{sc + 1}] * ch[{sc}] - t;   // land on the next section time\n" +
-                      "    if (rest > (REAL)0 && rest < h) h = rest;\n    return h;\n}\n");
+                      $"    if (rest > (REAL)0 && {Lands(m)}) h = rest;\n    return h;\n}}\n");
         }
         return sb.ToString();
     }
@@ -349,7 +438,7 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
     {
         var p = new double[ParamBase + scene.ParamValues.Length];
         p[0] = scene.Model.IsMap ? scene.MapIterations : scene.TimeCap;
-        p[1] = scene.StepCap;
+        p[1] = scene.Settings.IsFixedStep ? scene.Settings.FixedStep : scene.StepCap;   // #2235
         Array.Copy(scene.ParamValues, 0, p, ParamBase, scene.ParamValues.Length);
         return p;
     }
@@ -360,7 +449,8 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
     public static OdeJobTemplate? Job(UserSystemScene scene, bool single, out string? refusal, bool chaos = false, LagrangianSettings? lagrangian = null)
     {
         var info = For(scene.Model, chaos);
-        refusal = info.Refusal;
+        refusal = info.Refusal ?? (lagrangian != null && IsFixed(scene.Model) ? FixedRefusal : null);
+        if (refusal != null) return null;
         if (info.Family == null) return null;
         var s = scene.Settings;
         // #2249 — a map runs its whole number of iterations, whatever the integrator's step budget is.

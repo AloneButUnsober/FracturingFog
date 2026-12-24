@@ -36,6 +36,7 @@
 // (MEGNO, FLI, FTLE), CPU against GPU, in the same way (Chaos below).
 // #2263: --odegpuprobe lagrangian [W H] [vulkan] [d3d11] [warp] [family] [preset...]: the same for the Lagrangian
 // descriptor of the families that have one, arc length and p-norm, with the shader build times (Lagrangian below).
+// #2235: --odegpuprobe fixed runs the fixed-step methods of a system text (FixedStepGpuCheck) on each backend.
 // #2163: magbh, mixmaster and bhring (the Fates view): the families that waited for the library, held
 // to the double rule. Mixmaster runs double only (no fp32 line); Black Hole + Ring's Section view has
 // no GPU form (skipped).
@@ -276,6 +277,7 @@ namespace FracturingFog
             var words = args.Skip(1).Where(a => !int.TryParse(a, out _)).ToArray();
             if (words.Contains("functions")) return Functions();
             if (words.Contains("nanstep")) return NanStep();
+            if (words.Contains("fixed")) return Fixed();   // #2235
             var families = new Dictionary<string, FractalType>
             {
                 ["henonheiles"] = FractalType.HenonHeilesBasins, ["threebody"] = FractalType.ThreeBodyBasins,
@@ -530,6 +532,35 @@ namespace FracturingFog
                     var (lines, bad) = GpuNanStepCheck.CheckOde(k);
                     foreach (var line in lines) Console.WriteLine($"    {line}");
                     failures += bad;
+                }
+            }
+            Try("D3D11 hardware", () => OdeD3D11Kernel.TryCreateWithOwnDevice());
+            Try("D3D11 WARP", () => OdeD3D11Kernel.TryCreateWithOwnDevice(warp: true));
+            Try("Vulkan", () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext());
+            Console.WriteLine(failures == 0 ? "RESULT: PASS" : $"RESULT: FAIL ({failures})");
+            return failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>#2235 — the fixed-step methods of a system text, launch by launch against the CPU (FixedStepGpuCheck).</summary>
+        private static int Fixed()
+        {
+            int failures = 0;
+            Console.WriteLine("odegpuprobe fixed: the same steps as the CPU integrator takes");
+            void Try(string name, Func<IOdeTraceKernel?> make)
+            {
+                IOdeTraceKernel? k;
+                try { k = make(); } catch (Exception ex) { Console.WriteLine($"  {name}: SKIP: {ex.Message}"); return; }
+                if (k == null) { Console.WriteLine($"  {name}: SKIP: unavailable"); return; }
+                using (k)
+                {
+                    Console.WriteLine($"  {name}  [{k.DeviceName}]");
+                    foreach (bool single in new[] { true, false })
+                    {
+                        if (!single && !k.SupportsDouble) { Console.WriteLine("    fp64: SKIP: no doubles"); continue; }
+                        var (lines, bad) = FixedStepGpuCheck.Check(k, single);
+                        foreach (var line in lines) Console.WriteLine($"    {line}");
+                        failures += bad;
+                    }
                 }
             }
             Try("D3D11 hardware", () => OdeD3D11Kernel.TryCreateWithOwnDevice());

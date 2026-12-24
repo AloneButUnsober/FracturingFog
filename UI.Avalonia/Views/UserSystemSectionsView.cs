@@ -390,7 +390,7 @@ public sealed class UserSystemSectionsView : UserControl
         var vm = _vm;
         foreach (var c in FractalParamsViewModel.UserSysColourings)
         {
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("120,*") };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("156,*") };   // fits "Path length, before"
             var radio = new RadioButton
             {
                 Content = c.Label, GroupName = "usColour" + GetHashCode(),
@@ -425,18 +425,26 @@ public sealed class UserSystemSectionsView : UserControl
 
     // ── Integrator ──────────────────────────────────────────────────────────────────────────────
 
+    // #2235 — a setting of the adaptive method: grey while the text picks a fixed step.
+    private static T Adaptive<T>(T row) where T : Control
+    {
+        row.Bind(IsEnabledProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysAdaptive)));
+        return row;
+    }
+
     private Control IntegratorSection()
     {
         var stack = new StackPanel { Spacing = 2 };
         var method = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var methodName = new TextBlock { Foreground = Warn };
+        methodName.Bind(TextBlock.TextProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysMethod)));
         method.Children.Add(new Border
         {
             Background = new SolidColorBrush(Color.Parse("#3A3A1E")), BorderBrush = Warn, BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 2),
-            Child = new TextBlock { Text = "Dormand–Prince 5(4)", Foreground = Warn },
+            Child = methodName,
         });
-        method.Children.Add(new TextBlock { Text = "(symplectic — later)", Foreground = Grey, VerticalAlignment = VerticalAlignment.Center });
-        stack.Children.Add(Row("Method", method, "Adaptive Dormand–Prince 5(4) (Dormand & Prince 1980). Symplectic integrators for Hamiltonian systems are planned (#2235)."));
+        stack.Children.Add(Row("Method", method, "Adaptive Dormand–Prince 5(4) (Dormand & Prince 1980), unless the text has a method line: method verlet step 0.05 (or symplectic4, midpoint) takes equal steps, which keeps the energy of a conservative system within bounds on long runs. The tolerance and the first step are not used then."));
 
         var tol = new Grid { ColumnDefinitions = new ColumnDefinitions("*,130") };   // fits 0.0000000001
         var seg = new SegChoice { Margin = new Thickness(0, 0, 6, 0) };
@@ -445,13 +453,13 @@ public sealed class UserSystemSectionsView : UserControl
         tol.Children.Add(seg);
         var tolNum = Number(nameof(FractalParamsViewModel.UserSysTolerance), 1e-13, 1e-3, 1e-9, "0.#############", spinner: false);
         Grid.SetColumn(tolNum, 1); tol.Children.Add(tolNum);
-        stack.Children.Add(Row("Tolerance", tol, "Relative tolerance per step (absolute = 1e-3 × relative). Pick a preset or type a value."));
+        stack.Children.Add(Adaptive(Row("Tolerance", tol, "Relative tolerance per step (absolute = 1e-3 × relative). Pick a preset or type a value.")));
         stack.Children.Add(Row("Max step", Number(nameof(FractalParamsViewModel.UserSysMaxStep), 1e-6, 10, 0.05, "0.##########"),
-            "Largest integrator step (a maxstep line in the text can lower it further)."));
+            "Largest integrator step (a maxstep line in the text can lower it further). It also caps the step of a method line."));
         stack.Children.Add(Row("Max time", Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, "0.##########"),
             "Same as Launch › Time span end."));
-        stack.Children.Add(Row("First step", Number(nameof(FractalParamsViewModel.UserSysInitialStep), 1e-9, 10, 0.01, "0.##########"),
-            "First trial step of each launch."));
+        stack.Children.Add(Adaptive(Row("First step", Number(nameof(FractalParamsViewModel.UserSysInitialStep), 1e-9, 10, 0.01, "0.##########"),
+            "First trial step of each launch.")));
         stack.Children.Add(Row("Step cap", Number(nameof(FractalParamsViewModel.UserSysStepBudget), 1000, 100000000, 10000, "0"),
             "Most steps per launch; a launch that hits it gets \"no fate yet\"."));
         var gpu = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 1) };

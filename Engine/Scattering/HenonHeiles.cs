@@ -159,7 +159,9 @@ public sealed class HenonHeilesScene : ILaunchMap
     /// <summary>FixedAngle launch direction, radians.</summary>
     public double LaunchAngle { get; }
     public double TimeCap { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
 
     public HenonHeilesScene(double energy, HenonHeilesView view, HenonHeilesLaunch launch, double launchAngleDeg,
                             double timeCap, double tolerance)
@@ -177,7 +179,7 @@ public sealed class HenonHeilesScene : ILaunchMap
 
     public static HenonHeilesScene Build(FractalParameters p)
         => new(p.HenonHeilesEnergy, p.HenonHeilesView, p.HenonHeilesLaunch, p.HenonHeilesLaunchAngle,
-               p.HenonHeilesMaxTime, p.HenonHeilesTolerance);
+               p.HenonHeilesMaxTime, p.HenonHeilesTolerance) { Check = p.IntegrationCheck };
 
     /// <summary>The launch state for view point (a, b) (b up), or false where the point is not
     /// an allowed launch at this energy. Plane: (a, b) = (x, y), speed from the energy, direction

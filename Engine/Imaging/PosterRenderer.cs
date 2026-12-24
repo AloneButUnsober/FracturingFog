@@ -248,6 +248,17 @@ namespace FracturingFog.Imaging
         /// and why not. A reference, so <c>with</c> copies share it.</summary>
         public MathOverlay3DReport? MathOverlay3DReport { get; init; }
 
+        /// <summary>#2265 — mark the pixels the render cannot vouch for, on the finished display buffer. Null = no
+        /// marks. The marks are those of the first, unjittered sample.</summary>
+        public FracturingFog.Render.TrustOverlaySettings? TrustOverlay { get; init; }
+
+        /// <summary>#2265 — filled by the render: the mask in the saved picture's pixels, before a 90 degree rotation.
+        /// Set it without <see cref="TrustOverlay"/>'s style to get the mask and leave the picture alone.</summary>
+        public TrustOverlayCapture? TrustCapture { get; init; }
+
+        /// <summary>#2235 — filled by the render: its run report, from the same first sample. A reference, as above.</summary>
+        public RunReportCapture? RunCapture { get; init; }
+
         /// <summary>#1410 — runtime state of a QR extruded into the relief (set by
         /// <see cref="PosterRenderer.RenderToFile"/> when <see cref="Qr"/> asks for it;
         /// filled by the relief stage, consumed when the QR is applied).</summary>
@@ -326,6 +337,24 @@ namespace FracturingFog.Imaging
     }
 
     /// <summary>Offscreen high-resolution fractal renderer shared by both shells.</summary>
+    /// <summary>#2265 — the trust mask of a render. A reference, so <c>with</c> copies of the request share it.</summary>
+    public sealed class TrustOverlayCapture
+    {
+        /// <summary>What to look for. The style is not used here.</summary>
+        public FracturingFog.Render.TrustOverlaySettings Settings { get; init; } = new();
+        public TrustMask? Mask { get; set; }
+    }
+
+    /// <summary>#2235 — the run report of a render, and the outcomes it drew (null: the type has none), at the size of the
+    /// calculated view.</summary>
+    public sealed class RunReportCapture
+    {
+        public FracturingFog.Render.RunReport? Report { get; set; }
+        public int[]? Outcomes { get; set; }
+        /// <summary>The view that was calculated: the inner rectangle of a letterboxed picture, the canvas of a turned one.</summary>
+        public PosterRequest? View { get; set; }
+    }
+
     /// <summary>#1735 — what a render did with <see cref="PosterRequest.MathOverlay3D"/>.</summary>
     public sealed class MathOverlay3DReport
     {
@@ -397,6 +426,7 @@ namespace FracturingFog.Imaging
                 };
                 uint[] innerBuf = RenderDisplayBuffer(innerReq, token, out int rw, out int rh, out long innerMs);
                 uint[] padded = PadCentred(innerBuf, rw, rh, req.Width, req.Height, req.SurroundColor);
+                if (req.TrustCapture is { Mask: { } inner } letterboxed) letterboxed.Mask = inner.Padded(req.Width, req.Height);   // #2265
                 return WritePoster(req, padded, req.Width, req.Height, innerMs);
             }
 
@@ -418,6 +448,16 @@ namespace FracturingFog.Imaging
         private static uint[] RenderDisplayBuffer(PosterRequest req, CancellationToken token,
             out int w, out int h, out long elapsedMs)
         {
+            // #2265 — the marks go on the finished buffer, after a turn, as the live view draws them: the inner
+            // render only finds them.
+            if (req.TrustOverlay is { On: true } marks)
+            {
+                var capture = req.TrustCapture ?? new TrustOverlayCapture { Settings = marks };
+                uint[] shown = RenderDisplayBuffer(req with { TrustOverlay = null, TrustCapture = capture }, token, out w, out h, out elapsedMs);
+                if (capture.Mask is { } mask && mask.Width == w && mask.Height == h) mask.Paint(shown, marks);
+                return shown;
+            }
+
             // #2223 — a turned view: render the square canvas that covers the turned frame at
             // the same pixel size (zoom x max(w, h) / side), run the display pipeline on it,
             // then turn it into the frame. The watermark, QR and file write that follow stay
@@ -433,6 +473,7 @@ namespace FracturingFog.Imaging
                 if (cw != side || ch != side) { w = cw; h = ch; return canvas; }
                 var turned = new uint[req.Width * req.Height];
                 View2DRotation.ResampleInto(canvas, side, turned, req.Width, req.Height, req.ViewTurnDeg, parallel: true);
+                if (req.TrustCapture is { Mask: { } level } onCanvas) onCanvas.Mask = level.Turned(req.Width, req.Height, req.ViewTurnDeg);   // #2265
                 w = req.Width; h = req.Height;
                 return turned;
             }
@@ -627,6 +668,22 @@ namespace FracturingFog.Imaging
             return buffer;
         }
 
+        // #2265 / #2235 — the trust mask and the run report of the sample just calculated, for the request that asked for one.
+        private static void CaptureTrust(PosterRequest req, object calc, int w, int h)
+        {
+            if (req.RunCapture is { } run)
+            {
+                run.Report = RunReportBuilder.Of(calc, req, w, h);
+                run.Outcomes = (int[]?)BasinFieldPass.OutcomesOf(calc, req.FractalType, req.FractalParameters ?? new FractalParameters())?.Outcomes.Clone();
+                run.View = req with { Width = w, Height = h };
+            }
+            if (req.TrustCapture is not { } c) return;
+            var p = req.FractalParameters ?? new FractalParameters();
+            c.Mask = p.Relief2DEnabled && p.Relief2DRaymarch
+                ? TrustMask.Nothing(w, h, "Relief 3D draws the view in perspective, so its pixels are not the calculated ones")
+                : TrustMask.Of(calc, w, h, req.FractalType, p, c.Settings);
+        }
+
         /// <summary>#1735 — the camera and depth of a 3D render's first (unjittered) sample.</summary>
         public sealed class Overlay3DCapture
         {
@@ -811,6 +868,7 @@ namespace FracturingFog.Imaging
                 // #1735 — the overlay's camera and depth: this first, unjittered sample is the
                 // view's own camera (the AA samples below pan it by sub-pixel offsets).
                 if (overlay3D != null) CaptureOverlay3D(alt, overlay3D);
+                CaptureTrust(req, alt, alt.Width, alt.Height);   // #2265
                 // #1344 — the quality preset's sub-pixel AA, as the live view runs it
                 // (export and --batch used to skip it).
                 // #1381 — adaptive contrast per sample, before the average.
@@ -928,6 +986,7 @@ namespace FracturingFog.Imaging
                     if (raised > 0) rescueReport.RaisedTo = raised;
                 }
                 token.ThrowIfCancellationRequested();
+                CaptureTrust(req, calc, calc.Width, calc.Height);   // #2265 — after the rescue, before the AA
                 // #1344 — the quality preset's sub-pixel AA (adaptive with
                 // FractalParameters.AdaptiveAa), after the rescue as in the live view.
                 // A cluster tile (sub-rect) masks from its own pixels only.
@@ -1021,11 +1080,18 @@ namespace FracturingFog.Imaging
         {
             uint[] display = RenderDisplayPixels(req, token, out int dw, out int dh);
             if (!req.Rotate) { w = dw; h = dh; return display; }
-            var turned = new uint[display.Length];
-            for (int y = 0; y < dh; y++)
-                for (int x = 0; x < dw; x++)
-                    turned[x * dh + (dh - 1 - y)] = display[y * dw + x];
             w = dh; h = dw;
+            return RotatedClockwise(display, dw, dh);
+        }
+
+        /// <summary>A <paramref name="w"/>×<paramref name="h"/> picture turned 90 degrees clockwise (now
+        /// <paramref name="h"/>×<paramref name="w"/>).</summary>
+        public static uint[] RotatedClockwise(uint[] pixels, int w, int h)
+        {
+            var turned = new uint[pixels.Length];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    turned[x * h + (h - 1 - y)] = pixels[y * w + x];
             return turned;
         }
 
@@ -1064,11 +1130,7 @@ namespace FracturingFog.Imaging
             if (req.Rotate)
             {
                 // 90° clockwise: landscape (w×h) becomes portrait (h×w).
-                var rotated = new uint[buffer.Length];
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                        rotated[x * h + (h - 1 - y)] = buffer[y * w + x];
-
+                var rotated = RotatedClockwise(buffer, w, h);
                 int savedW = h, savedH = w;
                 var preQr = req.KeepPreQrPixels ? (uint[])rotated.Clone() : null;
                 var qr = ApplyQr(req, rotated, savedW, savedH);

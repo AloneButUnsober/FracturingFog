@@ -74,7 +74,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog.Calculators.Generated;
 
-public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom, IHeightFieldSource, IDisposable
+public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IPrecisionLabelSource, IIterationCountSource, IDeepCentre, IDeepZoom, IHeightFieldSource, IDisposable
 {
     // #1957 — the zoom past double (IDeepZoom, as EscapeTimeCalculator's #1921).
     private double _zoomLog10 = double.NaN, _zoomLog10Stamp;
@@ -98,6 +98,9 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, IDeepCentre, IDeepZoom,
     /// for in-set pixels). Populated alongside ColorBuffer by every
     /// rendering path. Consumed by histogram-equalization passes.</summary>
     public int[] IterationBuffer { get; private set; } = Array.Empty<int>();
+    int[]? IIterationCountSource.IterationCounts => IterationBuffer;   // #2272
+    int IIterationCountSource.IterationCap => MaxIterations;
+    int IIterationCountSource.Pixels => Width * Height;
     /// <summary>Per-pixel smooth iteration count (ν = it + 1 −
     /// log₂(log₂|z|)) for escaped pixels, 0 for in-set. Same precision
     /// as the value passed to the colour map; histogram equalization

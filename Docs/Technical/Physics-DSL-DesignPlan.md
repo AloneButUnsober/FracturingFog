@@ -1180,6 +1180,90 @@ Sections 21 s to 4.7 s. Systems of plain arithmetic keep the unrolled step, whic
   and fp64: the median difference from the CPU is about 1e-5 palette units in fp64 and 0.1 or less in fp32, and no preset has more
   launches off than the CPU floor allows.
 
+### 8.29 Status badges and the per-pixel trust flags as built (#2272, foundation F-C)
+
+- **One flag byte per pixel** (`TrustField`, `Engine/Models/TrustField.cs`), filled where the nine trajectory families store a
+  launch, so the CPU and GPU routes share it: undecided, and why it stopped early (step budget, collapsed step, not finite). The
+  reason comes from what every trace already returns: accepted steps, time and end state. Beside it, a float per pixel with the relative drift
+  of a conserved quantity: the energy (Hénon-Heiles, User Potential, User Hamiltonian, User System with an `energy` line), the
+  Jacobi constant (Three-Body), H = -1/2 (magnetised hole), the norm of the 4-velocity (hole and ring). Where a quantity adds up
+  large terms that cancel, near a horizon or in a deep well, the drift is relative to those terms.
+- **No drift for two families.** Mixmaster puts its state back on H = 0 in every segment, so the end value says nothing. The energy
+  of the post-Newtonian binaries is conserved only to the order of the expansion, and not at all with radiation reaction.
+- **No drift where it is not a check.** A User System whose equations change the energy (friction, a drive) at the params in use
+  (`RealSystemModelClass.KeepsEnergy`, #2265) has none in the buffer; its own readout still shows the change.
+- **Filled pixels** (solid blocks) take the flags and the drift of their ring. They were not traced, so the drift carries a minus
+  sign and the counts leave it out.
+- **`FrameTrust`** counts a frame for the badges. Other basin types count their undecided outcomes (`BasinFieldPass.OutcomesOf`),
+  escape-time types the pixels at the iteration cap, with the late escapes that say a cap is short (#1426). Counts that stayed on
+  the GPU are not fetched for a badge. The median is read off a histogram, good to 1 %.
+- **Status texts** come through two interfaces, `IPrecisionLabelSource` (an arithmetic) and `IFrameReadoutSource` (a readout or a
+  problem). The host used to pick them from a list of types, which had left out Microlensing, User Potential, User Hamiltonian, Newton,
+  the escape-time families, Tear Drop and User Equation: their texts never reached the bar.
+- **The bar** (`FrameBadges`, `FrameBadgeStrip`): route, precision, time and size left the text and became badges. A badge with
+  nothing to say is absent. In a narrow bar they fold by priority, warnings last (`ToolbarOverflowPanel`, #2056), and the text
+  is cut only after that. The choice of badges is saved in `status-badges.json`. Display only: no batch flag.
+- **Not covered:** march steps of the 3D raymarchers and samples of the Buddhabrot (neither is counted today).
+- **Checks** (`S2272StatusBadgesTests`): the drift of a harmonic oscillator recomputed from its end state, and its growth with
+  the tolerance; counts against the outcome, step and iteration buffers in every family; solid blocks against tracing every pixel; every
+  calculator with a status text must say which kind it is.
+
+### 8.30 Trust overlay as built (#2265, C5)
+
+- **`TrustMask`** (`Engine/Models/TrustMask.cs`) turns what the calculators keep into one byte of doubts per pixel: undecided,
+  stopped early, drift over a limit (`TrustField`, §8.29), at the iteration cap (escape counts), or undecided outcomes of the other
+  basin types. A doubt about the whole frame comes beside it: past the centre's detail limit (#1787's estimate), pixels closer
+  than two steps of plain double, a quick look, or a live frame in cheaper arithmetic. `TrustLimits` holds the limits, and the status
+  badges use the same ones.
+- **A display layer, not a render parameter.** Nothing runs while it is off, and it is not in regions or `--param`. The live host
+  paints it after the snapshot that Save Image, the ASCII view and exports read (`FractalRenderHost.TrustOverlay.cs`), so a change
+  repaints without a new render and no export carries it unless *Also on saved pictures* is on. A window recording counts as an export.
+- **Exports and `--batch`**: `PosterRequest.TrustOverlay` paints and `TrustCapture` returns the mask, which follows a turned view and a
+  letterbox. The mask is that of the first, unjittered sample. Flags: `--trust-overlay`, `--trust-doubts`, `--trust-drift`,
+  `--trust-color`, `--trust-mask` (image mode).
+- **Styles**: grey at the pixel's brightness, diagonal lines, or a flat colour (yellow `#FFCC00`). A doubt about the whole frame greys or
+  hatches it, since a flat colour would leave no picture.
+- **Not drawn** on 3D views, Relief 3D (its pixels are not the calculated ones), stereo pairs and cluster frames; the panel says why.
+- **Checks** (`S2265TrustOverlayTests`): a pendulum at tolerances of 1e-3 and 1e-5, marked exactly where v^2/2 - cos x of the end state,
+  worked out in the test, is further from the start's than the limit; pictures without marks bit-identical, and with marks identical elsewhere;
+  the cap marks against a plain z^2 + c loop.
+
+### 8.31 O2 as built (#2235): fixed-step methods, run report, convergence check
+
+- **`method NAME step EXPR`** in the system text: `verlet` (order 2), `symplectic4` (Suzuki's composition of five Verlet steps,
+  order 4) and `midpoint` (implicit, order 2, solved by iteration). `FixedStepIntegrator` runs them behind the same
+  `ScatteringIntegrator.Trace` entry, so exits, sections, tangents, Lagrangian descriptors and trust flags work as before. The two
+  explicit ones need two halves of the state whose rates read only the other half: a two-colouring of "a' reads b" taken from
+  the equations, with a message that names the variable in the way. The step may use the params, is capped by the Integrator's
+  Max step, and is fitted to `section every`. `maxstep` is refused, because the bounded energy error rests on equal steps.
+- **GPU**: `FAM_FIXED` in the ODE template, a loop of its own, so every other kernel's text is unchanged. The clock is a compensated
+  sum (Kahan 1965): 40,000 steps of 0.01 added in fp32 end at 400.079 otherwise, almost eight steps late. With chaos indicators or
+  Lagrangian descriptors such a system runs on the CPU. `--odegpuprobe fixed` compares eight systems with the CPU:
+  every fate and step count equal in fp32 and fp64 on Direct3D 11 and Vulkan (GT 710) and WARP.
+- **Trust limits**: a fixed step has no tolerance to compare a drift with, so its limit is 0.01 (`TrustLimits.FixedStepDrift`, FF's choice).
+- **`RunReport`** (`Abstractions/Render`): method, tolerance or step, device, precision, the counts of `FrameTrust`, every drift with
+  its limit, and the check. `RunReportBuilder` fills it from the calculator that just drew the frame and writes it as JSON with a
+  format name and a version, for O3's run manifest (#2236). Types that integrate trajectories get `NAME.report.json` beside
+  a saved picture by default (Save Image, poster, wallpaper, AOV EXR, `--batch` stills); it can be turned off in the panel or
+  with `--run-report off`. A file of that name that is not a run report is never replaced. Videos and slideshows write none.
+- **`ConvergenceCheck`** compares three outcomes per launch: as drawn; the 5(4) pair in double at a thousandth of the tolerance (no
+  looser than 1e-11); and Gragg-Bulirsch-Stoer extrapolation at that tolerance. Both accurate ones agree on another fate:
+  the pixel is wrong. They disagree: double precision cannot settle it. Counted apart for pixels next to another outcome.
+  The launches are a stratified sample with a fixed seed, about 2,000, or all of them, traced by the families' own calculators through
+  their pixel mask. Shares come with Wilson's interval. "Not converged": over 0.2 % (and at least 3) of the launches
+  away from a boundary change, or the changed share is over 1 % for certain. Both limits are FF's choice.
+- **Two lessons.** Without Gragg's smoothing step the extrapolation never looks at the end of a step, and a Mixmaster orbit went through
+  a wall there. With five rows its steps were ten times those of the pair, and since exits are tested once per step it missed
+  exits that are only passed through; three rows (order 6) keep the steps alike.
+- **Finding.** *Mixmaster - Kasner Basins* at its own tolerance of 1e-9 has 5 % of the 2,040 pixels sampled wrong at 320 by 180, all next to
+  another outcome: 3.3 % at 1e-10, 2.9 % at 1e-11, 1.5 % at 1e-12, with 2.5 % that double precision cannot settle.
+- **Panel**: *Reliability* under the Params form and in the Physics Lab's Inspector (`ReliabilityViewModel`), fed by `RunDiagnostics`.
+  A check stays with the report until the view or a parameter changes. Flags: `--run-report`, `--convergence-check` (image mode).
+- **Checks** (`S2235*Tests`): the energy error of a pendulum and a Kepler orbit bounded for the three methods and growing with
+  the time for the adaptive pair; Verlet ending closer than an adaptive run of similar cost; orders 2, 4 and 2; an oscillator whose fate has an exact solution, where the check must
+  find exactly the wrong pixels; Wilson's interval against its defining equation; every family checked with a sample traced on its own and
+  with the picture's outcomes, with equal results.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

@@ -94,7 +94,7 @@ using SkiaSharp;
 
 namespace FracturingFog;
 
-public sealed class MathPlaneCalculator : IFractalCalculator
+public sealed class MathPlaneCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -116,6 +116,8 @@ public sealed class MathPlaneCalculator : IFractalCalculator
 
     /// <summary>Status-bar text: the scene error, if any.</summary>
     public string? LastPrecisionLabel => LastSceneError is { } e ? "Scene error: " + e : null;
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
+    bool FracturingFog.Render.IFrameReadoutSource.LastReadoutIsProblem => LastSceneError != null;
 
     public const uint BackgroundColor = 0xFF14161B;
     public const uint MinorGridColor  = 0x22FFFFFF;

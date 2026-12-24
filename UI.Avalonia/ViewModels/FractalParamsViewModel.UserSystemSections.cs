@@ -95,6 +95,12 @@ public sealed partial class FractalParamsViewModel
         _usHasEnergy = sys.Energy != null;
         _usHasInvariants = sys.Invariants.Count > 0;   // #2234
         _usIsMap = sys.IsMap;   // #2263
+        if (_usMethod != sys.Method)   // #2235
+        {
+            _usMethod = sys.Method;
+            this.RaisePropertyChanged(nameof(UserSysMethod));
+            this.RaisePropertyChanged(nameof(UserSysAdaptive));
+        }
 
         // Params past the eighth.
         UserSysFrozen.Clear();
@@ -389,6 +395,20 @@ public sealed partial class FractalParamsViewModel
     }
 
     // ── Integrator ──────────────────────────────────────────────────────────────────────────────
+    private RealSystemMethod _usMethod;
+
+    /// <summary>#2235 — the method in use: the adaptive one, or what the text's <c>method</c> line picks.</summary>
+    public string UserSysMethod => _usMethod switch
+    {
+        RealSystemMethod.Verlet => "Störmer–Verlet, equal steps",
+        RealSystemMethod.Symplectic4 => "Symplectic, order 4, equal steps",
+        RealSystemMethod.Midpoint => "Implicit midpoint, equal steps",
+        _ => "Dormand–Prince 5(4)",
+    };
+
+    /// <summary>#2235 — the method adapts its step, so the tolerance and the first step are used.</summary>
+    public bool UserSysAdaptive => _usMethod == RealSystemMethod.Adaptive;
+
     /// <summary>The tolerance presets of the Integrator section (then "Custom").</summary>
     public static IReadOnlyList<string> UserSysTolerancePresets { get; } = new[] { "1e-6", "1e-8", "1e-10", "Custom" };
 

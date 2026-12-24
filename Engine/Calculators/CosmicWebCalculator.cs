@@ -38,7 +38,7 @@ using FracturingFog.Rendering.Lighting;
 
 namespace FracturingFog;
 
-public sealed partial class CosmicWebCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource,
+public sealed partial class CosmicWebCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, IStereoEyeCamera, IDepthAovSource,
     FracturingFog.Render.IGpuRouteSource
 {
     /// <summary>#2196 — the volume raymarch's route (device named on the status bar); not requested
@@ -71,6 +71,7 @@ public sealed partial class CosmicWebCalculator : IFractalCalculator, IStereoEye
 
     /// <summary>Status-bar text: points, clumps, the cap and the model's analytic D.</summary>
     public string? LastPrecisionLabel { get; private set; }
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
     /// <summary>The points of the last frame.</summary>
     public CosmicWebPoints? LastPoints { get; private set; }
 

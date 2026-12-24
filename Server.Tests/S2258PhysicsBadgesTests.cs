@@ -92,6 +92,7 @@ public sealed class S2258PhysicsBadgesTests
     public void The_Drift_Readout_Equals_The_Drift_Recomputed_From_Traced_Paths()
     {
         static double E(double x, double v) => v * v / 2 - x * x / 2 + x * x * x * x / 4;   // Duffing Wells' energy line
+        Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
         foreach (double delta in new[] { 0.0, 0.15 })
         {
             var p = Preset("User System - Duffing Wells", out var region);
@@ -103,7 +104,6 @@ public sealed class S2258PhysicsBadgesTests
             var r = c.LastReport!;
 
             var scene = UserSystemScene.Build(p);
-            Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
             var drifts = new List<double>();
             long steps = 0, launches = 0;
             for (int i = 0; i < W * H; i++)
@@ -337,7 +337,7 @@ public sealed class S2258PhysicsBadgesTests
     {
         string root = ParamFormXaml.RepoRoot();
         string R(params string[] q) => File.ReadAllText(Path.Combine(new[] { root }.Concat(q).ToArray()));
-        Assert.Contains("views:PhysicsBadgeStrip", R("UI.Avalonia", "Views", "StatusBarView.axaml"));
+        Assert.Contains("views:FrameBadgeStrip", R("UI.Avalonia", "Views", "StatusBarView.axaml"));
         Assert.Contains("new PhysicsBadgeStrip { ShowStates = true", R("UI.Avalonia", "Views", "PhysicsLabView.cs"));
         Assert.Contains("PhysicsBadges.CancelRender", R("Hosting", "AvaloniaShellBootstrap.cs"));
         Assert.Contains("physics.badges", R("Docs", "Help", "authoring", "physics-lab.md"));

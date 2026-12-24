@@ -338,6 +338,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         LoadPhysicsColouring();   // #2262
         _basins?.Reload();   // #2285
         _lyapunov?.Reload();   // #2234
+        _reliability?.Reload();   // #2235
         _mathPlaneScene = _p.MathPlaneScene ?? string.Empty;
         UpdateMathPlaneSceneError();
         _raysColorSource = _p.BilliardRaysColorSource;
@@ -3862,6 +3863,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         RaiseFamilyDerived();   // #2075 bands, preset tile, billiard table
         _basins?.Reload();   // #2285: a view setting can take the outcomes away
         _lyapunov?.Reload();   // #2234
+        _reliability?.Reload();   // #2235
         this.RaisePropertyChanged(nameof(SolidBlocksWaiting));   // #2049: a colour setting can make them flat
         RaisePairDerived();     // #2076 Julibrot Pair field settings, gallery, thumbnails
         ParamChanged?.Invoke();

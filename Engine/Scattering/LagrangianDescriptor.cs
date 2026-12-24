@@ -201,6 +201,12 @@ internal struct ReversedSystem<TSys> : IScatteringSystem where TSys : struct, IS
         for (int k = 0; k < dy.Length; k++) dy[k] = -dy[k];
     }
 
+    public void Part(ReadOnlySpan<double> y, Span<double> dy, bool kick)   // #2235
+    {
+        Inner.Part(y, dy, kick);
+        for (int k = 0; k < dy.Length; k++) dy[k] = -dy[k];
+    }
+
     public ScatterFate Classify(ReadOnlySpan<double> y, out int body)
     {
         var fate = Inner.Classify(y, out body);

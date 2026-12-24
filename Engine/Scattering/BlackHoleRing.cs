@@ -292,6 +292,14 @@ public struct BhRingSystem : IScatteringSystem
         return -Math.Exp(-2 * nu) * e * e + Math.Exp(2 * nu) * l * l / (y[0] * y[0])
              + Math.Exp(2 * y[4] - 2 * nu) * (y[2] * y[2] + y[3] * y[3]) + 1.0;
     }
+
+    /// <summary>#2272 — |<see cref="NormalisationError"/>| over the larger of 1 and the energy term (near a horizon the
+    /// terms are large and cancel).</summary>
+    public static double NormalisationDrift(in WeylBhRing f, double e, double l, ReadOnlySpan<double> y)
+    {
+        f.Nu(y[0], y[1], out double nu, out _, out _);
+        return Math.Abs(NormalisationError(f, e, l, y)) / Math.Max(1.0, Math.Exp(-2 * nu) * e * e);
+    }
 }
 
 /// <summary>#1947 — one black hole + ring scene built from <see cref="FractalParameters"/>.</summary>
@@ -306,7 +314,9 @@ public sealed class BhRingScene : ILaunchMap
     public double FateTime { get; }
     public double OrbitTime { get; }
     public int Orbits { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
 
     public BhRingScene(double ringMass, double ringRadius, double energy, double angularMomentum, double velocityScale,
                        double fateTime, double orbitTime, int orbits, double tolerance)
@@ -325,7 +335,7 @@ public sealed class BhRingScene : ILaunchMap
 
     public static BhRingScene Build(FractalParameters p)
         => new(p.BhRingMass, p.BhRingRadius, p.BhRingEnergy, p.BhRingAngularMomentum, p.BhRingVelocityScale,
-               p.BhRingFateTime, p.BhRingOrbitTime, p.BhRingOrbits, p.BhRingTolerance);
+               p.BhRingFateTime, p.BhRingOrbitTime, p.BhRingOrbits, p.BhRingTolerance) { Check = p.IntegrationCheck };
 
     /// <summary>Launch from the equatorial section point (r, u^r) moving up (u^z ≥ 0): ρ = √(r(r − 2M)),
     /// u^ρ = (r − M)/ρ · u^r, λ from the line integral, u^z from the normalisation. False outside the

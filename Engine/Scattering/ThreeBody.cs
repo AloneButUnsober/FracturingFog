@@ -160,7 +160,9 @@ public sealed class ThreeBodyScene : ILaunchMap
     public double CrashRadius { get; }
     public double EscapeRadius { get; }
     public double TimeCap { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
     public int NewtonIterations { get; }
     public (double X, double Y)[] LagrangePoints { get; }
 
@@ -189,7 +191,7 @@ public sealed class ThreeBodyScene : ILaunchMap
     public static ThreeBodyScene Build(FractalParameters p)
         => new(p.ThreeBodyMassRatio, p.ThreeBodyView, p.ThreeBodyJacobi, p.ThreeBodyLaunch, p.ThreeBodyLaunchAngle,
                p.ThreeBodyCrashRadius, p.ThreeBodyEscapeRadius, p.ThreeBodyMaxTime, p.ThreeBodyTolerance,
-               p.ThreeBodyNewtonIterations);
+               p.ThreeBodyNewtonIterations) { Check = p.IntegrationCheck };
 
     /// <summary>Launch state at (x, y): speed √(2Ω − C), direction from the launch rule (about the
     /// centre of mass, the origin). False where 2Ω &lt; C (inside the zero-velocity curve's forbidden

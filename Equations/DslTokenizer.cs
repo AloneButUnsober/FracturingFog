@@ -96,7 +96,7 @@ namespace FracturingFog.Models
         {
             "state", "param", "let", "in", "if", "then", "else", "potential", "hamiltonian", "energy", "launch",
             "init", "where", "forbid", "exit", "classify", "maxstep", "section", "every", "attractor", "at",
-            "radius", "for", "monitor", "invariant",
+            "radius", "for", "monitor", "invariant", "method", "step",
         };
 
         /// <summary>#2256 — the system text's built-in names (t is time, or the iteration of a map).</summary>

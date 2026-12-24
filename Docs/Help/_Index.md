@@ -81,6 +81,7 @@ Don't re-run it: it would overwrite the pages.
 
 - [Basin boundaries, entropy and dimension](guide/basin-measures.md)
 - [Chaos indicators (MEGNO, FLI, FTLE)](guide/chaos-indicators.md)
+- [Reliability (run report and convergence check)](guide/reliability.md)
 - [Path length (Lagrangian descriptors)](guide/lagrangian-descriptors.md)
 - [Category colours and legend](guide/category-colours.md)
 - [Theme Editor](guide/theme-editor.md)

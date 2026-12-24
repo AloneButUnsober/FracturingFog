@@ -50,7 +50,17 @@ namespace FracturingFog.Render
         // wholly in-set frame, #1426 for a partly short one at a formula cap); 0 = the
         // frame used the view's own cap. The Command builder's live seed emits it, so
         // batch renders the frame on screen.
-        int IterationsRaised = 0);
+        int IterationsRaised = 0,
+        // #2272 — the calculator's own line (counts, a measured dimension, an error);
+        // PrecisionLabel is the arithmetic only.
+        string? Readout = null,
+        bool ReadoutIsProblem = false,
+        // #2272 — how far to trust the frame, or null for a type that cannot say.
+        FrameTrust? Trust = null,
+        // #2272 — a live frame in cheaper arithmetic: a final one follows when the view rests.
+        bool Approximate = false,
+        // #2272 — drawn by the render cluster (#2200).
+        bool FromCluster = false);
 
     /// <summary>SM-3 (#1268) — progress of the anti-aliasing (TAA) refinement that
     /// keeps running after <see cref="IFractalRenderHost.FrameCompleted"/>.
@@ -384,6 +394,11 @@ namespace FracturingFog.Render
         (double X, double Y, double Z)? PickSurface3D(double clientX, double clientY, int clientWidth, int clientHeight);
         void SetMathOverlayHover3D((double X, double Y, double Z)? p);
         FracturingFog.ViewState.MathOverlay3DSpec? CurrentMathOverlay3DPin();
+
+        /// <summary>#2265 — the trust overlay on the shown frame. Setting it repaints without a recompute.</summary>
+        TrustOverlaySettings TrustOverlay { get => new(); set { } }
+        /// <summary>#2265 — what the overlay marked on the last frame it was drawn on, or null.</summary>
+        TrustOverlayReport? LastTrustOverlay => null;
 
         /// <summary>#2077 — the distance estimator of <paramref name="type"/>'s 3D
         /// raymarcher as of its last frame, for <see cref="FracturingFog.Render.CameraPathProbe"/>;

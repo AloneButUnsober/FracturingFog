@@ -14,6 +14,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 
 using FracturingFog.Hosting;
@@ -456,7 +457,18 @@ namespace FracturingFog.Batch
                 MathOverlay = opts.MathOverlay,   // #1554 — pinned math overlay
                 MathOverlay3D = opts.MathOverlay3D,   // #1735 — pinned 3D math overlay
                 MathOverlay3DReport = overlay3DReport,
+                TrustOverlay = opts.TrustOverlay.On ? opts.TrustOverlay : null,   // #2265
+                TrustCapture = opts.TrustOverlay.On || opts.TrustMask != null ? new TrustOverlayCapture { Settings = opts.TrustOverlay } : null,
             };
+            // #2235 — the run report: beside the picture of a trajectory type, unless told otherwise.
+            var runParams = req.FractalParameters ?? new FractalParameters();
+            bool wantReport = opts.RunReport is null ? RunReportBuilder.ByDefault(frType, runParams) : opts.RunReport != "off";
+            if (wantReport || opts.ConvergenceCheck != null) req = req with { RunCapture = new RunReportCapture() };
+            if (opts.ConvergenceCheck != null && !FracturingFog.Render.ConvergenceReport.Has(frType, runParams))
+            {
+                Console.Error.WriteLine($"batch: {BatchFlags.ConvergenceCheck} needs a view that integrates one trajectory per pixel (gates, exits or fates); this {frType} view does not.");
+                return 2;
+            }
             if (opts.BasinStats != null && !BasinFieldFamilies.Has(frType, req.FractalParameters ?? new FractalParameters()))   // #2285
             {
                 Console.Error.WriteLine($"batch: {BatchFlags.BasinStats} needs a view with one outcome per pixel (Newton roots, gates, exits or fates); this {frType} view has none.");
@@ -620,6 +632,50 @@ namespace FracturingFog.Batch
             {
                 spinner.Stop("FAILED");
                 throw;
+            }
+            // #2265 — what the trust overlay marked, and its mask.
+            if (req.TrustCapture == null && opts.TrustOverlay != new FracturingFog.Render.TrustOverlaySettings())
+                Console.WriteLine($"  note    : nothing was marked: that needs {BatchFlags.TrustOverlay} or {BatchFlags.TrustMask}");
+            if (req.TrustCapture is { Mask: { } trust })
+            {
+                Console.WriteLine($"  trust   : {trust.Report.Summary()}");
+                if (opts.TrustMask != null)
+                {
+                    var (mask, mw, mh) = (trust.ToImage(), trust.Width, trust.Height);
+                    if (opts.Rotate) (mask, mw, mh) = (PosterRenderer.RotatedClockwise(mask, mw, mh), mh, mw);
+                    EnsureDirectoryForFile(opts.TrustMask);
+                    FracturingFog.Imaging.ImageExport.SavePixelsToFile(mask, mw, mh, opts.TrustMask, ImageFileFormat.Png, null);
+                    Console.WriteLine($"  mask    : {opts.TrustMask}");
+                }
+            }
+            // #2235 — the convergence check, then the run report that carries it.
+            if (req.RunCapture is { Report: { } run, View: { } runView } ran)
+            {
+                if (opts.ConvergenceCheck is { } launches)
+                {
+                    using var checking = new ConsoleSpinner(launches > 0 ? "Checking convergence on a sample" : "Checking convergence of every launch");
+                    try
+                    {
+                        run = run with
+                        {
+                            Convergence = ConvergenceCheck.Run(runView, launches, ran.Outcomes, run.Device == "GPU" ? $"GPU in {run.Precision}" : null),
+                        };
+                        checking.Stop("done");
+                    }
+                    catch { checking.Stop("FAILED"); throw; }
+                }
+                Console.WriteLine($"  run     : {run.Lines()[0]}");
+                foreach (string line in run.Lines().Skip(1)) Console.WriteLine($"            {line}");
+                foreach (string line in run.Warnings().Where(l => l != run.Convergence?.Headline)) Console.WriteLine($"  warning : {line}");
+                if (opts.RunReport is { } to && to is not ("on" or "off"))
+                {
+                    EnsureDirectoryForFile(to);
+                    RunReportBuilder.Save(run, to, outPath);
+                    Console.WriteLine($"  report  : {to}");
+                }
+                else if (wantReport)
+                    Console.WriteLine(RunReportBuilder.SaveBeside(run, outPath, out string? noReport) is { } beside
+                        ? $"  report  : {beside}" : $"  note    : no run report was written: {noReport}");
             }
             // #2285 — how fractal the basin boundaries are.
             if (opts.BasinStats != null)

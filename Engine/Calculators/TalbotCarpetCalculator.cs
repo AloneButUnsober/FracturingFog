@@ -73,7 +73,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed class TalbotCarpetCalculator : IFractalCalculator, IHeightFieldSource
+public sealed class TalbotCarpetCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, IHeightFieldSource
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -313,6 +313,7 @@ public sealed class TalbotCarpetCalculator : IFractalCalculator, IHeightFieldSou
 
     /// <summary>Status-bar text: the slice's graph dimension when the overlay is on (#1601).</summary>
     public string? LastPrecisionLabel { get; private set; }
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
     /// <summary>#1601 — the last overlay's per-column intensity |ψ(ξ_x, ζ₀)|².</summary>
     public double[] SliceProfile { get; private set; } = Array.Empty<double>();
     /// <summary>#1601 — the brightest value over one period (the curve's full height).</summary>

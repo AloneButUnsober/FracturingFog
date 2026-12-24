@@ -53,6 +53,8 @@ lets written above it.
   classify EXPR             a fate at the time limit
   maxstep = ...             a cap on the step size
   section every T           check attractors only at t = 0, T, 2T, ...
+  method NAME step EXPR     a fixed-step method instead of the adaptive
+                            one: verlet, symplectic4 or midpoint
 ```
 
 ## State and equations
@@ -260,11 +262,65 @@ attractor upper  at  0.485660, 0.419185 radius 0.02 for 2*pi/w
 attractor swing  at -0.703792, 0.542968 radius 0.02 for 2*pi/w
 ```
 
+## Fixed-step methods
+
+FF normally changes the step size as it goes, to keep the error of each step
+below the tolerance. Over a very long run the small errors add up, and the
+energy of a conservative system slowly walks away. The methods below take equal
+steps and are *symplectic*: they keep the geometry of a Hamiltonian motion, so
+the energy error swings within a band instead of growing
+([Hairer, Lubich & Wanner 2003](../../Resources-Bibliography.md#hairer-lubich-wanner-2003)).
+
+`method NAME step EXPR` picks one (#2235). The step is a positive number, and may
+use the params:
+
+- `verlet`: Störmer-Verlet, order 2. Halving the step makes the error 4 times
+  smaller.
+- `symplectic4`: five Verlet steps of chosen sizes, order 4
+  ([Suzuki 1990](../../Resources-Bibliography.md#suzuki-1990)). Halving the step
+  makes the error 16 times smaller.
+- `midpoint`: the implicit midpoint rule, order 2. Each step is solved by
+  repetition, so it costs more, but it takes any system.
+
+`verlet` and `symplectic4` move the positions and the velocities in turn. They
+need a system that falls into two such halves: the rates of one half must not
+read that same half. `potential` always does. A `hamiltonian` does when it is a
+part in q plus a part in p. Equations may read `t`. Friction does not split,
+because the rate of a velocity then reads that velocity. If a system does not
+split, FF says which variable is in the way, and `midpoint` still works.
+
+There is no tolerance here, and no `maxstep` line; the Integrator's Max step
+still caps the step. Choose the step yourself: about a hundredth of the shortest period is a start, and *Check convergence*
+under **Reliability** tells whether it was short enough. The methods are at
+their best on smooth, bounded motion. A close encounter needs a step that
+shrinks, and the adaptive method does that.
+
+A pendulum that swings for a long time, with steps of 1/20:
+
+```system
+state x v
+potential V = -cos(x)
+method verlet step 0.05
+classify v > 0 ? 1 : 0
+```
+
+A planet on a stretched orbit, with a slider for the step:
+
+```system
+state x y vx vy
+param dt = 0.01 [0.001, 0.05]
+potential V = -1/sqrt(x^2 + y^2)
+init vy = 0.8
+forbid if x^2 + y^2 < 0.1
+exit if x^2 + y^2 > 25
+method symplectic4 step dt
+```
+
 ## Discrete maps
 
 `x -> EXPR` makes the system a map: one line per state variable, all
 updated together from the old values. `t` is the iteration number,
-the time limit is the number of iterations, and `maxstep` and
+the time limit is the number of iterations, and `maxstep`, `method` and
 `section every` do not apply. A system is either a map or
 differential equations, not both. The Hénon map
 ([Hénon 1976](../../Resources-Bibliography.md#henon-1976)):

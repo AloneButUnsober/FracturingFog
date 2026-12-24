@@ -135,7 +135,7 @@ Measurements computed per pixel or per trajectory, usable as colour drivers, AOV
   fates, user systems included; nothing was left to add here.
 - `invariant NAME = EXPR` in the system text: drift per launch as a colouring and a ColorGen input, per frame on the
   Drift badge.
-- Not in it: AOV channels (O3 #2235), and a GPU route for the extra directions (follow-up in epic #2233).
+- Not in it: AOV channels (O3 #2236), and a GPU route for the extra directions (follow-up in epic #2233).
 
 ### 5.2 O2: Diagnostics and convergence report
 
@@ -149,6 +149,13 @@ A researcher must be able to ask "is this picture real?":
 - **Symplectic integrators** for long conservative runs (Hairer, Lubich & Wanner, *Geometric
   Numerical Integration*), selectable for Hamiltonian systems so that drift is bounded rather
   than secular. Listed as a #2048 follow-up; this slice files it.
+
+**As built (#2235).** Details: [Physics-DSL-DesignPlan.md §8.31](Physics-DSL-DesignPlan.md).
+
+- `--convergence-check N|full` and *Check convergence* in the Reliability panel, for all ten types that trace one orbit per pixel.
+- `NAME.report.json` beside saved pictures of those types (`--run-report on|off|PATH`), with a format name and a version for O3.
+- `method verlet|symplectic4|midpoint step EXPR` in the system text, on the CPU and the GPU.
+- Not in it: reports for video and slideshow frames; a fixed-step method for the built-in families, which keep the adaptive pair.
 
 ### 5.3 O3: Raw data export and run manifest
 

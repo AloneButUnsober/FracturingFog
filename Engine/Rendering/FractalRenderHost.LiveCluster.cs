@@ -120,6 +120,7 @@ namespace FracturingFog.Rendering
                 lock (_uploadGate)
                 {
                     if (token.IsCancellationRequested || gen != Interlocked.Read(ref _triggerGen) || !TryClaimPresent(seq)) return;
+                    ForgetTrustFrame("the frame was drawn by the cluster");   // #2265
                     UploadProcessedBuffer(copy, w, h, srcAlreadyProcessed: true);
                 }
             }
@@ -165,6 +166,7 @@ namespace FracturingFog.Rendering
             {
                 if (gen == Interlocked.Read(ref _triggerGen) && TryClaimPresent(seq))
                 {
+                    ForgetTrustFrame("the frame was drawn by the cluster");   // #2265
                     lock (frameGate) UploadProcessedBuffer(frame, w, h, srcAlreadyProcessed: true);
                     landed = true;
                 }
@@ -175,12 +177,13 @@ namespace FracturingFog.Rendering
                 FrameLanded?.Invoke(this, LandedArgs(in job));
             }
             else InteractionTrace.Mark(TraceKind.Dropped, seq, (long)DropReason.FinalSuperseded);
+            KeepRun(null, null);   // #2235: its launches were traced elsewhere
             if (IsLatestTrigger(in job))
                 FrameCompleted?.Invoke(this, new RenderFrameInfo(
                     state.CenterX, state.CenterY, state.Zoom, frameCalc.MaxIterations,
                     job.Sw.ElapsedMilliseconds, w, h, false, state.IterLocked, state.FractalType,
                     LiveClusterLabel, double.PositiveInfinity, GpuRoute.NotRequested,
-                    FrameZoomLog10(state.Zoom)));
+                    FrameZoomLog10(state.Zoom), FromCluster: true));
             AnimationFrameUploaded?.Invoke(this, EventArgs.Empty);
             return true;
         }

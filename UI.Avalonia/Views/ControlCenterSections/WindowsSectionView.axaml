@@ -125,6 +125,45 @@
             </StackPanel>
         </Border>
 
+        <!-- #2265 — marks on the pixels the frame cannot vouch for. -->
+        <Border Classes="group" ctl:Help.Topic="cc.windows#trust-overlay" ctl:Help.Label="Trust overlay">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Trust overlay" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Mark doubtful pixels" VerticalAlignment="Center" Foreground="#9B9B9B" FontWeight="Bold" />
+                    <ComboBox ItemsSource="{Binding Shell.Main.TrustOverlay.Styles}" SelectedIndex="{Binding Shell.Main.TrustOverlay.StyleIndex}" Width="150"
+                              ToolTip.Tip="Mark the pixels this frame cannot vouch for: grey, diagonal lines or a flat colour. Off at every start. --trust-overlay hatch" />
+                </StackPanel>
+                <StackPanel Spacing="6" IsVisible="{Binding Shell.Main.TrustOverlay.IsOn}">
+                    <WrapPanel>
+                        <CheckBox Content="Undecided" IsChecked="{Binding Shell.Main.TrustOverlay.Undecided}" Margin="0,0,12,0"
+                                  ToolTip.Tip="Launches followed to the time limit without an outcome" />
+                        <CheckBox Content="Stopped early" IsChecked="{Binding Shell.Main.TrustOverlay.Stopped}" Margin="0,0,12,0"
+                                  ToolTip.Tip="Launches that ran out of steps, whose step size collapsed, or that ended as no number" />
+                        <CheckBox Content="Drift" IsChecked="{Binding Shell.Main.TrustOverlay.Drift}" Margin="0,0,12,0"
+                                  ToolTip.Tip="Launches whose energy (or other conserved quantity) moved by more than the drift limit" />
+                        <CheckBox Content="Iteration cap" IsChecked="{Binding Shell.Main.TrustOverlay.AtCap}" Margin="0,0,12,0"
+                                  ToolTip.Tip="Escape-time pixels that used every iteration, so inside the set or not escaped yet" />
+                        <CheckBox Content="Whole frame" IsChecked="{Binding Shell.Main.TrustOverlay.Frame}"
+                                  ToolTip.Tip="Mark all of a frame past the centre's detail limit, and a live frame in cheaper arithmetic" />
+                    </WrapPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Drift limit" VerticalAlignment="Center" Foreground="#9B9B9B" />
+                        <TextBox Text="{Binding Shell.Main.TrustOverlay.DriftLimitText}" Width="110" PlaceholderText="automatic" FontFamily="Consolas, Menlo, monospace"
+                                 ToolTip.Tip="Relative drift above which a pixel is marked, such as 1e-6. Empty: 1000 times the integrator's tolerance, as the Drift badge. --trust-drift 1e-6" />
+                        <TextBlock Text="Colour" VerticalAlignment="Center" Foreground="#9B9B9B" IsVisible="{Binding Shell.Main.TrustOverlay.UsesColour}" />
+                        <ColorPicker Color="{Binding Shell.Main.TrustOverlay.Colour, Mode=TwoWay}" IsAlphaEnabled="False" IsVisible="{Binding Shell.Main.TrustOverlay.UsesColour}"
+                                     ToolTip.Tip="Colour of the hatch and marker styles. --trust-color FFCC00" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Shell.Main.TrustOverlay.DriftError}" Foreground="#FFCC00" TextWrapping="Wrap"
+                               IsVisible="{Binding Shell.Main.TrustOverlay.DriftError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <CheckBox Content="Also on saved pictures" IsChecked="{Binding Shell.Main.TrustOverlay.InExports}"
+                              ToolTip.Tip="Off: Save Image, posters and window recordings leave the marks out. On: they carry them, and so does the Command panel's command." />
+                    <TextBlock Text="{Binding Shell.Main.TrustOverlay.Summary}" Foreground="#9B9B9B" FontSize="11" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
         <Border Classes="group" ctl:Help.Topic="cc.windows#ui--text-scale" ctl:Help.Label="UI &amp; text scale">
             <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="UI &amp; text scale" />

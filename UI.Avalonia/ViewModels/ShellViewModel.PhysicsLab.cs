@@ -39,6 +39,11 @@ public sealed partial class ShellViewModel
         Rerender = () => Main.RenderHost.Trigger(),
     };
 
+    private FrameBadgesViewModel? _statusBadges;
+
+    /// <summary>#2272 — the status bar's badges, for every fractal type.</summary>
+    public FrameBadgesViewModel StatusBadges => _statusBadges ??= new FrameBadgesViewModel(Main.RenderHost, PhysicsBadges);
+
     /// <summary>The Lab's view model (built on first use).</summary>
     public PhysicsLabViewModel PhysicsLab => _physicsLab ??= CreatePhysicsLab();
 

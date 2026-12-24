@@ -35,6 +35,9 @@
 // Settling onto attractors and stroboscopic sections are textbook (Guckenheimer & Holmes); FF claims
 // nothing new. The checks are FF's own.
 //
+// #2235: a `method NAME step EXPR` line runs the system on a symplectic method with equal steps
+// (FixedStepIntegrator.cs, which names the sources) instead of the adaptive pair, behind the same trace.
+//
 // "Open as user system" (Abstractions/Models/UserSystemConvert.cs) writes the sources of User
 // Potential (#1994) and User Hamiltonian (#1997) as system text; golden tests hold the converted
 // forms to the old renders.
@@ -68,6 +71,13 @@ public sealed class UserSystemModel
     public IReadOnlyList<string> Warnings { get; } = Array.Empty<string>();
 
     internal readonly RealSystemFunction Rates = null!;
+    /// <summary>#2235 — the rates of one half alone, and the state variables they belong to (methods that split the state).</summary>
+    internal readonly RealSystemFunction? Drifts, Kicks;
+    internal readonly int[] DriftIndex = Array.Empty<int>(), KickIndex = Array.Empty<int>();
+    /// <summary>#2235 — the text's method, its halves over the integrated state, and its step.</summary>
+    internal readonly ScatterMethod Method;
+    internal readonly byte[]? Halves;
+    internal readonly Func<double[], double>? MethodStep;
     internal readonly RealSystemFunction? Exits;
     /// <summary>Per exit rule: output index of its condition, of its fate (-1 = the rule's number), and the number.</summary>
     internal readonly (int Cond, int Fate, int Ordinal)[] ExitLayout = Array.Empty<(int, int, int)>();
@@ -132,6 +142,23 @@ public sealed class UserSystemModel
             AttractorFates = sys.Attractors.Select(a => a.Ordinal).ToArray();
         }
         SectionEvery = sys.SectionEvery?.Compile();
+        Method = sys.Method switch   // #2235
+        {
+            RealSystemMethod.Verlet => ScatterMethod.Verlet,
+            RealSystemMethod.Symplectic4 => ScatterMethod.Symplectic4,
+            RealSystemMethod.Midpoint => ScatterMethod.Midpoint,
+            _ => ScatterMethod.DormandPrince,
+        };
+        MethodStep = sys.MethodStep?.Compile();
+        if (sys.Halves is { } halves)
+        {
+            Halves = new byte[Dimension];
+            for (int k = 0; k < Dimension; k++) Halves[k] = k < N ? halves[k] : PartitionHalf.Clock;
+            DriftIndex = Enumerable.Range(0, N).Where(k => halves[k] == PartitionHalf.Drift).ToArray();
+            KickIndex = Enumerable.Range(0, N).Where(k => halves[k] == PartitionHalf.Kick).ToArray();
+            if (DriftIndex.Length > 0) Drifts = RealSystemFunction.Compile(DriftIndex.Select(k => sys.Rates[k]).ToArray());
+            if (KickIndex.Length > 0) Kicks = RealSystemFunction.Compile(KickIndex.Select(k => sys.Rates[k]).ToArray());
+        }
         bool anyExpression = sys.Exits.Any(e => e.Fate != null) || sys.Classify != null;
         FateCount = Math.Clamp(Math.Max(sys.Exits.Count + sys.Attractors.Count, anyExpression ? 4 : 1), 1, RealSystem.MaxFate + 1);
         Classify = sys.Classify?.Compile();
@@ -144,6 +171,20 @@ public sealed class UserSystemModel
         Inits = sys.Inits.Select(i => (i.Index, i.Value.Compile(), i.Target?.Compile(), i.Sign)).ToArray();
         Forbids = sys.Forbids.Select(f => f.Compile()).ToArray();
         LaunchA = sys.LaunchA; LaunchB = sys.LaunchB; LaunchC = sys.LaunchC;
+    }
+
+    private Tuple<double[], bool>? _keepsEnergy;
+    /// <summary>#2265 — the system has an energy and the equations keep it with these params: its drift checks the
+    /// integration. An energy too large to differentiate, or not finite at the sample states, is taken as kept.</summary>
+    public bool KeepsEnergy(double[] paramValues)
+    {
+        if (System?.Energy == null) return false;
+        if (_keepsEnergy is { } last && last.Item1.AsSpan().SequenceEqual(paramValues)) return last.Item2;
+        bool keeps;
+        try { keeps = RealSystemModelClass.KeepsEnergy(System, paramValues) ?? true; }
+        catch (RealExpressionTooLargeException) { keeps = true; }
+        _keepsEnergy = Tuple.Create((double[])paramValues.Clone(), keeps);
+        return keeps;
     }
 
     private TangentModel? _tangent;
@@ -246,6 +287,20 @@ public struct UserSystemSystem : IScatteringSystem
         int n = Model.N;
         for (int i = 0; i < n; i++) ds[i] = Out[i];
         if (Model.CarriesTime) ds[n] = 1.0;
+    }
+
+    /// <summary>#2235 — one half's rates.</summary>
+    public readonly void Part(ReadOnlySpan<double> s, Span<double> ds, bool kick)
+    {
+        var f = kick ? Model.Kicks : Model.Drifts;
+        if (f != null)
+        {
+            Load(s);
+            f.Evaluate(Vars, Out);
+            var index = kick ? Model.KickIndex : Model.DriftIndex;
+            for (int i = 0; i < index.Length; i++) ds[index[i]] = Out[i];
+        }
+        if (!kick && Model.CarriesTime) ds[Model.N] = 1.0;
     }
 
     /// <summary>True for a condition value: non-zero and a number.</summary>
@@ -388,6 +443,8 @@ public sealed class UserSystemScene : ILaunchMap
     public UserSystemModel Model { get; }
     /// <summary>Param values in declaration order: slot k (0-7) when finite, else the declared value.</summary>
     public double[] ParamValues { get; }
+    /// <summary>#2265 — <see cref="UserSystemModel.KeepsEnergy"/> at this scene's params.</summary>
+    public bool KeepsEnergy => Model.KeepsEnergy(ParamValues);
     public double TimeCap { get; }
     public double StepCap { get; }
     /// <summary>#2165 — a map's time limit: a whole number of iterations, at least one.</summary>
@@ -426,7 +483,11 @@ public sealed class UserSystemScene : ILaunchMap
         double tol = double.IsFinite(p.UserSysTolerance) ? Math.Clamp(p.UserSysTolerance, 1e-13, 1e-3) : 1e-8;
         double h0 = double.IsFinite(p.UserSysInitialStep) ? Math.Clamp(p.UserSysInitialStep, 1e-9, 10.0) : 0.05;
         int budget = Math.Clamp(p.UserSysStepBudget, 1000, 100_000_000);
-        Settings = new ScatterSettings { RelTol = tol, AbsTol = tol * 1e-3, MaxSteps = budget, InitialStep = h0 };
+        Settings = new ScatterSettings
+        {
+            RelTol = tol, AbsTol = tol * 1e-3, MaxSteps = budget, InitialStep = h0,
+            Method = Model.Method, Halves = Model.Halves, FixedStep = Model.MethodStep == null ? 0.0 : MethodStepAt(Model),   // #2235
+        }.Checked(p.IntegrationCheck);
         LaunchCValue = double.IsFinite(p.UserSysLaunchC) ? p.UserSysLaunchC : 0.0;
         FateColours = UserSystemFatePalette.ParseList(p.UserSysFateColors);
         NoFateColour = UserSystemFatePalette.NoFateFor(p.UserSysNoFateColor);
@@ -439,6 +500,24 @@ public sealed class UserSystemScene : ILaunchMap
     }
 
     public static UserSystemScene Build(FractalParameters p) => new(p);
+
+    /// <summary>#2235 — the method's step is not a positive number with these params: no launch is integrated.</summary>
+    public bool NoStep => Settings.IsFixedStep && !(Settings.FixedStep > 0);
+
+    /// <summary>#2235 — the text's fixed step with this scene's params, at most <see cref="StepCap"/>; NaN when it is not a
+    /// positive number (no launch is then integrated).</summary>
+    private double MethodStepAt(UserSystemModel m)
+    {
+        var v = new double[m.VarCount];
+        for (int k = 0; k < ParamValues.Length; k++) v[m.N + 1 + k] = ParamValues[k];
+        double h = m.MethodStep!(v);
+        return h > 0 && double.IsFinite(h) ? Math.Min(h, StepCap) : double.NaN;
+    }
+
+    /// <summary>#2235 — the fixed step for sections every <paramref name="period"/>: the largest one that divides the period
+    /// and is no longer than the text's, so every step of the orbit is the same.</summary>
+    private static double SectionStep(double step, double period)
+        => period > 0 && step > 0 ? period / Math.Max(1.0, Math.Ceiling(period / step * (1.0 - 1e-9))) : step;
 
     private double[] Vars()
     {
@@ -617,7 +696,7 @@ public sealed class UserSystemScene : ILaunchMap
 
     private UserSystemSystem NewSystem(ReadOnlySpan<double> s, List<double[]>? sink, int limit, ScatterPathRecorder? path = null) => new()
     {
-        Model = Model, Vars = Vars(), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap,
+        Model = Model, Vars = Vars(), Out = Outs(), TimeCap = TimeCap, StepCap = OwnStepCap,
         ClipToCap = Model.Classify != null, Gate = -1, SettleIn = -1,
         SectionPeriod = SectionPeriodAt(s), SectionSink = sink, SectionLimit = limit,
         Path = path, PathBuf = path == null ? null : new double[Model.N + 1],
@@ -627,8 +706,11 @@ public sealed class UserSystemScene : ILaunchMap
     /// the rules about the future (sections, attractors, classify).</summary>
     private UserSystemSystem PastSystem() => new()
     {
-        Model = Model, Vars = Fresh(0.0), Out = Outs(), TimeCap = TimeCap, StepCap = StepCap, Gate = -1, SettleIn = -1, ExitsOnly = true,
+        Model = Model, Vars = Fresh(0.0), Out = Outs(), TimeCap = TimeCap, StepCap = OwnStepCap, Gate = -1, SettleIn = -1, ExitsOnly = true,
     };
+
+    /// <summary>#2235 — a fixed step is already within <see cref="StepCap"/>; the system then only shortens a step to land.</summary>
+    private double OwnStepCap => Settings.IsFixedStep ? double.PositiveInfinity : StepCap;
 
     private UserSystemOutcome Trace<TRec>(double a, double b, double launchC, Span<double> s, ref TRec rec, List<double[]>? sink, int limit,
                                           ScatterPathRecorder? path = null, ChaosTrace? chaos = null)
@@ -652,6 +734,7 @@ public sealed class UserSystemScene : ILaunchMap
             return WithDrift(new UserSystemOutcome { Valid = true, Gate = first == ScatterFate.Escaped ? sys.Gate : -1 }, e0, s);
         var wrapped = new RecordingSystem<UserSystemSystem, TRec>(sys, rec);
         var settings = Settings;
+        if (settings.IsFixedStep && sys.SectionPeriod > 0) settings = settings with { FixedStep = SectionStep(settings.FixedStep, sys.SectionPeriod) };   // #2235
         var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);
         rec = wrapped.Recorder;
         var end = wrapped.Inner;
@@ -793,6 +876,7 @@ public sealed class UserSystemScene : ILaunchMap
     public bool NeedsIntegration(double a, double b, double launchC, Span<double> s)
     {
         if (!LaunchState(a, b, launchC, s)) return false;
+        if (NoStep) return false;   // #2235
         var sys = NewSystem(s, null, 0);
         if (double.IsNaN(sys.SectionPeriod)) return false;
         return sys.Classify(s, out _) == ScatterFate.Running;

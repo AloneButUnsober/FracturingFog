@@ -123,6 +123,8 @@
             <v:BasinMeasuresView DataContext="{Binding Basins}" />
             <!-- #2234: the Lyapunov spectrum of the launch at the centre of the view. -->
             <v:LyapunovReadoutView DataContext="{Binding LyapunovReadout}" />
+            <!-- #2235: how the frame was integrated, and whether a more accurate one would differ. -->
+            <v:ReliabilityView DataContext="{Binding Reliability}" />
             </StackPanel>
         </ScrollViewer>
 

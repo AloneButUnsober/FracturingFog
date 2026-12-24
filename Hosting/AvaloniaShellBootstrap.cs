@@ -744,6 +744,9 @@ namespace FracturingFog.Hosting
             FracturingFog.Models.CategoryFrame.Refresh = s_renderHost.RefreshCategoryLegend;   // #2267
             FracturingFog.Models.BasinStats.Refresh = s_renderHost.RefreshBasinStats;   // #2285
             FracturingFog.Models.LyapunovReport.AtViewCentre = s_renderHost.MeasureLyapunov;   // #2234
+            var runHost = s_renderHost;
+            FracturingFog.Render.RunDiagnostics.Current = () => runHost.LastRunReport;   // #2235
+            FracturingFog.Render.RunDiagnostics.Check = runHost.CheckConvergence;
             s_input = new FractalInputController(viewState);
 
             // The swap-chain HWND composites on top of all Avalonia content, so
@@ -1908,6 +1911,7 @@ namespace FracturingFog.Hosting
                     if (string.IsNullOrEmpty(path)) return;
                     // Auto → infer encoder from the extension the user chose/typed.
                     s_renderHost.SaveLastFrame(path);
+                    SaveRunReport(s_renderHost.LastRunReport, path);   // #2235
                 }
                 catch (Exception ex)
                 {
@@ -1943,9 +1947,9 @@ namespace FracturingFog.Hosting
                     // data planes); CreatePosterRequest composes the text but the AOV
                     // orchestrator captures RenderToPixels BEFORE any overlay/post pass,
                     // so the planes stay clean regardless.
-                    var req = s_renderHost.CreatePosterRequest(
+                    var req = WithRunReport(s_renderHost.CreatePosterRequest(
                         rw, rh, rotate: false, path,
-                        FracturingFog.Imaging.ImageFileFormat.Exr, customWm);
+                        FracturingFog.Imaging.ImageFileFormat.Exr, customWm));
 
                     var busy = shell.BeginRenderBusy("Exporting AOV EXR…");
                     (int w, int h) dims;
@@ -1959,7 +1963,7 @@ namespace FracturingFog.Hosting
                     int layers = FracturingFog.Imaging.AovExrRenderer.DefaultViews.Count + 1;
                     await AvaloniaDialogs.ShowMessageAsync(
                         "AOV EXR Saved",
-                        $"Saved {dims.w}×{dims.h}, {layers} layers to:\n{path}",
+                        $"Saved {dims.w}×{dims.h}, {layers} layers to:\n{path}" + SaveRunReport(req.RunCapture?.Report, path),
                         expectsConfirmation: false);
                 }
                 catch (Exception ex)
@@ -2234,8 +2238,8 @@ namespace FracturingFog.Hosting
                         "Letterbox" => global::FracturingFog.PosterAspectMode.Letterbox,
                         _           => global::FracturingFog.PosterAspectMode.View,
                     };
-                    var req = s_renderHost.CreatePosterRequest(
-                        wpW, wpH, rotate: false, path, format, customWm, maintain);
+                    var req = WithRunReport(s_renderHost.CreatePosterRequest(
+                        wpW, wpH, rotate: false, path, format, customWm, maintain));
 
                     try
                     {
@@ -2245,7 +2249,7 @@ namespace FracturingFog.Hosting
                         finally { busy.Dispose(); }
                         await AvaloniaDialogs.ShowMessageAsync(
                             "Wallpaper Saved",
-                            $"Saved {result.SavedWidth}×{result.SavedHeight} px to:\n{path}\n({result.ElapsedMs} ms)",
+                            $"Saved {result.SavedWidth}×{result.SavedHeight} px to:\n{path}\n({result.ElapsedMs} ms)" + SaveRunReport(req.RunCapture?.Report, path),
                             expectsConfirmation: false);
                     }
                     catch (Exception ex)
@@ -4885,9 +4889,9 @@ namespace FracturingFog.Hosting
                     var customWm = job.WatermarkName != null
                         ? UserWatermarkStore.Instance.GetByName(job.WatermarkName)
                         : null;
-                    var req = s_renderHost.CreatePosterRequest(
+                    var req = WithRunReport(s_renderHost.CreatePosterRequest(
                         renderW, renderH, rotate: job.Rotate,
-                        path, format, customWm, job.Fit) with { Dpi = job.Dpi };   // #2085: print size in the file
+                        path, format, customWm, job.Fit) with { Dpi = job.Dpi });   // #2085: print size in the file
 
                     // #189 feature 5 — memory pre-flight. A print-resolution
                     // poster can need gigabytes; warn (and let the user back out)
@@ -4924,7 +4928,7 @@ namespace FracturingFog.Hosting
                         var result = await Task.Run(() => PosterRenderer.RenderToFile(req, cts.Token));
                         await AvaloniaDialogs.ShowMessageAsync(
                             "Poster Saved",
-                            $"Saved {result.SavedWidth}×{result.SavedHeight} px to:\n{path}\n({result.ElapsedMs} ms)",
+                            $"Saved {result.SavedWidth}×{result.SavedHeight} px to:\n{path}\n({result.ElapsedMs} ms)" + SaveRunReport(req.RunCapture?.Report, path),
                             expectsConfirmation: false);
                     }
                     catch (OperationCanceledException)
@@ -5179,6 +5183,20 @@ namespace FracturingFog.Hosting
                     v.Ok ? $"Saved {name} - {v.Summary} (version {qr.Code.Version}, {qr.Layout.ModulePixels} px/module)."
                          : $"Saved {name}, but it {v.Summary}. Try Steer style, a higher error fix, a shorter text or a larger size.");
             return new FracturingFog.UI.Avalonia.ViewModels.QrExportOutcome(true, $"Saved {name}.");
+        }
+
+        /// <summary>#2235 — <paramref name="req"/>, asked for its run report when its picture is one that gets one.</summary>
+        private static PosterRequest WithRunReport(PosterRequest req)
+            => FracturingFog.Imaging.RunReportBuilder.ByDefault(req.FractalType, req.FractalParameters)
+                ? req with { RunCapture = new FracturingFog.Imaging.RunReportCapture() } : req;
+
+        /// <summary>#2235 — write a picture's run report beside it, unless that was turned off in the Reliability panel. Returns the
+        /// line that says so, or an empty string.</summary>
+        private static string SaveRunReport(FracturingFog.Render.RunReport? run, string picture)
+        {
+            if (run == null || !FracturingFog.Models.RunReportPrefsStore.Load().SaveBesidePictures) return "";
+            string? file = FracturingFog.Imaging.RunReportBuilder.SaveBeside(run, picture, out string? why);
+            return file != null ? $"\nRun report: {System.IO.Path.GetFileName(file)}" : $"\nNo run report was written: {why}";
         }
 
         /// <summary>#1411 — export the QR as a 3D-printable tile from the current view

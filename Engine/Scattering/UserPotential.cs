@@ -217,7 +217,9 @@ public sealed class UserPotentialScene : ILaunchMap
     public bool Rotating { get; }
     public double TimeCap { get; }
     public double StepCap { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
 
     [ThreadStatic] private static double[]? t_scratch;
 
@@ -245,9 +247,19 @@ public sealed class UserPotentialScene : ILaunchMap
         => new(UserPotentialModel.For(p.UserPotentialSource, p.UserPotentialExitIf), p.UserPotentialEnergy, p.UserPotentialView,
                p.UserPotentialLaunch, p.UserPotentialLaunchAngle, p.UserPotentialExitRadius, p.UserPotentialSectors,
                p.UserPotentialSectorOffset, p.UserPotentialRotating, p.UserPotentialMaxTime, p.UserPotentialTolerance,
-               p.UserPotentialMaxStep);
+               p.UserPotentialMaxStep) { Check = p.IntegrationCheck };
 
     private static double[] Scratch() => t_scratch ??= new double[8];
+
+    /// <summary>#2272 — how far the energy of state <paramref name="s"/> is from the launch energy, over the larger of
+    /// |E| and its terms there (a deep well: large terms that cancel).</summary>
+    public double EnergyDrift(ReadOnlySpan<double> s)
+    {
+        var sc = Scratch();
+        sc[0] = s[0]; sc[1] = s[1];
+        double kin = 0.5 * (s[2] * s[2] + s[3] * s[3]), v = Model.V(sc);
+        return FracturingFog.Models.TrustField.Relative(kin + v, Energy, Math.Max(kin, Math.Abs(v)));
+    }
 
     /// <summary>The launch state at view point (a, b), or false where it is not allowed (V &gt; E).</summary>
     public bool LaunchState(double a, double b, Span<double> s)

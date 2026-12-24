@@ -618,6 +618,39 @@ namespace FracturingFog.Batch
                     + "iterations and pixel range they were taken over. Physics types add the Lyapunov exponents and drifts "
                     + "of the launch at the centre of the view. Renders one extra pass.", hint: "PATH")
                     with { Example = "basins.json" },
+                // #2265 — the trust overlay.
+                Pick(BatchFlags.TrustOverlay, Output, BatchModes.Image,
+                    "Mark the pixels the render cannot vouch for on the picture: desaturate = grey, hatch = diagonal lines, "
+                    + "marker = a flat colour. A doubt about the whole frame greys or hatches all of it. Drawn after the grade "
+                    + "and before the watermark; not on 3D views, Relief 3D or --aov-exr.",
+                    new[] { "desaturate", "hatch", "marker" }, hint: "STYLE"),
+                Txt(BatchFlags.TrustDoubts, Output, BatchModes.Image,
+                    "Which doubts --trust-overlay and --trust-mask look for, a comma list: undecided (no outcome at the time limit), "
+                    + "stopped (out of steps, collapsed step, not a number), drift (the conserved quantity moved too far), cap "
+                    + "(every iteration used), frame (past the centre's detail limit).", hint: "LIST", def: "all")
+                    with { Example = "stopped,drift" },
+                Dbl(BatchFlags.TrustDrift, Output, BatchModes.Image,
+                    "Relative drift of the conserved quantity above which --trust-overlay and --trust-mask mark a pixel. "
+                    + "0 = automatic: 1000 times the integrator's tolerance, as the Drift badge.", min: 0, enforced: true, def: "0"),
+                Txt(BatchFlags.TrustColor, Output, BatchModes.Image,
+                    "Colour of the hatch and marker styles.", hint: "RRGGBB", def: "FFCC00") with { Example = "0072B2" },
+                Txt(BatchFlags.TrustMask, Output, BatchModes.Image,
+                    "Also write the doubtful pixels as a .png of the picture's size: white = marked, black = not. Works with or "
+                    + "without --trust-overlay.", hint: "PATH")
+                    with { Example = "mask.png" },
+                // #2235 — the run report and the convergence check.
+                Txt(BatchFlags.RunReport, Output, BatchModes.Image,
+                    "A .json file on how the picture was made: method, tolerance, device and precision, launches without an outcome "
+                    + "and why, and how far the conserved quantities moved. Types that integrate trajectories write NAME.report.json "
+                    + "beside the picture without being asked. on = also for other types, off = none, PATH = this file instead.",
+                    hint: "on|off|PATH", def: "beside the picture for trajectory types")
+                    with { Example = "off" },
+                Txt(BatchFlags.ConvergenceCheck, Output, BatchModes.Image,
+                    "Types that integrate trajectories: trace launches again at a tighter tolerance and with a second method, print how "
+                    + "many change their outcome and whether they lie on a boundary, and add it to the run report. full = every "
+                    + "launch (it takes several times the picture's own time), N = an even sample of about N launches.",
+                    hint: "full|N")
+                    with { Example = "2000" },
 
                 // ── Video ──
                 Dbl(BatchFlags.Seconds, Video, BatchModes.Sequence,

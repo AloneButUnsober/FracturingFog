@@ -32,7 +32,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class MixmasterCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -86,6 +86,10 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
     public const uint InvalidColor = 0xFF3A3A3A;
     public const int ShadeCap = 64;
 
+    /// <inheritdoc/>
+    public TrustField? Trust { get; private set; }   // #2272
+    private TrustField? _trust;
+
     public MixmasterCalculator(int width, int height) => Resize(width, height);
 
     public void Resize(int width, int height)
@@ -128,7 +132,8 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
-        var solid = SolidBlocks.For(FractalType.MixmasterBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer);   // #2049
+        var trust = Trust = _trust = TrustField.Begin(_trust, width * height, scene.Settings.MaxSteps, scene.TimeCap, scene.Settings.RelTol, null, masked: mask != null);   // #2272
+        var solid = SolidBlocks.For(FractalType.MixmasterBasins, FractalParameters, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer, trust: trust);   // #2049
         LastSolidFilled = 0;
 
         void Store(int idx, in MixmasterOutcome o, ReadOnlySpan<double> fin, ChaosValues? chaos)
@@ -138,9 +143,11 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
                 GateBuffer[idx] = InvalidGate;
                 SmoothBuffer[idx] = 0f;
                 ColorBuffer[idx] = InvalidColor;
+                trust.Skip(idx);
                 return;
             }
             GateBuffer[idx] = (sbyte)o.Gate;
+            trust.Set(idx, o.Gate, o.Steps, o.Time, fin);
             double v = Math.Log(1.0 + o.Time);
             SmoothBuffer[idx] = (float)v;
             double t = Math.Clamp(v / Math.Max(1e-9, shadeRef), 0.0, 1.0);
@@ -209,6 +216,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
         _preview.MaxIterations = MaxIterations; _preview.ColorMap = ColorMap; _preview.Quality = Quality;
         _preview.LiveFrame = LiveFrame; _preview.LivePrecision = LivePrecision; _preview.GpuComputeAllowed = GpuComputeAllowed;   // #2197
         _preview.Calculate(ct);
+        Trust = _preview.Trust;   // #2272
         LastGpuRoute = _preview.LastGpuRoute; LastGpuBackend = _preview.LastGpuBackend;
         LastGpuMeasurement = _preview.LastGpuMeasurement; LastFrameApproximate = _preview.LastFrameApproximate;
         FracturingFog.Rendering.LowResPreview.UpscaleNearest(_preview.ColorBuffer, dims.Width, dims.Height, ColorBuffer, Width, Height);

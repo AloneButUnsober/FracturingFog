@@ -147,7 +147,9 @@ public sealed class MagnetisedBhScene : ILaunchMap
     public double LaunchAngle { get; }
     public double EscapeHeight { get; }
     public double TimeCap { get; }
-    public ScatterSettings Settings { get; }
+    public ScatterSettings Settings { get; private init; }
+    /// <summary>#2235 — trace every launch again for the convergence check.</summary>
+    internal IntegrationCheck Check { init => Settings = Settings.Checked(value); }
 
     public MagnetisedBhScene(MagnetisedBhView view, double field, MagnetisedBhBranch branch, double energy, double angularMomentum,
                              double launchAngleDeg, double escapeHeight, double timeCap, double tolerance)
@@ -167,7 +169,7 @@ public sealed class MagnetisedBhScene : ILaunchMap
 
     public static MagnetisedBhScene Build(FractalParameters p)
         => new(p.MagBhView, p.MagBhField, p.MagBhBranch, p.MagBhEnergy, p.MagBhAngularMomentum,
-               p.MagBhLaunchAngle, p.MagBhEscapeHeight, p.MagBhMaxTime, p.MagBhTolerance);
+               p.MagBhLaunchAngle, p.MagBhEscapeHeight, p.MagBhMaxTime, p.MagBhTolerance) { Check = p.IntegrationCheck };
 
     /// <summary>The launch for view point (a, c) (c up). Returns ℓ and ℰ through out parameters.
     /// Kick: (a, c) = (ρ0, ℰ); the particle sits on the circular equatorial orbit at ρ0 (branch
@@ -209,6 +211,16 @@ public sealed class MagnetisedBhScene : ILaunchMap
         double rhoDot = vr, thetaDot2 = vt / Math.Sqrt(rho * (rho - 1.0));
         s[0] = rho; s[1] = theta; s[2] = rhoDot / f; s[3] = rho * rho * thetaDot2;
         return true;
+    }
+
+    /// <summary>#2272 — how far H of state <paramref name="s"/> is from the −½ of the launch at view point (a, c), over the
+    /// larger of ½ and its terms there (near the horizon they are large and cancel).</summary>
+    public double HamiltonianDrift(double a, double c, ReadOnlySpan<double> s)
+    {
+        Span<double> start = stackalloc double[4];
+        if (!LaunchState(a, c, start, out double e, out double l)) return double.NaN;
+        double h = MagnetisedBhSystem.Hamiltonian(e, l, Field, s);
+        return FracturingFog.Models.TrustField.Relative(h, -0.5, 0.5 * e * e / Math.Abs(1.0 - 1.0 / s[0]));
     }
 
     /// <summary>#2149 — the family's variational equations with this scene's field (ℰ and ℓ belong to the launch).</summary>

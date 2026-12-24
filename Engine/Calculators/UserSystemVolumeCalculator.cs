@@ -29,7 +29,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class UserSystemVolumeCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource,
+public sealed class UserSystemVolumeCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, IStereoEyeCamera, IDepthAovSource,
     FracturingFog.Rendering.ILiveFrameCalculator, FracturingFog.Render.IGpuRouteSource
 {
     public int Width { get; private set; }
@@ -53,6 +53,8 @@ public sealed class UserSystemVolumeCalculator : IFractalCalculator, IStereoEyeC
     public string? LastError { get; private set; }
     /// <summary>Status-bar text: the error, else the grid summary.</summary>
     public string? LastPrecisionLabel { get; private set; }
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => LastPrecisionLabel;   // #2272
+    bool FracturingFog.Render.IFrameReadoutSource.LastReadoutIsProblem => LastError != null;
     /// <summary>The fate grid of the last frame (tests, status bar).</summary>
     public UserSystemFateGrid? LastGrid { get; private set; }
 
