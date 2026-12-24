@@ -76,8 +76,8 @@ namespace FracturingFog.Rendering
             var (w, h) = LastPresentedSize;
             if (w <= 0 || h <= 0) return ConvergenceReport.None("There is no frame yet.");
             var live = CreatePosterRequest(w, h, rotate: false, path: "", FracturingFog.Imaging.ImageFileFormat.Png);
-            var req = live with { FractalParameters = live.FractalParameters?.Clone(), GpuComputeAllowed = UseGpuCompute };
-            string? settings = req.FractalParameters is { } p ? SettingsOf(RunView(req.FractalType, p, w, h, req.CenterX, req.CenterY, req.Zoom)) : null;
+            var req = live with { FractalParameters = live.FractalParameters.Clone(), GpuComputeAllowed = UseGpuCompute };
+            string? settings = SettingsOf(RunView(req.FractalType, req.FractalParameters, w, h, req.CenterX, req.CenterY, req.Zoom));
             var c = await Task.Run(() => ConvergenceCheck.Run(req, progress: progress, ct: ct), ct).ConfigureAwait(false);
             RunReport? now = null;
             lock (_runLock)

@@ -134,7 +134,8 @@ internal sealed class TangentFrame
     {
         int m = d.Length;
         Span<double> p1 = stackalloc double[MaxN + MaxConstants], m1 = stackalloc double[MaxN + MaxConstants],
-                     p2 = stackalloc double[MaxN + MaxConstants], m2 = stackalloc double[MaxN + MaxConstants];
+                     p2 = stackalloc double[MaxN + MaxConstants], m2 = stackalloc double[MaxN + MaxConstants],
+                     t = stackalloc double[MaxN + MaxConstants];   // outside the loop: a stackalloc is only given back on return
         double x = which == 0 ? a : b, size = Math.Max(1.0, Math.ScaleB(1.0, Math.ILogB(Math.Max(Math.Abs(x), 1e-300))));
         bool any = false;
         for (int e = 10; e <= 30; e += 5)
@@ -143,7 +144,6 @@ internal sealed class TangentFrame
             if (!At(x + h, p1) || !At(x - h, m1) || !At(x + 2 * h, p2) || !At(x - 2 * h, m2)) continue;
             double worst = 0, big = 0;
             bool finite = true;
-            Span<double> t = stackalloc double[MaxN + MaxConstants];
             for (int k = 0; k < m; k++)
             {
                 double two = (p1[k] - m1[k]) / (2 * h);

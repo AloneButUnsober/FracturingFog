@@ -29,7 +29,7 @@ public sealed class S2235RunReportFlagTests
 {
     private static readonly string[] Still = { BatchFlags.Fractal, "HenonHeilesBasins", "--x", "0", "--y", "0", "--zoom", "1", "--out", "o.png" };
 
-    private static BatchOptions? Parse(out string error, params string[] more)
+    private static BatchOptions? Parse(out string? error, params string[] more)
         => BatchOptions.TryParse(Still.Concat(more).ToArray(), 0, out var o, out error) ? o : null;
 
     [Theory]
@@ -38,7 +38,7 @@ public sealed class S2235RunReportFlagTests
     [InlineData("out/Run.json", 100, "out/Run.json", "100")]
     public void The_Flags_Parse_And_The_Command_Repeats_Them(string report, int launches, string wantReport, string wantCheck)
     {
-        var o = Parse(out string e, BatchFlags.RunReport, report, BatchFlags.ConvergenceCheck, launches == 0 ? "Full" : wantCheck);
+        var o = Parse(out string? e, BatchFlags.RunReport, report, BatchFlags.ConvergenceCheck, launches == 0 ? "Full" : wantCheck);
         Assert.True(o != null, e);
         Assert.Equal((wantReport, launches), (o!.RunReport, o.ConvergenceCheck));
         var line = BatchCommandBuilder.BuildWithReport(new BatchCommandSnapshot
@@ -69,7 +69,7 @@ public sealed class S2235RunReportFlagTests
     [InlineData(BatchFlags.ConvergenceCheck, "-5", "full")]
     public void Bad_Values_Are_Refused(string flag, string value, string says)
     {
-        Assert.Null(Parse(out string e, flag, value));
+        Assert.Null(Parse(out string? e, flag, value));
         Assert.Contains(says, e);
     }
 
@@ -78,7 +78,7 @@ public sealed class S2235RunReportFlagTests
     [InlineData(BatchFlags.ConvergenceCheck, "full")]
     public void They_Are_For_Stills(string flag, string value)
     {
-        Assert.Null(Parse(out string e, "--mode", "video", flag, value));
+        Assert.Null(Parse(out string? e, "--mode", "video", flag, value));
         Assert.Contains($"{flag} is image mode only", e);
     }
 
