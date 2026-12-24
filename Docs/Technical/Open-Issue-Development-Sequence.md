@@ -643,6 +643,7 @@ runs on the 5080 box.
 | #1282 GPU deband dither | visual | #1282 |
 | #1290 Acid Warp auto-VJ fade and cross-fractal warp. **Signed off by the user 2026-12-19:** auto-VJ and cross-fractal warp both check out. Note: with Beat enabled, the time between changes seems short | visual | #1290 |
 | #1284 EXR read check in Blender / oiiotool | third-party tool | #1284 |
+| 3F confirmation (branch `perf/gpu-deep-host-2206`, Release build): `--deephostprobe 1920 1080` (the D3D11 InPT total near its GPU time, was ~221 ms for ~23, and the colour check green on both backends); `--deephostprobe 3840 2160` with `FF_DEEPHOST_VIEW="i 1e15"` and `FF_DEEPHOST_CHECK=0` (a light 4K frame, GPU colour against CPU colour) | RTX 5080 | #2206, #2028 (with the PR) |
 
 ---
 
@@ -676,7 +677,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 3C | **PR #2355 merged (2026-12-24)** | #2355 | #2234: Lyapunov spectrum, launch-plane FTLE, declared invariants with drift, *Chaos at the view centre*; as built: Physics-DSL-DesignPlan §8.27. #2263: Lagrangian descriptors as colourings and ColorGen inputs, on the CPU and GPU; as built: §8.28. |
 | 3D | **PR #2357 merged (2026-12-24)** | #2357 | Builds F-C. #2272: status-bar badges for every type (`FrameBadges`), the per-pixel flag buffer (`TrustField`) that #2265 and #2235 read, and typed sources for the status texts (seven calculators never reached the bar); as built: Physics-DSL-DesignPlan §8.29. #2265: the trust overlay (§8.30). #2235: `method` in the system text (symplectic, fixed step, CPU and GPU), the run report beside saved pictures and the convergence check (§8.31); O3 #2236 takes the report into its manifest. |
 | 3E | **PR #2360 merged (2026-12-24)** | #2360 | F-N: two floats per number in the fp32 deep kernels (#2030) and the float-exp LA kernel (#1819). GPU LA kernels: periodicity early-out (#1809) and the climb back at stage boundaries (#1822). Scoring against exact arithmetic found two defects, filed and fixed in the same batch: #2358 (`QD.Square`, `OD * double`: with it fixed the period-448 bench view is recognised as periodic) and #2359 (`DD4.TwoProduct`). As built: `Docs/Deep-Zoom-Perturbation.md` and Period-Synchronised-LA-DesignPlan §4.8.1, §4.9. The deep-route calibration store has a new schema: each device measures once more. Full suite 2026-12-24: 12,973 tests, 0 failed, 18 skipped, 55 min. RTX 5080 smoke test green (user, 2026-12-24). |
-| 3F | in progress | - | `perf/gpu-deep-host-2206`: #2206, #2028, #2014. |
+| 3F | built, full suite and PR next | - | `perf/gpu-deep-host-2206`, one commit per issue. #2206: the D3D11 band wait no longer sleeps a clock tick with little work queued (64×1080 in 135 bands: 185.6 → 49.3 ms). #2028: deep frames are coloured on the GPU, the other buffers follow on demand (GT 710, 4K: D3D11 683 → 589 ms). #2014: the JIT part went with #2038, the rest is the cost of #1613's correct pixels (0.7.1 had 4.1 % of the picture wrong, now 0.1 %); no code. Filed #2361. |
 | 3G-3Q | - | - | See §7.1. |
 | 3R | waiting: after 3A-3Q, needs a cluster | - | Test and refine the live tile cluster (#2200). See §7.1.1. |
 | 4 | - | - | See §8.1. |
@@ -720,6 +721,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2350 | 2026-12-23 batch 2B (solid-block probe): two fp32 GPU frames of one view differ by a few boundary pixels (resumed trajectories not bit-identical) | 3B, with the ODE template change of #2149 (xhigh) |
 | #2351 | 2026-12-23 batch 2B full suite: S2268 cancel test, the trace finishes before its 20 ms timer fires under load (passes alone; cause not proven) | 1B-style flake work (medium) |
 | #2353 | 2026-12-23 batch 3B (#2350 checks): a user system with sin / cos builds its fp64 D3D11 shader for two minutes | 3B (xhigh) |
+| #2361 | 2026-12-24 batch 3F (#2028 colour check): Painted, Painted Reversed and Solar Wind MOD have other colours on the GPU than on the CPU; Pastelly divides by a zero distance | 3O (medium; the user picks the look) |
 
 ### 9.3 Session log
 
@@ -769,6 +771,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-24 | 3E | PR #2357 merged (3D); #2272, #2265, #2235 closed; C5 ticked in #2159, O2 in #2233. | #2030 at xhigh. |
 | 2026-12-24 | 3E | #2030, #1819, #1809 and #1822 built at xhigh, one commit per issue; filed and fixed #2358 and #2359. Measured on the GT 710 only. Full suite and RTX 5080 smoke test green. | Merge the 3E PR; then #1820 in the HW queue (with the RTX 5080 probe numbers) and 3F. |
 | 2026-12-24 | 3F | PR #2360 merged (3E); #2030, #1819, #1809, #1822, #2358, #2359 closed. 3F on `perf/gpu-deep-host-2206` at xhigh. #2206: the time outside the GPU was the band wait's `Sleep(1)`, a whole clock tick with 1.4 ms of bands queued. | #2028, then #2014 (its cause, #2038, landed in PR #2042: verify only). |
+| 2026-12-24 | 3F | #2028 and #2014 done; #2361 filed. The kit's spiral at 1e33 was timed on 0.7.1, either side of #1613 and now. | Full suite and the RTX 5080 run, then the PR; then 3G (#1938, #1940, #1952, #1936; xhigh). |
 
 ### 9.4 Active feature epics and WIP overrides
 
