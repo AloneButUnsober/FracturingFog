@@ -248,8 +248,10 @@ public readonly struct SpinningBinaryOutcome
 /// <summary>#1945 — one spinning-binary scene built from <see cref="FractalParameters"/>. The pixel is
 /// the pair of initial spin polar angles (θ1, θ2), radians from the initial orbital angular momentum
 /// (+z); the binary starts at x = r0 x̂ with velocity v0 ŷ (Levin 2000's set-up).</summary>
-public sealed class SpinningBinaryScene
+public sealed class SpinningBinaryScene : ILaunchMap
 {
+    bool ILaunchMap.Launch(double a, double b, Span<double> s) { LaunchState(a, b, s); return true; }   // #2234
+
     public double M1 { get; }
     public double M2 { get; }
     public double Chi1 { get; }
@@ -341,6 +343,7 @@ public sealed class SpinningBinaryScene
         LaunchState(theta1, theta2, s);
         rec.Record(s);
         chaos?.Begin(Tangent, s);
+        chaos?.BeginPlane(this, theta1, theta2);   // #2234
         var wrapped = new RecordingSystem<SpinningBinarySystem, TRec>(System(), rec);
         var settings = Settings;
         var o = ChaosIntegrator.Trace(ref wrapped, s, in settings, chaos);

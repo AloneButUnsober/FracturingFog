@@ -1406,9 +1406,9 @@ namespace FracturingFog
     /// <see cref="EscapeTime"/>: log(1 + time to leave). <see cref="TurningPoints"/>: sign changes
     /// of the radial velocity. <see cref="SaddleDistance"/>: −log of the closest pass to a saddle.
     /// <see cref="FinalAngle"/> (#2262): the direction of the final position. <see cref="Megno"/> /
-    /// <see cref="Fli"/> / <see cref="Ftle"/> (#2149): the chaos indicators, as in
-    /// <see cref="PhysicsColourBy"/>. Append only.</summary>
-    public enum HenonHeilesChannel { Exit, EscapeTime, TurningPoints, SaddleDistance, FinalAngle, Megno, Fli, Ftle }
+    /// <see cref="Fli"/> / <see cref="Ftle"/> (#2149) and <see cref="FtleMax"/> / <see cref="Lyapunov"/> (#2234):
+    /// the chaos indicators, as in <see cref="PhysicsColourBy"/>. Append only.</summary>
+    public enum HenonHeilesChannel { Exit, EscapeTime, TurningPoints, SaddleDistance, FinalAngle, Megno, Fli, Ftle, FtleMax, Lyapunov }
 
     /// <summary>What <see cref="FractalType.ThreeBodyBasins"/> shows (#1943).
     /// <see cref="Fates"/> (default): each pixel is a launch position at the Jacobi constant,
@@ -1493,8 +1493,10 @@ namespace FracturingFog
     /// drift of the declared energy), times 24 × <c>UserSysChannelScale</c> palette units.
     /// <see cref="FinalAngle"/> (#2262): the state variable <c>PhysicsAngleState</c> where the launch ended,
     /// one turn on the Phase Wheel. <see cref="Megno"/> / <see cref="Fli"/> / <see cref="Ftle"/> (#2149): the
-    /// chaos indicators, as in <see cref="PhysicsColourBy"/>. Append only.</summary>
-    public enum UserSystemColourBy { Fate, TimeToFate, Steps, EnergyDrift, FinalAngle, Megno, Fli, Ftle }
+    /// chaos indicators, as in <see cref="PhysicsColourBy"/>, and so are <see cref="FtleMax"/> and
+    /// <see cref="Lyapunov"/> (#2234). <see cref="InvariantDrift"/> (#2234): the largest drift among the declared
+    /// invariants, on the energy drift's scale. Append only.</summary>
+    public enum UserSystemColourBy { Fate, TimeToFate, Steps, EnergyDrift, FinalAngle, Megno, Fli, Ftle, FtleMax, Lyapunov, InvariantDrift }
 
     /// <summary>#2262 — what colours a pixel of the physics families without a channel setting of their own
     /// (three-body, spinning binaries, Mixmaster, magnetised black hole, black hole and ring, user potential,
@@ -1504,8 +1506,11 @@ namespace FracturingFog
     /// #2149 — how fast launches next to each other part, on a fixed scale of its own for every theme:
     /// <see cref="Megno"/> the mean MEGNO (2 = regular motion, larger = chaotic), <see cref="Fli"/> the fast
     /// Lyapunov indicator (the largest log growth reached), <see cref="Ftle"/> the finite-time Lyapunov
-    /// exponent (log growth over time). Append only.</summary>
-    public enum PhysicsColourBy { Fate, Time, Steps, FinalAngle, Megno, Fli, Ftle }
+    /// exponent (log growth over time). #2234 — <see cref="FtleMax"/> the largest finite-time exponent over every
+    /// direction the launch can be moved in the picture, whose ridges trace the boundaries between flows;
+    /// <see cref="Lyapunov"/> one exponent of the Lyapunov spectrum, or their sum (<c>PhysicsLyapunovIndex</c>).
+    /// Append only.</summary>
+    public enum PhysicsColourBy { Fate, Time, Steps, FinalAngle, Megno, Fli, Ftle, FtleMax, Lyapunov }
 
     /// <summary>Launch space of <see cref="FractalType.UserPotentialBasins"/> (#1994), as
     /// <see cref="HenonHeilesView"/>: Plane (pixel = position) or Section (pixel = (y, vy) on x = 0).</summary>

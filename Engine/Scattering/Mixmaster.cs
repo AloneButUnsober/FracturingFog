@@ -183,8 +183,10 @@ public readonly struct MixmasterOutcome
 }
 
 /// <summary>#1946 — one Mixmaster scene built from <see cref="FractalParameters"/>.</summary>
-public sealed class MixmasterScene
+public sealed class MixmasterScene : ILaunchMap
 {
+    bool ILaunchMap.Launch(double a, double b, Span<double> s) => LaunchState(a, b, s);   // #2234
+
     public MixmasterView View { get; }
     public double UExit { get; }
     public double OmegaDot { get; }
@@ -295,6 +297,7 @@ public sealed class MixmasterScene
         if (!LaunchState(x, y, s)) return new MixmasterOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
         chaos?.Begin(Tangent, s);
+        chaos?.BeginPlane(this, x, y);   // #2234
         var wrapped = new RecordingSystem<MixmasterSystem, TRec>(System(), rec);
         var settings = Settings with { MaxSteps = SegmentSteps };
         int total = 0;

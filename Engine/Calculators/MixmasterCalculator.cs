@@ -166,7 +166,7 @@ public sealed class MixmasterCalculator : IFractalCalculator, FracturingFog.Rend
                 return scene.LaunchState(px, py, st);
             },
             (idx, res, i) => Store(idx, MixmasterGpu.OutcomeOf(res, i), res.Final.AsSpan(i * MixmasterGpu.StateSize, MixmasterGpu.StateSize), res.ChaosOf(i)),
-            CpuPixel, ct, solid);
+            CpuPixel, ct, solid, paint.Wants.CpuOnly);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;

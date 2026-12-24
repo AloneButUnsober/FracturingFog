@@ -127,6 +127,16 @@ Measurements computed per pixel or per trajectory, usable as colour drivers, AOV
 - **Conserved-quantity drift**: the user declares invariants (energy, angular momentum);
   FF reports their drift per trajectory.
 
+**As built (#2234).** Details: [Physics-DSL-DesignPlan.md §8.27](Physics-DSL-DesignPlan.md).
+
+- The spectrum and the launch-plane FTLE for all nine ODE basin families, flows and maps, as colourings, ColorGen
+  inputs, a readout for the launch at the view centre, and in `--basin-stats`. On the CPU only.
+- Basin entropy, boundary basin entropy and the uncertainty exponent came with #2285 (batch 3A) for every type with
+  fates, user systems included; nothing was left to add here.
+- `invariant NAME = EXPR` in the system text: drift per launch as a colouring and a ColorGen input, per frame on the
+  Drift badge.
+- Not in it: AOV channels (O3 #2235), and a GPU route for the extra directions (follow-up in epic #2233).
+
 ### 5.2 O2: Diagnostics and convergence report
 
 A researcher must be able to ask "is this picture real?":

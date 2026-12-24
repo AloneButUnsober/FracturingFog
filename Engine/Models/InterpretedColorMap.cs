@@ -91,7 +91,7 @@ public class InterpretedColorMap :
         var outcomeNeeds = OutcomeNeeds(prog);
         if (outcomeNeeds != FracturingFog.Interefaces.OutcomeInputs.None)
         {
-            return new InterpretedOutcomeColorMap(prog, opts.ThemeName, opts.Category, opts.Description, outcomeNeeds)
+            return new InterpretedOutcomeColorMap(prog, opts.ThemeName, opts.Category, opts.Description, outcomeNeeds, ExponentsRead(prog))
             {
                 OutOfBoundsColorOverride = opts.OutOfBoundsColor,   // #615
             };
@@ -274,8 +274,20 @@ public class InterpretedColorMap :
         return needs;
     }
 
+    /// <summary>#2234 — the highest Lyapunov exponent the program reads (its sum reads them all).</summary>
+    private static int ExponentsRead(CgProgram prog)
+    {
+        if (ReadsBuiltIn(prog, "lyapSum")) return FracturingFog.Scattering.ScatteringIntegrator.MaxDimension;
+        for (int k = FracturingFog.Interefaces.OutcomeVector.Length; k >= 1; k--)
+            if (ReadsBuiltIn(prog, "lyap" + k)) return k;
+        return 0;
+    }
+
     internal static FracturingFog.Interefaces.OutcomeInputs OutcomeGroup(string name) => name switch
     {
+        "ftleMax" => FracturingFog.Interefaces.OutcomeInputs.FtleMax,   // #2234
+        "invariantDrift" => FracturingFog.Interefaces.OutcomeInputs.Invariants,
+        _ when name.StartsWith("lyap", StringComparison.Ordinal) => FracturingFog.Interefaces.OutcomeInputs.Lyapunov,
         "stateCount" => FracturingFog.Interefaces.OutcomeInputs.State,
         "energyDrift" => FracturingFog.Interefaces.OutcomeInputs.Drift,
         "ftle" or "fli" or "megno" => FracturingFog.Interefaces.OutcomeInputs.Chaos,
@@ -620,6 +632,10 @@ public class InterpretedColorMap :
         }
     }
 
+    /// <summary>#2234 — a measure as a theme reads it: 0 when there is none, and no infinity (a map that folds a
+    /// direction away has the exponent -infinity).</summary>
+    private static double Number(double v) => double.IsNaN(v) ? 0.0 : Math.Clamp(v, -1e6, 1e6);
+
     private static double Input(string name, in In inp) => name switch
     {
         "smooth"  => inp.Smooth,
@@ -689,6 +705,10 @@ public class InterpretedColorMap :
         "ftle"        => inp.Outcome.Ftle,
         "fli"         => inp.Outcome.Fli,
         "megno"       => inp.Outcome.Megno,
+        "ftleMax"     => Number(inp.Outcome.FtleMax),   // #2234
+        "lyapSum"     => Number(inp.Outcome.LyapunovSum),
+        "lyap1" or "lyap2" or "lyap3" or "lyap4" or "lyap5" or "lyap6" or "lyap7" or "lyap8" => Number(inp.Outcome.Lyapunov[name[4] - '1']),
+        "invariantDrift" => inp.Outcome.InvariantDrift,
         // #1525 Billiard Rays inputs.
         "rayDensity"      => inp.Outcome.Rays.Density,
         "rayBounces"      => inp.Outcome.Rays.Bounces,
@@ -1073,13 +1093,15 @@ public sealed class InterpretedWaveColorMap : InterpretedColorMap, IWaveColorMap
 /// </summary>
 public sealed class InterpretedOutcomeColorMap : InterpretedColorMap, IOutcomeColorMap, IBilliardColorMap
 {
-    internal InterpretedOutcomeColorMap(CgProgram prog, string name, string category, string description, OutcomeInputs needs)
+    internal InterpretedOutcomeColorMap(CgProgram prog, string name, string category, string description, OutcomeInputs needs, int exponents = 0)
         : base(prog, name, category, description, hlslBody: "", hlslPrelude: "", paletteId: "Interp_none")
     {
         Needs = needs;
+        ExponentsRead = exponents;
     }
 
     public OutcomeInputs Needs { get; }
+    public int ExponentsRead { get; }   // #2234
 
     public int MapOutcome(in OutcomeSample s)
     {

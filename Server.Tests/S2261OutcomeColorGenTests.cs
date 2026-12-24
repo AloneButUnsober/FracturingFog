@@ -45,7 +45,7 @@ public sealed class S2261OutcomeColorGenTests
         public readonly List<OutcomeSample> Samples = new();
         public ColorPaletteType Type => ColorPaletteType.Algorithmic;
         public int MaxIterations { get; set; } = 256;
-        public OutcomeInputs Needs { get; init; } = (OutcomeInputs)1023;
+        public OutcomeInputs Needs { get; init; } = (OutcomeInputs)8191;
         public int Map(float smooth, float distance, int iterations) => 0;
         public int MapOutcome(in OutcomeSample s) { lock (Samples) Samples.Add(s); return unchecked((int)0xFF123456); }
     }
@@ -61,15 +61,18 @@ public sealed class S2261OutcomeColorGenTests
             EnergyDrift = 0.625, Ftle = 21, Fli = 22, Megno = 23,
         };
         for (int k = 0; k < 8; k++) { s.State[k] = 31 + k; s.Monitors[k] = 41 + k; }
+        s.FtleMax = 24; s.LyapunovSum = 25; s.InvariantDrift = 26;   // #2234
+        for (int k = 0; k < 8; k++) s.Lyapunov[k] = 11.5 + k;
         s.Rays = new RayPixel { Density = 51, Bounces = 52, Path = 53, Entry = 54, Exit = 55, GateShare = 56, Crossings = 57, CrossValue = 58, Divergences = 59, DivergeValue = 60 };
         var expected = new Dictionary<string, double>
         {
             ["fate"] = 2, ["fateCount"] = 5, ["time"] = 11, ["timeNorm"] = 0.375, ["steps"] = 17, ["classified"] = 1,
             ["stateCount"] = 6, ["energyDrift"] = 0.625, ["ftle"] = 21, ["fli"] = 22, ["megno"] = 23,
+            ["ftleMax"] = 24, ["lyapSum"] = 25, ["invariantDrift"] = 26,   // #2234
             ["rayDensity"] = 51, ["rayBounces"] = 52, ["rayPath"] = 53, ["rayEntry"] = 54, ["rayExit"] = 55, ["rayGateShare"] = 56,   // #1525
             ["rayCrossings"] = 57, ["rayCrossValue"] = 58, ["rayDivergences"] = 59, ["rayDivergeValue"] = 60,
         };
-        for (int k = 0; k < 8; k++) { expected[$"s{k}"] = 31 + k; expected[$"m{k}"] = 41 + k; }
+        for (int k = 0; k < 8; k++) { expected[$"s{k}"] = 31 + k; expected[$"m{k}"] = 41 + k; expected[$"lyap{k + 1}"] = 11.5 + k; }
         Assert.True(expected.Keys.ToHashSet().SetEquals(CgInputs.OutcomeScalars));   // none left out
         foreach (var (name, value) in expected)
         {
@@ -84,6 +87,7 @@ public sealed class S2261OutcomeColorGenTests
     [InlineData("return hsv(fate / fateCount, 1, 1);", OutcomeInputs.Fate)]
     [InlineData("return hsv(s0 / tau, 1, 1);", OutcomeInputs.State)]
     [InlineData("return rgb(m3, energyDrift, 0);", OutcomeInputs.Monitors | OutcomeInputs.Drift)]
+    [InlineData("return rgb(ftleMax, lyap2, invariantDrift);", OutcomeInputs.FtleMax | OutcomeInputs.Lyapunov | OutcomeInputs.Invariants)]
     [InlineData("return rgb(megno, stateCount, steps);", OutcomeInputs.Chaos | OutcomeInputs.State | OutcomeInputs.Fate)]
     public void A_Theme_Names_The_Groups_It_Needs(string src, OutcomeInputs needs) => Assert.Equal(needs, Theme(src).Needs);
 
@@ -121,7 +125,7 @@ public sealed class S2261OutcomeColorGenTests
         while (!System.IO.File.Exists(System.IO.Path.Combine(dir, "FracturingFogCLD.sln"))) dir = System.IO.Path.GetDirectoryName(dir)!;
         string guide = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "Docs", "User", "ColorGen-UserGuide.md")).Replace("\r", "");
         string table = guide[guide.IndexOf("### 2.3 ", StringComparison.Ordinal)..guide.IndexOf("### 2.4 ", StringComparison.Ordinal)];
-        foreach (var name in CgInputs.OutcomeScalars.Where(n => !(n.Length == 2 && n[0] is 's' or 'm') || n is "s0" or "s7" or "m0" or "m7"))
+        foreach (var name in CgInputs.OutcomeScalars.Where(n => !(n.Length == 2 && n[0] is 's' or 'm') || n is "s0" or "s7" or "m0" or "m7").Where(n => n is not ("lyap2" or "lyap3" or "lyap4" or "lyap5" or "lyap6" or "lyap7")))
             Assert.True(table.Contains($"`{name}`"), $"{name} is not in the input table");
         string section = guide[guide.IndexOf("### 4.21 ", StringComparison.Ordinal)..guide.IndexOf("## 5. ", StringComparison.Ordinal)];
         var samples = section.Split("```cg\n").Skip(1).Select(s => s[..s.IndexOf("```", StringComparison.Ordinal)]).ToList();
@@ -135,7 +139,7 @@ public sealed class S2261OutcomeColorGenTests
     private const string Pendulum =
         "state theta omega\nparam g = 0.2 [0, 1]\ntheta' = omega\nomega' = -g*omega - sin(theta)\n" +
         "energy = omega^2/2 - cos(theta)\nmonitor spin = theta*omega\nmonitor late = t + g\n" +
-        "exit if theta > 4\nexit if theta < -4";
+        "invariant h = omega^2/2 - cos(theta)\nexit if theta > 4\nexit if theta < -4";
 
     // The same pendulum, written out (g = 0.2).
     private struct OwnPendulum : IScatteringSystem
@@ -254,7 +258,7 @@ public sealed class S2261OutcomeColorGenTests
             OdeTraceBackends.D3D11Factory = null;
             OdeTraceBackends.VulkanFactory = () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext();
             OdeTraceBackends.Selection = OdeTraceBackends.Choice.Vulkan;
-            foreach (var (input, lo, hi, tol) in new[] { ("s0", -8.0, 8.0, 1e-4), ("m0", -32.0, 32.0, 1e-3), ("energyDrift", 0.0, 64.0, 1e-3), ("time", 0.0, 16.0, 1e-3), ("fate", -1.0, 2.0, 1e-6) })
+            foreach (var (input, lo, hi, tol) in new[] { ("s0", -8.0, 8.0, 1e-4), ("m0", -32.0, 32.0, 1e-3), ("energyDrift", 0.0, 64.0, 1e-3), ("invariantDrift", 0.0, 64.0, 1e-3), ("time", 0.0, 16.0, 1e-3), ("fate", -1.0, 2.0, 1e-6) })
             {
                 UserSystemCalculator.GpuSelection = OdeGpuRoute.Mode.Gpu;
                 var gpu = Frame(Theme(Encode(input, lo, hi)), gpu: true);

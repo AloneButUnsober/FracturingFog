@@ -1212,11 +1212,18 @@ the "FF use" notes are the planned use, not a claim about the paper's content.
   for computing all of them. Part 1: Theory.* Meccanica 15(1), 9–20, 1980. DOI 10.1007/BF02128236. FF
   use: Lyapunov spectrum by re-orthonormalised variational equations (O1). #2149 uses the same idea with one
   vector, rescaled to length 1 after every step (as [Skokos 2010](#skokos-2010) describes it), and its test
-  compares with the gap between two orbits.
+  compares with the gap between two orbits. #2234 (`Engine/Scattering/LyapunovSpectrum.cs`) measures the whole
+  spectrum with one vector per direction, made orthogonal after every step. The paper itself was not read (its
+  publisher refused access, 2026-12-23); the formulas are as Skokos (2010) restates them.
+- <a id="lorenz-1963"></a>**Edward N. Lorenz.** *Deterministic Nonperiodic Flow.* Journal of the Atmospheric
+  Sciences 20(2), 130–141, 1963. DOI 10.1175/1520-0469(1963)020<0130:DNF>2.0.CO;2. (Details checked at Crossref
+  2026-12-23; the paper itself was not read.) FF use: the convection equations with σ = 10, ρ = 28, β = 8/3 as the
+  test of the Lyapunov spectrum (#2234): the three exponents must add up to the constant divergence −(σ + 1 + β).
 - <a id="shadden-lekien-marsden-2005"></a>**Shawn C. Shadden, Francois Lekien, Jerrold E. Marsden.**
   *Definition and properties of Lagrangian coherent structures from finite-time Lyapunov exponents in
   two-dimensional aperiodic flows.* Physica D 212(3–4), 271–304, 2005. DOI
-  10.1016/j.physd.2005.10.007. FF use: FTLE fields over the launch plane (O1).
+  10.1016/j.physd.2005.10.007. FF use: FTLE fields over the launch plane (O1; the
+  *FtleMax* colouring, #2234: the largest singular value of the flow map's gradient on the picture's own plane).
 - <a id="hairer-lubich-wanner-2006"></a>**Ernst Hairer, Christian Lubich, Gerhard Wanner.** *Geometric
   Numerical Integration.* 2nd ed.,
   Springer Series in Computational Mathematics, Springer-Verlag, 2006. DOI 10.1007/3-540-30666-8.

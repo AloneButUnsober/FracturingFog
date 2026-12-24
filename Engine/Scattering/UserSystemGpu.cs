@@ -384,7 +384,8 @@ int FamClassify(REAL y[DIM], REAL t, REAL ch[NCH], out int body) { body = -1; re
         var o = OutcomeOf(scene, r, i);
         int dim = scene.Model.Dimension;
         Span<double> s = stackalloc double[Math.Max(dim, ScatteringIntegrator.MaxDimension)];
-        double e0 = scene.Model.Energy != null && scene.LaunchState(a, b, s) ? scene.EnergyAt(s, 0.0) : double.NaN;
+        var e0 = new UserSystemStart { Energy = double.NaN };
+        if ((scene.Model.Energy != null || scene.Model.InvariantCount > 0) && scene.LaunchState(a, b, s)) e0 = scene.StartOf(s);
         for (int k = 0; k < dim; k++) s[k] = r.Final[i * dim + k];
         return scene.WithDrift(o, e0, s);
     }

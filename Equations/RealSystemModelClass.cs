@@ -122,6 +122,45 @@ namespace FracturingFog.Models
             return new(RealSystemModelKind.Unclassified, "div f changes sign");
         }
 
+        /// <summary>#2234 — does the motion keep the declared invariant <paramref name="k"/>? True when dI/dt =
+        /// sum_i dI/dx_i * x_i' + dI/dt is 0 at the sample states (a map: I after one iteration equals I
+        /// before), false when it is not, null when it is not finite at enough of them. A drift of an
+        /// invariant the equations do not keep says nothing about the integration.</summary>
+        public static bool? Keeps(RealSystem sys, int k)
+        {
+            ArgumentNullException.ThrowIfNull(sys);
+            var inv = sys.Invariants[k];
+            int n = sys.State.Count, finite = 0;
+            var value = inv.Value.Compile(); var size = inv.Size.Compile();
+            var rates = sys.Rates.Select(r => r.Compile()).ToArray();
+            var grad = sys.IsMap ? null : Enumerable.Range(0, n + 1).Select(i => inv.Value.Derivative(i).Compile()).ToArray();
+            foreach (var v in SampleStates(sys))
+            {
+                double change, scale;
+                if (grad == null)
+                {
+                    var w = (double[])v.Clone();
+                    for (int i = 0; i < n; i++) w[i] = rates[i](v);
+                    w[sys.TimeIndex] = v[sys.TimeIndex] + 1;
+                    change = value(w) - value(v);
+                    scale = Math.Max(size(w), size(v));
+                }
+                else
+                {
+                    change = grad[n](v); scale = Math.Abs(change);   // the explicit t (n = TimeIndex)
+                    for (int i = 0; i < n; i++)
+                    {
+                        double term = grad[i](v) * rates[i](v);
+                        change += term; scale += Math.Abs(term);
+                    }
+                }
+                if (!double.IsFinite(change) || !double.IsFinite(scale)) continue;
+                finite++;
+                if (Math.Abs(change) > RelTol * scale + 1e-300) return false;
+            }
+            return finite >= Samples / 4 ? true : null;
+        }
+
         /// <summary>The sample variable vectors: state in [-2, 2] (a constant state in [0.05, 1.05]),
         /// t in [0, 10], params at their declared values. Fixed seed: the same text, the same answer.</summary>
         public static List<double[]> SampleStates(RealSystem sys)
@@ -194,6 +233,7 @@ namespace FracturingFog.Models
                 groups.Add(new("attractor rules", Union(sys.Attractors.SelectMany(a => new[] { a.DistanceSquared, a.Radius, a.SettleTime }))));
             if (sys.Energy != null) groups.Add(new("energy", sys.Energy.DistinctNodeCount));
             if (sys.Monitors.Count > 0) groups.Add(new("monitors", Union(sys.Monitors.Select(m => m.Value))));   // #2261
+            if (sys.Invariants.Count > 0) groups.Add(new("invariants", Union(sys.Invariants.SelectMany(m => new[] { m.Value, m.Size }))));   // #2234
             if (sys.Classify != null) groups.Add(new("classify", sys.Classify.DistinctNodeCount));
             if (sys.SectionEvery != null) groups.Add(new("section every", sys.SectionEvery.DistinctNodeCount));
             if (sys.MaxStep != null) groups.Add(new("max step", sys.MaxStep.DistinctNodeCount));

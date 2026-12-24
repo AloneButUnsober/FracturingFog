@@ -202,8 +202,10 @@ public readonly struct UserPotentialOutcome
 }
 
 /// <summary>#1994 — one User Potential scene, built from <see cref="FractalParameters"/>.</summary>
-public sealed class UserPotentialScene
+public sealed class UserPotentialScene : ILaunchMap
 {
+    bool ILaunchMap.Launch(double a, double b, Span<double> s) => LaunchState(a, b, s);   // #2234
+
     public UserPotentialModel Model { get; }
     public double Energy { get; }
     public UserPotentialView View { get; }
@@ -300,6 +302,7 @@ public sealed class UserPotentialScene
         if (!LaunchState(a, b, s)) return new UserPotentialOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
         chaos?.Begin(Tangent, s);
+        chaos?.BeginPlane(this, a, b);   // #2234
         var sys = new UserPotentialSystem
         {
             Model = Model, Rotating = Rotating, ExitRadius = ExitRadius, Sectors = Sectors, SectorOffset = SectorOffset,

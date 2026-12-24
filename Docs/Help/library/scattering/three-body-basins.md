@@ -96,6 +96,12 @@ Megno, Fli and Ftle under Colour by (#2149) show how fast launches next to
 each other part: regular motion against chaos, each on its own fixed
 scale (Fates view only; [Chaos indicators](../../guide/chaos-indicators.md)).
 
+FtleMax and Lyapunov (#2234) do the same over every direction: the
+fastest growth over the directions in the picture, and one exponent of
+the Lyapunov spectrum (batch: PhysicsColourBy, PhysicsLyapunovIndex). Both run
+on the CPU. Chaos at the view centre, under the parameters, lists every
+exponent of the launch in the middle of the view.
+
 ### Settings
 
 Mass ratio mu (0 < mu <= 0.5), Jacobi constant, launch direction

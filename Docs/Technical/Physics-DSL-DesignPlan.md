@@ -1120,6 +1120,36 @@ unrolled step held seven copies of each software double function (§8.12). Such 
 loop in double, as the built-in families with functions do: Driven Pendulum 119 s to 4.6 s, Driven Duffing
 Sections 21 s to 4.7 s. Systems of plain arithmetic keep the unrolled step, which runs 10 to 40 % faster in fp64.
 
+### 8.27 O1 as built (#2234): Lyapunov spectrum, launch-plane FTLE, declared invariants
+
+- **Several tangent vectors.** `Engine/Scattering/LyapunovSpectrum.cs` carries k vectors beside the one of #2149, through the
+  same Runge-Kutta stages. After every accepted step they are made orthonormal (modified Gram-Schmidt); the logs of the
+  lengths, added up and divided by the time, are the exponents (Benettin et al. 1980, as Skokos 2010 restates it).
+  k is the number asked for, up to the directions the motion has. The orbit, and the indicators of #2149, stay
+  bit for bit what they were.
+- **Directions a motion has.** A variable that only counts (the carried time, a frozen parameter) is left out, and Mixmaster's
+  vectors stay on the tangent of its constraint. So Spinning Binary has 12, Mixmaster 5, a
+  user system one per state variable and every other family 4.
+- **FTLE of the launch plane.** The first two vectors start as the derivative of the launch by the picture's two axes
+  (central differences of fourth order on `ILaunchMap.Launch`), so an `init` line that depends on the pixel is included.
+  The triangular factor of the two is kept with a separate log scale, and its largest singular value gives
+  ln(σ)/T (Shadden, Lekien & Marsden 2005; Haller 2015). `Ftle` of #2149 follows one fixed arrow; this is the maximum over all.
+- **Invariants.** `invariant NAME = EXPR` (up to 8). Drift = \|I_end - I_0\| over the larger of the two sizes, where a
+  size is the sum of the absolute values of the terms the expression adds up. Dividing by \|I_0\| would blow up for a
+  quantity that cancels to 0 at the launch. The Lab evaluates dI/dt along the equations at random states and says "kept" or "not
+  kept by the equations".
+- **Where they show.** Colour by `FtleMax`, `Lyapunov` (with `PhysicsLyapunovIndex`; blue, pale at 0, amber) and, for user
+  systems, `InvariantDrift`; ColorGen `ftleMax`, `lyap1`..`lyap8`, `lyapSum`, `invariantDrift`; *Chaos at the view centre* under
+  the parameters; the Drift badge; `centreLaunch` in `--basin-stats`. A theme is given only as many exponents as it reads.
+- **CPU only.** The kernels carry one vector (§8.24 has what that costs in FXC build time). A frame that needs more
+  says "CPU measurement" in the status bar. The 1st exponent is the FTLE of #2149 and still runs on the GPU. Follow-up in
+  epic #2233: k vectors in the kernels.
+- **Checks** (`S2234LyapunovSpectrumTests`, `S2234ObservablesTests`): the exponents of the Lorenz equations add up to the
+  divergence -(σ + 1 + β) (-13.666667) and those of a damped oscillator to its friction; conservative families come out in
+  pairs of opposite sign; a regular Hénon-Heiles orbit under 0.0015 and a chaotic one at 0.137; the launch-plane FTLE
+  against finite differences of whole trajectories to 7 digits on six families; drift of a rigged system against its closed
+  form; every family's pixel against the readout's figure with the colour arithmetic written out in the test.
+
 ## 9. Prior art and credit
 
 A language for user-defined ODE systems with derived Jacobians is standard practice in

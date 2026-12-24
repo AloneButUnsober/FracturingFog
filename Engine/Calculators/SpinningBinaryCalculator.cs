@@ -156,7 +156,7 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, FracturingFog
                 return true;
             },
             (idx, res, i) => Store(idx, SpinningBinaryGpu.OutcomeOf(scene, res, i), res.Final.AsSpan(i * SpinningBinarySystem.StateSize, SpinningBinarySystem.StateSize), res.ChaosOf(i)),
-            CpuPixel, ct, solid);
+            CpuPixel, ct, solid, paint.Wants.CpuOnly);
         if (gpu.Cancelled) return;   // #2214: a cancelled frame keeps the last route
         LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
         LastFrameApproximate = gpu.Approximate;

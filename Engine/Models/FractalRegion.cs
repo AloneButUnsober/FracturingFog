@@ -951,6 +951,7 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public bool? PhysicsShadeFates { get; set; }   // #2262
         [JsonIgnore(Condition = OmitNull)] public double? PhysicsChannelScale { get; set; }   // #2262
         [JsonIgnore(Condition = OmitNull)] public int? PhysicsAngleState { get; set; }   // #2262
+        [JsonIgnore(Condition = OmitNull)] public int? PhysicsLyapunovIndex { get; set; }   // #2234
         [JsonIgnore(Condition = OmitNull)] public bool? PhysicsSolidBlocks { get; set; }   // #2049
         [JsonIgnore(Condition = OmitNull)] public string? CategoryColors { get; set; }   // #2267
         [JsonIgnore(Condition = OmitNull)] public double? CategoryShade { get; set; }   // #2267
@@ -2495,13 +2496,15 @@ namespace FracturingFog.Models
                 double? scale = channel ? Nd(p.PhysicsChannelScale, D.PhysicsChannelScale) : null;
                 bool? shade = p.PhysicsShadeFates != D.PhysicsShadeFates ? p.PhysicsShadeFates : null;
                 int? angle = PhysicsColouringCapabilities.UsesAngleState(type) && p.PhysicsAngleState != D.PhysicsAngleState ? p.PhysicsAngleState : null;
-                if (by != null || scale != null || shade != null || angle != null)
+                int? exponent = type != FractalType.UserSystemVolume && p.PhysicsLyapunovIndex != D.PhysicsLyapunovIndex ? p.PhysicsLyapunovIndex : null;   // #2234
+                if (by != null || scale != null || shade != null || angle != null || exponent != null)
                 {
                     rp ??= new RegionFractalParams();
                     rp.PhysicsColourBy = by;
                     rp.PhysicsChannelScale = scale;
                     rp.PhysicsShadeFates = shade;
                     rp.PhysicsAngleState = angle;
+                    rp.PhysicsLyapunovIndex = exponent;
                 }
             }
 
@@ -3316,6 +3319,7 @@ namespace FracturingFog.Models
             if (PhysicsShadeFates.HasValue) p.PhysicsShadeFates = PhysicsShadeFates.Value;
             if (PhysicsChannelScale.HasValue) p.PhysicsChannelScale = PhysicsChannelScale.Value;
             if (PhysicsAngleState.HasValue) p.PhysicsAngleState = PhysicsAngleState.Value;
+            if (PhysicsLyapunovIndex.HasValue) p.PhysicsLyapunovIndex = PhysicsLyapunovIndex.Value;   // #2234
             if (PhysicsSolidBlocks.HasValue) p.PhysicsSolidBlocks = PhysicsSolidBlocks.Value;   // #2049
             // #2267 — category colours. The caller (FractalRegion.ApplyFamilyParams) names the family.
             if (CategoryColors != null) { p.CategoryColors = CategoryColors; p.CategoryColorsFamily = ""; }

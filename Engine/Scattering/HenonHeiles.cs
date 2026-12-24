@@ -149,8 +149,10 @@ public readonly struct HenonHeilesOutcome
 
 /// <summary>#1942 — one Hénon-Heiles exit-basin scene: energy, launch rule and integrator
 /// settings, built from <see cref="FractalParameters"/>.</summary>
-public sealed class HenonHeilesScene
+public sealed class HenonHeilesScene : ILaunchMap
 {
+    bool ILaunchMap.Launch(double a, double b, Span<double> s) => LaunchState(a, b, s);   // #2234
+
     public double Energy { get; }
     public HenonHeilesView View { get; }
     public HenonHeilesLaunch Launch { get; }
@@ -230,6 +232,7 @@ public sealed class HenonHeilesScene
         if (!LaunchState(a, b, s)) return new HenonHeilesOutcome { Valid = false, Exit = -1 };
         rec.Record(s);
         chaos?.Begin(Tangent, s);
+        chaos?.BeginPlane(this, a, b);   // #2234
         var sys = HenonHeilesSystem.Begin(s, TimeCap);
         int exit;
         int steps = 0;

@@ -56,6 +56,10 @@ public sealed class TangentModel
     public int[] TangentVariable { get; }
     /// <summary>A map's iteration number, or -1.</summary>
     public int IterationVariable { get; init; } = -1;
+    /// <summary>#2234 — variables that hold a launch's own constants and move with the launch (Magnetised Black
+    /// Hole: ℰ and ℓ), and the variables of their tangents. Empty for the models the renders' vector uses.</summary>
+    public int[] ConstantVariables { get; init; } = Array.Empty<int>();
+    public int[] ConstantTangents { get; init; } = Array.Empty<int>();
     /// <summary>The first tangent vector, before scaling to length 1.</summary>
     public double[] Seed { get; }
     /// <summary>Fills variables the expressions read but the state does not hold.</summary>
@@ -111,9 +115,12 @@ public sealed class TangentModel
         if (dim > n) { still.Add(n); rates.Add(RealExpression.Variable(sys.Variables, 0).Scale(0.0)); }
         foreach (var f in fixedNames ?? Array.Empty<string>()) still.Add(IndexOf(sys.State, f));
         var aux = (movingParams ?? Array.Empty<string>()).Select(p => IndexOf(sys.Variables, p)).ToList();
+        int own = sys.Variables.Count + dim - still.Count;   // the auxiliaries' tangents follow the state's
         return new TangentModel(rates, state, still, aux)
         {
             Auxiliary = auxiliary, Constrain = constrain, IterationVariable = sys.IsMap ? sys.TimeIndex : -1,
+            ConstantVariables = auxiliary == null ? aux.ToArray() : Array.Empty<int>(),
+            ConstantTangents = auxiliary == null ? Enumerable.Range(own, aux.Count).ToArray() : Array.Empty<int>(),
         };
     }
 
@@ -324,6 +331,9 @@ public static class FamilyTangents
     public static TangentModel SpinningBinary => s_sb.Value;
     public static TangentModel MagnetisedBh => s_mb.Value;
     public static TangentModel Mixmaster => s_mm.Value;
+    /// <summary>#2234 — <see cref="MagnetisedBh"/> with ℰ and ℓ moving: a launch sets them (the FTLE of the launch plane).</summary>
+    public static TangentModel MagnetisedBhLaunch => s_mbl.Value;
+    private static readonly Lazy<TangentModel> s_mbl = new(() => TangentModel.Of(Parse(MagnetisedBhText), movingParams: new[] { "en", "l" }));
 
     private static readonly Lazy<TangentModel> s_hh = new(() => TangentModel.Of(Parse(HenonHeilesText)));
     private static readonly Lazy<TangentModel> s_tb = new(() => TangentModel.Of(Parse(ThreeBodyText)));

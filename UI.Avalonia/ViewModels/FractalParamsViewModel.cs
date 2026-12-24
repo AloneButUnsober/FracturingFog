@@ -337,6 +337,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         LoadUserSystem();   // #2161
         LoadPhysicsColouring();   // #2262
         _basins?.Reload();   // #2285
+        _lyapunov?.Reload();   // #2234
         _mathPlaneScene = _p.MathPlaneScene ?? string.Empty;
         UpdateMathPlaneSceneError();
         _raysColorSource = _p.BilliardRaysColorSource;
@@ -2501,7 +2502,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     private double _hhLaunchAngle;
     public double HenonHeilesLaunchAngle { get => _hhLaunchAngle; set { Set(ref _hhLaunchAngle, Clamp(value, -360.0, 360.0)); _p.HenonHeilesLaunchAngle = _hhLaunchAngle; Fire(); } }
     private HenonHeilesChannel _hhChannel;
-    public HenonHeilesChannel HenonHeilesChannel { get => _hhChannel; set { Set(ref _hhChannel, value); _p.HenonHeilesChannel = value; this.RaisePropertyChanged(nameof(HhUsesChannel)); Fire(); } }
+    public HenonHeilesChannel HenonHeilesChannel { get => _hhChannel; set { Set(ref _hhChannel, value); _p.HenonHeilesChannel = value; this.RaisePropertyChanged(nameof(HhUsesChannel)); this.RaisePropertyChanged(nameof(PicksLyapunov)); Fire(); } }
     public System.Array HenonHeilesChannels => s_HenonHeilesChannels;
     private static readonly System.Array s_HenonHeilesChannels = System.Enum.GetValues(typeof(HenonHeilesChannel));
     public bool HhUsesChannel => _hhChannel != HenonHeilesChannel.Exit;
@@ -3860,6 +3861,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         RaisePhysicsDerived();   // #2074 physics tab flags + pictures
         RaiseFamilyDerived();   // #2075 bands, preset tile, billiard table
         _basins?.Reload();   // #2285: a view setting can take the outcomes away
+        _lyapunov?.Reload();   // #2234
         this.RaisePropertyChanged(nameof(SolidBlocksWaiting));   // #2049: a colour setting can make them flat
         RaisePairDerived();     // #2076 Julibrot Pair field settings, gallery, thumbnails
         ParamChanged?.Invoke();

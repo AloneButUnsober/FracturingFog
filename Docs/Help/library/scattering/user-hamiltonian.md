@@ -67,6 +67,12 @@ scale ([Chaos indicators](../../guide/chaos-indicators.md)). They
 follow the equations of H without the small correction that keeps H at
 its value during the run.
 
+FtleMax and Lyapunov (#2234) do the same over every direction: the
+fastest growth over the directions in the picture, and one exponent of
+the Lyapunov spectrum (batch: PhysicsColourBy, PhysicsLyapunovIndex). Both run
+on the CPU. Chaos at the view centre, under the parameters, lists every
+exponent of the launch in the middle of the view.
+
 ```text
 Presets:
   User Hamiltonian - Henon-Heiles Section   the default H: the same

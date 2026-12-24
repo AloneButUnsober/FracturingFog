@@ -225,6 +225,12 @@ Colouring (#2257):
   FTLE, FLI, MEGNO  how fast launches next to each other part:
                  regular motion against chaos, each on its own
                  fixed scale (#2149)
+  FTLE, launch plane; Lyapunov exponent
+                 the same over every direction in the picture, and one
+                 exponent of the Lyapunov spectrum or their sum; on
+                 the CPU (#2234)
+  Invariant drift  how far the text's invariant lines moved, the worst
+                 of them, on the scale of Energy drift (#2234)
 The default fate colours are design board 43's seven, chosen to stay
 apart (min CIE76 distance 25) under protan, deutan and tritan
 simulation (Machado, Oliveira & Fernandes 2009); a colour theme
@@ -233,7 +239,8 @@ same colours.
 Batch keys: UserSysFateColors (comma-separated hex per fate,
 empty = default, e.g. "#4881F2,,#8C4D81"), UserSysNoFateColor,
 UserSysColourBy (Fate, TimeToFate, Steps, EnergyDrift, FinalAngle,
-Megno, Fli, Ftle),
+Megno, Fli, Ftle, FtleMax, Lyapunov, InvariantDrift),
+PhysicsLyapunovIndex (1 = the largest exponent, 0 = the sum),
 UserSysShadeByTime (0..1, animatable), UserSysChannelScale
 (0.01..100, animatable).
 ```
@@ -247,7 +254,7 @@ too. Hue = fate, brightness = this channel (PhysicsShadeFates) keeps
 each fate's colour and draws Time to fate, Steps, Energy drift or
 the angle as brightness stripes on it.
 
-FTLE, FLI and MEGNO need the derivatives of the system's own equations.
+FTLE, FLI, MEGNO and the exponents need the derivatives of the system's own equations.
 FF works them out from the text, for flows and maps
 ([Chaos indicators](../../guide/chaos-indicators.md)).
 

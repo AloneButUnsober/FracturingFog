@@ -11,8 +11,8 @@
 //
 //   • FTLE, the finite-time Lyapunov exponent L(T)/T (Skokos 2010, eq. 54; Benettin et al. 1980 is
 //     the standard source for the exponents). It is the growth of ONE launched vector: the largest
-//     growth over all directions, and the other exponents, belong to #2234, which adds
-//     re-orthonormalisation on top of this file.
+//     growth over all directions, and the other exponents, are in LyapunovSpectrum.cs (#2234), which adds
+//     re-orthonormalised columns on top of this file.
 //   • FLI, the fast Lyapunov indicator: the largest L reached so far, starting at 0 (Froeschlé, Lega
 //     & Gonczi 1997, in the later form sup ln|v| with |v(0)| = 1 that Skokos 2010 gives). Roughly
 //     ln T on a regular orbit, λT on a chaotic one.
@@ -52,9 +52,22 @@ namespace FracturingFog.Scattering;
 /// <param name="Ftle">ln(|v|/|v0|) / T.</param>
 public readonly record struct ChaosValues(double Megno, double Fli, double Ftle)
 {
+    /// <summary>#2234 — Lyapunov exponents measured (0: the frame did not ask for them), and the first eight.</summary>
+    public int ExponentCount { get; init; }
+    public FracturingFog.Interefaces.OutcomeVector Exponents { get; init; }
+    /// <summary>#2234 — the sum of the measured exponents (all of them, past the eighth too).</summary>
+    public double ExponentSum { get; init; }
+    /// <summary>#2234 — the largest FTLE over the launch plane (NaN: not measured, or no derivative there).</summary>
+    public double FtlePlane { get; init; } = double.NaN;
+
+    /// <summary>#2234 — exponent <paramref name="k"/>, from 1 (the first is <see cref="Ftle"/>, measured or not), or
+    /// 0 for their sum; NaN past the ones measured.</summary>
+    public double Exponent(int k)
+        => k == 1 ? Ftle : k == 0 ? (ExponentCount > 0 ? ExponentSum : double.NaN) : k > 1 && k <= Math.Min(ExponentCount, FracturingFog.Interefaces.OutcomeVector.Length) ? Exponents[k - 1] : double.NaN;
+
     /// <summary>From the accumulators (the GPU kernel returns the same four).</summary>
     public static ChaosValues From(double log, double max, double sumY, double time)
-        => time > 0 ? new(sumY / time, max, log / time) : default;
+        => time > 0 ? new(sumY / time, max, log / time) : new(0, 0, 0);
 }
 
 /// <summary>#2149 — the running tangent vector of one trace, its accumulators and its scratch. One per
@@ -79,7 +92,48 @@ public sealed class ChaosTrace
     public double Log => _log;
     /// <summary>The unaveraged MEGNO, Y(T).</summary>
     public double RawMegno { get; private set; }
-    public ChaosValues Values => ChaosValues.From(_log, _max, _sumY, Time);
+    public ChaosValues Values
+    {
+        get
+        {
+            var v = ChaosValues.From(_log, _max, _sumY, Time);
+            if (_exponents == 0 && !_planeOn) return v;
+            FracturingFog.Interefaces.OutcomeVector e = default;
+            for (int k = 1; k <= Math.Min(ExponentCount, FracturingFog.Interefaces.OutcomeVector.Length); k++) e[k - 1] = Exponent(k);
+            double sum = 0;
+            for (int k = 1; k <= ExponentCount; k++) sum += Exponent(k);
+            return v with { ExponentCount = ExponentCount, Exponents = e, ExponentSum = sum, FtlePlane = !_planeOn ? double.NaN : Time > 0 ? _frame.PlaneLog / Time : 0.0 };
+        }
+    }
+
+    // #2234 — more columns beside the first vector.
+    private readonly TangentFrame _frame = new();
+    private int _exponents;      // how many exponents to measure: 0 = only the indicators
+    private bool _planeWanted, _planeOn;
+    /// <summary>#2234 — the columns beside the first vector, or null when there are none.</summary>
+    internal TangentFrame? Frame => _frame.Columns > 0 ? _frame : null;
+    /// <summary>#2234 — exponents this trace measures (at most the system's free directions).</summary>
+    public int ExponentCount => _exponents == 0 || _n == 0 ? 0 : 1 + _frame.SpectrumColumns;
+    /// <summary>#2234 — exponent <paramref name="k"/>, from 1, of any system size.</summary>
+    public double Exponent(int k) => Time > 0 ? (k == 1 ? _log : _frame.LogOf(k - 1)) / Time : 0.0;
+
+    /// <summary>#2234 — ask for the first <paramref name="exponents"/> Lyapunov exponents and, with
+    /// <paramref name="launchPlane"/>, the largest FTLE over the launch plane. Holds until <see cref="Clear"/>.</summary>
+    public ChaosTrace Want(int exponents, bool launchPlane)
+    {
+        _exponents = Math.Clamp(exponents, 0, ScatteringIntegrator.MaxDimension);
+        _planeWanted = launchPlane;
+        return this;
+    }
+
+    /// <summary>#2234 — after <see cref="Begin"/>: start the launch plane's columns at view point (a, b), when
+    /// they were asked for. <paramref name="field"/>: the equations with the launch's constants as tangents (null: it has none).</summary>
+    public void BeginPlane(ILaunchMap launch, double a, double b, TangentField? field = null)
+    {
+        if (!_planeWanted) return;
+        _frame.BeginPlane(launch, a, b, _field, field);
+        _planeOn = true;
+    }
 
     /// <summary>Round orbit and tangent to float after every accepted step: what a kernel that keeps its
     /// state in single precision loses at the least. For measuring (<c>--odegpuprobe chaos</c>); false in
@@ -101,6 +155,8 @@ public sealed class ChaosTrace
         s = 1.0 / Math.Sqrt(s);
         for (int k = 0; k < _n; k++) V[k] *= s;
         _log = _max = _sumL = _sumY = 0; Time = 0; RawMegno = 0;
+        _planeOn = false;
+        _frame.Begin(field, y, V.AsSpan(0, _n), _exponents);
     }
 
     /// <summary>Forget the last launch: every value 0 until <see cref="Begin"/> and a step (a launch that ends
@@ -108,6 +164,7 @@ public sealed class ChaosTrace
     public ChaosTrace Clear()
     {
         _n = 0; _log = _max = _sumL = _sumY = 0; Time = 0; RawMegno = 0;
+        _exponents = 0; _planeWanted = _planeOn = false; _frame.Clear();   // #2234
         return this;
     }
 
@@ -131,7 +188,11 @@ public sealed class ChaosTrace
     }
 
     /// <summary>The tangent of a constraint correction of the state, between two segments.</summary>
-    public void Constrain(ReadOnlySpan<double> y) => _field.Model.Constrain?.Invoke(y, V);
+    public void Constrain(ReadOnlySpan<double> y)
+    {
+        _field.Model.Constrain?.Invoke(y, V);
+        _frame.Constrain(_field.Model.Constrain, y);
+    }
 
     /// <summary>One accepted step: v0 (derivative d0) → v1 (derivative d1). Adds to the indicators and
     /// rescales v1 and d1 to |v1| = 1.</summary>
@@ -171,6 +232,12 @@ public sealed class ChaosTrace
         Apply(y, V, w, t);
         for (int k = 0; k < _n; k++) n1 += w[k] * w[k];
         if (!(n1 > 0) || !double.IsFinite(n1)) { Array.Clear(V, 0, _n); return; }
+        if (_frame.Columns > 0)   // #2234: from the old state, before V changes
+        {
+            Span<double> dw = stackalloc double[_frame.Columns * _n];
+            _frame.Apply(this, y, _frame.W, dw, t);
+            dw.CopyTo(_frame.W);
+        }
         double g = 0.5 * Math.Log(n1 / n0), j = Time + 1;
         _log += g; Time = j;
         RawMegno = (j - 1) / j * RawMegno + 2 * g;
@@ -178,6 +245,7 @@ public sealed class ChaosTrace
         if (_log > _max) _max = _log;
         double inv = 1.0 / Math.Sqrt(n1);
         for (int k = 0; k < _n; k++) V[k] = w[k] * inv;
+        if (_frame.Columns > 0) _frame.Fold(V.AsSpan(0, _n), default, _frame.W, default);
     }
 }
 
@@ -225,6 +293,7 @@ public static class ChaosIntegrator
         where TSystem : struct, IScatteringSystem
     {
         if (chaos == null) return ScatteringIntegrator.Trace(ref sys, y, in s);
+        if (chaos.Frame is { } frame) return Trace(ref sys, y, in s, chaos, frame);   // #2234
         int n = sys.Dimension;
         Span<double> z = stackalloc double[2 * ScatteringIntegrator.MaxDimension];
         y[..n].CopyTo(z);
@@ -235,6 +304,25 @@ public static class ChaosIntegrator
         sys = both.Inner;
         z[..n].CopyTo(y);
         z.Slice(n, n).CopyTo(chaos.V);
+        return o;
+    }
+
+    /// <summary>#2234 — with more columns than the first vector.</summary>
+    private static ScatterOutcome Trace<TSystem>(ref TSystem sys, Span<double> y, in ScatterSettings s, ChaosTrace chaos, TangentFrame frame)
+        where TSystem : struct, IScatteringSystem
+    {
+        int n = sys.Dimension;
+        Span<double> z = stackalloc double[n * (2 + frame.Columns)];
+        y[..n].CopyTo(z);
+        chaos.V.AsSpan(0, n).CopyTo(z[n..]);
+        frame.W.CopyTo(z[(2 * n)..]);
+        var all = new FrameSystem<TSystem> { Inner = sys, Chaos = chaos, Frame = frame, N = n };
+        var hook = new FrameHook { Chaos = chaos, Frame = frame, N = n };
+        var o = ScatteringIntegrator.Trace(ref all, ref hook, z, in s);
+        sys = all.Inner;
+        z[..n].CopyTo(y);
+        z.Slice(n, n).CopyTo(chaos.V);
+        z[(2 * n)..].CopyTo(frame.W);
         return o;
     }
 }

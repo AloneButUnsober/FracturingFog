@@ -1923,6 +1923,10 @@ namespace FracturingFog.Models
         /// as an angle in radians, counted from 0 in the order of the text (user Hamiltonian: the positions,
         /// then the momenta), 0–7. Default 0.</summary>
         public int PhysicsAngleState { get; set; }
+        /// <summary>#2234 — the Lyapunov colouring of every physics family: which exponent of the spectrum it
+        /// shows, 1 (the largest direction followed) to 8, or 0 for the sum of all of them (the mean rate at
+        /// which the flow stretches or shrinks a volume). Default 1.</summary>
+        public int PhysicsLyapunovIndex { get; set; } = 1;
         /// <summary>#2049 — solid blocks: trace the ring of each 16 x 16 tile and fill the inside when the whole
         /// ring has one outcome. Runs only with one flat colour per outcome
         /// (<see cref="PhysicsColouringCapabilities.FlatOutcomes"/>, no theme that shades) and without Relief 3D;
@@ -3324,7 +3328,7 @@ namespace FracturingFog.Models
                 UserSysShadeByTime = UserSysShadeByTime,
                 UserSysChannelScale = UserSysChannelScale,
                 PhysicsColourBy = PhysicsColourBy, PhysicsShadeFates = PhysicsShadeFates,   // #2262
-                PhysicsChannelScale = PhysicsChannelScale, PhysicsAngleState = PhysicsAngleState,
+                PhysicsChannelScale = PhysicsChannelScale, PhysicsAngleState = PhysicsAngleState, PhysicsLyapunovIndex = PhysicsLyapunovIndex,
                 PhysicsSolidBlocks = PhysicsSolidBlocks,   // #2049
                 CategoryColors = CategoryColors, CategoryColorsFamily = CategoryColorsFamily, CategoryShade = CategoryShade,   // #2267
                 BasinField = BasinField, BasinWindow = BasinWindow,   // #2285

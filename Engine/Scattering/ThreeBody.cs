@@ -147,8 +147,10 @@ public readonly struct ThreeBodyOutcome
 }
 
 /// <summary>#1943 — one restricted three-body scene built from <see cref="FractalParameters"/>.</summary>
-public sealed class ThreeBodyScene
+public sealed class ThreeBodyScene : ILaunchMap
 {
+    bool ILaunchMap.Launch(double a, double b, Span<double> s) => LaunchState(a, b, s);   // #2234
+
     public double Mu { get; }
     public ThreeBodyView View { get; }
     public double Jacobi { get; }
@@ -251,6 +253,7 @@ public sealed class ThreeBodyScene
         if (!LaunchState(x, y, s)) return new ThreeBodyOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
         chaos?.Begin(Tangent, s);
+        chaos?.BeginPlane(this, x, y);   // #2234
         var sys = new ThreeBodySystem
         {
             Mu = Mu, CrashRadius = CrashRadius, EscapeRadius = EscapeRadius, TimeCap = TimeCap, Gate = -1,

@@ -285,6 +285,15 @@ namespace FracturingFog.Models
         /// <summary>The Final angle colouring reads the state variable <c>PhysicsAngleState</c>.</summary>
         public static bool UsesAngleState(FractalType t) => t is FractalType.UserHamiltonianBasins or FractalType.UserSystemBasins;
 
+        /// <summary>#2234 — the colouring shows an exponent of the Lyapunov spectrum, so it reads
+        /// <c>PhysicsLyapunovIndex</c>. (A launch volume keeps no trajectories, so it shows none.)</summary>
+        public static bool ShowsLyapunov(FractalType t, FractalParameters p) => t switch
+        {
+            FractalType.HenonHeilesBasins => p.HenonHeilesChannel == HenonHeilesChannel.Lyapunov,
+            FractalType.UserSystemBasins => p.UserSysColourBy == UserSystemColourBy.Lyapunov,
+            _ => UsesColourBy(t) && p.PhysicsColourBy == PhysicsColourBy.Lyapunov,
+        };
+
         /// <summary>#2049 — the family honours <c>PhysicsSolidBlocks</c>. (Hénon-Heiles and the black hole
         /// shadows have their own switch.)</summary>
         public static bool UsesSolidBlocks(FractalType t) => UsesColourBy(t) || t is FractalType.UserSystemBasins;

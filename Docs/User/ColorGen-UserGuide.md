@@ -199,6 +199,9 @@ operands and yield `1.0` / `0.0`.
 | `rayCrossings`, `rayCrossValue` | scalar | **Billiard Rays** — crossings in the pixel, and the mean of the value picked under **Crossing colour**. ‖|
 | `rayDivergences`, `rayDivergeValue` | scalar | **Billiard Rays** — length of the parting legs in the pixel, in pixel widths, and the mean of the value picked under **Divergence colour**. ‖|
 | `megno`, `fli`, `ftle` | scalar | **Outcome** — the chaos indicators (#2149), raw values: how fast launches next to each other part. `megno` is near 2 on regular motion and grows on chaotic motion; `fli` is the largest log growth, from 0 up; `ftle` is the growth per unit of time (negative when the gap shrank). A theme that reads one makes the trace two to four times as long. ‖|
+| `ftleMax`     | scalar | **Outcome** — the fastest growth per unit of time over every direction in the picture (#2234); `0` where it was not measured. Traced on the CPU. ‖|
+| `lyap1` … `lyap8`, `lyapSum` | scalar | **Outcome** — the Lyapunov exponents, largest first, and their sum over all the directions the motion has (#2234): above 0 launches part, below 0 they close in. `0` past the motion's last direction, `−1000000` for a direction a map folds away. Traced on the CPU; a theme that reads up to `lyap3` follows three directions, `lyapSum` all of them. ‖|
+| `invariantDrift` | scalar | **Outcome, User System** — how far the text's `invariant` lines moved, the worst of them, over the size of their terms (#2234; `0` without one). ‖|
 
 > **† Orbit inputs (F15).** These read the *whole orbit*, not just the
 > escape point, so a program using any of them is rendered on the CPU
@@ -1154,6 +1157,7 @@ Outcome inputs (#2261), for the physics types; interpreter only:
 ```
           fate fateCount time timeNorm steps classified stateCount
           s0 … s7 (final state)  m0 … m7 (monitor lines)  energyDrift  ftle fli megno
+          ftleMax  lyap1 … lyap8 lyapSum  invariantDrift
           rayDensity rayBounces rayPath rayEntry rayExit rayGateShare     (Billiard Rays)
           rayCrossings rayCrossValue rayDivergences rayDivergeValue
 ```

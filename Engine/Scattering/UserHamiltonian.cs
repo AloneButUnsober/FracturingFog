@@ -200,8 +200,10 @@ public readonly struct UserHamiltonianOutcome
 }
 
 /// <summary>#1997 — one User Hamiltonian scene, built from <see cref="FractalParameters"/>.</summary>
-public sealed class UserHamiltonianScene
+public sealed class UserHamiltonianScene : ILaunchMap
 {
+    bool ILaunchMap.Launch(double a, double b, Span<double> s) => LaunchState(a, b, s);   // #2234
+
     public UserHamiltonianModel Model { get; }
     public double Energy { get; }
     public int SolveSign { get; }
@@ -326,6 +328,7 @@ public sealed class UserHamiltonianScene
         if (!LaunchState(a, b, s)) return new UserHamiltonianOutcome { Valid = false, Gate = -1 };
         rec.Record(s);
         chaos?.Begin(Tangent, s);
+        chaos?.BeginPlane(this, a, b);   // #2234
         var sys = new UserHamiltonianSystem
         {
             Model = Model, ExitRadius = ExitRadius, Sectors = Sectors, SectorOffset = SectorOffset,

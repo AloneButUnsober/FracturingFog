@@ -8,7 +8,7 @@
 //   • a categorical (billiard) theme gets the fate, the family's drive as bounces and its 0..1 time;
 //   • a channel other than the fate (PhysicsColourBy, #2262: time, steps, final angle) goes through the
 //     active palette, or, with PhysicsShadeFates, becomes brightness stripes on the fate's colour;
-//   • a chaos indicator (#2149: MEGNO, FLI, FTLE) has its own fixed scale (ChaosColours); a frame that did not
+//   • a chaos indicator (#2149: MEGNO, FLI, FTLE; #2234: the launch plane's FTLE, a Lyapunov exponent) has its own fixed scale (ChaosColours); a frame that did not
 //     compute it (a view without the tangent equations) keeps the fate colours;
 //   • else no fate = the theme's interior colour, a fate = its Okabe-Ito colour (BilliardColorHelper)
 //     times the family's shade (darker for later outcomes); CategoryColors (#2267) replaces a fate's
@@ -23,12 +23,12 @@ using FracturingFog.Scattering;
 namespace FracturingFog.Models;
 
 /// <summary>#2262 — how a physics family colours its outcomes: the shared region params, sanitised.</summary>
-public readonly record struct OutcomeColouring(PhysicsColourBy By, bool ShadeFates, double Scale, int AngleState)
+public readonly record struct OutcomeColouring(PhysicsColourBy By, bool ShadeFates, double Scale, int AngleState, int Exponent = 1)
 {
     public static OutcomeColouring From(FractalParameters p) => new(
         Enum.IsDefined(p.PhysicsColourBy) ? p.PhysicsColourBy : PhysicsColourBy.Fate, p.PhysicsShadeFates,
         double.IsFinite(p.PhysicsChannelScale) ? Math.Clamp(p.PhysicsChannelScale, 0.01, 100.0) : 1.0,
-        Math.Clamp(p.PhysicsAngleState, 0, OutcomeVector.Length - 1));
+        Math.Clamp(p.PhysicsAngleState, 0, OutcomeVector.Length - 1), ChaosColours.Exponent(p));
 }
 
 public sealed class OutcomePainter
@@ -58,14 +58,17 @@ public sealed class OutcomePainter
         _none = map.InSetColor | 0xFF000000u;
         _two = pixels > 0 ? TwoChannelFrame.For(map, pixels) : null;
         _chaos = ChaosColours.Of(colouring.By);
-        NeedsChaos = ChaosColours.Needed(_chaos, map);
+        Wants = ChaosWants.For(_chaos, colouring.Exponent, map);
     }
 
     /// <summary>#2149 — the frame's colours read a chaos indicator: trace the tangent vector along.</summary>
-    public bool NeedsChaos { get; }
+    public bool NeedsChaos => Wants.Tangent;
+
+    /// <summary>#2234 — which of them.</summary>
+    public ChaosWants Wants { get; }
 
     /// <summary>#2149 — this thread's tangent trace, cleared, for the next launch (null: not needed).</summary>
-    public ChaosTrace? Chaos() => NeedsChaos ? ChaosTrace.ForThread.Clear() : null;
+    public ChaosTrace? Chaos() => Wants.Trace();
 
     /// <summary>One outcome's colour. <paramref name="bounces"/> of <paramref name="maxBounces"/> and
     /// <paramref name="path"/> are what a billiard theme sees; <paramref name="shade"/> is the brightness
@@ -79,8 +82,8 @@ public sealed class OutcomePainter
             return Outcome(_outcome, in o);
         }
         if (_chaos != ChaosIndicator.None && s.HasChaos)
-            return ChaosColours.Paint(_chaos, new ChaosValues(s.Megno, s.Fli, s.Ftle), _c.Scale, _c.ShadeFates, s.Fate, s.FateCount,
-                                      _cat.Has(s.Fate) ? null : _billiard, _cat.Base(s.Fate, BilliardColorHelper.GateColor(s.Fate)), _none);
+            return ChaosColours.Paint(_chaos, ChaosOf(in s), _c.Scale, _c.ShadeFates, s.Fate, s.FateCount,
+                                      _cat.Has(s.Fate) ? null : _billiard, _cat.Base(s.Fate, BilliardColorHelper.GateColor(s.Fate)), _none, _c.Exponent);
         if (_c.By != PhysicsColourBy.Fate && _chaos == ChaosIndicator.None)
         {
             double raw = _c.By switch
@@ -196,6 +199,17 @@ public sealed class OutcomePainter
     {
         s.HasChaos = chaos != null;
         (s.Megno, s.Fli, s.Ftle) = chaos is { } c ? (c.Megno, c.Fli, c.Ftle) : (0, 0, 0);
+        s.FtleMax = 0; s.Lyapunov = default; s.LyapunovCount = 0; s.LyapunovSum = 0;   // #2234
+        if (chaos is { } v)
+        {
+            s.FtleMax = v.FtlePlane; s.Lyapunov = v.Exponents; s.LyapunovCount = v.ExponentCount; s.LyapunovSum = v.ExponentSum;
+        }
         return s;
     }
+
+    /// <summary>#2234 — the indicators a sample carries.</summary>
+    private static ChaosValues ChaosOf(in OutcomeSample s) => new(s.Megno, s.Fli, s.Ftle)
+    {
+        FtlePlane = s.FtleMax, Exponents = s.Lyapunov, ExponentCount = s.LyapunovCount, ExponentSum = s.LyapunovSum,
+    };
 }

@@ -4,6 +4,7 @@
 // The physics families' shared outcome colouring (#2262): Colour by (fate, time, steps, final angle),
 // "hue = fate, brightness = channel", the palette density and the state variable read as an angle.
 // Hénon-Heiles and the user systems keep their own channel settings and share the shading switch.
+// #2234: the exponent the Lyapunov colouring shows, shared by all of them.
 
 using System;
 using System.Collections.Generic;
@@ -33,7 +34,8 @@ public sealed partial class FractalParamsViewModel
         _phChannelScale = _p.PhysicsChannelScale;
         _phAngleState = _p.PhysicsAngleState;
         SyncAngleNames();
-        foreach (var n in new[] { nameof(PhysicsColourBy), nameof(PhysicsShadeFates), nameof(PhysicsChannelScale), nameof(PhysicsAngleState) })
+        _phLyapunov = _p.PhysicsLyapunovIndex;
+        foreach (var n in new[] { nameof(PhysicsLyapunovIndex), nameof(PhysicsColourBy), nameof(PhysicsShadeFates), nameof(PhysicsChannelScale), nameof(PhysicsAngleState) })
             this.RaisePropertyChanged(n);
         RaisePhysicsColouring();
     }
@@ -46,6 +48,7 @@ public sealed partial class FractalParamsViewModel
         this.RaisePropertyChanged(nameof(PhColourRows));
         this.RaisePropertyChanged(nameof(PhUsesChannel));
         this.RaisePropertyChanged(nameof(PhPicksAngle));
+        this.RaisePropertyChanged(nameof(PicksLyapunov));
         this.RaisePropertyChanged(nameof(UserSysPicksAngle));
     }
 
@@ -112,6 +115,28 @@ public sealed partial class FractalParamsViewModel
             if (value < 0) { this.RaisePropertyChanged(); return; }
             if (!Set(ref _phAngleState, Math.Clamp(value, 0, 7))) return;
             _p.PhysicsAngleState = _phAngleState;
+            Fire();
+        }
+    }
+
+    private int _phLyapunov = 1;
+
+    /// <summary>#2234 — the colouring shows an exponent of the Lyapunov spectrum.</summary>
+    public bool PicksLyapunov => PhysicsColouringCapabilities.ShowsLyapunov(FractalType, _p);
+
+    /// <summary>#2234 — the picker's rows, in <see cref="PhysicsLyapunovIndex"/> order.</summary>
+    public IReadOnlyList<string> PhysicsLyapunovChoices { get; } =
+        new[] { "Sum of all (volume growth)", "1st (the largest)", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th" };
+
+    /// <summary>#2234 — 0 for the sum, else the exponent; a picker whose list was replaced reports -1, which is ignored.</summary>
+    public int PhysicsLyapunovIndex
+    {
+        get => _phLyapunov;
+        set
+        {
+            if (value < 0) { this.RaisePropertyChanged(); return; }
+            if (!Set(ref _phLyapunov, Math.Clamp(value, 0, 8))) return;
+            _p.PhysicsLyapunovIndex = _phLyapunov;
             Fire();
         }
     }

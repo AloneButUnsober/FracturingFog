@@ -34,10 +34,14 @@ namespace FracturingFog.Models
     /// <param name="Error">The system's error (the node-budget breakdown when it is too large), or null.</param>
     /// <param name="NoChaos">#2149 — why a colouring by MEGNO, FLI or FTLE was not drawn (the tangent equations
     /// are too large), or null.</param>
+    /// <param name="InvariantMedian">#2234 — median over the launches of the largest drift among the declared
+    /// invariants, or NaN (none declared).</param>
+    /// <param name="InvariantMax">#2234 — the largest invariant drift of the frame, or NaN.</param>
     public sealed record UserSystemFrameReport(
         GpuRoute Route, long Launches, long DriftCount, double DriftMedian, double DriftMax,
         double StepsMean, int StepsMax, long AtStepCap, int StepBudget,
-        bool Cancelled, bool QuickLook, double ElapsedMs, string? Error, string? NoChaos = null)
+        bool Cancelled, bool QuickLook, double ElapsedMs, string? Error, string? NoChaos = null,
+        double InvariantMedian = double.NaN, double InvariantMax = double.NaN)
     {
         /// <summary>The last report (null before the first User System frame).</summary>
         public static UserSystemFrameReport? Last { get; private set; }

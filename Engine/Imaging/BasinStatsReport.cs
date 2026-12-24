@@ -6,6 +6,9 @@
 // --basin-stats: the basin measures of a still, as JSON with everything they depend on (view, size,
 // iterations, box, separations). Measured on a pass of its own at the output size: one sample per pixel,
 // whatever anti-aliasing, rotation or framing the picture has, so the figures belong to the view.
+//
+// #2234: with the Lyapunov spectrum of the launch at the centre of the view, for the physics families that trace
+// one orbit per pixel.
 
 using System;
 using System.Linq;
@@ -32,8 +35,12 @@ public static class BasinStatsReport
         return BasinFieldPass.StatsOf(calc, req.FractalType, p);
     }
 
+    /// <summary>#2234 — the launch at the centre of the view; null for a view without orbits.</summary>
+    public static LyapunovReport? Lyapunov(PosterRequest req)
+        => req.FractalParameters is { } p ? FracturingFog.Scattering.LyapunovReadout.AtViewCentre(req.FractalType, p, req.CenterX, req.CenterY) : null;
+
     /// <summary>The figures as JSON (a value that could not be measured is null).</summary>
-    public static string Json(PosterRequest req, BasinStats s)
+    public static string Json(PosterRequest req, BasinStats s, LyapunovReport? launch = null)
     {
         static JsonNode? N(double v) => double.IsFinite(v) ? JsonValue.Create(v) : null;
         var o = new JsonObject
@@ -55,6 +62,21 @@ public static class BasinStatsReport
             },
             ["boxCountDimension"] = N(s.BoxDimension),
         };
+        if (launch is { } c)   // #2234
+        {
+            var l = new JsonObject { ["x"] = N(c.A), ["y"] = N(c.B), ["note"] = c.Why };
+            if (c.Valid)
+            {
+                l["outcome"] = c.Fate; l["time"] = N(c.Time); l["steps"] = c.Steps; l["unit"] = c.IsMap ? "per iteration" : "per unit of time";
+                l["exponents"] = new JsonArray(c.Exponents.Select(N).ToArray());
+                l["sum"] = c.Exponents.Count > 0 ? N(c.Sum) : null;
+                l["ftleMax"] = N(c.FtleMax); l["megno"] = N(c.Megno); l["fli"] = N(c.Fli);
+                var drifts = new JsonObject();
+                foreach (var d in c.Drifts) drifts[d.Name] = N(d.Drift);
+                l["drift"] = drifts;
+            }
+            o["centreLaunch"] = l;
+        }
         return o.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 }

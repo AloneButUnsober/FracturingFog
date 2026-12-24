@@ -498,6 +498,8 @@ public sealed class PhysicsLabViewModel : ViewModelBase
     public string SymLets => _symbols?.LetsLine ?? "";
     public string SymFates => _symbols?.FatesLine ?? "";
     public string SymMonitors => _symbols?.MonitorsLine ?? "";
+    /// <summary>#2234 — the declared invariants, and whether the equations keep them.</summary>
+    public string SymInvariants => _symbols?.InvariantsLine ?? "";
     public string SymKind => _symbols?.KindLine ?? "";
     public IReadOnlyList<RealSystemEquation> Equations => _symbols?.Equations ?? Array.Empty<RealSystemEquation>();
     public string? EnergyText => _symbols?.EnergyText;
@@ -529,7 +531,7 @@ public sealed class PhysicsLabViewModel : ViewModelBase
     private void RaiseSymbols()
     {
         foreach (var n in new[] { nameof(Symbols), nameof(HasSymbols), nameof(SymState), nameof(SymParams), nameof(SymLets), nameof(SymFates),
-                                  nameof(SymMonitors), nameof(SymKind), nameof(Equations), nameof(EnergyText) })
+                                  nameof(SymMonitors), nameof(SymInvariants), nameof(SymKind), nameof(Equations), nameof(EnergyText) })
             this.RaisePropertyChanged(n);
         RaiseJacobian();
     }

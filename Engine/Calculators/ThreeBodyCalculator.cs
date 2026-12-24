@@ -206,7 +206,7 @@ public sealed class ThreeBodyCalculator : IFractalCalculator, FracturingFog.Rend
                     var (px, py) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
                     Store(idx, px, py, ThreeBodyGpu.OutcomeOf(res, i), res.Final.AsSpan(i * 4, 4), res.ChaosOf(i));
                 },
-                CpuPixel, ct, solid);
+                CpuPixel, ct, solid, paint.Wants.CpuOnly);
             if (gpu.Cancelled) { LastGpuRoute = lastRoute; return; }
             LastGpuRoute = gpu.Route; LastGpuBackend = gpu.Backend; LastGpuMeasurement = gpu.Measurement;
             LastFrameApproximate = gpu.Approximate;

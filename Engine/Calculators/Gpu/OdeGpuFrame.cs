@@ -65,13 +65,16 @@ public static class OdeGpuFrame
 
     /// <summary>Run the frame on the GPU when the route allows. <paramref name="frame"/> is the calling
     /// calculator (its live flag, live precision and the host's GPU compute switch), <paramref name="fx"/>
-    /// its Lighting &amp; FX (the GPU render switch outside the live host, OdeGpuRoute.Gate).</summary>
+    /// its Lighting &amp; FX (the GPU render switch outside the live host, OdeGpuRoute.Gate). #2234:
+    /// <paramref name="cpuOnly"/> says why the frame needs the CPU trace (null: it does not).</summary>
     public static Outcome TryRun(FracturingFog.Rendering.ILiveFrameCalculator frame,
         in FracturingFog.Rendering.Lighting.LightingFxData fx, OdeGpuRoute.Mode mode, string envName, OdeJobTemplate t, int width, int height, byte[]? mask,
-        LaunchFn launch, StoreFn store, CpuPixelFn cpuPixel, CancellationToken ct, SolidBlocks? solid = null)
+        LaunchFn launch, StoreFn store, CpuPixelFn cpuPixel, CancellationToken ct, SolidBlocks? solid = null, string? cpuOnly = null)
     {
         if (OdeGpuRoute.Gate(frame.GpuComputeAllowed, in fx) is { } gate)
             return new Outcome(false, gate, null, null);
+        if (cpuOnly != null)
+            return new Outcome(false, GpuRoute.Cpu("CPU measurement", cpuOnly), null, null);
         bool live = frame.LiveFrame;
         var livePrecision = frame.LivePrecision;
         if (mode == OdeGpuRoute.Mode.Cpu)

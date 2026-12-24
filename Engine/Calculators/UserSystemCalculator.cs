@@ -81,6 +81,9 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     /// <summary>#2258 — per pixel: the launch's relative energy drift (NaN without one) and its steps (-1 = not a launch).</summary>
     public float[] DriftBuffer { get; private set; } = Array.Empty<float>();
     public int[] StepsBuffer { get; private set; } = Array.Empty<int>();
+    /// <summary>#2234 — per pixel: the largest drift among the declared invariants (NaN: none declared, or not a
+    /// number). Empty when the system declares none.</summary>
+    public float[] InvariantBuffer { get; private set; } = Array.Empty<float>();
     /// <summary>#2258 — this calculator's last frame report (also published to <see cref="UserSystemFrameReport.Published"/>).</summary>
     public UserSystemFrameReport? LastReport { get; private set; }
     private string? _noChaos;   // #2149
@@ -127,6 +130,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         GateBuffer = new sbyte[width * height];
         DriftBuffer = new float[width * height];
         StepsBuffer = new int[width * height];
+        InvariantBuffer = Array.Empty<float>();
     }
 
     public static (double A, double B) PlaneAt(double x, double y, double width, double height,
@@ -142,13 +146,16 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         LastError = scene.Model.Error;
         // #2149 — the chaos indicators need the system's tangent equations; without them: the fate colours.
-        bool chaos = LastError == null && ChaosColours.Needed(ChaosColours.Of(scene.ColourBy), ColorMap);
+        var wants = LastError == null ? ChaosWants.For(ChaosColours.Of(scene.ColourBy), scene.Exponent, ColorMap) : default;
+        bool chaos = wants.Tangent;
         _noChaos = null;
         if (chaos && scene.Tangent == null)
         {
-            chaos = false;
+            chaos = false; wants = default;
             scene.Model.TangentOrNull(out _noChaos);
         }
+        if (LastError != null || scene.Model.InvariantCount == 0) InvariantBuffer = Array.Empty<float>();   // #2234
+        else if (InvariantBuffer.Length != Width * Height) { InvariantBuffer = new float[Width * Height]; Array.Fill(InvariantBuffer, float.NaN); }
         LastPrecisionLabel = LastError ?? (_noChaos == null ? null : "no chaos indicators: " + _noChaos) ?? (scene.Model.Warnings.Count > 0 ? scene.Model.Warnings[0] : null);
         LastGpuBackend = null;
         LastFrameApproximate = false;
@@ -176,7 +183,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         var mask = PixelMask is { } m && m.Length >= width * height ? m : null;
         // #2049 — a filled pixel was not traced: it has no steps or drift to report.
         var solid = SolidBlocks.For(FractalType.UserSystemBasins, p, ColorMap, mask, GateBuffer, SmoothBuffer, ColorBuffer,
-            onFill: idx => { DriftBuffer[idx] = float.NaN; StepsBuffer[idx] = -1; });
+            onFill: idx => { DriftBuffer[idx] = float.NaN; StepsBuffer[idx] = -1; if (InvariantBuffer.Length > 0) InvariantBuffer[idx] = float.NaN; });
         LastSolidFilled = 0;
 
         void Store(int idx, in UserSystemOutcome o)
@@ -188,11 +195,13 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
                 ColorBuffer[idx] = ForbiddenColor;
                 DriftBuffer[idx] = float.NaN;
                 StepsBuffer[idx] = -1;
+                if (InvariantBuffer.Length > 0) InvariantBuffer[idx] = float.NaN;
                 return;
             }
             GateBuffer[idx] = (sbyte)o.Gate;
             DriftBuffer[idx] = o.HasDrift ? (float)o.EnergyDrift : float.NaN;
             StepsBuffer[idx] = o.Steps;
+            if (InvariantBuffer.Length > 0) InvariantBuffer[idx] = (float)o.InvariantDrift;
             SmoothBuffer[idx] = (float)Math.Log(1.0 + o.Time);
             ColorBuffer[idx] = colourOf(o);
             two?.Record(idx, SampleOf(o, scene, logCap));
@@ -201,14 +210,14 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         {
             Span<double> s = stackalloc double[ScatteringIntegrator.MaxDimension];
             var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
-            Store(idx, scene.Trace(a, b, s, chaos ? ChaosTrace.ForThread.Clear() : null));
+            Store(idx, scene.Trace(a, b, s, wants.Trace()));
         }
 
         UserSystemRenderProgress.Begin(height);   // #2258 — the slow-render state
         try
         {
             // #2162 / #2197 — the GPU route (fp32): see the file header.
-            if (TryGpu(p, scene, chaos, width, height, cx, cy, zoom, mask, solid, Store, Pixel, ct))
+            if (TryGpu(p, scene, wants, width, height, cx, cy, zoom, mask, solid, Store, Pixel, ct))
             {
                 LastSolidFilled = solid?.Filled ?? 0;
                 two?.Finish(ColorBuffer); BasinFieldPass.Apply(p, GateBuffer, Width, Height, ColorBuffer, ct);
@@ -255,8 +264,9 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
     {
         long launches = 0, atCap = 0, stepSum = 0;
         int stepMax = 0, budget = scene.Settings.MaxSteps;
-        double driftMax = double.NaN;
+        double driftMax = double.NaN, invariantMax = double.NaN;
         var drifts = new System.Collections.Generic.List<double>();
+        var kept = new System.Collections.Generic.List<double>();   // #2234
         var gates = GateBuffer;
         for (int i = 0; i < gates.Length; i++)
         {
@@ -272,11 +282,17 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
                 drifts.Add(d);
                 if (!(driftMax >= d)) driftMax = d;
             }
+            if (InvariantBuffer.Length == gates.Length && InvariantBuffer[i] is var q && !float.IsNaN(q))
+            {
+                kept.Add(q);
+                if (!(invariantMax >= q)) invariantMax = q;
+            }
         }
         UserSystemFrameReport.Publish(LastReport = new UserSystemFrameReport(
             LastGpuRoute, launches, drifts.Count, UserSystemFrameReport.Median(drifts), driftMax,
             launches == 0 ? 0 : (double)stepSum / launches, stepMax, atCap, budget,
-            cancelled, _quickLookFrame, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, LastError, _noChaos));
+            cancelled, _quickLookFrame, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, LastError, _noChaos,
+            UserSystemFrameReport.Median(kept), invariantMax));
     }
 
     /// <summary>#2258 — one frame at a quarter of the size (<see cref="UserSystemQuickLook"/>), nearest-upscaled.</summary>
@@ -328,6 +344,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         double scale = scene.ChannelScale;
         bool shadeFates = scene.ShadeFates;   // #2262
         var indicator = ChaosColours.Of(by);   // #2149
+        int exponent = scene.Exponent;   // #2234
         int angleState = scene.AngleState < Math.Min(scene.Model.N, OutcomeVector.Length) ? scene.AngleState : -1;
         // #2261 — a theme that reads the outcome record colours every launch, whatever the colouring is.
         if (colorMap is IOutcomeColorMap outcomeMap)
@@ -341,7 +358,7 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
             if (!o.Valid) return ForbiddenColor;
             if (indicator != ChaosIndicator.None && o.Chaos is { } values)
                 return ChaosColours.Paint(indicator, in values, scale, shadeFates, o.Gate, gateCount, billiardMap,
-                    o.Gate < 0 ? 0 : unchecked((int)UserSystemFatePalette.ColourFor(o.Gate, overrides)), noFate);
+                    o.Gate < 0 ? 0 : unchecked((int)UserSystemFatePalette.ColourFor(o.Gate, overrides)), noFate, exponent);
             if (by != UserSystemColourBy.Fate && indicator == ChaosIndicator.None)
             {
                 bool angle = by == UserSystemColourBy.FinalAngle;
@@ -381,33 +398,38 @@ public sealed class UserSystemCalculator : IFractalCalculator, FracturingFog.Ren
         Time = o.Time, TimeNorm = Math.Clamp(Math.Log(1.0 + o.Time) / Math.Max(1e-9, logCap), 0.0, 1.0),
         Steps = o.Steps, StateCount = stateCount, State = o.State, Monitors = o.Monitors,
         EnergyDrift = !o.HasDrift ? 0.0 : double.IsNaN(o.EnergyDrift) ? 1.0 : o.EnergyDrift, HasEnergy = o.HasDrift,
+        InvariantDrift = !o.HasInvariants ? 0.0 : double.IsNaN(o.InvariantDrift) ? 1.0 : o.InvariantDrift,   // #2234
     }, o.Chaos);
 
     /// <summary>#2257 — the raw channel of a colouring (before the palette scale): ln(1 + t),
     /// ln(1 + steps), or 16 + log10(relative energy drift) clamped at 0 (a drift of 1e-16 or less is 0, a
-    /// drift of 1 is 16); NaN for an outcome without a declared energy in the drift colouring.</summary>
+    /// drift of 1 is 16); NaN for an outcome without a declared energy in the drift colouring. #2234: the
+    /// invariants' drift on the same scale.</summary>
     public static double ChannelValue(UserSystemColourBy by, in UserSystemOutcome o) => by switch
     {
         UserSystemColourBy.TimeToFate => Math.Log(1.0 + Math.Max(0.0, o.Time)),
         UserSystemColourBy.Steps => Math.Log(1.0 + Math.Max(0, o.Steps)),
-        UserSystemColourBy.EnergyDrift => !o.HasDrift ? double.NaN
-            : double.IsNaN(o.EnergyDrift) ? DriftDecades
-            : Math.Clamp(DriftDecades + Math.Log10(Math.Max(o.EnergyDrift, 1e-300)), 0.0, DriftDecades),
+        UserSystemColourBy.EnergyDrift => !o.HasDrift ? double.NaN : Decades(o.EnergyDrift),
+        UserSystemColourBy.InvariantDrift => !o.HasInvariants ? double.NaN : Decades(o.InvariantDrift),   // #2234
         _ => 0.0,
     };
+
+    private static double Decades(double drift) => double.IsNaN(drift) ? DriftDecades
+        : Math.Clamp(DriftDecades + Math.Log10(Math.Max(drift, 1e-300)), 0.0, DriftDecades);
 
     /// <summary>#2257 — decades of relative energy drift the Energy drift colouring spans (1e-16 … 1).</summary>
     public const double DriftDecades = 16.0;
 
     /// <summary>#2162 — run the frame on the GPU when the route allows; sets the route either way.</summary>
-    private bool TryGpu(FractalParameters p, UserSystemScene scene, bool chaos, int width, int height, double cx, double cy, double zoom,
+    private bool TryGpu(FractalParameters p, UserSystemScene scene, ChaosWants wants, int width, int height, double cx, double cy, double zoom,
         byte[]? mask, SolidBlocks? solid, StoreFn store, Action<int> pixel, CancellationToken ct)
     {
         var (frameW, frameH, offX, offY) = Frame.Resolve(width, height);   // #2199
         var fx = p.Lighting;
         if (FracturingFog.Calculators.Gpu.OdeGpuRoute.Gate(GpuComputeAllowed, in fx) is { } gate) { LastGpuRoute = gate; return false; }
+        if (wants.CpuOnly is { } why) { LastGpuRoute = GpuRoute.Cpu("CPU measurement", why); return false; }   // #2234
         bool familySingle = p.UserSysGpuPrecision == BlackHoleGpuPrecision.Single;
-        var job = UserSystemGpu.Job(scene, familySingle, out string? refusal, chaos);
+        var job = UserSystemGpu.Job(scene, familySingle, out string? refusal, wants.Tangent);
         if (job == null)
         {
             LastGpuRoute = GpuRoute.Cpu("system not on GPU", refusal);
