@@ -135,7 +135,7 @@ Measurements computed per pixel or per trajectory, usable as colour drivers, AOV
   fates, user systems included; nothing was left to add here.
 - `invariant NAME = EXPR` in the system text: drift per launch as a colouring and a ColorGen input, per frame on the
   Drift badge.
-- Not in it: AOV channels (O3 #2235), and a GPU route for the extra directions (follow-up in epic #2233).
+- Not in it: AOV channels (O3 #2236), and a GPU route for the extra directions (follow-up in epic #2233).
 
 ### 5.2 O2: Diagnostics and convergence report
 
