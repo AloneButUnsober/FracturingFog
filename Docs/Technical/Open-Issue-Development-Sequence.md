@@ -138,7 +138,12 @@ starts, its first step is to read what the foundation slice built.
 | F-M | **Outcome interface for colouring** | **#2261** C1, #2262 C2, #2267 C7, #1525 (Billiard Rays ColorGen inputs), #1202 (User Bulb GPU orbit metrics) | C1 defines a general per-pixel outcome record; C2, C7 and #1525 are consumers. One batch (2H). |
 | F-N | **Float-float δ / Z on the GPU** | #2030 (fp32 SA / BLA / plain), #1819 (float-exp LA) | Same technique in two kernel families; one batch (3E). |
 | F-O | **Three-body family** | #2281, #2282, #2284, #2285, #2283 | Split by kind: bug (1D), measures (3A), features (3L), volume (T-PHY). |
-| F-P | **Narrow numeric fields across the UI** | #2270 (design review), #1214 (Kleinian sphere fields), #2096 | One design pass (Claude Design, user-driven) before any of the code fixes (3P). |
+| F-P | **Narrow numeric fields across the UI** | #2270 (design review), #1214 (Kleinian sphere fields), #2096 | Design pass done 2026-12 (boards 51–53). Built as Num.Kind (F-R) in Phase 4U (§8.1a). |
+| F-Q | **Render surface in the Avalonia tree** (composition GPU interop; CPU and native fallbacks) | **U-S1** spike → U4 / U5 (Phase 4U); then overlays, docked studios, #1523, #1526, #1371, #1375, #1758, #1273 | Confirmed 2026-12-24. Spike first (§8.1 order 11). Read the present-path issues before U4. See [UI-Phase-4U plan](UI-Phase-4U-Avalonia-12.2-Plan.md) §3. |
+| F-R | **Responsive rules**: container queries, FlexPanel, Num.Kind control themes + guard tests | **U7**, **U8** (Phase 4U); every form after | Replaces code-behind breakpoints. New Phase 5 forms use it from the start. |
+| F-S | **Tool-window chrome** (drawn decorations, TitleBarDecorations, corner preference) | **U11**; pickers, toolbox, minis, #825 | Phase 4U. |
+| F-T | **Code-editor shell** (header, DslCodeEditor, problems bar, docked render, rail, bottom drawer) | **U10**, **U16**; Equation Studio, Sandbox, ColorGen, Physics Lab, #2220, #355 | Phase 4U. |
+| F-U | **Read-only tables** (Avalonia TableView) | **U26**; Cluster, Jobs, Workers, Connections, Derived maths, Library list mode | Phase 4U. Editable tables stay custom. |
 
 ### 4.2 Shared code that forces an early full suite
 
@@ -508,10 +513,16 @@ C3, C4 and C5 depend on foundations F-A, F-B and F-C, so they sit in phase 3. Wi
 | **3L** Three-body features | #2282, #2284 | high / medium | 1 | Relief physical-field height; Manev potential (read the paper named in #2284 first). |
 | **3M** Billiard Rays | #1522, #1523, #1524, #1528, #1532 | high / medium | 1 | All `BilliardRaysCalculator` / inset. |
 | **3N** Batch, CLI and export | #1210, #2027, #1546, #1283, #1470, #1649, #773 | medium / high | 2 | Every item adds or changes a flag: catalog guard tests apply. |
-| **3O** Control Center and theme UI | #2111, #2118, #1276, #825, #256, #1245, #780 | medium / high | 1 | Check #1276 against #2072 (one form per type) first; it may be superseded. |
-| **3P** Forms and design review | #2270, #2096 → #1214, #525, #532, #872, #523, #2220, #1438, #871 | medium / high | 1 | #2270 and #2096 are design hand-offs (Claude Design, driven by the user). Do the code items after the design pass (F-P). |
+| **3O** Control Center and theme UI | #2111, #1245, #780, #2361 | medium / high | 1 | Moves approved 2026-12-24 (Phase 4U, §8.1a): #2118 → U30, #825 → U11, #256 → U20; #1276 closes as superseded by #2072 (one form per template). Check #780 against the Library (#2070 / #2071) and close it if covered. |
+| **3P** Forms | #872, #1438 | medium / high | 1 | Moves approved 2026-12-24 (Phase 4U, §8.1a): #2270, #1214 → 4U-D; #2096 → 4U-F; #532, #871 (U19), #256, #2220, #523 → 4U-E; #525 → U30. The design passes for #2270 / #2096 are done (boards 47–53). |
 | **3Q** Docs | #533, #1474 | medium | 0 | Suite-window fillers. |
 | **3R** Live tile cluster: test and refine | #2200 (PR #2340) | high | 0-1 | Last in Phase 3, after 3A to 3Q. See §7.1.1. Needs a master and 2 or more workers. |
+
+**Approved by the user 2026-12-24 (Phase 4U, §8.1a):** the 3O / 3P items that Phase 4U rebuilds move there, so they are
+not built twice: #1214 → 4U-D; #532, #871 → fold into U19; #2220 → after U16; #525, #2118 → U30; #825 → U11;
+#256 → U20; #1276 → close as superseded by #2072; #780 → check against the Library and close if covered; #2096 and
+#2270 → design done, their code is U24-U27 and U7 / U9; #523 → after U22. 3O keeps #2111, #1245, #780 (check), #2361;
+3P keeps #872, #1438. Full table: [UI-Phase-4U plan](UI-Phase-4U-Avalonia-12.2-Plan.md) §8.1.
 
 #### 7.1.1 After Phase 3 — test and refine the live tile cluster (#2200; high, 1 suite if code changes)
 
@@ -598,6 +609,33 @@ only if it changes engine code. Order by how much open work each one unblocks:
 | 8 | #1527 Billiard Rays prior-art pass | Originality wording in the Billiards docs. |
 | 9 | #1271 OD reference-orbit accuracy past 1e70 | Soft cap under the 1e100 limit. |
 | 10 | #66 point clouds, #70 large-file handling | Older R&D, low priority. |
+| 11 | **U-S1** render surface via composition GPU interop (to file; confirmed 2026-12-24) | F-Q: Phase 4U batch 4U-B and the in-window route of 4U-C. |
+| 12 | **U-S2** Fluent2 under the Redesign tokens (to file; confirmed 2026-12-24) | Phase 4U batch 4U-G (adopt / decline). |
+
+### 8.1a Phase 4U — Avalonia 12.2 and UI redesign completion (confirmed 2026-12-24)
+
+**Status: confirmed by the user 2026-12-24.** It runs after Phase 4 and before Phase 5; the placement override is
+logged in §9.4. The 3O / 3P moves are approved (§7.1 note). The character UI (#72) stays in T-INF. Full plan, issue list, tests and impacts:
+[UI-Phase-4U-Avalonia-12.2-Plan.md](UI-Phase-4U-Avalonia-12.2-Plan.md). Design inputs: `Docs/Design/UI-Redesign-2026-11/`
+specs 11–17 (boards 47–74).
+
+One feature epic (to file) holds the phase; Phase 5 epics wait until it closes, so the WIP limit (§2) holds. File
+the epic, U-S1, U-S2, U1 and U7 first; later batches' issues are filed one or two batches ahead (CLAUDE.md →
+*Brainstorm and design sessions*).
+
+| Batch | Issues (provisional IDs) | Effort | Suites | Notes |
+|---|---|---|---|---|
+| **4U-A** Platform + responsive foundations | U1 bump Avalonia 12.0.5 → 12.2.2 (+ AvaloniaEdit, ReactiveUI.Avalonia, PaletteBuilder) → U2 VisualRegression baselines → U7 Num.Kind → U8 container queries / FlexPanel | high | 2 | F-R. 12.1 changed dirty-rect / stencil defaults; 12.2 removed mutable `StreamGeometryImpl`. |
+| **4U-B** Render surface (only on U-S1 go) | U4 D3D11 composition surface + fallbacks → U5 D3D12 / Vulkan export → U6 docked studios share the texture, dock-driven size, hide render window while docked | xhigh | 2 + HW | F-Q. Re-read #1758, #1371, #1375, #1273 first. On no-go: skip U4 / U5; U6 on the mirror; 4U-C takes the window route. |
+| **4U-C** Chrome, overlays, pickers, toolbox | U11 tool-window chrome (+ #825) → U12 overlay host on the main render → U13 in-window help drawer → U14 movable pickers (board 54) → U15 floating toolbox (board 55) | high | 1 | F-S. |
+| **4U-D** Long inspectors, numeric rollout | U10 bottom drawer → U9 Num.Kind rollout on the audited forms (+ #1214) → #2270 slices (or close) | high | 1 | Board 52–53, 73. |
+| **4U-E** Code shell + group 1 editors | U16 shell (Physics Lab moves onto it) → U17 Equation Studio → U18 Sandbox → U19 Examples + Morph (+ #532, #871) → U20 Region (+ #256) → U21 Watermark → U22 ColorGen → U23 ASCII FX; then #2220 | high | 2 | F-T. Boards 62–69. U17 checks escape r / seed / bail-if / rotation reach `--batch`. |
+| **4U-F** Phase 3 panels | U24 Performance · System · Environment → U25 Remote hub → U26 TableView + Server / Cluster → U27 tray icon, #71 | high | 1 | F-U. Boards 47–50. Closes #2096. |
+| **4U-G** Polish, theme, accessibility | U28 Library list mode, Julibrot two columns → U29 composition-brush previews → U30 #2118 rest, #525, Bulb toggles → U31 focus order + automation names → U-S2 decision | medium-high | 1 | Board 74. |
+| **4U-H** Close-out | "As built" notes, final baselines, docs site, close the epic; re-scope #75 | medium | 0-1 | |
+
+About 31 issues, 8 batches (4U-A to 4U-H), about 10 full suites. Character UI: T-INF (#72, designed in boards 56–61, `Docs/Design/UI-Redesign-2026-11/15-Character-UI.md`). HW queue: U1 smoke, U-S1 and U4-U6 on the RTX 5080 and the GT 710
+(local and RDP), U2 visual sign-off.
 
 ### 8.2 Phase 5 — balanced rotation
 
@@ -619,7 +657,7 @@ Rotate across the tracks below. Rules:
 | **T-GPU** GPU performance | - | #1494 → #1375 → #1371 → #1350 → #1385 → #1388 → #1390 → #1392 → #1289 → #60 → #1529 (only if measured worth it) |
 | **T-3D** 3D, scenes and stereo | #1533 | #1534 B1 → #1535 B2 → #1536 B3 → #1537 B4; #1526; #568, #706, #1279, #1280, #1281; #109, #1020; #191; #1277, #1278 |
 | **T-FRO** Frontier fractals | #850 | #930 → #931 (after spike #2183); #904; #868 (design-gated); #1092 |
-| **T-INF** Cross-platform and infrastructure | #350 | #1288 → #1307 → #117 → #58 → #44 → #63 → #71 → #72 → #75 → #432 → #351-#355 (C++ codegen); host runs #1286, #1287, #61 need the user's Linux / macOS hosts |
+| **T-INF** Cross-platform and infrastructure | #350 | #1288 → #1307 → #117 → #58 → #44 → #63 → #71 → #72 (designed: boards 56–61, `15-Character-UI.md`) → #75 (after Phase 4U, re-scoped to the new UI code) → #432 → #351-#355 (C++ codegen); host runs #1286, #1287, #61 need the user's Linux / macOS hosts |
 
 ### 8.3 Hardware and visual sign-off queue (HW)
 
@@ -683,6 +721,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 3H-3Q | - | - | See §7.1. |
 | 3R | waiting: after 3A-3Q, needs a cluster | - | Test and refine the live tile cluster (#2200). See §7.1.1. |
 | 4 | - | - | See §8.1. |
+| 4U-A..4U-H | confirmed (2026-12-24); after Phase 4 | - | Phase 4U, §8.1a. On "File issues": the epic, U-S1, U-S2, U1, U7; the 3O / 3P moves in the issues (labels or comments) and #1276 closed as superseded. |
 | HW | - | - | Next session on the RTX 5080 box. |
 
 ### 9.2 Intake (bugs and issues filed after 2026-12-16)
@@ -777,6 +816,8 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-24 | 3E | #2030, #1819, #1809 and #1822 built at xhigh, one commit per issue; filed and fixed #2358 and #2359. Measured on the GT 710 only. Full suite and RTX 5080 smoke test green. | Merge the 3E PR; then #1820 in the HW queue (with the RTX 5080 probe numbers) and 3F. |
 | 2026-12-24 | 3F | PR #2360 merged (3E); #2030, #1819, #1809, #1822, #2358, #2359 closed. 3F on `perf/gpu-deep-host-2206` at xhigh. #2206: the time outside the GPU was the band wait's `Sleep(1)`, a whole clock tick with 1.4 ms of bands queued. | #2028, then #2014 (its cause, #2038, landed in PR #2042: verify only). |
 | 2026-12-24 | 3F | #2028 and #2014 done; #2361 filed. The kit's spiral at 1e33 was timed on 0.7.1, either side of #1613 and now. | Full suite and the RTX 5080 run, then the PR; then 3G (#1938, #1940, #1952, #1936; xhigh). |
+| 2026-12-24 | 4U | Design session: Avalonia 12.2 re-analysis (boards 70-74) and the Phase 4U plan (`UI-Phase-4U-Avalonia-12.2-Plan.md`); §4.1 F-Q-F-U, §8.1 orders 11-12, §8.1a added as proposed; 3O / 3P moves proposed (§7.1 note). No issues filed. | User to confirm Phase 4U placement and the 3O / 3P moves. |
+| 2026-12-24 | 4U | User confirmed Phase 4U after Phase 4, approved the 3O / 3P moves (§7.1, Appendix A updated), kept the character UI (#72) in T-INF. Override logged in §9.4. No issues filed yet. | On "File issues": the epic, U-S1, U-S2, U1, U7, and the 3O / 3P move notes. |
 | 2026-12-24 | 3F | Full suite run; RTX 5080 numbers in. The user's slow poster is not from 3F (same time and same file on main): filed #2362. | PR; the RTX 5080 colour check and InPT row; then 3G. |
 | 2026-12-24 | 3G | PR #2363 merged (3F); #2206, #2028, #2014 closed. RTX 5080: colour check and InPT row green. 3G on `perf/deep-families-1253` at xhigh: #1936, #1938, #1940 and #1952 built, one commit per issue; filed #2364 and #2365. Epic #1253's leftovers are then done. | PR #2366 open: full suite 13,136 passed, 0 failed; RTX 5080 smoke test green. After the merge: 3H. |
 
@@ -790,13 +831,13 @@ WIP limit: two feature epics in active development (§2).
 
 | Date | Override (epic started past the limit) | Reason given by the user |
 |---|---|---|
-| - | - | - |
+| 2026-12-24 | Phase 4U epic "UI platform 2 — Avalonia 12.2, render surface, and redesign completion" placed after Phase 4 and before the Phase 5 tracks (not at the end of a track) | Build the 12.2 platform and the shared UI foundations once, before Phase 5 adds forms; 3O / 3P UI items that it rebuilds move into it |
 
 ---
 
 ## Appendix A — every open issue by batch
 
-Batch codes: P0, 1A-1F, 2A-2I, 3A-3Q, 4 (spikes), T-* (§8.2 tracks), HW (§8.3),
+Batch codes: P0, 1A-1F, 2A-2I, 3A-3Q, 4 (spikes), 4U-A-4U-H (Phase 4U, §8.1a), T-* (§8.2 tracks), HW (§8.3),
 PARK (parked or conditional: leave until the condition in the issue is met), EPIC (epic
 or tracker; closes with its slices).
 
@@ -817,7 +858,7 @@ or tracker; closes with its slices).
 | #115 | UserBulb: symbolic quaternion DE for general quaternion polynomials (z² case done) | xhigh | 3J |
 | #117 | macOS eyedropper: CoreGraphics IColorSampleBridge (cross-plat parity) | high | T-INF |
 | #191 | Poster: true tile-based rendering for very large / relief posters | high | T-3D |
-| #256 | Region editor: opt-out of animation auto-start (default on) | medium | 3O |
+| #256 | Region editor: opt-out of animation auto-start (default on) | medium | 4U-E (U20) |
 | #274 | UserBulb mesh export: largest-connected-component / small-shell cull | high | 3J |
 | #275 | UserBulb mesh export: per-vertex color (orbit-trap albedo) | high | 3J |
 | #350 | R&D: C++ code generation from DSLs (tracking) | varies | T-INF |
@@ -828,20 +869,20 @@ or tracker; closes with its slices).
 | #355 | C++ codegen slice 5: export UI on the four dialogs | medium | T-INF |
 | #389 | 3D Rendering Roadmap — reuse the passes FF already computes (parent) | varies | P0 |
 | #432 | Benchmark improvements | high | T-INF |
-| #523 | Implement Warp for ColorGen and other algorithmic color themes | high | 3P |
-| #525 | Color Theme Editor - Component adjustments | medium | 3P |
-| #532 | Equation Morph UI adjustments | medium | 3P |
+| #523 | Implement Warp for ColorGen and other algorithmic color themes | high | 4U-E (after U22) |
+| #525 | Color Theme Editor - Component adjustments | medium | 4U-G (U30) |
+| #532 | Equation Morph UI adjustments | medium | 4U-E (U19) |
 | #533 | Update Audio Reactive documentation | medium | 3Q |
 | #568 | S3: motion blur over Scene-Engine time | high | T-3D |
 | #706 | S10 tail — apply a look's emission tint to the render when S5 lands | medium | T-3D |
 | #773 | Audio: capture streamed (loopback/mic) audio to a file for later render (Slice B of #435) | high | 3N |
 | #780 | Asset Manager: per-asset single import/export buttons (slice B of #79) | medium | 3O |
-| #825 | UI scale: preserve manual grip-resize of StatusPanel/Toolbar windows across a scale change | high | 3O |
+| #825 | UI scale: preserve manual grip-resize of StatusPanel/Toolbar windows across a scale change | high | 4U-C (U11) |
 | #850 | Epic: Theoretical/frontier fractal best-bets | varies | T-FRO |
 | #860 | DEFERRED: CalcGen codegen support for the DSL bailout condition (deep-zoom/SIMD transcendental) | xhigh | 3H |
 | #863 | R&D: Dual-orbit escape-geometry map (parameter→escape-space scattering) | varies | T-FRO |
 | #868 | Dual-orbit escape-geometry S5 (optional, design-gated): vector-field/glyph render | high | T-FRO |
-| #871 | User Equation Morph - generate video function from Morph form | high | 3P |
+| #871 | User Equation Morph - generate video function from Morph form | high | 4U-E (U19) |
 | #872 | Random Color Theme generator - Make color stops optional, randomize everything else | medium | 3P |
 | #904 | Indra's Pearls: rational p/q cusp-group solver (deferred from S6 #897) | xhigh | T-FRO |
 | #918 | Parabolic implosion: faithful semigroup-Julia renderer (Tier C, post-S6) | xhigh | PARK |
@@ -852,12 +893,12 @@ or tracker; closes with its slices).
 | #1092 | Equation language #937 follow-up (deferred): scope ColorGen DSL alignment | high | T-FRO |
 | #1202 | User Bulb GPU: orbit-metric colour drivers (trap, escape angle, final magnitude, component) | xhigh | 3J |
 | #1210 | Command Builder - Include options for running benchmarks and test suites | medium | 3N |
-| #1214 | Kleinian Parameters dialogue reorg | medium | 3P |
+| #1214 | Kleinian Parameters dialogue reorg | medium | 4U-D |
 | #1245 | Global animation pause/stop keyboard shortcuts | medium | 3O |
 | #1265 | Modern-GPU performance sign-off for the GPU parity work (strong fp64 / Turing+) | high | HW |
 | #1271 | Measure the accuracy of the highest-precision reference orbit past 1e70 (--odorbitprobe) (SM... | xhigh | 4 |
 | #1273 | Only on a fractional-DPI repro: unify the render scale onto ViewCamera | high | PARK |
-| #1276 | Split FractalParamsView.axaml per fractal type (5.8) | high | 3O |
+| #1276 | Split FractalParamsView.axaml per fractal type (5.8) | high | close (superseded by #2072) |
 | #1277 | DLA: cached-blit pan/zoom, multiple seeds and a stickiness coefficient (5.13) | high | T-3D |
 | #1278 | Apollonian gasket: filled sub-gasket rendering (5.15) | high | T-3D |
 | #1279 | Scenes: a graphical Bézier curve editor for keyframe easing and global tracks | high | T-3D |
@@ -963,9 +1004,9 @@ or tracker; closes with its slices).
 | #2052 | Physics P4: percolation / Ising critical clusters with D(r) against the exact dimension | xhigh | T-PHY |
 | #2053 | Physics P5: volumetric Lighting/FX (Froxel3D) for the 3D physics types | xhigh | T-PHY |
 | #2077 | Scenes/Engine: camera model for zooming into objects — 3D poses (Dive, Fly-through) and a 2D... | xhigh | EPIC |
-| #2096 | UI redesign phase 3: review and analyse Advanced and Environment panels, and the Server / Cl... | medium | 3P |
+| #2096 | UI redesign phase 3: review and analyse Advanced and Environment panels, and the Server / Cl... | medium | 4U-F |
 | #2111 | UI: Control Center follow-ups — region thumbnails, region filters, Look counts, Lighting & F... | high | 3O |
-| #2118 | Theme Editor: region preview thumbnails, library favourites, delete theme (follow-up to #2068) | high | 3O |
+| #2118 | Theme Editor: region preview thumbnails, library favourites, delete theme (follow-up to #2068) | high | 4U-G (U30) |
 | #2127 | User Equation normals: log-space final step + degree-agnostic smoothing for jump-escape maps... | xhigh | 3I |
 | #2128 | Equation DSL: seeded hash()/rand() for random-iteration fractals | high | 3I |
 | #2129 | User Equation: escape-probability mode (average K random runs per pixel) | high | 3I |
@@ -1008,7 +1049,7 @@ or tracker; closes with its slices).
 | #2199 | U3: cluster tiling for the physics / basin families (exact sub-rectangle renders) | high | 2F |
 | #2200 | U4: live cluster mode — distribute heavy live frames to workers, assemble progressively, can... | xhigh | 2G |
 | #2206 | GPU deep route: ~195 ms of a 221 ms 1080p PerturbInPT frame is outside the GPU (RTX 5080) | high | 3F |
-| #2220 | Math Plane 2D/3D: code editor for scene text and scripts (DSL editor parity) | high | 3P |
+| #2220 | Math Plane 2D/3D: code editor for scene text and scripts (DSL editor parity) | high | 4U-E |
 | #2223 | Live view rotation for the 2D camera track (follow-up to #2188) | xhigh | 2C |
 | #2224 | Scene timeline Camera lane: show and edit a 2-D shot's 2D camera keys | medium | 2C |
 | #2228 | User Bulb non-escaping DE: user distance body (running shell DE), Julia offset, /z/ bailout | high | 3J |
@@ -1036,7 +1077,7 @@ or tracker; closes with its slices).
 | #2266 | Physics colour C6: two-channel (bivariate) colour theme kind, promoted from Dual Orbit | high | 2I |
 | #2267 | Physics colour C7: per-category colour override + legend for all categorical families | high | 2H |
 | #2268 | Physics colour C8: log-density colouring for Math Plane sections, attractors and map orbits | medium | 2I |
-| #2270 | Design review: User System inspector sections layout (length) and narrow numeric fields acro... | medium | 3P |
+| #2270 | Design review: User System inspector sections layout (length) and narrow numeric fields acro... | medium | 4U-D |
 | #2272 | Status bar badges for every fractal type (route, precision, quality) - and unclutter the sta... | high | 3D |
 | #2274 | Vulkan compute kernels: device-local buffers (10-20x slower than D3D11 on discrete GPUs) | xhigh | 1F |
 | #2278 | Tests: three GPU/pan speed tests always fail on fast GPUs (S1330, S1340, S1342) | high | 1B → 1Cb (rest) |

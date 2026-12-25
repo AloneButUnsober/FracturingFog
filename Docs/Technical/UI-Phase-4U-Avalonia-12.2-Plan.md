@@ -1,0 +1,478 @@
+# Phase 4U: Avalonia 12.2 and UI redesign completion — development plan (2026-12-24)
+
+This plan does two things:
+
+1. Upgrades FF from **Avalonia 12.0.5** to **12.2.2**, the latest stable release (15 Dec 2026).
+2. Builds every design board that has no code yet (boards 47–74), and closes the gaps
+   recorded in the "As built" notes of boards 1–46.
+
+It is written to run as **Phase 4U**, inserted between Phase 4 (research spikes, §8.1) and
+Phase 5 (balanced rotation, §8.2) of
+[Open-Issue-Development-Sequence.md](Open-Issue-Development-Sequence.md). That document's
+hand-off protocol applies unchanged (§1): one branch per batch, one commit per issue, one
+full suite per batch, and §9 updated at the end of every session.
+
+- **Design inputs:**
+  - `Docs/Design/UI-Redesign-2026-11/`: specs 11–17, `images/47-…` to `images/74-…`, and
+    the "As built" notes in specs 05–09.
+  - `Docs/Design/Physics-Lab/`.
+  - The canvas *Fracturing Fog — Toolbar & Pickers*.
+- **Canonical task list:** the GitHub issues, as always. The IDs below (U-S1, U1 …) are
+  provisional until they are filed. File them per CLAUDE.md → *Brainstorm and design
+  sessions*: the epic, the spike, and only the next one or two slices at a time. The rest
+  stay listed as "not filed yet" in the epic body.
+- **Status:** confirmed by the user on 2026-12-24. The phase runs after Phase 4 and before
+  Phase 5, and the placement override is logged in the sequence doc §9.4. The 3O / 3P moves
+  in §8.1 are approved. The character UI (#72) stays in T-INF.
+
+---
+
+## 1. Why a dedicated phase, and why here
+
+1. **One root cause behind many gaps.** The main render is a `NativeControlHost` child
+   window (`GpuSurfaceControl`). Windows draws it above every Avalonia pixel. That single
+   fact explains:
+   - the Math Studio deviation (tools only on the docked mirror);
+   - the owned-window workarounds: MiniMap, help drawer, context menu, toolbox and pickers
+     (`NativeMouseForwarder`, `MiniWindowTether`, `HelpDockTether`);
+   - the docked render's CPU copy (`RenderMirrorView`);
+   - the main window that can't minimise while a studio has the render.
+
+   Composition GPU interop (`ICompositionGpuInterop` + `CompositionDrawingSurface`) can
+   remove it. Avalonia has offered it since 11.x, with fixes in 12.1, and FF doesn't use it
+   yet. It is a research spike first, which is why the phase follows Phase 4.
+2. **Platform change touches every view.** The bump changes rendering defaults: in 12.1,
+   multiple dirty-rect clipping is off and stencil buffers are on. The only listed break
+   is the removal of mutable `StreamGeometryImpl` in 12.2.0. A visual-regression pass is
+   needed, and it is cheaper to do it once, before many new views land.
+3. **Shared UI foundations.** Container queries, Num.Kind, the code-editor shell, drawn
+   window decorations and TableView are each used by five to fifteen forms. Like the
+   physics foundations (§4), they must be built once, first, and then reused.
+4. **Phase 3 UI batches are better done on the new foundations.** 3O and 3P hold UI issues
+   that this phase would rebuild (§8). Moving them here avoids doing the work twice.
+5. **After Phase 4, before Phase 5.** Phase 5's tracks (T-PHY, T-COS, T-DYN, T-3D …) all
+   add forms and parameters. Landing the platform first means every Phase 5 form is built
+   once, on 12.2, with container queries, Num.Kind and the right shell.
+
+**WIP limit (§2).** The phase runs as **one feature epic** (§3 of this plan). Phase 5
+epics stay unstarted until the phase closes, so the limit of two is never exceeded.
+
+---
+
+## 2. Status of the boards in the code (summary of board 71)
+
+Status: ● built as designed or close · ◐ built with recorded gaps · ○ no code.
+
+| Boards | Area | Code | What this phase does |
+|---|---|---|---|
+| 1–4 | Toolbar, pickers, Quick Switch | ● | Movable / resizable pickers (U14); compact picker by container query (U8) |
+| 5–7 | Lighting & FX, Relief 3D inspectors | ● | Container-query width classes, Num.Kind (U7, U8) |
+| 8–9 | Control Center | ● | Container queries, FlexPanel, focus order (U8, U31) |
+| 10 | Workspaces, compact panels | ● | Code-behind breakpoints → container queries (U8) |
+| 11–15 | Color Theme Editor, User Bulb | ◐ | #2118 rest, Bulb viewport toggles, composition-brush previews (U29, U30) |
+| 16–20 | Library, Params | ◐ | Julibrot two columns, TableView list mode (U8, U28) |
+| 21–24 | Scene, camera path, animation | ◐ | Not in this phase (T-3D: #1279, #1280, #1281, #2193 done) |
+| 25–28 | Slideshow, Video Zoom, Output profile, audio | ● | Container queries only |
+| 29–31 | Poster, Command | ◐ | Container queries; Command recipes in U9 if the user wants them |
+| 32–34 | Math Studio | ◐ | Tool strip on the main render (U5, U12); code editor through the shell (U17 → #2220) |
+| 35–38 | Help | ● | In-window drawer (U13) |
+| 39–46 | Physics Lab | ● | Bottom drawer for long inspectors (U10), shell reuse (U16) |
+| 47–50 | Advanced, Environment, Remote, Server / Cluster | ○ | U24–U27 |
+| 51–53 | User System sections; numeric rule | ● / ○ | Container queries (U8); Num.Kind rollout (U7, U11) |
+| 54–55 | Movable pickers; floating toolbox | ○ | U14, U15 |
+| 56–61 | Character UI (#72) | ○ | Not in this phase: T-INF (#72), designed in `15-Character-UI.md` |
+| 62–69 | Group 1 editors | ○ | U16–U23 |
+| 70–74 | Avalonia 12.2 re-analysis | — | This plan |
+
+---
+
+## 3. The epic
+
+**Epic (to file): "UI platform 2 — Avalonia 12.2, render surface, and redesign
+completion".**
+
+- Body: this plan's batch list, with ticks.
+- Links: the design pack (specs 11–17), board 71, and this document.
+- Closes when 4U-A to 4U-H are done.
+
+**Shared UI foundations** (to add to the sequence doc §4.1 as F-Q to F-U):
+
+| ID | Foundation | Built in | Used by |
+|---|---|---|---|
+| F-Q | **Render surface in the Avalonia tree** (composition GPU interop, CPU fallback, runtime fallback to `GpuSurfaceControl`) | U-S1 → U4, U5 | U6, U12–U15, Math Studio, Physics Lab, #1523, #1526, #1371 / #1375 / #1758 (present path), #1273 |
+| F-R | **Responsive rules**: container queries, FlexPanel, the Num.Kind control themes, and a guard test | U7, U8 | Every form; replaces the breakpoints in DockedRenderLayout, Command, Math Plane, Julibrot, InspectorView and UserSystemSections |
+| F-S | **Tool-window chrome**: drawn decorations with TitleBarDecorations, corner preference, `PanelHostWindow` v2 | U11 | Pickers, toolbox, minis, every detached panel, #825 |
+| F-T | **Code-editor shell**: header, DslCodeEditor, problems bar, docked / floating render, inspector rail, bottom drawer | U10, U16 | Equation Studio, Sandbox, ColorGen, Physics Lab, User Bulb, Math Plane scene text (#2220), #355 export UI |
+| F-U | **Read-only tables** (TableView) | U26 | Cluster, Jobs, Workers, Connections, Processes, Derived maths, Library list mode |
+
+---
+
+## 4. Batches
+
+Every issue carries a `Recommended effort` line when filed.
+
+Every batch follows these rules:
+
+- Help, the docs site and `Help.Topic` keys are updated in the same change, and the help
+  checks run (CLAUDE.md → *Keep help in step*). Run `DocSiteGen` because `Docs/site/`
+  mirrors the docs.
+- The citation guard runs before every commit.
+- Batch parity is kept for anything that renders (CLAUDE.md → *Keep batch processing in
+  step*). Most UI-only slices change nothing that renders; each slice says so.
+- `FloatingMenuView` is not touched.
+
+Suite counts follow §4.2 of the sequence doc. 4U-A and 4U-B touch `FractalRenderHost` /
+shell-wide code, so they plan **two** suites.
+
+### 4U-A — Platform bump and responsive foundations (high; 2 suites)
+
+| Order | ID | Issue | Effort | Notes |
+|---|---|---|---|---|
+| 1 | **U1** | Bump Avalonia 12.0.5 → 12.2.2 (UI.Avalonia, PaletteBuilder) with AvaloniaEdit and ReactiveUI.Avalonia builds for 12.2 | high | See the checklist below |
+| 2 | **U2** | VisualRegression baselines after the bump | medium | Only differences explained by the 12.1 default changes are accepted; anything else becomes a bug issue |
+| 3 | **U7** | Num.Kind control themes (Unit 64, Short 84, Count 96 + stacked spinner, Big 120, Sci 104, Coord stretch), sci display rules, grouped integers, guard test (no raw `NumericUpDown` width in views) | high | Board 53. Closes the code half of #2270's numeric finding |
+| 4 | **U8** | Container-query infrastructure: `Container.Name` / `Sizing` on panel roots; replace the breakpoints in `DockedRenderLayout` (560), Command (980), Math Plane (560), Julibrot chips (600), InspectorView label / value widths, UserSystemSections. FlexPanel for chip and header rows | high | Board 73. Guard test: no `Bounds.Width <` breakpoint checks left in views (allowlist where geometry needs it) |
+
+**U1 checklist:**
+
+- Bump packages together in `UI.Avalonia.csproj`, `PaletteBuilder.csproj` and
+  `PaletteBuilder.Lib.csproj`.
+- Search for `StreamGeometry` mutations and replace them.
+- Build with warnings as today, then fix new obsoletion warnings.
+- Run the targeted UI tests, the visual regression, and a smoke test of every window
+  through Control Center › Windows.
+- Check the `GpuSurfaceControl` / `NativeControlHost` behaviour on D3D11, D3D12 and
+  Vulkan, on the GT 710 box and the RTX 5080 box.
+- Update `Docs/Resources-Bibliography.md` → *Direct dependencies* ("Avalonia 12" stays
+  correct; note 12.2 where the version matters).
+- No batch parity impact.
+- **Done when:** the app runs on 12.2.2 on both test boxes, visual regression is clean or
+  every difference is explained, and the full suite is green.
+
+### 4U-B — Render surface inside Avalonia (xhigh; 2 suites + HW)
+
+Only after the **U-S1 go** (Phase 4, below).
+
+| Order | ID | Issue | Effort | Notes |
+|---|---|---|---|---|
+| 1 | **U4** | `CompositionRenderSurface` (D3D11 first) | xhigh | See the description below |
+| 2 | **U5** | D3D12 and Vulkan export paths | xhigh | D3D12 via a shared handle; Vulkan via exportable memory. Parity: same pixels as today's present |
+| 3 | **U6** | Docked studios show the same texture; dock-driven render size; **Hide render window while docked** | xhigh | `RenderMirrorView` becomes a second surface visual (CPU path unchanged) |
+
+**U4 description:**
+
+- The renderer writes a keyed-mutex shared texture.
+- `ImportImage` runs after checking that `DeviceLuid` matches the renderer's adapter.
+- `CompositionDrawingSurface.UpdateWithKeyedMutexAsync` updates the surface.
+- The CPU route uses `WriteableBitmap`.
+- When the device is lost or the adapter doesn't match, it falls back to `GpuSurfaceControl`.
+- Setting: `FF_RENDER_SURFACE=auto|native|composition`, registered in the Environment
+  catalogue.
+
+**U6 detail:**
+
+- Owned editors stop minimising with the main window, because the editor no longer needs
+  it visible.
+- The editor gets its own taskbar button.
+- Restore on undock, close or hotkey.
+
+**Tests:**
+
+- A pixel-parity test: composition surface vs native present, same frame.
+- Frame-time traces through the existing pacer instrumentation (`Interaction-Trace.md`
+  method): latency must not regress at 60 Hz on either box.
+- Device-loss fallback.
+
+**HW queue:**
+
+- RTX 5080: D3D11, D3D12, Vulkan.
+- GT 710 over RDP *and* local (RDP paces presents, see 2D notes).
+
+**Interactions (see §8):** #1758 (present overlap rework), #1371 (resident present),
+#1375 (async kernel overlap) and #1273 (fractional-DPI render scale). Read their current
+state first. The surface changes the Present path they measure.
+
+**Done when:**
+
+- The composition surface is the default on both boxes with the same pixels and no
+  latency regression.
+- The fallback works.
+- Help (render settings, Environment switch) is updated.
+
+**If U-S1 is no-go:**
+
+- Skip U4 and U5.
+- U6 keeps the mirror, with 12.1's faster bitmap creation, plus the "hide while docked"
+  option built on `Hide()` rather than minimise.
+- U12–U15 take the **window route** (drawn-decoration owned windows) instead of
+  in-window panels.
+
+### 4U-C — Chrome, overlays, pickers, toolbox (high; 1 suite)
+
+| Order | ID | Issue | Effort | Notes |
+|---|---|---|---|---|
+| 1 | **U11** | `PanelHostWindow` v2: drawn decorations + `TitleBarDecorations` (Compact / Pin / F1 / Minimise / Close), `WindowCornerPreference` for minis; fold #825 (keep grip-resize across a UI-scale change) | high | F-S. Board 74 |
+| 2 | **U12** | Overlay host on the main render: tool strip (Math Studio), status pills, badges, with backdrop blur | high | Surface route only; window route: n/a. Closes the board 32 deviation |
+| 3 | **U13** | Help drawer in-window (or DrawerPage); retire `HelpDockTether` on the surface route | medium | Board 37 |
+| 4 | **U14** | Movable / pinnable / resizable pickers: `PickerPanelHost` replaces `PickerFlyoutHost.CreateScaled` and `ThemePickerView.Attach`; no fixed 980 × 620 / 1040 × 660; remember position and size per picker; opens compact when the full size would cover > 50 % of the render | high | Board 54. Surface route: in-window panel. Window route: U11 owned window |
+| 5 | **U15** | Floating toolbox: Control Center rail with nested menus built from the Quick Switch command registry; hotkey to choose (T is taken) | high | Board 55. Open questions: default on? which workspaces? |
+
+### 4U-D — Long inspectors and numeric rollout (high; 1 suite)
+
+| Order | ID | Issue | Effort | Notes |
+|---|---|---|---|---|
+| 1 | **U10** | Bottom drawer (DrawerPage or a resizable pane) for read-only material: Problems · Derived · Symbols · Basins; sticky section headers; rail that follows the scroll; *Changed only* filter | high | Board 73. First host: Physics Lab |
+| 2 | **U9** | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks |
+| 3 | — | #2270 slices 1–4 (sections collapsible, summarised, host-aware; Launch / Outcomes edits) | high | Already designed (board 52). File them as U9a–U9d, or close #2270 if the built `UserSystemSectionsView` already covers them (check first) |
+
+### 4U-E — Code-editor shell and the group 1 editors (high; 2 suites: shell + editors)
+
+| Order | ID | Issue | Effort | Notes |
+|---|---|---|---|---|
+| 1 | **U16** | Code-editor shell control (F-T): header, DslCodeEditor, problems bar (Apply fix Ctrl+.), docked / floating render, inspector rail, U10 drawer | high | Physics Lab migrates onto it in the same issue (no visual change intended) |
+| 2 | **U17** | Equation Studio: rebuild `UserEquationView` on the shell; Derived maths section / drawer; Newton rows only when used; ⋯ menu | high | Board 63–64. Check that escape r / seed / bail-if / rotation reach `--batch` (`--equation`, `--equation-source`); report a DetectGaps gap or add keys |
+| 3 | **U18** | Sandbox: decide one window (language tab) or two; then move it onto the shell | medium | Open question for the user |
+| 4 | **U19** | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + follow-up issue |
+| 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting (confirm the mapping first). Folds #256 (animation auto-start opt-out) |
+| 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. Coordinate with #1546 |
+| 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) follows in its own batch |
+| 8 | **U23** | ASCII FX panel: typeable values, on-counts, Only on, presets shared with the terminal panel | medium | Board 69 |
+
+### 4U-F — Phase 3 panels: Advanced, Environment, Remote, Server / Cluster (high; 1 suite)
+
+| Order | ID | Issue | Effort | Notes |
+|---|---|---|---|---|
+| 1 | **U24** | Performance · System · Environment (was Advanced) | high | Board 48. Rail, nothing removed; Close Program → Ctrl+Q |
+| 2 | **U25** | Remote rendering hub: Connections (was FF Client) | high | Board 49. "Server reports" tiles only where the protocol provides them. Live Cluster block kept (#2200) |
+| 3 | **U26** | TableView foundation (F-U) + Server and Cluster screens (was six windows): workers, jobs, tile map, config with diff | high | Board 50. TableView is read-only; config edits stay rows |
+| 4 | **U27** | Server mode `TrayIcon` (optional) and #71 custom file locations in System | medium | #71 currently sits in T-INF |
+
+Closes #2096 (its design part is done; this is its build).
+
+### 4U-G — Polish, theme and accessibility (medium to high; 1 suite)
+
+| Order | ID | Issue | Effort | Notes |
+|---|---|---|---|---|
+| 1 | **U28** | Library list mode (TableView) + Julibrot two-column field gallery when wide | medium | Board 71 gaps for boards 16–20 |
+| 2 | **U29** | Composition-brush animated previews: palette cycle (Region, Theme gallery), hue cycle and ASCII FX previews | medium | Board 74 |
+| 3 | **U30** | Color Theme Editor and User Bulb leftovers: #2118 rest (favourites, Fit, Delete; thumbnails need offscreen renders), Bulb Julia c / Light / Stats viewport toggles; #525 | high | Moved from 3O / 3P |
+| 4 | **U31** | Accessibility: focus traversal order (pickers, toolbox, Quick Switch); cancel focus on invalid field values; `AutomationProperties.Name` on every F1 target and icon button; guard test | medium | AutomationProperties is in one file today |
+| 5 | **U-S2 result** | Fluent2: adopt or decline (decision from the spike) | — | If adopted: a follow-up issue to move the Redesign tokens |
+
+### Character UI (#72) — not in this phase
+
+The user kept #72 in T-INF (2026-12-24). Its design is ready: boards 56–61 and
+`Docs/Design/UI-Redesign-2026-11/15-Character-UI.md`, with four suggested slices (admin verbs; `ff admin`; config and
+processes; `--batch` progress, `--batch -i`, ASCII HUD). When T-INF reaches #72, file those slices. The ASCII HUD shares
+presets with U23, so build it after U23.
+
+### 4U-H — Close-out (medium; 0–1 suite)
+
+- Write "As built" sections in specs 11–17 and the README.
+- Final VisualRegression baselines.
+- Update the Docs site (`DocSiteGen`).
+- Tick the epic and close it.
+- Re-scope #75 (Avalonia code review / reduction): after this phase it reviews the new
+  code, and dead workarounds go (`NativeMouseForwarder` paths, tethers) on the surface
+  route.
+
+---
+
+## 5. Additions to Phase 4 (research spikes, §8.1)
+
+| Order | Spike | Output | Unblocks |
+|---|---|---|---|
+| 11 | **U-S1** Render surface via composition GPU interop | go / no-go, numbers, design note in `Docs/Technical/` | 4U-B, and the surface route of 4U-C |
+| 12 | **U-S2** Fluent2 under the Redesign tokens | Visual-regression diff, list of broken templates (NumericUpDown, ComboBox, SplitView), colour-rule check, adopt / decline | 4U-G |
+
+**U-S1 checks:**
+
+1. GPU interop is available on the Windows backend in use, and `DeviceLuid` matches the
+   renderer's adapter on the GT 710 and the RTX 5080.
+2. A D3D11 keyed-mutex round trip at 60 fps, with latency against today's present.
+3. D3D12 and Vulkan feasibility.
+4. A device-lost fallback at run time.
+5. Linux / X11 (`FracturingFog.App`) as a later note.
+
+Effort: xhigh. Output is a probe in `Probes/` plus a row in `Probes/README.md` (#1468
+rule).
+
+**U-S2:** effort medium. A probe branch only; no merge.
+
+Both spikes add only docs and probes, so they need targeted tests, the guard and the help
+checks; no full suite unless engine code changes.
+
+---
+
+## 6. Order and dependencies
+
+```
+U1 ─┬─ U2
+    ├─ U7 ─ U8 ─┬─ U9 ─ (#2270 slices)
+    │           ├─ U10 ─ U16 ─┬─ U17 ─ U18
+    │           │             ├─ U19 (needs U14 host)
+    │           │             ├─ U22
+    │           │             └─ (#2220, #355 after)
+    │           ├─ U20, U21, U23
+    │           └─ U24 ─ U25 ─ U26 ─ U27
+    ├─ U11 ─┬─ U14 ─ U15
+    │       └─ (#825 folded)
+    └─ (U-S1 go) ─ U4 ─ U5 ─ U6 ─ U12 ─ U13
+U28–U31 after U8 / U11; U-S2 any time after U1. Character UI: T-INF.
+```
+
+Batch order: **4U-A → 4U-B** (only if U-S1 = go; otherwise skip to 4U-C on the window
+route) **→ 4U-C → 4U-D → 4U-E → 4U-F → 4U-G → 4U-H (close-out).**
+
+**Size:** about 31 issues in 8 batches. That is about 10 full suites (two each for 4U-A,
+4U-B and 4U-E).
+
+**HW queue additions (§8.3):**
+
+- U-S1 and U4–U6 on the RTX 5080 and the GT 710 (local and RDP).
+- U1 smoke on both boxes.
+- U2 visual sign-off (user's eyes).
+
+---
+
+## 7. Filing plan (per the brainstorm rules)
+
+1. File the **epic**, with this batch list as "not filed yet" items.
+2. File **U-S1**, **U-S2** and **U1**, **U7** (the next slices). Record the user's
+   placement override in the sequence doc §9.4.
+3. File each later batch's issues when the batch before it closes. One or two batches
+   ahead at most.
+4. **Consolidation:** the pack's earlier "suggested issues" map onto these IDs. Don't file
+   them separately.
+
+| Pack | Suggested issue | Becomes |
+|---|---|---|
+| 11 Phase 3 | Performance · System · Environment | U24 |
+| 11 | Remote hub | U25 |
+| 11 | Server / Cluster | U26 |
+| 11 | Tray / file locations | U27 |
+| 12 #2270 | Sections (4 slices) | U9a–U9d (or close) |
+| 12 | Num.Kind rule | U7 |
+| 13 | Movable pickers | U14 |
+| 14 | Floating toolbox | U15 |
+| 15 CUI | 6 issues | Not in Phase 4U: four slices under #72 when T-INF reaches it |
+| 16 Group 1 | Shell | U16 |
+| 16 | Equation Studio | U17 |
+| 16 | Sandbox | U18 |
+| 16 | Examples + Morph | U19 |
+| 16 | Region | U20 |
+| 16 | Watermark | U21 |
+| 16 | ColorGen | U22 |
+| 16 | ASCII FX | U23 |
+| 17 Avalonia | Bump | U1 / U2 |
+| 17 | Surface spike | U-S1 |
+| 17 | Container queries | U8 |
+| 17 | TableView | U26 / U28 |
+| 17 | Drawn decorations | U11 |
+| 17 | Bottom drawer | U10 |
+| 17 | Composition brushes | U29 |
+| 17 | Fluent2 | U-S2 |
+| 17 | Accessibility | U31 |
+
+---
+
+## 8. Impact on existing UI issues
+
+### 8.1 Phase 3 UI batches (3O, 3P): move, keep or close
+
+3O and 3P run in Phase 3, before this phase. Without changes, several of their items
+would be built on the old layouts and rebuilt here. Recommendation:
+
+| Issue | Today | Impact of Phase 4U | Recommendation |
+|---|---|---|---|
+| #2096 Phase 3 design review | 3P | Design done (boards 47–50) | Close as designed, or keep it as the tracking issue for U24–U27 |
+| #2270 User System sections + narrow fields | 3P | Design done (51–53); sections built (`UserSystemSectionsView`); numeric rule not built | Check what the built view covers. File the rest as U9a–U9d; the numeric part is U7 / U9 |
+| #1214 Kleinian Parameters reorg | 3P | Numeric rule + container queries; the sphere table stays editable (TableView is read-only) | **Move to 4U-D** (after U7) |
+| #532 Equation Morph UI adjustments | 3P | Superseded by the Morph panel (board 65) | **Fold into U19**; close with it |
+| #871 Morph video function | 3P | Output profile line in the Morph panel | **Fold into U19** |
+| #2220 Math Plane code editor (DSL editor parity) | 3P | Built on the code-editor shell | **Move after U16** (4U-E tail) |
+| #525 Color Theme Editor component adjustments | 3P | Overlaps #2118 and board 12–13 as built | **Move to U30**; check against #2068 first |
+| #523 ColorGen warp | 3P | Feature, but lives in the editor rebuilt by U22 | **Keep, after U22** (4U-E tail or Phase 5 T-INF) |
+| #872 Random theme generator | 3P | Unaffected (a generator option) | Keep in 3P |
+| #1438 Julia Morph / Explore enhancements | 3P | Partly the toolbox and Discover; read the body | Keep in 3P for the engine parts; UI parts follow U15 |
+| #2118 Theme Editor thumbnails, favourites, delete | 3O | Same editor; thumbnails need offscreen renders either way | **Move to U30** |
+| #2111 Control Center follow-ups (region thumbnails, filters, Look counts, Lighting & FX …) | 3O | Container queries, FlexPanel, toolbox share the registry | Keep in 3O if started; otherwise move to 4U-G |
+| #1276 Split FractalParamsView per type | 3O | Superseded by #2072 (one form per template, built) | **Close as superseded** (the sequence doc already flags this) |
+| #825 UI scale: keep grip-resize of Status / Toolbar windows | 3O | Tool-window chrome changes in U11 | **Fold into U11** |
+| #256 Region editor: animation auto-start opt-out | 3O | Region Editor rebuilt in U20 | **Fold into U20** |
+| #1245 Global animation pause / stop shortcuts | 3O | Unaffected; uses the Quick Switch registry the toolbox reads | Keep in 3O |
+| #780 Asset Manager per-asset import / export | 3O | Asset Manager replaced by the Library (#2070 / #2071) | **Check and close** if the Library's actions cover it |
+
+**Approved by the user, 2026-12-24.** 3O is now #2111, #1245, #780 (check) and #2361; 3P is #872 and #1438.
+Appendix A of the sequence doc carries the new batch codes.
+
+### 8.2 UI issues still open when Phase 5 starts
+
+| Issue | Batch | Impact | Recommendation |
+|---|---|---|---|
+| #72 CLI admin program | T-INF | Designed (boards 56–61) | Stays in T-INF (user, 2026-12-24); file its four slices from `15-Character-UI.md` when the track reaches it |
+| #75 Avalonia code review / reduction | T-INF | Many views replaced; workaround code may retire | Do **after** 4U-H (close-out); re-scope to the new code |
+| #71 Custom file locations | T-INF | Lands naturally in System (U24 / U27) | Move to 4U-F, or keep in T-INF and build on U24's System section |
+| #355 C++ codegen export UI on the four dialogs | T-INF | Three of the four dialogs are rebuilt (U17, U18, U22; User Bulb unchanged) | Keep after #351–#354; update its body to target the shell's ⋯ menu |
+| #1279 Bézier curve editor | T-3D | Timeline is custom-drawn; unaffected by the bump | Keep; could use the U10 drawer for the curve pane |
+| #1280 Rack-focus preset | T-3D | Unaffected | Keep |
+| #1281 HDRI sky yaw lane | T-3D | Unaffected | Keep |
+| #191 Poster tile rendering | T-3D | Engine work | Keep |
+| #1526 Ray-path inset for Wada spheres | T-3D | An overlay on the render: easier on the surface route | Keep; build after U12 if the surface route is taken |
+| #1523 Billiard Rays hover-a-pixel rays | 3M | Overlay on the render | Keep in 3M on today's inset / mirror; revisit if 4U-B lands first |
+| #1528 Billiard layout editor (undo, snap, typed positions) | 3M | Typed positions use Num.Kind | Keep in 3M; adopt U7 when it exists |
+| #1546 Watermark enhancements | 3N | Same editor as U21 | Keep in 3N for the render side; editor UI follows U21 |
+| #2027 Live AA samples override in the Control Center | 3N | Unaffected (one row) | Keep |
+| #1210 Command builder: benchmarks and test suites | 3N | Same catalog the `--batch -i` builder uses (U35) | Keep; U35 picks it up |
+| #1273 Fractional-DPI render scale onto ViewCamera | PARK | The surface route changes how the render is sized and scaled | Re-evaluate in U4; may unpark or close |
+| #2178 Orientation audit | PARK | Unaffected | Keep parked |
+| #117 macOS eyedropper | T-INF | Unaffected | Keep |
+
+**Non-UI issues that the surface work touches.** These sit in the present path and must
+be re-read before U4:
+
+| Issue | Batch | Note |
+|---|---|---|
+| #1758 Overlap next calculation with Present | 2D rework (`perf/present-overlap-1758`) | Settle it before U4 (or close as no-go per its measurements); U4 replaces the Present path |
+| #1371 Present GPU-coloured frames from the GPU (D3D11 resident present) | T-GPU | **Synergy**: the shared texture *is* a resident present. Fold the D3D11 part into U4 / U5, or schedule it right after |
+| #1375 Async kernel calls + double-buffered outputs | T-GPU | Keyed-mutex sync changes the buffer handoff; measure after U4 |
+| #1350 G-buffers on the device | T-GPU | Independent, but uses the same "keep data on the GPU" pattern (F-L) |
+| #2325 / #2326 Cancel latency, DynamicResolution level 0 | Intake | Measure again after U4 (present timing changes) |
+| #2332 / #2333 Synchronous repaint on edits; unpaced `Trigger()` | Intake (next interactivity batch) | Independent; composition brushes (U29) take colour-strip previews off the UI thread, which helps #2332's symptoms but doesn't fix the cause |
+
+---
+
+## 9. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Composition interop slower than the native swap chain, or adapter mismatch on hybrid laptops | U-S1 gate; `FF_RENDER_SURFACE=native` fallback; runtime fallback on device loss |
+| DX12 instability (#375) returns through a new path | D3D11 first (U4); D3D12 only in U5 with HW sign-off |
+| 12.1 default changes alter pixels in the UI (not the render) | U2 visual regression before any new view lands |
+| Companion packages lag 12.2 | Check their releases before U1; pin and hold U1 if a 12.2 build is missing |
+| Fluent2 breaks the Redesign look or the colour rules | It is a spike (U-S2); decline is a valid result |
+| Phase too long, Phase 5 delayed | 4U-G items can join Phase 5 debt batches |
+| Help drift across about 35 UI changes | Help checks per issue; `DocSiteGen --check` in CI |
+
+---
+
+## 10. Done when
+
+- FF runs on Avalonia 12.2.2.
+- Boards 47–55 and 62–69 are built (56–61 follow in T-INF).
+- The "As built" gaps in board 71 are closed or explicitly moved.
+- The main render carries Avalonia overlays (surface route), or the window route is
+  complete.
+- Every form follows Num.Kind and container queries, with guard tests.
+- Help, the docs site and the design pack's "As built" notes are current.
+- The epic is closed, and §9 of the sequence doc records the phase.
+
+---
+
+## Sources
+
+The plan relies on Avalonia's own release notes and API documentation for 12.0–12.2
+(composition GPU interop, TableView, container queries, drawn decorations, FlexPanel,
+composition brushes, Fluent2). See
+`Docs/Resources-Bibliography.md` → [Avalonia 12.x documentation](../Resources-Bibliography.md#avalonia-12x-docs).
+Design inputs: `Docs/Design/UI-Redesign-2026-11/` (specs 11–17).

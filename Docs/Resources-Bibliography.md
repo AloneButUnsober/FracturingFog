@@ -1917,6 +1917,25 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
 | KaTeX (CDN, web only)  | LaTeX rendering inside the static doc site                                       | <https://katex.org>                                                |
 | Prism.js (CDN, web only) | Syntax highlighting inside the static doc site                                 | <https://prismjs.com>                                              |
 
+### Platform documentation used in design plans
+
+- <a id="avalonia-12x-docs"></a>**AvaloniaUI (Avalonia team).** Release posts and API reference for
+  Avalonia 12.0–12.2: *Avalonia 12 – Ready for What's Next* (<https://avaloniaui.net/blog/avalonia-12>),
+  *What's new in Avalonia 12.1* (<https://avaloniaui.net/blog/release-12-1>; 12.1.0 released 2026-07-09),
+  *What's new in Avalonia 12.2* (<https://avaloniaui.net/blog/release-12-2>; 12.2.0 released 2026-11-23),
+  the release list (<https://github.com/AvaloniaUI/Avalonia/releases>), the NuGet package page
+  (<https://www.nuget.org/packages/Avalonia>), and the API pages for
+  `ICompositionGpuInterop` (<https://docs.avaloniaui.net/api/avalonia/rendering/composition/icompositiongpuinterop>)
+  and `CompositionDrawingSurface` (<https://docs.avaloniaui.net/api/avalonia/rendering/composition/compositiondrawingsurface>),
+  with the external GPU memory interop specification in AvaloniaUI/Avalonia issue #9925
+  (<https://github.com/AvaloniaUI/Avalonia/issues/9925>). FF use: the Avalonia 12.2 re-analysis
+  (`Docs/Design/UI-Redesign-2026-11/17-Avalonia-12.2-Reanalysis.md`, boards 70–74) and the Phase 4U plan
+  (`Docs/Technical/UI-Phase-4U-Avalonia-12.2-Plan.md`): which 12.x features close which design gaps (composition
+  GPU interop for the render surface, TableView, container queries, FlexPanel, drawn window decorations,
+  composition brushes, the Fluent2 theme), the 12.1 rendering-default changes and the 12.2 `StreamGeometryImpl`
+  removal noted for the upgrade. Product documentation, not an algorithm; the latest stable version (12.2.2,
+  2026-12-15) was read from the release trackers on 2026-12-24. Added 2026-12-24.
+
 ### Algorithm references implemented in code
 
 - <a id="dormand-prince-1980"></a>**J. R. Dormand, P. J. Prince.** *A family of embedded Runge-Kutta
