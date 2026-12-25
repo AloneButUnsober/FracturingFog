@@ -530,6 +530,48 @@
    "w": 1880,
    "x": 0,
    "y": 49980
+  },
+  "PBAudit.dc.html": {
+   "h": 1000,
+   "title": "75 · Palette Builder — audit (standalone + picker mode)",
+   "w": 1880,
+   "x": 0,
+   "y": 51380
+  },
+  "PBMain.dc.html": {
+   "h": 1000,
+   "title": "76 · Palette Builder — main window: source · palettes · inspector",
+   "w": 1880,
+   "x": 1960,
+   "y": 51380
+  },
+  "PBAnalyse.dc.html": {
+   "h": 1000,
+   "title": "77 · Palette Builder — Analyse (advisor, colour-blind-safe contrast, names, colour vision)",
+   "w": 1880,
+   "x": 0,
+   "y": 52500
+  },
+  "PBCreate.dc.html": {
+   "h": 1000,
+   "title": "78 · Palette Builder — Create and refine (harmony, cosine, Bézier, paste hex, stops)",
+   "w": 1880,
+   "x": 1960,
+   "y": 52500
+  },
+  "PBExport.dc.html": {
+   "h": 1000,
+   "title": "79 · Palette Builder — Export window, URL, presets, help",
+   "w": 1880,
+   "x": 0,
+   "y": 53620
+  },
+  "PBHosted.dc.html": {
+   "h": 1000,
+   "title": "80 · Palette Builder — hosted in FF (picker) and responsive widths",
+   "w": 1880,
+   "x": 1960,
+   "y": 53620
   }
  },
  "createdOnFiles": {
@@ -578,7 +620,9 @@
   "n21",
   "n22",
   "title15",
-  "n23"
+  "n23",
+  "title16",
+  "n24"
  ],
  "notes": {
   "n1": {
@@ -870,6 +914,21 @@
    "x": 3920,
    "y": 47660,
    "text": "Avalonia notes — 12.2 re-analysis (70–74)\n\n• Bump all Avalonia packages 12.0.5 → 12.2.2 together (UI.Avalonia, PaletteBuilder) with AvaloniaEdit and ReactiveUI.Avalonia builds for 12.2. Run Tools/VisualRegression: 12.1 changed dirty-rect and stencil defaults. Only listed break: mutable StreamGeometryImpl removed.\n• Biggest lever: render into a shared texture and show it with ICompositionGpuInterop + CompositionDrawingSurface (UpdateWithKeyedMutexAsync) instead of GpuSurfaceControl's child HWND. Spike first; keep the native host as fallback. Unblocks Math Studio tools on the main render, in-window toolbox / pickers / help drawer, zero-copy docked views, hideable main window.\n• Until then: 12.1 faster bitmap creation lowers RenderMirrorView's per-frame cost.\n• Container queries replace the code-behind breakpoints (DockedRenderLayout 560, Command 980, Math Plane 560, Julibrot 600, InspectorView widths). FlexPanel / WrapPanel Justify for chip and header rows.\n• TableView (read-only) for Cluster / Jobs / Workers / Connections / Derived maths / Library list mode. Editable grids stay custom.\n• Drawn decorations + TitleBarDecorations for tool windows and pickers; WindowCornerPreference for minis.\n• Composition brushes for animated gradient / cycle previews; backdrop blur under overlay pills (Avalonia-drawn content only).\n• Evaluate Fluent2 under the Redesign tokens before adopting. Focus traversal API + AutomationProperties for keyboard and screen readers."
+  },
+  "title16": {
+   "kind": "title1",
+   "maxW": 3840,
+   "text": "Palette Builder redesign (Phase 5 track T-PAL, after Phase 4U)",
+   "x": 0,
+   "y": 51100
+  },
+  "n24": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 51380,
+   "text": "Avalonia notes — Palette Builder (75–80), assumes 12.2 + Phase 4U\n\n• One window for both modes: standalone (PaletteBuilder.exe) and FF picker (pickerMode, host IPaletteExtractionService). Drop the outer ScrollViewer and the fixed 474 px column; container queries give 3 columns ≥ 1280, 2 ≥ 900, segmented below (picker).\n• Title bar via drawn decorations (F-S): ☰ menu (File / Edit / Presets / Help), Open, URL, Paste hex, undo / redo, Preset ▾, theme (persist it). Window size / layout remembered.\n• Inspector rail: Extract · Filters · Analyse · Create · Fractal. Method-specific tuning shown only for the chosen method. Fractal has 3D preview and Looks in both modes; Live fractal, View fit and Apply to render only when hosted — no empty tabs.\n• Palettes list = existing Results; selected row's stops in one table (Num.Kind fields, drag reorder). Locks honoured on re-extract and stop edits in undo are behaviour changes: own tests.\n• Analyse merges Advisor, Colorblind, Key Colors and the modal Inspector. WCAG cells: symbol + word + ratio, pass blue, fail yellow — replaces the green / red-brown brushes in InspectorWindow.\n• Export window: grouped format list (ExporterRegistry), inline PDF options (PdfExportOptions) + page preview; URL fetch inline in Source.\n• Help: UserManual.md → Docs/User page via DocSiteGen, rewritten for every current tab; F1 keys per section."
   }
  },
  "order": [
@@ -946,7 +1005,13 @@
   "AvGaps.dc.html",
   "AvSurface.dc.html",
   "AvLayout.dc.html",
-  "AvChrome.dc.html"
+  "AvChrome.dc.html",
+  "PBAudit.dc.html",
+  "PBMain.dc.html",
+  "PBAnalyse.dc.html",
+  "PBCreate.dc.html",
+  "PBExport.dc.html",
+  "PBHosted.dc.html"
  ],
  "pages": [],
  "title": "Fracturing Fog — Toolbar & Pickers"

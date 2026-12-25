@@ -1,8 +1,8 @@
 # Fracturing Fog — UI redesign design pack
 
 Hand-off pack for coding the UI redesign worked out on the design canvas (open it at
-claude.ai/artifact/M1nEmcFSHxv8Eh4Etwv6W4 while signed in). The canvas has 74 boards (39–46 are the Physics Lab, in `../Physics-Lab/`)
-and 17 implementation notes; this folder carries all of them into the repo.
+claude.ai/artifact/M1nEmcFSHxv8Eh4Etwv6W4 while signed in). The canvas has 80 boards (39–46 are the Physics Lab, in `../Physics-Lab/`)
+and 18 implementation notes; this folder carries all of them into the repo.
 
 **How to use it**
 
@@ -37,6 +37,7 @@ and 17 implementation notes; this folder carries all of them into the repo.
 | — | [Character UI: ff admin (#72), batch progress and builder, ASCII mode HUD](15-Character-UI.md) | #72 (+ issues to file) |
 | — | [Group 1 editors: Equation Studio, Examples + Morph, Region, Watermark, ColorGen, ASCII FX](16-Group1-Editors.md) | (issues to file) |
 | — | [Avalonia 12.2 re-analysis: features, design-vs-code gaps, reconsidered layouts](17-Avalonia-12.2-Reanalysis.md) | (issues to file) |
+| T-PAL | [Palette Builder redesign (Phase 5 track)](18-Palette-Builder.md) | (issues filed when the track comes up) |
 
 Cross-cutting pieces used by several areas are collected in
 [Shared-Components.md](Shared-Components.md).
@@ -73,8 +74,8 @@ Cross-cutting pieces used by several areas are collected in
 | `NN-*.md` | One spec per area (decisions, boards, Avalonia notes, rules) |
 | `Shared-Components.md` | Reusable controls and patterns |
 | `Project-Rules-Update.md` | Rule text to add to CLAUDE.md / CONTRIBUTING.md |
-| `images/NN-Board.png` | Boards 1–38 and 47–74, numbered as on the canvas |
-| `source/*.dc.html`, `source/canvas.json` | Board sources and canvas layout (with the 17 notes) |
+| `images/NN-Board.png` | Boards 1–38 and 47–80, numbered as on the canvas |
+| `source/*.dc.html`, `source/canvas.json` | Board sources and canvas layout (with the 18 notes) |
 | `source/render_boards.py` | Re-renders boards to PNG without the canvas |
 | `export-issues.ps1` | Snapshots issue bodies #2056–#2096 into `issues/` (local only; git-ignored) |
 
