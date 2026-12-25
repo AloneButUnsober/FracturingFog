@@ -308,9 +308,10 @@ public static class CalculatorGenApi
         // `iter` at the BLA insertion sites — pre-existing latent. Stub
         // when hasIter so the generated file still compiles; UseBla is
         // already forced off at the runtime gate path for iter-
-        // dependent equations via supportsPerturbation = false.
+        // dependent equations via supportsPerturbation = false. #2377 — the
+        // same for `prev`, whose pr / pi are not declared there either.
         string blaABody, blaBBody;
-        if (hasIter)
+        if (hasIter || hasPrev)
         {
             blaABody = "                    double Ar_new = 0.0, Ai_new = 0.0;";
             blaBBody = "                    double Br_new = 0.0, Bi_new = 0.0;";

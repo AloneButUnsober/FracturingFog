@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
-// #2371 / #2372 — the paths of a generated calculator agree with each other and with the live view on two points
+// #2371 / #2372 / #2377 — the paths of a generated calculator agree with each other and with the live view on two points
 // they did not: an iterate that is not a number, and the unit of the smooth count.
 
 using System;
@@ -49,6 +49,28 @@ public sealed class S2371GeneratedLoopParityTests(ITestOutputHelper output)
         Assert.Equal(live.IterationBuffer, c.AdaptiveAaIterations!);
         Assert.Equal(live.ColorBuffer, c.ColorBuffer);
         Assert.DoesNotContain(((dynamic)c).SmoothBuffer as float[] ?? [], float.IsNaN);
+    }
+
+    // #2377 — prev inside a partial derivative: the BLA body read names the template does not declare there.
+    [Theory]
+    [InlineData("z^2*prev + c", 1.2)]
+    [InlineData("z*exp(prev) + c", 0.5)]
+    [InlineData("sin(z)*prev + c", 0.8)]
+    public void An_Equation_That_Multiplies_Prev_Compiles(string dsl, double zoom)
+    {
+        var live = new UserEquationCalculator(W, H)
+        {
+            CenterX = -0.4, Zoom = zoom, MaxIterations = Iter, ColorMap = new HsvPalette(),
+            FractalParameters = new FractalParameters { UserEquationSource = dsl, EscapeRadius = 512 },   // the generated radius
+        };
+        live.Compile(dsl);
+        live.Calculate(CancellationToken.None);
+        int escaped = live.IterationBuffer.Count(n => n < Iter);
+        Assert.InRange(escaped, 500, W * H - 200);   // precondition
+        int[] got = Hot(dsl, zoom).AdaptiveAaIterations!;
+        int same = Enumerable.Range(0, W * H).Count(i => got[i] == live.IterationBuffer[i]);
+        output.WriteLine($"{dsl}: {escaped} escaped, {same} of {W * H} counts equal");
+        Assert.True(same > W * H * 99 / 100, $"{same} of {W * H}");   // rounding decides a chaotic pixel
     }
 
     [Theory]
