@@ -153,7 +153,8 @@ public sealed partial class UserEquationCalculator : IDeepZoom
                 pixelScale: pixelFx, derivExp2: ue, linearWarp: true, blaEpsilon: eps)
             : PerturbationEngine.Render(_plan!, centre, scale, width, Height, maxIt, sink,
                 ct, rowMaxIter: null, marked: marked, useBla: true, blaEpsilon: eps, warp: warp,
-                pixelScale: pixelFx, derivExp2: ue, linearWarp: true);
+                pixelScale: pixelFx, derivExp2: ue, linearWarp: true, periodicity: Periodicity);   // #1979
+        Interlocked.Add(ref _periodicPixels, LastPerturbationStats.PeriodicPixels);
         LastPrecisionLabel = "PT";
         return true;
     }

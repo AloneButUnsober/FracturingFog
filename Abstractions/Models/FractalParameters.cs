@@ -43,7 +43,8 @@ namespace FracturingFog.Models
         /// <see cref="AdaptiveAaThreshold"/> apart in a colour channel) take the
         /// extra samples, each until its mean settles within
         /// <see cref="AdaptiveAaTolerance"/>; the rest keep the one-sample colour.
-        /// Off by default (every pixel takes every sample, as before).</summary>
+        /// Off by default (every pixel takes every sample, as before). #1382 / #1814 — also
+        /// the other families whose pixels are computed one by one (AdaptiveAaCapabilities).</summary>
         public bool AdaptiveAa { get; set; }
 
         /// <summary>#1343 — Mandelbrot: solid-region skipping (Mariani–Silver). The
@@ -55,7 +56,9 @@ namespace FracturingFog.Models
         /// parabolic points (2–8x); a view whose interior is the main cardioid / period-2
         /// bulb (already free on the shallow path) renders ~0.7–0.9x. #1394 part 2 — also
         /// Julia and Multibrot (their in-set area is full too): 1.3–4x on Julia sets with
-        /// an inside and Multibrot sets. Off = every pixel iterated (byte-identical).</summary>
+        /// an inside and Multibrot sets (less since #1979, whose repeat check stops most of
+        /// those pixels early). #1811 — and the generated Z²–Z⁵: 22–31x on deep views inside
+        /// the set. Off = every pixel iterated (byte-identical).</summary>
         public bool SolidRegionSkip { get; set; }
 
         /// <summary>#1394 — with <see cref="SolidRegionSkip"/>: decide per frame. The grid
@@ -301,8 +304,8 @@ namespace FracturingFog.Models
         /// smooth+normal+DE path (full theming) rather than the raw-iter
         /// "converged" path. Default false = legacy behaviour (modulus + the
         /// #544 converged path), byte-identical. Honoured by the live DSL
-        /// calculators (UserEquation + Sandbox); CalcGen codegen support is
-        /// deferred (#860).</summary>
+        /// calculators (UserEquation + Sandbox) and, compiled in, by CalcGen
+        /// calculators (Compile &amp; Load, #860).</summary>
         public bool UserEquationBailoutReplacesModulus { get; set; } = false;
 
         /// <summary>
@@ -473,7 +476,8 @@ namespace FracturingFog.Models
         /// <summary>#1294 — the fixed c added each step in Nova Julia mode.</summary>
         public Complex NovaJuliaC { get; set; } = new Complex(-0.5, 0.0);
 
-        /// <summary>#1980 — opt-in chaos early-out for maps where nothing escapes (Nova, Newton): a pixel
+        /// <summary>#1980 — opt-in chaos early-out for maps where nothing escapes (Nova, Newton, and User
+        /// Equations of that kind: ChaosEarlyOutRule): a pixel
         /// that has not converged stops once its orbit's multiplier |Π f′(z_n)| passes
         /// 10^<see cref="ChaosEarlyOutLog10"/>, and colours as non-converged (as at the iteration cap).
         /// Off by default (frames unchanged). Idea: pauldelbrot, fractalforums.org topic 5693.</summary>

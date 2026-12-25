@@ -734,13 +734,16 @@
 
             <!-- #1947 — black hole + Bach-Weyl ring. -->
             <Grid IsVisible="{Binding IsBlackHoleRingOrbits}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Fate time limit:" VerticalAlignment="Center" IsVisible="{Binding BhRingIsFates}" />
                 <NumericUpDown Grid.Row="0" Grid.Column="1" IsVisible="{Binding BhRingIsFates}" Minimum="10" Maximum="10000000" Increment="500" FormatString="0.##########"
                                Value="{Binding BhRingFateTime, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="A launch still bound after this proper time takes the interior colour." />
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Tolerance:" VerticalAlignment="Center" />
                 <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0.0000000000001" Maximum="0.0001" Increment="0.000000000001" FormatString="0.#############"
                                Value="{Binding BhRingTolerance, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Integrator relative tolerance per step." />
+                <CheckBox Grid.Row="2" Grid.Column="1" Content="Adaptive anti-aliasing" IsVisible="{Binding BhRingIsFates}"
+                          IsChecked="{Binding AdaptiveAa, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="With the High / Ultra / Extreme quality presets, re-trace only the pixels that differ from a neighbour (the basin boundaries). Also used by export and --batch." />
             </Grid>
         </StackPanel>
     </Panel>

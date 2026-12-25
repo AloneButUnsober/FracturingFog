@@ -30,7 +30,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed class PrecisionFieldCalculator : IFractalCalculator, IHeightFieldSource
+public sealed class PrecisionFieldCalculator : IFractalCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, IHeightFieldSource
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -52,6 +52,14 @@ public sealed class PrecisionFieldCalculator : IFractalCalculator, IHeightFieldS
     public bool SupportsZoomPan => true;
 
     public FractalParameters FractalParameters { get; set; } = new();
+
+    /// <summary>#1814 — adaptive anti-aliasing (Supersampling.AccumulateAlt): with a mask
+    /// (Width × Height bytes) Calculate computes only the pixels whose byte is non-zero; the
+    /// others keep their buffer contents.</summary>
+    public byte[]? PixelMask { get; set; }
+    public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
+    /// <summary>Each pixel is computed from its own coordinate alone.</summary>
+    public bool MaskExact => true;
 
     // Bailout radius. 128 (not 2) gives a smoother continuous iteration count,
     // which sharpens the inter-tier difference near the boundary.
@@ -94,6 +102,7 @@ public sealed class PrecisionFieldCalculator : IFractalCalculator, IHeightFieldS
         double pixelPitch = FracturingFog.ViewState.ViewCamera.PixelPitch(Width, Height, Zoom);   // #1974: the camera's scale
         int width = Width, height = Height;
         double centerX = CenterX, centerY = CenterY;
+        byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1814
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
@@ -102,6 +111,7 @@ public sealed class PrecisionFieldCalculator : IFractalCalculator, IHeightFieldS
             double cy = centerY + (y - height * 0.5) * pixelPitch;
             for (int x = 0; x < width; x++)
             {
+                if (aaMask != null && aaMask[rowBase + x] == 0) continue;   // #1814
                 double cx = centerX + (x - width * 0.5) * pixelPitch;
 
                 Outcome lo = Iterate(lowTier, cx, cy, maxIter);

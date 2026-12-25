@@ -15,6 +15,8 @@
 //   --out, -o        Output directory. Defaults to ./Generated.
 //   --selftest       Also emit <Name>SelfTest.cs validating scalar↔AVX2.
 //   --dry-run        Print to stdout instead of writing files.
+//   --bail-if COND   Stop an orbit when COND holds (z, c, prev, n); beside the |z| test (#860).
+//   --bail-only      With --bail-if: COND is the only escape test.
 
 using System.Text;
 using FracturingFog.CalculatorGen.Parser;
@@ -32,6 +34,8 @@ public static class Program
         bool selfTest    = false;
         bool analyze     = false;
         double bailout   = 512.0;
+        string? bailIf   = null;
+        bool bailOnly    = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -45,6 +49,8 @@ public static class Program
                 case "--analyze":               analyze  = true; break;
                 case "--bailout":              bailout  = double.Parse(args[++i],
                     System.Globalization.CultureInfo.InvariantCulture); break;
+                case "--bail-if":              bailIf   = args[++i]; break;
+                case "--bail-only":            bailOnly = true; break;
                 case "--help": case "-h":      PrintHelp(); return 0;
                 default:
                     Console.Error.WriteLine($"Unknown arg: {args[i]}");
@@ -118,7 +124,13 @@ public static class Program
             return 2;
         }
 
-        var result = CalculatorGenApi.Generate(equation, name, selfTest, bailout);
+        if (bailOnly && string.IsNullOrWhiteSpace(bailIf))
+        {
+            Console.Error.WriteLine("--bail-only requires --bail-if.");
+            return 2;
+        }
+
+        var result = CalculatorGenApi.Generate(equation, name, selfTest, bailout, new StopCondition(bailIf, bailOnly));
         if (!result.Ok)
         {
             Console.Error.WriteLine(result.Error);
@@ -158,6 +170,7 @@ public static class Program
 @"CalculatorGen v0.2
 Usage:
   CalculatorGen --equation ""z*z + c"" --name MandelbrotZ2 [--out DIR] [--selftest] [--dry-run]
+                [--bail-if ""n > 0 && abs(z - prev) < 1e-6"" [--bail-only]]
 
 Equation grammar
   Tokens:    z   c   real-literal   + - *   ^Int   ( )

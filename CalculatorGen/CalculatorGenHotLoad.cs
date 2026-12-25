@@ -85,22 +85,25 @@ public static class CalculatorGenHotLoad
         foreach (var k in staleKeys) _cache.Remove(k);
     }
 
-    private static string CacheKey(string equation, string name) => $"{equation}{name}";
+    // #860 — the stop condition is compiled in, so it is part of the key.
+    private static string CacheKey(string equation, string name, StopCondition stop)
+        => $"{equation}{name}" + (stop.IsSet ? $"{(stop.ReplacesModulus ? '!' : '+')}{stop.Source!.Trim()}" : "");
 
     /// <summary>
     /// Generate, Roslyn-compile, and load a calculator. Returns the
     /// resulting <see cref="Type"/> on success — the caller activates it
     /// via <see cref="Activator.CreateInstance"/> with the
     /// <c>(int width, int height)</c> constructor signature shared by all
-    /// generated calculators.
+    /// generated calculators. <paramref name="stop"/> is the User Equation
+    /// 'Bail if' condition (#860).
     /// </summary>
-    public static HotLoadResult TryCompileAndLoad(string equation, string name)
+    public static HotLoadResult TryCompileAndLoad(string equation, string name, StopCondition stop = default)
     {
-        var gen = CalculatorGenApi.Generate(equation, name, includeSelfTest: false);
+        var gen = CalculatorGenApi.Generate(equation, name, includeSelfTest: false, stop: stop);
         if (!gen.Ok)
             return new HotLoadResult(null, gen.Error);
 
-        string key = CacheKey(equation, gen.ClassName);
+        string key = CacheKey(equation, gen.ClassName, stop);
         lock (_gate)
         {
             if (_cache.TryGetValue(key, out var cached))
@@ -215,6 +218,7 @@ public static class CalculatorGenHotLoad
     //   <PersistDir>/<ClassName>.cs        — generated calculator source
     //   <PersistDir>/<ClassName>.meta.txt  — the source equation string for
     //                                        round-trip into the editor
+    //   <PersistDir>/<ClassName>.bail.txt  — its 'Bail if' condition, when it has one (#860)
     public static string PersistDir { get; set; } = DefaultPersistDir();
 
     public static string DefaultPersistDir()
@@ -240,9 +244,9 @@ public static class CalculatorGenHotLoad
     /// in the status bar. Idempotent on the source path — re-saving the same
     /// name overwrites the previous .cs.
     /// </summary>
-    public static PersistResult PersistAndLoad(string equation, string name)
+    public static PersistResult PersistAndLoad(string equation, string name, StopCondition stop = default)
     {
-        var gen = CalculatorGenApi.Generate(equation, name, includeSelfTest: false);
+        var gen = CalculatorGenApi.Generate(equation, name, includeSelfTest: false, stop: stop);
         if (!gen.Ok)
             return new PersistResult(null, null, equation, null, gen.Error);
 
@@ -260,6 +264,7 @@ public static class CalculatorGenHotLoad
             File.WriteAllText(Path.Combine(dir, gen.ClassName + LangSuffix),
                 FracturingFog.Models.EquationMigration.CurrentLanguageVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 new UTF8Encoding(false));
+            WriteStop(Path.Combine(dir, gen.ClassName + StopSuffix), stop);   // #860
         }
         catch (Exception ex)
         {
@@ -267,10 +272,38 @@ public static class CalculatorGenHotLoad
                 $"Persist write failed: {ex.Message}");
         }
 
-        var load = TryCompileAndLoad(equation, name);
+        var load = TryCompileAndLoad(equation, name, stop);
         if (!load.Ok)
             return new PersistResult(null, srcPath, equation, gen.ClassName, load.Error);
         return new PersistResult(load.CalculatorType, srcPath, equation, gen.ClassName, null);
+    }
+
+    /// <summary>#860 — the file next to a persisted calculator's .meta.txt with its 'Bail if' condition: the
+    /// first line says how it is used (<see cref="StopBeside"/> or <see cref="StopInstead"/>), the rest is the
+    /// condition. No file: no condition.</summary>
+    public const string StopSuffix = ".bail.txt";
+    private const string StopBeside = "beside-radius";
+    private const string StopInstead = "instead-of-radius";
+
+    // Saving a name again replaces its files, so without a condition the old one goes.
+    private static void WriteStop(string path, StopCondition stop)
+    {
+        if (stop.IsSet)
+            File.WriteAllText(path, (stop.ReplacesModulus ? StopInstead : StopBeside) + "\n" + stop.Source!.Trim(), new UTF8Encoding(false));
+        else if (File.Exists(path))
+            File.Delete(path);
+    }
+
+    private static StopCondition ReadStop(string path)
+    {
+        if (!File.Exists(path)) return default;
+        string text = File.ReadAllText(path);
+        int nl = text.IndexOf('\n');
+        string how = (nl < 0 ? text : text.Substring(0, nl)).Trim();
+        string cond = nl < 0 ? "" : text.Substring(nl + 1).Trim();
+        if (cond.Length == 0 || (how != StopBeside && how != StopInstead))
+            throw new FormatException($"{Path.GetFileName(path)}: expected '{StopBeside}' or '{StopInstead}' and a condition.");
+        return new StopCondition(cond, how == StopInstead);
     }
 
     /// <summary>#1088 — marker next to a persisted calculator's .meta.txt holding
@@ -347,7 +380,14 @@ public static class CalculatorGenHotLoad
             string baseName = className.EndsWith("Calculator", StringComparison.Ordinal)
                 ? className.Substring(0, className.Length - "Calculator".Length)
                 : className;
-            var load = TryCompileAndLoad(equation, baseName);
+            StopCondition stop;   // #860
+            try { stop = ReadStop(Path.Combine(dir, className + StopSuffix)); }
+            catch (Exception ex)
+            {
+                result.Add(new PersistedEntry(srcPath, className, equation, null, ex.Message));
+                continue;
+            }
+            var load = TryCompileAndLoad(equation, baseName, stop);
             result.Add(new PersistedEntry(srcPath, className, equation,
                 load.CalculatorType, load.Error));
         }

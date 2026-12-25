@@ -87,6 +87,21 @@ namespace FracturingFog.Models
             return r.Ast!;
         }
 
+        /// <summary>#860 — parse a condition (the User Equation 'Bail if' text) with the unified language and
+        /// lower it: true when its value is not zero, as in the interpreter. Throws
+        /// <see cref="FormatException"/> with the parse error or the refusal.</summary>
+        public static CondNode ParseAndLowerCondition(string source)
+        {
+            var e = EquationLanguage.Parse(source);
+            try
+            {
+                var (node, size) = new Lowerer().Cond(e.Root);
+                if (size > MaxNodes) throw new Refused(TooLarge(size));
+                return node;
+            }
+            catch (Refused r) { throw new FormatException(r.Message); }
+        }
+
         private static string TooLarge(long size) =>
             $"CalcGen can't compile this equation: inlining its bindings gives {size} terms (limit {MaxNodes}). " +
             "The live view still renders it.";
@@ -327,6 +342,13 @@ namespace FracturingFog.Models
             {
                 switch (n)
                 {
+                    case SbxLet let:   // #860: a condition with its own bindings
+                    {
+                        bool had = _locals.TryGetValue(let.Slot, out var prior);
+                        _locals[let.Slot] = Value(let.Value);
+                        try { return Cond(let.Body); }
+                        finally { if (had) _locals[let.Slot] = prior; else _locals.Remove(let.Slot); }
+                    }
                     case SbxBinary { Op: "&&" } b:
                     {
                         var l = Cond(b.A); var r = Cond(b.B);

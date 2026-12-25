@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:pf="using:FracturingFog.UI.Avalonia.Views.ParamForms"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.PhysicsWavesForm"
              x:DataType="vm:FractalParamsViewModel">
 
@@ -217,6 +218,9 @@
                                IsVisible="{Binding IsSlitCascadeDomain}"
                                ToolTip.Tip="How many phase lines per turn (1 to 64). A vortex of charge ℓ has n·|ℓ| lines meeting at its core." />
             </Grid>
+
+            <!-- #1814: adaptive anti-aliasing (shared panel). -->
+            <pf:AdaptiveAa2DPanel IsVisible="{Binding IsAdaptiveAa2D}" />
         </StackPanel>
 
         <StackPanel x:Name="DetectionsPage" Spacing="6">

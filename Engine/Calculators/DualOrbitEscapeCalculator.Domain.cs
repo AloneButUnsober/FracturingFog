@@ -91,6 +91,7 @@ public sealed partial class DualOrbitEscapeCalculator
             for (int x = 0; x < width; x++)
             {
                 int idx = rowBase + x;
+                if (Skip(idx)) continue;
                 byte f = flags[idx];
                 bool zEsc = (f & FlagZEsc) != 0, cEsc = (f & FlagCEsc) != 0, cFirst = (f & FlagCFirst) != 0;
                 float tc = haveAngles ? thC[idx] : float.NaN;

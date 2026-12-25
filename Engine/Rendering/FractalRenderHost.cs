@@ -28,6 +28,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using FracturingFog.Calculators;
+using FracturingFog.Calculators.Generated;
 using FracturingFog.Imaging;
 using FracturingFog.Interefaces;
 using FracturingFog.Models;
@@ -4752,21 +4753,11 @@ namespace FracturingFog.Rendering
                     sc.FractalParameters = ViewState.FractalParameters;
                     sc.InteriorAlpha = ViewState.FractalParameters?.InteriorAlpha ?? 255;  // #830
                     break;
-                // #831 — generated polynomial calcs (Z2..Z5 / Tricorn / BurningShip).
-                // They carry no FractalParameters (pure polynomial) but share the
-                // IterationBuffer + >= maxIt in-set invariant, so they take the knob.
-                case FracturingFog.Calculators.Generated.MandelbrotZ2Calculator gz2a:
-                    gz2a.InteriorAlpha = ViewState.FractalParameters?.InteriorAlpha ?? 255; break;
-                case FracturingFog.Calculators.Generated.MandelbrotZ3Calculator gz3a:
-                    gz3a.InteriorAlpha = ViewState.FractalParameters?.InteriorAlpha ?? 255; break;
-                case FracturingFog.Calculators.Generated.MandelbrotZ4Calculator gz4a:
-                    gz4a.InteriorAlpha = ViewState.FractalParameters?.InteriorAlpha ?? 255; break;
-                case FracturingFog.Calculators.Generated.MandelbrotZ5Calculator gz5a:
-                    gz5a.InteriorAlpha = ViewState.FractalParameters?.InteriorAlpha ?? 255; break;
-                case FracturingFog.Calculators.Generated.TricornCalculator gtc:
-                    gtc.InteriorAlpha = ViewState.FractalParameters?.InteriorAlpha ?? 255; break;
-                case FracturingFog.Calculators.Generated.BurningShipCalculator gbs:
-                    gbs.InteriorAlpha = ViewState.FractalParameters?.InteriorAlpha ?? 255; break;
+                // #831 / #1811 / #1814 — the generated calculators (Z2..Z5 / Tricorn / BurningShip and
+                // a Compile & Load equation) read no FractalParameters; they are handed what applies.
+                case FracturingFog.Calculators.Generated.IGeneratedCalculator g:
+                    g.Take(ViewState.FractalParameters, solidRegions: ViewState.FractalType != FractalType.UserEquation);
+                    break;
             }
             // #1734 — the 3D math overlay depth-tests against the frame's depth.
             if (alt is IDepthAovSource depthSource) depthSource.DepthRequested = MathOverlayEnabled && ViewState.Is3D;

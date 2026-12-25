@@ -289,7 +289,12 @@ public static class ColorGenApi
     }
 
     private static string EscapeQuotes(string s)
-        => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", " ");
+        => PlainBreaks(s).Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", " ");
+
+    // #2370 — C# ends a // comment, and a string literal, at these three as well as at CR and LF; the DSL's
+    // own comments end at LF only, so the text of one could go on as code.
+    private static string PlainBreaks(string s)
+        => (s ?? "").Replace('\u0085', ' ').Replace('\u2028', ' ').Replace('\u2029', ' ');
 
     /// <summary>Verbatim-string-literal escape: inside @"…", only `"`
     /// needs doubling. The HLSL emitter doesn't produce `"` chars (no DSL
@@ -312,7 +317,7 @@ public static class ColorGenApi
     private static string CommentBlock(string s)
     {
         var sb = new System.Text.StringBuilder();
-        foreach (var line in (s ?? "").Replace("\r", "").Split('\n'))
+        foreach (var line in PlainBreaks(s).Replace("\r", "").Split('\n'))
         {
             sb.Append("//   ").AppendLine(line);
         }

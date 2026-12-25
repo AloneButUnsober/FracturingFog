@@ -536,6 +536,14 @@ public sealed class Avx2Emitter : EmitterBase
         return tre;
     }
 
+    /// <summary>#860 — the prelude that computes a condition's per-lane mask (all ones: true), and the
+    /// name of the mask.</summary>
+    public string EmitConditionMask(CondNode cond, out string mask)
+    {
+        mask = EmitMask(cond);
+        return _prelude.ToString();
+    }
+
     /// <summary>Render the prelude SSA temps + the two final new-value
     /// assignments. <paramref name="prefix"/> determines the output names
     /// (e.g. "z" → zr_new, zi_new ; "d" → dr_new, di_new).</summary>

@@ -271,15 +271,17 @@ public sealed class QdDirectEmitter : EmitterBase
         switch (t)
         {
             case CondRe r:
-                return $"({Emit(r.Of).Re}).X0";
+                return $"((QD)({Emit(r.Of).Re})).X0";   // #860: a literal operand is a double
             case CondIm im:
                 var ev = Emit(im.Of);
-                return ev.ImZero ? "0.0" : $"({ev.Im}).X0";
+                return ev.ImZero ? "0.0" : $"((QD)({ev.Im})).X0";
             case CondAbs2 a:
                 var av = Emit(a.Of);
-                string reSq = $"(({av.Re}).X0 * ({av.Re}).X0)";
+                string re = $"((QD)({av.Re})).X0";
+                string reSq = $"({re} * {re})";
                 if (av.ImZero) return reSq;
-                return $"({reSq} + ({av.Im}).X0 * ({av.Im}).X0)";
+                string im2 = $"((QD)({av.Im})).X0";
+                return $"({reSq} + {im2} * {im2})";
             case CondArg ag:
                 var agv = Emit(ag.Of);
                 string agRe = $"((QD)({agv.Re})).X0";
@@ -293,6 +295,9 @@ public sealed class QdDirectEmitter : EmitterBase
                 throw new InvalidOperationException($"QdDirectEmitter: unhandled CondTerm {t.GetType().Name}");
         }
     }
+
+    /// <summary>#860 — a condition as a C# bool expression over the quad-double state.</summary>
+    public string EmitCondition(CondNode cond) => RenderCond(cond);
 
     public string EmitQdDirectBody(AstNode root, string indent)
     {

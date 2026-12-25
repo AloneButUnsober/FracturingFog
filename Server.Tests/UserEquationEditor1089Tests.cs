@@ -23,6 +23,7 @@ using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using FracturingFog.CalculatorGen;
 using FracturingFog.Abstractions;
 using FracturingFog.Models;
 using FracturingFog.UI.Avalonia.ViewModels;
@@ -98,7 +99,7 @@ public sealed class UserEquationEditor1089Tests
         var vm = NewEditor(new FractalParameters { UserEquationSource = "z^3 + c", UserEquationUseCalcGen = true });
         var gate = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         string? gotEquation = null;
-        vm.HotLoadRequested += (eq, _) => { gotEquation = eq; return gate.Task; };
+        vm.HotLoadRequested += (eq, _, _) => { gotEquation = eq; return gate.Task; };
 
         Assert.Equal(UserEquationViewModel.CalcGenCompileState.Idle, vm.CompileState);
         var run = vm.HotLoadViaCalcGenCommand.Execute().ToTask();
@@ -117,11 +118,113 @@ public sealed class UserEquationEditor1089Tests
         Assert.Equal(UserEquationViewModel.CalcGenCompileState.Idle, vm.CompileState);
     }
 
+    // ── 'Bail if' in a compiled calculator (#860) ──
+
+    [Fact]
+    public async Task CompileAndLoad_HandsOverBailIf_AndChangingItReturnsToTheInterpreter()
+    {
+        var p = new FractalParameters
+        {
+            UserEquationSource = "sin(z) + c", UserEquationUseCalcGen = true,
+            UserEquationBailoutCondition = "abs(im(z)) > 50", UserEquationBailoutReplacesModulus = true,
+        };
+        var vm = NewEditor(p);
+        Assert.Contains("'Bail if' is compiled in as the only escape test", vm.CalcGenReport);
+        var got = new System.Collections.Generic.List<StopCondition>();
+        vm.HotLoadRequested += (_, _, stop) => { got.Add(stop); return Task.FromResult<string?>(null); };
+        vm.HotLoadAndPersistRequested += (_, _, stop) => { got.Add(stop); return Task.FromResult<(string?, string?)>((null, "x.cs")); };
+        int live = 0, renders = 0;
+        vm.CompileRequested += () => live++;
+        vm.RenderRequested += () => renders++;
+
+        await vm.HotLoadViaCalcGenCommand.Execute().ToTask();
+        Assert.Equal(new StopCondition("abs(im(z)) > 50", true), Assert.Single(got));
+        Assert.Equal(UserEquationViewModel.CalcGenCompileState.Compiled, vm.CompileState);
+
+        vm.BailoutCondition = "abs(im(z)) > 40";   // the loaded calculator has the old one
+        Assert.Equal(UserEquationViewModel.CalcGenCompileState.Idle, vm.CompileState);
+        Assert.Equal((1, 0), (live, renders));
+
+        await vm.HotLoadAndPersistCommand.Execute().ToTask();
+        Assert.Equal(new StopCondition("abs(im(z)) > 40", true), got[1]);
+        vm.BailoutReplacesModulus = false;
+        Assert.Equal(UserEquationViewModel.CalcGenCompileState.Idle, vm.CompileState);
+        Assert.Equal((2, 0), (live, renders));
+        Assert.Contains("'Bail if' is compiled in beside the escape radius", vm.CalcGenReport);
+
+        vm.BailoutReplacesModulus = true;          // nothing loaded: only a render
+        Assert.Equal((2, 1), (live, renders));
+        vm.BailoutCondition = null;
+        Assert.DoesNotContain("Bail if", vm.CalcGenReport);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnEditWhileItCompiles_DoesNotShowAsCompiled(bool persist)
+    {
+        foreach (bool condition in new[] { false, true })
+        {
+            var vm = NewEditor(new FractalParameters { UserEquationSource = "z^3 + c", UserEquationUseCalcGen = true });
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            vm.HotLoadRequested += async (_, _, _) => { await gate.Task; return null; };
+            vm.HotLoadAndPersistRequested += async (_, _, _) => { await gate.Task; return (null, "x.cs"); };
+            int live = 0;
+            vm.CompileRequested += () => live++;
+            var run = (persist ? vm.HotLoadAndPersistCommand : vm.HotLoadViaCalcGenCommand).Execute().ToTask();
+            if (condition) vm.BailoutCondition = "n > 9"; else vm.Source = "z^4 + c";
+            gate.SetResult();
+            await run;
+            Assert.Equal(UserEquationViewModel.CalcGenCompileState.Idle, vm.CompileState);
+            Assert.Equal(1, live);   // the host drops the calculator it just installed
+        }
+    }
+
+    [Fact]
+    public void ABailIfCalcGenCantCompile_IsReportedBeforeCompiling()
+    {
+        var vm = NewEditor(new FractalParameters { UserEquationSource = "z^2 + c", UserEquationUseCalcGen = true });
+        Assert.False(vm.StatusIsError);
+        vm.BailoutCondition = "sqrt(re(c)) < 2";
+        Assert.True(vm.StatusIsError);
+        Assert.Contains("Bail if", vm.StatusText);
+        Assert.Contains("can't compile", vm.CalcGenReport);
+        // Generate takes the condition too: it stops here and writes no file.
+        vm.GenerateViaCalcGenCommand.Execute().Subscribe();
+        Assert.True(vm.StatusIsError);
+        Assert.StartsWith("CalcGen: Bail if: ", vm.StatusText);
+        vm.BailoutCondition = "abs(z - prev) < 1e-6";
+        Assert.False(vm.StatusIsError);
+        Assert.Equal("off", vm.PreviewPerturbText);
+        vm.BailoutCondition = "";
+        Assert.Equal("on", vm.PreviewPerturbText);
+    }
+
+    [Fact]
+    public void ACookbookEntry_BringsItsBailIf_AndClearsTheLastOnes()
+    {
+        var p = new FractalParameters { UserEquationSource = "z^2 + c" };
+        var vm = NewEditor(p);
+        var sine = System.Linq.Enumerable.First(EquationCookbook.Entries, e => e.BailoutCondition != null);
+        vm.ApplyCookbookEntry(sine);
+        Assert.True(vm.UseCalcGen);
+        Assert.Equal((sine.BailoutCondition, true), (p.UserEquationBailoutCondition, p.UserEquationBailoutReplacesModulus));
+        vm.ApplyCookbookEntry(EquationCookbook.Entries[0]);
+        Assert.Null(EquationCookbook.Entries[0].BailoutCondition);
+        Assert.Equal((null, false), (p.UserEquationBailoutCondition, p.UserEquationBailoutReplacesModulus));
+        Assert.True(vm.UseCalcGen);
+        foreach (var e in EquationCookbook.Entries)
+        {
+            var g = CalculatorGenApi.Preview(e.DslSource, new StopCondition(e.BailoutCondition, e.BailoutReplacesModulus));
+            Assert.True(g.Ok, $"{e.Name}: {g.Error}");
+        }
+    }
+
     [Fact]
     public async Task CompileAndLoad_Failure_IsShownAsFailed()
     {
         var vm = NewEditor(new FractalParameters { UserEquationSource = "z^3 + c", UserEquationUseCalcGen = true });
-        vm.HotLoadRequested += (_, _) => Task.FromResult<string?>("Compile failed: CS0001 boom");
+        vm.HotLoadRequested += (_, _, _) => Task.FromResult<string?>("Compile failed: CS0001 boom");
         await vm.HotLoadViaCalcGenCommand.Execute().ToTask();
         Assert.Equal(UserEquationViewModel.CalcGenCompileState.Failed, vm.CompileState);
         Assert.True(vm.CompileFailed);
@@ -134,7 +237,7 @@ public sealed class UserEquationEditor1089Tests
     {
         var vm = NewEditor(new FractalParameters { UserEquationSource = "return Complex.Pow(z, 3) + c;", UserEquationUseCalcGen = true });
         string? gotEquation = null;
-        vm.HotLoadRequested += (eq, _) => { gotEquation = eq; return Task.FromResult<string?>(null); };
+        vm.HotLoadRequested += (eq, _, _) => { gotEquation = eq; return Task.FromResult<string?>(null); };
         await vm.HotLoadViaCalcGenCommand.Execute().ToTask();
         Assert.NotNull(gotEquation);
         Assert.DoesNotContain("Complex", gotEquation);
@@ -244,6 +347,35 @@ public sealed class UserEquationEditor1089Tests
 
         vm.UseCalcGen = false;                    // off: only the interpreter matters
         Assert.False(vm.StatusIsError);
+    }
+
+    // #1980 — the chaos early-out's controls: a re-render when it matters, and the reason when it is not used.
+    [Fact]
+    public void ChaosEarlyOut_Renders_And_Says_Why_It_Is_Not_Used()
+    {
+        var p = new FractalParameters { UserEquationSource = "z*z + c" };
+        var vm = NewEditor(p);
+        int renders = 0; var raised = new System.Collections.Generic.List<string?>();
+        vm.RenderRequested += () => renders++;
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        Assert.Equal("", vm.ChaosStatus);
+        vm.ChaosEarlyOutLog10 = 150;                 // off: nothing to render
+        Assert.Equal((0, 150.0), (renders, p.ChaosEarlyOutLog10));
+        vm.ChaosEarlyOut = true;
+        Assert.True(p.ChaosEarlyOut);
+        Assert.Equal(1, renders);
+        Assert.Contains("Bail if", vm.ChaosStatus);
+        vm.BailoutCondition = "abs(z - prev) < 0.0001";
+        Assert.Contains("infinity", vm.ChaosStatus);
+        raised.Clear();
+        vm.Source = "z - (z^3 - 1)/(3*z^2) + c";
+        vm.TriggerCompile();
+        Assert.Contains(nameof(vm.ChaosStatus), raised);
+        Assert.Equal("", vm.ChaosStatus);
+        vm.ChaosEarlyOutLog10 = 9000;                // clamped
+        Assert.Equal(300, p.ChaosEarlyOutLog10);
+        vm.RealNewtonPotential = "x^2 + y^2";
+        Assert.Contains("Newton", vm.ChaosStatus);
     }
 
     // Morph validates with the equation language, as each frame's compile does

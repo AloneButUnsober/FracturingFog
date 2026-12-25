@@ -55,7 +55,8 @@ public readonly record struct PerturbationStats(
     long IterationsSaved = 0,   // #1980 — iterations those pixels did not run
     long FixedPointPixels = 0,   // #1936 — pixels finished against the critical fixed point's constant orbit
     long AlonePixels = 0,    // #1940 — pixels finished without the reference, in plain double
-    int ReferenceBits = 0);  // #1940 — the main reference's precision
+    int ReferenceBits = 0,   // #1940 — the main reference's precision
+    long PeriodicPixels = 0);   // #1979 — pixels stopped where their state repeated
 
 public static partial class PerturbationEngine
 {
@@ -122,7 +123,20 @@ public static partial class PerturbationEngine
     /// there could take its own sub-tolerance step inside the skip.</summary>
     public const double StepBlaGuard = 1e-2;
 
-    private sealed class Reference
+    /// <summary>#1811 — the main reference (orbit and BLA table) of one frame, for a caller that renders the
+    /// frame in several masked passes: the first <see cref="Render"/> given it builds the reference, the later
+    /// ones reuse it. Every other argument that shapes the reference (plan, centre, scale, size, cap, BLA and
+    /// convergence settings) must be the same in all of them.</summary>
+    public sealed class FrameReference
+    {
+        internal Reference? Main;
+        internal int Precision;
+
+        /// <summary>Main references built into this so far (1 once its frame has started).</summary>
+        public int Built { get; internal set; }
+    }
+
+    internal sealed class Reference
     {
         public double[] Zr = Array.Empty<double>(), Zi = Array.Empty<double>();
         public int Len;           // valid Z_0 .. Z_{Len−1}
@@ -137,12 +151,17 @@ public static partial class PerturbationEngine
 
     // #1921 — per-frame constants a pixel needs: the offset unit's exponent (0: complex units) and the
     // sink's derivative unit.
-    private readonly record struct Frame(int S0, int DerivExp2, ExitSink? Exit = null);
+    // CycleCap (#1979): the frame's iteration cap when the caller lets a pixel whose state repeats stop
+    // there, else 0. A pixel under a lower cap of its row's own is not checked.
+    private readonly record struct Frame(int S0, int DerivExp2, ExitSink? Exit = null, int CycleCap = 0);
 
     /// <summary>Render a frame. Pixel (x, y) sits at the centre + ((x − w/2)·scale, (y − h/2)·scale)
     /// (EscapeTimeCalculator's convention), moved by <paramref name="warp"/> when given.
     /// #1921: <paramref name="pixelScale"/>, when given, is the scale (any depth; <paramref name="scale"/>
-    /// is then ignored), and the sink gets the derivative times 2^−<paramref name="derivExp2"/>.</summary>
+    /// is then ignored), and the sink gets the derivative times 2^−<paramref name="derivExp2"/>.
+    /// #1979: with <paramref name="periodicity"/> a pixel whose state repeats exactly stops there and is
+    /// reported at the cap; the z and derivative its sink then gets are not those of the cap, so only a
+    /// caller that keeps neither for an in-set pixel may ask for it.</summary>
     public static PerturbationStats Render(
         IPerturbationPlan plan, ExactCentre centre, double scale, int width, int height, int maxIter,
         PixelSink sink, CancellationToken ct,
@@ -151,7 +170,7 @@ public static partial class PerturbationEngine
         Func<double, double, (double X, double Y)>? warp = null,
         Convergence? converge = null,
         FloatExp? pixelScale = null, int derivExp2 = 0, int fxBelowLog2 = FxScaleLog2, bool linearWarp = false,
-        ExitSink? exitSink = null)
+        ExitSink? exitSink = null, bool periodicity = false, FrameReference? frameReference = null)
     {
         int prec = centre.Precision;
         if (exitSink != null && plan is not EntirePlan)
@@ -170,7 +189,7 @@ public static partial class PerturbationEngine
                 s0 = (int)ps.E; scale = ps.M;
             }
         }
-        var frame = new Frame(s0, derivExp2, exitSink);
+        var frame = new Frame(s0, derivExp2, exitSink, periodicity ? maxIter : 0);
         var (jcr, jci) = plan is PowerPlan pp && !plan.ParameterPlane ? pp.JuliaC(prec) : (BigFloat.Zero(prec), BigFloat.Zero(prec));
         double dcMax = Math.ScaleB(Math.Sqrt(width * width + height * height) * 0.5 * scale, s0);   // 0 past double: see the header
 
@@ -225,18 +244,24 @@ public static partial class PerturbationEngine
             return warp != null ? warp(ox, oy) : (ox, oy);
         }
 
-        long rebases = 0, skips = 0, poleFlags = 0, scaled = 0, chaosStops = 0, saved = 0, fixedPt = 0, alone = 0;
+        long rebases = 0, skips = 0, poleFlags = 0, scaled = 0, chaosStops = 0, saved = 0, fixedPt = 0, alone = 0, cycles = 0;
         // Glitched pixels (dynamic plane): index → the iteration it glitched at.
         var glitched = new ConcurrentBag<(int Idx, int Iter)>();
 
-        var main = Build(0, 0);
-        // #1940 — more bits, when the frame shrinks on the way below what the zoom's precision resolves.
-        for (int k = 0; plan is EntirePlan e0 && k < 4; k++)
+        Reference main;
+        if (frameReference?.Main is { } kept) { main = kept; prec = frameReference.Precision; }   // #1811
+        else
         {
-            int bits = EntireOrbitBits(e0, main, frame, scale);
-            if (bits + 48 <= prec) break;
-            prec = bits + 64;
             main = Build(0, 0);
+            // #1940 — more bits, when the frame shrinks on the way below what the zoom's precision resolves.
+            for (int k = 0; plan is EntirePlan e0 && k < 4; k++)
+            {
+                int bits = EntireOrbitBits(e0, main, frame, scale);
+                if (bits + 48 <= prec) break;
+                prec = bits + 64;
+                main = Build(0, 0);
+            }
+            if (frameReference != null) { ct.ThrowIfCancellationRequested(); frameReference.Main = main; frameReference.Precision = prec; frameReference.Built++; }
         }
         var po = new ParallelOptions { CancellationToken = ct };
         Parallel.For(0, height, po, y =>
@@ -257,6 +282,7 @@ public static partial class PerturbationEngine
             Interlocked.Add(ref scaled, st.Scaled);
             Interlocked.Add(ref chaosStops, st.Chaos); Interlocked.Add(ref saved, st.Saved);
             Interlocked.Add(ref fixedPt, st.FixedPt); Interlocked.Add(ref alone, st.Alone);
+            Interlocked.Add(ref cycles, st.Cycles);
         });
 
         int glitchedCount = glitched.Count, refs = 1, direct = 0;
@@ -286,6 +312,7 @@ public static partial class PerturbationEngine
                 Interlocked.Add(ref scaled, st.Scaled);
                 Interlocked.Add(ref chaosStops, st.Chaos); Interlocked.Add(ref saved, st.Saved);
                 Interlocked.Add(ref fixedPt, st.FixedPt); Interlocked.Add(ref alone, st.Alone);
+                Interlocked.Add(ref cycles, st.Cycles);
                 if (g >= 0) next.Add((p.Idx, g));
             });
             pending = new List<(int Idx, int Iter)>(next);
@@ -305,10 +332,25 @@ public static partial class PerturbationEngine
         }
         return new PerturbationStats(main.Len, refs, rebases, skips, glitchedCount, direct, Interlocked.Read(ref poleFlags),
                                      Interlocked.Read(ref scaled), Interlocked.Read(ref chaosStops),
-                                     Interlocked.Read(ref saved), Interlocked.Read(ref fixedPt), Interlocked.Read(ref alone), prec);
+                                     Interlocked.Read(ref saved), Interlocked.Read(ref fixedPt), Interlocked.Read(ref alone), prec,
+                                     Interlocked.Read(ref cycles));
     }
 
-    private struct Counters { public long Rebases, Skips, PoleFlags, Scaled, Chaos, Saved, FixedPt, Alone; }
+    private struct Counters { public long Rebases, Skips, PoleFlags, Scaled, Chaos, Saved, FixedPt, Alone, Cycles; }
+
+    // #1979 — the engine's periodicity check (MandelbrotCalculator's #1803, for every plan that rebases).
+    // A repeat of z proves nothing here: the pixel's state is (m, δ), and beside a repelling cycle Z + δ
+    // rounds to the reference's own periodic Z. Right after a rebase m = 0, so the state is δ alone, and a
+    // δ that repeats bit for bit repeats everything after it. With skips there is one more input, the
+    // furthest iteration one may reach, min(Len − 1, m + cap − iter): between two rebases that is Len − 1
+    // for both when a whole reference still fits below the cap. A plan that never rebases (a dynamic plane,
+    // two states) has no such moment; there an in-set pixel stays near an in-set reference and skips.
+    private static bool Repeats(ref OrbitRepeat rep, in Frame f, Reference r, double dr, double di, int iter, int maxIter, ref Counters c)
+    {
+        if (f.CycleCap != maxIter || (r.Bla != null || r.Bla2 != null) && maxIter - iter < r.Len || !rep.Hit(dr, di)) return false;
+        c.Cycles++; c.Saved += maxIter - iter;
+        return true;
+    }
 
     private static Reference BuildReference(IPerturbationPlan plan, BigFloat cr, BigFloat ci, BigFloat jcr, BigFloat jci,
                                             int prec, int maxIter, CancellationToken ct)
@@ -631,6 +673,7 @@ public static partial class PerturbationEngine
         double bail = plan.Bailout2;
         var bla = r.Bla;
         int m = st.M, iter = st.Iter;
+        var rep = OrbitRepeat.Start();   // #1979
         for (; iter < maxIter; iter++)
         {
             if (bla != null)
@@ -670,6 +713,7 @@ public static partial class PerturbationEngine
                 {
                     dr = zr; di = zi; Zr = 0; Zi = 0; m = 0;   // rebase: Z₀ = 0 (the critical point)
                     c.Rebases++;
+                    if (Repeats(ref rep, f, r, dr, di, iter, maxIter, ref c)) { iter = maxIter; break; }
                 }
             }
             else if (m + 1 >= r.Len || plan.IsGlitch(zr, zi, Zr, Zi, r.Cr, r.Ci, GlitchTolerance2))
@@ -717,9 +761,8 @@ public static partial class PerturbationEngine
         double bail = plan.Bailout2;
         var bla = r.Bla2;
         int m = st.M, iter = st.Iter;
-        // #1980 — |det Π ∂f/∂z| as mul · 2^mulE. (No periodicity check here, #1979: the pixel's state is
-        // (m, δ), not z, and near a repelling cycle z = Z + δ rounds to the reference's periodic Z, so a
-        // repeat of z would stop pixels that later converge.)
+        var rep = OrbitRepeat.Start();   // #1979: at rebases only (Repeats)
+        // #1980 — |det Π ∂f/∂z| as mul · 2^mulE.
         double chaosT = converge?.StepSink != null ? converge.ChaosLog2 : 0;
         double mul = 1; long mulE = 0;
         bool chaos = false;
@@ -790,6 +833,7 @@ public static partial class PerturbationEngine
                 {
                     dr = zr; di = zi; Zr = 0; Zi = 0; m = 0;
                     c.Rebases++;
+                    if (converge == null && Repeats(ref rep, f, r, dr, di, iter, maxIter, ref c)) { iter = maxIter; break; }
                 }
             }
             else if (m + 1 >= r.Len || plan.IsGlitch(zr, zi, Zr, Zi, r.Cr, r.Ci, GlitchTolerance2))
@@ -848,7 +892,8 @@ public static partial class PerturbationEngine
     // <paramref name="iter"/> with z = z* + δ, whose stops were tested and whose derivative was stepped. The
     // reference is exact for the pixel's own c (ε = 0), f(z*, c) = z* leaves no term in c alone, and the
     // orbit never ends, so there is no glitch test: close to a pole the pixel escapes on its next step. A
-    // pixel that settles (the same δ and derivative twice) is in set: every later step repeats it.
+    // pixel that settles (the same δ and derivative twice) is in set: every later step repeats it. #1979: δ
+    // is the whole state here, so with the periodicity check any cycle of it ends the pixel too.
     private static int OnFixedPoint(IRealPerturbationPlan plan, double fr, double fi, double dr, double di, double pcr, double pci,
                                     RealMat2 jac, int t, double dPrev, int iter, int maxIter, int idx,
                                     PixelSink sink, Convergence? converge, in Frame f, ref Counters c)
@@ -856,6 +901,7 @@ public static partial class PerturbationEngine
         c.FixedPt++;
         double bail = plan.Bailout2, cEps2 = converge != null ? converge.Eps * converge.Eps : 0;
         double zr = fr + dr, zi = fi + di;
+        var rep = OrbitRepeat.Start();
         for (; ; )
         {
             double odr = dr, odi = di;
@@ -869,6 +915,7 @@ public static partial class PerturbationEngine
                 if (d2 <= cEps2) { converge.Sink(idx, iter, zr, zi, dPrev); return -1; }
                 dPrev = Math.Sqrt(d2);
             }
+            if (f.CycleCap == maxIter && rep.Hit(dr, di)) { c.Cycles++; c.Saved += maxIter - iter; iter = maxIter; break; }
             var oj = jac; int ot = t;
             JacAny(plan, zr, zi, pcr, pci, ref jac, t);
             Renorm(ref jac, ref t);

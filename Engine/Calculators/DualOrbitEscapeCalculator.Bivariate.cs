@@ -81,6 +81,7 @@ public sealed partial class DualOrbitEscapeCalculator
         }
         Parallel.For(0, n, i =>
         {
+            if (Skip(i)) return;
             byte f = flags[i];
             bool zEsc = (f & FlagZEsc) != 0, cEsc = (f & FlagCEsc) != 0;
             if (!zEsc && !cEsc) { U[i] = V[i] = float.NaN; return; }
@@ -90,6 +91,7 @@ public sealed partial class DualOrbitEscapeCalculator
 
         Parallel.For(0, n, i =>
         {
+            if (Skip(i)) return;
             byte f = flags[i];
             bool zEsc = (f & FlagZEsc) != 0, cEsc = (f & FlagCEsc) != 0;
             if (!zEsc && !cEsc) { ColorBuffer[i] = interiorColor; return; }

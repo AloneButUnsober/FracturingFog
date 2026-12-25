@@ -949,7 +949,8 @@ in the same PR.
   - On by default (`NewtonCalculator.Periodicity`); plain Newton gets it too.
   - **Not in the engine.** A pixel's state there is (m, δ), not z. Near a repelling cycle z = Z + δ
     rounds to the reference's periodic Z, so a repeat of z would stop pixels that later converge. No
-    engine view showed a bit-exact repeat either.
+    engine view showed a bit-exact repeat either. (Plans that rebase have a check since: *#1979 in the
+    other families* below. Nova's does not rebase.)
 - **#1980, the opt-in chaos early-out** (`FractalParameters.ChaosEarlyOut`, `ChaosEarlyOutLog10` =
   200; region snapshot / `--param` / Command builder for Nova and Newton; a Control Center checkbox).
   - A non-converged pixel stops once the orbit's multiplier |Π f′(z_n)| passes 10^threshold, and colours
@@ -986,6 +987,73 @@ in the same PR.
 **Order of value:** D1 → D2 → D3 gives deep zoom to Multibrot, Julia, Generated Z2–Z5 and every
 polynomial user equation. D4 / D5 add Tricorn and Burning Ship, which is the original #1253. D6–D10
 widen the user equation language.
+
+**#1979 in the other families, as built.** `Engine/Calculators/OrbitRepeat.cs`, one check for every
+escape-time loop. On by default (`Periodicity`); with it on and off every buffer is byte-identical.
+- **What is compared.** Everything the next step and the stop tests read, bit for bit: z; z and z_{n−1}
+  for Phoenix and formulas that read `prev`; z and c for Spider. A formula that reads the iteration number
+  has no repeating state and is not checked (`SandboxExpression.ReadsIteration`, the generator's
+  `StepReadsIter`). Nor is an interior coloured from the whole orbit, or a pixel under a lower cap of its
+  own row, which is coloured from its last z.
+- **No run on to the cap's phase.** Unlike Nova, these families keep nothing of an in-set pixel's last z.
+- **Every eighth step.** That puts the cost on frames without an interior inside the timing noise.
+- **The real-line rule.** With a real constant (Julia, Glynn), and for every c in Spider, the attractor is
+  real. The imaginary part then shrinks through a thousand bits before it reaches 0, and only then does the
+  state repeat: 50 of 1,188 in-set Spider pixels stopped by cap 1,500. The built-in families therefore also
+  stop when the real parts repeat bit for bit and the imaginary ones, below 2^−200 at both ends, at least
+  halved in between. The real parts cannot see them (they enter squared), and what shrank them once does so
+  every time round. All 1,188 stop. Typed formulas get the bitwise test alone.
+- **The engine.** The check runs right after a rebase: m = 0 there, so the state is δ alone, plus the
+  furthest iteration a skip may reach, which is the same as long as a whole reference still fits below the
+  cap (#1803's rule). It serves the plans that rebase: Multibrot, Tricorn, Burning Ship, and the typed and
+  generated formulas like them. A pixel against Magnet's critical fixed point (#1936) has δ as its state
+  too. Dynamic planes and two-state plans never rebase and have no check. They do not need one: an in-set
+  pixel stays near an in-set reference and skips. Frames wholly in set, 320×180, cap 2,000 → 16,000: Julia
+  57 → 97 ms and Phoenix 107 → 777 ms, which is one reference orbit of that length.
+- **Timings** (`--periodicityprobe`, cap 2,000, 640×360, 12 threads, medians of 7; no pixel differs):
+
+  | view | off | on | speed-up | in set | of those stopped |
+  |---|---|---|---|---|---|
+  | Julia rabbit | 29.6 ms | 16.4 ms | 1.8× | 19 % | 100 % |
+  | Julia c = −0.9 | 77.9 ms | 10.3 ms | 7.6× | 24 % | 100 % |
+  | Multibrot 3 | 27.7 ms | 8.6 ms | 3.2× | 24 % | 93 % |
+  | Tricorn | 11.2 ms | 5.6 ms | 2.0× | 10 % | 89 % |
+  | Burning Ship | 30.8 ms | 18.4 ms | 1.7× | 24 % | 58 % |
+  | Phoenix | 16.9 ms | 8.6 ms | 2.0× | 5 % | 88 % |
+  | Spider | 29.2 ms | 17.6 ms | 1.7× | 21 % | 100 % |
+  | Glynn, c = 0.1 | 1351 ms | 121 ms | 11× | 49 % | 100 % |
+  | Magnet 1 | 78.1 ms | 22.4 ms | 3.5× | 15 % | 90 % |
+  | Magnet 1, no convergence test | 367 ms | 24.4 ms | 15× | 81 % | 98 % |
+  | User Equation z² + c | 517 ms | 136 ms | 3.8× | 22 % | 89 % |
+  | Sandbox z² + c | 713 ms | 194 ms | 3.7× | 22 % | 89 % |
+  | Generated Z2 | 24.3 ms | 10.4 ms | 2.3× | 22 % | 89 % |
+  | exteriors (Julia, Multibrot 3, Glynn, User Equation, Generated Z2) | | | 0.95–1.02× | | |
+
+  The engine at 320×180, cap 4,000, a minibrot beside an escaping reference: Multibrot 1.85×, Burning Ship
+  1.24×, Tricorn 1.08×.
+
+**#1980 for User Equations, as built.** The same parameters, in the interpreter's loops
+(`UserEquationCalculator`); a 'Bail if' keeps a frame there anyway. Holomorphic steps multiply |f′|² from
+the exact derivative, others |det J| by differences.
+- **Where it may run** (`Equations/ChaosEarlyOutRule.cs`). Exterior pixels of an escape-time picture have
+  huge derivatives too, just before they escape. So the equation is asked first, at |z| = 10³ and 10⁶ in 16
+  directions, for c at nine points of the frame: |f(z)| < |z| must hold (orbits come back from infinity) and
+  the 'Bail if' must not (it tests for convergence, not escape). z² + c, sin and the Magnet maps are
+  refused; Newton and Nova steps pass. Also refused: no 'Bail if', a step that reads `prev`, or anything that
+  reads the iteration number. The frame is then unchanged, and the editor gives the reason.
+- **Here it does pay, on chaotic maps.** Nova has almost no chaotic area; c·(z² + 1)² / (4z(z² − 1)), a
+  Lattès map times c, has a lot. Elsewhere the derivative doubles the cost. Off / on, 240×160, 12 threads,
+  medians of 3 (`--periodicityprobe`, `FF_PERIOD_ONLY=chaos`):
+
+  | map | cap | off | on | speed-up | pixels stopped |
+  |---|---|---|---|---|---|
+  | Lattès map times c | 2,000 | 2814 ms | 2506 ms | 1.1× | 66 % |
+  | Lattès map times c | 8,000 | 9769 ms | 3159 ms | 3.1× | 68 % |
+  | Nova, minibrot view | 2,000 | 599 ms | 1148 ms | 0.5× | 0 % |
+  | Nova, minibrot view | 8,000 | 892 ms | 1718 ms | 0.5× | 0.1 % |
+
+  No pixel changed colour in these frames. At 10^60 instead of 10^200, 700 to 704 of 704 sampled pixels
+  agree with direct iteration.
 
 **#1938 as built: BLA for two states.**
 - **`Bla4`** (`Engine/Perturbation/Bla4.cs`): the state is (z, w) in R⁴, so A is 4×4 and B is 4×2. It is

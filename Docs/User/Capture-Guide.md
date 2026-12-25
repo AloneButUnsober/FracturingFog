@@ -747,7 +747,8 @@ The user-code types (User Equation, Sandbox, User Bulb) need their equation:
 
 The settings that differ from the defaults go in `--param`: `UserEquationSeed`,
 `UserEquationEscapeRadius`, `UserEquationBailoutCondition`,
-`UserEquationBailoutReplacesModulus` and `UserEquationColorInterior`. The Command
+`UserEquationBailoutReplacesModulus`, `UserEquationColorInterior`,
+`ChaosEarlyOut` and `ChaosEarlyOutLog10`. The Command
 builder writes all of this for you. It uses `--equation NAME` only when the saved
 equation matches the live one exactly (source and settings); otherwise it writes the
 source inline. Without any equation, `--fractal UserEquation` prints a note instead of

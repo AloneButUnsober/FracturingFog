@@ -2401,6 +2401,8 @@ namespace FracturingFog.Models
                     UserEquationColorInterior = p.UserEquationColorInterior ? true : null,
                     UserEquationPotential = string.IsNullOrWhiteSpace(p.UserEquationPotential) ? null : p.UserEquationPotential.Trim(),
                     UserEquationNewtonRoots = string.IsNullOrWhiteSpace(p.UserEquationNewtonRoots) ? null : p.UserEquationNewtonRoots.Trim(),
+                    ChaosEarlyOut = p.ChaosEarlyOut ? true : null,                                 // #1980
+                    ChaosEarlyOutLog10 = p.ChaosEarlyOutLog10 != 200 ? p.ChaosEarlyOutLog10 : null,
                 },
                 // #1249 — Sandbox shares the escape radius and bailout knobs.
                 FractalType.Sandbox => new RegionFractalParams
@@ -2489,6 +2491,15 @@ namespace FracturingFog.Models
                     rp.AdaptiveAaThreshold = thr;
                     rp.AdaptiveAaTolerance = tol;
                 }
+            }
+
+            // #1811 — solid-region skipping on the generated polynomials, likewise.
+            if (SolidRegionCapabilities.RidesAlong(type)
+                && (p.SolidRegionSkip != D.SolidRegionSkip || p.SolidRegionAuto != D.SolidRegionAuto))
+            {
+                rp ??= new RegionFractalParams();
+                rp.SolidRegionSkip = p.SolidRegionSkip != D.SolidRegionSkip ? p.SolidRegionSkip : null;
+                rp.SolidRegionAuto = p.SolidRegionAuto != D.SolidRegionAuto ? p.SolidRegionAuto : null;
             }
 
             // #2262 — the physics families' shared colouring rides along when not at its defaults.

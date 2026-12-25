@@ -13,8 +13,11 @@ namespace FracturingFog.Server.Tests;
 internal static class ParamFormXaml
 {
     /// <summary>A top-level row group: its page (null for a one-page form), its
-    /// gate, and whether it is an included shared panel (<c>pf:…Panel</c>).</summary>
-    public sealed record Row(string? Page, string Gate, bool Shared);
+    /// gate, and the included shared panel's name (<c>pf:…Panel</c>), if it is one.</summary>
+    public sealed record Row(string? Page, string Gate, string? Panel)
+    {
+        public bool Shared => Panel != null;
+    }
 
     public static string RepoRoot()
     {
@@ -52,7 +55,8 @@ internal static class ParamFormXaml
             if (gt >= 0) head = head[..(gt + 1)];
             var g = Regex.Match(head, @"IsVisible=""\{Binding (\w+)\}""");
             if (!g.Success) continue;
-            rows.Add(new Row(paged ? page : null, g.Groups[1].Value, tag.StartsWith("<pf:", StringComparison.Ordinal)));
+            var panel = Regex.Match(tag, @"^<pf:(\w+)");
+            rows.Add(new Row(paged ? page : null, g.Groups[1].Value, panel.Success ? panel.Groups[1].Value : null));
         }
         return rows;
     }

@@ -103,6 +103,7 @@ public sealed partial class EscapeTimeCalculator : ISolidRegionTarget
     private bool[]? _maskRows;   // rows with at least one marked pixel
     private byte[]? _maskDone;   // pixels a batch wrote this frame
     private byte[]? _batchCount; // diagnostics: times a batch or the scalar core computed each pixel
+    private FracturingFog.Perturbation.PerturbationEngine.FrameReference? _solidReference;   // #1811: one deep reference for the frame's passes
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool Marked(int idx) => _mask == null || _mask[idx] != 0;
@@ -154,6 +155,7 @@ public sealed partial class EscapeTimeCalculator : ISolidRegionTarget
     {
         _maskDone = done;
         _batchCount = batchCount;
+        _solidReference = new();
     }
 
     void ISolidRegionTarget.SolidPass(byte[]? mark, bool[]? rows, CancellationToken ct)
@@ -203,5 +205,6 @@ public sealed partial class EscapeTimeCalculator : ISolidRegionTarget
         _maskRows = null;
         _maskDone = null;
         _batchCount = null;
+        _solidReference = null;
     }
 }

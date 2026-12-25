@@ -55,6 +55,9 @@ public sealed partial class FractalParamsViewModel
     public bool SpOverlaysTab => IsDualOrbitEscape;
     public bool SpQualityTab => IsDualOrbitEscape;
 
+    /// <summary>#1814: Julibrot Pair's adaptive anti-aliasing rows (its Quality tab).</summary>
+    public bool SpQualityAdaptiveAa => SpQualityTab && IsAdaptiveAa2D;
+
     /// <summary>The other Special types keep their rows on one Settings tab.</summary>
     public bool SpSettingsTab => Template == ParamsTemplate.Special && !IsDualOrbitEscape;
 

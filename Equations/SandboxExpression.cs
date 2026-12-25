@@ -497,6 +497,25 @@ namespace FracturingFog.Models
 
         public SbxVal[] NewEnv() => new SbxVal[EnvSize];
 
+        /// <summary>#1979 — true when the expression reads the iteration number (<c>n</c> or <c>iter</c>): the
+        /// step is then not a function of the orbit's state, and a repeated state proves no cycle.</summary>
+        public bool ReadsIteration => Reads(Root, SlotN) || Reads(Root, SlotIter);
+
+        /// <summary>#1979 — true when the expression reads <c>prev</c>: the orbit's state is (z, prev).</summary>
+        public bool ReadsPrev => Reads(Root, SlotPrev);
+
+        private static bool Reads(SbxNode n, int slot) => n switch
+        {
+            SbxSlot s => s.Slot == slot,
+            SbxLet l => Reads(l.Value, slot) || Reads(l.Body, slot),
+            SbxUnary u => Reads(u.A, slot),
+            SbxBinary b => Reads(b.A, slot) || Reads(b.B, slot),
+            SbxTernary t => Reads(t.Cond, slot) || Reads(t.Then, slot) || Reads(t.Else, slot),
+            SbxCall c => System.Array.Exists(c.Args, a => Reads(a, slot)),
+            SbxConst => false,
+            _ => true,   // an unknown node: assume it reads everything
+        };
+
         /// <summary>Evaluate with the given z, c, iteration; env must come from
         /// <see cref="NewEnv"/>. <paramref name="prev"/> is the previous iterate
         /// z_{n-1}, bound to the <c>prev</c> slot (#543); it defaults to 0 so

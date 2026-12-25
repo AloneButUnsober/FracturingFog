@@ -26,10 +26,8 @@ public readonly record struct CookbookEntry(
     double CenterX,
     double CenterY,
     double Zoom,
-    // #859 — optional non-modulus / convergence bailout metadata. When
-    // BailoutCondition is set the entry is dropped into the live User Equation
-    // tab (the interpreter honours the condition; CalcGen codegen does not yet,
-    // #860) with these settings applied.
+    // #859 — optional non-modulus / convergence bailout metadata, applied to the
+    // editor's 'Bail if' settings; Compile & Load honours it too (#860).
     string? BailoutCondition = null,
     bool BailoutReplacesModulus = false,
     double EscapeRadius = 0.0);
@@ -124,7 +122,7 @@ public static class EquationCookbook
 
         // #859 — non-modulus bailout demonstrators. Entire transcendental maps
         // have no escape radius, so they set a per-axis bailout condition and
-        // "replaces modulus". These load with CalcGen off (interpreter-only, #860).
+        // "replaces modulus".
         new CookbookEntry(
             "Transcendental — sin(z) + c",
             "λ·sin z family. No escape radius: bails on |Im z| > 50 (replaces modulus). Cantor-bouquet hairs.",

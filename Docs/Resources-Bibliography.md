@@ -60,6 +60,11 @@ on record — see [Corrected attributions](#corrected-attributions).
   map's rotation number (golden mean: t ≈ 0.6151729518), so the test does not depend on a quoted value.
 - **John W. Milnor.** *Cubic polynomial maps with periodic critical orbit.* arXiv:0910.1866, 2009.
   Escape regions of the two-critical-point family (dual-orbit research).
+- **John W. Milnor.** *On Lattès maps.* arXiv:math/0402147, 2004 (v2, September 2004). An exposition of
+  Lattès' 1918 paper: rational maps that come from a torus, whose Julia set is the whole sphere. #1980's
+  chaotic test case for User Equations is c times such a map, (z² + 1)² / (4z(z² − 1)): x(P) → x(2P) on
+  y² = x³ − x. FF worked the form out from the curve's tangents; it was not checked against the paper
+  (`Server.Tests/S1980UserEquationChaosTests.cs`, `Probes/PeriodicityProbe.cs`).
 - **Robert L. Devaney.** *An Introduction to Chaotic Dynamical Systems.* Addison-Wesley (2nd ed.
   1989; later editions CRC Press). The exponential family and broader chaos background.
 - **Wolf Jung.** *Mandel — Software for Complex Dynamics.* <https://mndynamics.com/indexp.html>.
@@ -1678,7 +1683,7 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
 - **Mariani–Silver subdivision** (Rico Mariani, Robert Silver). Rectangle subdivision that fills a
   box whose border is uniformly in-set — solid-region skipping (#1343; since #1394 part 2 also the
   Julia and Multibrot families, `SolidRegionSubdivision.cs`; since #1394 part 1 on the GPU kernels too,
-  as masked dispatches, `GpuPixelMask`). The same idea at one tile size fills the uniform 16 x 16 tiles
+  as masked dispatches, `GpuPixelMask`; since #1811 the generated polynomials, `FrameMask.cs`). The same idea at one tile size fills the uniform 16 x 16 tiles
   of the basin families' solid blocks (`SolidBlockFill.cs`: black hole shadows #1970, Hénon-Heiles
   and since #2049 part B every physics basin family, on the CPU and the GPU). See
   [Citations awaiting verification](#citations-awaiting-verification) for the primary source.
@@ -1699,8 +1704,12 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   of 32 steps). #1940: the plain-double end of the transcendental Julia pixels
   (`PerturbationEngine.Alone`), z compared bit for bit. #1979: Nova / Newton's double loop
   (`NewtonCalculator`), snapshots of z compared bit for bit (the map's state is z alone), then run on to the
-  cap's phase of the cycle so every buffer equals a run to the cap; not in the perturbation engine, whose
-  state is (m, δ). Suggested for Nova by pauldelbrot (below). #2298: the shallow double-precision
+  cap's phase of the cycle so every buffer equals a run to the cap. Suggested for Nova by pauldelbrot
+  (below). #1979's second part: every other escape-time loop (`OrbitRepeat`: Julia, Multibrot, Tricorn,
+  Burning Ship, Phoenix, Spider, Magnet, Glynn, User Equation, Sandbox, Teardrop, the generated
+  calculators), and in the perturbation engine the state right after a rebase, where m = 0 leaves δ alone.
+  FF's additions, not from the paper: the check on every eighth step, and the real-line rule (the real
+  parts repeat bit for bit while tiny imaginary parts shrink). #2298: the shallow double-precision
   SIMD rows (`ComputeRowSP`) compared with the snapshot only when a doubling window closed, which
   catches a cycle only when its period divides a power of two; they now compare on every iteration
   as Brent's method does (the scalar rows always had).
@@ -2701,9 +2710,12 @@ Programs and galleries the project measured itself against, learned from, or pay
   on attracting cycles (cycles not known in advance), and proposes, for maps where infinity does not
   attract but the derivative does, stopping once the running derivative passes about 10^200, as a user
   toggle (with a running Jacobian for maps of several variables). FF uses it for #1979 (Brent's check in
-  Nova / Newton's double loop, on by default, frames unchanged) and #1980 (the opt-in chaos early-out,
+  Nova / Newton's double loop, then in every escape-time loop and the perturbation engine, on by default,
+  frames unchanged; `--periodicityprobe`) and #1980 (the opt-in chaos early-out,
   `FractalParameters.ChaosEarlyOut`: the orbit's multiplier |Π f′(z_n)| from the first iterate on, det of
-  the BLA's A across skips); measured with `--novaearlyoutprobe` (`Probes/NovaEarlyOutProbe.cs`). FF's
+  the BLA's A across skips; and in User Equations where infinity does not attract,
+  `Equations/ChaosEarlyOutRule.cs`); measured with `--novaearlyoutprobe` (`Probes/NovaEarlyOutProbe.cs`)
+  and `--periodicityprobe`. FF's
   choices (the multiplier rather than dz/dc, leaving out the critical start point, bit-exact repeats and
   the cap-phase run-on) are FF's, not the post's. Issue #1981 (rotation-domain colouring) comes from the
   same post: a non-converging orbit's Lyapunov exponent from the running derivative, within about 1e-5 of 0

@@ -354,6 +354,9 @@ public sealed class ScalarEmitter : EmitterBase
         }
     }
 
+    /// <summary>#860 — a condition as a C# bool expression.</summary>
+    public string EmitCondition(CondNode cond) => RenderCond(cond);
+
     /// <summary>Render `double <prefix>r_new = …; double <prefix>i_new = …;`.</summary>
     public string EmitNewValueBody(AstNode root, string prefix, string indent)
     {

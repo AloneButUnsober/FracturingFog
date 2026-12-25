@@ -237,11 +237,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1675,
-     "h": "51112d0f6d6630ac"
+     "n": 1784,
+     "h": "5f7d395aeeaeebd1"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
   },
   {
    "constant": "FeaturesText",
@@ -332,11 +332,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1675,
-     "h": "51112d0f6d6630ac"
+     "n": 1784,
+     "h": "5f7d395aeeaeebd1"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
   },
   {
    "constant": "FeaturesText",
@@ -410,11 +410,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1675,
-     "h": "51112d0f6d6630ac"
+     "n": 1784,
+     "h": "5f7d395aeeaeebd1"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
   },
   {
    "constant": "FeaturesText",
@@ -436,11 +436,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1675,
-     "h": "51112d0f6d6630ac"
+     "n": 1784,
+     "h": "5f7d395aeeaeebd1"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
   },
   {
    "constant": "FeaturesText",
@@ -7336,15 +7336,15 @@
      "h": "2c705876b1b2fc09"
     },
     {
-     "n": 55,
-     "h": "f3e29ac022596990"
+     "n": 61,
+     "h": "2235f05816408d91"
     },
     {
      "n": 19,
      "h": "1bea0492208bca8c"
     }
    ],
-   "note": ""
+   "note": "#860: Bail if is compiled in."
   },
   {
    "constant": "MathUserEquationText",
@@ -7501,11 +7501,11 @@
    "target": "Help/library/authoring/user-equation.md#limitations",
    "blocks": [
     {
-     "n": 73,
-     "h": "ea8ef8bad4191423"
+     "n": 133,
+     "h": "508a46ab650a9259"
     }
    ],
-   "note": "#1952: the first bullet said the interpreter stops at about 1e13; it renders most equations past that since #1253 (D3, D6). Re-hashed; the other bullets are unchanged."
+   "note": "#1952: the first bullet said the interpreter stops at about 1e13; it renders most equations past that since #1253 (D3, D6). Re-hashed; the other bullets are unchanged. #1814: re-hashed, one line added on the settings a compiled equation takes; nothing removed. #860: Bail if is compiled in."
   },
   {
    "constant": "MathUserEquationText",

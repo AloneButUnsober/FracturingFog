@@ -249,8 +249,9 @@ public static class {{CLASS_NAME}}SelfTest
             {
                 if (px == inSetColor) qdInSet++; else qdOutSet++;
             }
-            // Sanity: full grid must have both in-set and out-of-set pixels.
-            qdOk = qdInSet > 0 && qdOutSet > 0;
+            // Sanity: full grid must have both in-set and out-of-set pixels. With a stop condition (#860)
+            // there is no reference orbit, and every pixel of the grid may converge.
+            qdOk = {{CLASS_NAME}}.HasStopCondition || (qdInSet > 0 && qdOutSet > 0);
             qdLine = $"  qd ref orbit:   in-set={qdInSet}  out={qdOutSet}  → {(qdOk ? "PASS" : "FAIL")}";
         }
         catch (Exception ex)

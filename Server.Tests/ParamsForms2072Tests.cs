@@ -129,7 +129,9 @@ public sealed class ParamsForms2072Tests
                 foreach (var shared in new[] { "IsAdaptiveAa2D", "IsInteriorAlphaApplicable",
                                                 "UsesMarchRelaxation", "IsRaymarch3DAdaptiveAa", "CanExportMesh" })   // #2075
                     if (props.GetProperty(shared)!.GetValue(vm) is true)
-                        Assert.True(ParamFormXaml.Rows(form).Any(r => r.Shared && r.Gate == shared),
+                        // #1814: the Special form gates the AA panel per tab (its types differ in the tab they show).
+                        Assert.True(ParamFormXaml.Rows(form).Any(r => r.Shared && (r.Gate == shared
+                                || (shared == "IsAdaptiveAa2D" && r.Panel == "AdaptiveAa2DPanel" && props.GetProperty(r.Gate)!.GetValue(vm) is true))),
                             $"{type}: {form} lacks the shared {shared} panel");
             }
         }

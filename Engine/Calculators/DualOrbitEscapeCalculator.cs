@@ -56,7 +56,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed partial class DualOrbitEscapeCalculator : IFractalCalculator, IHeightFieldSource, ISupportsCheapRecolor
+public sealed partial class DualOrbitEscapeCalculator : IFractalCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, IHeightFieldSource, ISupportsCheapRecolor
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -79,6 +79,29 @@ public sealed partial class DualOrbitEscapeCalculator : IFractalCalculator, IHei
     public bool SupportsZoomPan => true;
 
     public FractalParameters FractalParameters { get; set; } = new();
+
+    /// <summary>#1814 — adaptive anti-aliasing (Supersampling.AccumulateAlt): with a mask
+    /// (Width × Height bytes) Calculate computes only the pixels whose byte is non-zero; the
+    /// others keep their buffer contents.</summary>
+    public byte[]? PixelMask { get; set; }
+    public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
+    public bool MaskExact => MaskIsExact();
+
+    private byte[]? _aaMask;   // this frame's PixelMask, when it applies
+    private bool Skip(int idx) => _aaMask != null && _aaMask[idx] == 0;
+
+    // #1814 — a pixel's colour comes from its own two orbits, except where a pass reads the whole frame: the
+    // LIC streamlines, contour lines, detections, the rank-equalised palette, and a height split onto its own
+    // field (a second calculator renders that).
+    private bool MaskIsExact()
+    {
+        var fp = FractalParameters;
+        if (fp.DualOrbitLicSource != DualOrbitLicSource.Off || fp.DualOrbitSplitHeight
+            || fp.DualOrbitColorMode == DualOrbitColorMode.JointEqualised) return false;
+        if (fp.DualOrbitColorMode != DualOrbitColorMode.Field) return true;
+        return fp.DualOrbitField != DualOrbitField.PathInterferenceDetections
+            && !(fp.DualOrbitField == DualOrbitField.PathInterferenceDomain && fp.DualOrbitInterferenceContours != DomainContourMode.Off);
+    }
 
     /// <summary>PerOrbitLayers (#979): explicit theme for the z-orbit layer. When
     /// set it wins over <c>FractalParameters.DualOrbitThemeZ</c> (host / export /
@@ -301,13 +324,14 @@ public sealed partial class DualOrbitEscapeCalculator : IFractalCalculator, IHei
     public void Calculate(CancellationToken ct = default)
     {
         var key = CurrentKey();
+        _aaMask = PixelMask is { } aaPm && aaPm.Length == Width * Height && MaskExact ? aaPm : null;
         LastCalculateReusedOrbits = _cacheKey is GeometryKey k && k.Equals(key);
         if (!LastCalculateReusedOrbits)
         {
             _cacheKey = null;                 // invalid until Iterate completes
             Iterate(key, ct);
             if (ct.IsCancellationRequested) return;
-            _cacheKey = key;
+            if (_aaMask == null) _cacheKey = key;   // #1814: a masked frame's cache is not whole
         }
         if (!_heightOnly) { Colorize(key, ct); if (!ct.IsCancellationRequested) ApplyLic(key); }   // #1128
         else if (!key.Layers && !key.Domain && IsInterferenceField(key.Field)) RefreshInterference(key);   // #1126
@@ -323,6 +347,7 @@ public sealed partial class DualOrbitEscapeCalculator : IFractalCalculator, IHei
     public void Recolor()
     {
         var key = CurrentKey();
+        _aaMask = null;
         if (_cacheKey is GeometryKey k && k.Equals(key)) { Colorize(key, CancellationToken.None); ApplyLic(key); UpdateHeight(CancellationToken.None); }
         else Calculate();
     }
@@ -451,6 +476,7 @@ public sealed partial class DualOrbitEscapeCalculator : IFractalCalculator, IHei
             double[] ensArgs = ensembleField && ensSectors > 0 ? new double[maxIter + 1] : Array.Empty<double>();
             for (int x = 0; x < width; x++)
             {
+                if (Skip(rowBase + x)) continue;
                 double imgX = centerX + (x - width * 0.5) * pixelPitch;
                 // Resolve the image point to (s, c): two coords from the pixel, the
                 // other two from the fixed params (#971).
@@ -650,6 +676,7 @@ public sealed partial class DualOrbitEscapeCalculator : IFractalCalculator, IHei
                     : deadable && !pairLive ? 0f : (float)scalar;
             }
         });
+        if (_aaMask != null) return;   // the readouts keep the whole frame's values
         if (ensembleField && field == DualOrbitField.BasinEntropy && !ct.IsCancellationRequested) EnsembleAggregates(maxIter);
         else { BasinEntropyMean = BasinEntropyBoundaryMean = BasinBoundaryFraction = double.NaN; }
     }
@@ -751,6 +778,7 @@ public sealed partial class DualOrbitEscapeCalculator : IFractalCalculator, IHei
             for (int x = 0; x < width; x++)
             {
                 int idx = rowBase + x;
+                if (Skip(idx)) continue;
                 byte f = flagArr[idx];
                 bool zEsc = (f & FlagZEsc) != 0, cEsc = (f & FlagCEsc) != 0;
                 bool zFirst = (f & FlagZFirst) != 0, cFirst = (f & FlagCFirst) != 0;
