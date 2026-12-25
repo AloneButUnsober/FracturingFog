@@ -273,6 +273,17 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
       | 3840×2160 | 57.6 → 18.5 ms | 60.1 → 19.1 ms |
 
       At 4K, 4.4 ms (D3D11) and 5.0 ms (Vulkan) of the total are not the bands' GPU time. The CPU route takes 78 ms.
+    - The same card, 1920×1080, the probe's heavier views (`--deephostprobe 1920 1080`, coloured on the GPU; in
+      brackets on the CPU):
+
+      | view | D3D11 | Vulkan |
+      |---|---|---|
+      | InPT 1e15 | 24.7 ms (32.2) | 22.7 ms (29.8) |
+      | Deep 1e15 | 255.4 ms (269.1) | 225.2 ms (237.8) |
+      | nucleus3 1e28 | 5.8 ms (11.7) | 32.6 ms (38.9) |
+      | spiral 1e33 | 128.3 ms (141.4) | 108.2 ms (120.6) |
+
+      InPT took ~221 ms on D3D11 before #2206. The colours differ by at most 2 levels between the two passes.
   - **Tests:** `S2028GpuDeepShadeTests` (Vulkan: themes, every deep kernel, float-exp pixels, lifetime, live host) and
     the check in `--deephostprobe` (both backends).
 - **#1275 (cluster-rebase port) closed as superseded.** With BLA off, the default path
