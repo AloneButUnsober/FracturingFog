@@ -20,6 +20,7 @@
 //     variation via the Variation2/VariationAmount2 slots to puff the
 //     1-D attractor back into a 2-D measure.
 
+using System;
 using System.Collections.Generic;
 
 namespace FracturingFog.Models
@@ -131,6 +132,18 @@ namespace FracturingFog.Models
                 new(0.30,  0.0,   0.0,   0.30, -0.30,  0.30, 0.15,
                     FlameVariation.Disc,   1.0,  0.95),
             },
+
+            // #2130 — user equations as maps, with c from the settings.
+            // The Julia set of z^2 + c as the attractor of its two inverse branches (inverse iteration;
+            // Docs/Resources-Bibliography.md, "matteau-rochon-inverse-iteration"). The rabbit's parts closest to
+            // the outside get most of the points.
+            ["Julia Inverse"] = Equations("sqrt(z - c)", "-sqrt(z - c)"),
+
+            // The same with a third, folded and shrinking map, which grows the set's own shape all over it.
+            ["Julia Coral"] = Equations("sqrt(z - c)", "-sqrt(z - c)", "0.3: 0.5*conj(z)^2 + 0.3"),
         };
+
+        private static List<FlameMap> Equations(params string[] lines)
+            => FlameMapText.TryParse(string.Join('\n', lines), out var maps, out string? error) ? maps : throw new FormatException(error);
     }
 }

@@ -82,7 +82,8 @@ on record — see [Corrected attributions](#corrected-attributions).
 - **Paul Derbyshire.** *Nova fractal*, 1990s (Fractint / sci.fractals community). Newton's iteration
   plus a `+c` term — the Nova family (#1294).
 - **Michael F. Barnsley.** *Fractals Everywhere.* Academic Press, 2nd ed., 1993. Defines the chaos
-  game and the iterated function systems used by the IFS renderer.
+  game and the iterated function systems used by the IFS renderer and, with user equations as maps (#2130), by the
+  Flame type.
 - **John Hutchinson.** *Fractals and self similarity.* Indiana University Mathematics Journal, 1981.
   Original IFS attractor theorem.
 - **Shigehiro Ushiki.** *Phoenix.* IEEE Transactions on Circuits and Systems, 1988. The two-step
@@ -228,6 +229,15 @@ because frontier claims cannot be sanity-checked against existing renders.
   Journal of Mathematics 118, 2000. Schramm–Loewner Evolution (SLE).
 - **Bertrand Duplantier, Scott Sheffield.** *Liouville quantum gravity and KPZ.* Inventiones
   Mathematicae 185, 2011. LQG random surfaces.
+
+- <a id="matteau-rochon-inverse-iteration"></a>**C. Matteau, D. Rochon.** *The Inverse Iteration Method for Julia Sets
+  in the 3-Dimensional Space.* arXiv:1311.6462, November 2013. <https://arxiv.org/abs/1311.6462>. Record and a search
+  summary seen 2026-12-25, not the full text. Cited for the inverse iteration method, which they generalise: a Julia
+  set as the limit of the inverse images of a point. FF draws it as a flame of the two maps ±√(z − c), in the presets
+  Julia Inverse and Julia Coral (#2130, `Engine/Models/FlamePresets.cs`). The method is older; who first used it was
+  not traced.
+- **Robert Dickau.** *Inverse Julia Sets*, web page, 1996–2026. <https://www.robertdickau.com/inversejulia.html>. Read
+  2026-12-25. The same iteration with the root's sign picked at random at each step, as the chaos game does (#2130).
 
 <a id="parabolic-implosion"></a>
 
@@ -2423,7 +2433,8 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   2026-12-25; the paper names no journal or other venue. The log-density display with gamma (alpha = log hits /
   log max hits, colour x alpha^(1/gamma)) that `FlameRenderer` and the Cosmic Web Depth colouring (#2021) use.
   Also named as the older idea behind the Samples setting of a random User Equation (#2129,
-  `Engine/Rendering/EscapeRuns.cs`): many random orbits averaged into one picture.
+  `Engine/Rendering/EscapeRuns.cs`): many random orbits averaged into one picture. A flame map may also be a user
+  equation (#2130), in the paper's sense a variation of one's own.
 - <a id="welford-1962"></a>**B. P. Welford.** *Note on a Method for Calculating Corrected Sums of Squares and
   Products.* Technometrics 4(3), 419–420, August 1962. <https://doi.org/10.1080/00401706.1962.10490022>. Details
   from the Crossref record, 2026-12-25; the paper itself was not read. The running mean and variance of a pixel's

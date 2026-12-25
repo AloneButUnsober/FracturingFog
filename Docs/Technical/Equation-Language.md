@@ -180,6 +180,8 @@ deviations off for one of the words); with it all 64-bin and pair tests are with
   pixel (mean and variance by Welford's update) and colours them, for the live view and for compiled equations.
 - **Compiled.** A hash of constants is folded. A hash that reads `n` or the orbit turns perturbation and the
   distance estimate off.
+- **Flame maps.** A flame's own maps (#2130, `Abstractions/Models/FlameMapText.cs`) use this language with `z` the
+  point and `c` a constant. They refuse `rand` with `n`, `iter` and `prev`; `hash` of the point works.
 - **Other languages.** User Bulb 3D has no `hash`: its distance estimate needs a surface that varies smoothly. A
   system of the Physics Lab has none either, because a solver picks its own steps and would draw a different number
   with other settings. The Math Plane takes `hash`, and refuses `rand`, which needs a step number.

@@ -1111,6 +1111,9 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? PlasmaRoughness { get; set; }
         [JsonIgnore(Condition = OmitNull)] public string? FlamePresetName { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? FlameGamma { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public string? FlameUserMaps { get; set; }   // #2130: on one line, as --equation-source
+        [JsonIgnore(Condition = OmitNull)] public double? FlameCRe { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? FlameCIm { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? DlaParticles { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? DlaSeed { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? LogisticSeed { get; set; }
@@ -2156,6 +2159,9 @@ namespace FracturingFog.Models
                     FlamePresetName = p.FlamePresetName,
                     FlameGamma = p.FlameGamma,
                     FlameVibrancy = Nd(p.FlameVibrancy, D.FlameVibrancy),   // #961
+                    FlameUserMaps = string.IsNullOrWhiteSpace(p.FlameUserMaps) ? null : UserCodeSource.Encode(p.FlameUserMaps.Trim()),   // #2130
+                    FlameCRe = Nd(p.FlameCRe, D.FlameCRe),
+                    FlameCIm = Nd(p.FlameCIm, D.FlameCIm),
                 },
                 FractalType.Dla => new RegionFractalParams
                 {
@@ -3594,6 +3600,9 @@ namespace FracturingFog.Models
             if (PlasmaRoughness.HasValue) p.PlasmaRoughness = PlasmaRoughness.Value;
             if (!string.IsNullOrEmpty(FlamePresetName)) p.FlamePresetName = FlamePresetName;
             if (FlameGamma.HasValue) p.FlameGamma = FlameGamma.Value;
+            if (!string.IsNullOrWhiteSpace(FlameUserMaps)) p.FlameUserMaps = UserCodeSource.Decode(FlameUserMaps);   // #2130
+            if (FlameCRe.HasValue) p.FlameCRe = FlameCRe.Value;
+            if (FlameCIm.HasValue) p.FlameCIm = FlameCIm.Value;
             if (DlaParticles.HasValue) p.DlaParticles = DlaParticles.Value;
             if (DlaSeed.HasValue) p.DlaSeed = DlaSeed.Value;
             if (LogisticSeed.HasValue) p.LogisticSeed = LogisticSeed.Value;

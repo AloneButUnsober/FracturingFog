@@ -450,6 +450,15 @@ namespace FracturingFog.Models
         /// <c>FlamePresets.All</c>.</summary>
         public List<FlameMap>? FlameMaps { get; set; }
 
+        /// <summary>#2130 — the flame's maps as equations, one per line (<see cref="FlameMapText"/>). Set, it
+        /// replaces the preset and <see cref="FlameMaps"/>. Null = off.</summary>
+        public string? FlameUserMaps { get; set; }
+
+        /// <summary>#2130 — the constant <c>c</c> of the flame's equations. Default: the c of Douady's rabbit.</summary>
+        public double FlameCRe { get; set; } = -0.12256;
+        /// <summary>#2130 — see <see cref="FlameCRe"/>.</summary>
+        public double FlameCIm { get; set; } = 0.74486;
+
         /// <summary>Built-in Flame preset name. Default Sierpinski-Variation
         /// is the simplest visually-distinct flame (Sierpinski IFS with
         /// sinusoidal variation per leg).</summary>
@@ -2981,6 +2990,9 @@ namespace FracturingFog.Models
                 DomainWarpStrength = DomainWarpStrength,
                 DomainWarpFrequency = DomainWarpFrequency,
                 FlameMaps = FlameMaps is null ? null : new List<FlameMap>(FlameMaps),
+                FlameUserMaps = FlameUserMaps,
+                FlameCRe = FlameCRe,
+                FlameCIm = FlameCIm,
                 FlamePresetName = FlamePresetName,
                 FlameIterations = FlameIterations,
                 FlameGamma = FlameGamma,
@@ -3761,6 +3773,10 @@ namespace FracturingFog.Models
         Power = 19,
         /// <summary>v20 — cosine. f = (cos(π x) · cosh y, −sin(π x) · sinh y).</summary>
         Cosine = 20,
+
+        /// <summary>#2130 — the map's own <see cref="FlameMap.Equation"/>, with z = x + i y the point after the
+        /// pre-affine. Not a number of the paper's list.</summary>
+        UserEquation = 1000,
     }
 
     /// <summary>
@@ -3783,7 +3799,8 @@ namespace FracturingFog.Models
         FlameVariation Variation2 = FlameVariation.Linear,
         double VariationAmount2 = 0.0,
         double Pa = 1.0, double Pb = 0.0, double Pc = 0.0, double Pd = 1.0,
-        double Pe = 0.0, double Pf = 0.0);
+        double Pe = 0.0, double Pf = 0.0,
+        string? Equation = null);   // #2130: what a UserEquation variation evaluates
 
     /// <summary>KIFS fold table choice. Each value selects a different
     /// reflective-fold + scale combination inside KifsCalculator's DE.</summary>

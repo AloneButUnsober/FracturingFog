@@ -211,6 +211,28 @@
                                ToolTip.Tip="Highlight saturation 0..1. 0 = linear, 1 = full gamma-on-colour." />
             </Grid>
 
+            <!-- Flame: the user's own maps (#2130) -->
+            <StackPanel IsVisible="{Binding IsFlame}" Spacing="4" Margin="0,6,0,0">
+                <TextBlock Text="Own maps" FontWeight="Bold" />
+                <TextBox Text="{Binding FlameUserMaps, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                         AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="70" MaxHeight="240"
+                         FontFamily="Consolas, Menlo, monospace"
+                         PlaceholderText="one equation per line, e.g.&#x0a;0.5: z^-2 + c&#x0a;0.5: z^6 + c"
+                         ToolTip.Tip="Draw your own equations instead of the preset. Each line is a map: the next point is its value at the last point z. c is the constant below. Optional in front: a weight, or a weight and a colour from 0 to 1, as in 0.3, 0.9: z^6 + c. Press Tab or click away to apply. Empty = the preset." />
+                <TextBlock Text="{Binding FlameUserMapsError}" Foreground="#FFCC00" TextWrapping="Wrap"
+                           IsVisible="{Binding FlameUserMapsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="c, real part:" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="-4" Maximum="4" Increment="0.01" FormatString="F5"
+                                   Value="{Binding FlameCRe, Mode=TwoWay}" Margin="0,2"
+                                   ToolTip.Tip="The constant c in your maps and in the presets Julia Inverse and Julia Coral. Other presets do not use it. It can be animated." />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="c, imaginary part:" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="-4" Maximum="4" Increment="0.01" FormatString="F5"
+                                   Value="{Binding FlameCIm, Mode=TwoWay}" Margin="0,2"
+                                   ToolTip.Tip="The constant c in your maps and in the presets Julia Inverse and Julia Coral. Other presets do not use it. It can be animated." />
+                </Grid>
+            </StackPanel>
+
             <!-- Apollonian -->
             <Grid IsVisible="{Binding IsApollonian}" ColumnDefinitions="160,*"
                   RowDefinitions="Auto,Auto">

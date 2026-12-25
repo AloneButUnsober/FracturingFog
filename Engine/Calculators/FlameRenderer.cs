@@ -19,9 +19,11 @@
 //   Slice 3:               per-map colour histogram, gamma tone-map,
 //                          vibrancy blend, 6 built-in presets, batch CLI
 //                          flags, math help tab.
+//   #2130:                 user equations as maps (FlameMapText), drawn in the plane.
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -68,12 +70,22 @@ public sealed class FlameRenderer : IFractalCalculator
         Array.Clear(_hits);
         Array.Clear(_colorSum);
 
-        var maps = FractalParameters.FlameMaps
+        MapError = null;
+        List<FlameMap>? own = null;   // #2130
+        if (!string.IsNullOrWhiteSpace(FractalParameters.FlameUserMaps)
+            && !FlameMapText.TryParse(FractalParameters.FlameUserMaps, out own, out string? textError))
+        {
+            Blank(textError);
+            return;
+        }
+        var maps = own ?? FractalParameters.FlameMaps
             ?? (FlamePresets.All.TryGetValue(FractalParameters.FlamePresetName, out var preset)
                 ? preset
                 : FlamePresets.All["Sierpinski Variation"]);
 
         if (maps.Count == 0) return;
+        if (!TryCompile(maps, out var equations, out string? mapError)) { Blank(mapError); return; }
+        var c = new Complex(FractalParameters.FlameCRe, FractalParameters.FlameCIm);
 
         // Cumulative weight CDF for sampler.
         var cum = new double[maps.Count];
@@ -86,7 +98,11 @@ public sealed class FlameRenderer : IFractalCalculator
         if (sum <= 0) return;
 
         // Single-pass attractor-fit pass — same trick IFSCalculator uses.
-        ComputeAttractorBBox(maps, cum, sum, out double minX, out double maxX, out double minY, out double maxY);
+        // #2130 — a flame with an equation is drawn in the plane itself, the imaginary part down as in the
+        // escape-time types: its Julia set then lies where theirs does, and a map such as 1/z has no box to fit.
+        bool plane = equations != null;
+        double minX = 0, maxX = 0, minY = 0, maxY = 0;
+        if (!plane) ComputeAttractorBBox(maps, cum, sum, out minX, out maxX, out minY, out maxY);
 
         double spanX = Math.Max(1e-9, maxX - minX);
         double spanY = Math.Max(1e-9, maxY - minY);
@@ -94,6 +110,8 @@ public sealed class FlameRenderer : IFractalCalculator
         double mapFit = 3.0 / worldSpan;
         double mx = (minX + maxX) * 0.5;
         double my = (minY + maxY) * 0.5;
+        double flip = -1;
+        if (plane) { mapFit = 1; mx = my = 0; flip = 1; }
         double pixelScale = (3.5 / Math.Max(Width, Height)) / Zoom;
 
         int width = Width;
@@ -127,28 +145,36 @@ public sealed class FlameRenderer : IFractalCalculator
 
             double x = 0, y = 0;
             double cPoint = 0.0;
+            var walk = new Walk(equations, c);
+            int settle = 0;
 
             // Warm-up — settle onto the attractor and let the colour
             // recurrence converge to its limit cycle before recording hits.
             for (int i = 0; i < 50; i++)
             {
                 int idx = PickMap(rng, cum, sum);
-                Step(maps[idx], ref x, ref y);
+                Step(maps[idx], idx, walk, ref x, ref y);
+                if (!double.IsFinite(x) || !double.IsFinite(y)) Restart(rng, ref x, ref y);
                 cPoint = (cPoint + maps[idx].ColorIndex) * 0.5;
             }
 
             for (int i = 0; i < perThread; i++)
             {
+                if ((i & 0xFFF) == 0 && ct.IsCancellationRequested) return;
                 int idx = PickMap(rng, cum, sum);
-                Step(maps[idx], ref x, ref y);
+                Step(maps[idx], idx, walk, ref x, ref y);
+                // A point that left for infinity never comes back: start another, and let it settle.
+                if (!double.IsFinite(x) || !double.IsFinite(y)) { Restart(rng, ref x, ref y); settle = SettleSteps; continue; }
                 // Per-Apophysis convention: average the picked map's
                 // colour index into a running per-point colour. The 0.5
                 // weighting makes the colour state a geometric blend of
                 // every map traversed up to this point.
                 cPoint = (cPoint + maps[idx].ColorIndex) * 0.5;
 
+                if (settle > 0) { settle--; continue; }
+
                 double worldX = (x - mx) * mapFit;
-                double worldY = -(y - my) * mapFit;
+                double worldY = flip * (y - my) * mapFit;
 
                 int ix = (int)((worldX - centerX) / pixelScale + width * 0.5);
                 int iy = (int)((worldY - centerY) / pixelScale + height * 0.5);
@@ -160,6 +186,8 @@ public sealed class FlameRenderer : IFractalCalculator
                 }
             }
         });
+
+        ct.ThrowIfCancellationRequested();
 
         for (int t = 0; t < threadCount; t++)
         {
@@ -228,14 +256,14 @@ public sealed class FlameRenderer : IFractalCalculator
         for (int i = 0; i < 200; i++)
         {
             int idx = PickMap(rng, cum, sum);
-            Step(maps[idx], ref x, ref y);
+            Step(maps[idx], idx, null, ref x, ref y);
         }
         minX = maxX = x;
         minY = maxY = y;
         for (int i = 0; i < 30_000; i++)
         {
             int idx = PickMap(rng, cum, sum);
-            Step(maps[idx], ref x, ref y);
+            Step(maps[idx], idx, null, ref x, ref y);
             // Variations like spherical can punt a point to ±∞ when r ≈ 0.
             // Skip those samples in the bbox pass — they would explode the
             // attractor fit and squash the rest of the set to a single pixel.
@@ -258,21 +286,72 @@ public sealed class FlameRenderer : IFractalCalculator
         return cum.Length - 1;
     }
 
-    private static void Step(FlameMap m, ref double x, ref double y)
+    // ── #2130: a user equation as a variation ───────────────────
+
+    /// <summary>Steps a point takes after a restart before it is counted.</summary>
+    private const int SettleSteps = 20;
+
+    /// <summary>#2130 — why the last frame is blank: the maps' text does not parse. Null when it is not.</summary>
+    public string? MapError { get; private set; }
+
+    private void Blank(string? why)
+    {
+        MapError = why;
+        Array.Fill(ColorBuffer, ColorMap.InSetColor);
+    }
+
+    /// <summary>One thread's evaluation of the maps' equations.</summary>
+    private sealed class Walk(SandboxExpression?[]? equations, Complex c)
+    {
+        private readonly SbxVal[]?[]? _env = equations == null ? null : Array.ConvertAll(equations, e => e?.NewEnv());
+
+        public Complex Eval(int map, double x, double y)
+            => equations![map]!.EvalStep(new Complex(x, y), c, 0, _env![map]!);
+    }
+
+    // The maps' equations; null when no map has one.
+    private static bool TryCompile(List<FlameMap> maps, out SandboxExpression?[]? equations, out string? error)
+    {
+        equations = null;
+        error = null;
+        for (int i = 0; i < maps.Count; i++)
+        {
+            if (maps[i].Variation != FlameVariation.UserEquation && maps[i].Variation2 != FlameVariation.UserEquation) continue;
+            if (!FlameMapText.TryEquation(maps[i].Equation, out var e, out error)) { error = $"Map {i + 1}: {error}."; return false; }
+            (equations ??= new SandboxExpression?[maps.Count])[i] = e;
+        }
+        return true;
+    }
+
+    private static void Restart(Random rng, ref double x, ref double y)
+    {
+        x = 2 * rng.NextDouble() - 1;
+        y = 2 * rng.NextDouble() - 1;
+    }
+
+    private static void Vary(FlameVariation v, double amount, int map, Walk? walk, double x, double y, out double ox, out double oy)
+    {
+        if (v != FlameVariation.UserEquation) { ApplyVariation(v, amount, x, y, out ox, out oy); return; }
+        var w = walk!.Eval(map, x, y);
+        ox = amount * w.Real;
+        oy = amount * w.Imaginary;
+    }
+
+    private static void Step(FlameMap m, int map, Walk? walk, ref double x, ref double y)
     {
         // Affine pre-transform — identical to AffineMap.
         double px = m.A * x + m.B * y + m.E;
         double py = m.C * x + m.D * y + m.F;
 
         // Primary variation.
-        ApplyVariation(m.Variation, m.VariationAmount, px, py, out double vx, out double vy);
+        Vary(m.Variation, m.VariationAmount, map, walk, px, py, out double vx, out double vy);
 
         // Optional secondary variation — Apophysis blends N variations
         // additively. Skip the call entirely when its weight is zero so
         // single-variation maps stay branch-cheap.
         if (m.VariationAmount2 != 0.0)
         {
-            ApplyVariation(m.Variation2, m.VariationAmount2, px, py, out double vx2, out double vy2);
+            Vary(m.Variation2, m.VariationAmount2, map, walk, px, py, out double vx2, out double vy2);
             vx += vx2;
             vy += vy2;
         }

@@ -64,6 +64,63 @@ that appear in essentially every gallery flame.  Adding more is
 mechanical — extend FlameVariation + ApplyVariation in
 FlameRenderer.cs.
 
+## Your own maps
+
+Under Own maps in the params panel, write equations instead of picking a preset. Each line is one map of the chaos
+game: the next point is the value of the equation at the last point `z`. `c` is a constant that you set below the
+text; it can be animated.
+
+```text
+  sqrt(z - c)
+  -sqrt(z - c)
+```
+
+These two lines are the preset Julia Inverse. They run `z^2 + c` backwards, one of its two roots at a time, and the
+points settle on the Julia set of `c`.
+
+A weight in front of a line says how often it is picked. A second number, from 0 to 1, is its colour in the theme:
+
+```text
+  0.3, 0.9: 0.5*conj(z)^2 + 0.3
+```
+
+Without them every line has weight 1, and the lines share out the theme evenly. More to try:
+
+```text
+  --- Julia Coral (a preset): a third map that shrinks and folds ---
+  sqrt(z - c)
+  -sqrt(z - c)
+  0.3: 0.5*conj(z)^2 + 0.3
+
+  --- Spirals, with c = -0.8 + 0.156i ---
+  sqrt(z - c)
+  -sqrt(z - c)
+  0.1: 0.4*z*i
+
+  --- Sierpinski triangle ---
+  0.5*z
+  0.5*z + 0.5
+  0.5*z + 0.25 + 0.433*i
+
+  --- Toss a coin between two powers, with c = 0.6 + 0.3i: a cloud of points ---
+  z^-2 + c
+  z^6 + c
+```
+
+- The [equation language](../../reference/equation-grammar.md) is that of the User Equation type. `n`, `iter`, `prev`
+  and `rand` are refused: a flame picks its maps at random by itself.
+- The affine transform and the amount of a preset's map are written into the equation: `0.7*sin(0.5*z + 0.2)`.
+- A flame of equations is drawn in the complex plane, with the imaginary part growing downwards as in the Julia type.
+  The same view shows the same place in both. The other presets are fitted to the window.
+- A point that grows past the largest number starts again at a random place and settles for 20 steps.
+- A map that shrinks on average gives a shape. Maps that only grow give scattered points, or an empty picture.
+- Own maps replace the preset; picking a preset removes them.
+- Batch: `--param "FlameUserMaps=sqrt(z - c)\n-sqrt(z - c)"`, with `\n` between lines, and `--param FlameCRe=0.3`,
+  `--param FlameCIm=0.5`. Regions save the maps and `c`.
+
+The chaos game and its picking of maps by weight are Barnsley's. Inverse iteration is a standard way to draw Julia
+sets; see Matteau and Rochon (2013) for a description.
+
 ## Parameters
 
 ```text
@@ -90,6 +147,8 @@ FlameRenderer.cs.
   Swirl Gasket          — 3-leg gasket with r²-swirl rotation.
   Heart Sierpinski      — Concave Heart-warped Sierpinski.
   Polar Julia           — Polar + Julia + Disc three-map blend.
+  Julia Inverse         — The Julia set of c, from two equations.
+  Julia Coral           — The same with a third, folding equation.
 ```
 
 ## Implementation notes

@@ -441,6 +441,10 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         _flameIterations = _p.FlameIterations;
         _flameGamma = _p.FlameGamma;
         _flameVibrancy = _p.FlameVibrancy;
+        _flameUserMaps = _p.FlameUserMaps ?? string.Empty;
+        FlameMapText.TryParse(_flameUserMaps, out _, out _flameUserMapsError);
+        _flameCRe = _p.FlameCRe;
+        _flameCIm = _p.FlameCIm;
     }
 
     /// <summary>Re-read every value from the wrapped <see cref="FractalParameters"/>
@@ -3754,7 +3758,38 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
 
     // ── Flame ──
     private string _flamePresetName = "Sierpinski Variation";
-    public string FlamePresetName { get => _flamePresetName; set { if (Set(ref _flamePresetName, value ?? "Sierpinski Variation")) { _p.FlamePresetName = _flamePresetName; _p.FlameMaps = null; Fire(); } } }
+    public string FlamePresetName { get => _flamePresetName; set => PickFlamePreset(value ?? "Sierpinski Variation"); }
+    private void PickFlamePreset(string name)
+    {
+        // Picking a preset puts the user's own maps away (#2130), also when it is the one picked before them.
+        bool own = _flameUserMaps.Length > 0;
+        if (!Set(ref _flamePresetName, name, nameof(FlamePresetName)) && !own) return;
+        _p.FlamePresetName = _flamePresetName; _p.FlameMaps = null; _p.FlameUserMaps = null;
+        if (own) { Set(ref _flameUserMaps, string.Empty, nameof(FlameUserMaps)); FlameUserMapsError = null; }
+        Fire();
+    }
+    // #2130 — the maps as equations. The render keeps the last good ones while the text has an error.
+    private string _flameUserMaps = string.Empty;
+    public string FlameUserMaps
+    {
+        get => _flameUserMaps;
+        set
+        {
+            if (!Set(ref _flameUserMaps, value ?? string.Empty)) return;
+            bool ok = FlameMapText.TryParse(_flameUserMaps, out _, out var error);
+            FlameUserMapsError = error;
+            if (!ok) return;
+            _p.FlameUserMaps = string.IsNullOrWhiteSpace(_flameUserMaps) ? null : _flameUserMaps;
+            this.RaisePropertyChanged(nameof(SelectedPresetTile));
+            Fire();
+        }
+    }
+    private string? _flameUserMapsError;
+    public string? FlameUserMapsError { get => _flameUserMapsError; private set => Set(ref _flameUserMapsError, value); }
+    private double _flameCRe;
+    public double FlameCRe { get => _flameCRe; set { Set(ref _flameCRe, Clamp(value, -4.0, 4.0)); _p.FlameCRe = _flameCRe; Fire(); } }
+    private double _flameCIm;
+    public double FlameCIm { get => _flameCIm; set { Set(ref _flameCIm, Clamp(value, -4.0, 4.0)); _p.FlameCIm = _flameCIm; Fire(); } }
     private int _flameIterations;
     public int FlameIterations { get => _flameIterations; set { Set(ref _flameIterations, (int)Clamp(value, 100_000, 100_000_000)); _p.FlameIterations = _flameIterations; Fire(); } }
     private double _flameGamma;
