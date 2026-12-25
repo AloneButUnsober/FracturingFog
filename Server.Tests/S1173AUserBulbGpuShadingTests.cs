@@ -257,6 +257,72 @@ public sealed class S1173AUserBulbGpuShadingTests(ITestOutputHelper output)
         });
     }
 
+    /// <summary>A map that still changes far out: red falls from 250 at 0 to 0 at 1000.</summary>
+    private sealed class LongRamp : IColorMap
+    {
+        public ColorPaletteType Type => ColorPaletteType.Algorithmic;
+        public int MaxIterations { get; set; }
+        public uint InSetColor => 0xFF000000u;
+        public int Map(float smooth, float distance, int iterations) => Map(smooth, distance, iterations, 0, 0);
+        public int Map(float smooth, float distance, int iterations, float nx, float ny)
+            => unchecked((int)(0xFF00C800u | ((uint)Math.Clamp(250f - smooth / 4f, 0f, 250f) << 16)));
+    }
+
+    /// <summary>The values of a trap away from the body lie past the table of the other drivers.</summary>
+    [Fact]
+    public void The_Colour_Table_Reaches_As_Far_As_The_Trap_Values()
+    {
+        OnCpuAccelerator(() =>
+        {
+            Action<FractalParameters> aside = p => (p.UserBulbOrbitTrapX, p.UserBulbOrbitTrapY) = (6, 1);
+            var c = Draw(Orbit(Bulb.Power, BulbColorDriver.OrbitTrap, gpu: false, aside), new LongRamp()).Color;
+            var lit = c.Where(q => ((q >> 8) & 0xFF) > 60).ToArray();
+            // The other drivers' table ends at 264: red : green is 0.92 there.
+            Assert.True(lit.Length > 100 && lit.Count(q => ((q >> 16) & 0xFF) < 0.8 * ((q >> 8) & 0xFF)) > 0.7 * lit.Length, "precondition: most values are past the other drivers' table");
+            var g = Draw(Orbit(Bulb.Power, BulbColorDriver.OrbitTrap, gpu: true, aside), new LongRamp());
+            Assert.Equal(GpuRouteState.Gpu, g.Route.State);
+            double same = MeanDrift(g.Color, c);
+            Assert.True(same < 0.3, $"GPU vs CPU mean drift {same:F2}");
+            return 0;
+        });
+    }
+
+    /// <summary>A wide range gets more entries, not coarser ones; without a range the table is the usual one.</summary>
+    [Fact]
+    public void A_Wide_Colour_Table_Keeps_Its_Entries_Close()
+    {
+        var sp = GpuShadingParams.Build(LightingFxData.CreateDefault());
+        GpuAlbedoLut.Bake(new LongRamp(), 256.0, 4.0, 1.5, ref sp);
+        var (usual, usualEnd) = (sp.AlbedoLutSmooth, sp.AlbedoSMax);
+        foreach (double range in new[] { 600.0, 2000.0, 4000.0 })
+        {
+            var lut = GpuAlbedoLut.Bake(new LongRamp(), 256.0, 4.0, 1.5, ref sp, range);
+            Assert.True(sp.AlbedoSMax >= range && sp.AlbedoSMax >= usualEnd);
+            Assert.Equal(sp.AlbedoLutSmooth * sp.AlbedoLutNormals * sp.AlbedoLutNormals, lut.Length);
+            Assert.True(sp.AlbedoSMax / (sp.AlbedoLutSmooth - 1) <= GpuAlbedoLut.WideStep + 1e-9, $"range {range}: entries {sp.AlbedoSMax / (sp.AlbedoLutSmooth - 1):F2} apart");
+        }
+        GpuAlbedoLut.Bake(new LongRamp(), 256.0, 4.0, 1.5, ref sp, 100.0);
+        Assert.Equal((usual, usualEnd), (sp.AlbedoLutSmooth, sp.AlbedoSMax));
+    }
+
+    [Fact]
+    public void The_Orbit_Colours_Belong_To_The_Slice_Shown()
+    {
+        OnCpuAccelerator(() =>
+        {
+            Action<FractalParameters> slice = p => (p.UserBulbSource, p.UserBulbJuliaMode, p.UserBulbJuliaCW, p.UserBulbJuliaCX, p.UserBulbJuliaCY, p.UserBulbQuatSliceW, p.UserBulbOrbitTrapX)
+                = ("qpow(z, 2) + c", true, -0.2, 0.6, 0.2, 0.35, 0.3);
+            Action<FractalParameters> middle = p => { slice(p); p.UserBulbQuatSliceW = 0; };
+            var g = Draw(Orbit(Bulb.Quaternion, BulbColorDriver.OrbitTrap, gpu: true, slice), ColorPalette.BuiltIns[39]);
+            Assert.Equal(GpuRouteState.Gpu, g.Route.State);
+            double same = MeanDrift(g.Color, Draw(Orbit(Bulb.Quaternion, BulbColorDriver.OrbitTrap, gpu: false, slice), ColorPalette.BuiltIns[39]).Color);
+            double other = MeanDrift(g.Color, Draw(Orbit(Bulb.Quaternion, BulbColorDriver.OrbitTrap, gpu: false, middle), ColorPalette.BuiltIns[39]).Color);
+            Assert.True(other > 2, "precondition: another slice looks different");
+            Assert.True(same < 1.0, $"GPU vs CPU mean drift {same:F2}");
+            return 0;
+        });
+    }
+
     /// <summary>#2385 — the orbit's start is 0 for every point outside Julia mode, and so is the default
     /// trap point: with the start counted the whole surface had one colour.</summary>
     [Theory]
@@ -329,8 +395,11 @@ public sealed class S1173AUserBulbGpuShadingTests(ITestOutputHelper output)
         Assert.Contains("q.TrapFrom", orbit);
     }
 
-    [Fact]
-    public void Legacy_And_Sandbox_Kernels_Render_The_Same_Frame()
+    [Theory]
+    [InlineData(BulbColorDriver.StepDepth)]
+    [InlineData(BulbColorDriver.OrbitTrap)]        // #1202 — each kernel has its own orbit pass
+    [InlineData(BulbColorDriver.EscapeAngle)]
+    public void Legacy_And_Sandbox_Kernels_Render_The_Same_Frame(BulbColorDriver driver)
     {
         // The legacy path (built-in triplex DE, compiled with Engine) and the sandbox
         // path (the same template text, user DE spliced in, Roslyn-compiled) share one
@@ -345,6 +414,7 @@ public sealed class S1173AUserBulbGpuShadingTests(ITestOutputHelper output)
                 DEIter = 8, MaxSteps = 96, Eps = 1e-3, Bailout = 4.0, CullRadiusSq = 4.0,
                 Power = 8.0, UseAnalyticDE = 1,   // the built-in DE is the analytic power DE
                 InSetColor = 0xFF000000u,
+                ColorDriver = (int)driver, TrapX = 0.3, TrapY = -0.2, TrapZ = 0.1, TrapFrom = 1,
             };
             var r = UserBulbGpuDispatch.Raymarch(in q);
             var sp = GpuShadingParams.Build(LightingFxData.CreateDefault());
@@ -353,7 +423,7 @@ public sealed class S1173AUserBulbGpuShadingTests(ITestOutputHelper output)
             using var gpu = new UserBulbGpuCalculator();
             Assert.True(gpu.Render(legacy, null, r, sp, q, null, null, null, null, lut, null), gpu.LastError);
             using var sbx = new UserBulbSandboxGpuCompiler();
-            Assert.True(sbx.TryCompile("triplex(z, 8) + c", Array.Empty<string>(), quatMode: false), sbx.LastError);
+            Assert.True(sbx.TryCompile("triplex(z, 8) + c", Array.Empty<string>(), quatMode: false, orbitColours: driver != BulbColorDriver.StepDepth), sbx.LastError);
             var sandbox = new uint[48 * 36];
             Assert.True(sbx.Render(sandbox, new[] { 0.0 }, r, sp, q, null, null, null, null, lut, null), sbx.LastError);
             double d = MeanDrift(legacy, sandbox);
