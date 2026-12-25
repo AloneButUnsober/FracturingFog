@@ -360,10 +360,13 @@ public sealed class S1814AdaptiveAaRestTests(ITestOutputHelper output)
         var whole = (d.BasinEntropyMean, d.BasinEntropyBoundaryMean, d.BasinBoundaryFraction);
         Assert.True(whole.BasinEntropyMean > 0, "precondition: the frame has a mean");
         d.PixelMask = new byte[W * H];
-        d.PixelMask[W * (H / 2) + W / 2] = 1;
-        d.CenterX += 0.25 * 3.5 / (d.Zoom * W);   // a sub-pixel pass, as the anti-aliasing runs it
+        for (int i = 0; i < W * H; i++) d.PixelMask[i] = (byte)(i % W < W / 2 ? 1 : 0);
+        d.CenterX += 0.4;   // far enough that the marked half has other values than before
         Run(d);
         Assert.Equal(whole, (d.BasinEntropyMean, d.BasinEntropyBoundaryMean, d.BasinBoundaryFraction));
+        d.PixelMask = null;
+        Run(d);
+        Assert.NotEqual(whole, (d.BasinEntropyMean, d.BasinEntropyBoundaryMean, d.BasinBoundaryFraction));   // precondition
     }
 
     // ── Settings: snapshot, --param, view model, poster, live host ─────────────
