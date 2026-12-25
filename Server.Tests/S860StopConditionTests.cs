@@ -140,6 +140,36 @@ public sealed class S860StopConditionTests(ITestOutputHelper output)
         Assert.True(colour <= a.Length / 50, $"{colour} smooth values differ from the live view");
     }
 
+    // A condition that holds at one iterate only: a lane it stopped must not go on when it no longer holds. And
+    // 0/0 at the first step: with no radius test such an orbit ends there, beside a radius it runs to the cap.
+    [Theory]
+    [InlineData("z^2 + c", "n == 5 && re(z) < 0", false)]
+    [InlineData("z^2 + c", "n == 5 && re(z) < 0", true)]
+    [InlineData("c/z + z^2", "n > 50", true)]
+    [InlineData("c/z + z^2", "n > 50", false)]
+    [InlineData("exp(z)/z + c", "re(z) > 50", true)]
+    public void A_Stop_Is_Final_On_Every_Path(string dsl, string cond, bool only)
+    {
+        const int iter = 120;
+        var stop = new StopCondition(cond, only);
+        var live = Run(At(Live(dsl, stop), -0.45, 0.013, 1.0, iter));
+        var a = Fates(live, live.IterationBuffer, iter);
+        output.WriteLine($"live: {string.Join(", ", a.GroupBy(f => f).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Count()} {g.Key}"))}");
+        foreach (string path in new[] { "SP", "DD-HP", "QD-HP" })
+        {
+            var gen = At(Hot(dsl, stop), -0.45, 0.013, 1.0, iter);
+            dynamic d = gen;
+            if (path != "SP") { d.UseEngine = false; d.DdDeltaZoomThreshold = 0.0; }
+            if (path == "QD-HP") d.QdDirectZoomThreshold = 0.0;
+            Run(gen);
+            Assert.Equal(path, (string)d.LastPrecisionLabel);
+            var b = Fates(gen, gen.AdaptiveAaIterations!, iter);
+            int off = Enumerable.Range(0, a.Length).Count(i => a[i] != b[i]);
+            output.WriteLine($"{path}: {off} differ");
+            Assert.True(off <= 20, $"{path}: {off} of {a.Length} pixels differ from the live view");
+        }
+    }
+
     // ── A condition that says what a radius says ────────────────────────────
 
     private static readonly Dictionary<string, Type> s_radius4 = new();

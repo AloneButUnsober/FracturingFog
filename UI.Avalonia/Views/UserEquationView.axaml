@@ -151,7 +151,7 @@
                 <TextBox Grid.Row="0" Grid.Column="1" Width="700" HorizontalAlignment="Left"
                          Text="{Binding BailoutCondition, Mode=TwoWay}"
                          PlaceholderText="blank = escape only;  abs(z - prev) &lt; 0.0001 (converge);  abs(im(z)) &gt; 50 (transcendental)"
-                         ToolTip.Tip="Optional bailout: a boolean DSL condition over z, prev, c, n, iter. When true the orbit stops early. Converge form abs(z - prev) &lt; 0.0001 (Newton / Magnet / Nova) colours by convergence speed. Non-modulus form abs(im(z)) &gt; 50 or re(z) &gt; 50 escapes entire transcendental maps (needs 'replaces modulus' below). Blank = escape-radius test only." />
+                         ToolTip.Tip="Optional bailout: a boolean DSL condition over z, prev, c, n, iter. When true the orbit stops early. Converge form abs(z - prev) &lt; 0.0001 (Newton / Magnet / Nova) colours by convergence speed. Non-modulus form abs(im(z)) &gt; 50 or re(z) &gt; 50 escapes entire transcendental maps (needs 'replaces modulus' below). Without a z₀ seed z and prev are both 0 at the first step: write n > 0 &amp;&amp; abs(z - prev) &lt; 0.0001, or every pixel stops at once. Compile &amp; Load compiles the condition too. Blank = escape-radius test only." />
                 <CheckBox Grid.Row="1" Grid.Column="1"
                           Content="Bailout replaces modulus (non-modulus / transcendental)"
                           IsChecked="{Binding BailoutReplacesModulus, Mode=TwoWay}"

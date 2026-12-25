@@ -189,6 +189,10 @@ public sealed class UserEquationEditor1089Tests
         Assert.True(vm.StatusIsError);
         Assert.Contains("Bail if", vm.StatusText);
         Assert.Contains("can't compile", vm.CalcGenReport);
+        // Generate takes the condition too: it stops here and writes no file.
+        vm.GenerateViaCalcGenCommand.Execute().Subscribe();
+        Assert.True(vm.StatusIsError);
+        Assert.StartsWith("CalcGen: Bail if: ", vm.StatusText);
         vm.BailoutCondition = "abs(z - prev) < 1e-6";
         Assert.False(vm.StatusIsError);
         Assert.Equal("off", vm.PreviewPerturbText);
