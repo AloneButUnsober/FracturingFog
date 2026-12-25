@@ -148,11 +148,136 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Kill criterion:** drop a path if no user workflow expects its output to match the live grade (e.g. the
   server's clients grade on their side).
 
+### Core entropy, then slow mating of Julia sets
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
+- **Hook:** core entropy says how chaotic a quadratic polynomial is on its Hubbard tree, by exact arithmetic on the
+  external angle. Slow mating glues two Julia sets into the Julia set of one rational map, as a movie. New
+  channels: the outside of the Mandelbrot set coloured by entropy per external angle; a mating coloured by parent.
+- **Attaches to:** external angles, kneading sequences and internal addresses (`ExternalAngle.cs`, `AddressAngles.cs`).
+- **Smallest slice:** an entropy readout beside the external angle, plus the graph over all angles. Checks (reproduced
+  outside FF): growth rate 1.39533699 at angle 1/5 and 1.69562077 at 1/4. Mating second: rabbit with
+  basilica must give a = (3 +/- i sqrt 3)/2.
+- **Sources to read first:** Lindsey, Tiozzo & Wu (Thurston's algorithm); Jung 2017 (slow mating).
+- **Prior art:** Jung's Mandel ships matings and the paper has a console program; Buff and Cheritat's mating movies are the
+  reference (credited in Jung's paper).
+- **Cost guess:** 1 batch for entropy, 2-3 for matings · high, xhigh for the pullback.
+- **Kill criterion:** matrices grow with the square of the period; cap the period if sparse iteration is not enough.
+  Refuse obstructed matings.
+
+### Escape rates and chaotic saddles for open systems
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
+- **Hook:** the number of orbits still inside an open system falls as exp(-kappa n). FF already computes exit times, so a
+  fitted rate with its window and residuals is one step away. The same launches draw the hidden saddle and its stable and
+  unstable sets (blue, amber, white).
+- **Attaches to:** follow-up to the observables library (#2234) and validation (#2238) under #2233; billiards,
+  Henon-Heiles, black holes.
+- **Smallest slice:** survival curve, kappa and fit window in the run report, for the three-disk billiard. Checks: leaky baker
+  map ln(3/2); three unit disks spaced 6 apart, 0.41033840776934 (1 %, large sample).
+- **Sources to read first:** Altmann, Portela & Tel 2013; ChaosBook table 23.2; Baroni et al. 2023 (sprinkler method).
+- **Prior art:** textbook methods, implemented in many research codes.
+- **Cost guess:** 1-2 batches · high.
+- **Kill criterion:** sample size and fit window dominate the answer. Mixed systems with sticky islands have no single
+  rate: show the curve and refuse the number.
+
+### Wind and vortices around Julia sets (exact ideal flow)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
+- **Hook:** for a connected Julia set or the Mandelbrot set, the stream function of ideal flow is 2 sinh(G) sin(theta - alpha)
+  from the potential G and the external angle theta. A lone vortex follows level sets of 2 sinh(G)/|G'|, which is FF's
+  distance bound. New channels: streamlines as contours, pressure, surface charge.
+- **Attaches to:** field lines, distance estimate, external rays; near spike #2131 (same potential). Needs a
+  continuous external angle.
+- **Smallest slice:** stream-function contours with a wind-angle control on connected quadratic Julia sets. Checks: c = -2 edge-on
+  gives perfectly uniform flow; c = 0 gives top speed 2.
+- **Sources to read first:** Mohammad & Trounev 2025 (viscous flow around these sets, the nearest prior art).
+- **Prior art:** conformal-map flow is textbook. A short search found no version built from exact external angles. Describe it as
+  an application.
+- **Cost guess:** 1-2 batches · high.
+- **Kill criterion:** noisy external angles near the set. Disconnected Julia sets have no single map: refuse them.
+
+### Hausdorff dimension from an operator, not box counting
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
+- **Hook:** split the set into pieces, record how strongly the map stretches each, and find the exponent where the matrix has
+  leading eigenvalue 1. That exponent is the dimension. The matching density is an even coating of the limit set.
+- **Attaches to:** validation (#2238); supplies the measured dimension spike #2191 needs; Indra's Pearls and Julia.
+- **Smallest slice:** Schottky groups with disjoint circles. Checks: Apollonian gasket 1.30568672804987; basilica 1.26835;
+  rabbit 1.3934.
+- **Sources to read first:** McMullen 1998; Vytnova & Wormell (gasket digits).
+- **Prior art:** McMullen's own programs and later rigorous computations.
+- **Cost guess:** 2 batches · xhigh.
+- **Kill criterion:** slow convergence near parabolic points, or partitions too awkward for general Julia sets.
+
+### Hofstadter butterfly with whole-number gap labels
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
+- **Hook:** the energies of electrons on a lattice in a magnetic field form a fractal, and each gap carries a Chern number. New
+  channel: a signed integer per gap, blue to amber with printed labels.
+- **Attaches to:** new type (own spectrum calculator).
+- **Smallest slice:** square lattice, one fraction p/q per pixel column, band-or-gap test and label. Checks: q bands per
+  column; labels satisfy r = sigma p + s q.
+- **Sources to read first:** Hofstadter 1976; Agazzi, Eckmann & Graf 2014; Thouless 1983 (bandwidth).
+- **Prior art:** HofstadterTools (Andrews 2024) draws labelled butterflies; the spectrum was measured directly in 2025
+  (Nuckolls et al.).
+- **Cost guess:** 2 batches · high.
+- **Kill criterion:** cost grows with q, so it stays a shallow-zoom type; drop it if that is too shallow to be worth a type.
+
+### Proven pixels (outside / inside / undecided)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
+- **Hook:** interval arithmetic follows a whole pixel instead of one point, so a pixel is proved outside, proved inside, or
+  honestly undecided. Colours: blue, amber, hatched grey.
+- **Attaches to:** trust overlay (#2265, shipped); validation (#2238).
+- **Smallest slice:** one filled Julia set on a quadtree, CPU, shallow zoom. Check: no proved pixel contradicts a run ten times
+  deeper.
+- **Sources to read first:** de Figueiredo, Nehab, Stolfi & de Oliveira 2016; Heiland-Allen, *Trustworthy Mandelbrot*.
+- **Prior art:** both of the above, and Irving's formally verified Lean renders. FF would not be first.
+- **Cost guess:** 2 batches · xhigh.
+- **Kill criterion:** a large undecided share at 1080p; then keep it as a test tool. Deep zoom is out of scope.
+
+### Additions to write into issues that are already filed
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
+- **Hook:** findings that sharpen filed work, kept here until each issue starts. No new issues.
+- **Attaches to / smallest slice:**
+  - **#2236 (export, manifest):** "re-run exactly" cannot hold across systems. State a level instead (bitwise on a strict CPU path;
+    bitwise on one machine and build; statistical; descriptive). Store the full centre: the run report keeps plain doubles.
+    Embed the manifest in the EXR; add `.npy`.
+  - **#2238 (validation):** no workflow runs the numeric tests today, so it needs one. No printed value was found for "a known
+    basin entropy"; use solvable cases and code comparison. Add a must-fail case (fp32 Bernoulli map).
+  - **#2239 (parameter planes):** rotation number by weighted Birkhoff average (refuse fp32), Arnold tongues, and automatic attractor
+    finding that writes the attractor list. Check: the golden circle breaks between k = 0.9706 and 0.9731.
+  - **#2264 follow-up:** the merging test for Wada boundaries, as image processing on a fate picture.
+  - **#2050 (Kerr):** fit the photon-ring exponent (pi without spin). The shipped single extremal hole should give pi/sqrt 2, so it
+    can be tried first. Kerr rings are self-similar, not chaotic.
+  - **#2135 (cosmic web):** D2(r) of a real DESI sample. FF's D(r) assumes a periodic box and is a different quantity.
+- **Sources to read first:** Sander & Meiss 2020; Datseris & Wagemakers 2022; Wagemakers, Daza & Sanjuan 2020; Johnson et al. 2020;
+  Kostaros, Papadopoulos & Pappas 2024; Howlett et al. 2026; Suryadevara, Casiulis & Martiniani (basins that were solver
+  artefacts).
+- **Prior art:** Attractors.jl already finds attractors automatically.
+- **Cost guess:** part of each issue's own estimate.
+- **Kill criterion:** drop a line if its issue is closed without it.
+
 ## Promoted
 
 | Card | Promoted on | Issues |
 |---|---|---|
-| - | - | - |
+| Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time) | 2026-12-25 | Spike #2378 (Phase 4) |
+
+### Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
+- **Hook:** Magnet 1 is exactly the renormalisation map of the q-state Potts magnet on the diamond hierarchical
+  lattice (c = q, z = the temperature variable; checked by direct spin sums). A temperature plane at fixed q, a
+  free-energy channel (a weighted sum along the orbit) and the unit-circle path of a quantum quench give a shipped
+  fractal a physical reading. New channels: phase of matter as hue (blue / amber / grey), free energy as lightness,
+  a rate curve under a time slider.
+- **Attaches to:** Magnet 1 / 2 and their convergence colouring (#852, closed). New primitive: sum of a^j g(z_j) along the
+  orbit, which later colour work can reuse. First question: do the existing orbit feeders already allow it?
+- **Smallest slice:** a time-boxed spike: temperature plane at q = 3, free-energy channel, quench overlay.
+  Checks: basin changes on the real q axis at 0, 32/27, 1.6388969 and 3, with infinitely many more falling to 32/27
+  (reproduced outside FF); at q = 3 the critical point is x = 4 with slope 16/9 (reproduced outside FF).
+- **Sources to read first:** Derrida, De Seze & Itzykson 1983; Peitgen & Richter 1985; Chang, Roeder & Shrock 2020;
+  Bhattacharjee 2024; Kaur & Bhattacharjee 2026.
+- **Prior art:** the map, its zeros and the quench picture are published. A short web search found no interactive version
+  with temperature, q and free-energy axes; forums were not searched. Do not call it new.
+- **Cost guess:** spike 1 batch · high.
+- **Kill criterion:** the free-energy image cannot be told from smooth colouring, or the quench transitions are too
+  small to see (then keep the plane and drop the curve).
 
 ## Archived
 
