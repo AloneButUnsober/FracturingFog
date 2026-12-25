@@ -115,7 +115,7 @@ public static class UserBulbShadeKernel
         else if (q.ColorDriver == DriverAngle) v = (Math.Atan2(o.Y, o.X) + Math.PI) * (128.0 / Math.PI);
         else if (q.ColorDriver == DriverMagnitude) v = o.R * 32.0 < 255.0 ? o.R * 32.0 : 255.0;
         else v = ((q.IterAxis == 1 ? o.Y : q.IterAxis == 2 ? o.Z : o.X) + 2.0) * 64.0;
-        return v == v ? (float)v : 0f;   // an orbit that ended in NaN
+        return double.IsNaN(v) ? 0f : (float)v;   // an orbit that ended in NaN
     }
 
     /// <summary>The kernel: one pixel per thread (tiled, #1170), family-kernel shading
