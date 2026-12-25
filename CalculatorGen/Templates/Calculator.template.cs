@@ -504,7 +504,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
     {
         get
         {
-            if (UseGpu) return false;
+            if (UseGpu || LastRuns > 1) return false;   // #2129: the normals of several runs read the neighbours
             if (UseEngine && Zoom >= EngineZoomThreshold)
             {
                 BuildEnginePlan();
@@ -525,9 +525,54 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
     /// <summary>#1811 — decide it per frame.</summary>
     public bool SolidRegionAuto { get; set; } = true;
 
+    // ── #2129 — an equation with random numbers, run several times per pixel ─
+    //
+    // Every hash of the loops below draws in run HashRun with the seed HashSeed. An ordinary frame is run 0.
+
+    /// <summary>#2129 — the equation or its stop condition draws random numbers (hash, rand).</summary>
+    public const bool DrawsNumbers = {{DRAWS_NUMBERS}};
+
+    /// <summary>#2129 — runs per pixel (FractalParameters.UserEquationSamples).</summary>
+    public int Samples { get; set; } = 1;
+    /// <summary>#2129 — what the runs are coloured by (FractalParameters.UserEquationRunColour).</summary>
+    public FracturingFog.EscapeStatistic RunColour { get; set; }
+    /// <summary>#2129 — changes every random number (FractalParameters.UserEquationRandomSeed).</summary>
+    public int RandomSeed { get; set; }
+    /// <summary>#2129 — the runs per pixel of the last frame; 1 = an ordinary frame.</summary>
+    public int LastRuns { get; private set; } = 1;
+    /// <summary>#2129 — a frame drawn while the view moves takes few runs.</summary>
+    public bool LiveFrame { get; set; }
+    public bool LastFrameApproximate { get; private set; }
+    FracturingFog.LivePrecision FracturingFog.Rendering.ILiveFrameCalculator.LivePrecision { get; set; }
+    bool? FracturingFog.Rendering.ILiveFrameCalculator.GpuComputeAllowed { get; set; }
+
+    private uint HashRun, HashSeed;
+    private FracturingFog.Rendering.EscapeRuns? _runs, _addTo;
+
+    private void CalculateRuns(CancellationToken ct)
+    {
+        var runs = _addTo = FracturingFog.Rendering.EscapeRuns.Start(ref _runs, Width, Height);
+        try
+        {
+            for (HashRun = 0; HashRun < LastRuns; HashRun++)
+            {
+                ct.ThrowIfCancellationRequested();
+                CalculateCore(ct);
+                runs.AddFrame(IterationBuffer, SmoothBuffer, MaxIterations, ct);
+            }
+        }
+        finally { _addTo = null; HashRun = 0; }
+        runs.Paint(new(ColorBuffer, IterationBuffer, SmoothBuffer, NormalXBuffer, NormalYBuffer), RunColour, ColorMap, MaxIterations,
+            InteriorAlphaStamp.ScaleArgbAlpha(ColorMap.InSetColor, InteriorAlpha), 1.0, 0.0, ct);
+    }
+
     public void Calculate(CancellationToken ct = default)
     {
         Interlocked.Exchange(ref _periodicPixels, 0);
+        HashRun = 0; HashSeed = unchecked((uint)RandomSeed);
+        LastRuns = FracturingFog.Rendering.EscapeRuns.Count(Samples, DrawsNumbers, LiveFrame);
+        LastFrameApproximate = LastRuns < FracturingFog.Rendering.EscapeRuns.Count(Samples, DrawsNumbers, live: false);
+        if (LastRuns > 1) { CalculateRuns(ct); return; }
         bool masks = MaskExact;
         _pass.Render(masks ? PixelMask : null, masks && SolidRegionSkip && SolidRegionsFit, SolidRegionAuto,
             Width, Height, MaxIterations, IterationBuffer, ColorBuffer,
@@ -545,15 +590,72 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
                 new ParallelOptions(), ct);
     }
 
+    // ── #2127 — maps with no fixed degree, and steps that leave double range ─
+    //
+    // Two kinds of pixel need the orbit's last iterates, which the loops below do not keep: every pixel of a map
+    // whose degree is measured (EquationEscape: cos(3z + 1)^(2n) + c and the like), and a pixel whose z or dz/dc
+    // went past the numbers that carry it. They run through IteratePixelTracked, the scalar loop with its last
+    // iterates kept. Every other pixel takes the loops as they were. The deep-zoom paths (from 1e12) know only
+    // the last iterate and use a polynomial's own degree for the measured count.
+
+    /// <summary>#2127 — how an escaped pixel gets its smooth count (FractalParameters.UserEquationSmoothing).</summary>
+    public FracturingFog.EquationSmoothing Smoothing { get; set; } = FracturingFog.EquationSmoothing.Auto;
+
+    private static readonly Lazy<SandboxExpression?> s_escapeStep = new(() =>
+    {
+        try { return SandboxExpression.Parse(EquationSource); } catch { return null; }
+    });
+    private EquationEscape? _escape;
+
+    // z or dz/dc not a number, infinite, or too large for the float buffers; an in-set pixel only by its z.
+    private static bool OutOfRange(int it, int maxIt, double zr, double zi, double dr, double di)
+        => it >= maxIt ? !double.IsFinite(zr + zi) : !(Math.Abs(zr) + Math.Abs(zi) + Math.Abs(dr) + Math.Abs(di) < 3e38);
+
+    private void IteratePixelTracked(double cr, double ci, uint[] buf, int idx)
+    {
+        double zr = 0.0, zi = 0.0;
+        double dr = 0.0, di = 0.0;
+{{PREV_DECL_SCALAR}}{{STOP_DECL}}        int it = 0;
+        int maxIt = MaxIterations;
+        bool cycles = Periodicity && !StepReadsIter;
+        var rep = {{REPEAT_SCALAR}}.Start();
+        var o = new EscapeOrbit { C = new System.Numerics.Complex(cr, ci), HasDerivative = SupportsDe };
+        bool lost = false;
+        for (; it < maxIt; it++)
+        {
+            double r2 = zr * zr + zi * zi;
+            if ({{ESCAPED_R2}}) break;
+            if (!lost && EquationEscape.Broken(r2, SupportsDe ? new System.Numerics.Complex(dr, di) : default))
+            {
+                o.Iter = it; o.Z = new System.Numerics.Complex(zr, zi); o.Dz = new System.Numerics.Complex(dr, di);
+                if (_escape!.Mend(ref o, out lost)) break;
+                zr = o.Z.Real; zi = o.Z.Imaginary; dr = o.Dz.Real; di = o.Dz.Imaginary;
+            }
+{{ITER_DECL_SCALAR}}{{STOP_SCALAR}}{{SCALAR_D_BODY}}
+{{SCALAR_Z_BODY}}
+            o.Z2 = o.Z1; o.Dz2 = o.Dz1;
+            o.Z1 = new System.Numerics.Complex(zr, zi); o.Dz1 = new System.Numerics.Complex(dr, di);
+{{PREV_UPDATE_SCALAR}}            zr = zr_new; zi = zi_new;
+            dr = dr_new; di = di_new;
+            if (cycles && (it & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.Hit({{REPEAT_STATE}}))
+            { it = maxIt; Interlocked.Increment(ref _periodicPixels); break; }
+        }
+{{STOP_RETURN_SCALAR}}        o.Iter = it; o.Z = new System.Numerics.Complex(zr, zi); o.Dz = new System.Numerics.Complex(dr, di);
+        buf[idx] = it >= maxIt ? ColorFor(it, 0, 0, 0, 0, maxIt, idx) : ColorForRead(o, maxIt, idx);
+    }
+
     private void CalculateCore(CancellationToken ct = default)
     {
         ColorMap.MaxIterations = MaxIterations;
+        _escape = s_escapeStep.Value is { } step
+            ? new EquationEscape(step.WithRun(HashRun, HashSeed), null, Bailout2, Smoothing, replacesModulus: HasStopCondition && !StopIsConvergence) : null;   // #2127
+        bool track = _escape?.Measured == true;
         double scale = (3.5 / Math.Max(Width, Height)) / Zoom;
         _lastPixelScale = scale;
         LastPrecisionLabel = "SP";
 
         // GPU path: opt-in, lazy init, automatic fallback.
-        if (UseGpu && TryRenderGpu(scale, ct)) { LastPrecisionLabel = "GPU"; return; }
+        if (UseGpu && !track && TryRenderGpu(scale, ct)) { LastPrecisionLabel = "GPU"; return; }
 
         // Perturbation is the deep-zoom workhorse — DD/QD reference orbit
         // computed ONCE for the frame, then double-precision δ per pixel
@@ -581,7 +683,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
             return;
         }
 
-        bool useAvx = Avx2.IsSupported && Fma.IsSupported && Width >= 4;
+        bool useAvx = Avx2.IsSupported && Fma.IsSupported && Width >= 4 && !track;
 
         Parallel.For(0, Height, new ParallelOptions { CancellationToken = ct }, y =>
         {
@@ -608,7 +710,8 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
             {
                 if (!_pass.Pixel(rowBase + x)) continue;
                 double cx = CenterX + (x - Width * 0.5) * scale;
-                IteratePixelScalar(cx, ciScalar, ColorBuffer, rowBase + x);
+                if (track) IteratePixelTracked(cx, ciScalar, ColorBuffer, rowBase + x);   // #2127
+                else IteratePixelScalar(cx, ciScalar, ColorBuffer, rowBase + x);
             }
         });
     }
@@ -634,7 +737,8 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
             if (cycles && (it & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.Hit({{REPEAT_STATE}}))
             { it = maxIt; Interlocked.Increment(ref _periodicPixels); break; }
         }
-{{STOP_RETURN_SCALAR}}        buf[idx] = ColorFor(it, zr, zi, dr, di, maxIt, idx);
+{{STOP_RETURN_SCALAR}}        if (_escape != null && OutOfRange(it, maxIt, zr, zi, dr, di)) { IteratePixelTracked(cr, ci, buf, idx); return; }   // #2127
+        buf[idx] = ColorFor(it, zr, zi, dr, di, maxIt, idx);
     }
 
     // Iteration-count-only variant (no colour writeback). Used by the
@@ -720,7 +824,10 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         zr.CopyTo(zrs); zi.CopyTo(zis);
         dr.CopyTo(drs); di.CopyTo(dis);
         for (int k = 0; k < 4; k++)
-            buf[idx + k] = {{STOP_COLOUR_AVX2}}ColorFor((int)its[k], zrs[k], zis[k], drs[k], dis[k], MaxIterations, idx + k);
+            if (_escape != null && OutOfRange((int)its[k], MaxIterations, zrs[k], zis[k], drs[k], dis[k]))   // #2127
+                IteratePixelTracked(cr.GetElement(k), ci.GetElement(k), buf, idx + k);
+            else
+                buf[idx + k] = {{STOP_COLOUR_AVX2}}ColorFor((int)its[k], zrs[k], zis[k], drs[k], dis[k], MaxIterations, idx + k);
     }
 
     // Iteration-count-only variant for the self-test (no colour writeback).
@@ -775,6 +882,8 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         public double Scale;
         public int MaxIter;
         public double Bailout2;
+        public uint HashRun;    // #2129
+        public uint HashSeed;
     }
 
     public struct RawPixel
@@ -827,6 +936,8 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
                 Scale    = scale,
                 MaxIter  = MaxIterations,
                 Bailout2 = Bailout2,
+                HashRun  = HashRun,
+                HashSeed = HashSeed,
             };
             _gpuKernel(total, dev.View, p);
             _gpuAccel.Synchronize();
@@ -865,6 +976,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         double dr = 0.0, di = 0.0;
 {{PREV_DECL_SCALAR}}{{STOP_DECL}}        int it = 0;
         int maxIt = p.MaxIter;
+        uint HashRun = p.HashRun, HashSeed = p.HashSeed;   // #2129: the names the loop bodies read
         for (; it < maxIt; it++)
         {
             double r2 = zr * zr + zi * zi;
@@ -3277,6 +3389,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         // gracefully to smooth-count-only.
         float distance = 0f;
         float nx = 0f, ny = 0f;
+        double m = 0;
 #pragma warning disable CS0162 // SupportsDe is const; branch folded out for anti-holomorphic equations
         if (SupportsDe)
         {
@@ -3285,7 +3398,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
 
             double u = zr * dr + zi * di;
             double v = zi * dr - zr * di;
-            double m = Math.Sqrt(u * u + v * v);
+            m = Math.Sqrt(u * u + v * v);
             double floor = ue == 0 ? 1e-30 : Math.ScaleB(1e-30, -ue);
             if (m > floor) { nx = (float)(u / m); ny = (float)(v / m); }
 
@@ -3295,15 +3408,40 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         }
 #pragma warning restore CS0162
 
+        float fzr = (float)zr, fzi = (float)zi, fdr = MandelbrotCalculator.MapDz(dr, ue), fdi = MandelbrotCalculator.MapDz(di, ue);
+        if (_escape != null && _escape.Needed(new System.Numerics.Complex(zr, zi), default, m))   // #2127: the engine's pixels
+        {
+            var r = _escape.ReadLast(it, new System.Numerics.Complex(zr, zi), new System.Numerics.Complex(dr, di), ue, SupportsDe,
+                new EscapeReading { Smooth = smooth, Nx = nx, Ny = ny, Zr = fzr, Zi = fzi, Dr = fdr, Di = fdi }, m);
+            (smooth, nx, ny, fzr, fzi, fdr, fdi) = (r.Smooth, r.Nx, r.Ny, r.Zr, r.Zi, r.Dr, r.Di);
+            if (!float.IsFinite(distance)) distance = r.Distance;
+            if (bufIdx >= 0) SmoothBuffer[bufIdx] = smooth;
+        }
+
         if (bufIdx >= 0)
         {
             NormalXBuffer[bufIdx] = nx;
             NormalYBuffer[bufIdx] = ny;
         }
 
-        return (uint)ColorMap.Map(
-            smooth, distance, maxIt, nx, ny,
-            (float)zr, (float)zi, MandelbrotCalculator.MapDz(dr, ue), MandelbrotCalculator.MapDz(di, ue));
+        return (uint)ColorMap.Map(smooth, distance, maxIt, nx, ny, fzr, fzi, fdr, fdi);
+    }
+
+    // #2127 — an escaped pixel whose last iterates are known.
+    private uint ColorForRead(in EscapeOrbit o, int maxIt, int bufIdx)
+    {
+        double zMag = Math.Sqrt(o.Z.Real * o.Z.Real + o.Z.Imaginary * o.Z.Imaginary);
+        var plain = new EscapeReading
+        {
+            Smooth = (float)(o.Iter + 1.0 - Math.Log2(Math.Max(1e-10, Math.Log2(Math.Max(zMag, 1.0 + 1e-10))))),
+            Zr = (float)o.Z.Real, Zi = (float)o.Z.Imaginary, Dr = (float)o.Dz.Real, Di = (float)o.Dz.Imaginary,
+        };
+        var r = _escape!.Read(o, plain, double.PositiveInfinity);   // no plain normal: always from the iterates
+        IterationBuffer[bufIdx] = o.Iter;
+        SmoothBuffer[bufIdx] = r.Smooth;
+        NormalXBuffer[bufIdx] = r.Nx;
+        NormalYBuffer[bufIdx] = r.Ny;
+        return (uint)ColorMap.Map(r.Smooth, r.Distance, maxIt, r.Nx, r.Ny, r.Zr, r.Zi, r.Dr, r.Di);
     }
 
     // Deep-zoom variant: |z|² already computed in DoubleDouble by the
@@ -3341,6 +3479,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         // log2 inside, as ColorFor has it: with ln the count was log2(ln 2) = 0.53 off the shallow frames' (#2372).
         double logLogZ = Math.Log(Math.Max(1e-10, logZ / Math.Log(2.0)));
         float smooth = (float)(it + 1.0 - logLogZ / Math.Log(2.0));
+        if (_escape?.Measured == true) smooth = _escape.SmoothByDegree(it, logZ);   // #2127
 
         if (bufIdx >= 0)
         {
@@ -3382,6 +3521,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
             SmoothBuffer[bufIdx] = 0f;
             NormalXBuffer[bufIdx] = 0f;
             NormalYBuffer[bufIdx] = 0f;
+            _addTo?.Add(bufIdx, it);   // #2129: a run that ended, though its count reads maxIt
         }
         return (uint)ColorMap.Map(it, 0f, maxIt, 0f, 0f);
     }
@@ -3430,6 +3570,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         int n = Width * Height;
         int maxIt = MaxIterations;
         if (n == 0 || maxIt <= 0) return false;
+        if (LastRuns > 1 && RunColour != FracturingFog.EscapeStatistic.MeanSmooth) return false;   // #2129: the colour is no count
 
         bins = Math.Min(2048, Math.Max(256, maxIt));
         int[] hist = new int[bins];

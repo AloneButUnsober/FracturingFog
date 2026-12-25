@@ -12,6 +12,19 @@ namespace FracturingFog
     /// (Docs/Technical/Period-Synchronised-LA-DesignPlan.md §4.5).</summary>
     public enum DeepLaMode { Off, Auto, On }
 
+    /// <summary>#2127 — how the User Equation, Sandbox and Compile &amp; Load calculators turn an escape into a
+    /// fractional (smooth) iteration count. <see cref="Quadratic"/> assumes |z| grows as |z|², as every
+    /// escape-time family here does. <see cref="Measured"/> takes the degree from the pixel's own last two
+    /// iterates, so the bands and the surface normals join for any map (David Makin's calculated divergence,
+    /// bibliography: makin-auto-power). <see cref="Auto"/> (default) measures it where the exponent of a power
+    /// changes along the orbit or over the frame, as in <c>cos(3*z + 1)^(2*n) + c</c>.</summary>
+    public enum EquationSmoothing { Auto, Quadratic, Measured }
+
+    /// <summary>#2129 — what colours a pixel of a random User Equation that is run several times
+    /// (<c>UserEquationSamples</c>): the share of its runs that escaped, their mean smooth iteration count, or the
+    /// standard deviation of that count.</summary>
+    public enum EscapeStatistic { Fraction, MeanSmooth, Spread }
+
     /// <summary>#610 — how a poster / wallpaper render at an aspect different from
     /// the on-screen window reconciles the framing. The calculator maps the complex
     /// plane by the longest pixel axis (<c>scale = 3.5/max(W,H)/Zoom</c>), so a

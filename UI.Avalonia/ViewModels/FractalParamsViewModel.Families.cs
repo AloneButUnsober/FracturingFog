@@ -148,7 +148,7 @@ public sealed partial class FractalParamsViewModel
         FractalType.IFS => IfsPresetName,
         FractalType.LSystem => LSystemPresetName,
         FractalType.StrangeAttractor => AttractorPresetName,
-        FractalType.Flame => FlamePresetName,
+        FractalType.Flame => string.IsNullOrWhiteSpace(_p.FlameUserMaps) ? FlamePresetName : null,   // #2130: own maps
         FractalType.IndrasPearls => SelectedIndrasPreset,
         _ => null,
     };
@@ -242,7 +242,7 @@ public sealed partial class FractalParamsViewModel
                 p.AttractorIterations = Math.Min(p.AttractorIterations, 300_000);
                 break;
             case FractalType.Flame:
-                p.FlamePresetName = name; p.FlameMaps = null;
+                p.FlamePresetName = name; p.FlameMaps = null; p.FlameUserMaps = null;
                 p.FlameIterations = Math.Min(p.FlameIterations, 400_000);
                 break;
             case FractalType.IndrasPearls:

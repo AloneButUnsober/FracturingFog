@@ -173,6 +173,7 @@ public static class CalculatorGenApi
                       || AstHelpers.Contains<Log>(root)
                       || AstHelpers.Contains<Arg>(root)
                       || AstHelpers.Contains<Atan2>(root)
+                      || AstHelpers.Contains<Hash>(root)   // #2128
                       || AstHelpers.Contains<Min>(root)
                       || AstHelpers.Contains<Max>(root)
                       || AstHelpers.Contains<Mod>(root)
@@ -211,6 +212,7 @@ public static class CalculatorGenApi
         // estimate breaks like Conj/Folded — feed all into the DE gate.
         bool hasArg    = AstHelpers.Contains<Arg>(root)
                       || AstHelpers.Contains<Atan2>(root)
+                      || AstHelpers.Contains<Hash>(root)   // #2128
                       || AstHelpers.Contains<Min>(root)
                       || AstHelpers.Contains<Max>(root)
                       || AstHelpers.Contains<Mod>(root)
@@ -308,9 +310,10 @@ public static class CalculatorGenApi
         // `iter` at the BLA insertion sites — pre-existing latent. Stub
         // when hasIter so the generated file still compiles; UseBla is
         // already forced off at the runtime gate path for iter-
-        // dependent equations via supportsPerturbation = false.
+        // dependent equations via supportsPerturbation = false. #2377 — the
+        // same for `prev`, whose pr / pi are not declared there either.
         string blaABody, blaBBody;
-        if (hasIter)
+        if (hasIter || hasPrev)
         {
             blaABody = "                    double Ar_new = 0.0, Ai_new = 0.0;";
             blaBBody = "                    double Br_new = 0.0, Bi_new = 0.0;";
@@ -403,6 +406,13 @@ public static class CalculatorGenApi
         // state the periodicity check compares then holds them as well (#1979).
         bool stateHasPrev = hasPrev || (stopNode != null && AstHelpers.CondContains<PrevRef>(stopNode));
         bool readsIter = hasIter || (stopNode != null && AstHelpers.CondContains<IterRef>(stopNode));
+        // #2128 — the hashes of the step number, which the bodies read by name; they read `iter`.
+        string StepHashes(string indent) => EmitterBase.StepHashDeclarations(root, stopNode, indent);
+        string StepHashesHp(string indent, string n)
+        {
+            string s = StepHashes(indent);
+            return s.Length == 0 ? "" : $"{indent}double iter = (double){n};\n" + s;
+        }
 
         // #860 — the condition in each direct loop, after the |z| test and before the step.
         string stopScalar = "", stopRaw = "", stopDeclAvx = "", stopAvx = "", stopDd = "", stopQd = "";
@@ -499,6 +509,7 @@ public static class CalculatorGenApi
             .Replace("{{HAS_PREV}}", stateHasPrev ? "true" : "false")
             // #1979 — the periodicity check: the state it compares is z, or (z, prev).
             .Replace("{{HAS_ITER}}", readsIter ? "true" : "false")
+            .Replace("{{DRAWS_NUMBERS}}", AstHelpers.Hashes(root, stopNode).Any() ? "true" : "false")   // #2129
             .Replace("{{SOLID_REGIONS}}", !hasStop && AstHelpers.IsPolynomialInZAndC(root) ? "true" : "false")   // #1811
             .Replace("{{REPEAT_SCALAR}}", stateHasPrev ? "OrbitRepeat4" : "OrbitRepeat")
             .Replace("{{REPEAT_STATE}}", stateHasPrev ? "zr, zi, pr, pi" : "zr, zi")
@@ -550,18 +561,18 @@ public static class CalculatorGenApi
             // loops, `n` in AVX2 lane + QD/scalar ref orbit). Per-emitter
             // IterRe binding resolves to the locally-injected name.
             // Empty when !readsIter so non-iter calcs are byte-identical.
-            .Replace("{{ITER_DECL_SCALAR}}", readsIter
-                ? "            double iter = (double)it;\n" : "")
-            .Replace("{{ITER_DECL_AVX2}}", readsIter
-                ? "            Vector256<double> iter_v = Vector256.Create((double)n);\n" : "")
-            .Replace("{{ITER_DECL_SCALAR_REF}}", readsIter
-                ? "                double iter = (double)n;\n" : "")
-            .Replace("{{ITER_DECL_QD_REF}}", readsIter
-                ? "                    QD iter_q = (QD)(double)n;\n" : "")
-            .Replace("{{ITER_DECL_DD_DIRECT}}", readsIter
-                ? "            DD iter_dd = (DD)(double)it;\n" : "")
-            .Replace("{{ITER_DECL_QD_DIRECT}}", readsIter
-                ? "            QD iter_q = (QD)(double)it;\n" : "")
+            .Replace("{{ITER_DECL_SCALAR}}", (readsIter
+                ? "            double iter = (double)it;\n" : "") + StepHashes("            "))
+            .Replace("{{ITER_DECL_AVX2}}", (readsIter
+                ? "            Vector256<double> iter_v = Vector256.Create((double)n);\n" : "") + StepHashesHp("            ", "n"))
+            .Replace("{{ITER_DECL_SCALAR_REF}}", (readsIter
+                ? "                double iter = (double)n;\n" : "") + StepHashes("                "))
+            .Replace("{{ITER_DECL_QD_REF}}", (readsIter
+                ? "                    QD iter_q = (QD)(double)n;\n" : "") + StepHashesHp("                    ", "n"))
+            .Replace("{{ITER_DECL_DD_DIRECT}}", (readsIter
+                ? "            DD iter_dd = (DD)(double)it;\n" : "") + StepHashesHp("            ", "it"))
+            .Replace("{{ITER_DECL_QD_DIRECT}}", (readsIter
+                ? "            QD iter_q = (QD)(double)it;\n" : "") + StepHashesHp("            ", "it"))
             .Replace("{{BAILOUT_RADIUS_SQ}}", stopReplaces ? "double.PositiveInfinity" :
                 (bailoutRadius * bailoutRadius).ToString("R", System.Globalization.CultureInfo.InvariantCulture));
 
@@ -617,6 +628,7 @@ public static class CalculatorGenApi
                       || AstHelpers.Contains<Log>(root)
                       || AstHelpers.Contains<Arg>(root)
                       || AstHelpers.Contains<Atan2>(root)
+                      || AstHelpers.Contains<Hash>(root)   // #2128
                       || AstHelpers.Contains<Min>(root)
                       || AstHelpers.Contains<Max>(root)
                       || AstHelpers.Contains<Mod>(root)
@@ -653,6 +665,7 @@ public static class CalculatorGenApi
                       || AstHelpers.Contains<Sign>(root);
         bool hasArg    = AstHelpers.Contains<Arg>(root)
                       || AstHelpers.Contains<Atan2>(root)
+                      || AstHelpers.Contains<Hash>(root)   // #2128
                       || AstHelpers.Contains<Min>(root)
                       || AstHelpers.Contains<Max>(root)
                       || AstHelpers.Contains<Mod>(root)

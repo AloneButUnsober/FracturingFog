@@ -100,6 +100,19 @@ namespace FracturingFog.Models
         /// <summary>#583 — colour in-set pixels from the accumulated orbit.</summary>
         public bool ColorInterior { get; set; }
 
+        /// <summary>#2127 — how the smooth count is worked out. Auto (the default) is not written.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public EquationSmoothing Smoothing { get; set; }
+
+        /// <summary>#2129 — runs per pixel of a random equation (at least 1), what colours them, and the random
+        /// seed. The defaults (one run) are not written.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public int Samples { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public EscapeStatistic RunColour { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public int RandomSeed { get; set; }
+
         /// <summary>Copy this entry's per-equation render settings onto
         /// <paramref name="p"/> — a blank / default field RESETS it, as selecting
         /// the entry in the editor does. Shared by the editor and the headless
@@ -111,6 +124,10 @@ namespace FracturingFog.Models
             p.UserEquationBailoutCondition = string.IsNullOrWhiteSpace(BailoutCondition) ? null : BailoutCondition;
             p.UserEquationColorInterior = ColorInterior;
             p.UserEquationBailoutReplacesModulus = BailoutReplacesModulus;
+            p.UserEquationSmoothing = Smoothing;
+            p.UserEquationSamples = Math.Max(1, Samples);   // #2129
+            p.UserEquationRunColour = RunColour;
+            p.UserEquationRandomSeed = RandomSeed;
         }
 
         /// <summary>True when <paramref name="p"/> holds exactly this entry's
@@ -120,7 +137,11 @@ namespace FracturingFog.Models
                && Blank(p.UserEquationSeed) == Blank(Seed)
                && Blank(p.UserEquationBailoutCondition) == Blank(BailoutCondition)
                && p.UserEquationColorInterior == ColorInterior
-               && p.UserEquationBailoutReplacesModulus == BailoutReplacesModulus;
+               && p.UserEquationBailoutReplacesModulus == BailoutReplacesModulus
+               && p.UserEquationSmoothing == Smoothing
+               && Math.Max(1, p.UserEquationSamples) == Math.Max(1, Samples)
+               && p.UserEquationRunColour == RunColour
+               && p.UserEquationRandomSeed == RandomSeed;
 
         private static string Blank(string? s) => string.IsNullOrWhiteSpace(s) ? "" : s.Trim();
     }
@@ -205,7 +226,8 @@ namespace FracturingFog.Models
         /// </summary>
         public UserEquationEntry? SaveEquation(string name, string source, bool useCalcGen = false,
             double escapeRadius = 0.0, string? seed = null, string? bailoutCondition = null, bool colorInterior = false,
-            bool bailoutReplacesModulus = false)
+            bool bailoutReplacesModulus = false, EquationSmoothing smoothing = EquationSmoothing.Auto,
+            int samples = 1, EscapeStatistic runColour = EscapeStatistic.Fraction, int randomSeed = 0)
         {
             if (string.IsNullOrWhiteSpace(name)) return null;
 
@@ -220,6 +242,8 @@ namespace FracturingFog.Models
                     Equations[i].BailoutCondition = bailoutCondition;
                     Equations[i].ColorInterior = colorInterior;
                     Equations[i].BailoutReplacesModulus = bailoutReplacesModulus;
+                    Equations[i].Smoothing = smoothing;
+                    (Equations[i].Samples, Equations[i].RunColour, Equations[i].RandomSeed) = (samples > 1 ? samples : 0, runColour, randomSeed);   // #2129
                     Equations[i].LanguageVersion = EquationMigration.CurrentLanguageVersion;   // #1088
                     Save();
                     return Equations[i];
@@ -231,7 +255,8 @@ namespace FracturingFog.Models
                 Name = name, Source = source ?? string.Empty, UseCalcGen = useCalcGen,
                 EscapeRadius = escapeRadius, Seed = seed,
                 BailoutCondition = bailoutCondition, ColorInterior = colorInterior,
-                BailoutReplacesModulus = bailoutReplacesModulus,
+                BailoutReplacesModulus = bailoutReplacesModulus, Smoothing = smoothing,
+                Samples = samples > 1 ? samples : 0, RunColour = runColour, RandomSeed = randomSeed,   // #2129
             };
             Equations.Add(entry);
             Save();

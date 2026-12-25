@@ -82,7 +82,8 @@ on record — see [Corrected attributions](#corrected-attributions).
 - **Paul Derbyshire.** *Nova fractal*, 1990s (Fractint / sci.fractals community). Newton's iteration
   plus a `+c` term — the Nova family (#1294).
 - **Michael F. Barnsley.** *Fractals Everywhere.* Academic Press, 2nd ed., 1993. Defines the chaos
-  game and the iterated function systems used by the IFS renderer.
+  game and the iterated function systems used by the IFS renderer and, with user equations as maps (#2130), by the
+  Flame type.
 - **John Hutchinson.** *Fractals and self similarity.* Indiana University Mathematics Journal, 1981.
   Original IFS attractor theorem.
 - **Shigehiro Ushiki.** *Phoenix.* IEEE Transactions on Circuits and Systems, 1988. The two-step
@@ -113,11 +114,12 @@ on record — see [Corrected attributions](#corrected-attributions).
 - **Amoser.** *Complex sine 3D formula* (fractalforums.org, topic 5591; login-walled, content from a
   user paste). <https://fractalforums.org/index.php?topic=5591.0>. Origin of the non-escaping DE work
   (`Docs/Technical/NonEscaping-DE-DevPlan.md`, #279).
-- **Melinda Green.** *Buddhabrot rendering technique.* <http://superliminal.com/fractals/bbrot/>, 1993.
+- <a id="green-buddhabrot"></a>**Melinda Green.** *Buddhabrot rendering technique.* <http://superliminal.com/fractals/bbrot/>, 1993.
   And *The 4D Mandel/Juli/Buddhabrot Hologram*, <http://superliminal.com/fractals/bgram/bgram.html>.
   FF's Buddhabrot family (`BuddhaFamilyCalculator`) builds on this technique, including its three-band
   Nebulabrot colouring (orbits binned into R / G / B by escape count), which the Params Channels tab
-  draws as a band bar (#2075).
+  draws as a band bar (#2075). Also named as the older idea behind the Samples setting of a random User Equation
+  (#2129, `Engine/Rendering/EscapeRuns.cs`): many random orbits averaged into one picture.
 - **Clifford A. Pickover.** *Computers, Pattern, Chaos, and Beauty.* St. Martin's Press, 1990. Source
   of the Clifford / De Jong attractor formulae used by the Strange Attractor family, the Magnet 1 / 2
   rational maps (renormalization of the Ising partition function), and the biomorph escape variant.
@@ -214,12 +216,28 @@ because frontier claims cannot be sanity-checked against existing renders.
 - **Xavier Buff, Arnaud Chéritat.** *Quadratic Julia sets with positive area.* Annals of Mathematics
   176(2), 2012. Positive-Lebesgue-measure Julia sets, constructed via controlled near-parabolic
   perturbation — adjacent to parabolic implosion.
+- <a id="fornaess-sibony-1991"></a>**John Erik Fornæss, Nessim Sibony.** *Random iterations of rational functions.*
+  Ergodic Theory and Dynamical Systems 11(4), 687–708, December 1991. <https://doi.org/10.1017/S0143385700006428>;
+  publisher's page
+  <https://www.cambridge.org/core/journals/ergodic-theory-and-dynamical-systems/article/random-iterations-of-rational-functions/25BF0F4AE87248EBD7AF171145A14B53>.
+  Details from the Crossref record, 2026-12-25; only a summary was seen, not the paper. The mathematics of
+  iterating a rational map that changes at random from step to step, cited for the random-iteration example of the
+  User Equation help (#2128). FF's example is not taken from the paper.
 - **Benoit Mandelbrot.** *Intermittent turbulence in self-similar cascades.* J. Fluid Mechanics 62,
   1974. Multiplicative cascades / canonical multifractal measures.
 - **Oded Schramm.** *Scaling limits of loop-erased random walks and uniform spanning trees.* Israel
   Journal of Mathematics 118, 2000. Schramm–Loewner Evolution (SLE).
 - **Bertrand Duplantier, Scott Sheffield.** *Liouville quantum gravity and KPZ.* Inventiones
   Mathematicae 185, 2011. LQG random surfaces.
+
+- <a id="matteau-rochon-inverse-iteration"></a>**C. Matteau, D. Rochon.** *The Inverse Iteration Method for Julia Sets
+  in the 3-Dimensional Space.* arXiv:1311.6462, November 2013. <https://arxiv.org/abs/1311.6462>. Record and a search
+  summary seen 2026-12-25, not the full text. Cited for the inverse iteration method, which they generalise: a Julia
+  set as the limit of the inverse images of a point. FF draws it as a flame of the two maps ±√(z − c), in the presets
+  Julia Inverse and Julia Coral (#2130, `Engine/Models/FlamePresets.cs`). The method is older; who first used it was
+  not traced.
+- **Robert Dickau.** *Inverse Julia Sets*, web page, 1996–2026. <https://www.robertdickau.com/inversejulia.html>. Read
+  2026-12-25. The same iteration with the root's sign picked at random at each step, as the chaos game does (#2130).
 
 <a id="parabolic-implosion"></a>
 
@@ -1782,6 +1800,23 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   *Prime Escape (Gold-Cyan)* theme (#1486) colours by the integer count instead, using the smooth count
   only for the drift of its dimmed composites and as its `n = floor(smooth)` fallback (which lags n by
   log2 log2 of the bailout radius, per this formula).
+<a id="makin-auto-power"></a>
+
+- **David Makin.** *Smooth iteration alternative - new ?*, Fractal Forums, Programming board, posts of 6 and
+  9 May 2010, <http://www.fractalforums.com/programming/smooth-iteration-alternative-new/> (read in the
+  Internet Archive's copy of 7 March 2020). The smooth count without a known degree:
+  `iter - log(log|z|/log B) / log(log|z|/log|z_old|)`, the degree being measured from the last two iterates
+  ("auto-power"). Makin notes that it also works for exp(z) + c and sin(z) + c and joins at the iteration
+  boundaries wherever the picture itself does. Reply 3 of the same topic, by **reesej2**, simplifies the
+  expression. Makin had used it before for the Mandelbox: *Mandelbox smooth iteration count*, Fractal Forums,
+  14 April 2010, <http://www.fractalforums.com/3d-fractal-generation/mandelbox-smooth-iteration-count/>.
+  A relative for convergent maps: **fractalrebel**, *Smooth colouring of convergent fractals*, Fractal Forums,
+  25 June 2011, <http://www.fractalforums.com/programming/smooth-colouring-of-convergent-fractals/>. FF uses
+  Makin's count for the User Equation's *Measured degree* smoothing (#2127,
+  `Engine/Calculators/EquationEscape.cs`), with
+  ½ ln(2 + |z|²) in place of ln |z| (defined and smooth at z = 0), and with surface normals taken from the
+  gradient of the same count.
+
 <a id="ultra-fractal-dmj-ucl"></a>
 
 - **Ultra Fractal formula file `dmj.ucl` — Damien M. Jones.**
@@ -2399,6 +2434,30 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   the 32 lanes of a warp land on different slots. 2654435761 is 0x9E3779B1, eight below the article's
   constant; FF already used the same constant in `TiffWriter`, `FlameRenderer` and several probes and tests.
   The credit commonly given to Knuth is listed under [Citations awaiting verification](#citations-awaiting-verification).
+- <a id="jarzynski-olano-pcg4d"></a>**Mark Jarzynski, Marc Olano.** *Hash Functions for GPU Rendering.* Journal of
+  Computer Graphics Techniques (JCGT) 9(3), 20–38, 2020, ISSN 2331-7418.
+  <http://jcgt.org/published/0009/03/02/>. Read in full 2026-12-25 (the text is under CC BY-ND 3.0). Their pcg4d
+  (section 6.1), a reversible map of four 32-bit words, is the mixing step of the equation language's `hash` and
+  `rand` (#2128, `Equations/SeededHash.cs`), and the one hash the later random features of the equation language
+  use. They compare it with other hashes on speed and on TestU01, and call pcg3d and pcg4d a good default. FF's own
+  part is how a `double` becomes words and how several arguments are chained. They credit the design to
+  O'Neill's PCG (next entry) and to generalised Feistel ciphers.
+- <a id="oneill-pcg-2014"></a>**M. E. O'Neill.** *PCG: A family of simple fast space-efficient statistically good
+  algorithms for random number generation.* Technical report HMC-CS-2014-0905, Harvey Mudd College, 2014.
+  <https://www.cs.hmc.edu/tr/hmc-cs-2014-0905.pdf>. Details as cited by Jarzynski & Olano (previous entry); the
+  report itself was not opened. The model for pcg4d. The Buddhabrot samplers also draw from a 32-bit PCG stream
+  (`Rendering.D3D/BuddhaKernelSource.cs`, `Engine/Interefaces/BuddhaUniformSampler.cs`; uncredited until #2128).
+- <a id="draves-flame"></a>**Scott Draves, Erik Reckase.** *The Fractal Flame Algorithm.* September 2003, last
+  revised November 2008. <https://flam3.com/flame_draves.pdf>. Title page, abstract and section headings read
+  2026-12-25; the paper names no journal or other venue. The log-density display with gamma (alpha = log hits /
+  log max hits, colour x alpha^(1/gamma)) that `FlameRenderer` and the Cosmic Web Depth colouring (#2021) use.
+  Also named as the older idea behind the Samples setting of a random User Equation (#2129,
+  `Engine/Rendering/EscapeRuns.cs`): many random orbits averaged into one picture. A flame map may also be a user
+  equation (#2130), in the paper's sense a variation of one's own.
+- <a id="welford-1962"></a>**B. P. Welford.** *Note on a Method for Calculating Corrected Sums of Squares and
+  Products.* Technometrics 4(3), 419–420, August 1962. <https://doi.org/10.1080/00401706.1962.10490022>. Details
+  from the Crossref record, 2026-12-25; the paper itself was not read. The running mean and variance of a pixel's
+  runs in `Engine/Rendering/EscapeRuns.cs` (#2129).
 - <a id="windows-high-resolution-timer"></a>**Windows high-resolution waitable timer** — how the D3D11 deep
   kernels wait for a row band without idling the GPU (`Rendering.D3D/ShortSleep.cs`, #2206). Pages read
   2026-12-24 through a fetch tool's summary; no bylines:
@@ -2810,6 +2869,21 @@ entry above completed or corrected.
   the constant in the #2296 step counter (see [multiplicative hashing](#multiplicative-hashing)) and, before
   that, in `TiffWriter`, `FlameRenderer` and several probes and tests. Added 2026-12-19 (#2296).
 
+- **Thomas Wang, *Integer hash function*** — 2007, archived at
+  <https://web.archive.org/web/20070108113114/http://www.cris.com:80/~Ttwang/tech/inthash.htm>, details as cited by
+  [Jarzynski & Olano](#jarzynski-olano-pcg4d); the page was not opened here, so it is not confirmed that FF's
+  32-bit form (`Wang` in `Rendering.D3D/BuddhaKernelSource.cs` and `Engine/Interefaces/BuddhaUniformSampler.cs`,
+  and the per-bounce seeds of the relief and shading path tracers) is the one printed there. Uncredited until
+  2026-12-25 (#2128).
+
+- **The one-line noise `fract(sin(x * 12.9898) * 43758.5453)`** — ColorGen's `hash` functions
+  (`ColorGen/Emitters/ColorGenHlslPrelude.cs`, `Engine/Models/ColorGenRuntime.cs`) and one GPU kernel helper use it.
+  It is shader folklore with no confirmed origin. [Jarzynski & Olano](#jarzynski-olano-pcg4d) list a "Trig"
+  hash and measure it as poor. Their reference for it is W. Rey, *On generating random numbers, with help of
+  y = [(a + x) sin(b x)] mod 1*, 22nd European Meeting of Statisticians and the 7th Vilnius Conference on
+  Probability Theory and Mathematical Statistics, VSP, Zeist, 1998, which was not opened here. Not used for `hash` (#2128). Added
+  2026-12-25 (#2128).
+
 - **Alvar Daza, Alexandre Wagemakers, Miguel A. F. Sanjuán, James A. Yorke, *Testing for Basins of Wada*** —
   the original paper of the grid test that [Wagemakers, Daza & Sanjuán 2020](#wagemakers-wada-2020) describes,
   which is the text read for FF's `BasinWada` marker (#2264). Search results give Scientific Reports 5, 16579,
@@ -2939,11 +3013,6 @@ entry above completed or corrected.
   `Theoretical-Fractal-RnD.md` §2.10 as the inspiration for the continuous zoom. Year, credits and a
   stable URL are not yet checked.
 
-- **Scott Draves (and Erik Reckase?), *The Fractal Flame Algorithm*** — the log-density display with
-  gamma (alpha = log hits / log max hits, colour x alpha^(1/gamma)) that `FlameRenderer` and the Cosmic
-  Web Depth colouring (#2021) use. Only secondary sources were read (Wikipedia, "Fractal flame",
-  reference 4, pointing at <https://flam3.com/flame_draves.pdf>); the PDF (22.5 MB) was not opened, so
-  the authors as printed, date and any venue are unconfirmed.
 - **Doroshkevich, deformation eigenvalue distribution** — Zeldovich 1970 (p. 89, Eq. A.13) gives the
   joint distribution of the three deformation eigenvalues of a Gaussian field and its sign probabilities
   "as found by Doroshkevich", without a reference (his reference list has Doroshkevich & Zeldovich 1963,
@@ -3290,6 +3359,16 @@ page. The convention:
 
 Corrections so far:
 
+- 2026-12-25 (#2129). **Draves & Reckase, flame paper**: the authors, dates and lack of a venue are now read from
+  the PDF. Old form under awaiting verification, in full:
+- **Scott Draves (and Erik Reckase?), *The Fractal Flame Algorithm*** — the log-density display with
+  gamma (alpha = log hits / log max hits, colour x alpha^(1/gamma)) that `FlameRenderer` and the Cosmic
+  Web Depth colouring (#2021) use. Only secondary sources were read (Wikipedia, "Fractal flame",
+  reference 4, pointing at <https://flam3.com/flame_draves.pdf>); the PDF (22.5 MB) was not opened, so
+  the authors as printed, date and any venue are unconfirmed.
+- 2026-12-25 (#2129). **Fornæss & Sibony 1991**: volume, issue, pages and date now from the Crossref record. Old form
+  under awaiting verification: **John Erik Fornæss, Nessim Sibony, *Random iterations of rational functions***, without
+  volume, pages or year.
 - 2026-11-21 (#1947). Semerák & Suková 2010 (part I): volume and pages now from the arXiv record (MNRAS 404,
   545–574). Old form in the entry: **Volume / pages not verified.** Old form under awaiting verification:
   **Semerák & Suková 2010** — MNRAS volume / pages of part I (#1947).

@@ -1111,6 +1111,9 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? PlasmaRoughness { get; set; }
         [JsonIgnore(Condition = OmitNull)] public string? FlamePresetName { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? FlameGamma { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public string? FlameUserMaps { get; set; }   // #2130: on one line, as --equation-source
+        [JsonIgnore(Condition = OmitNull)] public double? FlameCRe { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? FlameCIm { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? DlaParticles { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? DlaSeed { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? LogisticSeed { get; set; }
@@ -1352,6 +1355,11 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public string? UserEquationBailoutCondition { get; set; }
         [JsonIgnore(Condition = OmitNull)] public bool? UserEquationBailoutReplacesModulus { get; set; }
         [JsonIgnore(Condition = OmitNull)] public bool? UserEquationColorInterior { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserEquationSmoothing { get; set; }   // #2127
+        /// <summary>#2129 — runs per pixel of a random equation, what colours them, and the random seed.</summary>
+        [JsonIgnore(Condition = OmitNull)] public int? UserEquationSamples { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserEquationRunColour { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserEquationRandomSeed { get; set; }
         /// <summary>#1989 — the real-Newton potential and its root list (null when off / discovered).</summary>
         [JsonIgnore(Condition = OmitNull)] public string? UserEquationPotential { get; set; }
         [JsonIgnore(Condition = OmitNull)] public string? UserEquationNewtonRoots { get; set; }
@@ -2151,6 +2159,9 @@ namespace FracturingFog.Models
                     FlamePresetName = p.FlamePresetName,
                     FlameGamma = p.FlameGamma,
                     FlameVibrancy = Nd(p.FlameVibrancy, D.FlameVibrancy),   // #961
+                    FlameUserMaps = string.IsNullOrWhiteSpace(p.FlameUserMaps) ? null : UserCodeSource.Encode(p.FlameUserMaps.Trim()),   // #2130
+                    FlameCRe = Nd(p.FlameCRe, D.FlameCRe),
+                    FlameCIm = Nd(p.FlameCIm, D.FlameCIm),
                 },
                 FractalType.Dla => new RegionFractalParams
                 {
@@ -2399,6 +2410,10 @@ namespace FracturingFog.Models
                     UserEquationBailoutCondition = string.IsNullOrWhiteSpace(p.UserEquationBailoutCondition) ? null : p.UserEquationBailoutCondition.Trim(),
                     UserEquationBailoutReplacesModulus = p.UserEquationBailoutReplacesModulus ? true : null,
                     UserEquationColorInterior = p.UserEquationColorInterior ? true : null,
+                    UserEquationSmoothing = p.UserEquationSmoothing != D.UserEquationSmoothing ? (int)p.UserEquationSmoothing : null,   // #2127
+                    UserEquationSamples = Ni(p.UserEquationSamples, D.UserEquationSamples),   // #2129
+                    UserEquationRunColour = p.UserEquationRunColour != D.UserEquationRunColour ? (int)p.UserEquationRunColour : null,
+                    UserEquationRandomSeed = Ni(p.UserEquationRandomSeed, D.UserEquationRandomSeed),
                     UserEquationPotential = string.IsNullOrWhiteSpace(p.UserEquationPotential) ? null : p.UserEquationPotential.Trim(),
                     UserEquationNewtonRoots = string.IsNullOrWhiteSpace(p.UserEquationNewtonRoots) ? null : p.UserEquationNewtonRoots.Trim(),
                     ChaosEarlyOut = p.ChaosEarlyOut ? true : null,                                 // #1980
@@ -2410,6 +2425,7 @@ namespace FracturingFog.Models
                     UserEquationEscapeRadius = Nd(p.EscapeRadius, D.EscapeRadius),
                     UserEquationBailoutCondition = string.IsNullOrWhiteSpace(p.UserEquationBailoutCondition) ? null : p.UserEquationBailoutCondition.Trim(),
                     UserEquationBailoutReplacesModulus = p.UserEquationBailoutReplacesModulus ? true : null,
+                    UserEquationSmoothing = p.UserEquationSmoothing != D.UserEquationSmoothing ? (int)p.UserEquationSmoothing : null,   // #2127
                 },
                 // UserBulb keeps its source + dedicated camera on the region itself;
                 // the animatable power / iterations / time ride here.
@@ -3584,6 +3600,9 @@ namespace FracturingFog.Models
             if (PlasmaRoughness.HasValue) p.PlasmaRoughness = PlasmaRoughness.Value;
             if (!string.IsNullOrEmpty(FlamePresetName)) p.FlamePresetName = FlamePresetName;
             if (FlameGamma.HasValue) p.FlameGamma = FlameGamma.Value;
+            if (!string.IsNullOrWhiteSpace(FlameUserMaps)) p.FlameUserMaps = UserCodeSource.Decode(FlameUserMaps);   // #2130
+            if (FlameCRe.HasValue) p.FlameCRe = FlameCRe.Value;
+            if (FlameCIm.HasValue) p.FlameCIm = FlameCIm.Value;
             if (DlaParticles.HasValue) p.DlaParticles = DlaParticles.Value;
             if (DlaSeed.HasValue) p.DlaSeed = DlaSeed.Value;
             if (LogisticSeed.HasValue) p.LogisticSeed = LogisticSeed.Value;
@@ -3765,6 +3784,10 @@ namespace FracturingFog.Models
             if (!string.IsNullOrWhiteSpace(UserEquationBailoutCondition)) p.UserEquationBailoutCondition = UserEquationBailoutCondition;
             if (UserEquationBailoutReplacesModulus.HasValue) p.UserEquationBailoutReplacesModulus = UserEquationBailoutReplacesModulus.Value;
             if (UserEquationColorInterior.HasValue) p.UserEquationColorInterior = UserEquationColorInterior.Value;
+            if (UserEquationSmoothing.HasValue) p.UserEquationSmoothing = (EquationSmoothing)UserEquationSmoothing.Value;   // #2127
+            if (UserEquationSamples is { } ueSamples) p.UserEquationSamples = Math.Clamp(ueSamples, 1, FracturingFog.Rendering.EscapeRuns.Max);   // #2129
+            if (UserEquationRunColour is { } ueRc && Enum.IsDefined(typeof(EscapeStatistic), ueRc)) p.UserEquationRunColour = (EscapeStatistic)ueRc;
+            if (UserEquationRandomSeed.HasValue) p.UserEquationRandomSeed = UserEquationRandomSeed.Value;
             if (!string.IsNullOrWhiteSpace(UserEquationPotential)) p.UserEquationPotential = UserEquationPotential;   // #1989
             if (!string.IsNullOrWhiteSpace(UserEquationNewtonRoots)) p.UserEquationNewtonRoots = UserEquationNewtonRoots;
             if (BulbPower.HasValue) p.BulbPower = BulbPower.Value;

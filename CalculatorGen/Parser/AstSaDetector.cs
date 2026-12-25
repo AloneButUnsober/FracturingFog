@@ -98,6 +98,7 @@ public static class AstSaDetector
             case Log:
             case Arg:
             case Atan2:
+            case Hash:
             case Min:
             case Max:
             case Mod:

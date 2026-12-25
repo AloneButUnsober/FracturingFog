@@ -98,6 +98,8 @@ public static class AstLatexPrinter
             case ImOp im3:  OpFunc(sb, "Im",      im3.Operand); break;
 
             case Atan2 at:  OpFunc2(sb, "atan2", at.Y, at.X); break;
+            case Hash h when h.Y == null: OpFunc(sb, "hash", h.X); break;
+            case Hash h:    OpFunc2(sb, "hash", h.X, h.Y!); break;
             case Min mn:    sb.Append("\\min\\left("); WriteExpr(sb, mn.Left, 0); sb.Append(", "); WriteExpr(sb, mn.Right, 0); sb.Append("\\right)"); break;
             case Max mx:    sb.Append("\\max\\left("); WriteExpr(sb, mx.Left, 0); sb.Append(", "); WriteExpr(sb, mx.Right, 0); sb.Append("\\right)"); break;
             case Mod md:    OpFunc2(sb, "mod", md.Left, md.Right); break;

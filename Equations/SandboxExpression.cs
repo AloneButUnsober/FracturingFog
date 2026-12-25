@@ -70,6 +70,8 @@
 //   pow(z,w) atan2(y,x) min(a,b) max(a,b)     (2-arg)
 //   mod(x,p)                                  (2-arg; centered per-component)
 //   clamp(x,lo,hi)                            (3-arg; real-valued)
+//   hash(x) hash(x,y) rand(seed)              (#2128; a real in [0, 1), SeededHash;
+//                                              rand(seed) is hash(n, seed))
 
 using System;
 using System.Collections.Generic;
@@ -298,6 +300,7 @@ namespace FracturingFog.Models
             switch (Name)
             {
                 case "pow":   return SbxVal.Pow(Args[0].Eval(env), Args[1].Eval(env));
+                case "hash":  return SbxVal.Real(Hash(Args, env));   // #2128
                 // atan2/min/max/clamp are real-valued: operands projected via
                 // AsReal (signed value if real, magnitude if complex) — mirrors
                 // the 3D bulb DSL's min/max/clamp semantics.
@@ -367,6 +370,45 @@ namespace FracturingFog.Models
             }
         }
 
+        // ── #2128: hash ──────────────────────────────────────────────
+
+        /// <summary>#2128 — the arguments of a <c>hash</c> that reads no z, c or prev, with their let names
+        /// replaced by what they stand for; null for any other call. Such a hash is one number per step for
+        /// every pixel: its derivative is 0, and the equation stays holomorphic.</summary>
+        public SbxNode[]? StepArgs { get; internal set; }
+
+        /// <summary>#2129 — the run and the random seed a <c>hash</c> draws with (<see cref="SandboxExpression.WithRun"/>).</summary>
+        public uint Run { get; internal init; }
+        /// <summary>#2129 — see <see cref="Run"/>.</summary>
+        public uint Seed { get; internal init; }
+
+        /// <summary>#2129 — a <c>hash</c> whose number depends on the run: any but one of constants alone, which
+        /// is a constant (CalcGen folds it).</summary>
+        public bool Draws => Name == "hash" && !(StepArgs != null && !Array.Exists(StepArgs, SandboxExpression.ReadsStep));
+
+        [ThreadStatic] private static SbxVal[]? t_stepEnv;
+
+        /// <summary>The value of a hash with <see cref="StepArgs"/> at step <paramref name="n"/>. The
+        /// derivative and scaled paths use it too: another order of rounding in an argument would draw
+        /// another number.</summary>
+        public double StepHash(double n)
+        {
+            var env = t_stepEnv ??= new SbxVal[SandboxExpression.ReservedSlots];
+            env[SandboxExpression.SlotN] = env[SandboxExpression.SlotIter] = SbxVal.Real(n);
+            return Hash(StepArgs!, env);
+        }
+
+        private double Hash(SbxNode[] args, SbxVal[] env)
+        {
+            var x = args[0].Eval(env);
+            return Draw(x.AsComplex(), args.Length == 1 ? null : args[1].Eval(env).AsComplex());
+        }
+
+        /// <summary>#2129 — the number of these argument values in this node's run.</summary>
+        internal double Draw(Complex x, Complex? y) => y is { } b
+            ? SeededHash.Draw(Run, Seed, x.Real, x.Imaginary, b.Real, b.Imaginary)
+            : SeededHash.Draw(Run, Seed, x.Real, x.Imaginary);
+
         // #545 — holomorphic single-argument functions whose analytic derivative
         // EvalD implements. Everything else (abs/conj/re/im/arg/floor/sign/fold/
         // fract/round/ceil/trunc/min/max/clamp/atan2/mod) is non-holomorphic and
@@ -384,8 +426,16 @@ namespace FracturingFog.Models
             {
                 return CxDual.Pow(Args[0].EvalD(env), Args[1].EvalD(env));
             }
+            if (Name == "hash" && StepArgs != null) return CxDual.Const(StepHash(env[SandboxExpression.SlotN].V.Real));
 
-            var u = Args[0].EvalD(env);
+            return Unary(Args[0].EvalD(env));
+        }
+
+        /// <summary>#2127 — a one-argument holomorphic function and its slope at <paramref name="u"/>.</summary>
+        internal CxDual EvalDAt(Complex u) => Unary(new CxDual(u, Complex.One));
+
+        private CxDual Unary(CxDual u)
+        {
             Complex v, d;
             switch (Name)
             {
@@ -413,6 +463,7 @@ namespace FracturingFog.Models
         public override bool IsHolo =>
             Name == "pow"
                 ? Args.Length == 2 && Args[0].IsHolo && Args[1].IsHolo
+                : Name == "hash" ? StepArgs != null
                 : HoloUnary.Contains(Name) && Args.Length == 1 && Args[0].IsHolo;
 
         // x - p*floor(x/p + 0.5): centered modulo into [-p/2, p/2). Matches
@@ -456,11 +507,12 @@ namespace FracturingFog.Models
             "abs", "norm", "conj", "re", "im", "arg",
             "asin", "acos", "atan", "asinh", "acosh", "atanh",
             "floor", "sign", "fold", "fract", "round", "ceil", "trunc",
-            "pow", "atan2", "min", "max", "mod", "clamp",
+            "pow", "atan2", "min", "max", "mod", "clamp", "hash", "rand",
         };
 
         /// <summary>#1086 — argument count of a built-in function (lower-case
-        /// name), or -1 when the name is not a function.</summary>
+        /// name), or -1 when the name is not a function. The largest count, where
+        /// a function takes fewer as well (<see cref="FunctionMinArity"/>).</summary>
         public static int FunctionArity(string name) => name switch
         {
             "sin" or "cos" or "tan" or "sinh" or "cosh" or "tanh"
@@ -469,13 +521,106 @@ namespace FracturingFog.Models
                 or "asin" or "acos" or "atan"
                 or "asinh" or "acosh" or "atanh"
                 or "floor" or "sign" or "fold" or "fract"
-                or "round" or "ceil" or "trunc" => 1,
-            "pow" or "atan2" or "min" or "max" or "mod" => 2,
+                or "round" or "ceil" or "trunc" or "rand" => 1,
+            "pow" or "atan2" or "min" or "max" or "mod" or "hash" => 2,
             "clamp" => 3,
             _ => -1
         };
 
-        private SandboxExpression(SbxNode root, int envSize) { Root = root; EnvSize = envSize; }
+        /// <summary>#2128 — the smallest argument count: <c>hash</c> takes one or two.</summary>
+        public static int FunctionMinArity(string name) => name == "hash" ? 1 : FunctionArity(name);
+
+        /// <summary>#2128 — the message for a wrong argument count, or null when <paramref name="count"/> is right.</summary>
+        internal static string? ArityError(string lname, int count)
+        {
+            int max = FunctionArity(lname), min = FunctionMinArity(lname);
+            if (count >= min && count <= max) return null;
+            return $"takes {(min == max ? $"{max}" : $"{min} or {max}")} arg(s), got {count}.";
+        }
+
+        private SandboxExpression(SbxNode root, int envSize)
+        {
+            Root = root; EnvSize = envSize;
+            MarkStepHashes(root, new Dictionary<int, SbxNode?>());
+        }
+
+        // #2128 — sets SbxCall.StepArgs. Returns the node with its lets inlined when it reads no z, c or prev
+        // (a value of the step number only), else null.
+        private static SbxNode? MarkStepHashes(SbxNode node, Dictionary<int, SbxNode?> lets)
+        {
+            switch (node)
+            {
+                case SbxConst: return node;
+                case SbxSlot s:
+                    if (s.Slot is SlotN or SlotIter) return s;
+                    return s.Slot >= ReservedSlots && lets.TryGetValue(s.Slot, out var v) ? v : null;
+                case SbxLet l:
+                    lets[l.Slot] = MarkStepHashes(l.Value, lets);
+                    return MarkStepHashes(l.Body, lets);
+                case SbxUnary u:
+                    return MarkStepHashes(u.A, lets) is { } a ? new SbxUnary(u.Op, a) : null;
+                case SbxBinary b:
+                {
+                    var p = MarkStepHashes(b.A, lets); var q = MarkStepHashes(b.B, lets);
+                    return p != null && q != null ? new SbxBinary(b.Op, p, q) : null;
+                }
+                case SbxTernary t:
+                {
+                    var p = MarkStepHashes(t.Cond, lets); var q = MarkStepHashes(t.Then, lets); var r = MarkStepHashes(t.Else, lets);
+                    return p != null && q != null && r != null ? new SbxTernary(p, q, r) : null;
+                }
+                case SbxCall f:
+                {
+                    var args = new SbxNode[f.Args.Length];
+                    bool all = true;
+                    for (int i = 0; i < args.Length; i++)
+                        if (MarkStepHashes(f.Args[i], lets) is { } g) args[i] = g; else all = false;
+                    if (!all) return null;
+                    if (f.Name == "hash") f.StepArgs = args;
+                    return new SbxCall(f.Name, args) { StepArgs = f.StepArgs, Run = f.Run, Seed = f.Seed };
+                }
+                default: return null;
+            }
+        }
+
+        // ── #2129: runs ─────────────────────────────────────────────
+
+        internal static bool ReadsStep(SbxNode n) => Reads(n, SlotN) || Reads(n, SlotIter);
+
+        /// <summary>#2129 — the expression draws random numbers: it has a <c>hash</c> or <c>rand</c> of
+        /// something that changes with the pixel, the step or the orbit.</summary>
+        public bool DrawsNumbers => Any(Root, n => n is SbxCall { Draws: true });
+
+        /// <summary>#2129 — the expression with the numbers of run <paramref name="run"/> and the random seed
+        /// <paramref name="seed"/>. Run 0 with seed 0 is the expression as parsed. A copy: this one stays as it
+        /// is, so frames on other threads may use it.</summary>
+        public SandboxExpression WithRun(uint run, uint seed)
+            => DrawsNumbers ? new SandboxExpression(Rerun(Root, run, seed), EnvSize) : this;
+
+        private static SbxNode Rerun(SbxNode n, uint run, uint seed)
+        {
+            SbxNode R(SbxNode x) => Rerun(x, run, seed);
+            return n switch
+            {
+                SbxLet l => new SbxLet(l.Slot, R(l.Value), R(l.Body)),
+                SbxUnary u => new SbxUnary(u.Op, R(u.A)),
+                SbxBinary b => new SbxBinary(b.Op, R(b.A), R(b.B)),
+                SbxTernary t => new SbxTernary(R(t.Cond), R(t.Then), R(t.Else)),
+                SbxCall c => c.Draws ? new SbxCall(c.Name, Array.ConvertAll(c.Args, R)) { Run = run, Seed = seed }
+                                     : new SbxCall(c.Name, Array.ConvertAll(c.Args, R)),
+                _ => n,
+            };
+        }
+
+        private static bool Any(SbxNode n, Predicate<SbxNode> test) => test(n) || n switch
+        {
+            SbxLet l => Any(l.Value, test) || Any(l.Body, test),
+            SbxUnary u => Any(u.A, test),
+            SbxBinary b => Any(b.A, test) || Any(b.B, test),
+            SbxTernary t => Any(t.Cond, test) || Any(t.Then, test) || Any(t.Else, test),
+            SbxCall c => Array.Exists(c.Args, a => Any(a, test)),
+            _ => false,
+        };
 
         public static SandboxExpression Parse(string source)
         {
@@ -664,10 +809,12 @@ namespace FracturingFog.Models
                 if (expected < 0)
                     throw new FormatException(
                         $"Unknown function '{name}' at {At(nameStart)}.{EquationSyntax.DidYouMean(lname, FunctionNames)}");
-                if (args.Count != expected)
-                    throw new FormatException(
-                        $"Function '{name}' at {At(nameStart)} takes {expected} arg(s), got {args.Count}.");
-                var call = new SbxCall(lname, System.Linq.Enumerable.ToArray(args));
+                if (ArityError(lname, args.Count) is { } wrong)
+                    throw new FormatException($"Function '{name}' at {At(nameStart)} {wrong}");
+                // #2128 — rand(seed) is hash(n, seed), whatever a local named n holds.
+                var call = lname == "rand"
+                    ? new SbxCall("hash", new[] { new SbxSlot(SlotN), args[0] })
+                    : new SbxCall(lname, System.Linq.Enumerable.ToArray(args));
                 if (_legacy) _callStart[call] = nameStart;   // #1088 — migration edit positions
                 return call;
             }

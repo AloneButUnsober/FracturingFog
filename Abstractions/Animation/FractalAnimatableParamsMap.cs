@@ -403,6 +403,10 @@ public static class FractalAnimatableParamsMap
     {
         new("FlameGamma", AnimatableParamKind.ScalarDouble, Min: 0.5, Max: 4.0),
         new("FlameVibrancy", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 1.0),
+        new("FlameCRe", AnimatableParamKind.ScalarDouble, Min: -2.0, Max: 2.0,
+            Notes: "Real part of c in the flame's equations (own maps; the Julia Inverse and Julia Coral presets)."),
+        new("FlameCIm", AnimatableParamKind.ScalarDouble, Min: -2.0, Max: 2.0,
+            Notes: "Imaginary part of c in the flame's equations."),
     };
 
     private static readonly AnimatableParamDescriptor[] _apollonianList =

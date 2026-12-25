@@ -232,7 +232,7 @@ namespace FracturingFog.Models
             private L Call(SbxCall call)
             {
                 var a = call.Args;
-                L x = a.Length > 0 && call.Name is not ("atan2" or "min" or "max" or "clamp" or "mod" or "pow")
+                L x = a.Length > 0 && call.Name is not ("atan2" or "min" or "max" or "clamp" or "mod" or "pow" or "hash")
                     ? Value(a[0]) : default;
                 L Un(AstNode node, Kind kind, long extra = 1) => new(node, kind, x.Size + extra);
                 // Value-dependent kind: real for a real operand inside the real
@@ -278,6 +278,16 @@ namespace FracturingFog.Models
                         var bas = Value(a[0]);
                         var ex = Value(a[1]);
                         return new L(new PowC(bas.Ast, ex.Ast), PowKind(bas.Kind, ex.Kind), bas.Size + ex.Size + 1);
+                    }
+                    case "hash":   // #2128 — reads both parts of an argument, so its kind does not matter
+                    {
+                        var hx = Value(a[0]);
+                        L? hy = a.Length > 1 ? Value(a[1]) : null;
+                        var h = new Hash(hx.Ast, hy?.Ast);
+                        // Of constants: a number, so a polynomial stays one.
+                        if (call.StepArgs != null && !AstHelpers.Contains<IterRef>(h))
+                            return new L(new RealConst(call.StepHash(0)), Kind.Real, 1);
+                        return new L(h, Kind.Real, hx.Size + (hy?.Size ?? 0) + 1);
                     }
                     case "atan2":
                     {

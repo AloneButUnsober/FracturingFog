@@ -186,6 +186,14 @@ public sealed class QdDirectEmitter : EmitterBase
     protected override ComplexExpr OpAtan2(ComplexExpr y, ComplexExpr x) =>
         new($"(QD)Math.Atan2(((QD)({y.Re})).X0, ((QD)({x.Re})).X0)", "(QD)0.0", ImZero: true);
 
+    // #2128 — hash reads the nearest double.
+    protected override ComplexExpr FromDouble(string expr) => new($"(QD){expr}", "(QD)0.0", ImZero: true);
+    protected override ComplexExpr OpHash(ComplexExpr x, ComplexExpr? y)
+    {
+        static string D(ComplexExpr v) => $"((QD)({v.Re})).X0, {(v.ImZero ? "0.0" : $"((QD)({v.Im})).X0")}";
+        return FromDouble($"{HashFn}{D(x)}{(y is { } b ? ", " + D(b) : "")})");
+    }
+
     // QD high limb access via ((QD)x).X0 normalises constants.
     protected override ComplexExpr OpMin(ComplexExpr a, ComplexExpr b) =>
         new($"(((QD)({a.Re})).X0 <= ((QD)({b.Re})).X0 ? ((QD)({a.Re})) : ((QD)({b.Re})))", "(QD)0.0", ImZero: true);

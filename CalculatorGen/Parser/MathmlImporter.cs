@@ -58,6 +58,7 @@ public static class MathmlImporter
         ["trunc"] = ("trunc", 1), ["fract"] = ("fract", 1), ["sign"] = ("sign", 1),
         ["min"] = ("min", 2), ["max"] = ("max", 2), ["mod"] = ("mod", 2),
         ["atan2"] = ("atan2", 2), ["pow"] = ("pow", 2), ["clamp"] = ("clamp", 3),
+        ["hash"] = ("hash", 2), ["rand"] = ("rand", 1),   // #2128 — hash takes one or two
     };
 
     // Common MathML named entities → literal unicode, so XDocument.Parse (which
@@ -319,7 +320,7 @@ public static class MathmlImporter
                 var args = new List<string> { ParseAddSub(toks, ref pos) };
                 while (pos < toks.Count && toks[pos].Kind == TK.Comma) { pos++; args.Add(ParseAddSub(toks, ref pos)); }
                 Expect(toks, ref pos, TK.RParen, $"')' closing {t.Text}(...)");
-                if (args.Count != arity)
+                if (args.Count != arity && !(dsl == "hash" && args.Count == 1))
                     throw new ImportException($"{t.Text} expects {arity} argument(s), got {args.Count}.");
                 return $"{dsl}({string.Join(", ", args)})";
             }

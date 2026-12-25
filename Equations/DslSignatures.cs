@@ -19,8 +19,20 @@ namespace FracturingFog.Models
     {
         public int Arity => Params.Count;
 
-        /// <summary>"pow(x, y)".</summary>
-        public string Display => $"{Name}({string.Join(", ", Params)})";
+        /// <summary>#2128 — how many of the last parameters may be left out.</summary>
+        public int Optional { get; init; }
+
+        /// <summary>"pow(x, y)"; "hash(x[, y])" with an optional parameter.</summary>
+        public string Display
+        {
+            get
+            {
+                string s = Name + "(";
+                for (int i = 0; i < Params.Count; i++)
+                    s += (i >= Params.Count - Optional ? "[" : "") + (i > 0 ? ", " : "") + Params[i];
+                return s + new string(']', Optional) + ")";
+            }
+        }
     }
 
     public static class DslSignatures
@@ -64,6 +76,8 @@ namespace FracturingFog.Models
             S("max", "Larger of two real values (complex operands use their modulus).", "a", "b"),
             S("mod", "Centred repeat x - p*floor(x/p + 0.5), per component.", "x", "period"),
             S("clamp", "Clamp a real value to [lo, hi].", "x", "lo", "hi"),
+            new("hash", new[] { "x", "y" }, "Random-looking number in [0, 1) that depends on x (and y) only.") { Optional = 1 },
+            S("rand", "One random-looking number in [0, 1) per iteration, the same for every pixel: hash(n, seed).", "seed"),
         };
 
         private static readonly DslSignature[] Bulb3D =

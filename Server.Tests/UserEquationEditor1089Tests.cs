@@ -17,6 +17,7 @@
 // Runs under the test data-root redirect (FractalRegionLibraryCollection).
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
@@ -54,6 +55,48 @@ public sealed class UserEquationEditor1089Tests
     }
 
     private static bool CanRun(ICommand c) => c.CanExecute(null);
+
+    // #2127
+    [Fact]
+    public void Smoothing_Is_Set_From_The_List_And_Draws_Once()
+    {
+        var p = new FractalParameters { UserEquationSource = "sin(z) + c" };
+        var vm = NewEditor(p);
+        int renders = 0; vm.RenderRequested += () => renders++;
+        Assert.Equal(Enum.GetValues<EquationSmoothing>().Length, vm.SmoothingChoices.Count);
+        vm.SmoothingIndex = (int)EquationSmoothing.Measured;
+        Assert.Equal((EquationSmoothing.Measured, 1), (p.UserEquationSmoothing, renders));
+        vm.SmoothingIndex = -1;   // a combo box losing its items
+        Assert.Equal((EquationSmoothing.Measured, 1), (p.UserEquationSmoothing, renders));
+    }
+
+    // #2129
+    [Fact]
+    public void Random_Numbers_Bring_Their_Settings()
+    {
+        var p = new FractalParameters { UserEquationSource = "z^2 + c" };
+        Assert.False(NewEditor(p).DrawsNumbers);
+        p.UserEquationSeed = "0.1*hash(c)";
+        Assert.True(NewEditor(p).DrawsNumbers);
+        p.UserEquationSeed = null;
+        p.UserEquationSource = "rand(3)*z^2 + c";
+        var vm = NewEditor(p);
+        int renders = 0; vm.RenderRequested += () => renders++;
+        var raised = new List<string?>(); vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        Assert.True(vm.DrawsNumbers && !vm.HasRuns);
+        Assert.Equal(Enum.GetValues<EscapeStatistic>().Length, vm.RunColourChoices.Count);
+        vm.Samples = 64;
+        Assert.True(vm.HasRuns);
+        Assert.Contains(nameof(vm.HasRuns), raised);
+        vm.RunColourIndex = (int)EscapeStatistic.Spread;
+        vm.RunColourIndex = -1;   // a combo box losing its items
+        vm.RandomSeed = 8;
+        Assert.Equal((64, EscapeStatistic.Spread, 8, 3), (p.UserEquationSamples, p.UserEquationRunColour, p.UserEquationRandomSeed, renders));
+        vm.Samples = 0; vm.RandomSeed = -5;
+        Assert.Equal((1, 0), (p.UserEquationSamples, p.UserEquationRandomSeed));
+        p.UserEquationPotential = "x^2 + y^2";   // Newton basins replace the equation
+        Assert.False(vm.DrawsNumbers);
+    }
 
     [Fact]
     public void Opens_OnTheParametersSourceAndFlag()

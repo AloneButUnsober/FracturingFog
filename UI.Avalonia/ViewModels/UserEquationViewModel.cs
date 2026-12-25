@@ -248,6 +248,7 @@ public sealed class UserEquationViewModel : ViewModelBase
     private void RefreshCalcGenReport()
     {
         this.RaisePropertyChanged(nameof(ChaosStatus));   // #1980: the equation or 'Bail if' changed
+        this.RaisePropertyChanged(nameof(DrawsNumbers));   // #2129
         if (_lastPreview is not { } p) { CalcGenReport = string.Empty; return; }
         if (!p.Ok)
         {
@@ -454,6 +455,83 @@ public sealed class UserEquationViewModel : ViewModelBase
         {
             if (_params.UserEquationSkipJacobian == value) return;
             _params.UserEquationSkipJacobian = value;
+            this.RaisePropertyChanged();
+            RenderRequested?.Invoke();
+        }
+    }
+
+    // ── Smoothing (#2127) ──
+    // How the smooth count between two iterations is worked out: from degree 2, or from the growth of the orbit's
+    // own last step. Auto measures only where the exponent of a power changes from step to step.
+    public IReadOnlyList<string> SmoothingChoices { get; } =
+        ["Auto", "Degree 2", "Measured degree"];   // the order of EquationSmoothing
+
+    public int SmoothingIndex
+    {
+        get => (int)_params.UserEquationSmoothing;
+        set
+        {
+            // A combo box that loses its items writes -1 back.
+            if (value < 0 || value >= SmoothingChoices.Count || (int)_params.UserEquationSmoothing == value) return;
+            _params.UserEquationSmoothing = (EquationSmoothing)value;
+            this.RaisePropertyChanged();
+            RenderRequested?.Invoke();
+        }
+    }
+
+    // ── Random numbers (#2129) ──
+    // Shown for an equation with hash or rand: another set of numbers, and several runs of each pixel.
+
+    /// <summary>The equation, its z0 seed or its 'Bail if' draws random numbers.</summary>
+    public bool DrawsNumbers => !IsRealNewton && (Draws(_params.UserEquationSource) || Draws(_params.UserEquationSeed)
+        || Draws(_params.UserEquationBailoutCondition));
+
+    private static bool Draws(string? dsl)
+    {
+        if (string.IsNullOrWhiteSpace(dsl)) return false;
+        try { return SandboxExpression.Parse(dsl).DrawsNumbers; }
+        catch (Exception) { return false; }   // the editor already shows the parse error
+    }
+
+    public int RandomSeed
+    {
+        get => _params.UserEquationRandomSeed;
+        set
+        {
+            int v = Math.Max(0, value);
+            if (_params.UserEquationRandomSeed == v) return;
+            _params.UserEquationRandomSeed = v;
+            this.RaisePropertyChanged();
+            RenderRequested?.Invoke();
+        }
+    }
+
+    public int Samples
+    {
+        get => _params.UserEquationSamples;
+        set
+        {
+            int v = Math.Clamp(value, 1, FractalParameters.MaxUserEquationSamples);
+            if (_params.UserEquationSamples == v) return;
+            _params.UserEquationSamples = v;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(HasRuns));
+            RenderRequested?.Invoke();
+        }
+    }
+
+    public bool HasRuns => Samples > 1;
+
+    public IReadOnlyList<string> RunColourChoices { get; } =
+        ["Escape fraction", "Mean smooth count", "Spread of the count"];   // the order of EscapeStatistic
+
+    public int RunColourIndex
+    {
+        get => (int)_params.UserEquationRunColour;
+        set
+        {
+            if (value < 0 || value >= RunColourChoices.Count || (int)_params.UserEquationRunColour == value) return;
+            _params.UserEquationRunColour = (EscapeStatistic)value;
             this.RaisePropertyChanged();
             RenderRequested?.Invoke();
         }
@@ -999,6 +1077,9 @@ public sealed class UserEquationViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(BailoutCondition));
         this.RaisePropertyChanged(nameof(BailoutReplacesModulus));
         this.RaisePropertyChanged(nameof(ColorInterior));
+        this.RaisePropertyChanged(nameof(SmoothingIndex));   // #2127
+        foreach (string name in new[] { nameof(DrawsNumbers), nameof(Samples), nameof(HasRuns), nameof(RunColourIndex), nameof(RandomSeed) })
+            this.RaisePropertyChanged(name);   // #2129
         this.RaisePropertyChanged(nameof(RealNewtonPotential));   // #1989
         this.RaisePropertyChanged(nameof(RealNewtonRoots));
         this.RaisePropertyChanged(nameof(IsRealNewton));
@@ -1029,7 +1110,9 @@ public sealed class UserEquationViewModel : ViewModelBase
             seed: _params.UserEquationSeed,
             bailoutCondition: _params.UserEquationBailoutCondition,
             colorInterior: _params.UserEquationColorInterior,
-            bailoutReplacesModulus: _params.UserEquationBailoutReplacesModulus);
+            bailoutReplacesModulus: _params.UserEquationBailoutReplacesModulus,
+            smoothing: _params.UserEquationSmoothing,
+            samples: _params.UserEquationSamples, runColour: _params.UserEquationRunColour, randomSeed: _params.UserEquationRandomSeed);
         if (entry is null) return;
 
         _params.UserEquationName = entry.Name;

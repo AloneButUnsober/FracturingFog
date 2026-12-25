@@ -267,6 +267,27 @@ namespace FracturingFog.Models
         /// </summary>
         public bool UserEquationSkipJacobian { get; set; } = false;
 
+        /// <summary>#2127 — how an escaped pixel of the User Equation, Sandbox and Compile &amp; Load
+        /// calculators gets its smooth iteration count, and with it the surface normal: the degree-2 formula,
+        /// or the degree measured on the pixel's last two iterates. Auto measures it only for a map whose
+        /// exponent changes; every other equation is byte-identical.</summary>
+        public EquationSmoothing UserEquationSmoothing { get; set; } = EquationSmoothing.Auto;
+
+        /// <summary>#2129 — runs per pixel of a User Equation that draws random numbers (<c>hash</c>,
+        /// <c>rand</c>), each with its own numbers; the pixel shows <see cref="UserEquationRunColour"/> over them.
+        /// 1 (default) = off, byte-identical. No effect on an equation without random numbers. At most 4096.</summary>
+        public int UserEquationSamples { get; set; } = 1;
+
+        /// <summary>#2129 — the most runs per pixel.</summary>
+        public const int MaxUserEquationSamples = 4096;
+
+        /// <summary>#2129 — what the runs of a pixel are coloured by (from 2 <see cref="UserEquationSamples"/> on).</summary>
+        public EscapeStatistic UserEquationRunColour { get; set; } = EscapeStatistic.Fraction;
+
+        /// <summary>#2129 — changes every random number of the User Equation, its z0 seed and its Bail if. 0
+        /// (default) = the numbers as the text gives them. A <c>hash</c> of constants alone stays as it is.</summary>
+        public int UserEquationRandomSeed { get; set; }
+
         /// <summary>#1989 — when set, the User Equation draws real 2D Newton basins instead of an
         /// escape-time map: this is a scalar potential Φ(x, y) and each pixel runs Newton-Raphson on
         /// ∇Φ = 0 (symbolic gradient and Hessian), coloured by the root it reaches. Null/empty = off.</summary>
@@ -428,6 +449,15 @@ namespace FracturingFog.Models
         /// renderer falls back to <see cref="FlamePresetName"/> from
         /// <c>FlamePresets.All</c>.</summary>
         public List<FlameMap>? FlameMaps { get; set; }
+
+        /// <summary>#2130 — the flame's maps as equations, one per line (<see cref="FlameMapText"/>). Set, it
+        /// replaces the preset and <see cref="FlameMaps"/>. Null = off.</summary>
+        public string? FlameUserMaps { get; set; }
+
+        /// <summary>#2130 — the constant <c>c</c> of the flame's equations. Default: the c of Douady's rabbit.</summary>
+        public double FlameCRe { get; set; } = -0.12256;
+        /// <summary>#2130 — see <see cref="FlameCRe"/>.</summary>
+        public double FlameCIm { get; set; } = 0.74486;
 
         /// <summary>Built-in Flame preset name. Default Sierpinski-Variation
         /// is the simplest visually-distinct flame (Sierpinski IFS with
@@ -2930,6 +2960,10 @@ namespace FracturingFog.Models
                 UserEquationRotationDegrees = UserEquationRotationDegrees,
                 UserEquationUseCalcGen = UserEquationUseCalcGen,
                 UserEquationSkipJacobian = UserEquationSkipJacobian,
+                UserEquationSmoothing = UserEquationSmoothing,   // #2127
+                UserEquationSamples = UserEquationSamples,   // #2129
+                UserEquationRunColour = UserEquationRunColour,
+                UserEquationRandomSeed = UserEquationRandomSeed,
                 UserEquationPotential = UserEquationPotential,
                 UserEquationNewtonRoots = UserEquationNewtonRoots,
                 UserEquationSeed = UserEquationSeed,
@@ -2956,6 +2990,9 @@ namespace FracturingFog.Models
                 DomainWarpStrength = DomainWarpStrength,
                 DomainWarpFrequency = DomainWarpFrequency,
                 FlameMaps = FlameMaps is null ? null : new List<FlameMap>(FlameMaps),
+                FlameUserMaps = FlameUserMaps,
+                FlameCRe = FlameCRe,
+                FlameCIm = FlameCIm,
                 FlamePresetName = FlamePresetName,
                 FlameIterations = FlameIterations,
                 FlameGamma = FlameGamma,
@@ -3736,6 +3773,10 @@ namespace FracturingFog.Models
         Power = 19,
         /// <summary>v20 — cosine. f = (cos(π x) · cosh y, −sin(π x) · sinh y).</summary>
         Cosine = 20,
+
+        /// <summary>#2130 — the map's own <see cref="FlameMap.Equation"/>, with z = x + i y the point after the
+        /// pre-affine. Not a number of the paper's list.</summary>
+        UserEquation = 1000,
     }
 
     /// <summary>
@@ -3758,7 +3799,8 @@ namespace FracturingFog.Models
         FlameVariation Variation2 = FlameVariation.Linear,
         double VariationAmount2 = 0.0,
         double Pa = 1.0, double Pb = 0.0, double Pc = 0.0, double Pd = 1.0,
-        double Pe = 0.0, double Pf = 0.0);
+        double Pe = 0.0, double Pf = 0.0,
+        string? Equation = null);   // #2130: what a UserEquation variation evaluates
 
     /// <summary>KIFS fold table choice. Each value selects a different
     /// reflective-fold + scale combination inside KifsCalculator's DE.</summary>

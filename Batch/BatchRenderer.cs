@@ -112,6 +112,13 @@ namespace FracturingFog.Batch
             if (opts.PlasmaSeed.HasValue)         fp.PlasmaSeed         = opts.PlasmaSeed.Value;
             if (!string.IsNullOrWhiteSpace(opts.FlamePresetName))
                                                   fp.FlamePresetName    = opts.FlamePresetName!;
+            // #2130 — a preset named on the command line replaces a region's own maps. A map that does not parse is
+            // refused, instead of writing a blank picture.
+            if (!string.IsNullOrWhiteSpace(opts.FlamePresetName)
+                && !(opts.Params?.Any(kv => kv.Key.Equals("FlameUserMaps", StringComparison.OrdinalIgnoreCase)) ?? false))
+                fp.FlameUserMaps = null;
+            if (!FracturingFog.Models.FlameMapText.TryParse(fp.FlameUserMaps, out _, out var flameError))
+                throw new InvalidOperationException("FlameUserMaps: " + flameError);
             if (opts.FlameIterations.HasValue)    fp.FlameIterations    = opts.FlameIterations.Value;
             if (opts.FlameGamma.HasValue)         fp.FlameGamma         = opts.FlameGamma.Value;
             if (opts.FlameVibrancy.HasValue)      fp.FlameVibrancy      = opts.FlameVibrancy.Value;

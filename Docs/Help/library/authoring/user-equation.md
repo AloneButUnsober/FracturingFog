@@ -64,6 +64,34 @@ The equation language (variables, operators, functions and statements) is descri
 The condition is tested from the first iterate on, where `z` and `prev` are both 0 unless a z₀ seed is set. In an
 equation that starts at 0, write `n > 0 && abs(z - prev) < 0.0001`, or every pixel stops at once.
 
+### Smoothing
+
+The smooth count is what colours the space between two iterations; the surface normals of 3D themes follow it.
+The usual formula assumes that each step squares `z`. On an equation that grows faster or slower than that, the
+bands meet with a jump.
+
+| Smoothing | What it does |
+|---|---|
+| Auto (default) | Measured degree for an equation whose exponent changes from step to step, such as `cos(3*z + 1)^(2*n) + c`. Degree 2 for every other equation. |
+| Degree 2 | The usual formula. |
+| Measured degree | Takes the growth from the last two values of the orbit itself, so the count and the normals join from band to band, at any Escape r. |
+
+- Choose Measured degree for maps such as `sin(z) + c`, `exp(z) + c` or `z^5 + c` when you see rings that do not
+  meet. It moves the colours, so Auto leaves these equations as they were.
+- A picture saved earlier with a changing exponent is now drawn with the measured degree. Degree 2 brings its
+  colours back.
+- A jump that stays is in the picture itself: the last value inside the radius would not have left at the next
+  step either.
+- With 'Bailout replaces modulus' the radius plays no part, and the count is always the degree 2 one.
+- In a deep zoom only the last value of an orbit is known. A polynomial then uses its own degree; other compiled
+  equations use degree 2.
+- Batch: `--param UserEquationSmoothing=Measured` (or `Quadratic`). The setting also applies to the Sandbox type.
+
+A step may be too large for a number, as `cos(3*z + 1)^40` soon is. FF then works that step out again from its
+logarithm, so the pixel keeps its size, direction and normal.
+
+The measured degree is David Makin's method (Fractal Forums, 2010); the smooth count itself is Linas Vepstas'.
+
 ### Chaos early-out
 
 For Newton and Nova style equations with a Bail if that tests for convergence. When it is on, a pixel that
@@ -185,6 +213,78 @@ Each block below is a complete equation — paste it into the editor.
   --- Heron step (set z₀ seed = c) ---
   0.5 * (z + c / z)
 ```
+
+### Random iteration
+
+Draw one of two formulas at each iteration. The draw is shared by all pixels, so the picture is a fractal and not
+noise. The number in `rand` is the seed: change it to draw another list of formulas, and another picture.
+
+```text
+  --- Random iteration of z^-2 + c and z^6 + c (coin toss) ---
+  let r = rand(7) in r < 0.5 ? z^-2 + c : z^6 + c
+
+  --- Mandelbrot and cubic Mandelbrot, mixed 50 : 50 ---
+  rand(3) < 0.5 ? z^2 + c : z^3 + c
+
+  --- Mostly Mandelbrot, sometimes Tricorn (30 %) ---
+  rand(2) < 0.3 ? conj(z)^2 + c : z^2 + c
+
+  --- A random scale at each step ---
+  z^2 * (0.7 + 0.6*rand(1)) + c
+```
+
+- For a third formula, test the same number again: `r < 0.3 ? A : r < 0.6 ? B : C`.
+- Replace `rand(7)` by `hash(c, n)` to let every pixel toss its own coin. The result is grain, until
+  [Samples](#many-runs-of-a-random-equation) averages it.
+- More iterations use more of the list. A pixel that escapes after five iterations has seen five draws.
+- Such an equation takes the direct route when it is compiled, at every depth: the deep zoom shortcuts need a
+  formula that stays the same.
+
+[Random numbers](../../reference/equation-grammar.md#random-numbers) describes both functions. Random iteration of
+rational maps is studied by Fornæss and Sibony.
+
+### Many runs of a random equation
+
+An equation with `hash` or `rand` brings a row with three more settings: Random seed, Samples and Colour by.
+
+Samples is the number of times each pixel is run, each time with other random numbers. The picture then shows what
+the runs of a pixel did together, and grain becomes a smooth map. Try it on a rule that draws for every pixel:
+
+```text
+  --- A push of random size at every step ---
+  z^2 + c + 0.5*(hash(c, n) - 0.5)
+```
+
+With Samples at 1 this is grain. At 64 or more it shows how likely each point is to escape.
+
+| Colour by | What a pixel shows |
+|---|---|
+| Escape fraction (default) | How many of its runs escaped, from 0 to 100 percent. The theme sees the percentage as an iteration count out of 100. |
+| Mean smooth count | How fast it escaped: the average over the runs that did. |
+| Spread of the count | How much that differed from run to run: the standard deviation. |
+
+- A pixel none of whose runs escaped is in the set. A run that meets the Bail if counts as one that escaped.
+- The error of the escape fraction halves when Samples goes up four times: typically up to 6 percentage points at 64
+  runs, 3 at 256.
+- The time grows with Samples. Compile & Load is faster. While the view moves, 8 runs are drawn; the rest
+  follow when it stops.
+- Samples goes from 1 (off, the default) to 4096. It changes nothing in an equation without random numbers, or
+  whose only `hash` reads constants.
+- `rand` works as well: every run then has its own list of formulas, shared by all pixels. The picture is the
+  average of that many fractals.
+- Relief height and the surface normals of 3D themes follow the mean smooth count. Normals flatten where the
+  runs differ too much to tell the slope. Themes that colour by the orbit itself have no single orbit to show.
+- With a theme that repeats its colours, 0 and 100 percent can look alike. A theme that runs once from dark to
+  light reads best.
+
+Random seed draws another set of numbers for every `hash` and `rand`, without changing the equation, also at one
+sample. 0 gives the numbers as the text has them.
+
+Batch: `--param UserEquationSamples=64`, `--param UserEquationRunColour=Spread` (or `Fraction`, `MeanSmooth`) and
+`--param UserEquationRandomSeed=3`. All three are saved with the equation and with a region.
+
+Averaging many random orbits into one picture is an old idea: Scott Draves' flames and Melinda Green's Buddhabrot
+do it over the plane. Here it is done over the runs of one pixel.
 
 ## Save / Load
 

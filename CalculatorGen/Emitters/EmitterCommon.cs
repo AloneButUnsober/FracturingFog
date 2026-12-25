@@ -172,6 +172,56 @@ public abstract class EmitterBase
     protected virtual ComplexExpr OpAtan2(ComplexExpr y, ComplexExpr x) =>
         throw new InvalidOperationException("OpAtan2 not implemented in this emitter");
 
+    // ── #2128: hash ──────────────────────────────────────────────
+
+    /// <summary>The call that computes a hash in every generated body, up to its first argument. HashRun and
+    /// HashSeed (#2129) are fields of the calculator, and locals of its kernel.</summary>
+    protected const string HashFn = "global::FracturingFog.Models.SeededHash.Draw(HashRun, HashSeed, ";
+
+    /// <summary>A hash of values that differ between pixels.</summary>
+    protected virtual ComplexExpr OpHash(ComplexExpr x, ComplexExpr? y) =>
+        throw new InvalidOperationException("OpHash not implemented in this emitter");
+
+    /// <summary>A `double` expression as a value of this emitter.</summary>
+    protected virtual ComplexExpr FromDouble(string expr) =>
+        throw new InvalidOperationException("FromDouble not implemented in this emitter");
+
+    // A hash of the step number and constants is computed once per step, in plain doubles, whatever the body
+    // computes in: the same dice on every lane, in the scalar tail of a row and at every precision.
+    private ComplexExpr EmitHash(Hash h) => AstHelpers.IsStepHash(h)
+        ? FromDouble(StepHashName(h))
+        : OpHash(Emit(h.X), h.Y == null ? null : Emit(h.Y));
+
+    private static string StepHashCall(Hash h)
+    {
+        var e = new ScalarEmitter();
+        var x = e.Emit(h.X);
+        string args = $"{x.Re}, {x.Im}";
+        if (h.Y != null) { var y = e.Emit(h.Y); args += $", {y.Re}, {y.Im}"; }
+        return $"{HashFn}{args})";
+    }
+
+    // Named after its own text (FNV-1a), so an emitter needs no list of the names in scope.
+    private static string StepHashName(Hash h)
+    {
+        ulong f = 14695981039346656037UL;
+        foreach (char ch in StepHashCall(h)) f = unchecked((f ^ ch) * 1099511628211UL);
+        return "hash_" + f.ToString("x16");
+    }
+
+    /// <summary>The declarations of the step hashes under <paramref name="root"/> and
+    /// <paramref name="stop"/>, inner ones first, each line behind <paramref name="indent"/>; they read a
+    /// double named <c>iter</c>.</summary>
+    public static string StepHashDeclarations(AstNode root, CondNode? stop, string indent)
+    {
+        var sb = new System.Text.StringBuilder();
+        var seen = new HashSet<string>();
+        foreach (var h in AstHelpers.Hashes(root, stop))
+            if (AstHelpers.IsStepHash(h) && seen.Add(StepHashName(h)))
+                sb.Append(indent).Append("double ").Append(StepHashName(h)).Append(" = ").Append(StepHashCall(h)).Append(";\n");
+        return sb.ToString();
+    }
+
     /// <summary>Real minimum lifted to complex (min, 0). Non-holomorphic.</summary>
     protected virtual ComplexExpr OpMin(ComplexExpr a, ComplexExpr b) =>
         throw new InvalidOperationException("OpMin not implemented in this emitter");
@@ -255,6 +305,7 @@ public abstract class EmitterBase
         Atanh th1   => OpAtanh(Emit(th1.Operand)),
         Arg ar      => OpArg(Emit(ar.Operand)),
         Atan2 at    => OpAtan2(Emit(at.Y), Emit(at.X)),
+        Hash h      => EmitHash(h),
         Min mn      => OpMin(Emit(mn.Left), Emit(mn.Right)),
         Max mx      => OpMax(Emit(mx.Left), Emit(mx.Right)),
         Mod md      => OpMod(Emit(md.Left), Emit(md.Right)),

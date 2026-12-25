@@ -554,7 +554,7 @@
     },
     {
       "Name": "apollonian-default",
-      "Sha256": "a472f836cb175b1c10e9cae6837906ee29bb72c18e15ef33fe5cefa0818ef4c1",
+      "Sha256": "0f7a4ac2ce90656d5de62a5e7434394e2697f067ec9cba55558bfe78b8becf51",
       "Args": [
         "--fractal",
         "Apollonian",

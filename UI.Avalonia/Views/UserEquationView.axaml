@@ -116,20 +116,28 @@
                            Minimum="0" Maximum="100000" Increment="0.5" FormatString="F2"
                            Value="{Binding EscapeRadius, Mode=TwoWay}"
                            Width="150"
-                           ToolTip.Tip="Escape radius |z| (0 = auto: interpreter r=32, generated r=512). Fractional values allowed. Raise for slow-escaping transcendental maps like log(sin(…)) to reduce banding; lower (e.g. 1.5) for fast, near-convergent, or tan/sin maps." />
-            <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="7" ColumnDefinitions="Auto,Auto"
+                           ToolTip.Tip="Escape radius |z| (0 = auto: interpreter r=32, generated r=512). Fractional values allowed. Raise for slow-escaping transcendental maps like log(sin(…)) to reduce banding (with Smoothing on Measured degree the bands join at any radius); lower (e.g. 1.5) for fast, near-convergent, or tan/sin maps." />
+            <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="8" ColumnDefinitions="Auto,Auto,Auto"
                   Margin="72,0,0,0">
                 <CheckBox Grid.Column="0"
                           Content="Skip Jacobian (≈2× faster, flat 3D)"
                           IsChecked="{Binding SkipJacobian, Mode=TwoWay}"
                           ToolTip.Tip="Drop the parallel-perturbation trajectory used to compute Hubbard–Douady surface normals. Doubles throughput on slow equations at the cost of flat 3D Phong shading."
                           VerticalAlignment="Center" />
-                <CheckBox Grid.Column="3"
+                <CheckBox Grid.Column="1"
                           Content="Colour interior (orbit)"
                           IsChecked="{Binding ColorInterior, Mode=TwoWay}"
                           ToolTip.Tip="Colour in-set (non-escaping) pixels by their orbit instead of a flat fill. Only affects orbit-aware themes (Orbit Trap / Stripe / TIA); pair with one of those to fill bounded regions with lace, Fragmentarium-style. No effect on other themes."
                           Margin="16,0,0,0"
                           VerticalAlignment="Center" />
+                <!-- #2127 — how the smooth count is worked out. -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="16,0,0,0" Spacing="8">
+                    <TextBlock Text="Smoothing:" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding SmoothingChoices}"
+                              SelectedIndex="{Binding SmoothingIndex, Mode=TwoWay}"
+                              Width="160" VerticalAlignment="Center"
+                              ToolTip.Tip="How the smooth count between two iterations is worked out. Degree 2 fits z^2 maps; on other maps the bands meet with a jump. Measured degree takes the growth from the orbit's own last step, so colours and 3D shading join from band to band for any degree. Auto measures only equations whose exponent changes from step to step, such as cos(3*z + 1)^(2*n) + c, and keeps degree 2 elsewhere." />
+                </StackPanel>
             </Grid>
 
             <!-- z0 seed: blank = Mandelbrot orbit (z0=0); `c` = Julia (z0=pixel). -->
@@ -191,6 +199,23 @@
                     <v:BasinMeasuresView DataContext="{Binding Basins}" Width="700" HorizontalAlignment="Left" />
                 </StackPanel>
             </Grid>
+
+            <!-- #2129 — an equation with hash or rand: other numbers, and several runs of each pixel. -->
+            <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="8" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0"
+                        IsVisible="{Binding DrawsNumbers}">
+                <TextBlock Text="Random seed:" VerticalAlignment="Center" />
+                <NumericUpDown Minimum="0" Maximum="2147483647" Increment="1" FormatString="F0" Width="150"
+                               Value="{Binding RandomSeed, Mode=TwoWay}"
+                               ToolTip.Tip="Another number draws another set of random numbers for every hash and rand, without changing the equation. 0 = the numbers as the text gives them." />
+                <TextBlock Text="Samples:" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <NumericUpDown Minimum="1" Maximum="4096" Increment="1" FormatString="F0" Width="150"
+                               Value="{Binding Samples, Mode=TwoWay}"
+                               ToolTip.Tip="How often each pixel is run, each time with other random numbers. The pixel then shows an average over its runs instead of one of them. 1 = off. 64 or more turns the grain of a rule that draws per pixel into a smooth map. The time grows with it; while the view moves 8 runs are drawn." />
+                <TextBlock Text="Colour by:" VerticalAlignment="Center" Margin="8,0,0,0" IsVisible="{Binding HasRuns}" />
+                <ComboBox ItemsSource="{Binding RunColourChoices}" SelectedIndex="{Binding RunColourIndex, Mode=TwoWay}"
+                          Width="190" VerticalAlignment="Center" IsVisible="{Binding HasRuns}"
+                          ToolTip.Tip="Escape fraction: how many of the runs escaped, 0 to 100 percent of the theme's first 100 iterations. Mean smooth count: how fast the runs that escaped did so. Spread of the count: how much that differed between runs (standard deviation). A pixel none of whose runs escaped is in the set." />
+            </StackPanel>
         </Grid>
 
         <!-- Row 4: the equation (#1089 — one editor; fills). MinHeight keeps it

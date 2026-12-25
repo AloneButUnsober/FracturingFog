@@ -228,6 +228,10 @@ public sealed record Arg(AstNode Operand) : AstNode;
 /// goes through the same OpArg path on the emitter base class.</summary>
 public sealed record Atan2(AstNode Y, AstNode X) : AstNode;
 
+/// <summary>#2128 — hash(x) or, with <paramref name="Y"/>, hash(x, y): a real in [0, 1), SeededHash.
+/// rand(seed) is hash(n, seed). Piecewise constant: derivative 0, no perturbation.</summary>
+public sealed record Hash(AstNode X, AstNode? Y) : AstNode;
+
 /// <summary>Real minimum of two operands, lifted to complex as (min, 0).
 /// Inputs are treated as real-valued — the emitter feeds Re(Left) and
 /// Re(Right) to the underlying Math.Min. Non-holomorphic (subgradient at

@@ -51,6 +51,7 @@ public static class LatexImporter
         ["trunc"] = ("trunc", 1), ["fract"] = ("fract", 1), ["sign"] = ("sign", 1),
         ["min"] = ("min", 2), ["max"] = ("max", 2), ["mod"] = ("mod", 2),
         ["atan2"] = ("atan2", 2), ["pow"] = ("pow", 2), ["clamp"] = ("clamp", 3),
+        ["hash"] = ("hash", 2), ["rand"] = ("rand", 1),   // #2128 — hash takes one or two
     };
 
     public static MathmlImportResult Import(string? latex)
@@ -402,7 +403,7 @@ public static class LatexImporter
             var args = new List<string> { ParseExpr(toks, ref pos) };
             while (pos < toks.Count && toks[pos].Kind == TT.Comma) { pos++; args.Add(ParseExpr(toks, ref pos)); }
             Expect(toks, ref pos, TT.RParen, $"')' closing {name}(...)");
-            if (args.Count != f.Arity) throw new ImportException($"{name} expects {f.Arity} argument(s), got {args.Count}.");
+            if (args.Count != f.Arity && !(f.Dsl == "hash" && args.Count == 1)) throw new ImportException($"{name} expects {f.Arity} argument(s), got {args.Count}.");
             return $"{f.Dsl}({string.Join(", ", args)})";
         }
         if (f.Arity == 1) return $"{f.Dsl}({ParseFactor(toks, ref pos)})";

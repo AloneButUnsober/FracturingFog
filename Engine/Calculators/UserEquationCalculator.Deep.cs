@@ -106,6 +106,7 @@ public sealed partial class UserEquationCalculator : IDeepZoom
         double eps = FractalParameters.BlaTolerance > 0 && double.IsFinite(FractalParameters.BlaTolerance)
             ? Math.Min(FractalParameters.BlaTolerance, PerturbationEngine.DefaultBlaEpsilon) : PerturbationEngine.DefaultBlaEpsilon;
         double cx0 = CenterX, cy0 = CenterY;
+        var escape = new EquationEscape(sbx, null, bailout2, FractalParameters.UserEquationSmoothing, replacesModulus: false);   // #2127
 
         PerturbationEngine.PixelSink sink = (idx, iter, zr, zi, dzr, dzi) =>
             {
@@ -120,21 +121,29 @@ public sealed partial class UserEquationCalculator : IDeepZoom
                 double mag = Math.Sqrt(zr * zr + zi * zi);
                 float smooth = (float)(iter + 1.0 - Math.Log2(Math.Max(1e-10, Math.Log2(Math.Max(mag, 1.0 + 1e-10)))));
                 float nx = 0f, ny = 0f;
+                double m = 0;
                 double dR = skipJacobian ? 0 : dzr, dI = skipJacobian ? 0 : dzi;
                 if (!skipJacobian)
                 {
                     double u = zr * dzr + zi * dzi, v = -(zr * dzi - zi * dzr);   // Re / −Im (z̄ · dz/dc)
-                    double m = Math.Sqrt(u * u + v * v);
+                    m = Math.Sqrt(u * u + v * v);
                     if (m > normalFloor && double.IsFinite(m)) { nx = (float)(u / m); ny = (float)(v / m); }
+                }
+                float fzr = (float)zr, fzi = (float)zi;
+                float fdr = MandelbrotCalculator.MapDz(dR, ue), fdi = MandelbrotCalculator.MapDz(dI, ue);   // #1957: complex-plane units
+                if (escape.Needed(new(zr, zi), default, m))   // #2127
+                {
+                    var r = escape.ReadLast(iter, new(zr, zi), new(dR, dI), ue, !skipJacobian,
+                        new EscapeReading { Smooth = smooth, Nx = nx, Ny = ny, Zr = fzr, Zi = fzi, Dr = fdr, Di = fdi }, m);
+                    (smooth, nx, ny, fzr, fzi, fdr, fdi) = (r.Smooth, r.Nx, r.Ny, r.Zr, r.Zi, r.Dr, r.Di);
                 }
                 NormalXBuffer[idx] = nx; NormalYBuffer[idx] = ny;
                 SmoothBuffer[idx] = smooth;
                 IterationBuffer[idx] = iter;
-                FinalZrBuffer[idx] = (float)zr; FinalZiBuffer[idx] = (float)zi;
-                float fdr = MandelbrotCalculator.MapDz(dR, ue), fdi = MandelbrotCalculator.MapDz(dI, ue);   // #1957: complex-plane units
+                FinalZrBuffer[idx] = fzr; FinalZiBuffer[idx] = fzi;
                 FinalDrBuffer[idx] = fdr; FinalDiBuffer[idx] = fdi;
                 TrapBuffer[idx] = 0f;
-                ColorBuffer[idx] = (uint)ColorMap.Map(smooth, 0f, maxIt, nx, ny, (float)zr, (float)zi, fdr, fdi);
+                ColorBuffer[idx] = (uint)ColorMap.Map(smooth, 0f, maxIt, nx, ny, fzr, fzi, fdr, fdi);
                 if (oobColor is uint oob)
                 {
                     int x = idx % width, y = idx / width;

@@ -16,6 +16,7 @@ namespace FracturingFog.Rendering;
 
 public static class BuddhaUniformSampler
 {
+    // T. Wang's integer hash, and M. E. O'Neill's PCG below (Docs/Resources-Bibliography.md).
     private static uint Wang(uint x) { x = (x ^ 61u) ^ (x >> 16); x *= 9u; x ^= x >> 4; x *= 0x27d4eb2du; x ^= x >> 15; return x; }
 
     private static uint Pcg(ref uint s)
