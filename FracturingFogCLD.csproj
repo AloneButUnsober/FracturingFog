@@ -226,6 +226,11 @@
     -->
     <Compile Remove="Tools\**" />
     <!--
+      research_notes/ is a local-only (git-ignored) folder. Its prototypes are
+      file-based programs whose `#:` directives fail here with CS9298.
+    -->
+    <Compile Remove="research_notes\**" />
+    <!--
       The palette-extraction engine (extractors + BitmapSampler + stop
       builder + types under namespace FracturingFog.Imaging.PaletteExtraction)
       now lives in PaletteBuilder.Lib.dll. Stripping the in-tree copy here
