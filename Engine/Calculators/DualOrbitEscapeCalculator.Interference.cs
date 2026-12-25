@@ -247,6 +247,7 @@ public sealed partial class DualOrbitEscapeCalculator
         if (key.InterfPaths > 2) { RefreshPaths(key, phase, domain, wave, ph, wi, kappa, gamma, eta, ell, mode, twoLogR); return; }   // #1602
         Parallel.For(0, n, i =>
         {
+            if (Skip(i)) return;
             byte f = flags[i];
             float tz = thZ[i], tc = thC[i];
             if ((f & FlagPairDead) != 0 || (f & FlagZEsc) == 0 || (f & FlagCEsc) == 0 || float.IsNaN(tz) || float.IsNaN(tc))
@@ -277,6 +278,7 @@ public sealed partial class DualOrbitEscapeCalculator
         double windK = 2.0 * Math.PI * ell;
         Parallel.For(0, n, () => (new double[paths], new double[paths]), (i, _, buf) =>
         {
+            if (Skip(i)) return buf;
             var (phi, off) = buf;
             byte f = flags[i];
             float tz = thZ[i], tc = thC[i];

@@ -199,6 +199,7 @@ Regions refer to them by name, so editing one updates every region.
 
 - The interpreter takes most equations past 1e13 by itself. A z₀ seed, a Bail if or an orbit-aware theme keeps it in double precision, useful to about 1e13. Turn on CalcGen and Compile & Load for a faster deep zoom.
 - CalcGen ignores the z₀ seed and Bail if (#860).
+- A compiled equation uses the view's adaptive anti-aliasing and interior alpha settings, like the interpreter.
 - An equation whose value is real on some pixels and complex on others can't be compiled; wrap it in re(), im(), abs() or norm().
 
 ## See also

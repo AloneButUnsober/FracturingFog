@@ -123,7 +123,20 @@ public static partial class PerturbationEngine
     /// there could take its own sub-tolerance step inside the skip.</summary>
     public const double StepBlaGuard = 1e-2;
 
-    private sealed class Reference
+    /// <summary>#1811 — the main reference (orbit and BLA table) of one frame, for a caller that renders the
+    /// frame in several masked passes: the first <see cref="Render"/> given it builds the reference, the later
+    /// ones reuse it. Every other argument that shapes the reference (plan, centre, scale, size, cap, BLA and
+    /// convergence settings) must be the same in all of them.</summary>
+    public sealed class FrameReference
+    {
+        internal Reference? Main;
+        internal int Precision;
+
+        /// <summary>Main references built into this so far (1 once its frame has started).</summary>
+        public int Built { get; internal set; }
+    }
+
+    internal sealed class Reference
     {
         public double[] Zr = Array.Empty<double>(), Zi = Array.Empty<double>();
         public int Len;           // valid Z_0 .. Z_{Len−1}
@@ -157,7 +170,7 @@ public static partial class PerturbationEngine
         Func<double, double, (double X, double Y)>? warp = null,
         Convergence? converge = null,
         FloatExp? pixelScale = null, int derivExp2 = 0, int fxBelowLog2 = FxScaleLog2, bool linearWarp = false,
-        ExitSink? exitSink = null, bool periodicity = false)
+        ExitSink? exitSink = null, bool periodicity = false, FrameReference? frameReference = null)
     {
         int prec = centre.Precision;
         if (exitSink != null && plan is not EntirePlan)
@@ -235,14 +248,20 @@ public static partial class PerturbationEngine
         // Glitched pixels (dynamic plane): index → the iteration it glitched at.
         var glitched = new ConcurrentBag<(int Idx, int Iter)>();
 
-        var main = Build(0, 0);
-        // #1940 — more bits, when the frame shrinks on the way below what the zoom's precision resolves.
-        for (int k = 0; plan is EntirePlan e0 && k < 4; k++)
+        Reference main;
+        if (frameReference?.Main is { } kept) { main = kept; prec = frameReference.Precision; }   // #1811
+        else
         {
-            int bits = EntireOrbitBits(e0, main, frame, scale);
-            if (bits + 48 <= prec) break;
-            prec = bits + 64;
             main = Build(0, 0);
+            // #1940 — more bits, when the frame shrinks on the way below what the zoom's precision resolves.
+            for (int k = 0; plan is EntirePlan e0 && k < 4; k++)
+            {
+                int bits = EntireOrbitBits(e0, main, frame, scale);
+                if (bits + 48 <= prec) break;
+                prec = bits + 64;
+                main = Build(0, 0);
+            }
+            if (frameReference != null) { ct.ThrowIfCancellationRequested(); frameReference.Main = main; frameReference.Precision = prec; frameReference.Built++; }
         }
         var po = new ParallelOptions { CancellationToken = ct };
         Parallel.For(0, height, po, y =>

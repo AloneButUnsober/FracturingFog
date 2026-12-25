@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
+             xmlns:pf="using:FracturingFog.UI.Avalonia.Views.ParamForms"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.BilliardsForm"
              x:DataType="vm:FractalParamsViewModel">
 
@@ -178,6 +179,9 @@
                           IsChecked="{Binding BilliardMuteMisses, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Draw rays that never hit a mirror as a dark background, so the scattered rays carry the picture." />
             </Grid>
+
+            <!-- #1814: adaptive anti-aliasing (shared panel). -->
+            <pf:AdaptiveAa2DPanel IsVisible="{Binding IsAdaptiveAa2D}" />
 
             <!-- Billiard Rays (#1506): the sweep that emits the rays -->
             <Grid IsVisible="{Binding IsBilliardRays}" ColumnDefinitions="160,*"

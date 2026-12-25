@@ -367,19 +367,31 @@ namespace FracturingFog.Models
         /// hole shadows (each pixel one traced ray; the lensed sky aliases without AA).</summary>
         public static bool IsRayTraced2D(FractalType type) => type is FractalType.BlackHoleShadow or FractalType.HenonHeilesBasins or FractalType.UserPotentialBasins or FractalType.UserHamiltonianBasins or FractalType.UserSystemBasins or FractalType.ThreeBodyBasins
             or FractalType.MagnetisedBlackHole or FractalType.SpinningBinaryBasins
-            or FractalType.MixmasterBasins;   // #1942 #1943 #1944 #1945 #1946
+            or FractalType.MixmasterBasins   // #1942 #1943 #1944 #1945 #1946
+            or FractalType.BlackHoleRingOrbits;   // #1814: the Fates view (the section view takes full samples)
 
         /// <summary>The 2D alt calculators that implement <c>IAdaptiveAaCalculator</c>:
         /// EscapeTimeCalculator's families, the root finders (Newton, Nova, Halley,
-        /// Secant), the transcendental Julia sets, Lyapunov and user equations. Every
-        /// one computes a pixel from its own coordinate alone.</summary>
+        /// Secant), the transcendental Julia sets, Lyapunov and user equations; #1814: the
+        /// generated families, Teardrop, Sandbox, the precision field, the chaotic billiard,
+        /// the slit cascade, the Talbot carpet and the Julibrot pair. Every one computes a
+        /// pixel from its own coordinate alone. The rest of the 2D families take full samples:
+        /// they plot orbits or points over the frame (Logistic, attractors, Buddhabrots, flames,
+        /// IFS, L-systems, billiard rays, microlensing, Apollonian, Indra's Pearls) or draw with
+        /// vector graphics that are already smooth (the Math Planes).</summary>
         public static bool IsEscapeTime2D(FractalType type) => type is
             FractalType.Julia or FractalType.BurningShip or FractalType.Tricorn
             or FractalType.Multibrot or FractalType.Phoenix or FractalType.Magnet1
             or FractalType.Magnet2 or FractalType.Glynn or FractalType.Spider
             or FractalType.Newton or FractalType.Nova or FractalType.Halley
             or FractalType.Secant or FractalType.TranscendentalJulia
-            or FractalType.Lyapunov or FractalType.UserEquation;
+            or FractalType.Lyapunov or FractalType.UserEquation
+            or FractalType.GeneratedMandelbrotZ2 or FractalType.GeneratedMandelbrotZ3
+            or FractalType.GeneratedMandelbrotZ4 or FractalType.GeneratedMandelbrotZ5
+            or FractalType.GeneratedTricorn or FractalType.GeneratedBurningShip
+            or FractalType.TearDrop or FractalType.Sandbox or FractalType.PrecisionField
+            or FractalType.ChaoticBilliard or FractalType.SlitCascade
+            or FractalType.TalbotCarpet or FractalType.JulibrotPair;
 
         /// <summary>The 3D raymarchers (the alt calculators that implement
         /// <c>IAdaptiveAaCalculator</c>).</summary>
@@ -388,6 +400,20 @@ namespace FracturingFog.Models
             or FractalType.QuaternionJulia or FractalType.QuaternionMandelbrot
             or FractalType.Kleinian or FractalType.BicomplexMandelbrot
             or FractalType.Coquaternion or FractalType.Julibrot or FractalType.UserBulb;
+    }
+
+    /// <summary>#1343 / #1394 / #1811 — the families with solid-region skipping: the step is a
+    /// polynomial in the pixel's coordinate, so the in-set area has no holes. (Burning Ship and
+    /// Tricorn are not; Phoenix, Magnet, Glynn and Spider are not polynomials either.)</summary>
+    public static class SolidRegionCapabilities
+    {
+        public static bool Supports(FractalType type) => type is FractalType.Mandelbrot
+            or FractalType.Julia or FractalType.Multibrot || RidesAlong(type);
+
+        /// <summary>The families whose region snapshot has no block of its own to hold the settings.</summary>
+        public static bool RidesAlong(FractalType type) => type is
+            FractalType.GeneratedMandelbrotZ2 or FractalType.GeneratedMandelbrotZ3
+            or FractalType.GeneratedMandelbrotZ4 or FractalType.GeneratedMandelbrotZ5;
     }
 
     public static class MarchRelaxationCapabilities

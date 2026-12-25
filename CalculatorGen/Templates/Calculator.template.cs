@@ -74,7 +74,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog.Calculators.Generated;
 
-public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IPrecisionLabelSource, IIterationCountSource, IDeepCentre, IDeepZoom, IHeightFieldSource, IDisposable
+public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.IPrecisionLabelSource, IIterationCountSource, IDeepCentre, IDeepZoom, IHeightFieldSource, IDisposable
 {
     // #1957 — the zoom past double (IDeepZoom, as EscapeTimeCalculator's #1921).
     private double _zoomLog10 = double.NaN, _zoomLog10Stamp;
@@ -460,10 +460,60 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
     /// <summary>#1979 — the pixels of the last frame that the check stopped.</summary>
     public long LastPeriodicPixels => Interlocked.Read(ref _periodicPixels);
 
+    // ── #1811 / #1814 — computing only some of the pixels ───────────────────
+    //
+    // The adaptive anti-aliasing hands in a mask (PixelMask) for its extra samples; solid-region skipping
+    // renders the frame in masked passes and fills tiles whose border is in set (SolidRegionSubdivision,
+    // for a step that is a polynomial in z and c). Both ask FrameMask in the row loops below.
+
+    private readonly FrameMask _pass = new();
+
+    /// <summary>#1811 — the pixel mask, with what the last frame's solid-region passes did.</summary>
+    public FrameMask Pass => _pass;
+
+    /// <summary>#1814 — Width × Height bytes; when set, the next Calculate computes only the pixels whose
+    /// byte is non-zero.</summary>
+    public byte[]? PixelMask { get; set; }
+
+    /// <summary>#1814 — the adaptive anti-aliasing settings (off by default; the host sets them).</summary>
+    public FracturingFog.Rendering.AdaptiveAa AdaptiveAa { get; set; } = FracturingFog.Rendering.AdaptiveAa.Off;
+
+    int[]? FracturingFog.Rendering.IAdaptiveAaCalculator.AdaptiveAaIterations => IterationBuffer;
+
+    /// <summary>#1814 — the frame's path takes the mask: every one but the ILGPU kernel and the template's own
+    /// perturbation path (its glitch clusters depend on which pixels it is given), which the deep engine
+    /// replaces for every equation it has a plan for.</summary>
+    public bool MaskExact
+    {
+        get
+        {
+            if (UseGpu) return false;
+            if (UseEngine && Zoom >= EngineZoomThreshold)
+            {
+                BuildEnginePlan();
+                if (s_enginePlan != null || s_enginePlan2 != null) return true;
+            }
+            return !(SupportsPerturbation && UsePerturbation && Zoom >= PerturbZoomThreshold);
+        }
+    }
+
+    /// <summary>#1811 — the step is a polynomial in z and c, so the in-set area has no holes.</summary>
+    public bool SolidRegionsFit => {{SOLID_REGIONS}};
+
+    /// <summary>#1811 — solid-region skipping (off by default; the host sets it). Nothing without
+    /// <see cref="SolidRegionsFit"/>.</summary>
+    public bool SolidRegionSkip { get; set; }
+
+    /// <summary>#1811 — decide it per frame.</summary>
+    public bool SolidRegionAuto { get; set; } = true;
+
     public void Calculate(CancellationToken ct = default)
     {
         Interlocked.Exchange(ref _periodicPixels, 0);
-        CalculateCore(ct);
+        bool masks = MaskExact;
+        _pass.Render(masks ? PixelMask : null, masks && SolidRegionSkip && SolidRegionsFit, SolidRegionAuto,
+            Width, Height, MaxIterations, IterationBuffer, ColorBuffer,
+            new[] { SmoothBuffer, NormalXBuffer, NormalYBuffer }, CalculateCore, ct);
         // #831 — global interior-alpha post-pass over whichever core path ran
         // (GPU / perturbation / HP-direct / SP). Every path fills IterationBuffer
         // with maxIt at in-set pixels, so one stamp covers them all. No fast
@@ -515,7 +565,7 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
 
         Parallel.For(0, Height, new ParallelOptions { CancellationToken = ct }, y =>
         {
-            if (ct.IsCancellationRequested) return;
+            if (ct.IsCancellationRequested || !_pass.Row(y)) return;
             double dy = (y - Height * 0.5) * scale;
             double ciScalar = CenterY + dy;
             int rowBase = y * Width;
@@ -525,6 +575,7 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
                 var ciVec = Vector256.Create(ciScalar);
                 for (; x + 4 <= Width; x += 4)
                 {
+                    if (!_pass.Batch(rowBase + x, 4)) continue;
                     double cx0 = CenterX + (x     - Width * 0.5) * scale;
                     double cx1 = CenterX + (x + 1 - Width * 0.5) * scale;
                     double cx2 = CenterX + (x + 2 - Width * 0.5) * scale;
@@ -535,6 +586,7 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
             }
             for (; x < Width; x++)
             {
+                if (!_pass.Pixel(rowBase + x)) continue;
                 double cx = CenterX + (x - Width * 0.5) * scale;
                 IteratePixelScalar(cx, ciScalar, ColorBuffer, rowBase + x);
             }
@@ -899,9 +951,9 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
             => ColorBuffer[idx] = ColorFor(iter, zr, zi, dvr, dvi, maxIt, idx, ue);
         LastPerturbationStats = s_enginePlan2 != null
             ? FracturingFog.Perturbation.PerturbationEngine.RenderTwoState(s_enginePlan2, centre, scale, Width, Height, maxIt, sink, ct,
-                pixelScale: pixelFx, derivExp2: ue)
+                marked: _pass.Marked, pixelScale: pixelFx, derivExp2: ue)
             : FracturingFog.Perturbation.PerturbationEngine.Render(s_enginePlan!, centre, scale, Width, Height, maxIt, sink, ct,
-                pixelScale: pixelFx, derivExp2: ue, periodicity: Periodicity);   // #1979
+                marked: _pass.Marked, pixelScale: pixelFx, derivExp2: ue, periodicity: Periodicity, frameReference: _pass.Reference);   // #1979
         Interlocked.Add(ref _periodicPixels, LastPerturbationStats.PeriodicPixels);
         LastPrecisionLabel = "PT";
         return true;
@@ -3020,7 +3072,7 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
 
         Parallel.For(0, Height, new ParallelOptions { CancellationToken = ct }, y =>
         {
-            if (ct.IsCancellationRequested) return;
+            if (ct.IsCancellationRequested || !_pass.Row(y)) return;
             int rowBase = y * Width;
             double dy = y - halfH;
 
@@ -3029,6 +3081,7 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
                 QD ci_q = QD.FromCenterOffset(centerYQd, dy, scale);
                 for (int x = 0; x < Width; x++)
                 {
+                    if (!_pass.Pixel(rowBase + x)) continue;
                     QD cr_q = QD.FromCenterOffset(centerXQd, x - halfW, scale);
                     ColorBuffer[rowBase + x] = ComputePixelQdDirect(cr_q, ci_q, maxIt, rowBase + x);
                 }
@@ -3044,6 +3097,7 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
                 Vector256<double> halfWv = Vector256.Create(halfW);
                 for (; x + 4 <= Width; x += 4)
                 {
+                    if (!_pass.Batch(rowBase + x, 4)) continue;
                     var pixelIdx = Vector256.Create(
                         (double)x, x + 1, x + 2, x + 3);
                     var offsetsFromCenter = Avx.Subtract(pixelIdx, halfWv);
@@ -3053,6 +3107,7 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
                 // Scalar tail for remainder pixels (Width % 4).
                 for (; x < Width; x++)
                 {
+                    if (!_pass.Pixel(rowBase + x)) continue;
                     DD cr_dd = DD.FromCenterOffset(centerXDd, x - halfW, scale);
                     ColorBuffer[rowBase + x] = ComputePixelDdDirect(cr_dd, ci_dd, maxIt, rowBase + x);
                 }
@@ -3062,6 +3117,7 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
                 DD ci_dd = DD.FromCenterOffset(centerYDd, dy, scale);
                 for (int x = 0; x < Width; x++)
                 {
+                    if (!_pass.Pixel(rowBase + x)) continue;
                     DD cr_dd = DD.FromCenterOffset(centerXDd, x - halfW, scale);
                     ColorBuffer[rowBase + x] = ComputePixelDdDirect(cr_dd, ci_dd, maxIt, rowBase + x);
                 }

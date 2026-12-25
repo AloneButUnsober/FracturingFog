@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Bradley Brown
+
+using FracturingFog.Interefaces;
+using FracturingFog.Models;
+using FracturingFog.Rendering;
+
+namespace FracturingFog.Calculators.Generated;
+
+/// <summary>#1811 / #1814 — what every CalcGen calculator, built in or hot-loaded, takes from its host. The
+/// generated code reads no FractalParameters; the host hands over the settings that apply.</summary>
+public interface IGeneratedCalculator : IFractalCalculator, IAdaptiveAaCalculator
+{
+    /// <summary>Alpha of in-set pixels, 0..255.</summary>
+    int InteriorAlpha { get; set; }
+
+    /// <summary>#1814 — how the supersampling after the frame takes its samples.</summary>
+    new AdaptiveAa AdaptiveAa { get; set; }
+
+    /// <summary>#1811 — the equation is a polynomial in z and c, so its in-set area has no holes and
+    /// solid-region skipping applies.</summary>
+    bool SolidRegionsFit { get; }
+
+    /// <summary>#1811 — skip solid in-set regions (FractalParameters.SolidRegionSkip).</summary>
+    bool SolidRegionSkip { get; set; }
+
+    /// <summary>#1811 — decide it per frame (FractalParameters.SolidRegionAuto).</summary>
+    bool SolidRegionAuto { get; set; }
+
+    /// <summary>#1811 — the pixel mask, with what the last frame's solid-region passes did.</summary>
+    FrameMask Pass { get; }
+}
+
+public static class GeneratedCalculatorSettings
+{
+    /// <summary>Hand <paramref name="p"/>'s settings to a generated calculator. <paramref name="solidRegions"/>
+    /// false for a Compile &amp; Load equation: the User Equation type has no control for the option, and its
+    /// headless render (the interpreter) does not take it.</summary>
+    public static void Take(this IGeneratedCalculator c, FractalParameters? p, bool solidRegions = true)
+    {
+        c.InteriorAlpha = p?.InteriorAlpha ?? 255;
+        c.AdaptiveAa = AdaptiveAa.From(p);
+        c.SolidRegionSkip = solidRegions && p?.SolidRegionSkip == true;
+        c.SolidRegionAuto = p?.SolidRegionAuto ?? true;
+    }
+}

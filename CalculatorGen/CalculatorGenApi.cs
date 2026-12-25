@@ -403,6 +403,7 @@ public static class CalculatorGenApi
             .Replace("{{HAS_PREV}}", hasPrev ? "true" : "false")
             // #1979 — the periodicity check: the state it compares is z, or (z, prev).
             .Replace("{{HAS_ITER}}", hasIter ? "true" : "false")
+            .Replace("{{SOLID_REGIONS}}", AstHelpers.IsPolynomialInZAndC(root) ? "true" : "false")   // #1811
             .Replace("{{REPEAT_SCALAR}}", hasPrev ? "OrbitRepeat4" : "OrbitRepeat")
             .Replace("{{REPEAT_STATE}}", hasPrev ? "zr, zi, pr, pi" : "zr, zi")
             // Phoenix prev-state injection. When `prev` appears in the

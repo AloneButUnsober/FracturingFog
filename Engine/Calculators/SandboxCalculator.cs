@@ -18,7 +18,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed class SandboxCalculator : IFractalCalculator, ISupportsHistogramEq
+public sealed class SandboxCalculator : IFractalCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, ISupportsHistogramEq
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -58,6 +58,15 @@ public sealed class SandboxCalculator : IFractalCalculator, ISupportsHistogramEq
     public bool SupportsZoomPan => true;
 
     public FractalParameters FractalParameters { get; set; } = new();
+
+    /// <summary>#1814 — adaptive anti-aliasing (Supersampling.AccumulateAlt): with a mask
+    /// (Width × Height bytes) Calculate computes only the pixels whose byte is non-zero; the
+    /// others keep their buffer contents.</summary>
+    public byte[]? PixelMask { get; set; }
+    public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
+    /// <summary>Each pixel is computed from its own coordinate alone.</summary>
+    public bool MaskExact => true;
+    int[]? FracturingFog.Rendering.IAdaptiveAaCalculator.AdaptiveAaIterations => IterationBuffer;
 
     /// <summary>Most recent compile error, or empty string when last compile succeeded.</summary>
     public string LastError { get; private set; } = string.Empty;
@@ -184,6 +193,7 @@ public sealed class SandboxCalculator : IFractalCalculator, ISupportsHistogramEq
         // #1979 — the state is z, or (z, prev); a formula that reads the iteration number has none.
         bool cycles = Periodicity && !expr.ReadsIteration && cond?.ReadsIteration != true;
         bool stateHasPrev = expr.ReadsPrev || cond?.ReadsPrev == true;
+        byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1814
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, () => expr.NewEnv(),
             (y, _, env) =>
@@ -202,6 +212,7 @@ public sealed class SandboxCalculator : IFractalCalculator, ISupportsHistogramEq
                 }
                 for (int x = 0; x < width; x++)
                 {
+                    if (aaMask != null && aaMask[rowBase + x] == 0) continue;   // #1814
                     double cx = centerX + (x - width * 0.5) * scale;
                     var c = new Complex(cx, cy);
                     double h = UserEquationCalculator.JacobianStep(scale, cx, cy);   // #1931 — pixel-scaled step

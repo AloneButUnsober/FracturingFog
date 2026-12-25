@@ -34,7 +34,7 @@ using FracturingFog.Scattering;
 namespace FracturingFog;
 
 public sealed class BlackHoleRingCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
-    FracturingFog.Rendering.ILowResPreviewCalculator,
+    FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
     /// <summary>#2049 — pixels the last frame filled from a traced ring (solid blocks), 0 when it traced all.</summary>
@@ -151,8 +151,14 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, ITrustSource, 
         Section(scene, lamCol, p.BhRingColour, ct);
     }
 
-    /// <summary>#2235 — trace only the marked pixels of a Fates view (the convergence check's sample).</summary>
-    internal byte[]? PixelMask { get; set; }
+    /// <summary>#2235 / #1814 — trace only the marked pixels of a Fates view (the convergence check's
+    /// sample, adaptive anti-aliasing). The section view plots whole orbits and takes no mask.</summary>
+    public byte[]? PixelMask { get; set; }
+    public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
+    /// <summary>Fates: one launch per pixel, unless a pass reads the whole frame (as HenonHeilesCalculator).</summary>
+    public bool MaskExact => FractalParameters.BhRingView == BlackHoleRingView.Fates
+        && !SolidBlocks.Active(FractalType.BlackHoleRingOrbits, FractalParameters, ColorMap)
+        && !TwoChannelFrame.NeedsWholeFrame(ColorMap) && !BasinFieldPass.Active(FractalParameters);
 
     private void Fates(BhRingScene scene, double[] lamCol, CancellationToken ct)
     {

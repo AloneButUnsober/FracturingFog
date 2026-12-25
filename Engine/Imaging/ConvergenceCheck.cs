@@ -156,7 +156,6 @@ public static class ConvergenceCheck
     private static (int[] Outcomes, GpuRoute Route) Trace(IFractalCalculator calc, PosterRequest req, byte[]? mask, CancellationToken ct)
     {
         if (calc is IAdaptiveAaCalculator a) a.PixelMask = mask;
-        else if (calc is BlackHoleRingCalculator b) b.PixelMask = mask;
         calc.Calculate(ct);
         ct.ThrowIfCancellationRequested();
         var o = BasinFieldPass.OutcomesOf(calc, req.FractalType, ParametersOf(calc)) ?? throw new InvalidOperationException($"{req.FractalType} kept no outcomes");

@@ -126,7 +126,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed class SlitCascadeCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, IHeightFieldSource
+public sealed class SlitCascadeCalculator : IFractalCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IFrameReadoutSource, IHeightFieldSource
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -146,6 +146,15 @@ public sealed class SlitCascadeCalculator : IFractalCalculator, FracturingFog.Re
     public bool SupportsZoomPan => true;
 
     public FractalParameters FractalParameters { get; set; } = new();
+
+    /// <summary>#1814 — adaptive anti-aliasing (Supersampling.AccumulateAlt): with a mask
+    /// (Width × Height bytes) Calculate computes only the pixels whose byte is non-zero; the
+    /// others keep their buffer contents.</summary>
+    public byte[]? PixelMask { get; set; }
+    public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
+    /// <summary>Each pixel is its own far-field sum; the detections and the contour lines are drawn from the whole frame.</summary>
+    public bool MaskExact => FractalParameters.SlitCascadeView != SlitCascadeView.Detections
+        && !(FractalParameters.SlitCascadeView == SlitCascadeView.Domain && FractalParameters.SlitCascadeDomainContours != DomainContourMode.Off);
 
     public const int MinChildren = 2, MaxChildren = 16, MinDepth = 1, MaxDepth = 12;
 
@@ -487,6 +496,7 @@ public sealed class SlitCascadeCalculator : IFractalCalculator, FracturingFog.Re
         bool detections = view == SlitCascadeView.Detections;
         if (detections && _detWeights.Length != width * height) { _detWeights = new double[width * height]; DetectionCounts = new int[width * height]; }
         double[] detW = _detWeights;
+        byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1814
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
@@ -496,6 +506,7 @@ public sealed class SlitCascadeCalculator : IFractalCalculator, FracturingFog.Re
             int row = y * width;
             for (int x = 0; x < width; x++)
             {
+                if (aaMask != null && aaMask[row + x] == 0) continue;   // #1814
                 double px = cx + (x - width * 0.5) * pitch;
                 double t;   // value in [0, 1]; ≤ 0 = dark
                 if (view == SlitCascadeView.Aperture)

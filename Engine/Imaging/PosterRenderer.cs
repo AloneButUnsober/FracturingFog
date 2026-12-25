@@ -20,6 +20,7 @@ using System;
 using System.Drawing;
 using System.Threading;
 
+using FracturingFog.Calculators.Generated;
 using FracturingFog.Interefaces;
 using FracturingFog.Models;
 
@@ -1776,32 +1777,30 @@ namespace FracturingFog.Imaging
                     td.FractalParameters = req.FractalParameters;
                     td.InteriorAlpha = req.FractalParameters?.InteriorAlpha ?? 255;
                     break;
-                // CalcGen family (CalculatorGen template — no FractalParameters): interior
-                // alpha (the centre comes through IDeepCentre above, #1906), and
+                // CalcGen family (CalculatorGen template — reads no FractalParameters): the
+                // settings that apply to it (interior alpha, adaptive AA, solid regions,
+                // #1811 / #1814; the centre comes through IDeepCentre above, #1906), and
                 // the deep-zoom flags the interactive host sets (Z2–Z5 run
                 // perturbation + BLA; the non-analytic Tricorn / BurningShip
                 // do not).
                 case FracturingFog.Calculators.Generated.MandelbrotZ2Calculator g:
-                    g.InteriorAlpha = req.FractalParameters?.InteriorAlpha ?? 255;
+                    g.Take(req.FractalParameters);
                     g.UsePerturbation = true; g.UseBla = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ3Calculator g:
-                    g.InteriorAlpha = req.FractalParameters?.InteriorAlpha ?? 255;
+                    g.Take(req.FractalParameters);
                     g.UsePerturbation = true; g.UseBla = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ4Calculator g:
-                    g.InteriorAlpha = req.FractalParameters?.InteriorAlpha ?? 255;
+                    g.Take(req.FractalParameters);
                     g.UsePerturbation = true; g.UseBla = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ5Calculator g:
-                    g.InteriorAlpha = req.FractalParameters?.InteriorAlpha ?? 255;
+                    g.Take(req.FractalParameters);
                     g.UsePerturbation = true; g.UseBla = true;
                     break;
-                case FracturingFog.Calculators.Generated.TricornCalculator g:
-                    g.InteriorAlpha = req.FractalParameters?.InteriorAlpha ?? 255;
-                    break;
-                case FracturingFog.Calculators.Generated.BurningShipCalculator g:
-                    g.InteriorAlpha = req.FractalParameters?.InteriorAlpha ?? 255;
+                case FracturingFog.Calculators.Generated.IGeneratedCalculator g:
+                    g.Take(req.FractalParameters);
                     break;
             }
             FracturingFog.Rendering.HeadlessGpu.Attach(c);   // #1611 — batch on the GPU

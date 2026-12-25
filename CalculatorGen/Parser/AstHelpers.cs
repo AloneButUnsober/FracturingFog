@@ -67,6 +67,20 @@ public static class AstHelpers
         _ => false,
     };
 
+    /// <summary>#1811 — the step is a polynomial in z and c (constants, +, −, ×, whole powers), hence so is
+    /// every iterate in c: the pixels still bounded after n steps then have no holes (maximum modulus, see
+    /// SolidRegionSubdivision.cs). Lists what is allowed, so a node added later is not taken for one.</summary>
+    public static bool IsPolynomialInZAndC(AstNode node) => node switch
+    {
+        ZRef or CRef or RealConst or ImagUnit => true,
+        Neg n => IsPolynomialInZAndC(n.Operand),
+        Add a => IsPolynomialInZAndC(a.Left) && IsPolynomialInZAndC(a.Right),
+        Sub s => IsPolynomialInZAndC(s.Left) && IsPolynomialInZAndC(s.Right),
+        Mul m => IsPolynomialInZAndC(m.Left) && IsPolynomialInZAndC(m.Right),
+        Pow p => p.Exponent >= 0 && IsPolynomialInZAndC(p.Base),
+        _ => false,
+    };
+
     private static bool CondContains<T>(CondNode c) where T : AstNode => c switch
     {
         Cmp cmp => CondTermContains<T>(cmp.Left) || CondTermContains<T>(cmp.Right),

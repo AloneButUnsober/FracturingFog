@@ -210,7 +210,7 @@ public sealed partial class EscapeTimeCalculator : IDeepCentre, IDeepZoom
                 pixelScale: pixelFx, derivExp2: unitE, blaEpsilon: eps)   // #1957, #1938
             : PerturbationEngine.Render(plan!, centre, scale, Width, Height, maxIt, sink,
                 ct, perRow, _mask != null ? Marked : null, useBla: true, blaEpsilon: eps, converge: converge,
-                pixelScale: pixelFx, derivExp2: unitE, periodicity: Periodicity);   // #1979
+                pixelScale: pixelFx, derivExp2: unitE, periodicity: Periodicity, frameReference: _solidReference);   // #1979, #1811
         Interlocked.Add(ref _periodicPixels, LastPerturbationStats.PeriodicPixels);
         LastPrecisionLabel = "PT";
         return true;

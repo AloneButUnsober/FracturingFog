@@ -517,8 +517,8 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     public bool IsMandelbrot => FractalType == FractalType.Mandelbrot;
     public bool IsJulia => FractalType == FractalType.Julia;
     public bool IsMultibrot => FractalType == FractalType.Multibrot;
-    /// <summary>#1343 / #1394 — the families with solid-region skipping (their in-set area is full).</summary>
-    public bool HasSolidRegionSkip => FractalType is FractalType.Mandelbrot or FractalType.Julia or FractalType.Multibrot;
+    /// <summary>#1343 / #1394 / #1811 — the families with solid-region skipping (their in-set area is full).</summary>
+    public bool HasSolidRegionSkip => FracturingFog.Models.SolidRegionCapabilities.Supports(FractalType);
     public bool IsPhoenix => FractalType == FractalType.Phoenix;
     public bool IsGlynn => FractalType == FractalType.Glynn;
     public bool IsLogistic => FractalType == FractalType.Logistic;

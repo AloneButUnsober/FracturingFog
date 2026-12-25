@@ -2493,6 +2493,15 @@ namespace FracturingFog.Models
                 }
             }
 
+            // #1811 — solid-region skipping on the generated polynomials, likewise.
+            if (SolidRegionCapabilities.RidesAlong(type)
+                && (p.SolidRegionSkip != D.SolidRegionSkip || p.SolidRegionAuto != D.SolidRegionAuto))
+            {
+                rp ??= new RegionFractalParams();
+                rp.SolidRegionSkip = p.SolidRegionSkip != D.SolidRegionSkip ? p.SolidRegionSkip : null;
+                rp.SolidRegionAuto = p.SolidRegionAuto != D.SolidRegionAuto ? p.SolidRegionAuto : null;
+            }
+
             // #2262 — the physics families' shared colouring rides along when not at its defaults.
             if (PhysicsColouringCapabilities.UsesShadeFates(type))
             {

@@ -1683,7 +1683,7 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
 - **Mariani–Silver subdivision** (Rico Mariani, Robert Silver). Rectangle subdivision that fills a
   box whose border is uniformly in-set — solid-region skipping (#1343; since #1394 part 2 also the
   Julia and Multibrot families, `SolidRegionSubdivision.cs`; since #1394 part 1 on the GPU kernels too,
-  as masked dispatches, `GpuPixelMask`). The same idea at one tile size fills the uniform 16 x 16 tiles
+  as masked dispatches, `GpuPixelMask`; since #1811 the generated polynomials, `FrameMask.cs`). The same idea at one tile size fills the uniform 16 x 16 tiles
   of the basin families' solid blocks (`SolidBlockFill.cs`: black hole shadows #1970, Hénon-Heiles
   and since #2049 part B every physics basin family, on the CPU and the GPU). See
   [Citations awaiting verification](#citations-awaiting-verification) for the primary source.

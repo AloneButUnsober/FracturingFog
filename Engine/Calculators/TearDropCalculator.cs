@@ -47,7 +47,7 @@ using FracturingFog.Perturbation;
 
 namespace FracturingFog;
 
-public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Render.IPrecisionLabelSource, IIterationCountSource, IDeepCentre, IDeepZoom
+public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IPrecisionLabelSource, IIterationCountSource, IDeepCentre, IDeepZoom
 {
     // #1957 — the zoom past double (IDeepZoom, as EscapeTimeCalculator's #1921).
     private double _zoomLog10 = double.NaN, _zoomLog10Stamp;
@@ -111,6 +111,19 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
     public QualityPreset Quality { get; set; } = QualityPreset.Standard;
     public IColorMap ColorMap { get; set; } = new HsvPalette();
     public FractalParameters FractalParameters { get; set; } = new();
+
+    /// <summary>#1814 — adaptive anti-aliasing (Supersampling.AccumulateAlt): with a mask
+    /// (Width × Height bytes) Calculate computes only the pixels whose byte is non-zero; the
+    /// others keep their buffer contents.</summary>
+    public byte[]? PixelMask { get; set; }
+    public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
+    /// <summary>Each pixel is computed from its own coordinate alone; the hand-written perturbation paths
+    /// (<see cref="UseEngine"/> off) take no mask.</summary>
+    public bool MaskExact => UseEngine || DisableAcceleration || !Quality.NeedsHighPrecision(Zoom);
+    int[]? FracturingFog.Rendering.IAdaptiveAaCalculator.AdaptiveAaIterations => IterationBuffer;
+
+    private bool Skip(int idx) => _aaMask != null && _aaMask[idx] == 0;
+    private byte[]? _aaMask;   // this frame's PixelMask, when it applies
 
     public bool IsHighPrecisionActive { get; private set; }
 
@@ -212,6 +225,7 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
     public void Calculate(CancellationToken ct = default)
     {
         Interlocked.Exchange(ref _periodicPixels, 0);
+        _aaMask = PixelMask is { } aaPm && aaPm.Length == Width * Height && MaskExact ? aaPm : null;   // #1814
         CalculateCore(ct);
         // #97 — global interior-alpha post-pass over whichever core path ran.
         // Every path fills IterationBuffer with maxIt at in-set pixels, so one
@@ -274,7 +288,7 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
         int ue = MandelbrotCalculator.DistanceUnit(scale, pxLog10).Exp2;
         LastPerturbationStats = PerturbationEngine.Render(EnginePlan.Value, centre, scale, Width, Height, maxIt,
             (idx, iter, zr, zi, dvr, dvi) => FinaliseDouble(idx, iter, maxIt, zr, zi, dvr, dvi, map, ue), ct,
-            pixelScale: pixelFx, derivExp2: ue, periodicity: Periodicity);   // #1979
+            marked: _aaMask != null ? idx => !Skip(idx) : null, pixelScale: pixelFx, derivExp2: ue, periodicity: Periodicity);   // #1979
         Interlocked.Add(ref _periodicPixels, LastPerturbationStats.PeriodicPixels);
         LastPrecisionLabel = "PT";
     }
@@ -302,6 +316,7 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
             {
                 double cx = centerX + (x - width * 0.5) * scale;
                 int idx = rowBase + x;
+                if (Skip(idx)) continue;
 
                 if (!PrecomputeInverseCubes(cx, cy,
                         out double invC3r, out double invC3i,
@@ -351,8 +366,9 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
             int rowBase = y * width;
             for (int x = 0; x < width; x++)
             {
-                DD cx = DD.FromCenterOffset(centerXDd, x - width * 0.5, scale);
                 int idx = rowBase + x;
+                if (Skip(idx)) continue;
+                DD cx = DD.FromCenterOffset(centerXDd, x - width * 0.5, scale);
 
                 IterateFullDD(cx, cy, maxIt, idx, map);
             }
@@ -378,8 +394,9 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
             int rowBase = y * width;
             for (int x = 0; x < width; x++)
             {
-                QD cx = QD.FromCenterOffset(centerXQd, x - width * 0.5, scale);
                 int idx = rowBase + x;
+                if (Skip(idx)) continue;
+                QD cx = QD.FromCenterOffset(centerXQd, x - width * 0.5, scale);
 
                 IterateFullQD(cx, cy, maxIt, idx, map);
             }

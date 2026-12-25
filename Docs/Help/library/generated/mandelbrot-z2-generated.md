@@ -92,6 +92,31 @@ zoom, region jumps, theme switches, capture, and video all work
 unchanged — the generated class implements the same
 IFractalCalculator contract every other engine uses.
 
+## Speed and anti-aliasing settings
+
+The generated types take these rows from the parameters panel, like their
+hand-written siblings:
+
+- **Adaptive anti-aliasing** (Speed & accuracy tab, all six types). With the
+  High, Ultra or Extreme quality preset, only the pixels where the image
+  changes take the extra samples. Batch: `--param AdaptiveAa=true`.
+- **Skip solid in-set regions** (Speed & accuracy tab, Z² to Z⁵). Fills a tile
+  whose whole border is inside the set without iterating its middle. Batch:
+  `--param SolidRegionSkip=true`. Deep views that lie inside the set gain most
+  (20 to 30 times faster measured). A view of the whole set gains up to 20 % at
+  1920 x 1080 and nothing at small sizes, because the inside of the set is
+  already cheap there.
+- **Interior alpha** (Interior & domain tab, all six types).
+
+The generated Burning Ship and Tricorn have no solid-region row, as the
+hand-written ones have none. The fill is only safe where the inside has no
+holes, which holds for a polynomial in z and c. On 60 boundary views of the
+Burning Ship it would have filled ten times as many escaping pixels per filled
+pixel as on Z², up to 252 of them in one frame.
+
+An equation you compile yourself (Equation Builder, Compile & Load) takes the
+adaptive anti-aliasing and interior alpha settings too.
+
 ## Self-test
 
 Every --selftest invocation writes a sibling validator. Running

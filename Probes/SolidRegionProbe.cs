@@ -10,6 +10,11 @@
 // artifact).
 // #1394 part 2 — the same for Julia and Multibrot (EscapeTimeCalculator). FF_SOLID_CASES
 // = mandelbrot / escape runs one half only.
+// #1811 — FF_SOLID_CASES=generated: the same for the generated (CalculatorGen) Z²–Z⁵, shallow and deep
+// (the perturbation engine). FF_SOLID_CASES=replay: what the fill would do on the generated Burning Ship
+// and Tricorn, whose in-set shapes can have holes. Their full render's iteration counts are replayed
+// through the subdivision over random boundary views, and the filled pixels the full render finds escaping
+// are counted, with the generated Z² and Z³ beside them.
 // #1394 part 1 — FF_SOLID_GPU=1: on the D3D11 GPU (default hardware adapter; the
 // shallow kernel, and the deep perturbation kernels with GPU perturbation on), best
 // of 3, with the GPU views below instead (SKIP without a device).
@@ -23,6 +28,7 @@ using System;
 using System.Diagnostics;
 using System.Numerics;
 using System.Threading;
+using FracturingFog.Calculators.Generated;
 using FracturingFog.Models;
 using FracturingFog.Rendering;
 using Vortice.Direct3D;
@@ -70,9 +76,11 @@ namespace FracturingFog
                 new View("period-3 minibrot at 60", -1.7548776662466927, 0, 60, 2000),
             };
             string cases = Environment.GetEnvironmentVariable("FF_SOLID_CASES") ?? "";
+            string only = Environment.GetEnvironmentVariable("FF_SOLID_VIEW") ?? "";   // a name substring
             if (cases is "" or "mandelbrot")
                 foreach (var v in views)
                 {
+                    if (!v.Name.Contains(only, StringComparison.OrdinalIgnoreCase)) continue;
                     // Off, Auto (#1394, the default with the skip on) and forced (Auto off).
                     MandelbrotCalculator Make(bool skip, bool auto) => new(w, h)
                     {
@@ -110,6 +118,7 @@ namespace FracturingFog
             if (cases is "" or "escape")
                 foreach (var v in escapeViews)
                 {
+                    if (!v.Name.Contains(only, StringComparison.OrdinalIgnoreCase)) continue;
                     EscapeTimeCalculator Make(bool skip, bool auto) => new(w, h)
                     {
                         CenterX = v.X, CenterY = v.Y, Zoom = v.Zoom, MaxIterations = v.Iter,
@@ -125,9 +134,105 @@ namespace FracturingFog
                             calcs[k].LastFrameSolidPasses, calcs[k].LastFrameSolidCostlyShare, calcs[k].LastFrameSolidDeclined),
                         "SP");
                 }
+            if (cases is "" or "generated") RunGenerated(w, h);
+            if (cases is "" or "replay") RunReplay(w, h);
             if (cases is "" or "pan") RunPan(w, h);
             Console.WriteLine("solidregionprobe done");
             return 0;
+        }
+
+        // #1811 — the generated polynomials: Off, Auto and forced.
+        private static void RunGenerated(int w, int h)
+        {
+            double th = 2 * Math.PI * 0.6180339887498949;
+            double sx = Math.Cos(th) / 2 - Math.Cos(2 * th) / 4, sy = Math.Sin(th) / 2 - Math.Sin(2 * th) / 4;
+            string only = Environment.GetEnvironmentVariable("FF_SOLID_VIEW") ?? "";   // a name substring
+            var views = new (string Name, Func<IGeneratedCalculator> New, double X, double Y, double Zoom, int Iter)[]
+            {
+                ("Z2 whole set", () => new MandelbrotZ2Calculator(w, h), -0.75, 0, 1, 1000),
+                ("Z2 whole set, 5000 it", () => new MandelbrotZ2Calculator(w, h), -0.75, 0, 1, 5000),
+                ("Z2 period-3 minibrot", () => new MandelbrotZ2Calculator(w, h), -1.7548776662466927, 0, 80, 2000),
+                ("Z2 dendrite tip", () => new MandelbrotZ2Calculator(w, h), 0, 1, 200, 2000),
+                ("Z3 whole set", () => new MandelbrotZ3Calculator(w, h), 0, 0, 1, 1000),
+                ("Z4 whole set", () => new MandelbrotZ4Calculator(w, h), 0, 0, 1, 1000),
+                ("Z5 whole set, 5000 it", () => new MandelbrotZ5Calculator(w, h), 0, 0, 1, 5000),
+                ("Z2 deep minibrot 1e14", () => new MandelbrotZ2Calculator(w, h), -1.7548776662466927, 0, 1e14, 8000),
+                ("Z2 deep Siegel 1e14", () => new MandelbrotZ2Calculator(w, h), sx, sy, 1e14, 8000),
+                ("Z3 deep cusp 1e14", () => new MandelbrotZ3Calculator(w, h), 0.38490017945975047, 0, 1e14, 8000),
+            };
+            foreach (var v in views)
+            {
+                if (!v.Name.Contains(only, StringComparison.OrdinalIgnoreCase)) continue;
+                IGeneratedCalculator Make(bool skip, bool auto)
+                {
+                    var c = v.New();
+                    c.CenterX = v.X; c.CenterY = v.Y; c.Zoom = v.Zoom; c.MaxIterations = v.Iter;
+                    c.ColorMap = ColorPalette.BuiltIns[0];
+                    c.SolidRegionSkip = skip; c.SolidRegionAuto = auto;
+                    return c;
+                }
+                var calcs = new[] { Make(false, true), Make(true, true), Make(true, false) };
+                calcs[0].Calculate(CancellationToken.None);   // the route, for the label
+                Measure(v.Name, v.Iter, w, h, calcs.Length, k => calcs[k].Calculate(CancellationToken.None),
+                    k => new Frame(calcs[k].ColorBuffer, calcs[k].AdaptiveAaIterations!, calcs[k].Pass.FilledPixels,
+                        calcs[k].Pass.Passes, calcs[k].Pass.CostlyShare, calcs[k].Pass.Declined),
+                    v.Zoom > 1e12 ? "engine" : "SP", runs: v.Zoom > 1e12 ? 3 : 7);
+            }
+        }
+
+        // #1811 — replay a full render's counts through the forced subdivision. No calculator skips here: the
+        // pass copies the full render's count of each marked pixel.
+        private static void RunReplay(int w, int h)
+        {
+            Console.WriteLine($"solidregionprobe replay {w}x{h}: fills over views centred on boundary pixels");
+            var families = new (string Name, Func<IGeneratedCalculator> New, double X, double Y)[]
+            {
+                ("Z2", () => new MandelbrotZ2Calculator(w, h), -0.75, 0),
+                ("Z3", () => new MandelbrotZ3Calculator(w, h), 0, 0),
+                ("Burning Ship", () => new Calculators.Generated.BurningShipCalculator(w, h), -0.5, -0.5),
+                ("Tricorn", () => new Calculators.Generated.TricornCalculator(w, h), 0, 0),
+            };
+            const int iter = 1000, viewCount = 60;
+            foreach (var f in families)
+            {
+                var rng = new Random(1811);
+                long filled = 0, wrong = 0, inSet = 0, frames = 0, badFrames = 0, worst = 0;
+                string worstView = "";
+                double x = f.X, y = f.Y, zoom = 1;
+                for (int n = 0; n < viewCount; n++)
+                {
+                    var c = f.New();
+                    c.CenterX = x; c.CenterY = y; c.Zoom = zoom; c.MaxIterations = iter; c.ColorMap = ColorPalette.BuiltIns[0];
+                    c.Calculate(CancellationToken.None);
+                    int[] full = c.AdaptiveAaIterations!;
+                    var it = new int[w * h]; var col = new uint[w * h];
+                    var mask = new FrameMask { Capture = true };
+                    mask.Render(null, solid: true, auto: false, w, h, iter, it, col, Array.Empty<float[]>(),
+                        _ => { for (int i = 0; i < it.Length; i++) if (mask.Pixel(i)) it[i] = full[i]; }, CancellationToken.None);
+                    long bad = 0;
+                    for (int i = 0; i < it.Length; i++)
+                    {
+                        if (full[i] >= iter) inSet++;
+                        if (mask.FilledMask![i] != 0 && full[i] < iter) bad++;
+                    }
+                    filled += mask.FilledPixels; wrong += bad; frames++;
+                    if (bad > 0) badFrames++;
+                    if (bad > worst) { worst = bad; worstView = $"({x:R}, {y:R}) at {zoom:G4}"; }
+                    // The next view: centred on a random in-set pixel with an escaping neighbour, 1.5-4x closer;
+                    // from the whole set again once deep.
+                    var edge = new System.Collections.Generic.List<int>();
+                    for (int yy = 0; yy < h; yy++)
+                        for (int xx = 0; xx + 1 < w; xx++)
+                            if ((full[yy * w + xx] >= iter) != (full[yy * w + xx + 1] >= iter)) edge.Add(yy * w + xx);
+                    if (edge.Count == 0 || zoom > 2000) { x = f.X; y = f.Y; zoom = 1; continue; }
+                    int e = edge[rng.Next(edge.Count)];
+                    double pitch = 3.5 / Math.Max(w, h) / zoom;   // the generated calculators' scale
+                    x += (e % w - w * 0.5) * pitch; y += (e / w - h * 0.5) * pitch;
+                    zoom *= 1.5 + 2.5 * rng.NextDouble();
+                }
+                Console.WriteLine($"  {f.Name,-13} {frames} views: in-set {inSet / (double)(frames * w * h):P1}, filled {filled}, filled but escaping {wrong} " +
+                                  $"({(filled == 0 ? 0 : wrong / (double)filled):P4} of the filled), in {badFrames} views; worst {worst} px {worstView}");
+            }
         }
 
         // #1394 part 4 — pan frames: the exposed strips subdivide on their own.

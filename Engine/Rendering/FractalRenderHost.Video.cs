@@ -39,6 +39,7 @@ using System.Threading.Tasks;
 
 using FracturingFog.Abstractions.Animation;
 using FracturingFog.Calculators;
+using FracturingFog.Calculators.Generated;
 using FracturingFog.Interefaces;
 using FracturingFog.FFMath;
 using FracturingFog.Models;
@@ -1879,19 +1880,26 @@ namespace FracturingFog.Rendering
                 // not copied at all. All come through IDeepCentre above since #1906.)
                 case FracturingFog.Calculators.Generated.MandelbrotZ2Calculator gz2:
                     gz2.UsePerturbation = true;
+                    gz2.Take(ViewState.FractalParameters);   // #1811
                     gz2.UseBla          = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ3Calculator gz3:
                     gz3.UsePerturbation = true;
+                    gz3.Take(ViewState.FractalParameters);   // #1811
                     gz3.UseBla          = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ4Calculator gz4:
                     gz4.UsePerturbation = true;
+                    gz4.Take(ViewState.FractalParameters);   // #1811
                     gz4.UseBla          = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ5Calculator gz5:
                     gz5.UsePerturbation = true;
+                    gz5.Take(ViewState.FractalParameters);   // #1811
                     gz5.UseBla          = true;
+                    break;
+                case FracturingFog.Calculators.Generated.IGeneratedCalculator g:   // Tricorn, Burning Ship, Compile & Load
+                    g.Take(ViewState.FractalParameters, solidRegions: ViewState.FractalType != FractalType.UserEquation);
                     break;
             }
         }

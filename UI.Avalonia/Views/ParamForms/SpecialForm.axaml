@@ -560,6 +560,9 @@
             <!-- #96 / #978 interior alpha: shared panel -->
             <pf:InteriorAlphaPanel IsVisible="{Binding IsInteriorAlphaApplicable}" />
 
+            <!-- #1814: adaptive anti-aliasing (shared panel). -->
+            <pf:AdaptiveAa2DPanel IsVisible="{Binding SpQualityAdaptiveAa}" />
+
         </StackPanel>
 
         <StackPanel x:Name="OtherPage" Spacing="6">

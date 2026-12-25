@@ -12,7 +12,8 @@
 // #1382: then the same for the ten 3D raymarchers (CPU march, default lighting) at
 // their home views, and (#1382, the 2D part) for the 2D alt calculators: the
 // EscapeTimeCalculator families, the root finders, the transcendental Julia sets,
-// Lyapunov and a user equation. FF_AA_CASES=2d runs that last section alone.
+// Lyapunov and a user equation. FF_AA_CASES=2d runs that last section alone, FF_AA_CASES=rest
+// the families #1814 added (generated, Teardrop, Sandbox, the billiard, the waves, the Julibrot pair).
 // Exit 0 = the checks pass; 1 = one failed.
 
 using System;
@@ -46,7 +47,7 @@ namespace FracturingFog
             const int W = 640, H = 360;
             int failures = 0;
             Console.WriteLine($"adaptiveaaprobe {W}x{H}, CPU, threshold {thr}, tolerance {tol}");
-            bool only2D = Environment.GetEnvironmentVariable("FF_AA_CASES") == "2d";
+            bool only2D = Environment.GetEnvironmentVariable("FF_AA_CASES") is "2d" or "rest";
             foreach (int n in only2D ? Array.Empty<int>() : new[] { 4, 16 })
             {
                 var quality = n == 4 ? QualityPreset.High : QualityPreset.Ultra;
@@ -178,6 +179,22 @@ namespace FracturingFog
                 ("Lyapunov", FractalType.Lyapunov, 2.9, 3.0, 1.7, 400, null),
                 ("User equation", FractalType.UserEquation, 0, 0, 1, 500, p => p.UserEquationSource = "z*z*z + c"),
             };
+            // #1814 — built as the poster builds them.
+            var rest = new (string Name, FractalType Type, double Cx, double Cy, double Zoom, int MaxIter, Action<FractalParameters>? Edit)[]
+            {
+                ("Generated Z2", FractalType.GeneratedMandelbrotZ2, -0.5, 0, 1, 1000, null),
+                ("Generated Z2 deep", FractalType.GeneratedMandelbrotZ2, -0.743643887037151, 0.13182590420533, 1e14, 800, null),
+                ("Generated ship", FractalType.GeneratedBurningShip, -1.76, -0.03, 20, 1000, null),
+                ("Teardrop", FractalType.TearDrop, 0, 0, 1, 1000, null),
+                ("Sandbox", FractalType.Sandbox, 0, 0, 1, 300, p => p.SandboxSource = "z*z + c"),
+                ("Precision field", FractalType.PrecisionField, -0.7436, 0.1318, 300, 500, null),
+                ("Billiard", FractalType.ChaoticBilliard, 0, 0, 1, 500, null),
+                ("Slit cascade", FractalType.SlitCascade, 0, 0, 1, 500, null),
+                ("Talbot carpet", FractalType.TalbotCarpet, 0, 0, 1, 500, null),
+                ("Julibrot pair", FractalType.JulibrotPair, 0, 0, 1, 500, null),
+            };
+            if (Environment.GetEnvironmentVariable("FF_AA_CASES") == "rest") families = rest;
+            else if (Environment.GetEnvironmentVariable("FF_AA_CASES") != "2d") families = families.Concat(rest).ToArray();
             foreach (int n in new[] { 4, 16 })
                 foreach (var fam in families)
                 {
@@ -191,13 +208,19 @@ namespace FracturingFog
                             FractalType.TranscendentalJulia => new TranscendentalJuliaCalculator(w, h),
                             FractalType.Lyapunov => new LyapunovCalculator(w, h),
                             FractalType.UserEquation => new UserEquationCalculator(w, h),
+                            _ when rest.Any(r => r.Type == fam.Type) => Imaging.PosterRenderer.BuildCaptureCalculator(new Imaging.PosterRequest
+                            {
+                                FractalType = fam.Type, Width = w, Height = h, Zoom = fam.Zoom, MaxIterations = fam.MaxIter, Quality = QualityPreset.Extreme,
+                                ColorMap = new HsvPalette(), FractalParameters = new FractalParameters(), Path = string.Empty,
+                            })!,
                             _ => new EscapeTimeCalculator(w, h) { FractalType = fam.Type },
                         };
                         c.ColorMap = new HsvPalette();
                         c.CenterX = fam.Cx; c.CenterY = fam.Cy; c.Zoom = fam.Zoom; c.MaxIterations = fam.MaxIter;
                         var p = new FractalParameters { AdaptiveAa = adaptive, AdaptiveAaThreshold = t, AdaptiveAaTolerance = tl };
                         fam.Edit?.Invoke(p);
-                        ((dynamic)c).FractalParameters = p;
+                        if (c is Calculators.Generated.IGeneratedCalculator g) Calculators.Generated.GeneratedCalculatorSettings.Take(g, p);
+                        else ((dynamic)c).FractalParameters = p;
                         c.Calculate(CancellationToken.None);
                         return c;
                     }

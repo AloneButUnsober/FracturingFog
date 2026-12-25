@@ -43,7 +43,8 @@ namespace FracturingFog.Models
         /// <see cref="AdaptiveAaThreshold"/> apart in a colour channel) take the
         /// extra samples, each until its mean settles within
         /// <see cref="AdaptiveAaTolerance"/>; the rest keep the one-sample colour.
-        /// Off by default (every pixel takes every sample, as before).</summary>
+        /// Off by default (every pixel takes every sample, as before). #1382 / #1814 — also
+        /// the other families whose pixels are computed one by one (AdaptiveAaCapabilities).</summary>
         public bool AdaptiveAa { get; set; }
 
         /// <summary>#1343 — Mandelbrot: solid-region skipping (Mariani–Silver). The
@@ -55,7 +56,9 @@ namespace FracturingFog.Models
         /// parabolic points (2–8x); a view whose interior is the main cardioid / period-2
         /// bulb (already free on the shallow path) renders ~0.7–0.9x. #1394 part 2 — also
         /// Julia and Multibrot (their in-set area is full too): 1.3–4x on Julia sets with
-        /// an inside and Multibrot sets. Off = every pixel iterated (byte-identical).</summary>
+        /// an inside and Multibrot sets (less since #1979, whose repeat check stops most of
+        /// those pixels early). #1811 — and the generated Z²–Z⁵: 22–31x on deep views inside
+        /// the set. Off = every pixel iterated (byte-identical).</summary>
         public bool SolidRegionSkip { get; set; }
 
         /// <summary>#1394 — with <see cref="SolidRegionSkip"/>: decide per frame. The grid

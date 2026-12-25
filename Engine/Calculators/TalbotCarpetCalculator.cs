@@ -73,7 +73,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed class TalbotCarpetCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, IHeightFieldSource
+public sealed class TalbotCarpetCalculator : IFractalCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IFrameReadoutSource, IHeightFieldSource
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -91,6 +91,15 @@ public sealed class TalbotCarpetCalculator : IFractalCalculator, FracturingFog.R
     public bool SupportsZoomPan => true;
 
     public FractalParameters FractalParameters { get; set; } = new();
+
+    /// <summary>#1814 — adaptive anti-aliasing (Supersampling.AccumulateAlt): with a mask
+    /// (Width × Height bytes) Calculate computes only the pixels whose byte is non-zero; the
+    /// others keep their buffer contents.</summary>
+    public byte[]? PixelMask { get; set; }
+    public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
+    /// <summary>Each pixel is its own mode sum; the detections, the contour lines and the slice are drawn over the whole frame.</summary>
+    public bool MaskExact => !FractalParameters.TalbotSliceOverlay && FractalParameters.TalbotView != TalbotView.Detections
+        && !(FractalParameters.TalbotView == TalbotView.Domain && FractalParameters.TalbotDomainContours != DomainContourMode.Off);
 
     public const int MaxModes = 4096;
 
@@ -202,11 +211,14 @@ public sealed class TalbotCarpetCalculator : IFractalCalculator, FracturingFog.R
         bool detections = fp.TalbotView == TalbotView.Detections;
         if (detections && _detWeights.Length != width * height) { _detWeights = new double[width * height]; DetectionCounts = new int[width * height]; }
         double[] detW = _detWeights;
+        byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1814
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
+            int row = y * width;
+            if (aaMask != null && aaMask.AsSpan(row, width).IndexOfAnyExcept((byte)0) < 0) return;   // #1814
             double zeta = cy + (y - height * 0.5) * pitch;
-            if (wl != null) { WhiteLightRow(c, wl, wlMode, zeta, y, width, cx, pitch, logMean, decades, top, maxIt, inSet, smooth, color); return; }
+            if (wl != null) { WhiteLightRow(c, wl, wlMode, zeta, y, width, cx, pitch, logMean, decades, top, maxIt, inSet, smooth, color, aaMask); return; }
             // bₙ = cₙ·e^{−2πi·n²·ζ}; n² mod a period keeps the angle small at large ζ·n².
             var b = new Complex[c.Length];
             double zf = zeta - Math.Floor(zeta);
@@ -217,9 +229,9 @@ public sealed class TalbotCarpetCalculator : IFractalCalculator, FracturingFog.R
                 double ph = -2.0 * Math.PI * ang;
                 b[n + m] = c[n + m] * new Complex(Math.Cos(ph), Math.Sin(ph));
             }
-            int row = y * width;
             for (int x = 0; x < width; x++)
             {
+                if (aaMask != null && aaMask[row + x] == 0) continue;
                 double xi = cx + (x - width * 0.5) * pitch;
                 double xf = xi - Math.Floor(xi);
                 double a0 = 2.0 * Math.PI * xf;
@@ -450,7 +462,7 @@ public sealed class TalbotCarpetCalculator : IFractalCalculator, FracturingFog.R
     // bₙ,k = cₙ·e^{−2πi n² ζ r_k}, each summed with the same recurrence as the
     // monochrome loop; brightness on the Intensity view's log scale.
     private static void WhiteLightRow(Complex[] c, WhiteLight wl, WhiteLightMode mode, double zeta, int y, int width,
-        double cx, double pitch, double logMean, double decades, double top, int maxIt, uint inSet, float[] smooth, uint[] color)
+        double cx, double pitch, double logMean, double decades, double top, int maxIt, uint inSet, float[] smooth, uint[] color, byte[]? aaMask)
     {
         int m = (c.Length - 1) / 2, K = wl.Count;
         var b = new Complex[K][];
@@ -471,6 +483,7 @@ public sealed class TalbotCarpetCalculator : IFractalCalculator, FracturingFog.R
         int row = y * width;
         for (int x = 0; x < width; x++)
         {
+            if (aaMask != null && aaMask[row + x] == 0) continue;
             double xi = cx + (x - width * 0.5) * pitch;
             double xf = xi - Math.Floor(xi);
             double a0 = 2.0 * Math.PI * xf;

@@ -6,7 +6,8 @@
 // #1343 / #1394 — the solid-region frame (Mariani–Silver rectangle subdivision),
 // shared by the calculators whose in-set area is full (no holes): MandelbrotCalculator
 // (the Mandelbrot set) and, #1394 part 2, EscapeTimeCalculator's Julia and Multibrot
-// (a polynomial's filled Julia set and the unicritical connectedness loci). See
+// (a polynomial's filled Julia set and the unicritical connectedness loci), and
+// #1811, FrameMask.cs for the generated calculators whose step is a polynomial. See
 // MandelbrotCalculator.SolidRegions.cs for the algorithm, Auto and the measurements;
 // this file is that code moved behind ISolidRegionTarget, unchanged.
 //

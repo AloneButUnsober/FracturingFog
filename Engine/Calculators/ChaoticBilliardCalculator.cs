@@ -44,7 +44,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed class ChaoticBilliardCalculator : IFractalCalculator, IHeightFieldSource
+public sealed class ChaoticBilliardCalculator : IFractalCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, IHeightFieldSource
 {
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -66,6 +66,14 @@ public sealed class ChaoticBilliardCalculator : IFractalCalculator, IHeightField
     public bool SupportsZoomPan => true;
 
     public FractalParameters FractalParameters { get; set; } = new();
+
+    /// <summary>#1814 — adaptive anti-aliasing (Supersampling.AccumulateAlt): with a mask
+    /// (Width × Height bytes) Calculate computes only the pixels whose byte is non-zero; the
+    /// others keep their buffer contents.</summary>
+    public byte[]? PixelMask { get; set; }
+    public FracturingFog.Rendering.AdaptiveAa AdaptiveAa => FracturingFog.Rendering.AdaptiveAa.From(FractalParameters);
+    /// <summary>One launch per pixel; a basin field (#2285) is drawn from the neighbours' gates.</summary>
+    public bool MaskExact => !BasinFieldPass.Active(FractalParameters);
 
     public ChaoticBilliardCalculator(int width, int height) => Resize(width, height);
 
@@ -102,6 +110,7 @@ public sealed class ChaoticBilliardCalculator : IFractalCalculator, IHeightField
 
         int width = Width, height = Height;
         double centerX = CenterX, centerY = CenterY, zoom = Zoom;
+        byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1814
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
@@ -110,6 +119,7 @@ public sealed class ChaoticBilliardCalculator : IFractalCalculator, IHeightField
 
             for (int x = 0; x < width; x++)
             {
+                if (aaMask != null && aaMask[rowBase + x] == 0) continue;   // #1814
                 var (planeX, planeY) = PlaneAt(x, y, width, height, centerX, centerY, zoom);
                 var o = scene.Launch(planeX, planeY);
 

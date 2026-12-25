@@ -543,7 +543,8 @@ open their own editors instead.
   the Multibrot power, Phoenix p, the Glynn exponent and c, Newton / Nova roots, …),
   **Interior & domain** (interior alpha and background, domain warp, rotation domains) and
   **Speed & accuracy** (deep-zoom accuracy, solid-region skip, chaos early-out, adaptive
-  anti-aliasing), plus **Audio**. A tab shows only when the type has settings on it, so
+  anti-aliasing), plus **Audio**. The generated types and Teardrop have the adaptive
+  anti-aliasing row too, and the generated Z² to Z⁵ the solid-region row. A tab shows only when the type has settings on it, so
   Mandelbrot has no Shape tab. These types have no Rendering tab: its rows are on their own
   tabs instead. Julia's parabolic implosion and *Animate c* rows sit under Shape.
 - **Complex-c picker.** Julia c, Glynn c and Phoenix p are set on a small map of the
@@ -582,7 +583,9 @@ open their own editors instead.
     looking down the axis, rim = 180°; the angle round the dial is the azimuth). Cosmic Web's
     settings are grouped under Generator, Box, Render, Volume and Classification weights.
   - **Physics · Waves** (Talbot Carpet, Slit Cascade): **Source · View · Detections**
-    (Detections appears when *Show* on the View tab is set to *Detections*). The
+    (Detections appears when *Show* on the View tab is set to *Detections*). Adaptive
+    anti-aliasing is on the View tab. The Detections view, contour lines and the Talbot
+    slice overlay read the whole frame, so with one of them on every pixel is sampled. The
     Talbot Source tab plots the grating the carpet propagates, rebuilt from its first
     *Modes* Fourier terms, so a low mode count shows ringing at the slit edges.
   - **Formula boxes.** V(x, y) (User Potential), H(q, p) (User Hamiltonian) and U(x, y, z)
@@ -621,7 +624,7 @@ open their own editors instead.
     diagram of the table), **Launch / sweep** and **Colour**. The diagram is the Ray paths
     inset's editor: drag a disk to move it, wheel over it to resize, double-click empty space
     to add one, right-click to remove one. The first edit makes the layout Custom, starting
-    from the disks shown.
+    from the disks shown. The Chaotic Billiard has adaptive anti-aliasing on its Colour tab.
 - **Special tabs** (#2076). Julibrot Pair has four tabs: **Field**, **Seeds & map**,
   **Overlays** and **Quality**. The other Special types (Math Plane, Precision Field, Math
   Plane 3D) keep one **Settings** tab.
@@ -643,8 +646,11 @@ open their own editors instead.
     two dials for k and s_z. The slice axes and the fixed s.x / s.y follow.
   - **Overlays**: the DualOutline outlines, the phase contours over the interference Domain
     colours, the LIC flow texture, and the particle detections.
-  - **Quality**: the bailout radius, the Relief height field, and interior alpha (which left
-    the Rendering tab for this type).
+  - **Quality**: the bailout radius, the Relief height field, interior alpha (which left the
+    Rendering tab for this type) and adaptive anti-aliasing. Every pixel is still sampled when
+    the picture reads the whole frame: phase contours, the LIC texture, particle detections,
+    the JointEqualised colour mode or a Relief height field of its own. Black areas can hold
+    isolated threads thinner than a pixel; adaptive anti-aliasing leaves those out.
 - **Footer.** How many of this fractal's settings differ from their defaults, and the
   `--param Key=Value` line that reproduces them in a `--batch` command (**Copy** puts it on
   the clipboard). The keys are the ones a saved region stores. **Relief 3D…** and
