@@ -877,14 +877,14 @@ gives the textbook 2π-periodic bounded lobes + Cantor-bouquet hairs.
   non-finite guard) in BOTH `UserEquationCalculator` and `SandboxCalculator`, condition-trigger routed
   through the full smooth+normal+DE exterior path, `FractalParameters.UserEquationBailoutReplacesModulus`
   + editor toggle + per-entry persistence + cookbook demonstrator presets (`sin(z)+c`, `cos(z)+c`,
-  `exp(z)+c`). **CalcGen "Compile & Load" codegen** support (deep-zoom/SIMD) is deferred → **#860**.
+  `exp(z)+c`). **CalcGen "Compile & Load"** compiles the condition too (**#860**): both modes, on the scalar, AVX2, double-double, quad-double and GPU loops. A calculator with a condition iterates every pixel, without perturbation.
 - *ColorGen/Color Theme:* the "hairs" are thin — benefit from the shipped escape-angle / decomposition
   themes; a `fastEscaping` boolean input would let themes paint the escaping-set structure directly.
 
 **Sources:** Devaney's work on `λ exp z`, `λ sin z` (1984–1990s); Fatou 1926 (entire maps). §7.
 
 **Status:** **SHIPPED** — `FractalType.TranscendentalJulia` (#854, dedicated calc) + the DSL
-non-modulus bailout (#859, author-your-own in the equation editor). CalcGen codegen deferred (#860).
+non-modulus bailout (#859, author-your-own in the equation editor), compiled by CalcGen since #860.
 
 ### 3.2 Higher/hypercomplex & split algebras — coquaternion Mandelbrot — **#853, SHIPPED**
 
@@ -1208,7 +1208,7 @@ The two highest-leverage *toolchain* investments (each unlocks multiple types):
 1. **Non-modulus / convergence bailout primitive** in CalcGen/DSL → transcendental + Magnet + Newton-ish.
    **DONE in the live DSL (#859)** — condition-replaces-modulus in `UserEquation` + `Sandbox` (the
    primitive already existed via #544 + `SandboxExpression` comparisons; #859 made it first-class).
-   CalcGen codegen deferred (#860).
+   CalcGen compiles it since #860.
 2. **Pluggable algebra/product-table descriptor** in CalcGen → every hypercomplex variant from one path.
    (Reinforced by the #853 coquaternion clone — two calculators differ only in the product table.)
 

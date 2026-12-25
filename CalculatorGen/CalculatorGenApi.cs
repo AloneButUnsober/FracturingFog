@@ -29,6 +29,15 @@ public readonly record struct GenerateResult(
     public bool Ok => Error is null;
 }
 
+/// <summary>#860 — the User Equation 'Bail if' condition for a generated calculator: an expression over z, c,
+/// prev and n that stops an orbit when it is not zero. <see cref="ReplacesModulus"/>: it is the only escape
+/// test (the |z| test is off, and the pixel is coloured as an exterior one). Otherwise it stands beside the
+/// |z| test and marks the pixel as converged. The default value is no condition.</summary>
+public readonly record struct StopCondition(string? Source, bool ReplacesModulus = false)
+{
+    public bool IsSet => !string.IsNullOrWhiteSpace(Source);
+}
+
 /// <summary>
 /// Lightweight projection of CalcGen's analysis pass for live-preview UIs.
 /// Carries the parsed AST in printable form, the symbolic ∂/∂z and ∂/∂c,
@@ -75,6 +84,18 @@ public static class CalculatorGenApi
 #endif
     }
 
+    /// <summary>#860 — parse and lower a stop condition; null when there is none. Throws FormatException with
+    /// the parse error or the lowering refusal.</summary>
+    public static CondNode? ParseStop(StopCondition stop)
+    {
+        if (!stop.IsSet) return null;
+#if CALCGEN_SOURCEGEN
+        throw new FormatException("a stop condition needs the equation language, which the source generator does not carry.");
+#else
+        return FracturingFog.Models.CalcGenLowering.ParseAndLowerCondition(stop.Source!);
+#endif
+    }
+
     /// <summary>
     /// Render a calculator from an equation string. No file I/O — returns
     /// the source as a string so callers can write, compile, hash, or
@@ -85,7 +106,10 @@ public static class CalculatorGenApi
     /// <param name="name">Class name. Suffix "Calculator" appended if absent.</param>
     /// <param name="includeSelfTest">When true, also renders the
     /// <c>{Name}SelfTest</c> validator class.</param>
-    public static GenerateResult Generate(string equation, string name, bool includeSelfTest = false, double bailoutRadius = 512.0)
+    /// <param name="bailoutRadius">The escape radius (not used with a condition that replaces it).</param>
+    /// <param name="stop">#860 — the 'Bail if' condition.</param>
+    public static GenerateResult Generate(string equation, string name, bool includeSelfTest = false, double bailoutRadius = 512.0,
+        StopCondition stop = default)
     {
         if (string.IsNullOrWhiteSpace(equation))
             return new GenerateResult(name ?? "", "", null, "Equation is empty.");
@@ -104,6 +128,16 @@ public static class CalculatorGenApi
         {
             return new GenerateResult(name, "", null, $"Parse error: {ex.Message}");
         }
+
+        CondNode? stopNode;
+        try { stopNode = ParseStop(stop); }
+        catch (Exception ex)
+        {
+            return new GenerateResult(name, "", null, $"Bail if: {ex.Message}");
+        }
+        bool hasStop = stopNode != null;
+        bool stopReplaces = hasStop && stop.ReplacesModulus;
+        bool stopConverged = hasStop && !stopReplaces;
 
         var dpdz   = AstDifferentiator.DpDz(root);
         var dpdc   = AstDifferentiator.DpDc(root);
@@ -229,7 +263,9 @@ public static class CalculatorGenApi
         // dependent equations).
         bool hasIter  = AstHelpers.Contains<IterRef>(root);
         bool supportsDe = !(hasConj || hasFolded || hasPrev || hasArg || hasIter);
-        bool supportsPerturbation = !(hasConj || hasFolded || hasDiv || hasTrans || hasCond || hasPrev || hasIter);
+        // #860 — with a stop condition, no skipping: the δ step has no form for the condition, and the
+        // series / BLA steps jump over iterates it would have stopped.
+        bool supportsPerturbation = !(hasConj || hasFolded || hasDiv || hasTrans || hasCond || hasPrev || hasIter || hasStop);
 
         string perturbBody, perturbDdBody, perturbAvx2Body, perturbAvx512Body,
                perturbDerivBody, perturbDerivAvx2Body, perturbDerivAvx512Body;
@@ -307,7 +343,7 @@ public static class CalculatorGenApi
         // (Conj/Fold/transcendental/piecewise) use type-specific .Hi
         // accesses and (DD) casts that DD4 doesn't support.
         int polyDegree = AstSaDetector.DetectZdPlusC(root);
-        bool supportsDd4 = polyDegree >= 2;
+        bool supportsDd4 = polyDegree >= 2 && !hasStop;   // #860: its loop tests |z| only
         // For supported (polynomial) equations, substitute the DD body
         // into DD4 form. For non-polynomial equations (Conj / Fold /
         // transcendental / piecewise / prev) the DD4 method is gated
@@ -363,8 +399,68 @@ public static class CalculatorGenApi
         else
             saRecurrenceBody = SaRecurrenceEmitter.EmitDisabledStub(indent: "                ", order: SaOrderTarget);
 
+        // #860 — the condition's own reads: the loops carry prev, and declare iter, for it too; and the
+        // state the periodicity check compares then holds them as well (#1979).
+        bool stateHasPrev = hasPrev || (stopNode != null && AstHelpers.CondContains<PrevRef>(stopNode));
+        bool readsIter = hasIter || (stopNode != null && AstHelpers.CondContains<IterRef>(stopNode));
+
+        // #860 — the condition in each direct loop, after the |z| test and before the step.
+        string stopScalar = "", stopRaw = "", stopDeclAvx = "", stopAvx = "", stopDd = "", stopQd = "";
+        if (stopNode != null)
+        {
+            string scalarCond = new ScalarEmitter().EmitCondition(stopNode);
+            stopRaw = $"            if ({scalarCond}) break;\n";
+            stopScalar = stopConverged
+                ? $"            if ({scalarCond}) {{ converged = true; break; }}\n"
+                : stopRaw;
+            stopDeclAvx = "        Vector256<double> stopped = Vector256<double>.Zero;   // lanes the condition stopped\n";
+            string prelude = new Avx2Emitter("                ", tempPrefix: "s_").EmitConditionMask(stopNode, out string mask);
+            stopAvx =
+                "            activeMaskD = Avx.AndNot(stopped, activeMaskD);\n" +
+                "            if (Avx.MoveMask(activeMaskD) != 0)\n" +
+                "            {\n" + prelude +
+                $"                var stopNow = Avx.And({mask}, activeMaskD);\n" +
+                "                stopped = Avx.Or(stopped, stopNow);\n" +
+                "                activeMaskD = Avx.AndNot(stopNow, activeMaskD);\n" +
+                "            }\n";
+            string Hp(string cond, string mag2) => stopConverged
+                ? $"            if ({cond}) {{ converged = true; break; }}\n"
+                : $"            if ({cond}) {{ finalZr = zrHi; finalZi = ziHi; finalZMag2 = {mag2}; break; }}\n";
+            stopDd = Hp(new DdDirectEmitter().EmitCondition(stopNode), "zr_dd.Square() + zi_dd.Square()");
+            stopQd = Hp(new QdDirectEmitter().EmitCondition(stopNode),
+                "new DD(zr_q.X0, zr_q.X1).Square() + new DD(zi_q.X0, zi_q.X1).Square()");
+        }
+
         string template = LoadTemplate("Calculator.template.cs");
         string rendered = template
+            .Replace("{{STOP_COMMENT}}", stopNode == null ? ""
+                : $"//     stops when {CondText(stopNode)}{(stopReplaces ? " (no escape radius)" : "")}\n")
+            .Replace("{{HAS_STOP}}", hasStop ? "true" : "false")
+            .Replace("{{STOP_CONVERGED}}", stopConverged ? "true" : "false")
+            // Without the |z| test an iterate that is not finite still ends the orbit; the live
+            // interpreter's order (UserEquationCalculator, #859).
+            // The interpreter and the scalar loop go on with an iterate that is not a number (it is in set at
+            // the cap); with the condition as the only test it stops.
+            .Replace("{{ACTIVE_CMP}}", stopReplaces ? "OrderedLessThanNonSignaling" : "UnorderedNotGreaterThanOrEqualNonSignaling")
+            .Replace("{{ESCAPED_R2}}", stopReplaces ? "!(r2 < Bailout2)" : "r2 >= Bailout2")
+            .Replace("{{ESCAPED_R2_GPU}}", stopReplaces ? "!(r2 < p.Bailout2)" : "r2 >= p.Bailout2")
+            .Replace("{{ESCAPED_HP}}", stopReplaces ? "!(zrHi * zrHi + ziHi * ziHi < Bailout2)" : "zrHi * zrHi + ziHi * ziHi >= Bailout2")
+            .Replace("{{STOP_DECL}}", stopConverged ? "        bool converged = false;   // #860\n" : "")
+            .Replace("{{STOP_SCALAR}}", stopScalar)
+            .Replace("{{STOP_RAW}}", stopRaw)
+            .Replace("{{STOP_RETURN_SCALAR}}", stopConverged
+                ? "        if (converged) { buf[idx] = ColorForConverged(it, maxIt, idx); return; }\n" : "")
+            .Replace("{{STOP_DECL_AVX2}}", stopDeclAvx)
+            .Replace("{{STOP_AVX2}}", stopAvx)
+            .Replace("{{STOP_COLOUR_AVX2}}", stopConverged
+                ? "((Avx.MoveMask(stopped) >> k) & 1) != 0 ? ColorForConverged((int)its[k], MaxIterations, idx + k) : " : "")
+            .Replace("{{STOP_READBACK_GPU}}", stopConverged
+                ? "                if (rp.Iter < 0) { ColorBuffer[i] = ColorForConverged(~rp.Iter, MaxIterations, i); return; }   // #860\n" : "")
+            .Replace("{{STOP_ITER_GPU}}", stopConverged ? "converged ? ~it : " : "")
+            .Replace("{{STOP_DD}}", stopDd)
+            .Replace("{{STOP_QD}}", stopQd)
+            .Replace("{{STOP_RETURN_HP}}", stopConverged
+                ? "        if (converged) return ColorForConverged(it, maxIt, bufIdx);\n" : "")
             .Replace("{{CLASS_NAME}}",      name)
             // The template embeds the source in a single-line `//` comment, so a
             // multi-line equation must be collapsed to one line or its 2nd+ lines
@@ -400,12 +496,12 @@ public static class CalculatorGenApi
             .Replace("{{SA_RECURRENCE_BODY}}", saRecurrenceBody)
             .Replace("{{SUPPORTS_PERTURBATION}}", supportsPerturbation ? "true" : "false")
             .Replace("{{SUPPORTS_DE}}", supportsDe ? "true" : "false")
-            .Replace("{{HAS_PREV}}", hasPrev ? "true" : "false")
+            .Replace("{{HAS_PREV}}", stateHasPrev ? "true" : "false")
             // #1979 — the periodicity check: the state it compares is z, or (z, prev).
-            .Replace("{{HAS_ITER}}", hasIter ? "true" : "false")
-            .Replace("{{SOLID_REGIONS}}", AstHelpers.IsPolynomialInZAndC(root) ? "true" : "false")   // #1811
-            .Replace("{{REPEAT_SCALAR}}", hasPrev ? "OrbitRepeat4" : "OrbitRepeat")
-            .Replace("{{REPEAT_STATE}}", hasPrev ? "zr, zi, pr, pi" : "zr, zi")
+            .Replace("{{HAS_ITER}}", readsIter ? "true" : "false")
+            .Replace("{{SOLID_REGIONS}}", !hasStop && AstHelpers.IsPolynomialInZAndC(root) ? "true" : "false")   // #1811
+            .Replace("{{REPEAT_SCALAR}}", stateHasPrev ? "OrbitRepeat4" : "OrbitRepeat")
+            .Replace("{{REPEAT_STATE}}", stateHasPrev ? "zr, zi, pr, pi" : "zr, zi")
             // Phoenix prev-state injection. When `prev` appears in the
             // equation, scalar and AVX2 loops carry an extra (pr, pi)
             // state vector initialised to zero and assigned from the
@@ -414,59 +510,59 @@ public static class CalculatorGenApi
             // generated body matches the non-Phoenix layout byte-for-
             // byte (no perf cost on the common path). For QD/DD direct
             // the extra state lives in (pr_q, pi_q) / (pr_dd, pi_dd).
-            .Replace("{{PREV_DECL_SCALAR}}", hasPrev
+            .Replace("{{PREV_DECL_SCALAR}}", stateHasPrev
                 ? "        double pr = 0.0, pi = 0.0;\n" : "")
-            .Replace("{{PREV_UPDATE_SCALAR}}", hasPrev
+            .Replace("{{PREV_UPDATE_SCALAR}}", stateHasPrev
                 ? "            pr = zr; pi = zi;\n" : "")
-            .Replace("{{PREV_DECL_AVX2}}", hasPrev
+            .Replace("{{PREV_DECL_AVX2}}", stateHasPrev
                 ? "        Vector256<double> pr = Vector256<double>.Zero;\n" +
                   "        Vector256<double> pi = Vector256<double>.Zero;\n"
                 : "")
             // AVX2 prev update must respect the per-lane active mask so
             // escaped lanes keep their pre-escape prev (matches the
             // BlendVariable freeze applied to zr/zi on the next line).
-            .Replace("{{PREV_UPDATE_AVX2}}", hasPrev
+            .Replace("{{PREV_UPDATE_AVX2}}", stateHasPrev
                 ? "            pr = Avx.BlendVariable(pr, zr, keepD);\n" +
                   "            pi = Avx.BlendVariable(pi, zi, keepD);\n"
                 : "")
-            .Replace("{{PREV_UPDATE_AVX2_RAW}}", hasPrev
+            .Replace("{{PREV_UPDATE_AVX2_RAW}}", stateHasPrev
                 ? "            pr = Avx.BlendVariable(pr, zr, activeMaskL.AsDouble());\n" +
                   "            pi = Avx.BlendVariable(pi, zi, activeMaskL.AsDouble());\n"
                 : "")
-            .Replace("{{PREV_DECL_DD_DIRECT}}", hasPrev
+            .Replace("{{PREV_DECL_DD_DIRECT}}", stateHasPrev
                 ? "        DD pr_dd = DD.Zero, pi_dd = DD.Zero;\n" : "")
-            .Replace("{{PREV_UPDATE_DD_DIRECT}}", hasPrev
+            .Replace("{{PREV_UPDATE_DD_DIRECT}}", stateHasPrev
                 ? "            pr_dd = zr_dd; pi_dd = zi_dd;\n" : "")
-            .Replace("{{PREV_DECL_QD_DIRECT}}", hasPrev
+            .Replace("{{PREV_DECL_QD_DIRECT}}", stateHasPrev
                 ? "        QD pr_q = QD.Zero, pi_q = QD.Zero;\n" : "")
-            .Replace("{{PREV_UPDATE_QD_DIRECT}}", hasPrev
+            .Replace("{{PREV_UPDATE_QD_DIRECT}}", stateHasPrev
                 ? "            pr_q = zr_q; pi_q = zi_q;\n" : "")
-            .Replace("{{PREV_DECL_QD_REF}}", hasPrev
+            .Replace("{{PREV_DECL_QD_REF}}", stateHasPrev
                 ? "            QD pr_q = QD.Zero, pi_q = QD.Zero;\n" : "")
-            .Replace("{{PREV_UPDATE_QD_REF}}", hasPrev
+            .Replace("{{PREV_UPDATE_QD_REF}}", stateHasPrev
                 ? "                    pr_q = zr_q; pi_q = zi_q;\n" : "")
-            .Replace("{{PREV_DECL_SCALAR_REF}}", hasPrev
+            .Replace("{{PREV_DECL_SCALAR_REF}}", stateHasPrev
                 ? "            double pr = 0.0, pi = 0.0;\n" : "")
-            .Replace("{{PREV_UPDATE_SCALAR_REF}}", hasPrev
+            .Replace("{{PREV_UPDATE_SCALAR_REF}}", stateHasPrev
                 ? "                pr = zr; pi = zi;\n" : "")
             // Iteration-index injection. Pulled from whatever loop
             // counter is in scope at each site (`it` in scalar/HpDirect
             // loops, `n` in AVX2 lane + QD/scalar ref orbit). Per-emitter
             // IterRe binding resolves to the locally-injected name.
-            // Empty when !hasIter so non-iter calcs are byte-identical.
-            .Replace("{{ITER_DECL_SCALAR}}", hasIter
+            // Empty when !readsIter so non-iter calcs are byte-identical.
+            .Replace("{{ITER_DECL_SCALAR}}", readsIter
                 ? "            double iter = (double)it;\n" : "")
-            .Replace("{{ITER_DECL_AVX2}}", hasIter
+            .Replace("{{ITER_DECL_AVX2}}", readsIter
                 ? "            Vector256<double> iter_v = Vector256.Create((double)n);\n" : "")
-            .Replace("{{ITER_DECL_SCALAR_REF}}", hasIter
+            .Replace("{{ITER_DECL_SCALAR_REF}}", readsIter
                 ? "                double iter = (double)n;\n" : "")
-            .Replace("{{ITER_DECL_QD_REF}}", hasIter
+            .Replace("{{ITER_DECL_QD_REF}}", readsIter
                 ? "                    QD iter_q = (QD)(double)n;\n" : "")
-            .Replace("{{ITER_DECL_DD_DIRECT}}", hasIter
+            .Replace("{{ITER_DECL_DD_DIRECT}}", readsIter
                 ? "            DD iter_dd = (DD)(double)it;\n" : "")
-            .Replace("{{ITER_DECL_QD_DIRECT}}", hasIter
+            .Replace("{{ITER_DECL_QD_DIRECT}}", readsIter
                 ? "            QD iter_q = (QD)(double)it;\n" : "")
-            .Replace("{{BAILOUT_RADIUS_SQ}}",
+            .Replace("{{BAILOUT_RADIUS_SQ}}", stopReplaces ? "double.PositiveInfinity" :
                 (bailoutRadius * bailoutRadius).ToString("R", System.Globalization.CultureInfo.InvariantCulture));
 
         string? selfTestRendered = null;
@@ -485,9 +581,11 @@ public static class CalculatorGenApi
     /// Used by the UserEquation dialog's live-preview panel (Wave 2.4
     /// D-6.24) so the user sees `dz/dc`, SA gating, and DE/perturbation
     /// availability as they type. Parse failures populate Error and
-    /// leave every other field at its default.
+    /// leave every other field at its default. <paramref name="stop"/> (#860): a stop
+    /// condition turns perturbation and series approximation off; one that does not
+    /// compile populates Error.
     /// </summary>
-    public static PreviewResult Preview(string equation)
+    public static PreviewResult Preview(string equation, StopCondition stop = default)
     {
         if (string.IsNullOrWhiteSpace(equation))
             return new PreviewResult { Error = "Equation is empty." };
@@ -500,6 +598,11 @@ public static class CalculatorGenApi
         catch (Exception ex)
         {
             return new PreviewResult { Error = $"Parse error: {ex.Message}" };
+        }
+        try { ParseStop(stop); }
+        catch (Exception ex)
+        {
+            return new PreviewResult { Error = $"Bail if: {ex.Message}" };
         }
 
         var dpdz = AstDifferentiator.DpDz(root);
@@ -581,7 +684,7 @@ public static class CalculatorGenApi
         bool hasPrev  = AstHelpers.Contains<PrevRef>(root);
         bool hasIter  = AstHelpers.Contains<IterRef>(root);
         bool supportsDe = !(hasConj || hasFolded || hasPrev || hasArg || hasIter);
-        bool supportsPerturbation = !(hasConj || hasFolded || hasDiv || hasTrans || hasCond || hasPrev || hasIter);
+        bool supportsPerturbation = !(hasConj || hasFolded || hasDiv || hasTrans || hasCond || hasPrev || hasIter || stop.IsSet);
 
         int saFast = supportsPerturbation ? AstSaDetector.DetectZdPlusC(root) : 0;
         (AstNode? saPolyZ, int saGeneric) = supportsPerturbation
@@ -619,6 +722,13 @@ public static class CalculatorGenApi
             ?? throw new InvalidOperationException($"Embedded template missing: {fileName}");
         using var reader = new System.IO.StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    // #860 — the condition as text, from the parsed tree (never the user's own characters).
+    private static string CondText(CondNode c)
+    {
+        string t = AstPrinter.Print(new If(c, new RealConst(1), new RealConst(0)));
+        return OneLine(t);
     }
 
     /// <summary>Collapse every C# line terminator (CR, LF, U+0085, U+2028, U+2029:

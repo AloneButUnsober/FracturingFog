@@ -283,15 +283,17 @@ public sealed class DdDirectEmitter : EmitterBase
         switch (t)
         {
             case CondRe r:
-                return $"({Emit(r.Of).Re}).Hi";
+                return $"((DD)({Emit(r.Of).Re})).Hi";   // #860: a literal operand is a double
             case CondIm im:
                 var ev = Emit(im.Of);
-                return ev.ImZero ? "0.0" : $"({ev.Im}).Hi";
+                return ev.ImZero ? "0.0" : $"((DD)({ev.Im})).Hi";
             case CondAbs2 a:
                 var av = Emit(a.Of);
-                string reSq = $"(({av.Re}).Hi * ({av.Re}).Hi)";
+                string re = $"((DD)({av.Re})).Hi";
+                string reSq = $"({re} * {re})";
                 if (av.ImZero) return reSq;
-                return $"({reSq} + ({av.Im}).Hi * ({av.Im}).Hi)";
+                string im2 = $"((DD)({av.Im})).Hi";
+                return $"({reSq} + {im2} * {im2})";
             case CondArg ag:
                 var agv = Emit(ag.Of);
                 string agRe = $"((DD)({agv.Re})).Hi";
@@ -305,6 +307,9 @@ public sealed class DdDirectEmitter : EmitterBase
                 throw new InvalidOperationException($"DdDirectEmitter: unhandled CondTerm {t.GetType().Name}");
         }
     }
+
+    /// <summary>#860 — a condition as a C# bool expression over the double-double state.</summary>
+    public string EmitCondition(CondNode cond) => RenderCond(cond);
 
     public string EmitDdDirectBody(AstNode root, string indent)
     {

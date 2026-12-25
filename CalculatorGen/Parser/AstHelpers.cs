@@ -81,7 +81,7 @@ public static class AstHelpers
         _ => false,
     };
 
-    private static bool CondContains<T>(CondNode c) where T : AstNode => c switch
+    public static bool CondContains<T>(CondNode c) where T : AstNode => c switch
     {
         Cmp cmp => CondTermContains<T>(cmp.Left) || CondTermContains<T>(cmp.Right),
         CondAnd a => CondContains<T>(a.Left) || CondContains<T>(a.Right),   // #1087

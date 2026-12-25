@@ -262,7 +262,9 @@ public sealed class UserEquationViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(_params.UserEquationSeed))
             sb.Append(" The z₀ seed is interpreter-only.");
         if (!string.IsNullOrWhiteSpace(_params.UserEquationBailoutCondition))
-            sb.Append(" 'Bail if' is interpreter-only (#860).");
+            sb.Append(_params.UserEquationBailoutReplacesModulus   // #860
+                ? " 'Bail if' is compiled in as the only escape test."
+                : " 'Bail if' is compiled in beside the escape radius.");
         CalcGenReport = sb.ToString();
     }
 
@@ -353,9 +355,25 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (_params.UserEquationBailoutCondition == next) return;
             _params.UserEquationBailoutCondition = next;
             this.RaisePropertyChanged();
-            RefreshCalcGenReport();
-            RenderRequested?.Invoke();
+            OnStopChanged();
         }
+    }
+
+    /// <summary>#860 — the 'Bail if' settings as CalcGen takes them.</summary>
+    private StopCondition Stop => new(_params.UserEquationBailoutCondition, _params.UserEquationBailoutReplacesModulus);
+
+    // #860 — 'Bail if' is compiled into a loaded CalcGen calculator, so a change sends the view back to the
+    // interpreter, as an edit of the equation does.
+    private void OnStopChanged()
+    {
+        if (_compileState == CalcGenCompileState.Compiled)
+        {
+            CompileState = CalcGenCompileState.Idle;
+            CommitSourceNow();
+            return;
+        }
+        Validate();
+        RenderRequested?.Invoke();
     }
 
     // ── Real 2D Newton basins (#1989) ──
@@ -424,7 +442,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (_params.UserEquationBailoutReplacesModulus == value) return;
             _params.UserEquationBailoutReplacesModulus = value;
             this.RaisePropertyChanged();
-            RenderRequested?.Invoke();
+            OnStopChanged();
         }
     }
 
@@ -572,7 +590,7 @@ public sealed class UserEquationViewModel : ViewModelBase
     private void UpdatePreview(string equation)
     {
         if (string.IsNullOrWhiteSpace(equation)) return;
-        var p = CalculatorGenApi.Preview(equation);
+        var p = CalculatorGenApi.Preview(equation, Stop);
         _lastPreview = p;            // #1089 — the CalcGen report reads it
         RefreshCalcGenReport();
         if (!p.Ok) return;
@@ -658,17 +676,17 @@ public sealed class UserEquationViewModel : ViewModelBase
     public event Action<string, string, bool>? MessageRequested;
 
     /// <summary>Host compiles + loads the equation via CalcGen and swaps
-    /// the result onto the render pipeline. Args: (equation, className).
+    /// the result onto the render pipeline. Args: (equation, className, 'Bail if').
     /// Completes with null on success, an error message on failure. #1089 —
     /// asynchronous: the host compiles off the UI thread so the editor can show
     /// <see cref="CalcGenCompileState.Compiling"/>.</summary>
-    public event Func<string, string, Task<string?>>? HotLoadRequested;
+    public event Func<string, string, StopCondition, Task<string?>>? HotLoadRequested;
 
-    /// <summary>Host persists + compiles + loads the equation. Args: (equation, className).
+    /// <summary>Host persists + compiles + loads the equation. Args: (equation, className, 'Bail if').
     /// Return value: (error, savedPath). error == null → success; savedPath
     /// is the on-disk source path even on compile failure so the editor can
     /// surface where the .cs landed.</summary>
-    public event Func<string, string, Task<(string? error, string? savedPath)>>? HotLoadAndPersistRequested;
+    public event Func<string, string, StopCondition, Task<(string? error, string? savedPath)>>? HotLoadAndPersistRequested;
 
     /// <summary>Wave 2.8 — host opens the cookbook picker dialog (modeless).
     /// The dialog calls back into <see cref="ApplyCookbookEntry"/> on accept;
@@ -690,17 +708,12 @@ public sealed class UserEquationViewModel : ViewModelBase
     /// host to re-centre.</summary>
     public void ApplyCookbookEntry(CookbookEntry entry)
     {
-        // #859 — entries carrying a bailout condition (non-modulus / transcendental
-        // maps) need the interpreter, which honours the condition; CalcGen codegen
-        // does not yet (#860). Those load with CalcGen off and the bailout
-        // settings applied; the rest load with CalcGen on.
-        if (!string.IsNullOrWhiteSpace(entry.BailoutCondition))
-        {
-            EscapeRadius = entry.EscapeRadius;
-            BailoutCondition = entry.BailoutCondition;
-            BailoutReplacesModulus = entry.BailoutReplacesModulus;
-        }
-        _useCalcGen = string.IsNullOrWhiteSpace(entry.BailoutCondition);
+        // #859 / #860 — an entry sets its bailout too, also when it has none: the
+        // condition of the entry before it would stop this equation's orbits.
+        EscapeRadius = entry.EscapeRadius;
+        BailoutCondition = entry.BailoutCondition;
+        BailoutReplacesModulus = entry.BailoutReplacesModulus;
+        _useCalcGen = true;
         _params.UserEquationUseCalcGen = _useCalcGen;
         this.RaisePropertyChanged(nameof(UseCalcGen));
         CompileState = CalcGenCompileState.Idle;
@@ -1107,7 +1120,7 @@ public sealed class UserEquationViewModel : ViewModelBase
 
         // #541 — honour the configurable escape radius (0 = CalcGen default 512).
         double bailoutRadius = _params.EscapeRadius > 0.0 ? _params.EscapeRadius : 512.0;
-        var result = CalculatorGenApi.Generate(equation, baseName, includeSelfTest: true, bailoutRadius);
+        var result = CalculatorGenApi.Generate(equation, baseName, includeSelfTest: true, bailoutRadius, Stop);
         if (!result.Ok)
         {
             ShowError($"CalcGen: {result.Error}");
@@ -1150,11 +1163,17 @@ public sealed class UserEquationViewModel : ViewModelBase
         _debounce.Disposable = null;
         CompileState = CalcGenCompileState.Compiling;
         ShowStatus($"Compiling {baseName}Calculator…");
+        var (source, stop) = (_source, Stop);
         string? err;
-        try { err = await handler.Invoke(equation, baseName); }
+        try { err = await handler.Invoke(equation, baseName, stop); }
         catch (Exception ex) { err = $"Hot-load failed: {ex.GetType().Name}: {ex.Message}"; }
 
-        if (err == null)
+        if (err == null && (source != _source || stop != Stop))
+        {
+            CompileState = CalcGenCompileState.Idle;   // edited while it compiled: not what the editor shows
+            CommitSourceNow();
+        }
+        else if (err == null)
         {
             CompileState = CalcGenCompileState.Compiled;
             ShowStatus($"✓ Hot-loaded {baseName}Calculator");
@@ -1181,11 +1200,17 @@ public sealed class UserEquationViewModel : ViewModelBase
         _debounce.Disposable = null;
         CompileState = CalcGenCompileState.Compiling;
         ShowStatus($"Compiling {baseName}Calculator…");
+        var (source, stop) = (_source, Stop);
         string? err, savedPath;
-        try { (err, savedPath) = await handler.Invoke(equation, baseName); }
+        try { (err, savedPath) = await handler.Invoke(equation, baseName, stop); }
         catch (Exception ex) { (err, savedPath) = ($"Persist + Hot-load failed: {ex.GetType().Name}: {ex.Message}", null); }
 
-        if (err == null)
+        if (err == null && (source != _source || stop != Stop))
+        {
+            CompileState = CalcGenCompileState.Idle;
+            CommitSourceNow();
+        }
+        else if (err == null)
         {
             CompileState = CalcGenCompileState.Compiled;
             ShowStatus(savedPath == null

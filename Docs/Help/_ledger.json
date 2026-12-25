@@ -7336,15 +7336,15 @@
      "h": "2c705876b1b2fc09"
     },
     {
-     "n": 55,
-     "h": "f3e29ac022596990"
+     "n": 61,
+     "h": "2235f05816408d91"
     },
     {
      "n": 19,
      "h": "1bea0492208bca8c"
     }
    ],
-   "note": ""
+   "note": "#860: Bail if is compiled in."
   },
   {
    "constant": "MathUserEquationText",
@@ -7501,11 +7501,11 @@
    "target": "Help/library/authoring/user-equation.md#limitations",
    "blocks": [
     {
-     "n": 88,
-     "h": "a4ad705bf90d2f68"
+     "n": 133,
+     "h": "508a46ab650a9259"
     }
    ],
-   "note": "#1952: the first bullet said the interpreter stops at about 1e13; it renders most equations past that since #1253 (D3, D6). Re-hashed; the other bullets are unchanged. #1814: re-hashed, one line added on the settings a compiled equation takes; nothing removed."
+   "note": "#1952: the first bullet said the interpreter stops at about 1e13; it renders most equations past that since #1253 (D3, D6). Re-hashed; the other bullets are unchanged. #1814: re-hashed, one line added on the settings a compiled equation takes; nothing removed. #860: Bail if is compiled in."
   },
   {
    "constant": "MathUserEquationText",

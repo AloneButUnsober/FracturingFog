@@ -3422,12 +3422,12 @@ namespace FracturingFog.Hosting
             vm.MessageRequested += (title, body, isErr) => ShowInfo(title, body, isErr);
             // #1089 — the Roslyn compile runs off the UI thread (the editor shows
             // "Compiling…"); the calculator is installed back on the UI thread.
-            vm.HotLoadRequested += async (eq, baseName) =>
+            vm.HotLoadRequested += async (eq, baseName, stop) =>
             {
                 try
                 {
                     var result = await System.Threading.Tasks.Task.Run(() =>
-                        FracturingFog.CalculatorGen.CalculatorGenHotLoad.TryCompileAndLoad(eq, baseName));
+                        FracturingFog.CalculatorGen.CalculatorGenHotLoad.TryCompileAndLoad(eq, baseName, stop));
                     if (!result.Ok) return result.Error;
                     int w = s_renderHost!.Mandelbrot.Width;
                     int h = s_renderHost.Mandelbrot.Height;
@@ -3581,12 +3581,12 @@ namespace FracturingFog.Hosting
             };
 
             // Wave 2.3 — Persist + Hot-Load.
-            vm.HotLoadAndPersistRequested += async (eq, baseName) =>
+            vm.HotLoadAndPersistRequested += async (eq, baseName, stop) =>
             {
                 try
                 {
                     var result = await System.Threading.Tasks.Task.Run(() =>
-                        FracturingFog.CalculatorGen.CalculatorGenHotLoad.PersistAndLoad(eq, baseName));
+                        FracturingFog.CalculatorGen.CalculatorGenHotLoad.PersistAndLoad(eq, baseName, stop));
                     if (!result.Ok) return (result.Error, result.SourcePath);
                     int w = s_renderHost!.Mandelbrot.Width;
                     int h = s_renderHost.Mandelbrot.Height;

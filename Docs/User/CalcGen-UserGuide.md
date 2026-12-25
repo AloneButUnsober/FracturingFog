@@ -127,7 +127,7 @@ Open it with toolbar **Type → User Equation**, then **Params**. The editor has
 | **Equation box** | The equation (`z*z + c`). The interpreter renders it live as you type (after a short pause). A typo is highlighted with a *Did you mean* fix; C#-style text is accepted and **Ctrl+Period** converts it. Errors show in yellow. |
 | **`{ }` (code view)** | Top-right of the equation box: switches to a code editor with line numbers, colouring, bracket matching, yellow error underlines (hover for the message), completion (**Ctrl+Space**), parameter hints inside function calls and hover help for built-ins. The equation text is the same either way. See [Code view](Avalonia-UserGuide.md#code-view-all-three-editors). |
 | **Format** / **( )** | Code view only. **Format** (**Shift+Alt+F**) tidies spacing and indentation without changing the equation; **( )** removes brackets that don't change it (`((z*z)) + (c)` → `z*z + c`). Both refuse rather than change the meaning, and each is one undo step. |
-| **CalcGen** toggle | Off: the interpreter only. On: shows the CalcGen actions below, their compile state (*Not compiled* → *Compiling…* → *Compiled* / *Compile failed*), and what CalcGen will and won't accelerate for this equation (perturbation, series approximation, DE; seed and *Bail if* are interpreter-only). Saved with the equation. The interpreter keeps rendering every edit either way. |
+| **CalcGen** toggle | Off: the interpreter only. On: shows the CalcGen actions below, their compile state (*Not compiled* → *Compiling…* → *Compiled* / *Compile failed*), and what CalcGen will and won't accelerate for this equation (perturbation, series approximation, DE). *Bail if* is compiled in, beside the escape radius or instead of it; the z₀ seed is interpreter-only. Saved with the equation. The interpreter keeps rendering every edit either way. |
 | **Compile & Load** | CalcGen-compiles the equation in the background and swaps it onto the live render when done (unlocks SIMD / GPU / deep zoom / normals). An edit afterwards returns to the interpreter. |
 | **Compile + Save** | The same, and keeps the generated calculator so it reloads on the next launch. |
 | **Generate via CalcGen** | Writes `Calculators/Generated/{Name}Calculator.cs` for a permanent, build-time calculator. |
@@ -975,6 +975,12 @@ Flags:
   This is the compile-time twin of the editor's **Escape r** control — the same
   radius that keeps transcendental maps from rendering solid
   ([§11.1](#111-escape-radius-escape-r)).
+- `--bail-if "COND"` — a stop condition tested on every iterate, the twin of the
+  editor's **Bail if** (for example `--bail-if "n > 0 && abs(z - prev) < 1e-6"`).
+  A pixel it stops is coloured as converged. Perturbation and solid regions are
+  off in a calculator that has one.
+- `--bail-only` — the condition is the only escape test; `|z|` is not tested and
+  a pixel it stops is coloured as escaped. Needs `--bail-if`.
 
 ---
 

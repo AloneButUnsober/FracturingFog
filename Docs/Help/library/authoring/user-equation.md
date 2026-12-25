@@ -43,8 +43,9 @@ Turn on CalcGen to compile the equation to a native calculator:
 The state line reads Not compiled → Compiling… → Compiled (or
 Compile failed).  The report line says what CalcGen accelerates for
 THIS equation: perturbation (deep zoom), series approximation and
-DE / normals — or why it can't compile it.  The z₀ seed and Bail if
-are interpreter-only.  An edit returns the view to the interpreter.
+DE / normals — or why it can't compile it.  Bail if is compiled in;
+the z₀ seed is interpreter-only.  An edit, also of Bail if, returns
+the view to the interpreter.
 
 C#-style text (return Complex.Pow(z, 2) + c;) is still accepted and
 translated; Ctrl+. converts it to the equation language.
@@ -59,6 +60,9 @@ The equation language (variables, operators, functions and statements) is descri
   Bail if    stop early when true, e.g. abs(z - prev) < 0.0001
              (converge: Newton / Magnet / Nova)
 ```
+
+The condition is tested from the first iterate on, where `z` and `prev` are both 0 unless a z₀ seed is set. In an
+equation that starts at 0, write `n > 0 && abs(z - prev) < 0.0001`, or every pixel stops at once.
 
 ### Chaos early-out
 
@@ -198,7 +202,9 @@ Regions refer to them by name, so editing one updates every region.
 ## Limitations
 
 - The interpreter takes most equations past 1e13 by itself. A z₀ seed, a Bail if or an orbit-aware theme keeps it in double precision, useful to about 1e13. Turn on CalcGen and Compile & Load for a faster deep zoom.
-- CalcGen ignores the z₀ seed and Bail if (#860).
+- CalcGen ignores the z₀ seed.
+- With a Bail if, a compiled equation iterates every pixel at every depth: the condition has to be tested on each iterate, so perturbation, series approximation and solid regions are off. Deep views are slower, not wrong.
+- Compile + Save keeps the Bail if beside the calculator, in `{Name}Calculator.bail.txt`.
 - A compiled equation uses the view's adaptive anti-aliasing and interior alpha settings, like the interpreter.
 - An equation whose value is real on some pixels and complex on others can't be compiled; wrap it in re(), im(), abs() or norm().
 

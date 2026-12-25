@@ -7,7 +7,7 @@
 //
 // Source equation (z, c complex):
 //     z_{n+1} = {{EQUATION_SOURCE}}
-//
+{{STOP_COMMENT}}//
 // Symbolic derivatives (auto-derived):
 //     ∂p/∂z = {{DPDZ_TEXT}}
 //     ∂p/∂c = {{DPDC_TEXT}}
@@ -448,6 +448,23 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         NormalYBuffer = new float[width * height];
     }
 
+    // ── #860 — the User Equation 'Bail if' condition ────────────────────────
+    //
+    // Compiled into the loops below: after the |z| test and before the step it reads z, c, the previous z
+    // and the iteration number, as the live interpreter does (UserEquationCalculator, #544 / #859). Beside
+    // the |z| test it means "converged": the pixel gets a flat colour by its iteration count, no relief and
+    // no normal. Instead of the |z| test ("replaces the escape radius") it is the escape: the pixel is
+    // coloured as an exterior one, Bailout2 is infinite, and an iterate that is not finite still stops.
+    // No condition: none of this is in the generated loops.
+
+    /// <summary>#860 — the calculator was generated with a stop condition. The template's perturbation path,
+    /// the deep engine, the 4-lane double-double loop and solid-region skipping test |z| only, so such a
+    /// calculator iterates every pixel in double, double-double or quad-double.</summary>
+    public static bool HasStopCondition => {{HAS_STOP}};
+
+    /// <summary>#860 — the condition stands beside the |z| test and marks a pixel as converged.</summary>
+    public static bool StopIsConvergence => {{STOP_CONVERGED}};
+
     // #1979 — the equation (or its bailout condition) reads the iteration number: no state repeats.
     private const bool StepReadsIter = {{HAS_ITER}};
 
@@ -497,7 +514,8 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         }
     }
 
-    /// <summary>#1811 — the step is a polynomial in z and c, so the in-set area has no holes.</summary>
+    /// <summary>#1811 — the step is a polynomial in z and c, and |z| alone ends an orbit, so the in-set area
+    /// has no holes.</summary>
     public bool SolidRegionsFit => {{SOLID_REGIONS}};
 
     /// <summary>#1811 — solid-region skipping (off by default; the host sets it). Nothing without
@@ -519,7 +537,9 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         // with maxIt at in-set pixels, so one stamp covers them all. No fast
         // recolor path exists (a theme switch re-runs Calculate), so the stamp
         // always re-applies; the histogram-EQ recolor stamps separately.
-        if (InteriorAlpha < 255)
+        // #860 — with converged pixels in the frame (their IterationBuffer is maxIt
+        // too, and they keep their colour) ColorFor scales the in-set colour itself.
+        if (InteriorAlpha < 255 && !StopIsConvergence)
             InteriorAlphaStamp.Apply(
                 ColorBuffer, IterationBuffer, Width, Height, MaxIterations, InteriorAlpha,
                 new ParallelOptions(), ct);
@@ -599,22 +619,22 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
     {
         double zr = 0.0, zi = 0.0;
         double dr = 0.0, di = 0.0;
-{{PREV_DECL_SCALAR}}        int it = 0;
+{{PREV_DECL_SCALAR}}{{STOP_DECL}}        int it = 0;
         int maxIt = MaxIterations;
         bool cycles = Periodicity && !StepReadsIter;
         var rep = {{REPEAT_SCALAR}}.Start();   // #1979
         for (; it < maxIt; it++)
         {
             double r2 = zr * zr + zi * zi;
-            if (r2 >= Bailout2) break;
-{{ITER_DECL_SCALAR}}{{SCALAR_D_BODY}}
+            if ({{ESCAPED_R2}}) break;
+{{ITER_DECL_SCALAR}}{{STOP_SCALAR}}{{SCALAR_D_BODY}}
 {{SCALAR_Z_BODY}}
 {{PREV_UPDATE_SCALAR}}            zr = zr_new; zi = zi_new;
             dr = dr_new; di = di_new;
             if (cycles && (it & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.Hit({{REPEAT_STATE}}))
             { it = maxIt; Interlocked.Increment(ref _periodicPixels); break; }
         }
-        buf[idx] = ColorFor(it, zr, zi, dr, di, maxIt, idx);
+{{STOP_RETURN_SCALAR}}        buf[idx] = ColorFor(it, zr, zi, dr, di, maxIt, idx);
     }
 
     // Iteration-count-only variant (no colour writeback). Used by the
@@ -630,8 +650,8 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         for (; it < maxIt; it++)
         {
             double r2 = zr * zr + zi * zi;
-            if (r2 >= Bailout2) break;
-{{ITER_DECL_SCALAR}}{{SCALAR_D_BODY}}
+            if ({{ESCAPED_R2}}) break;
+{{ITER_DECL_SCALAR}}{{STOP_RAW}}{{SCALAR_D_BODY}}
 {{SCALAR_Z_BODY}}
 {{PREV_UPDATE_SCALAR}}            zr = zr_new; zi = zi_new;
             dr = dr_new; di = di_new;
@@ -655,20 +675,20 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         Vector256<long> cycled = Vector256<long>.Zero;         // #1979: lanes whose orbit repeats
         bool cycles = Periodicity && !StepReadsIter;
         var rep = OrbitRepeat256.Start();
-
+{{STOP_DECL_AVX2}}
         int maxIt = MaxIterations;
         for (int n = 0; n < maxIt; n++)
         {
             var r2 = Fma.MultiplyAdd(zr, zr, Avx.Multiply(zi, zi));
             // active = !(r2 >= bailout) — lanes that have NOT yet escaped; one that is not a number has not,
             // as in the scalar loop (#2371)
-            var activeMaskD = Avx.Compare(r2, bailoutVec, FloatComparisonMode.UnorderedNotGreaterThanOrEqualNonSignaling);
-            var activeMaskL = activeMaskD.AsInt64();
+            var activeMaskD = Avx.Compare(r2, bailoutVec, FloatComparisonMode.{{ACTIVE_CMP}});
+{{ITER_DECL_AVX2}}{{STOP_AVX2}}            var activeMaskL = activeMaskD.AsInt64();
             activeLanes = Avx2.And(activeLanes, activeMaskL);
             if (Avx.MoveMask(activeMaskD) == 0) break;
             itCounts = Avx2.Add(itCounts, Avx2.And(oneL, activeMaskL));
 
-{{ITER_DECL_AVX2}}{{AVX2_D_BODY}}
+{{AVX2_D_BODY}}
 {{AVX2_Z_BODY}}
 
             // Freeze z, dz/dc for any lane that escaped this iteration; live
@@ -700,7 +720,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         zr.CopyTo(zrs); zi.CopyTo(zis);
         dr.CopyTo(drs); di.CopyTo(dis);
         for (int k = 0; k < 4; k++)
-            buf[idx + k] = ColorFor((int)its[k], zrs[k], zis[k], drs[k], dis[k], MaxIterations, idx + k);
+            buf[idx + k] = {{STOP_COLOUR_AVX2}}ColorFor((int)its[k], zrs[k], zis[k], drs[k], dis[k], MaxIterations, idx + k);
     }
 
     // Iteration-count-only variant for the self-test (no colour writeback).
@@ -714,17 +734,17 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
 {{PREV_DECL_AVX2}}        Vector256<double> bailoutVec = Vector256.Create(Bailout2);
         Vector256<long> itCounts = Vector256<long>.Zero;
         Vector256<long> oneL = Vector256.Create(1L);
-
+{{STOP_DECL_AVX2}}
         int maxIt = MaxIterations;
         for (int n = 0; n < maxIt; n++)
         {
             var r2 = Fma.MultiplyAdd(zr, zr, Avx.Multiply(zi, zi));
-            var activeMaskD = Avx.Compare(r2, bailoutVec, FloatComparisonMode.UnorderedNotGreaterThanOrEqualNonSignaling);
-            var activeMaskL = activeMaskD.AsInt64();
+            var activeMaskD = Avx.Compare(r2, bailoutVec, FloatComparisonMode.{{ACTIVE_CMP}});
+{{ITER_DECL_AVX2}}{{STOP_AVX2}}            var activeMaskL = activeMaskD.AsInt64();
             if (Avx.MoveMask(activeMaskD) == 0) break;
             itCounts = Avx2.Add(itCounts, Avx2.And(oneL, activeMaskL));
 
-{{ITER_DECL_AVX2}}{{AVX2_D_BODY}}
+{{AVX2_D_BODY}}
 {{AVX2_Z_BODY}}
 
             var keepD = activeMaskL.AsDouble();
@@ -822,7 +842,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
                 // not; record it here (rp.Iter == MaxIterations for in-set) so
                 // the stamp's in-set mask is valid for GPU renders too. Does
                 // not affect ColorBuffer, so InteriorAlpha=255 stays identical.
-                IterationBuffer[i] = rp.Iter;
+{{STOP_READBACK_GPU}}                IterationBuffer[i] = rp.Iter;
                 ColorBuffer[i] = ColorFor(rp.Iter, rp.Zr, rp.Zi, rp.Dr, rp.Di, MaxIterations, i);
             });
             return true;
@@ -843,19 +863,19 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         double ci = p.CenterY + (y - p.Height * 0.5) * p.Scale;
         double zr = 0.0, zi = 0.0;
         double dr = 0.0, di = 0.0;
-{{PREV_DECL_SCALAR}}        int it = 0;
+{{PREV_DECL_SCALAR}}{{STOP_DECL}}        int it = 0;
         int maxIt = p.MaxIter;
         for (; it < maxIt; it++)
         {
             double r2 = zr * zr + zi * zi;
-            if (r2 >= p.Bailout2) break;
-{{ITER_DECL_SCALAR}}{{SCALAR_D_BODY}}
+            if ({{ESCAPED_R2_GPU}}) break;
+{{ITER_DECL_SCALAR}}{{STOP_SCALAR}}{{SCALAR_D_BODY}}
 {{SCALAR_Z_BODY}}
 {{PREV_UPDATE_SCALAR}}            zr = zr_new; zi = zi_new;
             dr = dr_new; di = di_new;
         }
         RawPixel rp;
-        rp.Iter = it;
+        rp.Iter = {{STOP_ITER_GPU}}it;
         rp.Zr = zr; rp.Zi = zi;
         rp.Dr = dr; rp.Di = di;
         output[idx] = rp;
@@ -918,6 +938,12 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         lock (s_engineLock)
         {
             if (s_engineTried) return;
+            if (HasStopCondition)   // #860
+            {
+                s_engineWhy = "the stop condition is tested on every iterate";
+                s_engineTried = true;
+                return;
+            }
             try
             {
                 var ast = FracturingFog.CalculatorGen.CalculatorGenApi.ParseEquation(EquationSource);
@@ -2955,29 +2981,29 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
     {
         DD zr_dd = DD.Zero, zi_dd = DD.Zero;
         double drv = 0.0, div = 0.0;
-{{PREV_DECL_DD_DIRECT}}        DD finalZMag2 = DD.Zero;
+{{PREV_DECL_DD_DIRECT}}{{STOP_DECL}}        DD finalZMag2 = DD.Zero;
         double finalZr = 0.0, finalZi = 0.0;
         int it = 0;
         for (; it < maxIt; it++)
         {
             double zrHi = zr_dd.Hi, ziHi = zi_dd.Hi;
-            if (zrHi * zrHi + ziHi * ziHi >= Bailout2)
+{{ITER_DECL_DD_DIRECT}}            if ({{ESCAPED_HP}})
             {
                 finalZr = zrHi; finalZi = ziHi;
                 finalZMag2 = zr_dd.Square() + zi_dd.Square();
                 break;
             }
-            {
+{{STOP_DD}}            {
                 double zr = zrHi, zi = ziHi;
                 double Cr = 0.0, Ci = 0.0;
                 double cr = Cr, ci = Ci;
 {{PERTURB_DERIV_BODY}}
                 drv = drv_new; div = div_new;
             }
-{{ITER_DECL_DD_DIRECT}}{{DD_DIRECT_BODY}}
+{{DD_DIRECT_BODY}}
 {{PREV_UPDATE_DD_DIRECT}}            zr_dd = zr_dd_new; zi_dd = zi_dd_new;
         }
-        return ColorForDd(it, finalZr, finalZi, finalZMag2, drv, div, maxIt, bufIdx);
+{{STOP_RETURN_HP}}        return ColorForDd(it, finalZr, finalZi, finalZMag2, drv, div, maxIt, bufIdx);
     }
 
     // Per-pixel QD continuation from a mid-iter state. Used by the
@@ -3025,13 +3051,13 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
     {
         QD zr_q = QD.Zero, zi_q = QD.Zero;
         double drv = 0.0, div = 0.0;
-{{PREV_DECL_QD_DIRECT}}        DD finalZMag2 = DD.Zero;
+{{PREV_DECL_QD_DIRECT}}{{STOP_DECL}}        DD finalZMag2 = DD.Zero;
         double finalZr = 0.0, finalZi = 0.0;
         int it = 0;
         for (; it < maxIt; it++)
         {
             double zrHi = zr_q.X0, ziHi = zi_q.X0;
-            if (zrHi * zrHi + ziHi * ziHi >= Bailout2)
+{{ITER_DECL_QD_DIRECT}}            if ({{ESCAPED_HP}})
             {
                 finalZr = zrHi; finalZi = ziHi;
                 DD zrDd = new DD(zr_q.X0, zr_q.X1);
@@ -3039,17 +3065,17 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
                 finalZMag2 = zrDd.Square() + ziDd.Square();
                 break;
             }
-            {
+{{STOP_QD}}            {
                 double zr = zrHi, zi = ziHi;
                 double Cr = 0.0, Ci = 0.0;
                 double cr = Cr, ci = Ci;
 {{PERTURB_DERIV_BODY}}
                 drv = drv_new; div = div_new;
             }
-{{ITER_DECL_QD_DIRECT}}{{QD_DIRECT_BODY}}
+{{QD_DIRECT_BODY}}
 {{PREV_UPDATE_QD_DIRECT}}            zr_q = zr_q_new; zi_q = zi_q_new;
         }
-        return ColorForDd(it, finalZr, finalZi, finalZMag2, drv, div, maxIt, bufIdx);
+{{STOP_RETURN_HP}}        return ColorForDd(it, finalZr, finalZi, finalZMag2, drv, div, maxIt, bufIdx);
     }
 
     private void TryRenderHpDirect(double scale, CancellationToken ct)
@@ -3226,7 +3252,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
                 NormalXBuffer[bufIdx] = 0f;
                 NormalYBuffer[bufIdx] = 0f;
             }
-            return ColorMap.InSetColor;
+            return InSetColour();
         }
 
         double zMag2 = zr * zr + zi * zi;
@@ -3301,7 +3327,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
                 NormalXBuffer[bufIdx] = 0f;
                 NormalYBuffer[bufIdx] = 0f;
             }
-            return ColorMap.InSetColor;
+            return InSetColour();
         }
 
         // log(zMag²) = log(Hi · (1 + Lo/Hi)) ≈ log(Hi) + Lo/Hi.
@@ -3343,6 +3369,29 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         return (uint)ColorMap.Map(
             smooth, distance, maxIt, nx, ny,
             (float)zr, (float)zi, (float)dr, (float)di);
+    }
+
+    // #860 — a pixel the stop condition marked as converged: |z| need not be large, so the smooth count does
+    // not apply. Coloured by its iteration count, flat, as the live interpreter colours it (#544); the
+    // iteration buffer holds maxIt, so the histogram equalisation leaves it out.
+    private uint ColorForConverged(int it, int maxIt, int bufIdx)
+    {
+        if (bufIdx >= 0)
+        {
+            IterationBuffer[bufIdx] = maxIt;
+            SmoothBuffer[bufIdx] = 0f;
+            NormalXBuffer[bufIdx] = 0f;
+            NormalYBuffer[bufIdx] = 0f;
+        }
+        return (uint)ColorMap.Map(it, 0f, maxIt, 0f, 0f);
+    }
+
+    // The colour of an in-set pixel: with converged pixels in the frame (#860) the interior alpha goes on
+    // here, since the stamp over IterationBuffer could not tell the two apart.
+    private uint InSetColour()
+    {
+        uint c = ColorMap.InSetColor;
+        return StopIsConvergence && InteriorAlpha < 255 ? InteriorAlphaStamp.ScaleArgbAlpha(c, InteriorAlpha) : c;
     }
 
     // ── Histogram equalization ──────────────────────────────────────────────
@@ -3438,6 +3487,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
                 int iters = IterationBuffer[idx];
                 if (iters >= maxIt)
                 {
+                    if (StopIsConvergence) continue;   // #860: in set or converged, coloured already
                     ColorBuffer[idx] = ColorMap.InSetColor;
                     continue;
                 }
@@ -3462,7 +3512,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         // #831 — this recolor rewrites in-set pixels as opaque InSetColor, so
         // re-apply the interior-alpha stamp (mirrors the Mandelbrot recolor
         // paths from #96). No-op at InteriorAlpha == 255.
-        if (InteriorAlpha < 255)
+        if (InteriorAlpha < 255 && !StopIsConvergence)
             InteriorAlphaStamp.Apply(
                 ColorBuffer, IterationBuffer, w, h, maxIt, InteriorAlpha,
                 new ParallelOptions(), CancellationToken.None);

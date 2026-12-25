@@ -304,8 +304,8 @@ namespace FracturingFog.Models
         /// smooth+normal+DE path (full theming) rather than the raw-iter
         /// "converged" path. Default false = legacy behaviour (modulus + the
         /// #544 converged path), byte-identical. Honoured by the live DSL
-        /// calculators (UserEquation + Sandbox); CalcGen codegen support is
-        /// deferred (#860).</summary>
+        /// calculators (UserEquation + Sandbox) and, compiled in, by CalcGen
+        /// calculators (Compile &amp; Load, #860).</summary>
         public bool UserEquationBailoutReplacesModulus { get; set; } = false;
 
         /// <summary>
