@@ -34,7 +34,7 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 ## Parked
 
 ### 2D gradient-map web (Zel'dovich / adhesion collapse of any 2D fractal potential)
-- **Added:** 2026-12-19 · **Last touched:** 2026-12-19 · **Session:** generalising the cosmic web to a 2D plane
+- **Added:** 2026-12-19 · **Last touched:** 2026-12-25 · **Session:** generalising the cosmic web to a 2D plane
 - **Hook:** the 2D Zel'dovich map x = q + D·∇ψ(q) is a gradient map. Its density,
   ρ(x) = Σ over preimages 1 / |det(I + D·Hess ψ)|, is the same formula as lensing magnification, so a
   2D cosmic web and a thin gravitational lens are one object. Taking ψ from any 2D fractal (Green
@@ -253,11 +253,160 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Cost guess:** part of each issue's own estimate.
 - **Kill criterion:** drop a line if its issue is closed without it.
 
+### A picture in every bulb (keep the multiplier's angle)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** the cycle multiplier maps each bulb of the Mandelbrot set onto a disc without distortion, so any disc picture fits:
+  circle packing, hyperbolic tiling, user image.
+- **Attaches to:** interior themes. `MandelbrotCalculator` computes the complex multiplier and stores only its size.
+- **Smallest slice:** pass the angle to `MapInterior`, one gasket or {P,Q} tiling theme. Check: lambda = 1 - sqrt(1 - 4c) for period 1
+  and 4(c + 1) for period 2.
+- **Sources to read first:** Heiland-Allen 2013; Westy31.
+- **Prior art:** **known technique**, both sources above. FF would add other guests.
+- **Cost guess:** 1 batch · high.
+- **Kill criterion:** flicker at bulb edges in zooms that fading by distance cannot hide.
+
+### Orbit reducer (user code with state, step and finish)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** ColorGen reads FF's fixed orbit averages but cannot define one. A small reducer language would open stained glass from the
+  whole symbol history, brush strokes steered by the orbit's covariance, signed (Levy) area, self-crossings and more.
+- **Attaches to:** ColorGen orbit path (#591, #603, shipped). #2378 needs a weighted orbit sum, the simplest reducer.
+- **Smallest slice:** built-in stained-glass theme first (panes = symbol string, lead width from the derivative). Then
+  `state / step / finish` on the CPU. Check: re-write stripe average as a reducer and get identical pixels.
+- **Sources to read first:** Ultra Fractal formula files (dmj.ucl, jh.ucl).
+- **Prior art:** Ultra Fractal has had init / loop / final colouring code for years. Binary decomposition is the last symbol only.
+- **Cost guess:** 1 batch for the theme, 4 or more for the language · high, then xhigh.
+- **Kill criterion:** skipped iterations in deep zoom never reach user code; drop the language if it only works shallow or needs an
+  interpreter in the inner loop.
+
+### Pull-back stage (whole fractals in hyperbolic and wallpaper tiles)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** replace the pixel by a symmetric function of it, then iterate as usual. The modular function j gives a disc full of
+  Mandelbrot sets; an elliptic function gives a seamless hexagonal wallpaper.
+- **Attaches to:** Domain Warp (`EscapeTimeCalculator`), generalised beyond one displacement.
+- **Smallest slice:** one modular and one elliptic map before the Mandelbrot step, shallow zoom. Check: j(2i) = 287496.
+- **Sources to read first:** Ye, Zou & Lu 2004; Farris, *Creating Symmetry*.
+- **Prior art:** fractal tilings with modular symmetry exist. Whether anyone pulled back an escape-time fractal is not known.
+- **Cost guess:** 2 batches · high.
+- **Kill criterion:** aliasing at the disc rim that a pixel-footprint fade cannot fix.
+
+### Guest fractal sampler, then two layers and a mask
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** "give me fractal B at this point, for this pixel size". Serves pictures in bulbs, live Mandelbrot traps, a Julia sky behind
+  a black hole, seamless image wraps and a Julia set in every circle. A small layer stack is only worth having after it.
+- **Attaches to:** new shared interface; `BlackHoleSkies.Sample` is the cheapest first user; `DualOrbitEscapeCalculator.BlendLayers` holds the
+  blending code.
+- **Smallest slice:** a Julia sky as one more black-hole sky. Check: shadow radius 3 sqrt(3) M; with no mass the plain sky comes back.
+- **Sources to read first:** Quilez, procedural orbit traps; W3C *Compositing and Blending Level 1*; Ultra Fractal manual, masks.
+- **Prior art:** Mandelbrot-in-Julia traps are Quilez's idea; masks between any two fractals are standard in Ultra Fractal.
+- **Cost guess:** 1 batch for the sky, 2 to 3 for the layers · high.
+- **Kill criterion:** two layers and a mask give nothing the user prefers to a ColorGen theme on ten regions.
+
+### Buddhabrot of two formulas, coloured by which one made the hit
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** alternate Mandelbrot and Burning Ship steps and keep one histogram per formula, blue and gold.
+- **Attaches to:** plan beside #2132 (also needs richer histograms); after #2376 (Metropolis bias).
+- **Smallest slice:** that one fixed pair. Check: with two equal maps the histograms add up to the ordinary Buddhabrot exactly.
+- **Sources to read first:** Danca, Romera & Pastor 2009; Danca, Bourke & Romera.
+- **Prior art:** alternated Julia sets are published; flames colour by transform. No hybrid Buddhabrot found in one search.
+- **Cost guess:** 2 batches · high.
+- **Kill criterion:** most of a dozen formula pairs give fog.
+
+### Light and paint: waveplates, thin film, pigment, 16-bit export
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** use the orbit as optics. Each orbit point as a crystal sheet between polarisers gives glowing bands with no bailout; distance
+  as film thickness gives real interference colour in 2D and 3D; orbit steps as paint glazes darken instead of going pastel.
+- **Attaches to:** `WhiteLight.cs` (spectral core with a BlueAmber mapping); ColorGen; PBR themes. "Oilslick" is a gradient today.
+- **Smallest slice:** thin-film and crossed-polars functions in ColorGen (two tables). Then waveplates as their own spike. Checks: zero
+  film thickness gives the bare surface; parallel plus crossed light = 1.
+- **Sources to read first:** Belcour & Barla 2017; Sørensen 2013; Curtis et al. 1997; Sochorová & Jamriška 2021 (Mixbox: its licence is
+  non-commercial, so no code or table from it); PNG third edition.
+- **Prior art:** all known in graphics and mineralogy. No fractal use found in three short searches.
+- **Cost guess:** 1 batch for the tables, 2 for waveplates, 2 for 16-bit export (the colour buffer is 8-bit) · high.
+- **Kill criterion:** waveplates turned hazy above about a dozen sheets; drop them if deep views stay grey. Natural colours swing pink
+  against green, so BlueAmber has to be the default.
+
+### Fractal ropes, quasi-spheres, smoke and mountains (3D)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** four strong 3D looks. A Julia set lifted to linked rings in the 3-sphere; 3D limit sets shaped like fractal spheres;
+  attractors as lit smoke; the Mandelbrot set as a mountain range carved by rivers.
+- **Attaches to:** 3D march (ropes); Kleinian generator, epic #850 (quasi-spheres); `Engine/CosmicWeb/VolumeRaymarch.cs` (smoke);
+  `ReliefHeightSource` (mountains).
+- **Smallest slice:** the eroded height source, whole sets only. For the rope: one distance estimator, checked against an exact torus.
+- **Sources to read first:** Cordonnier et al. 2016; Braun & Willett 2013; Nakamura & Ahara 2018.
+- **Prior art:** erosion and quasi-spheres are published; related 4D Julia shaders ship with Fragmentarium. The rope was not found in
+  two short searches.
+- **Cost guess:** 1 to 2 batches each · high.
+- **Kill criterion:** each stands alone; drop any that cannot run at interactive speed on the slower test machine.
+
+### Pictures from algebra (roots, circles, Gaussian periods)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** three new families that look like nothing in FF. Roots of all +1/-1 polynomials drawn by a branching escape-time test, zoomable;
+  Schmidt arrangements (stained-glass circles from number fields); Gaussian periods as labelled point plots.
+- **Attaches to:** new calculators; Schmidt circles beside Apollonian.
+- **Smallest slice:** Schmidt arrangements for two fields. Check: circle counts equal class numbers (66 of 66 in the prototype).
+- **Sources to read first:** Stange; Baez; Calegari, Koch & Walker; Duke, Garcia & Lutz; Egan's applet.
+- **Prior art:** all three pictures are known; zoomable root explorers exist.
+- **Cost guess:** 2 batches each · high.
+- **Kill criterion:** random Gaussian-period parameters are mostly dull; without a curated set, drop that part.
+
+### Preset pack for User Equation (no code)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** tetration, Droste-twisted Julia sets, McMullen maps, the Blaschke family, Newton for the Lambert W function, elliptic iteration,
+  Collatz and alternated Julia sets can all be typed in today.
+- **Attaches to:** User Equation built-in presets.
+- **Smallest slice:** six presets with help text. Seven were checked with FF's own parser and interpreter, none in the app; several need
+  a large escape radius.
+- **Sources to read first:** Leys 2008; de Smit & Lenstra 2003; Devaney 2007; Canela, Fagella & Garijo; Rueckert & Schleicher; Hawkins &
+  McClure; Danca et al.
+- **Prior art:** every family is published. The Collatz form still has no primary source.
+- **Cost guess:** half a batch · medium.
+- **Kill criterion:** drop any preset that looks plain with FF's own themes.
+
+### Mutation sheet with a colour-aware filter
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** a contact sheet of children of the current picture (formula, view and theme together), with a shelf that keeps varied results.
+  `InterestScorer` sees only the iteration field for escape-time types, so it cannot tell when a theme hides the picture.
+- **Attaches to:** Explore / "Surprise me" (#1190, shipped).
+- **Smallest slice:** score the coloured probe as well, and reject dead pictures. Then the sheet.
+- **Sources to read first:** Sims 1991; Mouret & Clune 2015; McCormack & Cruz Gambardella 2022.
+- **Prior art:** old idea (Sims). In the prototype about 46% of random pictures were dead; the filter caught them but could not pick
+  winners.
+- **Cost guess:** 1 batch for the filter, 2 for the sheet · high.
+- **Kill criterion:** a blind A/B by the user shows no gain. Never label a score "beautiful".
+
+### Flash and stripe checker for video (safety)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** FF exports colour cycling, audio-reactive motion and video, and has no photosensitivity check. Measure exported frames and warn.
+- **Attaches to:** video export; a gate before any feedback, streaming-palette or beat-driven brightness idea.
+- **Smallest slice:** a pass over exported frames that counts flashes and strong stripes, with a plain-language warning. Checks: a
+  4-flashes-per-second test clip must fail and a 2-per-second clip must pass.
+- **Sources to read first:** WCAG 2.2, success criterion 2.3.1; ITU-R BT.1702-3 (2023).
+- **Prior art:** commercial broadcast testers exist. FF's check would be a screening aid and must never be called certification.
+- **Cost guess:** 1 to 2 batches · high.
+- **Kill criterion:** none for the need; the red-flash test has to be copied from the normative text, not from a summary.
+
+### Art and colour additions to filed issues
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** findings that sharpen filed work or cards. No new issues.
+- **Attaches to / smallest slice:**
+  - **#2131 and the 2D gradient-map card:** with a Green function as the potential they are the same formula (det J = 1 - D^2 |g''|^2). Build
+    once.
+  - **#2241 / #2244 (field engine, presets):** feed and kill rates steered by a fractal field give a labyrinth inside a Julia set and spots
+    around it.
+  - **#2128 / #2129 (random iteration, escape probability):** use random orders of two formulas as an example.
+  - **Two Channels themes (#2266, shipped):** lightness from the potential family, hue or texture from the angle family. Iterations x
+    distance share 49 of 100 parts of information; iterations x stripe share 7. Offer stripe and escape angle as partners.
+- **Sources to read first:** Sims, *Reaction-Diffusion Tutorial*; Radulescu & Pignatelli 2015.
+- **Prior art:** steering the rates is Sims's; survival over formula orders is Radulescu & Pignatelli's.
+- **Cost guess:** part of each issue's own estimate.
+- **Kill criterion:** drop a line if its issue is closed without it.
+
 ## Promoted
 
 | Card | Promoted on | Issues |
 |---|---|---|
 | Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time) | 2026-12-25 | Spike #2378 (Phase 4) |
+| Self-similar engraving (line art on the fractal's own grid) | 2026-12-25 | Spike #2381 (Phase 4) |
 
 ### Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time)
 - **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
@@ -278,6 +427,23 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Cost guess:** spike 1 batch · high.
 - **Kill criterion:** the free-energy image cannot be told from smooth colouring, or the quench transitions are too
   small to see (then keep the plane and drop the curve).
+
+### Self-similar engraving (line art on the fractal's own grid)
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
+- **Hook:** the escape angle doubles with each step, so field lines at angles k / (N 2^m) are nested in octaves. Pick the octave at
+  each pixel and grow new lines from zero width: copperplate line art whose spacing stays even and holds still in a zoom. One dark
+  ink, no hue needed. **Recommended next action of the session.**
+- **Attaches to:** Field Lines themes (fixed line count today); new `IColorMap`. Themes already receive final z and dz/dc.
+- **Smallest slice:** spike: one Mandelbrot theme, field lines plus cross-hatch, spacing and tone as parameters. Check: printed ink
+  divided by requested tone = 1 within 3% (prototype 0.97 to 0.99). FF's escape radius of 512 is enough; within about 7 to 15 px of
+  the set it needs orbit history, so use solid ink there first.
+- **Follow-ups on the same grid:** two-ink halftone separations, guilloche, outer tiles, plotter paths.
+- **Sources to read first:** Praun et al. 2001; Ostromoukhov 1999; Thomson, field lines of M.
+- **Prior art:** field-line pictures and nested hatching are known. No earlier combination found in a short search; the Ultra
+  Fractal formula library still has to be searched by hand.
+- **Cost guess:** 1 batch for the spike · high.
+- **Kill criterion:** moire at normal screen size, or it is not preferred to the Field Lines themes on ten saved regions. A
+  full-screen engraving is made of stripes: see the flash and stripe checker card.
 
 ## Archived
 
