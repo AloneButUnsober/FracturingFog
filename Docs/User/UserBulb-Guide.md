@@ -676,7 +676,8 @@ The exported mesh is only as good as the distance estimate:
 With **Colour** on, each vertex gets what the colour driver and theme give at that point of the
 surface, unlit. A vertex sits a fraction of a cell outside the surface, so its colour is taken
 where a ray straight down would have landed. **Step + depth** counts the steps and distance of a
-camera ray, which a mesh does not have; it uses the **orbit trap** instead.
+camera ray, which a mesh does not have; it uses the **orbit trap** instead (how near the orbit
+comes to the trap point, not counting its start).
 
 - **OBJ** writes `v x y z r g b` with the colour from 0 to 1. That is a common extension, not part of
   the format: Blender and MeshLab read it, and most other programs use the first three numbers.

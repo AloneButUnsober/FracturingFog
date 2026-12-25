@@ -142,6 +142,24 @@ public sealed class S274MeshPiecesAndColourTests : IDisposable
         }
     }
 
+    // The map z -> c: the orbit is 0, then the point for good.
+    [Theory]
+    [InlineData(BulbColorDriver.StepDepth, 0, 1.0)]     // not the start, which is on the default trap point
+    [InlineData(BulbColorDriver.StepDepth, 0.6, 0.4)]
+    [InlineData(BulbColorDriver.OrbitTrap, 0, 0.0)]     // the view's own driver counts it
+    [InlineData(BulbColorDriver.OrbitTrap, 0.6, 0.4)]
+    public void The_Stand_In_For_Step_And_Depth_Leaves_Out_The_Start(BulbColorDriver driver, double trap, double want)
+    {
+        foreach (var axes in new[] { UserBulbAxisModeKind.Vec3, UserBulbAxisModeKind.Quat })
+        {
+            var p = new FractalParameters { UserBulbSource = "c", UserBulbAxisMode = axes, UserBulbColorDriver = driver, UserBulbOrbitTrapX = trap, UserBulbEpsilon = 1e-6 };
+            var calc = new UserBulbCalculator(8, 8) { FractalParameters = p, ColorMap = new ReadBack() };
+            calc.Compile("c");
+            var colour = calc.MakeExportColor((x, y, z) => Math.Sqrt(x * x + y * y + z * z) - 1)!;
+            Assert.InRange((colour(1.02, 0, 0, 1, 0, 0) & 0xFFFFFF) / 1000.0, want * 128 - 0.01, want * 128 + 0.01);
+        }
+    }
+
     [Fact]
     public void A_Vertex_With_No_Surface_Below_It_Keeps_Its_Own_Place()
     {

@@ -206,7 +206,8 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     /// like <see cref="MakeExportSampler"/>, whose field is passed as <paramref name="de"/>.
     /// <para>The mesh lies up to half a cell outside the surface, where the orbit is already another
     /// one, so the point first walks down the normal to where a ray would have stopped. The default
-    /// driver counts ray steps and depth, which a mesh does not have: it takes the orbit trap.</para></summary>
+    /// driver counts ray steps and depth, which a mesh does not have: it takes the orbit
+    /// trap, without the orbit's start: that is 0 for every point, and so is the default trap point.</para></summary>
     public FracturingFog.Export.SampleSurfaceColor? MakeExportColor(Func<double, double, double, double> de)
     {
         if (_compiled == null && _compiledQuat == null) return null;
@@ -218,7 +219,9 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         int iter = Math.Max(2, p.UserBulbIterations), axis = p.UserBulbIterComponentAxis;
         double jcW = p.UserBulbJuliaCW, jcX = p.UserBulbJuliaCX, jcY = p.UserBulbJuliaCY, jcZ = p.UserBulbJuliaCZ;
         double tx = p.UserBulbOrbitTrapX, ty = p.UserBulbOrbitTrapY, tz = p.UserBulbOrbitTrapZ;
-        var driver = p.UserBulbColorDriver == BulbColorDriver.StepDepth ? BulbColorDriver.OrbitTrap : p.UserBulbColorDriver;
+        bool rayDriver = p.UserBulbColorDriver == BulbColorDriver.StepDepth;
+        var driver = rayDriver ? BulbColorDriver.OrbitTrap : p.UserBulbColorDriver;
+        int trapFrom = rayDriver && !jul ? 1 : 0;
         var map = ColorMap;
         return (x, y, z, nx, ny, nz) =>
         {
@@ -230,7 +233,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             }
             if (!(d < eps)) down = 0;   // no surface below: a vertex on noise keeps its own place
             var cm = EvalColorMetrics(fn, fnQ, quat, sliceW, x - nx * down, y - ny * down, z - nz * down, iter, bailout, pArr,
-                jul, jcW, jcX, jcY, jcZ, tx, ty, tz);
+                jul, jcW, jcX, jcY, jcZ, tx, ty, tz, trapFrom);
             float nA = (float)nx, nB = (float)ny;
             float value = DriverValue(driver, in cm, (nx, ny, nz), axis, ref nA, ref nB);
             return (uint)map.Map(value, 0f, 256, nA, nB) | 0xFF000000u;
@@ -1977,7 +1980,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         double px, double py, double pz,
         int iter, double bailout, double[] pArr,
         bool juliaMode, double jcW, double jcX, double jcY, double jcZ,
-        double trapX, double trapY, double trapZ)
+        double trapX, double trapY, double trapZ, int trapFrom = 0)
     {
         double trapMin = double.PositiveInfinity;
         Vec3 finalZ = Vec3.Zero;
@@ -1994,7 +1997,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 if (!double.IsFinite(finalR) || finalR > bailout) { escapeIter = i; break; }
                 var zv = z.ToVec3();
                 double td = Math.Sqrt((zv.X - trapX) * (zv.X - trapX) + (zv.Y - trapY) * (zv.Y - trapY) + (zv.Z - trapZ) * (zv.Z - trapZ));
-                if (td < trapMin) trapMin = td;
+                if (td < trapMin && i >= trapFrom) trapMin = td;
                 z = fnQ(z, c, i, pArr);
             }
             finalZ = z.ToVec3();
@@ -2009,7 +2012,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 finalR = z.Length;
                 if (!double.IsFinite(finalR) || finalR > bailout) { escapeIter = i; break; }
                 double td = Math.Sqrt((z.X - trapX) * (z.X - trapX) + (z.Y - trapY) * (z.Y - trapY) + (z.Z - trapZ) * (z.Z - trapZ));
-                if (td < trapMin) trapMin = td;
+                if (td < trapMin && i >= trapFrom) trapMin = td;
                 z = fn(z, c, i, pArr);
             }
             finalZ = z;
