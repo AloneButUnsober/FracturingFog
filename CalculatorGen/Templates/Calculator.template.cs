@@ -448,8 +448,21 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
         NormalYBuffer = new float[width * height];
     }
 
+    // #1979 — the equation (or its bailout condition) reads the iteration number: no state repeats.
+    private const bool StepReadsIter = {{HAS_ITER}};
+
+    /// <summary>#1979 — stop a pixel whose orbit repeats its state bit for bit (<see cref="OrbitRepeat"/>): it
+    /// is in set at any cap. On by default; every buffer is byte-identical either way.</summary>
+    public bool Periodicity { get; set; } = true;
+
+    private long _periodicPixels;
+
+    /// <summary>#1979 — the pixels of the last frame that the check stopped.</summary>
+    public long LastPeriodicPixels => Interlocked.Read(ref _periodicPixels);
+
     public void Calculate(CancellationToken ct = default)
     {
+        Interlocked.Exchange(ref _periodicPixels, 0);
         CalculateCore(ct);
         // #831 — global interior-alpha post-pass over whichever core path ran
         // (GPU / perturbation / HP-direct / SP). Every path fills IterationBuffer
@@ -536,6 +549,8 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
         double dr = 0.0, di = 0.0;
 {{PREV_DECL_SCALAR}}        int it = 0;
         int maxIt = MaxIterations;
+        bool cycles = Periodicity && !StepReadsIter;
+        var rep = {{REPEAT_SCALAR}}.Start();   // #1979
         for (; it < maxIt; it++)
         {
             double r2 = zr * zr + zi * zi;
@@ -544,6 +559,8 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
 {{SCALAR_Z_BODY}}
 {{PREV_UPDATE_SCALAR}}            zr = zr_new; zi = zi_new;
             dr = dr_new; di = di_new;
+            if (cycles && (it & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.Hit({{REPEAT_STATE}}))
+            { it = maxIt; Interlocked.Increment(ref _periodicPixels); break; }
         }
         buf[idx] = ColorFor(it, zr, zi, dr, di, maxIt, idx);
     }
@@ -583,6 +600,9 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
         Vector256<long> itCounts = Vector256<long>.Zero;
         Vector256<long> oneL = Vector256.Create(1L);
         Vector256<long> activeLanes = Vector256.Create(-1L);   // all lanes active initially
+        Vector256<long> cycled = Vector256<long>.Zero;         // #1979: lanes whose orbit repeats
+        bool cycles = Periodicity && !StepReadsIter;
+        var rep = OrbitRepeat256.Start();
 
         int maxIt = MaxIterations;
         for (int n = 0; n < maxIt; n++)
@@ -605,6 +625,17 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
             zi = Avx.BlendVariable(zi, zi_new, keepD);
             dr = Avx.BlendVariable(dr, dr_new, keepD);
             di = Avx.BlendVariable(di, di_new, keepD);
+            if (cycles && (n & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask)
+            {
+                cycled = Avx2.Or(cycled, Avx2.And(rep.Hits({{REPEAT_STATE}}), activeMaskL));
+                // Every lane escaped or cycling: nothing left to find.
+                if (Avx.MoveMask(Avx2.Or(cycled, Avx2.Xor(activeMaskL, Vector256.Create(-1L))).AsDouble()) == 15) break;
+            }
+        }
+        if (Avx.MoveMask(cycled.AsDouble()) is var cm && cm != 0)
+        {
+            itCounts = Avx2.BlendVariable(itCounts, Vector256.Create((long)maxIt), cycled);
+            Interlocked.Add(ref _periodicPixels, System.Numerics.BitOperations.PopCount((uint)cm));
         }
 
         Span<long> its = stackalloc long[4];
@@ -870,7 +901,8 @@ public sealed class {{CLASS_NAME}} : IFractalCalculator, FracturingFog.Render.IP
             ? FracturingFog.Perturbation.PerturbationEngine.RenderTwoState(s_enginePlan2, centre, scale, Width, Height, maxIt, sink, ct,
                 pixelScale: pixelFx, derivExp2: ue)
             : FracturingFog.Perturbation.PerturbationEngine.Render(s_enginePlan!, centre, scale, Width, Height, maxIt, sink, ct,
-                pixelScale: pixelFx, derivExp2: ue);
+                pixelScale: pixelFx, derivExp2: ue, periodicity: Periodicity);   // #1979
+        Interlocked.Add(ref _periodicPixels, LastPerturbationStats.PeriodicPixels);
         LastPrecisionLabel = "PT";
         return true;
     }

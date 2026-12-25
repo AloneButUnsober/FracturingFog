@@ -1699,8 +1699,12 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   of 32 steps). #1940: the plain-double end of the transcendental Julia pixels
   (`PerturbationEngine.Alone`), z compared bit for bit. #1979: Nova / Newton's double loop
   (`NewtonCalculator`), snapshots of z compared bit for bit (the map's state is z alone), then run on to the
-  cap's phase of the cycle so every buffer equals a run to the cap; not in the perturbation engine, whose
-  state is (m, δ). Suggested for Nova by pauldelbrot (below). #2298: the shallow double-precision
+  cap's phase of the cycle so every buffer equals a run to the cap. Suggested for Nova by pauldelbrot
+  (below). #1979's second part: every other escape-time loop (`OrbitRepeat`: Julia, Multibrot, Tricorn,
+  Burning Ship, Phoenix, Spider, Magnet, Glynn, User Equation, Sandbox, Teardrop, the generated
+  calculators), and in the perturbation engine the state right after a rebase, where m = 0 leaves δ alone.
+  FF's additions, not from the paper: the check on every eighth step, and the real-line rule (the real
+  parts repeat bit for bit while tiny imaginary parts shrink). #2298: the shallow double-precision
   SIMD rows (`ComputeRowSP`) compared with the snapshot only when a doubling window closed, which
   catches a cycle only when its period divides a power of two; they now compare on every iteration
   as Brent's method does (the scalar rows always had).
@@ -2701,7 +2705,8 @@ Programs and galleries the project measured itself against, learned from, or pay
   on attracting cycles (cycles not known in advance), and proposes, for maps where infinity does not
   attract but the derivative does, stopping once the running derivative passes about 10^200, as a user
   toggle (with a running Jacobian for maps of several variables). FF uses it for #1979 (Brent's check in
-  Nova / Newton's double loop, on by default, frames unchanged) and #1980 (the opt-in chaos early-out,
+  Nova / Newton's double loop, then in every escape-time loop and the perturbation engine, on by default,
+  frames unchanged; `--periodicityprobe`) and #1980 (the opt-in chaos early-out,
   `FractalParameters.ChaosEarlyOut`: the orbit's multiplier |Π f′(z_n)| from the first iterate on, det of
   the BLA's A across skips); measured with `--novaearlyoutprobe` (`Probes/NovaEarlyOutProbe.cs`). FF's
   choices (the multiplier rather than dz/dc, leaving out the critical start point, bit-exact repeats and

@@ -200,8 +200,18 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
 
     // ── Top-level dispatch ───────────────────────────────────────────────────
 
+    /// <summary>#1979 — stop a pixel whose orbit repeats its state bit for bit (<see cref="OrbitRepeat"/>): it
+    /// is in set at any cap. On by default; every buffer is byte-identical either way.</summary>
+    public bool Periodicity { get; set; } = true;
+
+    private long _periodicPixels;
+
+    /// <summary>#1979 — the pixels of the last frame that the check stopped.</summary>
+    public long LastPeriodicPixels => Interlocked.Read(ref _periodicPixels);
+
     public void Calculate(CancellationToken ct = default)
     {
+        Interlocked.Exchange(ref _periodicPixels, 0);
         CalculateCore(ct);
         // #97 — global interior-alpha post-pass over whichever core path ran.
         // Every path fills IterationBuffer with maxIt at in-set pixels, so one
@@ -264,7 +274,8 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
         int ue = MandelbrotCalculator.DistanceUnit(scale, pxLog10).Exp2;
         LastPerturbationStats = PerturbationEngine.Render(EnginePlan.Value, centre, scale, Width, Height, maxIt,
             (idx, iter, zr, zi, dvr, dvi) => FinaliseDouble(idx, iter, maxIt, zr, zi, dvr, dvi, map, ue), ct,
-            pixelScale: pixelFx, derivExp2: ue);
+            pixelScale: pixelFx, derivExp2: ue, periodicity: Periodicity);   // #1979
+        Interlocked.Add(ref _periodicPixels, LastPerturbationStats.PeriodicPixels);
         LastPrecisionLabel = "PT";
     }
 
@@ -279,10 +290,12 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
         int width = Width;
         int height = Height;
         var map = ColorMap;
+        bool cycles = Periodicity;   // #1979
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
             if (ct.IsCancellationRequested) return;
+            long stopped = 0;
             double cy = centerY + (y - height * 0.5) * scale;
             int rowBase = y * width;
             for (int x = 0; x < width; x++)
@@ -300,6 +313,7 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
 
                 double zr = 0.0, zi = 0.0;
                 double dr = 0.0, di = 0.0;
+                var rep = OrbitRepeat.Start();   // #1979
                 int iter;
                 for (iter = 0; iter < maxIt; iter++)
                 {
@@ -308,10 +322,13 @@ public sealed class TearDropCalculator : IFractalCalculator, FracturingFog.Rende
 
                     StepDouble(ref zr, ref zi, ref dr, ref di,
                                cx, cy, invC3r, invC3i, invC4r, invC4i);
+                    if (cycles && (iter & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.Hit(zr, zi))
+                    { iter = maxIt; stopped++; break; }
                 }
 
                 FinaliseDouble(idx, iter, maxIt, zr, zi, dr, di, map);
             }
+            if (stopped != 0) Interlocked.Add(ref _periodicPixels, stopped);
         });
     }
 

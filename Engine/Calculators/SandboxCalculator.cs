@@ -109,8 +109,18 @@ public sealed class SandboxCalculator : IFractalCalculator, ISupportsHistogramEq
         }
     }
 
+    /// <summary>#1979 — stop a pixel whose orbit repeats its state bit for bit (<see cref="OrbitRepeat"/>): it
+    /// is in set at any cap. On by default; every buffer is byte-identical either way.</summary>
+    public bool Periodicity { get; set; } = true;
+
+    private long _periodicPixels;
+
+    /// <summary>#1979 — the pixels of the last frame that the check stopped.</summary>
+    public long LastPeriodicPixels => Interlocked.Read(ref _periodicPixels);
+
     public void Calculate(CancellationToken ct = default)
     {
+        Interlocked.Exchange(ref _periodicPixels, 0);
         if (_compiled == null)
         {
             if (!string.IsNullOrWhiteSpace(FractalParameters.SandboxSource)
@@ -171,12 +181,17 @@ public sealed class SandboxCalculator : IFractalCalculator, ISupportsHistogramEq
             inSet = (inSet & 0x00FFFFFFu) | (na << 24);
         }
 
+        // #1979 — the state is z, or (z, prev); a formula that reads the iteration number has none.
+        bool cycles = Periodicity && !expr.ReadsIteration && cond?.ReadsIteration != true;
+        bool stateHasPrev = expr.ReadsPrev || cond?.ReadsPrev == true;
+
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, () => expr.NewEnv(),
             (y, _, env) =>
             {
                 if (ct.IsCancellationRequested) return env;
                 double cy = centerY + (y - height * 0.5) * scale;
                 int rowBase = y * width;
+                long stopped = 0;   // #1979
                 // #859 — per-row scratch env for the bailout condition (only
                 // allocated when a condition is set).
                 var condEnv = cond?.NewEnv();
@@ -196,6 +211,7 @@ public sealed class SandboxCalculator : IFractalCalculator, ISupportsHistogramEq
                     Complex prevZ = Complex.Zero, prevZP = Complex.Zero;   // #543 z_{n-1}
                     OrbitAccumulator acc = default;
                     if (orbitMap != null) orbitMap.InitOrbit(out acc);
+                    var rep = OrbitRepeat4.Start();   // #1979
                     int iter;
                     for (iter = 0; iter < maxIt; iter++)
                     {
@@ -217,6 +233,9 @@ public sealed class SandboxCalculator : IFractalCalculator, ISupportsHistogramEq
                             z = zn; zP = zpn;
                         }
                         catch { iter = maxIt; break; }
+                        if (cycles && (iter & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask
+                            && (stateHasPrev ? rep.Hit(z.Real, z.Imaginary, prevZ.Real, prevZ.Imaginary) : rep.Hit(z.Real, z.Imaginary, 0, 0)))
+                        { iter = maxIt; stopped++; break; }
                     }
                     int idx = rowBase + x;
                     if (iter >= maxIt)
@@ -251,6 +270,7 @@ public sealed class SandboxCalculator : IFractalCalculator, ISupportsHistogramEq
                             : (uint)ColorMap.Map(smooth, 0f, maxIt, nx, ny);
                     }
                 }
+                if (stopped != 0) Interlocked.Add(ref _periodicPixels, stopped);
                 return env;
             },
             _ => { });

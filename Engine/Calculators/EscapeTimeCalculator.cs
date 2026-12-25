@@ -307,10 +307,23 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
     /// finite in float, 512^15 does not. Higher powers render on the CPU.</summary>
     public const int MaxGpuMultibrotExponent = 12;
 
+    // ── #1979: the periodicity check ─────────────────────────────────────────
+
+    /// <summary>#1979 — stop a pixel whose orbit repeats its state bit for bit (<see cref="OrbitRepeat"/>):
+    /// it is in set at any cap. On by default; every buffer is byte-identical either way (nothing of an
+    /// in-set pixel's last state is kept). Tests and the probe turn it off to compare.</summary>
+    public bool Periodicity { get; set; } = true;
+
+    private long _periodicPixels;
+
+    /// <summary>#1979 — the pixels of the last frame that the check stopped (double loops and engine).</summary>
+    public long LastPeriodicPixels => Interlocked.Read(ref _periodicPixels);
+
     // ── Entry point ──────────────────────────────────────────────────────────
 
     public void Calculate(CancellationToken ct = default)
     {
+        Interlocked.Exchange(ref _periodicPixels, 0);
         // #615 Phase 1 — render, then a single path-agnostic post-pass paints the
         // beyond-escape-radius surround (opt-in via IColorMap.OutOfBoundsColor).
         LastFrameFilledPixels = 0;   // #1394
@@ -748,6 +761,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
         int height = Height;
         double bailout2 = kernel.BailoutRadius2;
         bool hasCardioidSkip = kernel.HasCardioidSkip;
+        bool periodicity = Periodicity;
 
         _po.CancellationToken = ct;
         var po = _po;
@@ -756,6 +770,9 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
             if (ct.IsCancellationRequested || !RowMarked(y)) return;   // #1394 mask
             int rowMaxIt = useTileCap ? perRow![y] : maxIt;
             if (rowMaxIt <= 0) rowMaxIt = maxIt;
+            // #1979: not under a lower row cap, where a pixel at the cap is coloured from its z.
+            bool cycles = periodicity && rowMaxIt >= maxIt;
+            long stopped = 0;
             double cy = centerY + (y - height * 0.5) * scale;
             int rowBase = y * width;
 
@@ -799,6 +816,8 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                     out Vector<double> zr, out Vector<double> zi,
                     out Vector<double> dr, out Vector<double> di);
                 var iterCountV = zeroV;
+                var repeat = OrbitRepeatV.Start();
+                var cycled = Vector<long>.Zero;   // #1979: lanes whose orbit repeats
 
                 for (int iter = 0; iter < rowMaxIt; iter++)
                 {
@@ -817,6 +836,12 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                     di = Vector.ConditionalSelect(notEscaped, di, prevDi);
 
                     if (!Vector.LessThanAny(mag2, bailoutV)) break;
+                    if (cycles && (iter & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask)
+                    {
+                        cycled |= repeat.Hits(zr, zi) & notEscaped;
+                        // Every lane escaped or cycling: nothing left to find.
+                        if (Vector.EqualsAll(cycled | ~notEscaped, Vector<long>.AllBitsSet)) break;
+                    }
                 }
 
                 // Write per-lane results scalarly.
@@ -824,6 +849,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                 {
                     int idx = rowBase + x + k;
                     int iters = (int)iterCountV[k];
+                    if (cycled[k] != 0) { iters = maxIt; stopped++; }
                     IterationBuffer[idx] = iters;
                     FillAuxAndColor(idx, iters, maxIt, zr[k], zi[k], dr[k], di[k], colorMap);
                 }
@@ -846,15 +872,19 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
 
                 kernel.InitState(cx, cy, out double zrs, out double zis, out double drs, out double dis);
 
+                var rep = OrbitRepeat.Start();
                 int iter;
                 for (iter = 0; iter < rowMaxIt; iter++)
                 {
                     if (zrs * zrs + zis * zis >= bailout2) break;
                     kernel.Step(ref zrs, ref zis, ref drs, ref dis, cx, cy);
+                    if (cycles && (iter & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.HitReal(zrs, zis))
+                    { iter = rowMaxIt; stopped++; break; }   // #1979
                 }
                 IterationBuffer[idx] = iter;
                 FillAuxAndColor(idx, iter, maxIt, zrs, zis, drs, dis, colorMap);
             }
+            if (stopped != 0) Interlocked.Add(ref _periodicPixels, stopped);
 
             // Phase 2.1 in-set rewrite (see MandelbrotCalculator).
             if (rowMaxIt < maxIt)
@@ -932,6 +962,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
         double bailout2 = kernel.BailoutRadius2;
         bool hasCardioidSkip = kernel.HasCardioidSkip;
         var warp = MakeWarp(scale, width, height);
+        bool periodicity = Periodicity;
 
         _po.CancellationToken = ct;
         var po = _po;
@@ -940,6 +971,8 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
             if (ct.IsCancellationRequested || !RowMarked(y)) return;   // #1394 mask
             int rowMaxIt = useTileCap ? perRow![y] : maxIt;
             if (rowMaxIt <= 0) rowMaxIt = maxIt;
+            bool cycles = periodicity && rowMaxIt >= maxIt;   // #1979
+            long stopped = 0;
             double cyRow = centerY + (y - height * 0.5) * scale;
             int rowBase = y * width;
             for (int x = 0; x < width; x++)
@@ -967,15 +1000,19 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
 
                 kernel.InitState(cx, cy, out double zr, out double zi, out double dr, out double di);
 
+                var rep = OrbitRepeat.Start();
                 int iter;
                 for (iter = 0; iter < rowMaxIt; iter++)
                 {
                     if (zr * zr + zi * zi >= bailout2) break;
                     kernel.Step(ref zr, ref zi, ref dr, ref di, cx, cy);
+                    if (cycles && (iter & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.HitReal(zr, zi))
+                    { iter = rowMaxIt; stopped++; break; }   // #1979
                 }
                 IterationBuffer[idx] = iter;
                 FillAuxAndColor(idx, iter, maxIt, zr, zi, dr, di, colorMap);
             }
+            if (stopped != 0) Interlocked.Add(ref _periodicPixels, stopped);
             // Phase 2.1 in-set rewrite.
             if (rowMaxIt < maxIt)
             {
@@ -1008,6 +1045,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
         int height = Height;
         double bailout2 = kernel.BailoutRadius2;
         var warp = MakeWarp(scale, width, height);
+        bool periodicity = Periodicity;
 
         _po.CancellationToken = ct;
         var po = _po;
@@ -1016,6 +1054,8 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
             if (ct.IsCancellationRequested || !RowMarked(y)) return;   // #1382 mask
             int rowMaxIt = useTileCap ? perRow![y] : maxIt;
             if (rowMaxIt <= 0) rowMaxIt = maxIt;
+            bool cycles = periodicity && rowMaxIt >= maxIt;   // #1979
+            long stopped = 0;
             double cyRow = centerY + (y - height * 0.5) * scale;
             int rowBase = y * width;
             for (int x = 0; x < width; x++)
@@ -1037,6 +1077,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                 // D-3.16 — Phoenix proper DE. dz/dc + dprev/dc carried alongside
                 // (z, prev_z). Recurrence: D_{n+1} = 2·z·D + 1 + p·Dp.
                 double dr = 0, di = 0, dprev_r = 0, dprev_i = 0;
+                var rep = OrbitRepeat4.Start();   // #1979: the step reads z and z_{n-1}
                 int iter;
                 for (iter = 0; iter < rowMaxIt; iter++)
                 {
@@ -1045,10 +1086,13 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                         ref zr, ref zi, ref prevZr, ref prevZi,
                         ref dr, ref di, ref dprev_r, ref dprev_i,
                         cx, cy);
+                    if (cycles && (iter & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.HitReal(zr, zi, prevZr, prevZi))
+                    { iter = rowMaxIt; stopped++; break; }
                 }
                 IterationBuffer[idx] = iter;
                 FillAuxAndColor(idx, iter, maxIt, zr, zi, dr, di, colorMap);
             }
+            if (stopped != 0) Interlocked.Add(ref _periodicPixels, stopped);
             // Phase 2.1 in-set rewrite.
             if (rowMaxIt < maxIt)
             {
@@ -1079,6 +1123,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
         int height = Height;
         double bailout2 = kernel.BailoutRadius2;
         var warp = MakeWarp(scale, width, height);
+        bool periodicity = Periodicity;
 
         _po.CancellationToken = ct;
         var po = _po;
@@ -1087,6 +1132,8 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
             if (ct.IsCancellationRequested || !RowMarked(y)) return;   // #1382 mask
             int rowMaxIt = useTileCap ? perRow![y] : maxIt;
             if (rowMaxIt <= 0) rowMaxIt = maxIt;
+            bool cycles = periodicity && rowMaxIt >= maxIt;   // #1979
+            long stopped = 0;
             double cyRow = centerY + (y - height * 0.5) * scale;
             int rowBase = y * width;
             for (int x = 0; x < width; x++)
@@ -1109,16 +1156,20 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                 // because the kernel's StepMutatingC writes back through
                 // ref parameters.
                 double zr = 0, zi = 0, cx = cx0, cy = cy0;
+                var rep = OrbitRepeat4.Start();   // #1979: c moves too
                 int iter;
                 for (iter = 0; iter < rowMaxIt; iter++)
                 {
                     if (zr * zr + zi * zi >= bailout2) break;
                     kernel.StepMutatingC(ref zr, ref zi, ref cx, ref cy);
+                    if (cycles && (iter & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.HitReal(zr, zi, cx, cy))
+                    { iter = rowMaxIt; stopped++; break; }
                 }
                 IterationBuffer[idx] = iter;
                 // No closed-form dz/dc (c mutates) — same handling as Phoenix.
                 FillAuxAndColor(idx, iter, maxIt, zr, zi, 0, 0, colorMap);
             }
+            if (stopped != 0) Interlocked.Add(ref _periodicPixels, stopped);
             if (rowMaxIt < maxIt)
             {
                 for (int xx = 0; xx < width; xx++)
@@ -1208,6 +1259,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
         double convEps = Math.Max(1e-12, FractalParameters.MagnetConvergenceEpsilon);
         double logEps = Math.Log(convEps);
         var warp = MakeWarp(scale, width, height);
+        bool periodicity = Periodicity;
 
         _po.CancellationToken = ct;
         var po = _po;
@@ -1216,6 +1268,8 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
             if (ct.IsCancellationRequested || !RowMarked(y)) return;   // #1382 mask
             int rowMaxIt = useTileCap ? perRow![y] : maxIt;
             if (rowMaxIt <= 0) rowMaxIt = maxIt;
+            bool cycles = periodicity && rowMaxIt >= maxIt;   // #1979
+            long stopped = 0;
             double cyRow = centerY + (y - height * 0.5) * scale;
             int rowBase = y * width;
             for (int x = 0; x < width; x++)
@@ -1238,6 +1292,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                 // d = |z − 1| tracked across steps for the log-interp crossing.
                 double dCur = Math.Sqrt((zr - 1.0) * (zr - 1.0) + zi * zi);
                 double dPrev = dCur;
+                var rep = OrbitRepeat.Start();   // #1979
                 int iter;
                 bool converged = false;
                 for (iter = 0; iter < rowMaxIt; iter++)
@@ -1247,6 +1302,9 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                     kernel.Step(ref zr, ref zi, ref dr, ref di, cx, cy);
                     dPrev = dCur;
                     dCur = Math.Sqrt((zr - 1.0) * (zr - 1.0) + zi * zi);
+                    // #1979: never a pixel within convEps of 1. It would have converged right after the snapshot.
+                    if (cycles && (iter & OrbitRepeat.StrideMask) == OrbitRepeat.StrideMask && rep.HitReal(zr, zi))
+                    { iter = rowMaxIt; stopped++; break; }
                 }
 
                 if (converged)
@@ -1259,6 +1317,7 @@ public sealed partial class EscapeTimeCalculator : Interefaces.IFractalCalculato
                     FillAuxAndColor(idx, iter, maxIt, zr, zi, 0, 0, colorMap);
                 }
             }
+            if (stopped != 0) Interlocked.Add(ref _periodicPixels, stopped);
             // Phase 2.1 in-set rewrite.
             if (rowMaxIt < maxIt)
             {

@@ -157,6 +157,10 @@ static class Program
         if (args.Length > 0 && args[0] == "--solidregionprobe")
             return SolidRegionProbe.Run(args);
 
+        // #1979 — the periodicity check in every escape-time loop: times off / on, pixels that differ (none).
+        if (args.Length > 0 && args[0] == "--periodicityprobe")
+            return PeriodicityProbe.Run(args);
+
         // #1979 / #1980 — Nova early-outs (periodicity, chaos): frame times, stopped pixels.
         if (args.Length > 0 && args[0] == "--novaearlyoutprobe")
             return NovaEarlyOutProbe.Run(args);
