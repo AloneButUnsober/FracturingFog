@@ -1782,6 +1782,24 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   *Prime Escape (Gold-Cyan)* theme (#1486) colours by the integer count instead, using the smooth count
   only for the drift of its dimmed composites and as its `n = floor(smooth)` fallback (which lags n by
   log2 log2 of the bailout radius, per this formula).
+<a id="ultra-fractal-dmj-ucl"></a>
+
+- **Ultra Fractal formula file `dmj.ucl` — Damien M. Jones.**
+  <https://www.ultrafractal.com/cgi/formuladb?view;file=dmj.ucl;type=.txt>. Comments read 2026-12-25. Records who developed three orbit
+  colourings that FF ships (`OrbitAverageThemes.cs`, `StripeAverageTiaThemes.cs`, ColorGen orbit inputs); FF's code is its own:
+  - **Ron Barnett** developed the *exponential smoothing* colouring (mean of e^(-|z|)). FF's code comments, theme description and
+    ColorGen guide name Kerry Mitchell instead; correcting them is issue #2380.
+  - **Kerry Mitchell** developed the *Triangle Inequality Average* (also stated in `jh.ucl`, below).
+  - **Damien M. Jones** wrote the *curvature average*; its comment says the technique was suggested by Prof. **Javier Barrallo**.
+  Added 2026-12-25 (the existing use had no bibliography entry).
+
+<a id="ultra-fractal-jh-ucl"></a>
+
+- **Ultra Fractal formula file `jh.ucl` — Jussi Härkönen.** *Stripes* (stripe average colouring, with smooth interpolation of the sums),
+  dated 07-01-02 in the file. <https://www.ultrafractal.com/cgi/formuladb?view;file=jh.ucl;type=.txt>. Comments read 2026-12-25. For: FF's
+  stripe average themes and ColorGen's stripe input. The file points to *Fibers and Things* by Ron Barnett for a similar colouring of
+  convergent fractals. Härkönen's own text on the method was not found. Added 2026-12-25 (the existing use had no bibliography entry).
+
 <a id="barrallo-jones-gaussian-integer"></a>
 
 - **Javier Barrallo, Damien M. Jones.** *Coloring Algorithms for Dynamical Systems in the Complex
@@ -3163,6 +3181,95 @@ entry above completed or corrected.
     Adv. Theory Simul. 2, 1900125, 2019,
     <https://doi.org/10.1002/adts.201900125>. Text (the fp32 Bernoulli-map case).
   Added 2026-12-25 (idea cards; the Potts magnet lab was promoted the same day as spike #2378).
+- **Fractal art and colour deep-research idea cards (2026-12-25)** — sources of the thirteen art and colour cards of that date in
+  [Idea-Parking-Lot.md](Technical/Idea-Parking-Lot.md). Records were checked against arXiv, Crossref or the live page on 2026-12-25 unless an
+  entry says otherwise. How far the text was read is given for each. Nothing here is used in shipped code; each needs a full reading
+  before it backs a feature.
+  - Engraving:
+    **Emil Praun, Hugues Hoppe, Matthew Webb, Adam Finkelstein.** *Real-time hatching.* SIGGRAPH 2001,
+    <https://doi.org/10.1145/383259.383328>. Search extract only.
+    **Victor Ostromoukhov.** *Digital facial engraving.* SIGGRAPH 1999, 417–424, <https://doi.org/10.1145/311535.311604>. Search extract only.
+    **R. Thomson.** *Fractals: Field Lines of M*, <https://user.xmission.com/~legalize/fractals/field-lines.html>. Search extract; author from
+    the research notes, not confirmed on the page.
+  - A picture in every bulb:
+    **Claude Heiland-Allen.** *Interior coordinates in the Mandelbrot set*, 2013,
+    <https://mathr.co.uk/blog/2013-04-01_interior_coordinates_in_the_mandelbrot_set.html>. Page. Prior art for the technique.
+    **Westy31.** *PoincareMeetsMandelbrot*, <https://westy31.nl/PoincareMeetsMandelbrot/PoincareMeetsMandelbrot.html>. Part. Prior art for a
+    hyperbolic tiling on the set.
+  - Pull-back stage:
+    **Rui-song Ye, Yu-ru Zou, Jian Lu.** *Fractal Tiling with the Extended Modular Group.* Lecture Notes in Computer Science, 286–291, 2004,
+    <https://doi.org/10.1007/978-3-540-30497-5_45>. Search extract only.
+    **Frank A. Farris.** *Creating Symmetry* (book page), <https://webpages.scu.edu/ftp/ffarris/CreatingSymmetry.html>. Search extract only; the
+    first name and initial are from general knowledge, not checked.
+  - Guest sampler and layers:
+    **Inigo Quilez.** *Procedural orbit traps*, <https://iquilezles.org/articles/ftrapsprocedural/>. Page. Prior art for a live Mandelbrot
+    trap in a Julia set.
+    **W3C.** *Compositing and Blending Level 1*, <https://www.w3.org/TR/compositing-1/>. Part.
+    **Ultra Fractal manual.** *Masks*, <https://www.ultrafractal.com/help/layers/masks.html>. Page.
+  - Alternated maps:
+    **Marius-F. Danca, M. Romera, G. Pastor.** *Alternated Julia Sets and Connectivity Properties.* Int. J. Bifurcation Chaos 19 (6),
+    2123–2129, 2009, <https://doi.org/10.1142/S0218127409023962>. Record only.
+    **Marius-F. Danca, Paul Bourke, Miguel Romera.** *Graphical exploration of the connectivity sets of alternated Julia sets; M, the set of
+    disconnected alternated Julia sets.* Nonlinear Dynamics 73, 1155, 2013, <https://arxiv.org/abs/1810.06982>. Part.
+    **Anca Radulescu, Ariel Pignatelli.** *Symbolic template iterations of complex quadratic maps.* 2015, <https://arxiv.org/abs/1503.05775>. Part.
+  - Light and paint:
+    **Laurent Belcour, Pascal Barla.** *A practical extension to microfacet theory for the modeling of varying iridescence.* ACM Trans.
+    Graph. 36 (4), 2017, <https://doi.org/10.1145/3072959.3073620>. Part.
+    **Bjørn Eske Sørensen.** *A revised Michel-Lévy interference colour chart based on first-principles calculations.* Eur. J. Mineralogy
+    25 (1), 5–10, 2013, <https://doi.org/10.1127/0935-1221/2013/0025-2252>. Abstract.
+    **Cassidy J. Curtis, Sean E. Anderson, Joshua E. Seims, Kurt W. Fleischer, David H. Salesin.** *Computer-generated watercolor.* SIGGRAPH
+    1997, 421–430, <https://doi.org/10.1145/258734.258896>. Part (Kubelka-Munk layer equations).
+    **Šárka Sochorová, Ondřej Jamriška.** *Practical pigment mixing for digital painting.* ACM Trans. Graph. 40 (6), 2021,
+    <https://doi.org/10.1145/3478513.3480549>; code *Mixbox*, <https://github.com/scrtwpns/mixbox> (CC BY-NC 4.0, so neither code nor table may be
+    used in FF). Part.
+    **W3C.** *Portable Network Graphics (PNG) Specification (Third Edition)*, <https://www.w3.org/TR/png-3/>. Search extract only.
+  - 3D looks:
+    **Guillaume Cordonnier, Jean Braun, Marie-Paule Cani, Bedrich Benes, Éric Galin, Adrien Peytavie, Éric Guérin.** *Large Scale Terrain
+    Generation from Tectonic Uplift and Fluvial Erosion.* Computer Graphics Forum 35 (2), 165–175, 2016,
+    <https://doi.org/10.1111/cgf.12820>. Abstract.
+    **Jean Braun, Sean D. Willett.** *A very efficient O(n), implicit and parallel method to solve the stream power equation governing fluvial
+    incision and landscape evolution.* Geomorphology 180–181, 170–179, 2013, <https://doi.org/10.1016/j.geomorph.2012.10.008>. Abstract.
+    **Kento Nakamura, Kazushi Ahara.** *Sphairahedra and Three-Dimensional Fractals.* Bridges 2018,
+    <https://archive.bridgesmathart.org/2018/bridges2018-171.html>. Part.
+    **Syntopia (Mikael Hvidtfeldt Christensen).** *Fragmentarium*, <https://github.com/Syntopia/Fragmentarium>. File list only (4D Julia shaders).
+  - Pictures from algebra:
+    **Katherine E. Stange.** *Visualising the arithmetic of imaginary quadratic fields.* 2014, <https://arxiv.org/abs/1410.0417>. Part (Schmidt
+    arrangements, circle counts).
+    **John C. Baez.** *The Beauty of Roots.* Notices Amer. Math. Soc. 70, 1495–1497, 2023, <https://arxiv.org/abs/2310.00326>. Abstract. The
+    research notes also name J. Daniel Christensen and Sam Derbyshire; the arXiv record lists Baez alone, so this is unconfirmed.
+    **Danny Calegari, Sarah Koch, Alden Walker.** *Roots, Schottky semigroups, and a proof of Bandt's Conjecture.* 2014,
+    <https://arxiv.org/abs/1410.8542>. Part.
+    **Greg Egan.** *Littlewood applet*, <https://gregegan.net/SCIENCE/Littlewood/Littlewood.html>. Search extract only. Prior art for zooming.
+    **William Duke, Stephan Ramon Garcia, Bob Lutz.** *The graphic nature of Gaussian periods.* 2012, <https://arxiv.org/abs/1212.6825>. Part.
+  - Preset pack:
+    **Jos Leys.** *The mathematics behind the Droste effect*, <https://www.josleys.com/article_show.php?id=82>. Part.
+    **B. de Smit, H. W. Lenstra Jr.** (Escher's *Print Gallery*), 2003,
+    <https://pub.math.leidenuniv.nl/~smitbde/papers/2003-de_smit-lenstra-escher.pdf>. Search extract only; the page did not answer on
+    2026-12-25, so title and venue are not given here.
+    **CindyJS gallery.** *Julia set* (JuliaConjugated), <https://www.cindyjs.org/gallery/main/JuliaConjugated/>. Part. Close prior art for a
+    Droste-twisted Julia set.
+    **Robert L. Devaney.** *The McMullen domain: Satellite Mandelbrot sets and Sierpinski holes.* Conformal Geometry and Dynamics 11, 164–191,
+    2007, <https://doi.org/10.1090/S1088-4173-07-00166-X>. Search extract only.
+    **Jordi Canela, Núria Fagella, Antonio Garijo.** *On a Family of Rational Perturbations of the Doubling Map.* 2015,
+    <https://arxiv.org/abs/1501.03647>. Part.
+    **Johannes Rueckert, Dierk Schleicher.** *On Newton's Method for Entire Functions.* J. London Math. Soc. (2) 75, 659–676, 2007,
+    <https://arxiv.org/abs/math/0505652>. Search extract only.
+    **Jane Hawkins, McClure** (parametrised dynamics of the Weierstrass elliptic function), 2011,
+    <https://janehawkins.web.unc.edu/wp-content/uploads/sites/17111/2018/07/hawk-mccl-2011.pdf>. Search extract only; exact title, venue and
+    McClure's first name not confirmed.
+  - Mutation sheet:
+    **Karl Sims.** *Artificial evolution for computer graphics.* SIGGRAPH 1991, 319–328, <https://doi.org/10.1145/122718.122752>. Part.
+    **Jean-Baptiste Mouret, Jeff Clune.** *Illuminating search spaces by mapping elites.* 2015, <https://arxiv.org/abs/1504.04909>. Abstract.
+    **Jon McCormack, Camilo Cruz Gambardella.** *Complexity and Aesthetics in Generative and Evolutionary Art.* 2022,
+    <https://arxiv.org/abs/2201.01470>. Part.
+  - Flash and stripe checker:
+    **W3C.** *Understanding Success Criterion 2.3.1: Three Flashes or Below Threshold* (WCAG 2.2),
+    <https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html>. Page.
+    **ITU-R.** Recommendation BT.1702-3 (11/2023), guidance on photosensitive epileptic seizures caused by television,
+    <https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1702-3-202311-I!!PDF-E.pdf>. Part.
+  - Additions to filed issues:
+    **Karl Sims.** *Reaction-Diffusion Tutorial*, <https://www.karlsims.com/rd.html>. Page (feed and kill rates varied over the grid).
+  Added 2026-12-25 (idea cards, no issues).
 
 ---
 

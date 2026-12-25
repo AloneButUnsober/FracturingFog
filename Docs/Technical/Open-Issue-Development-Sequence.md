@@ -612,6 +612,7 @@ only if it changes engine code. Order by how much open work each one unblocks:
 | 11 | **U-S1** render surface via composition GPU interop (to file; confirmed 2026-12-24) | F-Q: Phase 4U batch 4U-B and the in-window route of 4U-C. |
 | 12 | **U-S2** Fluent2 under the Redesign tokens (to file; confirmed 2026-12-24) | Phase 4U batch 4U-G (adopt / decline). |
 | 13 | #2378 Magnet 1 as a Potts magnet: temperature plane, free energy, quantum time (one batch; promoted 2026-12-25) | A weighted-orbit-sum channel for later colour work. On go: a Magnet physics view (next one or two slices only). Reads its sources first. |
+| 14 | #2381 self-similar engraving theme: line art on the fractal's own field lines (one batch; promoted 2026-12-25) | A line-art grid that later marks can reuse (halftone inks, guilloche, plotter paths). On go: next one or two slices only. Reads its sources first. |
 
 ### 8.1a Phase 4U — Avalonia 12.2 and UI redesign completion (confirmed 2026-12-24)
 
@@ -777,6 +778,8 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2373 | 2026-12-24 batch 3H (#860, batch parity check): User Equation's Skip Jacobian is lost in batch renders and saved regions | proposed: with 3I (medium); order set by the user |
 | #2376 | 2026-12-25 R&D review of rendering methods: Metropolis Buddhabrot deposits orbits without the 1/score weight, so the picture is biased (read in the code; not yet measured in FF) | proposed: next debt slot (high); order set by the user |
 | #2378 | 2026-12-25 promoted idea card (*Potts magnet lab*), R&D spike | 4 (§8.1, order 13; phase set by the user, last in the list as a new idea) |
+| #2380 | 2026-12-25 R&D review of colouring methods: credits are missing or wrong for stripe average, TIA, curvature average and exponential smoothing (code comments, a theme description, the ColorGen guide) | proposed: next debt slot (medium); order set by the user |
+| #2381 | 2026-12-25 promoted idea card (*Self-similar engraving*), R&D spike | 4 (§8.1, order 14; phase set by the user, last in the list as a new idea) |
 
 ### 9.3 Session log
 
@@ -834,6 +837,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-24 | 3G | PR #2363 merged (3F); #2206, #2028, #2014 closed. RTX 5080: colour check and InPT row green. 3G on `perf/deep-families-1253` at xhigh: #1936, #1938, #1940 and #1952 built, one commit per issue; filed #2364 and #2365. Epic #1253's leftovers are then done. | PR #2366 open: full suite 13,136 passed, 0 failed; RTX 5080 smoke test green. After the merge: 3H. |
 | 2026-12-24 | 3H | PR #2366 (3G) and PR #2367 (Phase 4U documents) merged. 3H on `feat/calcgen-parity-3h` at xhigh: #1979, #1980, #1811, #1814 and #860 built, one commit per issue; #2370, #2371 and #2372 found on the way and fixed; filed #2368, #2369 and #2373. | PR #2374 open: full suite 13,385 passed, 1 failed (three probe switches missing from the switch catalog, fixed and retested); RTX 5080 smoke test green. After the merge: 3I (#2127-#2130). |
 | 2026-12-25 | R&D | Physics + fractals deep research: eight idea cards parked. User promoted one, *Potts magnet lab*, filed as spike #2378 and placed in Phase 4 (§8.1). Filed bug #2376 (Metropolis Buddhabrot bias). Promotion gate: no epic is active; the sources are not all read and the prior-art search was short, so both are step 0 of the spike. | Batch order unchanged. #2378 at effort high when Phase 4 reaches it. |
+| 2026-12-25 | R&D | Fractal art + colour deep research: 13 idea cards added. User promoted one, *Self-similar engraving*, filed as spike #2381 and placed at the end of Phase 4 (§8.1). Filed bug #2380 (colouring credits). Promotion gate: no epic is active; the sources are known from search extracts only and the prior-art search was short, so both are step 0 of the spike. | Batch order unchanged. #2381 at effort high when Phase 4 reaches it. |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -1111,3 +1115,5 @@ or tracker; closes with its slices).
 | #2302 | Shallow GPU: big high-cap frames pay one tail per TDR band on fast GPUs (cap 100k whole set 3.4x... | xhigh | 1Cb |
 | #2376 | Buddhabrot Metropolis sampling draws a biased picture (orbits deposited without the 1/score... | high | next debt slot (proposed) |
 | #2378 | R&D spike: Magnet 1 as a Potts magnet (temperature plane, free energy, quantum time) | high | 4 |
+| #2380 | Credits missing or wrong for stripe average, TIA, curvature average and exponential smoothing | medium | next debt slot (proposed) |
+| #2381 | R&D spike: self-similar engraving theme (line art on the fractal's own field lines) | high | 4 |
