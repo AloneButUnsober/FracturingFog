@@ -96,7 +96,7 @@ public sealed class S1906DeepCentreTests(ITestOutputHelper output)
         var exact = ExactCentre.FromDeep(c, 512);
         IDeepCentre[] calcs =
         [
-            new TearDropCalculator(8, 8), new UserEquationCalculator(8, 8),
+            new TearDropCalculator(8, 8), new UserEquationCalculator(8, 8), new TranscendentalJuliaCalculator(8, 8),
             new FracturingFog.Calculators.Generated.MandelbrotZ2Calculator(8, 8),
             new FracturingFog.Calculators.Generated.BurningShipCalculator(8, 8),
         ];
@@ -166,6 +166,7 @@ public sealed class S1906DeepCentreTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(FractalType.TearDrop)]
+    [InlineData(FractalType.TranscendentalJulia)]
     [InlineData(FractalType.UserEquation)]
     [InlineData(FractalType.GeneratedMandelbrotZ3)]
     [InlineData(FractalType.GeneratedTricorn)]
@@ -197,6 +198,7 @@ public sealed class S1906DeepCentreTests(ITestOutputHelper output)
         foreach (var t in new[] { FractalType.Mandelbrot,
                                   FractalType.Julia, FractalType.Multibrot, FractalType.Tricorn, FractalType.BurningShip, FractalType.Magnet1, FractalType.Magnet2, FractalType.Glynn,   // #1921
                                   FractalType.TearDrop, FractalType.Phoenix, FractalType.Spider,   // #1957
+                                  FractalType.TranscendentalJulia,   // #1940
                                   FractalType.GeneratedMandelbrotZ2, FractalType.GeneratedMandelbrotZ5, FractalType.GeneratedTricorn, FractalType.GeneratedBurningShip })
             Assert.Equal(QualityPreset.Deepest.ZoomMax, AutoExplorer.MaxZoomFor(t));
         foreach (var t in new[] { FractalType.UserEquation })

@@ -1694,7 +1694,8 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   snapshot at doubling counts of the periodic reference's wraps (FF's adaptation, not from the paper);
   #1803: the rebased loops at doubling counts of their rebases; #1804: the LA evaluator's stage
   restarts, and plain Brent on the AT's z' (#1809: the same in the GPU LA kernels, z' between blocks
-  of 32 steps). #1979: Nova / Newton's double loop
+  of 32 steps). #1940: the plain-double end of the transcendental Julia pixels
+  (`PerturbationEngine.Alone`), z compared bit for bit. #1979: Nova / Newton's double loop
   (`NewtonCalculator`), snapshots of z compared bit for bit (the map's state is z alone), then run on to the
   cap's phase of the cycle so every buffer equals a run to the cap; not in the perturbation engine, whose
   state is (m, δ). Suggested for Nova by pauldelbrot (below). #2298: the shallow double-precision

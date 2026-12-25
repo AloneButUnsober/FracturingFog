@@ -59,7 +59,7 @@ FF claims no novelty for perturbation, rebasing, BLA or automatic δ derivation.
 | Generated Tricorn / Burning Ship | CalcGen template | DD / QD direct only (Conj / Folded turn PT off) | QD-direct speed |
 | User Equation, interpreted | `UserEquationCalculator` | double iteration; DD / QD only to place the pixel (Hi limb taken) | ~1e13 |
 | User Equation, Compile & Load | CalcGen hot-load (`_dynamicAltCalculator`) | as Generated: PT for holomorphic polynomials, else DD / QD direct | ~1e58 |
-| Newton / Nova, Halley, Secant, TranscendentalJulia, Logistic, Lyapunov | own calculators | double | ~1e13 |
+| Newton / Nova, Halley, Secant, TranscendentalJulia, Logistic, Lyapunov | own calculators | double (Nova: the engine since #1959, TranscendentalJulia: since #1940) | ~1e13 |
 | Bicomplex / Coquaternion, Julibrot / JulibrotPair | own calculators | double | ~1e13 |
 
 **Plumbing limits that apply to every family but Mandelbrot:**
@@ -589,7 +589,7 @@ in the same PR.
     87 / 176 pixels went to the wrong branch.
   - A signs-only rule then broke the fixed-point view (155 / 176). There |δ| ~ |Z|, and the shift
     can be needed with V + D in the right half-plane.
-- **Deferred:** TranscendentalJulia (axis bailout, no `IDeepCentre`; #1940); tan, the hyperbolic
+- **Deferred:** TranscendentalJulia (axis bailout, no `IDeepCentre`; done in #1940, below); tan, the hyperbolic
   functions and the inverse trig functions; pow with a non-constant exponent. These stay on the
   interpreter, which reports the reason.
 - **Results** (`S1913TranscendentalTests`):
@@ -1045,6 +1045,45 @@ widen the user equation language.
   agree with BigFloat to 2e-8 without the BLA. With it they are up to 6e-5 off, with or without this rule:
   the chaotic part of the orbit amplifies the BLA's own tolerance.
 - **Mutants caught:** each half of the rule removed; a c that is 1e-9 off.
+
+**#1940 as built: TranscendentalJulia.** λ·sin z, λ·cos z and λ·exp z in the dynamic plane
+(`EntirePlan`, `PerturbationEngine.Entire.cs`, `TranscendentalJuliaCalculator.Deep.cs`), from 1e11 on.
+- **Escape on one axis.** |Im z| > R for sin and cos, Re z > R for exp. The reference stops there too, and
+  its iterates are kept modulo 2π along the other axis: a double holds z, and at Re z = 2π·10¹⁵ it would
+  have no digits left for the sine.
+- **The step is built on f′(Z), not on Z.** For sin and cos δ′ = f′(Z)·sin δ + f(Z)·(cos δ − 1), for exp
+  δ′ = f(Z)·(e^δ − 1), with f(Z) and f′(Z) taken from the BigFloat reference. The first version differenced
+  through Z in double, as R2 plans do. Near a critical point that is not 0 (π/2 + kπ here) Z in double is
+  ~1e-16 off, and so is f′(Z): a frame that passes one while it spans 1e-20 had 16 of 160 pixels right.
+- **Its own exponents.** δ and dz/dz₀ carry an exponent on every step, because the passage of a critical
+  point turns δ into about δ²/2, and can take it below 1e-300 again long after the start.
+- **The reference's precision is measured.** For the same reason pixels come closer together on the way than
+  they are in the view, and the zoom's own precision is then too small (42 of 160 right at a span of 1e-60).
+  `EntireOrbitBits` follows one pixel's δ along the reference; when it needs more, the reference is computed
+  again with it.
+- **Alone.** Once |δ| is ~1e-3 a pixel goes on in plain double without the reference. The usual glitch test
+  does not fit these maps: f′ of e^z is e^z itself, so it fires wherever Re δ is a few units below 0, and
+  half an exp frame went to direct BigFloat. The loop stops when z repeats exactly (Brent, §10).
+- **Colours** use the crossing itself: the engine hands over z one step before the escape, and the
+  calculator repeats that step with the double loop's own code. Fixed on the way: with R above ~709 a step
+  that overflowed gave NaN, and the smooth count jumped by a band.
+- **BigFloatMath:** `ModTwoPi`; sin, cos, sinh and cosh of a vanishing argument return at once (the guard
+  bits followed the argument's exponent, and e^(−10¹⁰) never returned); `Exp` and `SinCos` no longer throw
+  past 1e15.
+- **Speed** (1920×1080, 600 iterations, Release on an i5-13420H, `--batch` time with colouring): sin at
+  1e40 / 1e100 2,277 / 1,328 ms, exp at 1e40 356 ms; the double loop at the switch takes 1,550 ms (sin). The
+  two loops are compiled with `AggressiveOptimization`: with the runtime's profile-guided tiers the same
+  frame took 5 times as long, and later frames did not all recover.
+- **Tests** (`S1940TranscendentalJuliaDeepTests`, all against direct BigFloat iteration): repelling fixed
+  points of the three maps at 1e11, 1e40, 1e100 and 1e320, a view at 2π·10¹⁵, passages of a critical point
+  at spans from 0.5 to 1e-290, an escaping centre, R = 1000: every sampled count equal, no pixel left to
+  direct iteration. Against the double loop at 1e11: 99.2–99.5 % equal counts, the double loop being the
+  noisier side.
+- **Mutants caught:** the modulo-2π reduction, f′ from Z in double, the two halves of the step, the
+  exponents of δ and of the derivative, the measured precision and its attracting-cycle rule, the skip
+  radius's three limits, the escape inside a skip, the NaN crossing.
+- **Found on the way, in other families:** the same two precision traps (see the issues filed with this
+  change).
 
 ## 10. Prior art and credits
 

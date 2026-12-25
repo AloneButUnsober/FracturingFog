@@ -102,11 +102,16 @@ namespace FracturingFog.FFMath
             return AtanhSeries2(BigFloat.Div(One(wp), BigFloat.FromDouble(3, wp), wp), wp).WithPrecision(q);
         });
 
-        /// <summary>e^x.</summary>
+        // #1940 — |x| so small that sin x = sinh x = x and cos x = cosh x = 1 to p bits (x²/2 < 2^−p). It also
+        // keeps the guard bits a small x needs below p/2: an orbit of λ·e^z reaches values like 10^(−10⁹).
+        private static bool Tiny(BigFloat x, int p) => Ilog2(x) < -(p / 2 + 4);
+
+        /// <summary>e^x (0 for x ≤ −1e15, below every number an orbit can tell from it).</summary>
         public static BigFloat Exp(BigFloat x, int p)
         {
             if (x.IsZero) return One(p);
             double xd = x.ToDouble();
+            if (xd <= -1e15) return BigFloat.Zero(p);   // #1940
             if (!(Math.Abs(xd) < 1e15)) throw new ArgumentOutOfRangeException(nameof(x), "|x| ≥ 1e15");
             // x = k·ln 2 + r, |r| ≤ ~½ ln 2; then r/2^s, with s ~ √wp.
             long k = (long)Math.Round(xd / Math.Log(2));
@@ -144,8 +149,9 @@ namespace FracturingFog.FFMath
         public static (BigFloat Sin, BigFloat Cos) SinCos(BigFloat x, int p)
         {
             if (x.IsZero) return (BigFloat.Zero(p), One(p));
+            if (Tiny(x, p)) return (x.WithPrecision(p), One(p));
             double xd = x.ToDouble();
-            if (!(Math.Abs(xd) < 1e15)) throw new ArgumentOutOfRangeException(nameof(x), "|x| ≥ 1e15");
+            if (!(Math.Abs(xd) < 1e15)) { x = ModTwoPi(x, p + 32); xd = x.ToDouble(); if (x.IsZero) return (BigFloat.Zero(p), One(p)); }   // #1940
             int s = (int)Math.Sqrt(p) / 2 + 4;
             // Reducing modulo 2π loses the bits of k; a tiny x loses none but needs relative precision.
             long k = (long)Math.Round(xd / (2 * Math.PI));
@@ -175,6 +181,17 @@ namespace FracturingFog.FFMath
                 sn = ns;
             }
             return (sn.WithPrecision(p), cs.WithPrecision(p));
+        }
+
+        /// <summary>#1940 — x − 2π·k for the integer k that brings it into [−π, π] (to rounding), for any size
+        /// of x. The result has as many correct bits as x has below 2π.</summary>
+        public static BigFloat ModTwoPi(BigFloat x, int p)
+        {
+            if (x.IsZero) return x;
+            int big = (int)Math.Max(0, Ilog2(x) + 1), wp = Math.Max(p, x.Precision) + big + 32;
+            var twoPi = Pi(wp).ScaleB(1);
+            var k = Round(BigFloat.Div(x.WithPrecision(wp), twoPi, wp), wp);
+            return BigFloat.Sub(x.WithPrecision(wp), BigFloat.Mul(k, twoPi, wp), wp).WithPrecision(p);
         }
 
         /// <summary>arctan x.</summary>
@@ -270,6 +287,7 @@ namespace FracturingFog.FFMath
         private static (BigFloat Sinh, BigFloat Cosh) SinhCosh(BigFloat y, int p)
         {
             if (y.IsZero) return (BigFloat.Zero(p), One(p));
+            if (Tiny(y, p)) return (y.WithPrecision(p), One(p));
             int wp = p + 16 + (int)Math.Max(0, -Ilog2(y));
             var ep = Exp(y, wp);
             var em = BigFloat.Div(One(wp), ep, wp);

@@ -50,6 +50,21 @@ estimate, so 2D themes, Relief 3D and the 3D themes all work.
 Each is also a batch `--param Key=Value`. Try `Exp` with λ = 0.3 (a bouquet of
 hairs), then raise λ past 1 / e ≈ 0.368 and watch the set explode.
 
+## Deep zoom
+
+Past 1e11 the shared perturbation engine draws these maps (a high-precision
+reference orbit with double-precision offsets), down to the same depth as the
+other 2D families. The reference is kept modulo 2π along the axis on which the
+map repeats, so a view far out on that axis (Re z around 10¹⁵, say) is exact too.
+
+- Give the centre with enough digits: a zoom of 1e40 needs a centre with more
+  than 40. Saved regions and `--x` / `--y` carry them.
+- An orbit that settles on an exact cycle is recognised, so black areas stay fast
+  at a high iteration cap.
+- Good places are repelling fixed points, where λ · f(z) = z: the picture around
+  one repeats itself at every depth. For sin z with λ = 1, one is near
+  7.4977 + 2.7687i.
+
 ## As a User Equation
 
 The axis bailout is the part a plain |z| test can't express, so the built-in type
