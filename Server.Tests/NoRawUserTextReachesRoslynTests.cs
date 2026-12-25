@@ -82,4 +82,33 @@ public sealed class NoRawUserTextReachesRoslynTests
         Assert.True(gen.Ok, gen.Error);
         Assert.False(string.IsNullOrWhiteSpace(gen.Source));
     }
+
+    // The equation language and the colour DSL have // and /* */ comments, whose text passes the parse. C# ends a
+    // // comment at any of its line terminators, the DSLs at \n only, so the generated file's comment has to
+    // hold none of them.
+    public static TheoryData<string> LineTerminators() => new() { "\r", "\n", "\u0085", "\u2028", "\u2029" };
+
+    private static void AssertOneClass(string source, string evil)
+    {
+        var root = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(source).GetRoot();
+        var types = System.Linq.Enumerable.OfType<Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax>(root.DescendantNodes());
+        Assert.DoesNotContain(types, t => t.Identifier.Text == evil);
+    }
+
+    [Theory]
+    [MemberData(nameof(LineTerminators))]
+    public void Comment_Text_Stays_In_The_Generated_Comment(string newline)
+    {
+        foreach (var hostile in new[] { $"z*z + c // x{newline}// y{newline}class Evil {{ }}", $"z*z + c /* x{newline}class Evil {{ }} */" })
+        {
+            var gen = CalcGen.Generate(hostile, "AuditComment");
+            if (gen.Ok) AssertOneClass(gen.Source, "Evil");
+        }
+        foreach (var hostile in new[] { $"// x{newline}// y{newline}class Evil {{ }}\nreturn hsv(0.5, 1, 1);", $"/* x{newline}class Evil {{ }} */ return hsv(0.5, 1, 1);" })
+        {
+            var gen = ColorGenApiT.Generate(hostile, "AuditComment",
+                new global::FracturingFog.ColorGen.GenerateOptions { ThemeName = $"a{newline}b", Description = $"c{newline}d" });
+            if (gen.Ok) AssertOneClass(gen.Source, "Evil");
+        }
+    }
 }

@@ -621,11 +621,13 @@ public static class CalculatorGenApi
         return reader.ReadToEnd();
     }
 
-    /// <summary>Collapse CR/LF (and any following comment-continuation
-    /// whitespace) to single spaces so a multi-line source can be embedded in a
-    /// one-line `//` comment without its later lines escaping the comment.</summary>
+    /// <summary>Collapse every C# line terminator (CR, LF, U+0085, U+2028, U+2029:
+    /// each ends a `//` comment) to a space, so a multi-line source, or the text of a
+    /// comment in it, can be embedded in a one-line `//` comment without the rest
+    /// becoming code (#2370).</summary>
     private static string OneLine(string s)
         => string.IsNullOrEmpty(s)
             ? string.Empty
-            : s.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
+            : s.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ')
+               .Replace('\u0085', ' ').Replace('\u2028', ' ').Replace('\u2029', ' ');
 }
