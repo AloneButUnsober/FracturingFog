@@ -2401,6 +2401,8 @@ namespace FracturingFog.Models
                     UserEquationColorInterior = p.UserEquationColorInterior ? true : null,
                     UserEquationPotential = string.IsNullOrWhiteSpace(p.UserEquationPotential) ? null : p.UserEquationPotential.Trim(),
                     UserEquationNewtonRoots = string.IsNullOrWhiteSpace(p.UserEquationNewtonRoots) ? null : p.UserEquationNewtonRoots.Trim(),
+                    ChaosEarlyOut = p.ChaosEarlyOut ? true : null,                                 // #1980
+                    ChaosEarlyOutLog10 = p.ChaosEarlyOutLog10 != 200 ? p.ChaosEarlyOutLog10 : null,
                 },
                 // #1249 — Sandbox shares the escape radius and bailout knobs.
                 FractalType.Sandbox => new RegionFractalParams

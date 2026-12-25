@@ -247,6 +247,7 @@ public sealed class UserEquationViewModel : ViewModelBase
 
     private void RefreshCalcGenReport()
     {
+        this.RaisePropertyChanged(nameof(ChaosStatus));   // #1980: the equation or 'Bail if' changed
         if (_lastPreview is not { } p) { CalcGenReport = string.Empty; return; }
         if (!p.Ok)
         {
@@ -369,6 +370,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             _params.UserEquationPotential = next;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(IsRealNewton));
+            this.RaisePropertyChanged(nameof(ChaosStatus));
             this.RaisePropertyChanged(nameof(RealNewtonStatus));
             Basins.Reload();   // #2285
             RenderRequested?.Invoke();
@@ -436,6 +438,54 @@ public sealed class UserEquationViewModel : ViewModelBase
             _params.UserEquationSkipJacobian = value;
             this.RaisePropertyChanged();
             RenderRequested?.Invoke();
+        }
+    }
+
+    // ── Chaos early-out (#1980) ──
+    // Stops a pixel that has not converged once its orbit's multiplier passes 10^threshold. Only for
+    // maps where nothing escapes (Newton / Nova steps with a convergence 'Bail if'); ChaosStatus says why
+    // it is not used on the current equation.
+    public bool ChaosEarlyOut
+    {
+        get => _params.ChaosEarlyOut;
+        set
+        {
+            if (_params.ChaosEarlyOut == value) return;
+            _params.ChaosEarlyOut = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(ChaosStatus));
+            RenderRequested?.Invoke();
+        }
+    }
+
+    public double ChaosEarlyOutLog10
+    {
+        get => _params.ChaosEarlyOutLog10;
+        set
+        {
+            double v = double.IsFinite(value) ? Math.Clamp(value, 10, 300) : 200;
+            if (_params.ChaosEarlyOutLog10 == v) return;
+            _params.ChaosEarlyOutLog10 = v;
+            this.RaisePropertyChanged();
+            if (ChaosEarlyOut) RenderRequested?.Invoke();
+        }
+    }
+
+    /// <summary>Empty while the early-out is off or in use, else why it is not used.</summary>
+    public string ChaosStatus
+    {
+        get
+        {
+            if (!ChaosEarlyOut) return string.Empty;
+            if (IsRealNewton) return "Chaos early-out not used: Newton Φ replaces the equation.";
+            try
+            {
+                var cond = _params.UserEquationBailoutCondition?.Trim();
+                string? why = ChaosEarlyOutRule.Refusal(SandboxExpression.Parse(_params.UserEquationSource ?? string.Empty),
+                    string.IsNullOrEmpty(cond) ? null : SandboxExpression.Parse(cond), [new System.Numerics.Complex(0.3, 0.2)]);
+                return why == null ? string.Empty : $"Chaos early-out not used: {why}.";
+            }
+            catch (Exception) { return string.Empty; }   // the editor already shows the parse error
         }
     }
 

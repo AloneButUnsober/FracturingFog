@@ -9,6 +9,8 @@
 // frame time at two caps shows whether an in-set pixel runs to the cap (it skips instead).
 // Runs alternate off / on after a warm-up; the median of FF_PERIOD_REPS (default 9). FF_PERIOD_CAP
 // (default 2000). FF_PERIOD_ONLY=<text> runs the rows whose name contains it. Exit 1 when a pixel differs.
+// Last, #1980: the opt-in chaos early-out on User Equations (off / on at two caps), with the pixels whose
+// colour it changed (allowed: a pixel that would have settled or escaped after a chaotic stretch).
 // The idea is pauldelbrot's (fractalforums.org topic 5693; Docs/Resources-Bibliography.md).
 
 using System;
@@ -141,6 +143,36 @@ namespace FracturingFog
                 var st = c.LastPerturbationStats;
                 Console.WriteLine($"{name} ({c.LastPrecisionLabel}) | {100.0 * c.IterationBuffer.Count(n => n >= 16000) / (w * h):F1}% | {lo:F1} | {hi:F1} | {st.GlitchedPixels} | {st.References} | {st.DirectPixels}");
             }
+            Console.WriteLine();
+            Console.WriteLine("User Equation, chaos early-out | cap | off ms | on ms | speed-up | stopped | iterations saved, of cap x pixels | pixels that differ");
+            const string settle = "abs(z - prev) < 0.000001";
+            foreach (var (name, eq, seed, x, y, zoom) in new[]
+            {
+                ("chaos, doubling map", "c * (z*z + 1)^2 / (4*z*(z*z - 1))", "0.3 + 0.4*i", 0.9, 0.2, 2.2),   // Milnor, arXiv:math/0402147
+                ("chaos, Nova", "z - (z^3 - 1)/(3*z^2) + c", "1", -0.45, 0.0, 12.0),
+                ("chaos, Newton", "z - (z^3 - 1)/(3*z^2)", "c", 0.0, 0.0, 1.0),
+            })
+                foreach (int n in new[] { cap, 4 * cap })
+                {
+                    if (only != null && !name.Contains(only, StringComparison.OrdinalIgnoreCase)) continue;
+                    UserEquationCalculator Make(bool on)
+                    {
+                        var c = User(eq, x, y, zoom);
+                        var p = c.FractalParameters;
+                        p.UserEquationSeed = seed; p.UserEquationBailoutCondition = settle; p.UserEquationBailoutReplacesModulus = true;
+                        p.ChaosEarlyOut = on; c.MaxIterations = n;
+                        return c;
+                    }
+                    var off = Make(false); var with = Make(true);
+                    Time(off); Time(with);
+                    var a = new List<double>(); var b = new List<double>();
+                    for (int i = 0; i < Math.Min(reps, 3); i++) { a.Add(Time(off)); b.Add(Time(with)); }
+                    int diff = 0;
+                    for (int i = 0; i < w * h; i++) if (off.ColorBuffer[i] != with.ColorBuffer[i]) diff++;
+                    double ms0 = Median(a), ms1 = Median(b);
+                    var (px, saved) = with.LastChaosStops;
+                    Console.WriteLine($"{name} | {n} | {ms0:F0} | {ms1:F0} | {ms0 / ms1:F2}x | {100.0 * px / (w * h):F1}% | {100.0 * saved / ((double)n * w * h):F1}% | {diff}{(with.LastChaosSkip is { } why ? $" | not used: {why}" : "")}");
+                }
             Console.WriteLine(bad == 0 ? "OK" : $"FAILED: {bad} pixels differ");
             return bad == 0 ? 0 : 1;
         }

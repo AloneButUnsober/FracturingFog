@@ -60,6 +60,21 @@ The equation language (variables, operators, functions and statements) is descri
              (converge: Newton / Magnet / Nova)
 ```
 
+### Chaos early-out
+
+For Newton and Nova style equations with a Bail if that tests for convergence. When it is on, a pixel that
+has not converged stops once its orbit's multiplier, the product of |f′(z)| along the orbit, passes 10 to the
+Threshold (default 200). It is coloured as in set.
+
+- It helps where orbits are chaotic and Iterations is high: about three times faster on a map whose orbits
+  never settle, at 8,000 iterations. Elsewhere it costs time, up to twice as much, so it is off by default.
+- It can stop a pixel that would have converged after a long chaotic stretch.
+- It is not used on escape-time equations such as `z*z + c`, or without a Bail if. The line under the switch
+  says why. Frames are then unchanged.
+- Batch: `--param ChaosEarlyOut=true` and `--param ChaosEarlyOutLog10=200`.
+
+The idea is pauldelbrot's (fractalforums.org).
+
 ## Real 2D Newton basins (Newton Φ)
 
 Fill 'Newton Φ' with a real potential Φ(x, y) and the User Equation

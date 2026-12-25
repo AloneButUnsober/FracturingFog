@@ -473,7 +473,8 @@ namespace FracturingFog.Models
         /// <summary>#1294 — the fixed c added each step in Nova Julia mode.</summary>
         public Complex NovaJuliaC { get; set; } = new Complex(-0.5, 0.0);
 
-        /// <summary>#1980 — opt-in chaos early-out for maps where nothing escapes (Nova, Newton): a pixel
+        /// <summary>#1980 — opt-in chaos early-out for maps where nothing escapes (Nova, Newton, and User
+        /// Equations of that kind: ChaosEarlyOutRule): a pixel
         /// that has not converged stops once its orbit's multiplier |Π f′(z_n)| passes
         /// 10^<see cref="ChaosEarlyOutLog10"/>, and colours as non-converged (as at the iteration cap).
         /// Off by default (frames unchanged). Idea: pauldelbrot, fractalforums.org topic 5693.</summary>

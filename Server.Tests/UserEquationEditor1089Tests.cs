@@ -246,6 +246,35 @@ public sealed class UserEquationEditor1089Tests
         Assert.False(vm.StatusIsError);
     }
 
+    // #1980 — the chaos early-out's controls: a re-render when it matters, and the reason when it is not used.
+    [Fact]
+    public void ChaosEarlyOut_Renders_And_Says_Why_It_Is_Not_Used()
+    {
+        var p = new FractalParameters { UserEquationSource = "z*z + c" };
+        var vm = NewEditor(p);
+        int renders = 0; var raised = new System.Collections.Generic.List<string?>();
+        vm.RenderRequested += () => renders++;
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        Assert.Equal("", vm.ChaosStatus);
+        vm.ChaosEarlyOutLog10 = 150;                 // off: nothing to render
+        Assert.Equal((0, 150.0), (renders, p.ChaosEarlyOutLog10));
+        vm.ChaosEarlyOut = true;
+        Assert.True(p.ChaosEarlyOut);
+        Assert.Equal(1, renders);
+        Assert.Contains("Bail if", vm.ChaosStatus);
+        vm.BailoutCondition = "abs(z - prev) < 0.0001";
+        Assert.Contains("infinity", vm.ChaosStatus);
+        raised.Clear();
+        vm.Source = "z - (z^3 - 1)/(3*z^2) + c";
+        vm.TriggerCompile();
+        Assert.Contains(nameof(vm.ChaosStatus), raised);
+        Assert.Equal("", vm.ChaosStatus);
+        vm.ChaosEarlyOutLog10 = 9000;                // clamped
+        Assert.Equal(300, p.ChaosEarlyOutLog10);
+        vm.RealNewtonPotential = "x^2 + y^2";
+        Assert.Contains("Newton", vm.ChaosStatus);
+    }
+
     // Morph validates with the equation language, as each frame's compile does
     // (let / && only exist there, not in CalcGen's older dialect).
     [Fact]

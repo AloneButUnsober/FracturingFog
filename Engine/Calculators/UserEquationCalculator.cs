@@ -315,6 +315,16 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
     /// is in set at any cap. On by default; every buffer is byte-identical either way.</summary>
     public bool Periodicity { get; set; } = true;
 
+    /// <summary>#1980 — why the last frame did not use the chaos early-out although it is on
+    /// (<see cref="ChaosEarlyOutRule"/>); null when it did, or when it is off.</summary>
+    public string? LastChaosSkip { get; private set; }
+
+    /// <summary>#1980 — the pixels of the last frame that the chaos early-out stopped, and the iterations
+    /// they had left.</summary>
+    public (long Pixels, long IterationsSaved) LastChaosStops => (Interlocked.Read(ref _chaosStops), Interlocked.Read(ref _chaosSaved));
+
+    private long _chaosStops, _chaosSaved;
+
     private long _periodicPixels;
 
     /// <summary>#1979 — the pixels of the last frame that the check stopped.</summary>
@@ -323,6 +333,8 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
     public void Calculate(CancellationToken ct = default)
     {
         Interlocked.Exchange(ref _periodicPixels, 0);
+        Interlocked.Exchange(ref _chaosStops, 0); Interlocked.Exchange(ref _chaosSaved, 0);   // #1980
+        LastChaosSkip = null;
         ResetRotationDomain();   // #1984
         if (TryCalculateRealNewton(ct)) return;   // #1989 — a real potential: Newton basins, not escape time
         // Lazily (re)compile from FractalParameters.UserEquationSource whenever it
@@ -474,11 +486,29 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
         bool cycles = Periodicity && !colorInterior && !sbx.ReadsIteration && cond?.ReadsIteration != true;
         bool stateHasPrev = sbx.ReadsPrev || cond?.ReadsPrev == true;
 
+        // #1980 — the opt-in chaos early-out, only for maps where infinity does not attract. c at the frame's
+        // corners, edges and centre: whether it attracts can depend on c.
+        bool chaosOut = FractalParameters.ChaosEarlyOut;
+        double chaosLog2Sq = NewtonCalculator.ChaosLog2Squared(FractalParameters.ChaosEarlyOutLog10);
+        if (chaosOut)
+        {
+            var cs = new Complex[9];
+            for (int k = 0; k < 9; k++)
+            {
+                double ox = (k % 3 - 1) * 0.5 * width * scale, oy = (k / 3 - 1) * 0.5 * height * scale;
+                cs[k] = new Complex(centerX + ox * cosA - oy * sinA, centerY + ox * sinA + oy * cosA);
+            }
+            LastChaosSkip = ChaosEarlyOutRule.Refusal(sbx, cond, cs);
+            chaosOut = LastChaosSkip == null;
+        }
+
         byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1382
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
             if (ct.IsCancellationRequested) return;
             long stopped = 0;   // #1979
+            long chaosStops = 0, chaosSaved = 0;   // #1980
+            CxDual[]? chaosDual = chaosOut && sbx.IsHolomorphic ? sbx.NewDualEnv() : null;
             double dy = (y - height * 0.5) * scale;
             double dyCos = dy * cosA;
             double dySin = dy * sinA;
@@ -573,6 +603,22 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                     stopped++;
                     return true;
                 }
+                // #1980 — the orbit's multiplier |Π f′(z_n)|² (|det Π J| for a step that is not holomorphic) as
+                // mul · 2^mulE, over the steps taken so far. From the first iterate on: a parameter plane
+                // starts at a critical point, which would pin the product to 0.
+                double mul = 1; long mulE = 0;
+                bool Chaotic(int n, Complex zz)
+                {
+                    if (FracturingFog.Perturbation.PerturbationEngine.Chaotic(mul, mulE, chaosLog2Sq))
+                    {
+                        chaosStops++; chaosSaved += maxIt - n;
+                        return true;
+                    }
+                    if (n > 0)
+                        FracturingFog.Perturbation.PerturbationEngine.MulIn(ref mul, ref mulE,
+                            ChaosEarlyOutRule.Expansion(sbx, zz, c, n, chaosDual, env));
+                    return false;
+                }
                 int iter;
                 if (skipJacobian)
                 {
@@ -587,6 +633,7 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                         if (orbitMap != null && iter > 0)
                             orbitMap.Sample(ref acc, z.Real, z.Imaginary, cx, cy, iter);
                         if (cond != null && Cond(z, c, iter, prevZ)) { converged = !replacesModulus; break; }   // #544/#859
+                        if (chaosOut && Chaotic(iter, z)) { iter = maxIt; break; }   // #1980: after the stop tests
                         try { var zn = Step(z, c, iter, prevZ); prevZ = z; z = zn; }
                         catch { iter = maxIt; break; }
                         if (Repeats(iter, z, prevZ)) { iter = maxIt; break; }
@@ -602,6 +649,7 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                         if (orbitMap != null && iter > 0)
                             orbitMap.Sample(ref acc, z.Real, z.Imaginary, cx, cy, iter);
                         if (cond != null && Cond(z, c, iter, prevZ)) { converged = !replacesModulus; break; }   // #544/#859
+                        if (chaosOut && Chaotic(iter, z)) { iter = maxIt; break; }   // #1980: after the stop tests
                         try
                         {
                             var (zn, dzn) = StepD(z, dz, c, iter, prevZ, prevDz);
@@ -621,6 +669,7 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                         if (orbitMap != null && iter > 0)
                             orbitMap.Sample(ref acc, z.Real, z.Imaginary, cx, cy, iter);
                         if (cond != null && Cond(z, c, iter, prevZ)) { converged = !replacesModulus; break; }   // #544/#859
+                        if (chaosOut && Chaotic(iter, z)) { iter = maxIt; break; }   // #1980: after the stop tests
                         try
                         {
                             var zn = Step(z, c, iter, prevZ);
@@ -749,6 +798,7 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                 }
             }
             if (stopped != 0) Interlocked.Add(ref _periodicPixels, stopped);
+            if (chaosStops != 0) { Interlocked.Add(ref _chaosStops, chaosStops); Interlocked.Add(ref _chaosSaved, chaosSaved); }
         });
         ApplyRotationDomain(sbx, seed, cond, effBailout2, replacesModulus, scale, cosA, sinA, aaMask, ct);   // #1984 opt-in
     }

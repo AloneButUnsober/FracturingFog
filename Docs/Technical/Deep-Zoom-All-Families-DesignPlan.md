@@ -1032,6 +1032,29 @@ escape-time loop. On by default (`Periodicity`); with it on and off every buffer
   The engine at 320×180, cap 4,000, a minibrot beside an escaping reference: Multibrot 1.85×, Burning Ship
   1.24×, Tricorn 1.08×.
 
+**#1980 for User Equations, as built.** The same parameters, in the interpreter's loops
+(`UserEquationCalculator`); a 'Bail if' keeps a frame there anyway. Holomorphic steps multiply |f′|² from
+the exact derivative, others |det J| by differences.
+- **Where it may run** (`Equations/ChaosEarlyOutRule.cs`). Exterior pixels of an escape-time picture have
+  huge derivatives too, just before they escape. So the equation is asked first, at |z| = 10³ and 10⁶ in 16
+  directions, for c at nine points of the frame: |f(z)| < |z| must hold (orbits come back from infinity) and
+  the 'Bail if' must not (it tests for convergence, not escape). z² + c, sin and the Magnet maps are
+  refused; Newton and Nova steps pass. Also refused: no 'Bail if', a step that reads `prev`, or anything that
+  reads the iteration number. The frame is then unchanged, and the editor gives the reason.
+- **Here it does pay, on chaotic maps.** Nova has almost no chaotic area; c·(z² + 1)² / (4z(z² − 1)), a
+  Lattès map times c, has a lot. Elsewhere the derivative doubles the cost. Off / on, 240×160, 12 threads,
+  medians of 3 (`--periodicityprobe`, `FF_PERIOD_ONLY=chaos`):
+
+  | map | cap | off | on | speed-up | pixels stopped |
+  |---|---|---|---|---|---|
+  | Lattès map times c | 2,000 | 2814 ms | 2506 ms | 1.1× | 66 % |
+  | Lattès map times c | 8,000 | 9769 ms | 3159 ms | 3.1× | 68 % |
+  | Nova, minibrot view | 2,000 | 599 ms | 1148 ms | 0.5× | 0 % |
+  | Nova, minibrot view | 8,000 | 892 ms | 1718 ms | 0.5× | 0.1 % |
+
+  No pixel changed colour in these frames. At 10^60 instead of 10^200, 700 to 704 of 704 sampled pixels
+  agree with direct iteration.
+
 **#1938 as built: BLA for two states.**
 - **`Bla4`** (`Engine/Perturbation/Bla4.cs`): the state is (z, w) in R⁴, so A is 4×4 and B is 4×2. It is
   Zhuoran's BLA with operator norms (§10), as `Bla2` is. A is kept as four 2×2 blocks, and its norm is

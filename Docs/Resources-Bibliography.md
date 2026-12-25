@@ -60,6 +60,11 @@ on record — see [Corrected attributions](#corrected-attributions).
   map's rotation number (golden mean: t ≈ 0.6151729518), so the test does not depend on a quoted value.
 - **John W. Milnor.** *Cubic polynomial maps with periodic critical orbit.* arXiv:0910.1866, 2009.
   Escape regions of the two-critical-point family (dual-orbit research).
+- **John W. Milnor.** *On Lattès maps.* arXiv:math/0402147, 2004 (v2, September 2004). An exposition of
+  Lattès' 1918 paper: rational maps that come from a torus, whose Julia set is the whole sphere. #1980's
+  chaotic test case for User Equations is c times such a map, (z² + 1)² / (4z(z² − 1)): x(P) → x(2P) on
+  y² = x³ − x. FF worked the form out from the curve's tangents; it was not checked against the paper
+  (`Server.Tests/S1980UserEquationChaosTests.cs`, `Probes/PeriodicityProbe.cs`).
 - **Robert L. Devaney.** *An Introduction to Chaotic Dynamical Systems.* Addison-Wesley (2nd ed.
   1989; later editions CRC Press). The exponential family and broader chaos background.
 - **Wolf Jung.** *Mandel — Software for Complex Dynamics.* <https://mndynamics.com/indexp.html>.
@@ -2708,7 +2713,9 @@ Programs and galleries the project measured itself against, learned from, or pay
   Nova / Newton's double loop, then in every escape-time loop and the perturbation engine, on by default,
   frames unchanged; `--periodicityprobe`) and #1980 (the opt-in chaos early-out,
   `FractalParameters.ChaosEarlyOut`: the orbit's multiplier |Π f′(z_n)| from the first iterate on, det of
-  the BLA's A across skips); measured with `--novaearlyoutprobe` (`Probes/NovaEarlyOutProbe.cs`). FF's
+  the BLA's A across skips; and in User Equations where infinity does not attract,
+  `Equations/ChaosEarlyOutRule.cs`); measured with `--novaearlyoutprobe` (`Probes/NovaEarlyOutProbe.cs`)
+  and `--periodicityprobe`. FF's
   choices (the multiplier rather than dz/dc, leaving out the critical start point, bit-exact repeats and
   the cap-phase run-on) are FF's, not the post's. Issue #1981 (rotation-domain colouring) comes from the
   same post: a non-converging orbit's Lyapunov exponent from the running derivative, within about 1e-5 of 0
