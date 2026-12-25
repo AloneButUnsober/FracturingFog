@@ -49,6 +49,10 @@ The runtime drives the standard escape-time loop:
 Bailout (radius 32), smoothing, and color mapping mirror the
 Mandelbrot path.
 
+The smooth count follows the User Equation's [Smoothing](user-equation.md#smoothing) setting: Auto measures the
+degree of an equation whose exponent changes from step to step, and keeps degree 2 for every other one. Batch:
+`--param UserEquationSmoothing=Measured`.
+
 The equation language (variables, operators, functions and statements) is described once, on the [Equation language](../../reference/equation-grammar.md) page.
 
 ## Type Rules

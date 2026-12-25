@@ -1782,6 +1782,22 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   *Prime Escape (Gold-Cyan)* theme (#1486) colours by the integer count instead, using the smooth count
   only for the drift of its dimmed composites and as its `n = floor(smooth)` fallback (which lags n by
   log2 log2 of the bailout radius, per this formula).
+<a id="makin-auto-power"></a>
+
+- **David Makin.** *Smooth iteration alternative - new ?*, Fractal Forums, Programming board, posts of 6 and
+  9 May 2010, <http://www.fractalforums.com/programming/smooth-iteration-alternative-new/> (read in the
+  Internet Archive's copy of 7 March 2020). The smooth count without a known degree:
+  `iter - log(log|z|/log B) / log(log|z|/log|z_old|)`, the degree being measured from the last two iterates
+  ("auto-power"). Makin notes that it also works for exp(z) + c and sin(z) + c and joins at the iteration
+  boundaries wherever the picture itself does. Reply 3 of the same topic, by **reesej2**, simplifies the
+  expression. Makin had used it before for the Mandelbox: *Mandelbox smooth iteration count*, Fractal Forums,
+  14 April 2010, <http://www.fractalforums.com/3d-fractal-generation/mandelbox-smooth-iteration-count/>.
+  A relative for convergent maps: **fractalrebel**, *Smooth colouring of convergent fractals*, Fractal Forums,
+  25 June 2011, <http://www.fractalforums.com/programming/smooth-colouring-of-convergent-fractals/>. FF uses
+  Makin's count for the User Equation's *Measured degree* smoothing (#2127,
+  `Engine/Calculators/EquationEscape.cs`), with
+  ½ ln(2 + |z|²) in place of ln |z| (defined and smooth at z = 0), and with surface normals taken from the
+  gradient of the same count.
 <a id="barrallo-jones-gaussian-integer"></a>
 
 - **Javier Barrallo, Damien M. Jones.** *Coloring Algorithms for Dynamical Systems in the Complex

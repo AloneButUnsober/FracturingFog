@@ -590,6 +590,12 @@ structure appear.
 > touching anything else. `sin`, `log`, `exp∘`-nested and `1/z`-style maps almost
 > always need a small radius.
 
+**Smoothing** (next to it) says how the count between two iterations is worked out. The usual formula fits
+`z^2` maps. For other maps, such as `sin(z) + c` or `z^5 + c`, choose *Measured degree*: the growth is then taken
+from the orbit's own last step and the bands join at any radius. *Auto* (the default) measures only equations
+whose exponent changes from step to step, such as `cos(3*z + 1)^(2*n) + c`. Batch:
+`--param UserEquationSmoothing=Measured`. The method is David Makin's (Fractal Forums, 2010).
+
 ### 11.2 z₀ seed — Julia sets and critical-point seeding (`z₀ seed`)
 
 By default the orbit starts at `z₀ = 0`. The seed box is a DSL expression for a

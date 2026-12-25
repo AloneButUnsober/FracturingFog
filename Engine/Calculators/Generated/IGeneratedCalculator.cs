@@ -27,6 +27,9 @@ public interface IGeneratedCalculator : IFractalCalculator, IAdaptiveAaCalculato
     /// <summary>#1811 — decide it per frame (FractalParameters.SolidRegionAuto).</summary>
     bool SolidRegionAuto { get; set; }
 
+    /// <summary>#2127 — how an escaped pixel gets its smooth count (FractalParameters.UserEquationSmoothing).</summary>
+    EquationSmoothing Smoothing { get; set; }
+
     /// <summary>#1811 — the pixel mask, with what the last frame's solid-region passes did.</summary>
     FrameMask Pass { get; }
 }
@@ -35,12 +38,14 @@ public static class GeneratedCalculatorSettings
 {
     /// <summary>Hand <paramref name="p"/>'s settings to a generated calculator. <paramref name="solidRegions"/>
     /// false for a Compile &amp; Load equation: the User Equation type has no control for the option, and its
-    /// headless render (the interpreter) does not take it.</summary>
+    /// headless render (the interpreter) does not take it. The smoothing setting is the User Equation's: a
+    /// built-in type keeps its own count.</summary>
     public static void Take(this IGeneratedCalculator c, FractalParameters? p, bool solidRegions = true)
     {
         c.InteriorAlpha = p?.InteriorAlpha ?? 255;
         c.AdaptiveAa = AdaptiveAa.From(p);
         c.SolidRegionSkip = solidRegions && p?.SolidRegionSkip == true;
         c.SolidRegionAuto = p?.SolidRegionAuto ?? true;
+        c.Smoothing = solidRegions || p == null ? EquationSmoothing.Auto : p.UserEquationSmoothing;   // #2127
     }
 }

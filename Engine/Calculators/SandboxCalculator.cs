@@ -194,6 +194,8 @@ public sealed class SandboxCalculator : IFractalCalculator, FracturingFog.Render
         bool cycles = Periodicity && !expr.ReadsIteration && cond?.ReadsIteration != true;
         bool stateHasPrev = expr.ReadsPrev || cond?.ReadsPrev == true;
         byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1814
+        // #2127 — maps with no fixed degree, and steps that leave double range (see UserEquationCalculator).
+        var escape = new EquationEscape(expr, null, effBailout2, FractalParameters.UserEquationSmoothing, replacesModulus);
 
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, () => expr.NewEnv(),
             (y, _, env) =>
@@ -210,6 +212,9 @@ public sealed class SandboxCalculator : IFractalCalculator, FracturingFog.Render
                     var r = cond!.EvalStep(zz, cc, it, condEnv!, pv);
                     return r.Real != 0.0 || r.Imaginary != 0.0;
                 }
+                // #2127 — the last iterates, as EquationEscape takes them (this calculator differences the values).
+                static EscapeOrbit End(int n, Complex cc, Complex z0, Complex z1, Complex z2, double step, Complex p0, Complex p1, Complex p2)
+                    => new() { Iter = n, C = cc, Z = z0, Z1 = z1, Z2 = z2, HasDerivative = true, Step = step, ZP = p0, ZP1 = p1, ZP2 = p2 };
                 for (int x = 0; x < width; x++)
                 {
                     if (aaMask != null && aaMask[rowBase + x] == 0) continue;   // #1814
@@ -220,6 +225,8 @@ public sealed class SandboxCalculator : IFractalCalculator, FracturingFog.Render
                     var z = Complex.Zero;
                     var zP = Complex.Zero;
                     Complex prevZ = Complex.Zero, prevZP = Complex.Zero;   // #543 z_{n-1}
+                    Complex prev2Z = Complex.Zero, prev2ZP = Complex.Zero;   // #2127 z_{n-2}
+                    bool lost = false;                                     // #2127: an iterate that could not be put right
                     OrbitAccumulator acc = default;
                     if (orbitMap != null) orbitMap.InitOrbit(out acc);
                     var rep = OrbitRepeat4.Start();   // #1979
@@ -228,6 +235,12 @@ public sealed class SandboxCalculator : IFractalCalculator, FracturingFog.Render
                     {
                         double r2 = z.Real * z.Real + z.Imaginary * z.Imaginary;
                         if (r2 >= effBailout2 || (replacesModulus && double.IsNaN(r2))) break;
+                        if (!lost && EquationEscape.Broken(r2, zP))   // #2127
+                        {
+                            var o = End(iter, c, z, prevZ, prev2Z, h, zP, prevZP, prev2ZP);
+                            if (escape.Mend(ref o, out lost)) break;
+                            z = o.Z; zP = o.ZP;
+                        }
                         // Sample BEFORE update; skip iter==0 (z_0 = 0 has no arg).
                         if (orbitMap != null && iter > 0)
                             orbitMap.Sample(ref acc, z.Real, z.Imaginary, cx, cy, iter);
@@ -240,6 +253,7 @@ public sealed class SandboxCalculator : IFractalCalculator, FracturingFog.Render
                             // to the current z before overwriting (CalcGen order).
                             var zn = expr.EvalStep(z, c, iter, env, prevZ);
                             var zpn = expr.EvalStep(zP, cP, iter, env, prevZP);
+                            prev2Z = prevZ; prev2ZP = prevZP;
                             prevZ = z; prevZP = zP;
                             z = zn; zP = zpn;
                         }
@@ -271,6 +285,12 @@ public sealed class SandboxCalculator : IFractalCalculator, FracturingFog.Render
                         float nx, ny;
                         if (m > 1e-12) { nx = (float)(u / m); ny = (float)(v / m); }
                         else { nx = 0f; ny = 0f; }
+                        if (escape.Needed(z, new Complex(dzdcR, dzdcI), m))   // #2127
+                        {
+                            var r = escape.Read(End(iter, c, z, prevZ, prev2Z, h, zP, prevZP, prev2ZP),
+                                new EscapeReading { Smooth = smooth, Nx = nx, Ny = ny }, m);
+                            (smooth, nx, ny) = (r.Smooth, r.Nx, r.Ny);
+                        }
                         NormalXBuffer[idx] = nx;
                         NormalYBuffer[idx] = ny;
                         IterationBuffer[idx] = iter;      // #845 — escaped: HE-eligible

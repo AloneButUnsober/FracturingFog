@@ -267,6 +267,12 @@ namespace FracturingFog.Models
         /// </summary>
         public bool UserEquationSkipJacobian { get; set; } = false;
 
+        /// <summary>#2127 — how an escaped pixel of the User Equation, Sandbox and Compile &amp; Load
+        /// calculators gets its smooth iteration count, and with it the surface normal: the degree-2 formula,
+        /// or the degree measured on the pixel's last two iterates. Auto measures it only for a map whose
+        /// exponent changes; every other equation is byte-identical.</summary>
+        public EquationSmoothing UserEquationSmoothing { get; set; } = EquationSmoothing.Auto;
+
         /// <summary>#1989 — when set, the User Equation draws real 2D Newton basins instead of an
         /// escape-time map: this is a scalar potential Φ(x, y) and each pixel runs Newton-Raphson on
         /// ∇Φ = 0 (symbolic gradient and Hessian), coloured by the root it reaches. Null/empty = off.</summary>
@@ -2930,6 +2936,7 @@ namespace FracturingFog.Models
                 UserEquationRotationDegrees = UserEquationRotationDegrees,
                 UserEquationUseCalcGen = UserEquationUseCalcGen,
                 UserEquationSkipJacobian = UserEquationSkipJacobian,
+                UserEquationSmoothing = UserEquationSmoothing,   // #2127
                 UserEquationPotential = UserEquationPotential,
                 UserEquationNewtonRoots = UserEquationNewtonRoots,
                 UserEquationSeed = UserEquationSeed,

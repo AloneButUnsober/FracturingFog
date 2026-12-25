@@ -116,20 +116,28 @@
                            Minimum="0" Maximum="100000" Increment="0.5" FormatString="F2"
                            Value="{Binding EscapeRadius, Mode=TwoWay}"
                            Width="150"
-                           ToolTip.Tip="Escape radius |z| (0 = auto: interpreter r=32, generated r=512). Fractional values allowed. Raise for slow-escaping transcendental maps like log(sin(…)) to reduce banding; lower (e.g. 1.5) for fast, near-convergent, or tan/sin maps." />
-            <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="7" ColumnDefinitions="Auto,Auto"
+                           ToolTip.Tip="Escape radius |z| (0 = auto: interpreter r=32, generated r=512). Fractional values allowed. Raise for slow-escaping transcendental maps like log(sin(…)) to reduce banding (with Smoothing on Measured degree the bands join at any radius); lower (e.g. 1.5) for fast, near-convergent, or tan/sin maps." />
+            <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="8" ColumnDefinitions="Auto,Auto,Auto"
                   Margin="72,0,0,0">
                 <CheckBox Grid.Column="0"
                           Content="Skip Jacobian (≈2× faster, flat 3D)"
                           IsChecked="{Binding SkipJacobian, Mode=TwoWay}"
                           ToolTip.Tip="Drop the parallel-perturbation trajectory used to compute Hubbard–Douady surface normals. Doubles throughput on slow equations at the cost of flat 3D Phong shading."
                           VerticalAlignment="Center" />
-                <CheckBox Grid.Column="3"
+                <CheckBox Grid.Column="1"
                           Content="Colour interior (orbit)"
                           IsChecked="{Binding ColorInterior, Mode=TwoWay}"
                           ToolTip.Tip="Colour in-set (non-escaping) pixels by their orbit instead of a flat fill. Only affects orbit-aware themes (Orbit Trap / Stripe / TIA); pair with one of those to fill bounded regions with lace, Fragmentarium-style. No effect on other themes."
                           Margin="16,0,0,0"
                           VerticalAlignment="Center" />
+                <!-- #2127 — how the smooth count is worked out. -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="16,0,0,0" Spacing="8">
+                    <TextBlock Text="Smoothing:" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding SmoothingChoices}"
+                              SelectedIndex="{Binding SmoothingIndex, Mode=TwoWay}"
+                              Width="160" VerticalAlignment="Center"
+                              ToolTip.Tip="How the smooth count between two iterations is worked out. Degree 2 fits z^2 maps; on other maps the bands meet with a jump. Measured degree takes the growth from the orbit's own last step, so colours and 3D shading join from band to band for any degree. Auto measures only equations whose exponent changes from step to step, such as cos(3*z + 1)^(2*n) + c, and keeps degree 2 elsewhere." />
+                </StackPanel>
             </Grid>
 
             <!-- z0 seed: blank = Mandelbrot orbit (z0=0); `c` = Julia (z0=pixel). -->

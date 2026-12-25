@@ -502,6 +502,10 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
             chaosOut = LastChaosSkip == null;
         }
 
+        // #2127 — the smooth count and the normal of a map with no fixed degree, and of a step that leaves
+        // double range. The plain formulas below stand for every other pixel.
+        var escape = new EquationEscape(sbx, seed, effBailout2, FractalParameters.UserEquationSmoothing, replacesModulus);
+
         byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1382
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
@@ -536,6 +540,13 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
             CxDual[]? dualEnv = useAnalytic ? sbx.NewDualEnv() : null;
             (Complex z, Complex dz) StepD(Complex zz, Complex dzz, Complex cc, int it, Complex pv, Complex dpv)
                 => sbx.EvalStepD(zz, dzz, cc, it, dualEnv!, pv, dpv);
+            // #2127 — the last iterates and derivatives, as EquationEscape takes them.
+            EscapeOrbit End(int n, Complex cc, Complex z0, Complex z1, Complex z2, Complex d0, Complex d1, Complex d2,
+                            double step, Complex p0, Complex p1, Complex p2) => new()
+            {
+                Iter = n, C = cc, Z = z0, Z1 = z1, Z2 = z2, HasDerivative = !skipJacobian,
+                Dz = d0, Dz1 = d1, Dz2 = d2, Step = useAnalytic || skipJacobian ? 0 : step, ZP = p0, ZP1 = p1, ZP2 = p2,
+            };
             CxDual[]? seedDualEnv = (useAnalytic && seed != null) ? seed!.NewDualEnv() : null;
             (Complex z, Complex dz) SeedD(Complex cc)
                 => seed!.EvalStepD(Complex.Zero, Complex.Zero, cc, 0, seedDualEnv!);
@@ -592,6 +603,8 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                     zP = seed != null ? Seed(cP) : Complex.Zero;
                 }
                 Complex prevZ = Complex.Zero, prevZP = Complex.Zero;   // #543 z_{n-1}
+                Complex prev2Z = Complex.Zero, prev2Dz = Complex.Zero, prev2ZP = Complex.Zero;   // #2127 z_{n-2}
+                bool lost = false;                                      // #2127: an iterate that could not be put right
                 bool converged = false;                                 // #544
                 OrbitAccumulator acc = default;
                 if (orbitMap != null) orbitMap.InitOrbit(out acc);
@@ -630,11 +643,18 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                     {
                         double r2 = z.Real * z.Real + z.Imaginary * z.Imaginary;
                         if (r2 >= effBailout2 || (replacesModulus && double.IsNaN(r2))) break;
+                        if (!lost && EquationEscape.Broken(r2, default))   // #2127
+                        {
+                            var o = End(iter, c, z, prevZ, prev2Z, dz, prevDz, prev2Dz, h, zP, prevZP, prev2ZP);
+                            if (escape.Mend(ref o, out lost)) break;
+                            z = o.Z;
+                            r2 = z.Real * z.Real + z.Imaginary * z.Imaginary;
+                        }
                         if (orbitMap != null && iter > 0)
                             orbitMap.Sample(ref acc, z.Real, z.Imaginary, cx, cy, iter);
                         if (cond != null && Cond(z, c, iter, prevZ)) { converged = !replacesModulus; break; }   // #544/#859
                         if (chaosOut && Chaotic(iter, z)) { iter = maxIt; break; }   // #1980: after the stop tests
-                        try { var zn = Step(z, c, iter, prevZ); prevZ = z; z = zn; }
+                        try { var zn = Step(z, c, iter, prevZ); prev2Z = prevZ; prevZ = z; z = zn; }
                         catch { iter = maxIt; break; }
                         if (Repeats(iter, z, prevZ)) { iter = maxIt; break; }
                     }
@@ -646,6 +666,13 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                     {
                         double r2 = z.Real * z.Real + z.Imaginary * z.Imaginary;
                         if (r2 >= effBailout2 || (replacesModulus && double.IsNaN(r2))) break;
+                        if (!lost && EquationEscape.Broken(r2, dz))   // #2127
+                        {
+                            var o = End(iter, c, z, prevZ, prev2Z, dz, prevDz, prev2Dz, h, zP, prevZP, prev2ZP);
+                            if (escape.Mend(ref o, out lost)) break;
+                            z = o.Z; dz = o.Dz;
+                            r2 = z.Real * z.Real + z.Imaginary * z.Imaginary;
+                        }
                         if (orbitMap != null && iter > 0)
                             orbitMap.Sample(ref acc, z.Real, z.Imaginary, cx, cy, iter);
                         if (cond != null && Cond(z, c, iter, prevZ)) { converged = !replacesModulus; break; }   // #544/#859
@@ -653,6 +680,7 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                         try
                         {
                             var (zn, dzn) = StepD(z, dz, c, iter, prevZ, prevDz);
+                            prev2Z = prevZ; prev2Dz = prevDz;
                             prevZ = z; prevDz = dz;
                             z = zn; dz = dzn;
                         }
@@ -666,6 +694,13 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                     {
                         double r2 = z.Real * z.Real + z.Imaginary * z.Imaginary;
                         if (r2 >= effBailout2 || (replacesModulus && double.IsNaN(r2))) break;
+                        if (!lost && EquationEscape.Broken(r2, zP))   // #2127
+                        {
+                            var o = End(iter, c, z, prevZ, prev2Z, dz, prevDz, prev2Dz, h, zP, prevZP, prev2ZP);
+                            if (escape.Mend(ref o, out lost)) break;
+                            z = o.Z; zP = o.ZP;
+                            r2 = z.Real * z.Real + z.Imaginary * z.Imaginary;
+                        }
                         if (orbitMap != null && iter > 0)
                             orbitMap.Sample(ref acc, z.Real, z.Imaginary, cx, cy, iter);
                         if (cond != null && Cond(z, c, iter, prevZ)) { converged = !replacesModulus; break; }   // #544/#859
@@ -674,6 +709,7 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                         {
                             var zn = Step(z, c, iter, prevZ);
                             var zpn = Step(zP, cP, iter, prevZP);
+                            prev2Z = prevZ; prev2ZP = prevZP;
                             prevZ = z; prevZP = zP;
                             z = zn; zP = zpn;
                         }
@@ -736,7 +772,7 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                     // Iter+FinalZ, domain/field-line) were previously dead on the
                     // interpreter path because it only ever called the 5-param
                     // overload. 0 for the skip-Jacobian case (dz unavailable).
-                    double dzdcR = 0.0, dzdcI = 0.0;
+                    double dzdcR = 0.0, dzdcI = 0.0, m = 0.0;
                     float nx, ny;
                     if (skipJacobian)
                     {
@@ -754,9 +790,16 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                         dzdcI = useAnalytic ? dz.Imaginary : (zP.Imaginary - z.Imaginary) / h;
                         double u = z.Real * dzdcR + z.Imaginary * dzdcI;          // Re(z̄ · dzdc)
                         double v = -(z.Real * dzdcI - z.Imaginary * dzdcR);       // -Im(z̄ · dzdc)
-                        double m = Math.Sqrt(u * u + v * v);
+                        m = Math.Sqrt(u * u + v * v);
                         if (m > 1e-12) { nx = (float)(u / m); ny = (float)(v / m); }
                         else { nx = 0f; ny = 0f; }
+                    }
+                    float fzr = (float)z.Real, fzi = (float)z.Imaginary, fdr = (float)dzdcR, fdi = (float)dzdcI;
+                    if (escape.Needed(z, new Complex(dzdcR, dzdcI), m))   // #2127
+                    {
+                        var plain = new EscapeReading { Smooth = smooth, Nx = nx, Ny = ny, Zr = fzr, Zi = fzi, Dr = fdr, Di = fdi };
+                        var r = escape.Read(End(iter, c, z, prevZ, prev2Z, dz, prevDz, prev2Dz, h, zP, prevZP, prev2ZP), plain, m);
+                        (smooth, nx, ny, fzr, fzi, fdr, fdi) = (r.Smooth, r.Nx, r.Ny, r.Zr, r.Zi, r.Dr, r.Di);
                     }
                     NormalXBuffer[idx] = nx;
                     NormalYBuffer[idx] = ny;
@@ -765,10 +808,10 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                     // iter + the nine-param Map inputs so the equalizer reproduces
                     // this pixel's colour exactly (strength 0) / recolours it (>0).
                     IterationBuffer[idx] = iter;
-                    FinalZrBuffer[idx] = (float)z.Real;
-                    FinalZiBuffer[idx] = (float)z.Imaginary;
-                    FinalDrBuffer[idx] = (float)dzdcR;
-                    FinalDiBuffer[idx] = (float)dzdcI;
+                    FinalZrBuffer[idx] = fzr;
+                    FinalZiBuffer[idx] = fzi;
+                    FinalDrBuffer[idx] = fdr;
+                    FinalDiBuffer[idx] = fdi;
                     // #726 (trap) — escaped pixels always carry the trap min-distance
                     // when an orbit-trap theme ran (else 0), the orbit-trap relief source.
                     TrapBuffer[idx] = orbitMap != null && acc.TrapMin != float.MaxValue ? acc.TrapMin : 0f;
@@ -778,9 +821,7 @@ public sealed partial class UserEquationCalculator : IFractalCalculator, Fractur
                     // five-param path (byte-identical); finalZ themes light up.
                     ColorBuffer[idx] = orbitMap != null
                         ? (uint)orbitMap.MapWithOrbit(smooth, 0f, maxIt, nx, ny, in acc)
-                        : (uint)ColorMap.Map(smooth, 0f, maxIt, nx, ny,
-                                             (float)z.Real, (float)z.Imaginary,
-                                             (float)dzdcR, (float)dzdcI);
+                        : (uint)ColorMap.Map(smooth, 0f, maxIt, nx, ny, fzr, fzi, fdr, fdi);
 
                     // #615 — beyond-escape-radius surround: paint the flat OOB
                     // colour and flatten normals so downstream post-process (emboss

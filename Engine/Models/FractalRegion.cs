@@ -1352,6 +1352,7 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public string? UserEquationBailoutCondition { get; set; }
         [JsonIgnore(Condition = OmitNull)] public bool? UserEquationBailoutReplacesModulus { get; set; }
         [JsonIgnore(Condition = OmitNull)] public bool? UserEquationColorInterior { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserEquationSmoothing { get; set; }   // #2127
         /// <summary>#1989 — the real-Newton potential and its root list (null when off / discovered).</summary>
         [JsonIgnore(Condition = OmitNull)] public string? UserEquationPotential { get; set; }
         [JsonIgnore(Condition = OmitNull)] public string? UserEquationNewtonRoots { get; set; }
@@ -2399,6 +2400,7 @@ namespace FracturingFog.Models
                     UserEquationBailoutCondition = string.IsNullOrWhiteSpace(p.UserEquationBailoutCondition) ? null : p.UserEquationBailoutCondition.Trim(),
                     UserEquationBailoutReplacesModulus = p.UserEquationBailoutReplacesModulus ? true : null,
                     UserEquationColorInterior = p.UserEquationColorInterior ? true : null,
+                    UserEquationSmoothing = p.UserEquationSmoothing != D.UserEquationSmoothing ? (int)p.UserEquationSmoothing : null,   // #2127
                     UserEquationPotential = string.IsNullOrWhiteSpace(p.UserEquationPotential) ? null : p.UserEquationPotential.Trim(),
                     UserEquationNewtonRoots = string.IsNullOrWhiteSpace(p.UserEquationNewtonRoots) ? null : p.UserEquationNewtonRoots.Trim(),
                     ChaosEarlyOut = p.ChaosEarlyOut ? true : null,                                 // #1980
@@ -2410,6 +2412,7 @@ namespace FracturingFog.Models
                     UserEquationEscapeRadius = Nd(p.EscapeRadius, D.EscapeRadius),
                     UserEquationBailoutCondition = string.IsNullOrWhiteSpace(p.UserEquationBailoutCondition) ? null : p.UserEquationBailoutCondition.Trim(),
                     UserEquationBailoutReplacesModulus = p.UserEquationBailoutReplacesModulus ? true : null,
+                    UserEquationSmoothing = p.UserEquationSmoothing != D.UserEquationSmoothing ? (int)p.UserEquationSmoothing : null,   // #2127
                 },
                 // UserBulb keeps its source + dedicated camera on the region itself;
                 // the animatable power / iterations / time ride here.
@@ -3765,6 +3768,7 @@ namespace FracturingFog.Models
             if (!string.IsNullOrWhiteSpace(UserEquationBailoutCondition)) p.UserEquationBailoutCondition = UserEquationBailoutCondition;
             if (UserEquationBailoutReplacesModulus.HasValue) p.UserEquationBailoutReplacesModulus = UserEquationBailoutReplacesModulus.Value;
             if (UserEquationColorInterior.HasValue) p.UserEquationColorInterior = UserEquationColorInterior.Value;
+            if (UserEquationSmoothing.HasValue) p.UserEquationSmoothing = (EquationSmoothing)UserEquationSmoothing.Value;   // #2127
             if (!string.IsNullOrWhiteSpace(UserEquationPotential)) p.UserEquationPotential = UserEquationPotential;   // #1989
             if (!string.IsNullOrWhiteSpace(UserEquationNewtonRoots)) p.UserEquationNewtonRoots = UserEquationNewtonRoots;
             if (BulbPower.HasValue) p.BulbPower = BulbPower.Value;

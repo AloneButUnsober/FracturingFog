@@ -55,6 +55,20 @@ public sealed class UserEquationEditor1089Tests
 
     private static bool CanRun(ICommand c) => c.CanExecute(null);
 
+    // #2127
+    [Fact]
+    public void Smoothing_Is_Set_From_The_List_And_Draws_Once()
+    {
+        var p = new FractalParameters { UserEquationSource = "sin(z) + c" };
+        var vm = NewEditor(p);
+        int renders = 0; vm.RenderRequested += () => renders++;
+        Assert.Equal(Enum.GetValues<EquationSmoothing>().Length, vm.SmoothingChoices.Count);
+        vm.SmoothingIndex = (int)EquationSmoothing.Measured;
+        Assert.Equal((EquationSmoothing.Measured, 1), (p.UserEquationSmoothing, renders));
+        vm.SmoothingIndex = -1;   // a combo box losing its items
+        Assert.Equal((EquationSmoothing.Measured, 1), (p.UserEquationSmoothing, renders));
+    }
+
     [Fact]
     public void Opens_OnTheParametersSourceAndFlag()
     {

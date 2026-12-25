@@ -64,6 +64,34 @@ The equation language (variables, operators, functions and statements) is descri
 The condition is tested from the first iterate on, where `z` and `prev` are both 0 unless a z₀ seed is set. In an
 equation that starts at 0, write `n > 0 && abs(z - prev) < 0.0001`, or every pixel stops at once.
 
+### Smoothing
+
+The smooth count is what colours the space between two iterations; the surface normals of 3D themes follow it.
+The usual formula assumes that each step squares `z`. On an equation that grows faster or slower than that, the
+bands meet with a jump.
+
+| Smoothing | What it does |
+|---|---|
+| Auto (default) | Measured degree for an equation whose exponent changes from step to step, such as `cos(3*z + 1)^(2*n) + c`. Degree 2 for every other equation. |
+| Degree 2 | The usual formula. |
+| Measured degree | Takes the growth from the last two values of the orbit itself, so the count and the normals join from band to band, at any Escape r. |
+
+- Choose Measured degree for maps such as `sin(z) + c`, `exp(z) + c` or `z^5 + c` when you see rings that do not
+  meet. It moves the colours, so Auto leaves these equations as they were.
+- A picture saved earlier with a changing exponent is now drawn with the measured degree. Degree 2 brings its
+  colours back.
+- A jump that stays is in the picture itself: the last value inside the radius would not have left at the next
+  step either.
+- With 'Bailout replaces modulus' the radius plays no part, and the count is always the degree 2 one.
+- In a deep zoom only the last value of an orbit is known. A polynomial then uses its own degree; other compiled
+  equations use degree 2.
+- Batch: `--param UserEquationSmoothing=Measured` (or `Quadratic`). The setting also applies to the Sandbox type.
+
+A step may be too large for a number, as `cos(3*z + 1)^40` soon is. FF then works that step out again from its
+logarithm, so the pixel keeps its size, direction and normal.
+
+The measured degree is David Makin's method (Fractal Forums, 2010); the smooth count itself is Linas Vepstas'.
+
 ### Chaos early-out
 
 For Newton and Nova style equations with a Bail if that tests for convergence. When it is on, a pixel that

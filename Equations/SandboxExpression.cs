@@ -385,7 +385,14 @@ namespace FracturingFog.Models
                 return CxDual.Pow(Args[0].EvalD(env), Args[1].EvalD(env));
             }
 
-            var u = Args[0].EvalD(env);
+            return Unary(Args[0].EvalD(env));
+        }
+
+        /// <summary>#2127 — a one-argument holomorphic function and its slope at <paramref name="u"/>.</summary>
+        internal CxDual EvalDAt(Complex u) => Unary(new CxDual(u, Complex.One));
+
+        private CxDual Unary(CxDual u)
+        {
             Complex v, d;
             switch (Name)
             {

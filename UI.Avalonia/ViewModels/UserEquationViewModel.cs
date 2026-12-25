@@ -459,6 +459,25 @@ public sealed class UserEquationViewModel : ViewModelBase
         }
     }
 
+    // ── Smoothing (#2127) ──
+    // How the smooth count between two iterations is worked out: from degree 2, or from the growth of the orbit's
+    // own last step. Auto measures only where the exponent of a power changes from step to step.
+    public IReadOnlyList<string> SmoothingChoices { get; } =
+        ["Auto", "Degree 2", "Measured degree"];   // the order of EquationSmoothing
+
+    public int SmoothingIndex
+    {
+        get => (int)_params.UserEquationSmoothing;
+        set
+        {
+            // A combo box that loses its items writes -1 back.
+            if (value < 0 || value >= SmoothingChoices.Count || (int)_params.UserEquationSmoothing == value) return;
+            _params.UserEquationSmoothing = (EquationSmoothing)value;
+            this.RaisePropertyChanged();
+            RenderRequested?.Invoke();
+        }
+    }
+
     // ── Chaos early-out (#1980) ──
     // Stops a pixel that has not converged once its orbit's multiplier passes 10^threshold. Only for
     // maps where nothing escapes (Newton / Nova steps with a convergence 'Bail if'); ChaosStatus says why
@@ -999,6 +1018,7 @@ public sealed class UserEquationViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(BailoutCondition));
         this.RaisePropertyChanged(nameof(BailoutReplacesModulus));
         this.RaisePropertyChanged(nameof(ColorInterior));
+        this.RaisePropertyChanged(nameof(SmoothingIndex));   // #2127
         this.RaisePropertyChanged(nameof(RealNewtonPotential));   // #1989
         this.RaisePropertyChanged(nameof(RealNewtonRoots));
         this.RaisePropertyChanged(nameof(IsRealNewton));
@@ -1029,7 +1049,8 @@ public sealed class UserEquationViewModel : ViewModelBase
             seed: _params.UserEquationSeed,
             bailoutCondition: _params.UserEquationBailoutCondition,
             colorInterior: _params.UserEquationColorInterior,
-            bailoutReplacesModulus: _params.UserEquationBailoutReplacesModulus);
+            bailoutReplacesModulus: _params.UserEquationBailoutReplacesModulus,
+            smoothing: _params.UserEquationSmoothing);
         if (entry is null) return;
 
         _params.UserEquationName = entry.Name;

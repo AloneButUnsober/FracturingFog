@@ -70,6 +70,32 @@ public sealed class UserEquationRenderSettingsPersistenceTests
         finally { store.Remove(name); }
     }
 
+    // #2127 — the smoothing goes with the equation: saved, restored by selecting it, reset by selecting another.
+    [Fact]
+    public void The_Smoothing_Is_Saved_With_The_Equation_And_Reset_By_Another()
+    {
+        var store = UserEquationStore.Instance;
+        const string name = "Smoothing_2127", other = "Smoothing_2127_b";
+        try
+        {
+            store.SaveEquation(name, "sin(z) + c", smoothing: EquationSmoothing.Measured);
+            store.SaveEquation(other, "sin(z) + c");
+            Assert.DoesNotContain("Smoothing\"", JsonSerializer.Serialize(store.GetByName(other)));
+            store.Load();
+            var e = store.GetByName(name)!;
+            Assert.Equal(EquationSmoothing.Measured, e.Smoothing);
+
+            var p = new FractalParameters { UserEquationSource = "sin(z) + c" };
+            Assert.False(e.RenderSettingsMatch(p));
+            e.ApplyRenderSettingsTo(p);
+            Assert.True(e.RenderSettingsMatch(p));
+            Assert.Equal(EquationSmoothing.Measured, p.UserEquationSmoothing);
+            store.GetByName(other)!.ApplyRenderSettingsTo(p);
+            Assert.Equal(EquationSmoothing.Auto, p.UserEquationSmoothing);
+        }
+        finally { store.Remove(name); store.Remove(other); }
+    }
+
     // A default Save (no settings) leaves them at the auto/blank/off defaults —
     // so an old workflow that never set them is unchanged.
     [Fact]
