@@ -335,6 +335,20 @@ public sealed class Avx2Emitter : EmitterBase
         return new ComplexExpr(tre, "Vector256<double>.Zero", ImZero: true);
     }
 
+    // #2128 — a hash per lane.
+    protected override ComplexExpr FromDouble(string expr) => BindReOnly($"Vector256.Create({expr})");
+    protected override ComplexExpr OpHash(ComplexExpr x, ComplexExpr? y)
+    {
+        var lanes = new string[4];
+        for (int k = 0; k < 4; k++)
+        {
+            string At(string v) => $"{v}.GetElement({k})";
+            lanes[k] = y is { } b ? $"{HashFn}({At(x.Re)}, {At(x.Im)}, {At(b.Re)}, {At(b.Im)})"
+                                  : $"{HashFn}({At(x.Re)}, {At(x.Im)})";
+        }
+        return BindReOnly($"Vector256.Create({string.Join(", ", lanes)})");
+    }
+
     // min / max have native Vector256<double> intrinsics — emit them
     // directly so the inner loop stays vectorised. Inputs treated as
     // real-valued: imag part dropped, output ImZero=true so downstream

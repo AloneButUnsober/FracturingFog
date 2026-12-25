@@ -218,8 +218,10 @@ namespace FracturingFog.Models
                 if (expected < 0)
                     throw new FormatException(
                         $"Unknown function '{name}' at {At(nameStart)}.{EquationSyntax.DidYouMean(lname, SandboxExpression.FunctionNames)}");
-                if (args.Count != expected)
-                    throw new FormatException($"Function '{name}' at {At(nameStart)} takes {expected} arg(s), got {args.Count}.");
+                if (SandboxExpression.ArityError(lname, args.Count) is { } wrong)
+                    throw new FormatException($"Function '{name}' at {At(nameStart)} {wrong}");
+                if (lname == "rand")   // #2128 — a plot has no step number
+                    throw new FormatException($"'{name}' at {At(nameStart)} draws one number per iteration, and a plot has none; use hash(x, seed).");
                 return new SbxCall(lname, System.Linq.Enumerable.ToArray(args));
             }
 

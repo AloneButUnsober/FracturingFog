@@ -189,6 +189,14 @@ public sealed class DdDirectEmitter : EmitterBase
     protected override ComplexExpr OpAtan2(ComplexExpr y, ComplexExpr x) =>
         new($"(DD)Math.Atan2(((DD)({y.Re})).Hi, ((DD)({x.Re})).Hi)", "(DD)0.0", ImZero: true);
 
+    // #2128 — hash reads the nearest double.
+    protected override ComplexExpr FromDouble(string expr) => new($"(DD){expr}", "(DD)0.0", ImZero: true);
+    protected override ComplexExpr OpHash(ComplexExpr x, ComplexExpr? y)
+    {
+        static string D(ComplexExpr v) => $"((DD)({v.Re})).Hi, {(v.ImZero ? "0.0" : $"((DD)({v.Im})).Hi")}";
+        return FromDouble($"{HashFn}({D(x)}{(y is { } b ? ", " + D(b) : "")})");
+    }
+
     // min/max emit DD-aware ternaries on the .Hi limb (matches OpIf's
     // comparison strategy). mod scalarises through double — DD precision
     // doesn't survive the %, same trade-off as atan2 above. Operands

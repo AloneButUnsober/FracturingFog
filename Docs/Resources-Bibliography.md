@@ -2397,6 +2397,19 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   the 32 lanes of a warp land on different slots. 2654435761 is 0x9E3779B1, eight below the article's
   constant; FF already used the same constant in `TiffWriter`, `FlameRenderer` and several probes and tests.
   The credit commonly given to Knuth is listed under [Citations awaiting verification](#citations-awaiting-verification).
+- <a id="jarzynski-olano-pcg4d"></a>**Mark Jarzynski, Marc Olano.** *Hash Functions for GPU Rendering.* Journal of
+  Computer Graphics Techniques (JCGT) 9(3), 20–38, 2020, ISSN 2331-7418.
+  <http://jcgt.org/published/0009/03/02/>. Read in full 2026-12-25 (the text is under CC BY-ND 3.0). Their pcg4d
+  (section 6.1), a reversible map of four 32-bit words, is the mixing step of the equation language's `hash` and
+  `rand` (#2128, `Equations/SeededHash.cs`), and the one hash the later random features of the equation language
+  use. They compare it with other hashes on speed and on TestU01, and call pcg3d and pcg4d a good default. FF's own
+  part is how a `double` becomes words and how several arguments are chained. They credit the design to
+  O'Neill's PCG (next entry) and to generalised Feistel ciphers.
+- <a id="oneill-pcg-2014"></a>**M. E. O'Neill.** *PCG: A family of simple fast space-efficient statistically good
+  algorithms for random number generation.* Technical report HMC-CS-2014-0905, Harvey Mudd College, 2014.
+  <https://www.cs.hmc.edu/tr/hmc-cs-2014-0905.pdf>. Details as cited by Jarzynski & Olano (previous entry); the
+  report itself was not opened. The model for pcg4d. The Buddhabrot samplers also draw from a 32-bit PCG stream
+  (`Rendering.D3D/BuddhaKernelSource.cs`, `Engine/Interefaces/BuddhaUniformSampler.cs`; uncredited until #2128).
 - <a id="windows-high-resolution-timer"></a>**Windows high-resolution waitable timer** — how the D3D11 deep
   kernels wait for a row band without idling the GPU (`Rendering.D3D/ShortSleep.cs`, #2206). Pages read
   2026-12-24 through a fetch tool's summary; no bylines:
@@ -2807,6 +2820,29 @@ entry above completed or corrected.
   edition, section or page is given, and it is not confirmed that the book prints this exact number. FF uses
   the constant in the #2296 step counter (see [multiplicative hashing](#multiplicative-hashing)) and, before
   that, in `TiffWriter`, `FlameRenderer` and several probes and tests. Added 2026-12-19 (#2296).
+
+- **John Erik Fornæss, Nessim Sibony, *Random iterations of rational functions*** — Ergodic Theory and Dynamical
+  Systems (Cambridge University Press),
+  <https://www.cambridge.org/core/journals/ergodic-theory-and-dynamical-systems/article/random-iterations-of-rational-functions/25BF0F4AE87248EBD7AF171145A14B53>.
+  The mathematics of iterating a rational map that changes at random from step to step, cited for the
+  random-iteration example of the User Equation help (#2128). Only a search result's summary was seen; volume,
+  pages and year were not confirmed, so none are given. FF's example is not taken from the paper. Added 2026-12-25
+  (#2128).
+
+- **Thomas Wang, *Integer hash function*** — 2007, archived at
+  <https://web.archive.org/web/20070108113114/http://www.cris.com:80/~Ttwang/tech/inthash.htm>, details as cited by
+  [Jarzynski & Olano](#jarzynski-olano-pcg4d); the page was not opened here, so it is not confirmed that FF's
+  32-bit form (`Wang` in `Rendering.D3D/BuddhaKernelSource.cs` and `Engine/Interefaces/BuddhaUniformSampler.cs`,
+  and the per-bounce seeds of the relief and shading path tracers) is the one printed there. Uncredited until
+  2026-12-25 (#2128).
+
+- **The one-line noise `fract(sin(x * 12.9898) * 43758.5453)`** — ColorGen's `hash` functions
+  (`ColorGen/Emitters/ColorGenHlslPrelude.cs`, `Engine/Models/ColorGenRuntime.cs`) and one GPU kernel helper use it.
+  It is shader folklore with no confirmed origin. [Jarzynski & Olano](#jarzynski-olano-pcg4d) list a "Trig"
+  hash and measure it as poor. Their reference for it is W. Rey, *On generating random numbers, with help of
+  y = [(a + x) sin(b x)] mod 1*, 22nd European Meeting of Statisticians and the 7th Vilnius Conference on
+  Probability Theory and Mathematical Statistics, VSP, Zeist, 1998, which was not opened here. Not used for `hash` (#2128). Added
+  2026-12-25 (#2128).
 
 - **Alvar Daza, Alexandre Wagemakers, Miguel A. F. Sanjuán, James A. Yorke, *Testing for Basins of Wada*** —
   the original paper of the grid test that [Wagemakers, Daza & Sanjuán 2020](#wagemakers-wada-2020) describes,

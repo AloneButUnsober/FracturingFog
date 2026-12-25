@@ -83,6 +83,7 @@ public static class AstDifferentiator
         // SupportsDe is gated off by Contains<Arg> / Contains<Atan2> upstream.
         Arg        => new RealConst(0.0),
         Atan2      => new RealConst(0.0),
+        Hash       => new RealConst(0.0),   // #2128 — piecewise constant
         // Inverse trig / hyperbolic: holomorphic — analytic-DE chain rules
         // (#215). u' = Diff(u, v); u² = Mul(u, u); the √ radicand goes through
         // the internal Sqrt node (lowered via Complex.Sqrt, so a negative real

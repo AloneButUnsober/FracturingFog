@@ -512,6 +512,11 @@ namespace FracturingFog.Models
     {
         private static readonly HashSet<string> ComplexOnly = new(StringComparer.Ordinal) { "re", "im", "conj", "arg", "norm", "fold" };
 
+        // #2128 — functions of the equation language only: a solver takes steps of any size, and tries some
+        // twice, so a number drawn per evaluation would make the path depend on the solver.
+        private static readonly HashSet<string> EquationOnly = new(StringComparer.Ordinal) { "hash", "rand" };
+        private static bool Excluded(string f) => ComplexOnly.Contains(f) || EquationOnly.Contains(f);
+
         public IReadOnlyList<string> Variables { get; }
         public RNode Root { get; }
         public string Source { get; }
@@ -568,7 +573,7 @@ namespace FracturingFog.Models
         /// <summary>#2161 — true when <paramref name="name"/> is a function of the real language
         /// (so a system may not use it as a variable name).</summary>
         public static bool IsFunctionName(string name)
-            => SandboxExpression.FunctionArity(name.ToLowerInvariant()) >= 0 && !ComplexOnly.Contains(name.ToLowerInvariant());
+            => SandboxExpression.FunctionArity(name.ToLowerInvariant()) >= 0 && !Excluded(name.ToLowerInvariant());
 
         /// <summary>True when the expression reads variable <paramref name="k"/>.</summary>
         public bool Uses(int k) => new DCtx(k).Uses(Root);
@@ -711,7 +716,7 @@ namespace FracturingFog.Models
                 yield return "pi"; yield return "e";
                 foreach (var k in _scope.Keys) yield return k;
                 if (_named != null) foreach (var k in _named.Keys) yield return k;
-                foreach (var f in SandboxExpression.FunctionNames) if (!ComplexOnly.Contains(f)) yield return f;
+                foreach (var f in SandboxExpression.FunctionNames) if (!Excluded(f)) yield return f;
             }
 
             public RNode Call(string name, int nameStart, IReadOnlyList<RNode> args)
@@ -720,10 +725,12 @@ namespace FracturingFog.Models
                 if (_allowD && lname is "d" or "grad") return Derivative(name, nameStart, args);
                 if (ComplexOnly.Contains(lname))
                     throw new FormatException($"Function '{name}' at {At(nameStart)} is for complex numbers; this expression is real.");
+                if (EquationOnly.Contains(lname))
+                    throw new FormatException($"Function '{name}' at {At(nameStart)} belongs to iterated equations; this expression has no random numbers.");
                 int expected = SandboxExpression.FunctionArity(lname);
                 if (expected < 0)
                     throw new FormatException(
-                        $"Unknown function '{name}' at {At(nameStart)}.{EquationSyntax.DidYouMean(lname, SandboxExpression.FunctionNames.Where(f => !ComplexOnly.Contains(f)))}");
+                        $"Unknown function '{name}' at {At(nameStart)}.{EquationSyntax.DidYouMean(lname, SandboxExpression.FunctionNames.Where(f => !Excluded(f)))}");
                 if (args.Count != expected)
                     throw new FormatException($"Function '{name}' at {At(nameStart)} takes {expected} arg(s), got {args.Count}.");
                 return R.Call(lname, args.ToArray());

@@ -136,6 +136,8 @@ Let and statement locals shadow everything, including the constants.
 | 1 | `sin cos tan sinh cosh tanh exp log sqrt sqr abs norm conj re im arg asin acos atan asinh acosh atanh floor sign fold fract round ceil trunc` |
 | 2 | `pow atan2 min max mod` |
 | 3 | `clamp` |
+| 1 or 2 | `hash` |
+| 1 | `rand` |
 
 **Function names** are case-insensitive (`CLAMP(z, -1, 1)`).
 
@@ -145,6 +147,37 @@ Let and statement locals shadow everything, including the constants.
 - `mod` is centred and per component.
 - `atan2`, `min`, `max` and `clamp` are real-valued.
 - The per-component functions (`floor`, `round`, …) apply to Re and Im independently.
+
+### `hash` and `rand`
+
+`hash(x)` and `hash(x, y)` are real numbers in [0, 1) that depend on the arguments only (#2128). `rand(seed)` is
+parsed as `hash(n, seed)`, with `n` the iteration number even where a local has that name. The code is
+`Equations/SeededHash.cs`, and everything that evaluates an equation calls it: the interpreter, the scaled
+evaluation of an escaping step, every loop of a generated calculator and its ILGPU kernel.
+
+1. The state is four 32-bit words, all 0.
+2. Each argument is a complex number, two doubles. −0 is replaced by 0. A double gives two words: its high half *h*,
+   and its low half xor *h* rotated left by 12. The two words of the real part and the two of the imaginary part are
+   xored into the state, and the state goes through pcg4d (Jarzynski & Olano 2020).
+3. The result is the last word times 2⁻³². If a part of an argument is not a number, neither is the result.
+
+The rotation is there because pcg4d carries bits upwards only, and a small whole number has its few bits at the top
+of its high half. Without it the low six bits of `hash(n)` are visibly uneven (chi-squared up to 27 standard
+deviations off for one of the words); with it all 64-bin and pair tests are within 3 for the word used.
+
+- **Derivative.** A hash is piecewise constant. When its arguments read no `z`, `c` or `prev`, also through a `let`,
+  it is the same number for every pixel: the derivative is 0 and the equation stays holomorphic. The arguments
+  themselves may then use any function. Any other hash makes the equation non-holomorphic.
+- **Rounding.** The smallest difference in an argument gives an unrelated number. A hash of the step number is
+  therefore computed once per step in plain doubles on every compiled path, and the derivative and scaled
+  evaluations evaluate its arguments exactly as the plain one does.
+- **Compiled.** A hash of constants is folded. A hash that reads `n` or the orbit turns perturbation and the
+  distance estimate off.
+- **Other languages.** User Bulb 3D has no `hash`: its distance estimate needs a surface that varies smoothly. A
+  system of the Physics Lab has none either, because a solver picks its own steps and would draw a different number
+  with other settings. The Math Plane takes `hash`, and refuses `rand`, which needs a step number.
+
+`fract(sin(x)*43758.5453)`, the usual one-liner, was not used: it depends on how each device rounds `sin`.
 
 ### `abs` and `norm`
 

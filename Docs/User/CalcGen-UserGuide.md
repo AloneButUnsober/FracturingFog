@@ -391,6 +391,24 @@ clamp(z, -2.0, 2.0) + c       // bounded feedback
 > an `if` condition meant `|x|²`; saved equations were rewritten to `norm`
 > automatically (a backup of the file was kept), so they render the same.
 
+### 6.6 Random numbers
+
+| Function | Meaning |
+|---|---|
+| `rand(seed)` | A number in `[0, 1)`, new at every iteration and the same for every pixel; short for `hash(n, seed)` |
+| `hash(x)` `hash(x, y)` | A number in `[0, 1)` fixed by the arguments (both parts of a complex one count) |
+
+```equations
+let r = rand(7) in r < 0.5 ? z^-2 + c : z^6 + c   // random iteration, one coin toss per step
+rand(2) < 0.3 ? conj(z)^2 + c : z^2 + c           // mostly Mandelbrot, sometimes Tricorn
+z^2 + c + 0.02*hash(c, 1)                         // a small push, different on every pixel
+```
+
+They keep no state, so the interpreter, every compiled loop, the GPU kernel and `--batch` draw the same numbers.
+A hash that reads only `n` and constants is computed once per step, in double precision, on every path. A hash of
+constants alone becomes a constant. [Random numbers](../Help/reference/equation-grammar.md#random-numbers) in the
+Equation language page says what each form shares between pixels.
+
 ---
 
 ## 7. Constants, variables, and state
@@ -539,6 +557,7 @@ Some constructs switch specific paths off:
 | `pow` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ (degraded) | ✓ |
 | `re` `im` `abs` `arg` `atan2` `min` `max` `mod` `clamp` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | `floor` `round` `ceil` `trunc` `fract` `sign` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ |
+| `hash` `rand` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | `if … then … else` / `?:`, `&&` `\|\|` `!` | ✓ | ✓ | ✗ | ✗ | ✓ per branch | ✗ | ✓ |
 | `prev` (Phoenix) | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | `n` / `iter` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ |
@@ -997,7 +1016,7 @@ Flags:
 | `Unknown identifier 'X'` | Typo. The allowed names are the operators, the functions in [§6](#6-language-reference--the-function-catalogue), the constants `pi e i`, and the variables `z c n/iter prev`. The lexer suggests the closest match. |
 | `Unexpected '='` | Use `==` to compare. `=` only appears in a `let`/statement-block binding. |
 | `Exponent … must be a non-negative integer ≤ 64` | CalcGen's `^` caps at 64 and takes integer exponents. Use `pow(x, y)` for anything else. |
-| `Expected ',' …` after a function name | Multi-arg functions (`pow`, `atan2`, `min`, `max`, `mod`, `clamp`) need their arguments comma-separated. |
+| `Expected ',' …` after a function name | Multi-arg functions (`pow`, `atan2`, `min`, `max`, `mod`, `clamp`, `hash` with a seed) need their arguments comma-separated. |
 | `Equation is empty` | The editor is blank after stripping `return`/`;`. |
 | **DE / normals** reads *off* when you wanted relief | A non-holomorphic construct (`conj`, `fold`, `re/im/abs/arg`, `min/max/mod/clamp`, per-component, `pow`, `prev`, `n`) disabled it — see [§9](#9-holomorphic-vs-non-holomorphic--why-it-matters). |
 | Deep zoom drops to scalar / DD | A non-polynomial construct disabled perturbation; only `z^d + c`-shaped maps deep-zoom with acceleration. |
@@ -1030,11 +1049,12 @@ Inverse trig        asin acos atan asinh acosh atanh          (normals ON)
 Per-component       floor round ceil trunc fract sign  fold
 Real extractors     re(x) im(x) abs(x) arg(x)  conj(x)
 Real reducers       min(a,b) max(a,b) mod(x,p) clamp(x,lo,hi) atan2(y,x)
+Random numbers      rand(seed)  hash(x)  hash(x,y)
 ```
 
 Reminders:
 
-- `abs` = magnitude `|x|` in an expression, but `|x|²` inside an `if` condition.
+- `abs` = magnitude `|x|` everywhere; `norm` = `|x|²`.
 - Prefer `pow()` over `^` whenever the exponent is not a small non-negative
   integer, so the equation behaves the same on both engines.
 - Stay polynomial in `z` (+ `c`) to keep deep zoom + normals.

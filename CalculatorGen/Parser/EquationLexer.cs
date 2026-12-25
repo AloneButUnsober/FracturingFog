@@ -47,6 +47,8 @@ public enum TokenKind
     Log,
     Arg,
     Atan2,
+    Hash,    // #2128
+    Rand,
     Asin,
     Acos,
     Atan,
@@ -180,6 +182,10 @@ public static class EquationLexer
                     tokens.Add(new Token(TokenKind.Arg, name, start, startLine, startCol));
                 else if (name.Equals("atan2", StringComparison.OrdinalIgnoreCase))
                     tokens.Add(new Token(TokenKind.Atan2, name, start, startLine, startCol));
+                else if (name.Equals("hash", StringComparison.OrdinalIgnoreCase))   // #2128
+                    tokens.Add(new Token(TokenKind.Hash, name, start, startLine, startCol));
+                else if (name.Equals("rand", StringComparison.OrdinalIgnoreCase))
+                    tokens.Add(new Token(TokenKind.Rand, name, start, startLine, startCol));
                 else if (name.Equals("asin", StringComparison.OrdinalIgnoreCase))
                     tokens.Add(new Token(TokenKind.Asin, name, start, startLine, startCol));
                 else if (name.Equals("acos", StringComparison.OrdinalIgnoreCase))
@@ -248,7 +254,7 @@ public static class EquationLexer
                     string[] keywords = { "z", "c", "conj", "fold", "sqr", "sin", "cos", "tan",
                                           "sinh", "cosh", "tanh", "sqrt", "exp", "log", "arg", "atan2",
                                           "asin", "acos", "atan", "asinh", "acosh", "atanh",
-                                          "min", "max", "mod", "pow", "clamp", "pi", "e", "i",
+                                          "min", "max", "mod", "pow", "clamp", "hash", "rand", "pi", "e", "i",
                                           "floor", "round", "ceil", "trunc", "fract", "sign",
                                           "if", "then", "else", "re", "im", "abs", "norm", "prev", "iter", "n" };
                     string? best = null;
@@ -267,7 +273,7 @@ public static class EquationLexer
                         $"Unknown identifier '{name}' at {where}.{suggestion} " +
                         "Allowed: z, c, conj, fold, sqr, sin, cos, tan, sinh, cosh, tanh, sqrt, " +
                         "exp, log, arg, atan2, asin, acos, atan, asinh, acosh, atanh, " +
-                        "min, max, mod, pow, clamp, floor, round, ceil, trunc, fract, sign, pi, e, i, " +
+                        "min, max, mod, pow, clamp, hash, rand, floor, round, ceil, trunc, fract, sign, pi, e, i, " +
                         "if, then, else, re, im, abs, prev, iter (or n).");
                 }
                 continue;

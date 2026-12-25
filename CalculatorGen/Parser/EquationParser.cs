@@ -86,6 +86,8 @@ public sealed class EquationParser
         TokenKind.Log    => "log(...)",
         TokenKind.Arg    => "arg(...)",
         TokenKind.Atan2  => "atan2(...)",
+        TokenKind.Hash   => "hash(...)",
+        TokenKind.Rand   => "rand(...)",
         TokenKind.Asin   => "asin(...)",
         TokenKind.Acos   => "acos(...)",
         TokenKind.Atan   => "atan(...)",
@@ -421,6 +423,20 @@ public sealed class EquationParser
                 var atan2X = ParseExpr();
                 Expect(TokenKind.RParen);
                 return new Atan2(atan2Y, atan2X);
+            case TokenKind.Hash:   // #2128 — hash(x) or hash(x, y)
+                Advance();
+                Expect(TokenKind.LParen);
+                var hashX = ParseExpr();
+                AstNode? hashY = null;
+                if (Peek().Kind == TokenKind.Comma) { Advance(); hashY = ParseExpr(); }
+                Expect(TokenKind.RParen);
+                return new Hash(hashX, hashY);
+            case TokenKind.Rand:   // rand(seed) = hash(n, seed)
+                Advance();
+                Expect(TokenKind.LParen);
+                var randSeed = ParseExpr();
+                Expect(TokenKind.RParen);
+                return new Hash(new IterRef(), randSeed);
             case TokenKind.Asin:
                 Advance(); Expect(TokenKind.LParen);
                 var asinArg = ParseExpr(); Expect(TokenKind.RParen);

@@ -87,6 +87,7 @@ namespace FracturingFog.Models
                             "sqr" or "norm" => 2 * p,
                             "conj" or "re" or "im" or "abs" or "fold" => p,
                             "pow" => Power(p, f.Args[1]),
+                            "hash" => p == 0 && (f.Args.Length == 1 || Deg(f.Args[1]) == 0) ? 0 : null,   // #2128
                             _ => p == 0 && f.Args.Length == 1 ? 0 : null,
                         };
                     }

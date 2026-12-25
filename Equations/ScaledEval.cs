@@ -259,8 +259,21 @@ namespace FracturingFog.Models
             return new(real, v, v * d);
         }
 
+        // #2128 — the number the plain evaluation of this step drew: the same dice decide the redone step.
+        private static ScaledDual Hash(SbxCall f, ScaledDual[] env)
+        {
+            if (f.StepArgs != null) return ScaledDual.Real(f.StepHash(env[SandboxExpression.SlotN].V.ToComplex().Real));
+            var x = Eval(f.Args[0], env);
+            var y = f.Args.Length > 1 ? Eval(f.Args[1], env) : x;
+            if (x.V.IsNaN || y.V.IsNaN) return Undefined;
+            Complex a = x.V.ToComplex(), b = y.V.ToComplex();
+            return ScaledDual.Real(f.Args.Length > 1 ? SeededHash.Of(a.Real, a.Imaginary, b.Real, b.Imaginary)
+                                                     : SeededHash.Of(a.Real, a.Imaginary));
+        }
+
         private static ScaledDual Call(SbxCall f, ScaledDual[] env)
         {
+            if (f.Name == "hash") return Hash(f, env);
             var x = Eval(f.Args[0], env);
             ScaledComplex v = x.V, d = x.D;
             if (f.Args.Length > 1)

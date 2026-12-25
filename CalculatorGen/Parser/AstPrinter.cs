@@ -120,6 +120,12 @@ public static class AstPrinter
                 WriteExpr(sb, at.X, 0);
                 sb.Append(')');
                 break;
+            case Hash h:
+                sb.Append("hash(");
+                WriteExpr(sb, h.X, 0);
+                if (h.Y != null) { sb.Append(", "); WriteExpr(sb, h.Y, 0); }
+                sb.Append(')');
+                break;
             case Min mn:
                 sb.Append("min(");
                 WriteExpr(sb, mn.Left, 0);

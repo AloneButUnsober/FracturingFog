@@ -227,6 +227,7 @@ public static class MathImageRenderer
                 case ReOp r2: return Func("Re", r2.Operand, size);
                 case ImOp i2: return Func("Im", i2.Operand, size);
 
+                case Hash h: return h.Y == null ? Func("hash", h.X, size) : Func2("hash", h.X, h.Y, size);
                 case Atan2 a2: return Func2("atan2", a2.Y, a2.X, size);
                 case Min mn: return Func2("min", mn.Left, mn.Right, size);
                 case Max mx: return Func2("max", mx.Left, mx.Right, size);

@@ -107,6 +107,8 @@ public static class AstMathmlPrinter
             case ReOp r2:   Func(sb, "Re", r2.Operand); break;
             case ImOp i2:   Func(sb, "Im", i2.Operand); break;
 
+            case Hash h when h.Y == null: Func(sb, "hash", h.X); break;
+            case Hash h:    Func2(sb, "hash", h.X, h.Y!); break;
             case Atan2 a2:  Func2(sb, "atan2", a2.Y, a2.X); break;
             case Min mn:    Func2(sb, "min", mn.Left, mn.Right); break;
             case Max mx:    Func2(sb, "max", mx.Left, mx.Right); break;

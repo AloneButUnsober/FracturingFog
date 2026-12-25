@@ -214,6 +214,34 @@ Each block below is a complete equation — paste it into the editor.
   0.5 * (z + c / z)
 ```
 
+### Random iteration
+
+Draw one of two formulas at each iteration. The draw is shared by all pixels, so the picture is a fractal and not
+noise. The number in `rand` is the seed: change it to draw another list of formulas, and another picture.
+
+```text
+  --- Random iteration of z^-2 + c and z^6 + c (coin toss) ---
+  let r = rand(7) in r < 0.5 ? z^-2 + c : z^6 + c
+
+  --- Mandelbrot and cubic Mandelbrot, mixed 50 : 50 ---
+  rand(3) < 0.5 ? z^2 + c : z^3 + c
+
+  --- Mostly Mandelbrot, sometimes Tricorn (30 %) ---
+  rand(2) < 0.3 ? conj(z)^2 + c : z^2 + c
+
+  --- A random scale at each step ---
+  z^2 * (0.7 + 0.6*rand(1)) + c
+```
+
+- For a third formula, test the same number again: `r < 0.3 ? A : r < 0.6 ? B : C`.
+- Replace `rand(7)` by `hash(c, n)` to let every pixel toss its own coin. The result is grain.
+- More iterations use more of the list. A pixel that escapes after five iterations has seen five draws.
+- Such an equation takes the direct route when it is compiled, at every depth: the deep zoom shortcuts need a
+  formula that stays the same.
+
+[Random numbers](../../reference/equation-grammar.md#random-numbers) describes both functions. Random iteration of
+rational maps is studied by Fornæss and Sibony.
+
 ## Save / Load
 
 ```text

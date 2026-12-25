@@ -61,6 +61,8 @@ public static class AstSimplifier
         Sqrt sq => new Sqrt(Simplify(sq.Operand)),
         Arg ar  => new Arg(Simplify(ar.Operand)),
         Atan2 at => new Atan2(Simplify(at.Y), Simplify(at.X)),
+        // #2128 — its arguments stay as written: another order of rounding draws another number.
+        Hash => node,
         Asin as1  => new Asin(Simplify(as1.Operand)),
         Acos ac1  => new Acos(Simplify(ac1.Operand)),
         Atan at1  => new Atan(Simplify(at1.Operand)),
