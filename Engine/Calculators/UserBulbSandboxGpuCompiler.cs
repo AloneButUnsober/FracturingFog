@@ -67,10 +67,12 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
     /// <summary>Compile (or recompile, if key changes) the Sandbox source into
     /// a kernel. Returns false on emit/Roslyn/ILGPU failure with LastError set.
     /// </summary>
-    public bool TryCompile(string source, IReadOnlyList<string> paramNames, bool quatMode)
+    /// <param name="orbitColours">#1202 — also compile the orbit pass of the orbit colour drivers.
+    /// Left out for the others, which would pay for it in compile time.</param>
+    public bool TryCompile(string source, IReadOnlyList<string> paramNames, bool quatMode, bool orbitColours = false)
     {
         if (!TryInit()) return false;
-        string key = BuildKey(source, paramNames, quatMode);
+        string key = (orbitColours ? "ORBIT|" : string.Empty) + BuildKey(source, paramNames, quatMode);
         if (_kernel != null && _cachedKey == key) return true;
 
         // Parse → emit body.
@@ -104,7 +106,7 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
             return false;
         }
 
-        string kernelSrc = BuildKernelSource(emit, paramNames, quatMode);
+        string kernelSrc = BuildKernelSource(emit, paramNames, quatMode, orbitColours);
         Assembly? asm = TryRoslynCompile(kernelSrc, out var rerr);
         if (asm == null) { LastError = $"Roslyn compile failed: {rerr}"; return false; }
 
@@ -122,11 +124,11 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
     public bool TryCompileChain(
         IReadOnlyList<UserBulbChainStep> steps,
         IReadOnlyList<string> paramNames,
-        bool quatMode)
+        bool quatMode, bool orbitColours = false)
     {
         if (!TryInit()) return false;
         if (steps == null || steps.Count == 0) { LastError = "Chain has no steps."; return false; }
-        string key = BuildChainKey(steps, paramNames, quatMode);
+        string key = (orbitColours ? "ORBIT|" : string.Empty) + BuildChainKey(steps, paramNames, quatMode);
         if (_kernel != null && _cachedKey == key) return true;
 
         // Parse chain (shared scope across steps; output slots tracked).
@@ -166,7 +168,7 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
             priorMap[chain.StepOutputSlots[i]] = (localName, stepKind);
         }
 
-        string kernelSrc = BuildChainKernelSource(stepBodies, stepLocals, paramNames, quatMode);
+        string kernelSrc = BuildChainKernelSource(stepBodies, stepLocals, paramNames, quatMode, orbitColours);
         Assembly? asm = TryRoslynCompile(kernelSrc, out var rerr);
         if (asm == null) { LastError = $"Roslyn compile failed (chain): {rerr}"; return false; }
 
@@ -276,11 +278,11 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
     /// <c>p.UseAnalyticDE</c> (power-map) vs 5-trajectory numerical Jacobian,
     /// and on <c>p.JuliaMode</c> (Julia substitution of c).
     /// </summary>
-    private static string BuildKernelSource(SbxEmitResult step, IReadOnlyList<string> paramNames, bool quatMode)
+    private static string BuildKernelSource(SbxEmitResult step, IReadOnlyList<string> paramNames, bool quatMode, bool orbitColours)
     {
         var sb = new StringBuilder();
         AppendStepFn(sb, step, paramNames, quatMode);
-        return SpliceIntoTemplate(sb.ToString(), quatMode);
+        return SpliceIntoTemplate(sb.ToString(), quatMode, orbitColours);
     }
 
     private static bool ReferencesQuat(SbxEmitResult emit)
@@ -292,8 +294,9 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
 
     /// <summary>#1173-A — the shared kernel's source text (UserBulbShadeKernel.cs,
     /// embedded) with its built-in DE region swapped for <paramref name="stepFn"/> +
-    /// the vec / quat SandboxDE, and the class renamed.</summary>
-    public static string SpliceIntoTemplate(string stepFn, bool quatMode)
+    /// the vec / quat SandboxDE, and the class renamed. #1202 — <paramref name="orbitColours"/>
+    /// adds the orbit pass of the orbit colour drivers; without it that function is a stub.</summary>
+    public static string SpliceIntoTemplate(string stepFn, bool quatMode, bool orbitColours = false)
     {
         string t = TemplateSource;
         const string begin = "//@@USERDE-BEGIN", end = "//@@USERDE-END";
@@ -308,6 +311,9 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
         region.AppendLine("    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]");
         region.AppendLine("    private static double UserDE(double cx, double cy, double cz, in GpuRenderParams q, ArrayView<double> __p)");
         region.AppendLine("        => SandboxDE(cx, cy, cz, q, __p);");
+        region.AppendLine("    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]");
+        region.AppendLine("    private static (double Trap, double R, double X, double Y, double Z) UserOrbit(double cx, double cy, double cz, in GpuRenderParams q, ArrayView<double> __p)");
+        region.AppendLine(orbitColours ? OrbitSource(quatMode) : "        => (0.0, 0.0, 0.0, 0.0, 0.0);");
         region.Append("    ");
         string spliced = t.Substring(0, i) + region + t.Substring(j);
         const string cls = "public static class UserBulbShadeKernel";
@@ -337,6 +343,29 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
         // #1111 — the emitter's locals (lets, multiply-used operands), then the result.
         sb.AppendLine(step.MethodBody("        "));
         sb.AppendLine("    }");
+    }
+
+    // #1202 — the orbit behind the orbit colour drivers, over the user's Step (twin of
+    // UserBulbCalculator.EvalColorMetrics). In quaternion mode the trap, the angle and the
+    // component read (x, y, z), as Quat.ToVec3 does; the size is the whole quaternion's.
+    private static string OrbitSource(bool quatMode)
+    {
+        string type = quatMode ? "Quat" : "Vec3", w = quatMode ? "q.QuatSliceW, " : "", jw = quatMode ? "q.JuliaCW, " : "",
+            zero = quatMode ? "Quat.Zero" : "new Vec3(0.0, 0.0, 0.0)";
+        return $@"    {{
+        var c = q.JuliaMode != 0 ? new {type}({jw}q.JuliaCX, q.JuliaCY, q.JuliaCZ) : new {type}({w}cx, cy, cz);
+        var z = q.JuliaMode != 0 ? new {type}({w}cx, cy, cz) : {zero};
+        double r = 0.0, trap = double.PositiveInfinity;
+        for (int i = 0; i < q.DEIter; i++) {{
+            r = z.Length;
+            if (!(r <= q.Bailout)) break;
+            double dx = z.X - q.TrapX, dy = z.Y - q.TrapY, dz = z.Z - q.TrapZ;
+            double td = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            if (td < trap && i >= q.TrapFrom) trap = td;
+            z = Step(z, c, i, __p);
+        }}
+        return (trap, r, z.X, z.Y, z.Z);
+    }}";
     }
 
     // Vec mode. UseAnalyticDE 1 = the analytic power DE (twin of
@@ -494,7 +523,7 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
         IReadOnlyList<SbxEmitResult> stepBodies,
         IReadOnlyList<string> stepLocals,
         IReadOnlyList<string> paramNames,
-        bool quatMode)
+        bool quatMode, bool orbitColours)
     {
         var sb = new StringBuilder();
 
@@ -516,7 +545,7 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
         sb.AppendLine("    }");
 
         // Wave 4.6 / #1173-A — the same DE + shared kernel as the single-step path.
-        return SpliceIntoTemplate(sb.ToString(), quatMode);
+        return SpliceIntoTemplate(sb.ToString(), quatMode, orbitColours);
     }
 
     private static Assembly? TryRoslynCompile(string source, out string error)

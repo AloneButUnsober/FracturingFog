@@ -28,6 +28,10 @@ public static class GpuAlbedoLut
 {
     /// <summary>LUT entries along smooth.</summary>
     public const int SmoothSamples = 1024;
+    /// <summary>#1202 — a table widened by minSMax keeps its entries this close, up to
+    /// <see cref="MaxSamples"/> entries.</summary>
+    public const double WideStep = 0.25;
+    public const int MaxSamples = 16384;
     /// <summary>Normal-grid side for normal-dependent themes (odd, so n = 0 is a sample).</summary>
     public const int NormalGrid = 9;
 
@@ -37,6 +41,7 @@ public static class GpuAlbedoLut
         public uint[] Fingerprint = Array.Empty<uint>();
         public uint[] Lut = Array.Empty<uint>();
         public int Normals;
+        public int Samples;
     }
 
     private static readonly ConditionalWeakTable<IColorMap, Entry> s_cache = new();
@@ -47,7 +52,10 @@ public static class GpuAlbedoLut
     /// <summary>Bake (or reuse) the albedo LUT for <paramref name="map"/> and
     /// describe it in <paramref name="sp"/>. <paramref name="stepScale"/> /
     /// <paramref name="depthScale"/> are the family's CPU smooth coefficients;
-    /// <paramref name="sceneRadius"/> bounds the ray distance t.</summary>
+    /// <paramref name="sceneRadius"/> bounds the ray distance t. The table has
+    /// <see cref="SmoothSamples"/> entries, more (up to <see cref="MaxSamples"/>) where
+    /// <paramref name="minSMax"/> asks for a range that would leave them over
+    /// <see cref="WideStep"/> apart (#1202).</summary>
     public static uint[] Bake(IColorMap? map, double stepScale, double depthScale, double sceneRadius,
         ref GpuShadingParams sp, double minSMax = 0.0)
     {
@@ -60,20 +68,26 @@ public static class GpuAlbedoLut
         double sMax = stepScale + depthScale * Math.Max(1.0, sceneRadius) * 1.25 + 1.0;
         // #1173-F — a kernel that feeds its own smooth value (QuatMandel dual-orbit,
         // 0..255) needs the LUT to span that range too.
-        if (sMax < minSMax) sMax = minSMax;
+        int samples = SmoothSamples;
+        if (sMax < minSMax)
+        {
+            sMax = minSMax;
+            samples = (int)Math.Clamp(Math.Ceiling(sMax / WideStep) + 1, SmoothSamples, MaxSamples);
+        }
 
         var fp = Fingerprint(map);
         var e = s_cache.GetOrCreateValue(map);
         lock (e)
         {
-            if (e.Lut.Length == 0 || e.SMax != sMax || !Same(e.Fingerprint, fp))
+            if (e.Lut.Length == 0 || e.SMax != sMax || e.Samples != samples || !Same(e.Fingerprint, fp))
             {
                 e.Normals = NormalDependent(fp) ? NormalGrid : 1;
-                e.Lut = Sample(map, sMax, e.Normals);
+                e.Lut = Sample(map, sMax, e.Normals, samples);
+                e.Samples = samples;
                 e.SMax = sMax;
                 e.Fingerprint = fp;
             }
-            sp.AlbedoLutSmooth = SmoothSamples;
+            sp.AlbedoLutSmooth = samples;
             sp.AlbedoLutNormals = e.Normals;
             sp.AlbedoSMax = sMax;
             sp.AlbedoStepScale = stepScale;
@@ -82,17 +96,17 @@ public static class GpuAlbedoLut
         }
     }
 
-    private static uint[] Sample(IColorMap map, double sMax, int normals)
+    private static uint[] Sample(IColorMap map, double sMax, int normals, int samples)
     {
-        var lut = new uint[SmoothSamples * normals * normals];
-        double ds = sMax / (SmoothSamples - 1);
+        var lut = new uint[samples * normals * normals];
+        double ds = sMax / (samples - 1);
         for (int iy = 0; iy < normals; iy++)
         for (int ix = 0; ix < normals; ix++)
         {
             float nx = normals == 1 ? 0f : (float)(-1.0 + 2.0 * ix / (normals - 1));
             float ny = normals == 1 ? 0f : (float)(-1.0 + 2.0 * iy / (normals - 1));
-            int baseIdx = (iy * normals + ix) * SmoothSamples;
-            for (int i = 0; i < SmoothSamples; i++)
+            int baseIdx = (iy * normals + ix) * samples;
+            for (int i = 0; i < samples; i++)
                 lut[baseIdx + i] = (uint)map.Map((float)(i * ds), 0f, 256, nx, ny);
         }
         return lut;

@@ -146,9 +146,9 @@ public sealed class S274MeshPiecesAndColourTests : IDisposable
     [Theory]
     [InlineData(BulbColorDriver.StepDepth, 0, 1.0)]     // not the start, which is on the default trap point
     [InlineData(BulbColorDriver.StepDepth, 0.6, 0.4)]
-    [InlineData(BulbColorDriver.OrbitTrap, 0, 0.0)]     // the view's own driver counts it
+    [InlineData(BulbColorDriver.OrbitTrap, 0, 1.0)]     // #2385 — nor for the driver itself
     [InlineData(BulbColorDriver.OrbitTrap, 0.6, 0.4)]
-    public void The_Stand_In_For_Step_And_Depth_Leaves_Out_The_Start(BulbColorDriver driver, double trap, double want)
+    public void The_Orbit_Trap_Leaves_Out_The_Start(BulbColorDriver driver, double trap, double want)
     {
         foreach (var axes in new[] { UserBulbAxisModeKind.Vec3, UserBulbAxisModeKind.Quat })
         {

@@ -24,6 +24,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using FracturingFog.Calculators;
 using FracturingFog.Calculators.Gpu;
 using ILGPU;
 using ILGPU.Backends.EntryPoints;
@@ -115,6 +116,40 @@ public sealed class S749Gpu3DKernelJitTests
         MethodInfo[] kernels = Array.Empty<MethodInfo>();
         AssertKernelJits(calcType, acc, "on the CPU accelerator", inspect: inst => kernels = KernelMethods(inst));
         Assert.NotEmpty(kernels);
+        CompileOffline(ctx, kernels);
+    }
+
+    /// <summary>#1202 — the same for the User Bulb: the built-in power map, and the kernels made from an
+    /// equation, with and without the orbit pass of the orbit colour drivers.</summary>
+    [Theory]
+    [InlineData(null, false, false)]
+    [InlineData("z^8 + c", false, false)]
+    [InlineData("z^8 + c", false, true)]
+    [InlineData("qpow(z, 2) + c", true, true)]
+    public void User_Bulb_Kernel_Compiles_For_Cuda_And_OpenCL_Without_A_Card(string? source, bool quat, bool orbit)
+    {
+        using var ctx = GpuAcceleratorHost.CreateContext();
+        using var acc = ctx.Devices.First(d => d.AcceleratorType == AcceleratorType.CPU).CreateAccelerator(ctx);
+        GpuAcceleratorHost.SetTestOverride(acc);
+        try
+        {
+            using var sandbox = new UserBulbSandboxGpuCompiler();
+            Delegate load;
+            if (source is null) load = UserBulbGpuDispatch.Load(acc, UserBulbShadeKernel.Kernel);
+            else
+            {
+                Assert.True(sandbox.TryCompile(source, Array.Empty<string>(), quat, orbit), sandbox.LastError);
+                load = (Delegate)typeof(UserBulbSandboxGpuCompiler).GetField("_kernel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sandbox)!;
+            }
+            var kernels = KernelMethods(load.Target!);   // the launcher sits inside the lambda that Load returns
+            Assert.NotEmpty(kernels);
+            CompileOffline(ctx, kernels);
+        }
+        finally { GpuAcceleratorHost.SetTestOverride(null); }
+    }
+
+    private static void CompileOffline(Context ctx, MethodInfo[] kernels)
+    {
         foreach (var kernel in kernels)
         {
             var entry = EntryPointDescription.FromImplicitlyGroupedKernel(kernel);

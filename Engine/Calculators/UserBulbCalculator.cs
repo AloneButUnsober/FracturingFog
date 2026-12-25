@@ -207,7 +207,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     /// <para>The mesh lies up to half a cell outside the surface, where the orbit is already another
     /// one, so the point first walks down the normal to where a ray would have stopped. The default
     /// driver counts ray steps and depth, which a mesh does not have: it takes the orbit
-    /// trap, without the orbit's start: that is 0 for every point, and so is the default trap point.</para></summary>
+    /// trap.</para></summary>
     public FracturingFog.Export.SampleSurfaceColor? MakeExportColor(Func<double, double, double, double> de)
     {
         if (_compiled == null && _compiledQuat == null) return null;
@@ -219,9 +219,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         int iter = Math.Max(2, p.UserBulbIterations), axis = p.UserBulbIterComponentAxis;
         double jcW = p.UserBulbJuliaCW, jcX = p.UserBulbJuliaCX, jcY = p.UserBulbJuliaCY, jcZ = p.UserBulbJuliaCZ;
         double tx = p.UserBulbOrbitTrapX, ty = p.UserBulbOrbitTrapY, tz = p.UserBulbOrbitTrapZ;
-        bool rayDriver = p.UserBulbColorDriver == BulbColorDriver.StepDepth;
-        var driver = rayDriver ? BulbColorDriver.OrbitTrap : p.UserBulbColorDriver;
-        int trapFrom = rayDriver && !jul ? 1 : 0;
+        var driver = p.UserBulbColorDriver == BulbColorDriver.StepDepth ? BulbColorDriver.OrbitTrap : p.UserBulbColorDriver;
         var map = ColorMap;
         return (x, y, z, nx, ny, nz) =>
         {
@@ -233,7 +231,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             }
             if (!(d < eps)) down = 0;   // no surface below: a vertex on noise keeps its own place
             var cm = EvalColorMetrics(fn, fnQ, quat, sliceW, x - nx * down, y - ny * down, z - nz * down, iter, bailout, pArr,
-                jul, jcW, jcX, jcY, jcZ, tx, ty, tz, trapFrom);
+                jul, jcW, jcX, jcY, jcZ, tx, ty, tz);
             float nA = (float)nx, nB = (float)ny;
             float value = DriverValue(driver, in cm, (nx, ny, nz), axis, ref nA, ref nB);
             return (uint)map.Map(value, 0f, 256, nA, nB) | 0xFF000000u;
@@ -241,6 +239,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     }
 
     // What the colour map is given at a surface point, for every driver but StepDepth (the ray's own).
+    // An orbit that ended in NaN gives 0. The GPU twin is UserBulbShadeKernel.DriverValue.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static float DriverValue(BulbColorDriver driver, in ColorMetrics cm, (double X, double Y, double Z) nrm,
         int iterAxis, ref float nA, ref float nB)
@@ -250,17 +249,22 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             case BulbColorDriver.OrbitTrap:
                 return (float)(double.IsInfinity(cm.TrapMin) ? 0 : cm.TrapMin * 128.0);
             case BulbColorDriver.EscapeAngle:
-                return (float)((cm.EscapeAngle + Math.PI) * (128.0 / Math.PI));
+                return NotNaN((float)((cm.EscapeAngle + Math.PI) * (128.0 / Math.PI)));
             case BulbColorDriver.FinalMagnitude:
-                return (float)Math.Min(255.0, cm.FinalR * 32.0);
+                return cm.FinalR * 32.0 < 255.0 ? (float)(cm.FinalR * 32.0) : 255f;
             case BulbColorDriver.IterComponent:
                 double comp = iterAxis == 1 ? cm.FinalZ.Y : iterAxis == 2 ? cm.FinalZ.Z : cm.FinalZ.X;
-                return (float)((comp + 2.0) * 64.0);
+                return NotNaN((float)((comp + 2.0) * 64.0));
             default:   // Normal
                 nA = (float)nrm.Y; nB = (float)nrm.Z;
                 return (float)((nrm.X + 1.0) * 128.0);
         }
     }
+
+    private static float NotNaN(float v) => float.IsNaN(v) ? 0f : v;
+
+    // One launch of a User Bulb kernel: output, settings, depth / normal / HDR buffers, albedo table.
+    private delegate bool GpuBulbRun(uint[] output, GpuRenderParams q, float[]? depth, float[]? normal, float[]? hdr, uint[] albedo);
 
     /// <summary>When true, render at half resolution and nearest-upscale into
     /// ColorBuffer. Used by MainForm during camera drag for interactive frame
@@ -1076,15 +1080,11 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         bool sandboxQuatGpu = sandbox && quatMode;
         bool sandboxVecGpu = sandbox && !quatMode && !useNonEsc;
         bool vecAnalyticGpuOk = !quatMode && useAnalytic;
-        // #1173-A — the kernel colours by step / depth or by the normal; the orbit-metric
-        // drivers (trap, escape angle, final magnitude, component) need the CPU orbit pass.
-        bool driverOnGpu = colorDriver == BulbColorDriver.StepDepth || colorDriver == BulbColorDriver.Normal;
         // #1173-M / #1112 — say why the GPU isn't used: the first failing
         // condition of the gate below (null-equivalent default = may try it).
         LastGpuRoute = FractalParameters.UserBulbBackend != UserBulbBackendKind.GPU ? GpuRoute.NotRequested
             : lowRes ? GpuRoute.Cpu("preview frame", "low-res preview frames render on the CPU")
             : kifsScale > 0.0 ? GpuRoute.Cpu("scalar KIFS DE", "the scalar KIFS DE renders on the CPU only")
-            : !driverOnGpu ? GpuRoute.Cpu("colour driver", $"the {colorDriver} colour driver renders on the CPU only (#1202)")
             : useNonEsc && !quatMode ? GpuRoute.Cpu("non-escaping DE", "the non-escaping DE (#280) renders on the CPU only")
             : sandboxQuatGpu || sandboxVecGpu || vecAnalyticGpuOk ? default
             : quatMode ? GpuRoute.Cpu("quaternion compiler", "quaternion mode runs on the GPU only with the sandbox compiler")
@@ -1092,7 +1092,6 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         if (FractalParameters.UserBulbBackend == UserBulbBackendKind.GPU
             && !lowRes
             && kifsScale <= 0.0   // scalar KIFS DE is CPU-only
-            && driverOnGpu
             && (sandboxQuatGpu || sandboxVecGpu || vecAnalyticGpuOk))
         {
             string? gpuFailure = null;   // #1173-M — last GPU route error this frame
@@ -1138,12 +1137,13 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 // #1173-A — the CPU trace's clip plane and colour driver.
                 ClipEnabled = clipEnabled ? 1 : 0,
                 ClipNX = clipNX, ClipNY = clipNY, ClipNZ = clipNZ, ClipD = clipD,
-                ColorDriverNormal = colorDriver == BulbColorDriver.Normal ? 1 : 0,
+                ColorDriver = (int)colorDriver,
+                TrapX = trapX, TrapY = trapY, TrapZ = trapZ, TrapFrom = juliaMode ? 0 : 1, IterAxis = iterAxis,   // #1202
             };
 
             // #1173-A — the shared kernel's inputs: the raymarch block, the CPU Shade's
             // lighting, the colour map baked over the StepDepth axis (256 / maxSteps, t·4;
-            // the Normal driver's (n.x + 1)·128 needs 0..256) and the HDRI.
+            // the other drivers' values need their own range) and the HDRI.
             // The CPU's cone-march hints ride after the user parameters (+ t).
             double[] hints = ConeMarchTileHints();
             var gpuP = new double[pArr.Length + hints.Length];
@@ -1154,8 +1154,18 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             var sp = GpuShadingParams.Build(in fx);
             double ocLen = Math.Sqrt((camX - targetX) * (camX - targetX) + (camY - targetY) * (camY - targetY) + (camZ - targetZ) * (camZ - targetZ));
             double gpuSceneRadius = ocLen + Math.Sqrt(cullRadiusSq) + 2.0;   // the march stops at the sphere exit + 1
-            uint[] albedoLut = GpuAlbedoLut.Bake(ColorMap, 256.0, 4.0, gpuSceneRadius, ref sp,
-                colorDriver == BulbColorDriver.Normal ? 256.0 : 0.0);
+            // #1202 — the trap is at most the bailout plus the trap point's own distance from 0; the
+            // component has no bound (the last iterate overshoots). Out of a table's reach, the colours
+            // are mapped here, pixel by pixel, between two passes.
+            double driverRange = colorDriver switch
+            {
+                BulbColorDriver.StepDepth => 0.0,
+                BulbColorDriver.OrbitTrap => 128.0 * (bailout + Math.Sqrt(trapX * trapX + trapY * trapY + trapZ * trapZ)),
+                BulbColorDriver.IterComponent => double.PositiveInfinity,
+                _ => 256.0,
+            };
+            bool mapHere = !(driverRange <= GpuAlbedoLut.WideStep * (GpuAlbedoLut.MaxSamples - 1));
+            uint[] albedoLut = GpuAlbedoLut.Bake(ColorMap, 256.0, 4.0, gpuSceneRadius, ref sp, mapHere ? 0.0 : driverRange);
             uint[]? hdriEnv = GpuHdriEnv.Resolve(in fx, ref sp);
             // G-buffers as the CPU path allocated them above; normal + HDR only for the
             // beauty view (an AOV view encodes its own colour).
@@ -1163,6 +1173,24 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             float[]? gDepth = depthBuf;
             float[]? gNormal = beauty ? normalBuf : null;
             float[]? gHdr = beauty ? hdrBuf : null;
+
+            // One frame on either route's kernel.
+            bool GpuFrame(GpuBulbRun run)
+            {
+                if (!mapHere) return run(renderBuffer, gp, gDepth, gNormal, gHdr, albedoLut);
+                var inputs = new float[3 * width * height];   // value, n.x, n.y
+                var own = new uint[width * height];
+                var pass = gp;
+                pass.ColorPass = 1;
+                if (!run(own, pass, null, inputs, null, albedoLut)) return false;
+                Parallel.For(0, height, y =>
+                {
+                    for (int i = y * width; i < (y + 1) * width; i++)
+                        own[i] = float.IsNaN(inputs[3 * i]) ? 0u : (uint)ColorMap.Map(inputs[3 * i], 0f, 256, inputs[3 * i + 1], inputs[3 * i + 2]);
+                });
+                pass.ColorPass = 2;
+                return run(renderBuffer, pass, gDepth, gNormal, gHdr, own);
+            }
 
             bool gpuOk = false;
             string gpuDevice = "GPU";
@@ -1175,17 +1203,17 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             if (_compiledCompiler == UserBulbCompilerKind.Sandbox)
             {
                 _sandboxGpu ??= new UserBulbSandboxGpuCompiler();
+                bool orbitColours = colorDriver is not (BulbColorDriver.StepDepth or BulbColorDriver.Normal);
                 bool compiled = useChainPath
                     ? _sandboxGpu.TryCompileChain(
                           FractalParameters.UserBulbChain!,
                           _compiledParamNames,
-                          quatMode: quatMode)
+                          quatMode: quatMode, orbitColours)
                     : _sandboxGpu.TryCompile(
                           FractalParameters.UserBulbSource ?? string.Empty,
                           _compiledParamNames,
-                          quatMode: quatMode);
-                if (compiled && _sandboxGpu.Render(renderBuffer, gpuP, rp, sp, gp, fx.VolumePalette,
-                        gDepth, gNormal, gHdr, albedoLut, hdriEnv, ct))
+                          quatMode: quatMode, orbitColours);
+                if (compiled && GpuFrame((o, q, d, n, h, a) => _sandboxGpu.Render(o, gpuP, rp, sp, q, fx.VolumePalette, d, n, h, a, hdriEnv, ct)))
                 {
                     gpuOk = true;
                     gpuDevice = _sandboxGpu.DeviceLabel ?? "GPU";
@@ -1205,8 +1233,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 if (trans.Ok)
                 {
                     _gpu ??= new UserBulbGpuCalculator();
-                    if (_gpu.Render(renderBuffer, gpuP, rp, sp, gp, fx.VolumePalette,
-                            gDepth, gNormal, gHdr, albedoLut, hdriEnv, ct))
+                    if (GpuFrame((o, q, d, n, h, a) => _gpu.Render(o, gpuP, rp, sp, q, fx.VolumePalette, d, n, h, a, hdriEnv, ct)))
                     {
                         gpuOk = true;
                         gpuDevice = _gpu.DeviceLabel ?? "GPU";
@@ -1980,8 +2007,11 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         double px, double py, double pz,
         int iter, double bailout, double[] pArr,
         bool juliaMode, double jcW, double jcX, double jcY, double jcZ,
-        double trapX, double trapY, double trapZ, int trapFrom = 0)
+        double trapX, double trapY, double trapZ)
     {
+        // #2385 — outside Julia mode every orbit starts at 0, which is also the default trap point: with
+        // the start counted, every surface point had the same distance.
+        int trapFrom = juliaMode ? 0 : 1;
         double trapMin = double.PositiveInfinity;
         Vec3 finalZ = Vec3.Zero;
         double finalR = 0.0;

@@ -548,6 +548,19 @@ Selects what the IColorMap receives as input per pixel.
 | IterComponent | Specific axis of final iterate (X/Y/Z). Anisotropic. |
 | Normal | Surface normal mapped to RGB. Pure shading debug; no palette involved. |
 
+**OrbitTrap** leaves out the start of the orbit unless Julia mode is on (#2385). Without Julia mode
+every orbit starts at 0, and 0 is also the default trap point: the nearest distance was 0
+everywhere, and the bulb had one flat colour. Bulbs saved earlier with this driver can look
+different now. In Julia mode the start is the surface point itself, and it counts; a map without
+`c` is always drawn that way.
+
+**FinalMagnitude** is `32 × |z|`, capped at 255, for the last iterate that was tested. A map that
+overshoots, such as `z^8 + c`, is over the cap everywhere and gets one colour; use it for maps that
+stay bounded.
+
+All six drivers run on the GPU (#1202); before, the four that read the orbit (OrbitTrap, EscapeAngle,
+FinalMagnitude, IterComponent) put the frame on the CPU, and the status bar said `[CPU: colour driver]`.
+
 ---
 
 ## 14. Chain Editor

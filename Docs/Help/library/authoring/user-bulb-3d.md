@@ -587,6 +587,29 @@ Selects what the IColorMap receives as input per pixel.
                     debug.  No palette involvement.
 ```
 
+What each driver hands to the theme, exactly:
+
+| Driver | Value |
+|---|---|
+| OrbitTrap | 128 × the nearest distance between the orbit and the trap point |
+| EscapeAngle | the angle of the last iterate in the XY plane, 0 to 256 for one turn |
+| FinalMagnitude | 32 × the size of the last iterate that was tested, at most 255 |
+| IterComponent | 64 × (the chosen component of the last iterate + 2), without a limit |
+| Normal | 128 × (the normal's X + 1) |
+
+**OrbitTrap does not count the start of the orbit** unless Julia mode is on. Without Julia mode
+every orbit starts at 0, which is also the default trap point, so the nearest distance was 0
+everywhere and the bulb had one flat colour. A bulb you saved earlier with this driver can
+therefore look different now: at the default trap point it gains its colours, and with another
+trap point the places change whose orbit never came nearer than the start. In Julia mode the start
+is the surface point itself, and it counts. A map without `c` is always drawn in Julia mode.
+
+**FinalMagnitude** is one flat colour on maps that overshoot, such as `z^8 + c` with few
+iterations: the last iterate is then larger than 8 everywhere. It suits maps that stay bounded.
+
+All six drivers run on the GPU, in the view and in batch renders. IterComponent takes a second GPU
+pass, because its values have no limit; the picture is the same as the CPU's.
+
 ## Lighting (3-light + AO + fog)
 
 The shader sums three directional-light contributions, an
@@ -699,6 +722,7 @@ with the 256-entry triangulation table is a follow-up.
 The export now uses marching cubes, or dual contouring for sharp creases, and writes OBJ, STL,
 glTF, PLY or 3MF. **Colour** puts the colour driver's colours on the vertices, unlit; STL has no
 colour, and the Step + depth driver, which depends on the camera, becomes the orbit trap.
+The other drivers give a vertex the value that the view gives that point.
 **Pieces ≥** leaves out loose pieces with fewer triangles than the number, and **Largest only**
 keeps one piece. A numerical distance estimate makes such bits; the largest piece always stays.
 

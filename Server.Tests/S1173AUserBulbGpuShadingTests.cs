@@ -20,6 +20,7 @@ using System.Threading;
 
 using FracturingFog.Calculators;
 using FracturingFog.Calculators.Gpu;
+using FracturingFog.Interefaces;
 using FracturingFog.Models;
 using FracturingFog.Render;
 using FracturingFog.Rendering.Lighting;
@@ -29,7 +30,7 @@ using Xunit;
 
 namespace FracturingFog.Server.Tests;
 
-public sealed class S1173AUserBulbGpuShadingTests
+public sealed class S1173AUserBulbGpuShadingTests(ITestOutputHelper output)
 {
     private const int W = 64, H = 48;
 
@@ -126,23 +127,206 @@ public sealed class S1173AUserBulbGpuShadingTests
         });
     }
 
-    [Fact]
-    public void Orbit_Colour_Drivers_Say_They_Stay_On_The_Cpu()
+    // ── #1202 — the orbit colour drivers ─────────────────────────────────────
+
+    public enum Bulb { Power, NumericalJulia, Quaternion, Chain, NoC }
+
+    private static FractalParameters Orbit(Bulb bulb, BulbColorDriver driver, bool gpu, Action<FractalParameters>? tweak = null)
+    {
+        var fp = new FractalParameters
+        {
+            UserBulbSource = bulb switch { Bulb.Quaternion => "qpow(z, 2) + c", Bulb.NoC => "z^2 + vec(0.3, 0.5, 0.1)", _ => "z^8 + c" },
+            UserBulbAxisMode = bulb == Bulb.Quaternion ? UserBulbAxisModeKind.Quat : UserBulbAxisModeKind.Vec3,
+            UserBulbCompiler = UserBulbCompilerKind.Sandbox,
+            UserBulbBackend = gpu ? UserBulbBackendKind.GPU : UserBulbBackendKind.CPU,
+            UserBulbIterations = 8, UserBulbMaxSteps = 96, UserBulbTemporalReuse = false,
+            UserBulbDEMode = bulb == Bulb.Power ? UserBulbDEModeKind.Analytic : UserBulbDEModeKind.Auto,
+            UserBulbColorDriver = driver,
+            Lighting = LightingFxData.CreateDefault(),
+        };
+        if (bulb == Bulb.NumericalJulia)
+            (fp.UserBulbJuliaMode, fp.UserBulbJuliaCX, fp.UserBulbJuliaCY, fp.UserBulbJuliaCZ) = (true, 0.4, 0.3, -0.2);
+        if (bulb == Bulb.Chain)
+        {
+            fp.UserBulbChain.Add(new UserBulbChainStep { OutputName = "s0", Source = "boxfold(z, 1)" });
+            fp.UserBulbChain.Add(new UserBulbChainStep { OutputName = "s1", Source = "s0^4 + c" });
+        }
+        tweak?.Invoke(fp);
+        return fp;
+    }
+
+    private static (uint[] Color, GpuRoute Route) Draw(FractalParameters fp, IColorMap map)
+    {
+        var calc = new UserBulbCalculator(W, H) { ColorMap = map, FractalParameters = fp };
+        calc.Calculate(CancellationToken.None);
+        Assert.True(string.IsNullOrEmpty(calc.LastError), calc.LastError);
+        return ((uint[])calc.ColorBuffer.Clone(), calc.LastGpuRoute);
+    }
+
+    /// <summary>Exact colours: the bits of what the map was given, so a wrong range, a clamp or a table
+    /// between the driver and the map shows.</summary>
+    private sealed class Bits : IColorMap
+    {
+        public ColorPaletteType Type => ColorPaletteType.Algorithmic;
+        public int MaxIterations { get; set; }
+        public uint InSetColor => 0xFF000000u;
+        public int Map(float smooth, float distance, int iterations) => Map(smooth, distance, iterations, 0, 0);
+        public int Map(float smooth, float distance, int iterations, float nx, float ny)
+            => unchecked((int)(0xFF000000u | (uint)((BitConverter.SingleToInt32Bits(smooth) >> 3) & 0xFFFFFF)));
+    }
+
+    /// <summary>Red falls from 200 at 0 to 0 at 200, green stays.</summary>
+    private sealed class Ramp : IColorMap
+    {
+        public ColorPaletteType Type => ColorPaletteType.Algorithmic;
+        public int MaxIterations { get; set; }
+        public uint InSetColor => 0xFF000000u;
+        public int Map(float smooth, float distance, int iterations) => Map(smooth, distance, iterations, 0, 0);
+        public int Map(float smooth, float distance, int iterations, float nx, float ny)
+            => unchecked((int)(0xFF00C800u | ((uint)Math.Clamp(200f - smooth, 0f, 200f) << 16)));
+    }
+
+    public static TheoryData<Bulb, BulbColorDriver> OrbitCases()
+    {
+        var d = new TheoryData<Bulb, BulbColorDriver>();
+        foreach (var b in Enum.GetValues<Bulb>())
+            foreach (var c in new[] { BulbColorDriver.OrbitTrap, BulbColorDriver.EscapeAngle, BulbColorDriver.FinalMagnitude, BulbColorDriver.IterComponent })
+                d.Add(b, c);
+        return d;
+    }
+
+    private static readonly (Bulb, BulbColorDriver)[] s_flatOnTheCpuToo =
+    {
+        // The last iterate overshoots the bailout by far, so the magnitude is capped at every point.
+        (Bulb.Power, BulbColorDriver.FinalMagnitude), (Bulb.NumericalJulia, BulbColorDriver.FinalMagnitude), (Bulb.Chain, BulbColorDriver.FinalMagnitude),
+        (Bulb.Quaternion, BulbColorDriver.FinalMagnitude), (Bulb.NoC, BulbColorDriver.FinalMagnitude),
+    };
+
+    [Theory]
+    [MemberData(nameof(OrbitCases))]
+    public void Gpu_Orbit_Colours_Match_The_Cpu(Bulb bulb, BulbColorDriver driver)
     {
         OnCpuAccelerator(() =>
         {
-            var fp = new FractalParameters
-            {
-                UserBulbSource = "z^8 + c", UserBulbCompiler = UserBulbCompilerKind.Sandbox,
-                UserBulbBackend = UserBulbBackendKind.GPU, UserBulbColorDriver = BulbColorDriver.OrbitTrap,
-                Lighting = LightingFxData.CreateDefault(),
-            };
-            var calc = new UserBulbCalculator(32, 24) { ColorMap = ColorPalette.BuiltIns[39], FractalParameters = fp };
-            calc.Calculate(CancellationToken.None);
-            Assert.Equal(GpuRouteState.CpuFallback, calc.LastGpuRoute.State);
-            Assert.Equal("colour driver", calc.LastGpuRoute.Reason);
+            Action<FractalParameters> tweak = p => (p.UserBulbOrbitTrapX, p.UserBulbOrbitTrapY, p.UserBulbOrbitTrapZ, p.UserBulbIterComponentAxis) = (0.3, -0.2, 0.1, 1);
+            // The component runs far past the range where a theme has colours.
+            IColorMap map = driver == BulbColorDriver.IterComponent ? new Bits() : ColorPalette.BuiltIns[39];
+            var g = Draw(Orbit(bulb, driver, gpu: true, tweak), map);
+            Assert.True(g.Route.State == GpuRouteState.Gpu, $"not on the GPU ({g.Route.Reason}: {g.Route.Detail})");
+            var c = Draw(Orbit(bulb, driver, gpu: false, tweak), map).Color;
+            double same = MeanDrift(g.Color, c), step = MeanDrift(g.Color, Draw(Orbit(bulb, BulbColorDriver.StepDepth, gpu: false), map).Color);
+            output.WriteLine($"{bulb} {driver}: drift {same:F3}, from step + depth {step:F2}, {c.Distinct().Count()} colours");
+            Assert.True(c.Count(q => q != c[0]) > c.Length / 20, "precondition: a surface");
+            Assert.True(same < 1.0, $"GPU vs CPU mean drift {same:F2}");
+            Assert.True(step > Math.Max(0.3, 4 * same), $"as close to the step + depth colours ({step:F2}) as to its own ({same:F2})");
+            if (!s_flatOnTheCpuToo.Contains((bulb, driver))) Assert.True(c.Distinct().Count() > 100, "precondition: the driver colours the surface");
             return 0;
         });
+    }
+
+    [Fact]
+    public void The_Component_Colours_Are_The_Maps_Own_However_Far_The_Orbit_Went()
+    {
+        // The values run to 1e11 here, in both signs. Neighbouring ones have unrelated colours in this map, so
+        // a table, a clamp or a neighbour's value would show at nearly every pixel; the light is the same.
+        OnCpuAccelerator(() =>
+        {
+            var g = Draw(Orbit(Bulb.Power, BulbColorDriver.IterComponent, gpu: true), new Bits());
+            var c = Draw(Orbit(Bulb.Power, BulbColorDriver.IterComponent, gpu: false), new Bits()).Color;
+            Assert.Equal(GpuRouteState.Gpu, g.Route.State);
+            int body = c.Count(q => q != c[0]), same = Enumerable.Range(0, c.Length).Count(i => c[i] != c[0] && MeanDrift([c[i]], [g.Color[i]]) <= 1.0);
+            output.WriteLine($"{same} of {body} surface pixels have the same colour");
+            Assert.True(body > 300 && c.Distinct().Count() > body / 2, "precondition: many different values");
+            Assert.True(same > 0.98 * body, $"only {same} of {body} pixels have the map's own colour");
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void A_Trap_Out_Of_The_Tables_Reach_Still_Has_The_Right_Colours()
+    {
+        // Bailout 1000: a table over 0..128,000 would leave a few entries for the whole picture.
+        OnCpuAccelerator(() =>
+        {
+            Action<FractalParameters> far = p => { p.UserBulbBailout = 1000; p.UserBulbOrbitTrapX = 1.5; };
+            var g = Draw(Orbit(Bulb.Quaternion, BulbColorDriver.OrbitTrap, gpu: true, far), ColorPalette.BuiltIns[39]);
+            Assert.Equal(GpuRouteState.Gpu, g.Route.State);
+            double same = MeanDrift(g.Color, Draw(Orbit(Bulb.Quaternion, BulbColorDriver.OrbitTrap, gpu: false, far), ColorPalette.BuiltIns[39]).Color);
+            Assert.True(same < 1.0, $"GPU vs CPU mean drift {same:F2}");
+            return 0;
+        });
+    }
+
+    /// <summary>#2385 — the orbit's start is 0 for every point outside Julia mode, and so is the default
+    /// trap point: with the start counted the whole surface had one colour.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_Default_Trap_Colours_The_Surface(bool gpu)
+    {
+        OnCpuAccelerator(() =>
+        {
+            // Not the quaternion square: outside Julia mode that set is a ball, and one distance is right for it.
+            foreach (var bulb in new[] { Bulb.Power, Bulb.Chain })
+            {
+                // The light changes brightness only, so with one colour from the map red : green would be one ratio.
+                var map = new Ramp();
+                var body = Draw(Orbit(bulb, BulbColorDriver.OrbitTrap, gpu), map).Color.Where(q => q != map.InSetColor && ((q >> 8) & 0xFF) > 40)
+                    .Select(q => ((q >> 16) & 0xFF) / (double)((q >> 8) & 0xFF)).OrderBy(v => v).ToArray();
+                double low = body[body.Length / 20], high = body[body.Length * 19 / 20];
+                output.WriteLine($"{bulb}: {body.Length} points, red : green {low:F2} .. {high:F2}");
+                Assert.True(high > low + 0.1, $"{bulb}: red : green {low:F2} .. {high:F2}");
+            }
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void In_Julia_Mode_The_Start_Counts()
+    {
+        // It is the point itself there. A trap on the surface point's own side: the nearest iterate is the start.
+        var p = Orbit(Bulb.NumericalJulia, BulbColorDriver.OrbitTrap, gpu: false);
+        p.UserBulbSource = "z*0 + c";                 // every later iterate is C = (0.4, 0.3, -0.2)
+        (p.UserBulbOrbitTrapX, p.UserBulbOrbitTrapY, p.UserBulbOrbitTrapZ) = (3, 0, 0);
+        var calc = new UserBulbCalculator(8, 8) { ColorMap = new Bits(), FractalParameters = p };
+        calc.Compile(p.UserBulbSource!);
+        var colour = calc.MakeExportColor((x, y, z) => 0)!;
+        uint Of(double v) => (uint)new Bits().Map((float)(v * 128.0), 0, 256);
+        Assert.Equal(Of(1.0), colour(2, 0, 0, 1, 0, 0));                                                        // the start is nearer
+        Assert.Equal(Of(Math.Sqrt(2.6 * 2.6 + 0.09 + 0.04)), colour(-2, 0, 0, 1, 0, 0));                        // C is nearer
+        p.UserBulbJuliaMode = false;                  // now C is the point and the start is 0
+        var c = calc.MakeExportColor((x, y, z) => 0)!;
+        Assert.Equal(Of(5.0), c(-2, 0, 0, 1, 0, 0));  // not 3, the start's distance
+    }
+
+    /// <summary>One calculator, as in the dialog: the kernel compiled for step + depth has no orbit pass.</summary>
+    [Theory]
+    [InlineData(Bulb.Quaternion)]
+    [InlineData(Bulb.Chain)]
+    public void Switching_The_Driver_Compiles_The_Orbit_Pass(Bulb bulb)
+    {
+        OnCpuAccelerator(() =>
+        {
+            var calc = new UserBulbCalculator(W, H) { ColorMap = ColorPalette.BuiltIns[39], FractalParameters = Orbit(bulb, BulbColorDriver.StepDepth, gpu: true) };
+            calc.Calculate(CancellationToken.None);
+            Assert.Equal(GpuRouteState.Gpu, calc.LastGpuRoute.State);
+            calc.FractalParameters = Orbit(bulb, BulbColorDriver.EscapeAngle, gpu: true);
+            calc.Calculate(CancellationToken.None);
+            Assert.Equal(GpuRouteState.Gpu, calc.LastGpuRoute.State);
+            double same = MeanDrift(calc.ColorBuffer, Draw(Orbit(bulb, BulbColorDriver.EscapeAngle, gpu: false), ColorPalette.BuiltIns[39]).Color);
+            Assert.True(same < 1.0, $"GPU vs CPU mean drift {same:F2}");
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void Only_The_Orbit_Drivers_Compile_The_Orbit_Pass()
+    {
+        string plain = UserBulbSandboxGpuCompiler.SpliceIntoTemplate("    // step\n", quatMode: true);
+        string orbit = UserBulbSandboxGpuCompiler.SpliceIntoTemplate("    // step\n", quatMode: true, orbitColours: true);
+        Assert.Contains("=> (0.0, 0.0, 0.0, 0.0, 0.0);", plain);
+        Assert.DoesNotContain("q.TrapFrom", plain);
+        Assert.Contains("q.TrapFrom", orbit);
     }
 
     [Fact]
