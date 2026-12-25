@@ -29,8 +29,10 @@
 //     (|det ∂z_p/∂c|·|det Λ|^{1/(d−1)})^{−1/2}, Λ = ∏_{k=1}^{p−1} ∂f/∂z(z_k), d the critical point's
 //     degree. For a conformal map |det| = |·|² and it is NucleusFinder.AtomSize's 1/(b·l²) (credited to
 //     Heiland-Allen in the bibliography); it frames as the double finder's measured body does.
-// Not covered: User Equation (its DSL has no BigFloat evaluator in Abstractions), a perturbed
-// MultibrotRay and the general Julia morph (#1952).
+// #1952 — User Equations come in through Engine's DeepEquationMap (the equation's AST in BigFloat): their
+// Jacobians may be taken at the BigFloat point (IDeepOrbitMap.Jacobians), and the size counts the leading
+// coefficient of the step at its critical point. The base-d rays are DeepMultibrotRay, the general Julia
+// morph JuliaMorph.PlanDeep.
 
 using System;
 using System.Collections.Generic;
@@ -55,6 +57,18 @@ public interface IDeepOrbitMap : IOrbitMap
     /// <summary>False when the deep minibrot search is not trusted for a map (FindMinibrot then
     /// refuses; Misiurewicz points are found regardless). True for the three built-in maps.</summary>
     bool DeepNuclei { get; }
+
+    /// <summary>#1952 — why <see cref="DeepNuclei"/> is false, for the user; null when it is not.</summary>
+    string? WhyNoNuclei => null;
+
+    /// <summary>#1952 — ∂f/∂z and ∂f/∂c at a BigFloat point. By default <see cref="IOrbitMap.Step"/>'s at the
+    /// rounded point: enough where the map is critical only at 0, as the built-in ones are. Next to a critical
+    /// point z* ≠ 0 the rounded point has lost z − z*, and ∂f/∂z with it.</summary>
+    void Jacobians(BigFloat zr, BigFloat zi, BigFloat cr, BigFloat ci, int prec, out M2 a, out M2 b)
+        => Step(new V2(zr.ToDouble(), zi.ToDouble()), new V2(cr.ToDouble(), ci.ToDouble()), out _, out a, out b);
+
+    /// <summary>#1952 — log2 |a| of f(z, c) = f(0, c) + a·z^d + … at c (0 for z^d + c and its variants).</summary>
+    double CriticalCoefficientLog2(BigFloat cr, BigFloat ci, int prec) => 0;
 }
 
 /// <summary>A minibrot found past double: the nucleus as an exact centre, log10 of its size
@@ -123,14 +137,13 @@ public static class DeepGeneralFinder
         if (work != null) work.N += n;
         zr = BigFloat.Zero(prec); zi = BigFloat.Zero(prec);
         j = new Scaled { M = M2.Zero, E = 0 };
-        var c = new V2(cr.ToDouble(), ci.ToDouble());
         keep?.Add((zr, zi, j));
         for (int i = 1; i <= n; i++)
         {
             if ((i & 255) == 0) ct.ThrowIfCancellationRequested();
             var z = new V2(zr.ToDouble(), zi.ToDouble());
             if (!(z.X * z.X + z.Y * z.Y <= GeneralFinder.OverflowRadius2)) return false;
-            map.Step(z, c, out _, out var a, out var b);
+            map.Jacobians(zr, zi, cr, ci, prec, out var a, out var b);
             // J′ = A·J + B, with J = M·2^E: M′ = A·M + B·2^−E.
             double s = SMath.ScaleB(1.0, (int)SMath.Clamp(-j.E, -1074, 1023));
             j.M = a * j.M + new M2(b.A * s, b.B * s, b.C * s, b.D * s);
@@ -227,12 +240,11 @@ public static class DeepGeneralFinder
     {
         var keep = new List<(BigFloat, BigFloat, Scaled)>(to + 1);
         if (!Orbit(map, cr, ci, to, prec, out _, out _, out _, keep, ct)) return double.PositiveInfinity;
-        var c = new V2(cr.ToDouble(), ci.ToDouble());
         var m = new Scaled { M = M2.Identity, E = 0 };
         for (int i = from; i < to; i++)
         {
             var (zr, zi, _) = keep[i];
-            map.Step(new V2(zr.ToDouble(), zi.ToDouble()), c, out _, out var a, out _);
+            map.Jacobians(zr, zi, cr, ci, prec, out var a, out _);
             m.M = a * m.M;
             m.Normalise();
         }
@@ -246,19 +258,20 @@ public static class DeepGeneralFinder
         int prec = SMath.Max(nucleus.Precision, 128);
         var keep = new List<(BigFloat, BigFloat, Scaled)>(period + 1);
         if (!Orbit(map, nucleus.Re, nucleus.Im, period, prec, out _, out _, out var jc, keep, ct)) return double.NaN;
-        var c = new V2(nucleus.Re.ToDouble(), nucleus.Im.ToDouble());
         var lam = new Scaled { M = M2.Identity, E = 0 };
         for (int i = 1; i < period; i++)
         {
             var (zr, zi, _) = keep[i];
-            map.Step(new V2(zr.ToDouble(), zi.ToDouble()), c, out _, out var a, out _);
+            map.Jacobians(zr, zi, nucleus.Re, nucleus.Im, prec, out var a, out _);
             lam.M = a * lam.M;
             lam.Normalise();
         }
         // The size as an area scale: (|det ∂z_p/∂c|·|det Λ|^{1/(d−1)})^{−1/2} (for a conformal map,
-        // |det| = |·|², which is the complex formula).
+        // |det| = |·|², which is the complex formula). #1952: near the nucleus the p-th iterate is
+        // J·δc + Λ·a·z^d; rescaling z to make Λ·a one gives (Λ·a)^{1/(d−1)}, so a belongs with Λ.
         double d = SMath.Max(2, map.CriticalDegree);
-        double log2 = -0.5 * (Log2Det(jc) + Log2Det(lam) / (d - 1));
+        double lead = map.CriticalCoefficientLog2(nucleus.Re, nucleus.Im, prec);
+        double log2 = -0.5 * (Log2Det(jc) + (Log2Det(lam) + 2 * lead) / (d - 1));
         return log2 / 3.3219280948873622;
     }
 
@@ -272,13 +285,11 @@ public static class DeepGeneralFinder
         var found = new List<int>();
         BigFloat zr = BigFloat.Zero(prec), zi = BigFloat.Zero(prec);
         var j = new Scaled { M = M2.Zero, E = 0 };
-        var c = new V2(cr.ToDouble(), ci.ToDouble());
         double rLog2 = radiusLog10 * 3.3219280948873622, esc2 = map.EscapeRadius * map.EscapeRadius;
         for (int n = 1; n <= maxPeriod && found.Count < MaxCandidates; n++)
         {
             if ((n & 255) == 0) ct.ThrowIfCancellationRequested();
-            var z = new V2(zr.ToDouble(), zi.ToDouble());
-            map.Step(z, c, out _, out var a, out var b);
+            map.Jacobians(zr, zi, cr, ci, prec, out var a, out var b);
             double s = SMath.ScaleB(1.0, (int)SMath.Clamp(-j.E, -1074, 1023));
             j.M = a * j.M + new M2(b.A * s, b.B * s, b.C * s, b.D * s);
             j.Normalise();

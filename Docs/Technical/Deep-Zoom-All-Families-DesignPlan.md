@@ -59,7 +59,7 @@ FF claims no novelty for perturbation, rebasing, BLA or automatic δ derivation.
 | Generated Tricorn / Burning Ship | CalcGen template | DD / QD direct only (Conj / Folded turn PT off) | QD-direct speed |
 | User Equation, interpreted | `UserEquationCalculator` | double iteration; DD / QD only to place the pixel (Hi limb taken) | ~1e13 |
 | User Equation, Compile & Load | CalcGen hot-load (`_dynamicAltCalculator`) | as Generated: PT for holomorphic polynomials, else DD / QD direct | ~1e58 |
-| Newton / Nova, Halley, Secant, TranscendentalJulia, Logistic, Lyapunov | own calculators | double | ~1e13 |
+| Newton / Nova, Halley, Secant, TranscendentalJulia, Logistic, Lyapunov | own calculators | double (Nova: the engine since #1959, TranscendentalJulia: since #1940) | ~1e13 |
 | Bicomplex / Coquaternion, Julibrot / JulibrotPair | own calculators | double | ~1e13 |
 
 **Plumbing limits that apply to every family but Mandelbrot:**
@@ -509,8 +509,8 @@ Each slice is checked against an **independent** oracle:
     step escapes (bailout 100), so it does not matter. A user formula with a removable
     singularity (numerator and denominator both 0) is not handled.
   - Magnet 1's z = 1 is superattracting (f′(1) = 0), so the generalised Pauldelbrot test fires near
-    convergence. Results are exact through secondary references and direct BigFloat, but costly in
-    escape-only mode (#1936).
+    convergence. Results were exact through secondary references and direct BigFloat, but costly in
+    escape-only mode. Solved by #1936 (below): z = 1 is a second rebase target.
 - **Mutants:**
   - **Caught:** the naive difference, the quotient tangent, the convergence stop.
   - **Survive:**
@@ -528,10 +528,10 @@ Each slice is checked against an **independent** oracle:
   - **δ:** R2Plan's emitter, now shared through a parameter list and a leaf resolver. Each state's δ
     is its exact difference.
   - **Derivative:** a forward-mode tangent of both states along Re c, which is what the sink
-    receives. No 2×2 matrix is needed without BLA.
+    receives. No 2×2 matrix is needed, with or without BLA.
 - **`PerturbationEngine.RenderTwoState`** keeps a BigFloat reference of both states, the generalised
-  glitch and pole tests, secondary references and direct BigFloat. There is no BLA (#1938) and no
-  rebase.
+  glitch and pole tests, secondary references and direct BigFloat. There is no rebase. It had no BLA
+  either until #1938 (below).
 - **Retired:** the scalar Phoenix "PT" tier (D-3.16, from 1e10). It rebuilt z in double from a
   double reference, so it resolved no deeper than SP. Phoenix runs SP up to 1e11, then the engine.
 - **Views.** A two-state map has no usable Misiurewicz points: Phoenix's map is invertible, so an
@@ -589,7 +589,7 @@ in the same PR.
     87 / 176 pixels went to the wrong branch.
   - A signs-only rule then broke the fixed-point view (155 / 176). There |δ| ~ |Z|, and the shift
     can be needed with V + D in the right half-plane.
-- **Deferred:** TranscendentalJulia (axis bailout, no `IDeepCentre`; #1940); tan, the hyperbolic
+- **Deferred:** TranscendentalJulia (axis bailout, no `IDeepCentre`; done in #1940, below); tan, the hyperbolic
   functions and the inverse trig functions; pow with a non-constant exponent. These stay on the
   interpreter, which reports the reason.
 - **Results** (`S1913TranscendentalTests`):
@@ -665,7 +665,7 @@ in the same PR.
 - **UI.** Past 1e13, Zoom to minibrot and Snap to spiral run the deep finder (exact centre, log zoom,
   `MinibrotJump.AtDeep`), within `FamilyDepth`. A double find whose framing needs more than 1e13 is
   polished in BigFloat and taken.
-- **Not covered** (#1952): User Equation (no BigFloat evaluator for the DSL in Abstractions), a
+- **Not covered here, done in #1952** (its "as built" part is at the end of §9): User Equation, a
   perturbed `MultibrotRay`, and Julia morph for the general families past 1e13.
 - **Results** (`S1916DeepGeneralFinderTests`):
   - **z² + c:** matches the deep z² + c finder (period, nucleus, and size to 3 decimals).
@@ -858,7 +858,8 @@ in the same PR.
   (`linearWarp`). A non-linear warp past 1e286 is still refused.
 - **The AA jitter** (#1960) moves the exact centre by the log zoom's pixel (`IDeepZoom`).
 - **FamilyDepth:** every engine family is unlimited: Phoenix, Spider, TearDrop, and Generated Z2–Z5,
-  Tricorn and Burning Ship. User Equation keeps its explorer limit (1e13): its deep finders are #1952.
+  Tricorn and Burning Ship. User Equation keeps its Auto-explore limit (1e13), as whether it renders
+  deeper depends on the equation; its finders know (#1952).
 - **Results** (`S1957DeepFxRestTests`). Counts are against direct BigFloat iteration:
   - Phoenix and Spider on the engine at 1e320, at views on a saddle's stable manifold (S1912's
     construction, its Newton rescaled past double): 176/176. dz/dc is within 1 % of a finite
@@ -986,6 +987,147 @@ in the same PR.
 polynomial user equation. D4 / D5 add Tricorn and Burning Ship, which is the original #1253. D6–D10
 widen the user equation language.
 
+**#1938 as built: BLA for two states.**
+- **`Bla4`** (`Engine/Perturbation/Bla4.cs`): the state is (z, w) in R⁴, so A is 4×4 and B is 4×2. It is
+  Zhuoran's BLA with operator norms (§10), as `Bla2` is. A is kept as four 2×2 blocks, and its norm is
+  bounded by the norm of the 2×2 matrix of the blocks' norms: at most 1.5 times too large on random matrices.
+- **The one-state radius does not carry over.** `Bla2` uses ε times the step's smallest gain over its second
+  derivative. A two-state step can lose a direction: Spider's does at z = 0, its fixed point. The smallest
+  gain, and with it the radius, is then 0 on exactly the points deep views sit on: a Spider frame at 1e30
+  took no skip at all.
+- **What replaces it.** Each entry carries a bound on what the whole skip drops,
+  K₂·|δ|² + K₁·|δ||ε| + K₀·|ε|², merged with the matrices' norms. A skip is taken when that is at most the
+  tolerance times the δ it arrives at.
+- **That check is not enough alone.** A skip may cover an orbit that spreads by 1e30 and then falls onto an
+  attracting cycle. The bound at its end is tiny, but in the middle δ was of order 1, where second-order terms
+  say nothing. On a Phoenix view this lost 733 of 1,536 pixels: they never escaped. So each step also limits
+  |δ| to where its second-order terms stay below the tolerance times ‖A‖, and those limits merge as radii do.
+  Folds (`abs`) limit |δ| the same way.
+- **Scaled δ.** The table takes δ with its exponent, so the skips work past 1e286 too: Spider at 1e320 runs
+  1,544 scaled steps, before 413,149.
+- **Measured** (640×360, 3,000 iterations, Release on an i5-13420H; the same counts on every pixel):
+
+  | View | Off | On |
+  |---|---|---|
+  | Phoenix 1e30 / 1e80 / 1e250 | 183 / 460 / 1,466 ms | 82 / 91 / 124 ms |
+  | Spider 1e30 / 1e80 / 1e250 | 3,046 / 3,334 / 8,388 ms | 1,927 / 1,925 / 1,439 ms |
+
+  - What is left for Spider is its in-set pixels: once δ is of order 1 there is nothing to skip, and no
+    rebase to bring δ back down.
+- **Memory:** 240 bytes per entry, at most 2^18 entries (60 MB). A very long reference starts at longer skips.
+- **Tests:** S1912's and S1957's frames against direct BigFloat (1e30, 1e80, 1e320) run with it, still
+  176/176; `S1938TwoStateBlaTests` checks the bounds and every accepted skip.
+
+**#1936 as built: Magnet's z = 1 is a rebase target.**
+- **Why it works.** f(1, c) = 1 and ∂f/∂z(1, c) = 0 for every c, in Magnet 1 and 2. The constant orbit
+  z = 1 is therefore an exact reference for every pixel, with the pixel's own c and ε = 0, and it sits on
+  a critical point. That is what Zhuoran's rebase needs of z = 0 in z² + c. mathr 2022 (§10) describes the
+  general case: one reference orbit from each critical point, and a pixel switches to the nearest one. FF
+  uses that rule; what is particular to Magnet is only that this orbit is a constant, so none is computed.
+- **The rule.** A pixel moves to that orbit when |z − 1| ≤ |δ|. It also moves there where it would glitch,
+  meet a pole or run out of reference, if |δ| ≥ √τ·|z − 1|: its offset is then as large as its orbit, so
+  no digits are lost that the glitch test would keep.
+- **After the move** there is no glitch test, no BLA and no end of the reference
+  (`PerturbationEngine.OnFixedPoint`). A pixel whose δ and derivative repeat has settled: it is in set and
+  stops there. The reference orbit stops iterating once it has reached 1 too.
+- **Detection.** `R2Plan.CriticalFixedPoint` checks z = 1 at three generic c, so a typed-in Magnet formula
+  gets it as well. Only looked for where the plan can't rebase to 0.
+- **Measured** (`S1911RationalTests`' views, 48×32; all still 176/176 against direct BigFloat):
+
+  | View | References | Glitched | Direct BigFloat |
+  |---|---|---|---|
+  | Magnet 1, 1e40, escape only | 8 → 1 | 677 → 0 | 588 → 0 |
+  | Magnet 2, 1e40 | 8 → 1 | 709 → 0 | 193 → 0 |
+  | Magnet 1, 1e40 / 1e100 | 4 → 1 | 159 / 222 → 0 | 0 |
+
+  - The steps an escape-only frame runs no longer grow with the cap: 88,805 at caps of 500 and 50,000
+    (the in-set pixels alone ran 5.2 million before, at 50,000).
+- **Values** (`S1936MagnetFixedPointTests`): z at an escape, and |z − 1| at the stop and one step before,
+  agree with BigFloat to 2e-8 without the BLA. With it they are up to 6e-5 off, with or without this rule:
+  the chaotic part of the orbit amplifies the BLA's own tolerance.
+- **Mutants caught:** each half of the rule removed; a c that is 1e-9 off.
+
+**#1940 as built: TranscendentalJulia.** λ·sin z, λ·cos z and λ·exp z in the dynamic plane
+(`EntirePlan`, `PerturbationEngine.Entire.cs`, `TranscendentalJuliaCalculator.Deep.cs`), from 1e11 on.
+- **Escape on one axis.** |Im z| > R for sin and cos, Re z > R for exp. The reference stops there too, and
+  its iterates are kept modulo 2π along the other axis: a double holds z, and at Re z = 2π·10¹⁵ it would
+  have no digits left for the sine.
+- **The step is built on f′(Z), not on Z.** For sin and cos δ′ = f′(Z)·sin δ + f(Z)·(cos δ − 1), for exp
+  δ′ = f(Z)·(e^δ − 1), with f(Z) and f′(Z) taken from the BigFloat reference. The first version differenced
+  through Z in double, as R2 plans do. Near a critical point that is not 0 (π/2 + kπ here) Z in double is
+  ~1e-16 off, and so is f′(Z): a frame that passes one while it spans 1e-20 had 16 of 160 pixels right.
+- **Its own exponents.** δ and dz/dz₀ carry an exponent on every step, because the passage of a critical
+  point turns δ into about δ²/2, and can take it below 1e-300 again long after the start.
+- **The reference's precision is measured.** For the same reason pixels come closer together on the way than
+  they are in the view, and the zoom's own precision is then too small (42 of 160 right at a span of 1e-60).
+  `EntireOrbitBits` follows one pixel's δ along the reference; when it needs more, the reference is computed
+  again with it.
+- **Alone.** Once |δ| is ~1e-3 a pixel goes on in plain double without the reference. The usual glitch test
+  does not fit these maps: f′ of e^z is e^z itself, so it fires wherever Re δ is a few units below 0, and
+  half an exp frame went to direct BigFloat. The loop stops when z repeats exactly (Brent, §10).
+- **Colours** use the crossing itself: the engine hands over z one step before the escape, and the
+  calculator repeats that step with the double loop's own code. Fixed on the way: with R above ~709 a step
+  that overflowed gave NaN, and the smooth count jumped by a band.
+- **BigFloatMath:** `ModTwoPi`; sin, cos, sinh and cosh of a vanishing argument return at once (the guard
+  bits followed the argument's exponent, and e^(−10¹⁰) never returned); `Exp` and `SinCos` no longer throw
+  past 1e15.
+- **Speed** (1920×1080, 600 iterations, Release on an i5-13420H, `--batch` time with colouring): sin at
+  1e40 / 1e100 2,277 / 1,328 ms, exp at 1e40 356 ms; the double loop at the switch takes 1,550 ms (sin). The
+  two loops are compiled with `AggressiveOptimization`: with the runtime's profile-guided tiers the same
+  frame took 5 times as long, and later frames did not all recover.
+- **Tests** (`S1940TranscendentalJuliaDeepTests`, all against direct BigFloat iteration): repelling fixed
+  points of the three maps at 1e11, 1e40, 1e100 and 1e320, a view at 2π·10¹⁵, passages of a critical point
+  at spans from 0.5 to 1e-290, an escaping centre, R = 1000: every sampled count equal, no pixel left to
+  direct iteration. Against the double loop at 1e11: 99.2–99.5 % equal counts, the double loop being the
+  noisier side.
+- **Mutants caught:** the modulo-2π reduction, f′ from Z in double, the two halves of the step, the
+  exponents of δ and of the derivative, the measured precision and its attracting-cycle rule, the skip
+  radius's three limits, the escape inside a skip, the NaN crossing.
+- **Found on the way, in other families:** the same two precision traps. #2364: deep Julia views on a
+  critical point. #2365: deep Nova minibrots and user formulas whose critical point is not 0.
+
+**#1952 as built: the finders that still stopped at 1e13.**
+- **User Equation** (`Engine/Explore/DeepEquationMap.cs`) is an `IDeepOrbitMap` over the equation's syntax
+  tree, evaluated by the same BigFloat code the engine computes its reference orbit with. It exists exactly
+  where the calculator renders the equation deep. The shell hands it to the Control Center
+  (`ShellViewModel.CreateDeepEquationMap`), since the UI does not reference the engine.
+  - **Jacobians.** For an equation of holomorphic operators ∂f/∂z and ∂f/∂c are derived symbolically and
+    evaluated in BigFloat: beside a critical point that is not 0, f′ is the distance to it, which a rounded
+    z has lost. With conj, re, im or abs they are `R2Plan`'s matrices at the rounded point.
+  - **Critical start.** The search solves z_p(0) = 0, which is a nucleus only when f′(0) = 0. The local
+    degree d at 0 is measured from |f(h) − f(0)| at two tiny h. Without one, or with a fractional power, the
+    minibrot search is refused with the reason.
+  - **Size.** Near a nucleus the p-th iterate is J·δc + Λ·a·z^d, with a the coefficient of z^d. The size
+    formula of #1916 assumed |a| = 1. `CriticalCoefficientLog2` puts a in with Λ: `c*z^2 + 1` now gives the
+    Mandelbrot set's own sizes.
+- **`DeepMultibrotRay`** traces base-d rays with #1870's method: `DeepExternalRay.Tracer` takes a degree, and
+  its step is ε·Σ_{j<d} (Z + ε)^j·Z^(d−1−j) + Δ by Horner. d = 2 keeps its own path, bit for bit. The
+  landing point is `DeepGeneralFinder`'s.
+- **`JuliaMorph.PlanDeep`** takes a general nucleus and the family's depth limit. Angles, morph steps and jumps
+  that start in double and end past 1e13 are carried on instead of refused.
+- **Batch:** nothing new. The finders move the view, and `--x`, `--y` and `--zoom` carry that with its full
+  digits.
+- **Tests** (`S1952DeepFamilyFinderTests`, `S1952ExplorePanelTests`), by oracles outside the new code:
+  - `z^2 + c`, `c*z^2 + 1` and `2*z^2 + c` against the deep z² + c finder (nuclei and sizes 1, 1 and 1/2 of
+    its own); typed Tricorn, Burning Ship and z³ + c against the built-in maps;
+  - `cos(z) + c` at 1e30 and `z^3 + z^2 + c` at 1e30 and 1e70: a root of the orbit written out in the test,
+    of minimal period, drawn in set by the calculator at the framing zoom;
+  - rays: z² + c against `DeepExternalRay`; shallow angles for d = 3, 4 and 6 against `MultibrotRay`; the
+    periodic angles .(01…1) of z³ + c close in on M(2, 1) by its multiplier 4.5 + 2.598i per digit, to 1e-6;
+    conjugation and c → −c;
+  - the panel itself: a button, a click or an angle goes in, and the view it leaves is checked.
+- **Mutants:**
+  - **Caught (12):** the coefficient a dropped or halved in the size; f′ at the rounded point; a non-critical
+    start or a z₀ seed accepted; the ray's step one Horner term short in double and in floatexp (which needed a
+    test of its own: a trace forced to floatexp); its derivative without the factor d; the morph's depth limit;
+    the jump limited by the type alone; an angle or a morph step not carried on past 1e13.
+  - **Survive, with reason (3):**
+    - a component accepted without comparing it with the trace's end. The search starts with the narrowest
+      reach, and no angle tried strays there (all 84 of period 3 on z³ + c and z⁴ + c share out the components
+      exactly). The check stays, as `MultibrotRay` and `DeepExternalRay` have it;
+    - only the angle's own period tried for a Misiurewicz point: `FindMisiurewicz` reduces the period itself;
+    - a morph click past 1e13 searched in double first: that search reports what it cannot resolve and hands
+      over. The shortcut only saves its time.
 ## 10. Prior art and credits
 
 All entries are in `Docs/Resources-Bibliography.md`; the new ones are added with this document.

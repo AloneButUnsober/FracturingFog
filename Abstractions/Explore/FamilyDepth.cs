@@ -20,7 +20,8 @@
 //     EscapeTimeCalculator takes a log zoom (IDeepZoom), so Julia, Multibrot, Tricorn, Burning Ship,
 //     Magnet 1 / 2 and Glynn have no limit (Mandelbrot's). #1957 did the same for the two-state engine
 //     (Phoenix, Spider) and the other engine users (User Equation, the CalcGen template, TearDrop):
-//     no limit for any engine family now. Nova joined them in #1959 (plain Newton stays double).
+//     no limit for any engine family now. Nova joined them in #1959 (plain Newton stays double),
+//     Transcendental Julia in #1940 (the engine's EntirePlan).
 //   • Everything else renders in double: 1e13 (AutoExplorer.DoubleMaxZoom).
 
 using FracturingFog.Models;
@@ -51,6 +52,12 @@ public static class FamilyDepth
             or FractalType.Magnet1 or FractalType.Magnet2 or FractalType.Glynn => QualityPreset.Deepest.ZoomMax,
         FractalType.Phoenix or FractalType.Spider => QualityPreset.Deepest.ZoomMax,   // #1912; unlimited since #1957
         FractalType.Nova => QualityPreset.Deepest.ZoomMax,   // #1959: the engine (R2Plan.Nova, the step stop)
+        FractalType.TranscendentalJulia => QualityPreset.Deepest.ZoomMax,   // #1940: the engine (EntirePlan)
         _ => AutoExplorer.DoubleMaxZoom,
     };
+
+    /// <summary>#1952 — as above for a finder's jump, where the map is known: a User Equation that has a deep
+    /// map is one the engine renders, so it has no limit.</summary>
+    public static double MaxZoomFor(FractalType t, IOrbitMap map)
+        => t == FractalType.UserEquation && map is IDeepOrbitMap ? QualityPreset.Deepest.ZoomMax : MaxZoomFor(t);
 }

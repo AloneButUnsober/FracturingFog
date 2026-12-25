@@ -40,7 +40,17 @@ public readonly record struct RealMat2(double M11, double M12, double M21, doubl
     }
 
     /// <summary>The operator norm: the largest singular value.</summary>
-    public double Norm => Math.Sqrt(Sigma2().Max2);
+    public double Norm
+    {
+        get
+        {
+            // #1938 — Sigma2 squares twice: past ~1e77 (a long skip of a very deep zoom) it would overflow
+            // and lose the skip, so the matrix is scaled first there.
+            double m = Math.Max(Math.Max(Math.Abs(M11), Math.Abs(M12)), Math.Max(Math.Abs(M21), Math.Abs(M22)));
+            if (m > 1e70 && double.IsFinite(m)) return m * Math.Sqrt(new RealMat2(M11 / m, M12 / m, M21 / m, M22 / m).Sigma2().Max2);
+            return Math.Sqrt(Sigma2().Max2);
+        }
+    }
 
     /// <summary>The smallest singular value: min over unit v of |M·v|.</summary>
     public double MinGain
@@ -146,4 +156,9 @@ public interface IRealPerturbationPlan : IPerturbationPlan
     /// denominator Q the pixel's cancels. Small means Q + ΔQ lost its digits (a pixel by a pole the
     /// reference is not by).</summary>
     double PoleRatio2(double zr, double zi, double cr, double ci, double dr, double di, double er, double ei);
+
+    /// <summary>#1936 — a point z* with f(z*, c) = z* and ∂f/∂z(z*, c) = 0 for every c (Magnet's z = 1),
+    /// or null. The constant orbit z* is then a valid reference for every pixel, and a pixel is rebased
+    /// onto it as onto the critical point 0 (PerturbationEngine.OnFixedPoint).</summary>
+    (double Re, double Im)? CriticalFixedPoint => null;
 }

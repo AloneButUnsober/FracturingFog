@@ -230,8 +230,9 @@ The **Find** group locates miniature copies of the set ("minibrots") and the exa
 - **Backspace** returns to the view you jumped from.
 - **Detect period** is a quick read-only scan. It reports the lowest period *candidate* in view. That is a lower bound: the minibrot that **Zoom to minibrot** actually finds often has a higher period.
 - **Other families.** Multibrot, Burning Ship, Tricorn and User Equation support **Zoom to minibrot**, **Snap to spiral** and **Julia morph**. **Detect period** is Mandelbrot-only.
-  - These families render in double precision, so their finders stop at zoom 1e13. That includes jumps from **Angle**.
-  - **Angle on Multibrot (z^d + c):** angles are written in **base d**, because each step of the ray multiplies the angle by d instead of 2. For z³ + c the digits are 0, 1 and 2: `1/8` = `.(01)`, `1/6` = `.0(1)`. Fractions work in any base. A periodic angle lands on a minibrot. For d > 2 every minibrot has d − 1 "roots", so more rays reach each one: on z³ + c, `1/8`, `1/4` and `3/8` all land on the bulb at *i*. A preperiodic angle lands on a spiral or branch point. Internal addresses are Mandelbrot-only.
+  - These families render past zoom 1e13 too, and their finders go on there, in arbitrary precision on the view's exact centre. **Zoom to minibrot** and **Snap to spiral** do so on Multibrot, Burning Ship and Tricorn (#1916) and on User Equation (#1952), **Julia morph** and **Angle** as well (#1952). A jump or a morph step that starts in a shallower view and ends past 1e13 is taken, not refused.
+  - **User Equation past 1e13** works where the equation itself renders there: a step in `z` and `c` only, no z₀ seed and no *Bail if*. The status line gives the reason when it does not. **Zoom to minibrot** and **Julia morph** also need the orbit to start at a critical point, that is f′(0) = 0. `z^2 + c`, `c*z^2 + 1` and `cos(z) + c` have that, `z^2 + z + c` does not. **Snap to spiral** works either way.
+  - **Angle on Multibrot (z^d + c):** angles are written in **base d**, because each step of the ray multiplies the angle by d instead of 2. For z³ + c the digits are 0, 1 and 2: `1/8` = `.(01)`, `1/6` = `.0(1)`. Fractions work in any base. Long angles are traced again in arbitrary precision when they land past 1e13 (#1952): `.(0111…1)` with 40 digits on z³ + c is a period-40 minibrot at 1e41, found in about half a second. A periodic angle lands on a minibrot. For d > 2 every minibrot has d − 1 "roots", so more rays reach each one: on z³ + c, `1/8`, `1/4` and `3/8` all land on the bulb at *i*. A preperiodic angle lands on a spiral or branch point. Internal addresses are Mandelbrot-only.
   - **Critical points (User Equation):** **Critical points** lists the points where the equation's derivative f′(z) is zero. Each one has its own Mandelbrot-like set in the parameter plane, and the render shows the set of its start point z₀. Pick one and press **Use as z0** to make it the start point; the minibrot finders then find true (superattracting) nuclei of that set.
     - A point that moves with c, such as ±√(−c/3) for `z^3 + c*z`, is listed with its value at the view centre but cannot be set as a constant. Type its formula into the editor's z₀ seed instead.
     - Needs a holomorphic equation: no `conj`, `abs`, `re`, `im` or conditions.
@@ -256,8 +257,8 @@ On the Mandelbrot set, **Detect period** and **Zoom to minibrot** also work past
 **Other families by a spiral point (#1954).** On Multibrot, Burning Ship and Tricorn, the minibrots right next to a spiral or branch point can be too fine for double precision, even in a shallow view. Double precision then can't tell a minibrot from a near miss. In that case:
 - **Zoom to minibrot** searches the view again in arbitrary precision, which takes a few seconds. It jumps only to a real minibrot, or says there is none. It no longer jumps to a point that only looks like one.
 - **Snap to spiral** does the same.
-- On a User Equation, the status line says that double precision can't resolve the minibrots there.
-- **Julia morph** asks you to click elsewhere.
+- On a User Equation the same happens when the equation renders past 1e13 (see *Other families* above). Otherwise the status line says that double precision can't resolve the minibrots there.
+- **Julia morph** searches on in arbitrary precision too (#1952), and asks you to click elsewhere when that finds nothing.
 
 **Auto-explore** (every 2D type: Mandelbrot, Burning Ship, Julia, Newton, Lyapunov, User Equation, …) needs no theory about the fractal. It renders many small test views, scores each one for detail (how much boundary it shows, how many colour bands, how fractal the edges are, and not mostly flat or inside the set), and keeps descending into the best ones:
 
@@ -270,7 +271,7 @@ On the Mandelbrot set, **Detect period** and **Zoom to minibrot** also work past
 - **Heatmap** overlays the score of each part of the view: deep blue = dull, yellow = detail-rich. It is a guide only and never appears in exports. Pick **Score** or one of its parts (boundary, entropy, dimension, penalty).
   - The sliders re-weight the score instantly: **Boundary** (edge density), **Entropy** (colour-band variety), **Dimension** (how fractal the edges look) and **Preferred dim.** (1 = smooth curves, 2 = noise). **Reset weights** restores the defaults.
   - The same weights steer **Surprise me** and **Descend**. Their `--explore` spec includes them (`wb`, `we`, `wd`, `dc`), so a batch run follows them too.
-- 3D types, the Buddhabrot family, Flame and the non-pannable generators (Plasma, Acid Warp, DLA, Random Tile) are not supported. Types other than Mandelbrot stop at zoom 1e13 (their double-precision limit).
+- 3D types, the Buddhabrot family, Flame and the non-pannable generators (Plasma, Acid Warp, DLA, Random Tile) are not supported. Each type stops at its own deepest zoom: the types with a deep renderer (Mandelbrot, Julia, Multibrot, Burning Ship, Tricorn, Phoenix, Spider, Magnet, Glynn, Nova, Transcendental Julia and the generated ones) go on past 1e13, User Equation and the rest stop there.
 
 ---
 

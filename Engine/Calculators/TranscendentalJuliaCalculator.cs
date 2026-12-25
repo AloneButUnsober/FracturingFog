@@ -23,7 +23,7 @@
 // distance / normal / final-z channels (Milnor DE — approximate for
 // transcendental maps but usable), so every 2D theme, Relief-3D and 3D-Phong
 // theme works. View is the standard 2D plane (pixel = z0; pan/zoom via
-// CenterX/Y/Zoom).
+// CenterX/Y/Zoom). From 1e11 the frame renders on the perturbation engine (#1940, the .Deep file).
 
 using System;
 using System.Threading;
@@ -34,7 +34,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed class TranscendentalJuliaCalculator
+public sealed partial class TranscendentalJuliaCalculator
     : IFractalCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, IHeightFieldSource
 {
     public int Width { get; private set; }
@@ -105,7 +105,6 @@ public sealed class TranscendentalJuliaCalculator
 
         double scale = (3.5 / Math.Max(width, height)) / Zoom;
         if (map is ITwoChannelColorMap and IColorMapWithPixelScale two) two.PixelScale = scale;   // #2266
-        double centerX = CenterX, centerY = CenterY;
         double lambdaR = FractalParameters.TranscendentalLambdaRe;
         double lambdaI = FractalParameters.TranscendentalLambdaIm;
         var kind = FractalParameters.TranscendentalMap;
@@ -113,6 +112,23 @@ public sealed class TranscendentalJuliaCalculator
         double bailAxis = Math.Max(4.0, FractalParameters.TranscendentalBailout);
         double logBail = Math.Log(bailAxis);
 
+        if (!TryCalculateDeep(kind, lambdaR, lambdaI, bailAxis, maxIt, map, ct))   // #1940
+            CalculateDouble(kind, lambdaR, lambdaI, bailAxis, logBail, scale, maxIt, map, ct);
+
+        if (!ct.IsCancellationRequested)   // #2266
+            TwoChannelFrame.FinishEscape(map, ColorBuffer, IterationBuffer, maxIt, SmoothBuffer, DistanceBuffer);
+
+        if (InteriorAlpha < 255)
+            InteriorAlphaStamp.Apply(
+                ColorBuffer, IterationBuffer, Width, Height, maxIt, InteriorAlpha,
+                new ParallelOptions(), ct);
+    }
+
+    private void CalculateDouble(TranscendentalMap kind, double lambdaR, double lambdaI, double bailAxis, double logBail,
+                                 double scale, int maxIt, IColorMap map, CancellationToken ct)
+    {
+        int width = Width, height = Height;
+        double centerX = CenterX, centerY = CenterY;
         byte[]? aaMask = PixelMask is { } aaPm && aaPm.Length == width * height ? aaPm : null;   // #1382
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
@@ -158,35 +174,12 @@ public sealed class TranscendentalJuliaCalculator
 
                 if (!escaped || iter >= maxIt)
                 {
-                    // In-set (bounded within maxIt).
-                    IterationBuffer[idx] = maxIt;
-                    WriteInSet(idx, map);
+                    WriteInSet(idx, maxIt, map);   // bounded within maxIt
                     continue;
                 }
-
-                // Continuous escape count: log-space crossing of the bail axis
-                // between prevAxis (≤ R) and curAxis (> R).
-                float smooth = iter;
-                if (iter > 0 && curAxis > prevAxis && prevAxis > 0.0)
-                {
-                    double lp = Math.Log(prevAxis), lc = Math.Log(curAxis);
-                    double denom = lc - lp;
-                    double frac = denom > 1e-12 ? (logBail - lp) / denom : 0.0;
-                    if (frac < 0.0) frac = 0.0; else if (frac > 1.0) frac = 1.0;
-                    smooth = (float)((iter - 1) + frac);
-                }
-                IterationBuffer[idx] = iter;
-                WriteEscaped(idx, smooth, zr, zi, dr, di, maxIt, map);
+                WriteEscaped(idx, iter, prevAxis, curAxis, logBail, zr, zi, dr, di, maxIt, map);
             }
         });
-
-        if (!ct.IsCancellationRequested)   // #2266
-            TwoChannelFrame.FinishEscape(map, ColorBuffer, IterationBuffer, maxIt, SmoothBuffer, DistanceBuffer);
-
-        if (InteriorAlpha < 255)
-            InteriorAlphaStamp.Apply(
-                ColorBuffer, IterationBuffer, Width, Height, maxIt, InteriorAlpha,
-                new ParallelOptions(), ct);
     }
 
     // Escape-axis value for the map: sin/cos bail on |Im z|, exp on Re z.
@@ -231,28 +224,45 @@ public sealed class TranscendentalJuliaCalculator
         }
     }
 
+    // dr, di: dz/dz₀ times 2^−ue (#1940; ue = 0 in the double loop).
     private void WriteEscaped(
-        int idx, float smooth, double zr, double zi, double dr, double di,
-        int maxIt, IColorMap map)
+        int idx, int iter, double prevAxis, double curAxis, double logBail,
+        double zr, double zi, double dr, double di,
+        int maxIt, IColorMap map, int ue = 0)
     {
+        // Continuous escape count: log-space crossing of the bail axis
+        // between prevAxis (≤ R) and curAxis (> R). With R past ~709 the last step can overflow, and λ·∞ gives
+        // a NaN: that is a crossing right after the previous step (#1940; it used to add a whole band).
+        if (double.IsNaN(curAxis)) curAxis = double.PositiveInfinity;
+        float smooth = iter;
+        if (iter > 0 && curAxis > prevAxis && prevAxis > 0.0)
+        {
+            double lp = Math.Log(prevAxis), lc = Math.Log(curAxis);
+            double denom = lc - lp;
+            double frac = denom > 1e-12 ? (logBail - lp) / denom : 0.0;
+            if (frac < 0.0) frac = 0.0; else if (frac > 1.0) frac = 1.0;
+            smooth = (float)((iter - 1) + frac);
+        }
+        IterationBuffer[idx] = iter;
         SmoothBuffer[idx] = smooth;
 
         double mag = Math.Sqrt(zr * zr + zi * zi);
         double dMag = Math.Sqrt(dr * dr + di * di);
-        float dist = dMag > 1e-30 && mag > 1.0
-            ? (float)(mag * Math.Log(mag) / dMag) : 0f;
+        double floor = ue == 0 ? 1e-30 : Math.ScaleB(1e-30, -ue);
+        float dist = dMag > floor && mag > 1.0
+            ? (float)(ue == 0 ? mag * Math.Log(mag) / dMag : Math.ScaleB(mag * Math.Log(mag) / dMag, -ue)) : 0f;
         DistanceBuffer[idx] = dist;
 
         // Normal from z·conj(d) (Milnor).
         double u = zr * dr + zi * di;
         double v = zi * dr - zr * di;
         double m = Math.Sqrt(u * u + v * v);
-        float nx = m > 1e-30 ? (float)(u / m) : 0f;
-        float ny = m > 1e-30 ? (float)(v / m) : 0f;
+        float nx = m > floor ? (float)(u / m) : 0f;
+        float ny = m > floor ? (float)(v / m) : 0f;
         NormalXBuffer[idx] = nx;
         NormalYBuffer[idx] = ny;
 
-        float fzr = (float)zr, fzi = (float)zi, fdr = (float)dr, fdi = (float)di;
+        float fzr = (float)zr, fzi = (float)zi, fdr = MandelbrotCalculator.MapDz(dr, ue), fdi = MandelbrotCalculator.MapDz(di, ue);
         FinalZrBuffer[idx] = fzr;
         FinalZiBuffer[idx] = fzi;
         FinalDrBuffer[idx] = fdr;
@@ -261,8 +271,9 @@ public sealed class TranscendentalJuliaCalculator
         ColorBuffer[idx] = (uint)map.Map(smooth, dist, maxIt, nx, ny, fzr, fzi, fdr, fdi);
     }
 
-    private void WriteInSet(int idx, IColorMap map)
+    private void WriteInSet(int idx, int maxIt, IColorMap map)
     {
+        IterationBuffer[idx] = maxIt;
         SmoothBuffer[idx] = 0f;
         DistanceBuffer[idx] = 0f;
         NormalXBuffer[idx] = 0f;

@@ -26,6 +26,16 @@
 //   • the derivative is held as d·2^t once |d| passes 2^DerivRenormLog2 (t = 0 until then, so a
 //     shallower frame is unchanged bit for bit); the sink gets it times 2^−derivExp2 (the caller's
 //     distance unit, MandelbrotCalculator's #1783 / #1843 convention), finite at any depth.
+//
+// #1936 — a second rebase target. Where the formula has a point z* that is fixed and critical for every
+// c (Magnet's z = 1), the constant orbit z* is an exact reference for every pixel, and Zhuoran's rule
+// applies to it as to the critical point 0. mathr 2022 (#mathr-deep-zoom-2022) describes it: with several
+// critical points, one reference orbit from each, and the pixel goes to the nearest. So when
+// |z − z*| ≤ |δ|, δ ← z − z* and the pixel goes on against z* with its own c. A pixel that glitches, or
+// whose reference ends, once |δ| ≥ √τ·|z − z*| goes there too: its offset is then as large as its orbit, so
+// no digits are lost that the glitch test would keep. See OnFixedPoint.
+//
+// #1940 — λ·sin z, λ·cos z and λ·exp z have a pixel loop of their own: PerturbationEngine.Entire.cs.
 
 using System;
 using System.Collections.Concurrent;
@@ -42,7 +52,10 @@ public readonly record struct PerturbationStats(
     long PoleGlitches = 0,   // #1911 — pixel steps flagged by the quotient's pole test
     long ScaledSteps = 0,    // #1921 — pixel steps (single or skipped) taken in the scaled-δ prelude
     long ChaosStops = 0,     // #1980 — pixels the chaos early-out stopped
-    long IterationsSaved = 0);   // #1980 — iterations those pixels did not run
+    long IterationsSaved = 0,   // #1980 — iterations those pixels did not run
+    long FixedPointPixels = 0,   // #1936 — pixels finished against the critical fixed point's constant orbit
+    long AlonePixels = 0,    // #1940 — pixels finished without the reference, in plain double
+    int ReferenceBits = 0);  // #1940 — the main reference's precision
 
 public static partial class PerturbationEngine
 {
@@ -118,12 +131,13 @@ public static partial class PerturbationEngine
         public double Cr, Ci;     // the reference's c, rounded to double (a coefficient in the δ step)
         public BlaTable? Bla;
         public Bla2Table? Bla2;   // #1909 — a real (non-conformal) plan's matrix BLA
+        public EntireStep[]? Steps;   // #1940 — an EntirePlan's f′(Z_n), f(Z_n)
         public double OffX, OffY; // the reference's offset from the view centre, in units of 2^S0
     }
 
     // #1921 — per-frame constants a pixel needs: the offset unit's exponent (0: complex units) and the
     // sink's derivative unit.
-    private readonly record struct Frame(int S0, int DerivExp2);
+    private readonly record struct Frame(int S0, int DerivExp2, ExitSink? Exit = null);
 
     /// <summary>Render a frame. Pixel (x, y) sits at the centre + ((x − w/2)·scale, (y − h/2)·scale)
     /// (EscapeTimeCalculator's convention), moved by <paramref name="warp"/> when given.
@@ -136,9 +150,12 @@ public static partial class PerturbationEngine
         bool useBla = true, double blaEpsilon = DefaultBlaEpsilon,
         Func<double, double, (double X, double Y)>? warp = null,
         Convergence? converge = null,
-        FloatExp? pixelScale = null, int derivExp2 = 0, int fxBelowLog2 = FxScaleLog2, bool linearWarp = false)
+        FloatExp? pixelScale = null, int derivExp2 = 0, int fxBelowLog2 = FxScaleLog2, bool linearWarp = false,
+        ExitSink? exitSink = null)
     {
         int prec = centre.Precision;
+        if (exitSink != null && plan is not EntirePlan)
+            throw new ArgumentException("An exit sink needs an EntirePlan.", nameof(exitSink));
         if (converge != null && plan is not IRealPerturbationPlan)
             throw new ArgumentException("Convergence needs a real (R2) plan.", nameof(converge));
         // #1921 — the offset unit: complex units while the scale is a comfortable double, else 2^s0.
@@ -153,7 +170,7 @@ public static partial class PerturbationEngine
                 s0 = (int)ps.E; scale = ps.M;
             }
         }
-        var frame = new Frame(s0, derivExp2);
+        var frame = new Frame(s0, derivExp2, exitSink);
         var (jcr, jci) = plan is PowerPlan pp && !plan.ParameterPlane ? pp.JuliaC(prec) : (BigFloat.Zero(prec), BigFloat.Zero(prec));
         double dcMax = Math.ScaleB(Math.Sqrt(width * width + height * height) * 0.5 * scale, s0);   // 0 past double: see the header
 
@@ -194,7 +211,9 @@ public static partial class PerturbationEngine
             else if (useBla && r.Len > 2)
             {
                 var level0 = new Bla[r.Len];
-                for (int n = 0; n < r.Len; n++) level0[n] = plan.Level0(r.Zr[n], r.Zi[n], r.Cr, r.Ci, blaEpsilon);
+                for (int n = 0; n < r.Len; n++)
+                    level0[n] = plan is EntirePlan ep ? ep.Level0(r.Steps![n], r.Zr[n], r.Zi[n], blaEpsilon)
+                                                      : plan.Level0(r.Zr[n], r.Zi[n], r.Cr, r.Ci, blaEpsilon);
                 r.Bla = new BlaTable(level0, r.Len, dcMax, blaEpsilon);
             }
             return r;
@@ -206,11 +225,19 @@ public static partial class PerturbationEngine
             return warp != null ? warp(ox, oy) : (ox, oy);
         }
 
-        long rebases = 0, skips = 0, poleFlags = 0, scaled = 0, chaosStops = 0, saved = 0;
+        long rebases = 0, skips = 0, poleFlags = 0, scaled = 0, chaosStops = 0, saved = 0, fixedPt = 0, alone = 0;
         // Glitched pixels (dynamic plane): index → the iteration it glitched at.
         var glitched = new ConcurrentBag<(int Idx, int Iter)>();
 
         var main = Build(0, 0);
+        // #1940 — more bits, when the frame shrinks on the way below what the zoom's precision resolves.
+        for (int k = 0; plan is EntirePlan e0 && k < 4; k++)
+        {
+            int bits = EntireOrbitBits(e0, main, frame, scale);
+            if (bits + 48 <= prec) break;
+            prec = bits + 64;
+            main = Build(0, 0);
+        }
         var po = new ParallelOptions { CancellationToken = ct };
         Parallel.For(0, height, po, y =>
         {
@@ -229,6 +256,7 @@ public static partial class PerturbationEngine
             Interlocked.Add(ref poleFlags, st.PoleFlags);
             Interlocked.Add(ref scaled, st.Scaled);
             Interlocked.Add(ref chaosStops, st.Chaos); Interlocked.Add(ref saved, st.Saved);
+            Interlocked.Add(ref fixedPt, st.FixedPt); Interlocked.Add(ref alone, st.Alone);
         });
 
         int glitchedCount = glitched.Count, refs = 1, direct = 0;
@@ -257,6 +285,7 @@ public static partial class PerturbationEngine
                 Interlocked.Add(ref poleFlags, st.PoleFlags);
                 Interlocked.Add(ref scaled, st.Scaled);
                 Interlocked.Add(ref chaosStops, st.Chaos); Interlocked.Add(ref saved, st.Saved);
+                Interlocked.Add(ref fixedPt, st.FixedPt); Interlocked.Add(ref alone, st.Alone);
                 if (g >= 0) next.Add((p.Idx, g));
             });
             pending = new List<(int Idx, int Iter)>(next);
@@ -276,10 +305,10 @@ public static partial class PerturbationEngine
         }
         return new PerturbationStats(main.Len, refs, rebases, skips, glitchedCount, direct, Interlocked.Read(ref poleFlags),
                                      Interlocked.Read(ref scaled), Interlocked.Read(ref chaosStops),
-                                     Interlocked.Read(ref saved));
+                                     Interlocked.Read(ref saved), Interlocked.Read(ref fixedPt), Interlocked.Read(ref alone), prec);
     }
 
-    private struct Counters { public long Rebases, Skips, PoleFlags, Scaled, Chaos, Saved; }
+    private struct Counters { public long Rebases, Skips, PoleFlags, Scaled, Chaos, Saved, FixedPt, Alone; }
 
     private static Reference BuildReference(IPerturbationPlan plan, BigFloat cr, BigFloat ci, BigFloat jcr, BigFloat jci,
                                             int prec, int maxIter, CancellationToken ct)
@@ -298,15 +327,29 @@ public static partial class PerturbationEngine
         // instead, as MandelbrotCalculator's reference ends. (A dynamic-plane pixel may take the one
         // step onto it when that step escapes: see Pixel.)
         var r = new Reference { Zr = new double[maxIter + 1], Zi = new double[maxIter + 1] };
+        var fp = (plan as IRealPerturbationPlan)?.CriticalFixedPoint;   // #1936
+        var entire = plan as EntirePlan;   // #1940
+        if (entire != null) r.Steps = new EntireStep[maxIter + 1];
         int n = 0;
         for (; n <= maxIter; n++)
         {
             if ((n & 1023) == 0) ct.ThrowIfCancellationRequested();
             double a = zr.ToDouble(), b = zi.ToDouble();
-            if (a * a + b * b >= plan.Bailout2) { r.HasEsc = true; r.EscR = a; r.EscI = b; break; }
+            if (entire != null ? entire.Exits(a, b) : a * a + b * b >= plan.Bailout2) { r.HasEsc = true; r.EscR = a; r.EscI = b; break; }
+            if (entire != null) (a, b) = entire.Reduced(zr, zi, a, b, prec);
             r.Zr[n] = a; r.Zi[n] = b;
             if (n == maxIter) { n++; break; }
+            if (fp is { } z1 && n > 0 && a == z1.Re && b == z1.Im && r.Zr[n - 1] == a && r.Zi[n - 1] == b)
+            {
+                // #1936 — two points in a row within rounding of the superattracting fixed point: the rest
+                // of the orbit rounds to it too, so it need not be iterated.
+                Array.Fill(r.Zr, a, n, maxIter + 1 - n); Array.Fill(r.Zi, b, n, maxIter + 1 - n);
+                n = maxIter + 1;
+                break;
+            }
+            BigFloat ozr = zr, ozi = zi;
             plan.RefStep(ref zr, ref zi, kr, ki, prec);
+            if (entire != null) r.Steps![n] = entire.StepAt(a, b, ozr, ozi, zr, zi, prec);
         }
         r.Len = n;
         return r;
@@ -552,6 +595,7 @@ public static partial class PerturbationEngine
     private static int PixelAny(IPerturbationPlan plan, Reference r, in Frame f, double ox, double oy, int maxIter, int idx,
                                 PixelSink sink, Convergence? converge, ref Counters c)
     {
+        if (plan is EntirePlan ep) return PixelEntire(ep, r, f, ox, oy, maxIter, idx, sink, ref c);   // #1940
         var rp = plan as IRealPerturbationPlan;
         Start st;
         if (f.S0 != 0)
@@ -679,6 +723,9 @@ public static partial class PerturbationEngine
         double chaosT = converge?.StepSink != null ? converge.ChaosLog2 : 0;
         double mul = 1; long mulE = 0;
         bool chaos = false;
+        // #1936 — the critical fixed point z* (Magnet's z = 1), the second rebase target.
+        var fp = rebase || converge?.StepSink != null ? null : plan.CriticalFixedPoint;
+        double fr = fp?.Re ?? 0, fi = fp?.Im ?? 0;
         for (; iter < maxIter; iter++)
         {
             if (bla != null)
@@ -728,6 +775,15 @@ public static partial class PerturbationEngine
                 MulIn(ref mul, ref mulE, Math.Abs(jz.M11 * jz.M22 - jz.M12 * jz.M21));
             }
 
+            double wr = 0, wi = 0;
+            bool toFixed = false;
+            if (fp != null)
+            {
+                wr = zr - fr; wi = zi - fi;
+                double w2 = wr * wr + wi * wi, dl2 = dr * dr + di * di;
+                if (w2 <= dl2) return OnFixedPoint(plan, fr, fi, wr, wi, pcr, pci, jac, t, dPrev, iter, maxIter, idx, sink, converge, f, ref c);
+                toFixed = GlitchTolerance2 * w2 < dl2;   // where the pixel would glitch: see the header
+            }
             if (rebase)
             {
                 if (z2 < dr * dr + di * di || m + 1 >= r.Len)
@@ -750,12 +806,14 @@ public static partial class PerturbationEngine
                         return -1;
                     }
                 }
+                if (toFixed) return OnFixedPoint(plan, fr, fi, wr, wi, pcr, pci, jac, t, dPrev, iter, maxIter, idx, sink, converge, f, ref c);
                 return iter;
             }
             // #1911 — the pixel's denominator cancels against the reference's: precision lost in
             // Q + ΔQ. Another reference, or direct iteration, takes the pixel.
             if (poles && plan.PoleRatio2(Zr, Zi, r.Cr, r.Ci, dr, di, er, ei) < GlitchTolerance2)
             {
+                if (toFixed) return OnFixedPoint(plan, fr, fi, wr, wi, pcr, pci, jac, t, dPrev, iter, maxIter, idx, sink, converge, f, ref c);
                 c.PoleFlags++;
                 return iter;
             }
@@ -781,6 +839,41 @@ public static partial class PerturbationEngine
             return -1;
         }
         if (iter >= maxIter && m < r.Len) { zr = r.Zr[m] + dr; zi = r.Zi[m] + di; }
+        var (vr, vi) = Deliver(jac.M11, jac.M21, t, f);
+        sink(idx, iter, zr, zi, vr, vi);
+        return -1;
+    }
+
+    // #1936 — finish a pixel against the constant orbit z* (fixed and critical for every c), from iteration
+    // <paramref name="iter"/> with z = z* + δ, whose stops were tested and whose derivative was stepped. The
+    // reference is exact for the pixel's own c (ε = 0), f(z*, c) = z* leaves no term in c alone, and the
+    // orbit never ends, so there is no glitch test: close to a pole the pixel escapes on its next step. A
+    // pixel that settles (the same δ and derivative twice) is in set: every later step repeats it.
+    private static int OnFixedPoint(IRealPerturbationPlan plan, double fr, double fi, double dr, double di, double pcr, double pci,
+                                    RealMat2 jac, int t, double dPrev, int iter, int maxIter, int idx,
+                                    PixelSink sink, Convergence? converge, in Frame f, ref Counters c)
+    {
+        c.FixedPt++;
+        double bail = plan.Bailout2, cEps2 = converge != null ? converge.Eps * converge.Eps : 0;
+        double zr = fr + dr, zi = fi + di;
+        for (; ; )
+        {
+            double odr = dr, odi = di;
+            plan.DeltaStep(fr, fi, pcr, pci, ref dr, ref di, 0, 0);
+            iter++;
+            zr = fr + dr; zi = fi + di;
+            if (iter >= maxIter || zr * zr + zi * zi >= bail) break;
+            if (converge != null)
+            {
+                double ur = zr - converge.Re, ui = zi - converge.Im, d2 = ur * ur + ui * ui;
+                if (d2 <= cEps2) { converge.Sink(idx, iter, zr, zi, dPrev); return -1; }
+                dPrev = Math.Sqrt(d2);
+            }
+            var oj = jac; int ot = t;
+            JacAny(plan, zr, zi, pcr, pci, ref jac, t);
+            Renorm(ref jac, ref t);
+            if (dr == odr && di == odi && jac == oj && t == ot) { iter = maxIter; break; }
+        }
         var (vr, vi) = Deliver(jac.M11, jac.M21, t, f);
         sink(idx, iter, zr, zi, vr, vi);
         return -1;
@@ -820,13 +913,16 @@ public static partial class PerturbationEngine
         var jac = RealMat2.OfComplex(dvr, dvi);   // #1909 — a real plan's 2×2 Jacobian
         int t = 0;
         double dPrev = double.NaN;
-        double a = 0, b = 0, pcr = kr.ToDouble(), pci = ki.ToDouble();
+        double a = 0, b = 0, pa = 0, pb = 0, pcr = kr.ToDouble(), pci = ki.ToDouble();
+        var entire = plan as EntirePlan;   // #1940
         int iter = 0;
         for (; iter < maxIter; iter++)
         {
             if ((iter & 1023) == 0) ct.ThrowIfCancellationRequested();
+            pa = a; pb = b;
             a = zr.ToDouble(); b = zi.ToDouble();
-            if (a * a + b * b >= plan.Bailout2) break;
+            if (entire != null ? entire.Exits(a, b) : a * a + b * b >= plan.Bailout2) break;
+            if (entire != null) (a, b) = entire.Reduced(zr, zi, a, b, prec);
             if (converge != null && converge.StepSink == null)
             {
                 double ur = a - converge.Re, ui = b - converge.Im, d2 = ur * ur + ui * ui;
@@ -846,6 +942,6 @@ public static partial class PerturbationEngine
         if (iter >= maxIter) { a = zr.ToDouble(); b = zi.ToDouble(); }
         if (rp != null) { dvr = jac.M11; dvi = jac.M21; }
         var (vr, vi) = Deliver(dvr, dvi, t, f);
-        sink(idx, iter, a, b, vr, vi);
+        Emit(sink, f, idx, iter, a, b, pa, pb, vr, vi);
     }
 }

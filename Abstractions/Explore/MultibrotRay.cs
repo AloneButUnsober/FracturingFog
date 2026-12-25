@@ -21,9 +21,9 @@
 //     M(l + 1, p′) with p′ | p, found by GeneralFinder.FindMisiurewicz (minimal
 //     (k, p), repelling cycle).
 //
-// Double precision: Multibrot renders in double (finders stop at zoom 1e13),
-// so the trace is plain double and stops once the ray stalls at that limit;
-// the landing Newton takes over from there.
+// Double precision: the trace is plain double and stops once the ray stalls at
+// that limit; the landing Newton takes over from there. What it cannot land, or
+// lands past zoom 1e13, is DeepMultibrotRay's (#1952).
 
 using System;
 using System.Collections.Generic;

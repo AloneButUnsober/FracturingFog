@@ -1006,6 +1006,9 @@ namespace FracturingFog.Hosting
                 host.Trigger();
             };
 
+            // #1952 — Explore ▸ Find on a User Equation past zoom 1e13.
+            s_shell.CreateDeepEquationMap = p => (FracturingFog.Explore.DeepEquationMap.TryCreate(p, out string? why), why);
+
             // Auto-explore probe (#1190): snapshot the live family / params /
             // theme as a poster request (UI thread) and render square probes of
             // it through the poster calculators (worker thread).

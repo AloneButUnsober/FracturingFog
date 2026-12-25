@@ -150,7 +150,8 @@ Backs the interesting-location finder epic (#1184,
   Period detection (box method), nuclei, Misiurewicz points, binary decomposition, external angles.
 - **Claude Heiland-Allen** — Newton's method for nuclei and Misiurewicz points, atom-domain size,
   external-ray tracing, Julia morphing (mathr.co.uk; maths only, clean-room). See the
-  [deep-zoom](#deep-zoom-acceleration) entries.
+  [deep-zoom](#deep-zoom-acceleration) entries. #1952 carries the same three on to z^d + c rays past
+  double (`Abstractions/Explore/DeepMultibrotRay.cs`) and to user equations.
 
 ### Frontier & theoretical fractal R&D
 
@@ -1542,7 +1543,8 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
     - **Generalisation:** the techniques extend to Celtic, Buffalo and Mandelbar.
     - **Perturbation:** the paper also covers perturbation, with laser blaster's case analysis and
       Pauldelbrot's glitch criterion.
-  - **FF use:** `Abstractions/Explore/DeepGeneralFinder.cs` (#1916).
+  - **FF use:** `Abstractions/Explore/DeepGeneralFinder.cs` (#1916), also for user equations
+    (`Engine/Explore/DeepEquationMap.cs`, #1952, which adds the coefficient of z^d to the size).
     - The ellipse test, written |J_n⁻¹·z_n| ≤ R.
     - A size of (|det ∂z_p/∂c|·|det Λ|^{1/(d−1)})^{−1/2}.
     - **These exact formulas are FF's reading of the prose,** checked against the deep z² + c
@@ -1556,10 +1558,14 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
     - It applies to Burning Ship and hybrids.
   - **Rebasing:** implemented only for formulas with a single critical point at 0; hybrids need one
     reference per phase.
+    - With several critical points the post asks for a reference orbit from each, and switches a pixel to
+      the nearest of them (read again 2026-12-24; the author marks this case as not yet tried).
   - **FF use:** the same design plan, §3, §4.2–4.3.
     - `Engine/Perturbation/Bla2.cs` (#1909) is the 2×2 matrix BLA: merge and radius with operator
       norms, for Tricorn and conj / re / im formulas.
     - Rebasing is used only where ∂f/∂z vanishes at z = 0.
+    - #1936 uses the several-critical-points rule for one more target: a point that is critical and
+      fixed for every c (Magnet's z = 1), whose reference orbit is a constant.
     - #1910 bounds the BLA radius by half the distance to each `abs` fold's sign change. For
       Burning Ship that is the post's min(|X|, |Y|) / 2.
 - <a id="ultra-fractal-perturbation"></a>**Frederik Slijkerman / Ultra Fractal.** *Perturbation equations*, Ultra Fractal formula
@@ -1690,7 +1696,8 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   snapshot at doubling counts of the periodic reference's wraps (FF's adaptation, not from the paper);
   #1803: the rebased loops at doubling counts of their rebases; #1804: the LA evaluator's stage
   restarts, and plain Brent on the AT's z' (#1809: the same in the GPU LA kernels, z' between blocks
-  of 32 steps). #1979: Nova / Newton's double loop
+  of 32 steps). #1940: the plain-double end of the transcendental Julia pixels
+  (`PerturbationEngine.Alone`), z compared bit for bit. #1979: Nova / Newton's double loop
   (`NewtonCalculator`), snapshots of z compared bit for bit (the map's state is z alone), then run on to the
   cap's phase of the cycle so every buffer equals a run to the cap; not in the perturbation engine, whose
   state is (m, δ). Suggested for Nova by pauldelbrot (below). #2298: the shallow double-precision

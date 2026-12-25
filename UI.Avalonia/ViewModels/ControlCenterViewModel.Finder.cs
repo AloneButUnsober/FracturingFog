@@ -723,6 +723,21 @@ public sealed partial class ControlCenterViewModel
             });
             return true;
         }
+        // #1952 — a general family past double, by the click itself or because the double search or the step
+        // ends there: the exact target and log reach, the BigFloat search, a log-scale step.
+        var deepMap = map as IDeepOrbitMap;
+        var generalTarget = deepMap == null ? default : camera.ExactWorldFromScreen(e.X, e.Y, e.ClientWidth, e.ClientHeight);
+        double generalReach = Math.Log10(MorphPickRadiusPx) + camera.ScaleLog10(e.ClientWidth, e.ClientHeight);
+        if (deepMap != null && vs.Zoom > AutoExplorer.DoubleMaxZoom)
+        {
+            if (!deepMap.DeepNuclei) { IsMorphing = false; FinderStatus = NoDeepNuclei(deepMap); return true; }
+            _ = RunFinderAsync(async ct =>
+            {
+                try { await DeepMorphStepAsync(deepMap, generalTarget, generalReach, zoomLog10, ct); }
+                finally { Dispatcher.UIThread.Post(RearmMorph); }
+            });
+            return true;
+        }
         _ = RunFinderAsync(async ct =>
         {
             try
@@ -743,6 +758,12 @@ public sealed partial class ControlCenterViewModel
                         pastDouble = g.Status == GeneralStatus.PastDouble;
                         return (g.Found && g.Zoom > 0, ToDeep(g.Point), g.Period, g.Zoom);
                     }, ct);
+                if (!found && pastDouble && deepMap is { DeepNuclei: true })
+                {
+                    FinderStatus = "Julia morph: searching past double precision…";
+                    await DeepMorphStepAsync(deepMap, generalTarget, generalReach, zoomLog10, ct);
+                    return;
+                }
                 if (!found)
                 {
                     FinderStatus = pastDouble
@@ -764,6 +785,13 @@ public sealed partial class ControlCenterViewModel
                         return;
                     }
                 }
+                if (!step.Ok && step.Refusal == JuliaMorphRefusal.TooDeep && deepMap is { DeepNuclei: true })
+                {
+                    // #1952 — the step lands past double: the same minibrot, polished in BigFloat.
+                    var seed = FFMath.ExactCentre.FromDeep(nucleus, DeepGeneralFinder.PrecisionFor(generalReach));
+                    var deep = await Task.Run(() => DeepGeneralFinder.FindNucleus(deepMap, seed, period, generalReach, ct), ct);
+                    if (deep.Found) { ApplyDeepGeneralMorph(deep, deepMap, zoomLog10); return; }
+                }
                 if (!step.Ok)
                 {
                     FinderStatus = step.Refusal == JuliaMorphRefusal.NotDeeper
@@ -781,6 +809,27 @@ public sealed partial class ControlCenterViewModel
             }
         });
         return true;
+    }
+
+    // #1952 — a morph step of a general family past double.
+    private async Task DeepMorphStepAsync(IDeepOrbitMap map, FFMath.ExactCentre target, double reachLog10, double zoomLog10, CancellationToken ct)
+    {
+        var q = await Task.Run(() => DeepGeneralFinder.FindMinibrot(map, target, reachLog10, ct: ct), ct);
+        if (!q.Found)
+        {
+            FinderStatus = $"No minibrot within {MorphPickRadiusPx} px of that point — click elsewhere in the pattern.";
+            return;
+        }
+        ApplyDeepGeneralMorph(q, map, zoomLog10);
+    }
+
+    private void ApplyDeepGeneralMorph(in DeepGeneralNucleus q, IOrbitMap map, double zoomLog10)
+    {
+        var vs = Shell.Main.ViewState;
+        double maxLog = Math.Log10(FamilyDepth.MaxZoomFor(vs.FractalType, map));
+        var step = JuliaMorph.PlanDeep(q, zoomLog10, vs.Quality, vs.IterLocked, vs.LockedIterations, maxZoomLog10: maxLog);
+        if (step.Refusal == JuliaMorphRefusal.TooDeep) { FinderStatus = $"That step would pass {vs.FractalType}'s deepest zoom (1e{maxLog:F0})."; return; }
+        ApplyMorphStep(step, q.Period);
     }
 
     // Apply a planned morph step and record it in the morph path (#1876: shared by the

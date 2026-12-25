@@ -306,11 +306,11 @@
    "target": "User/Avalonia-UserGuide.md#finding-minibrots-and-spirals-control-center--discover",
    "blocks": [
     {
-     "n": 1111,
-     "h": "0ef9ee3bfc082a0d"
+     "n": 1277,
+     "h": "684a0838104ecbf1"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1952: re-hashed, the finders now go on past 1e13 for the other families; nothing else changed."
   },
   {
    "constant": "FeaturesText",
@@ -384,11 +384,11 @@
    "target": "User/Avalonia-UserGuide.md#finding-minibrots-and-spirals-control-center--discover",
    "blocks": [
     {
-     "n": 1111,
-     "h": "0ef9ee3bfc082a0d"
+     "n": 1277,
+     "h": "684a0838104ecbf1"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1952: re-hashed, the finders now go on past 1e13 for the other families; nothing else changed."
   },
   {
    "constant": "FeaturesText",
@@ -7501,11 +7501,11 @@
    "target": "Help/library/authoring/user-equation.md#limitations",
    "blocks": [
     {
-     "n": 53,
-     "h": "2696498f4cf0d661"
+     "n": 73,
+     "h": "ea8ef8bad4191423"
     }
    ],
-   "note": ""
+   "note": "#1952: the first bullet said the interpreter stops at about 1e13; it renders most equations past that since #1253 (D3, D6). Re-hashed; the other bullets are unchanged."
   },
   {
    "constant": "MathUserEquationText",

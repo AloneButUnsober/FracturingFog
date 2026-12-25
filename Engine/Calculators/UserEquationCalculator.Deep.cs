@@ -150,7 +150,7 @@ public sealed partial class UserEquationCalculator : IDeepZoom
         Func<double, double, (double, double)>? warp = rot != 0 ? (dx, dy) => (dx * cosA - dy * sinA, dx * sinA + dy * cosA) : null;
         LastPerturbationStats = _plan2 != null
             ? PerturbationEngine.RenderTwoState(_plan2, centre, scale, width, Height, maxIt, sink, ct, rowMaxIter: null, marked: marked, warp: warp,
-                pixelScale: pixelFx, derivExp2: ue, linearWarp: true)
+                pixelScale: pixelFx, derivExp2: ue, linearWarp: true, blaEpsilon: eps)
             : PerturbationEngine.Render(_plan!, centre, scale, width, Height, maxIt, sink,
                 ct, rowMaxIter: null, marked: marked, useBla: true, blaEpsilon: eps, warp: warp,
                 pixelScale: pixelFx, derivExp2: ue, linearWarp: true);

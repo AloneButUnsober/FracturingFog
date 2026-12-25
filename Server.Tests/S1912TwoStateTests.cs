@@ -3,7 +3,7 @@
 
 // #1912 (epic #1253, D7) — formulas with a second state past double: TwoStatePlan (a δ for z and one
 // for w: Phoenix's z_{n−1}, Spider's evolving c, a User Equation's prev) on
-// PerturbationEngine.RenderTwoState. Each check against an oracle outside the plan:
+// PerturbationEngine.RenderTwoState, since #1938 with the BLA on (S1938TwoStateBlaTests). Each check against an oracle outside the plan:
 //   • one δ step of both states against the BigFloat difference, for δ from 1e-14 to 1e-2;
 //   • Phoenix and Spider against direct BigFloat iteration written out here (both states), at 1e30
 //     and 1e80. A two-state map has no Misiurewicz points to use as views: Phoenix's map is
@@ -89,7 +89,7 @@ public sealed class S1912TwoStateTests(ITestOutputHelper output)
     // stable component only.
     // Continuation in K from k0 (where the double guess lands): a large K straight from the guess
     // overflows, its orbit leaving the saddle long before step K.
-    private static ExactCentre StableLanding(Step2 f, bool spider, double gr, double gi, (Complex L0, Complex L1) l, int k0, int k, int zl)
+    internal static ExactCentre StableLanding(Step2 f, bool spider, double gr, double gi, (Complex L0, Complex L1) l, int k0, int k, int zl)
     {
         int p = BigFloat.PrecisionForZoom(zl) + 64 + 2 * k;
         int kk = k0;

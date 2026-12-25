@@ -18,8 +18,10 @@
 //
 // #1916 (epic #1253, D11) — past zoom 1e13 (these families render to 1e290 on the perturbation
 // engine) Zoom to minibrot and Snap to spiral run DeepGeneralFinder (BigFloat orbits, the exact centre,
-// the log zoom) for Multibrot, Tricorn and Burning Ship; User Equation still stops at 1e13 (no BigFloat
-// evaluator for the DSL yet, #1952). The jump is MinibrotJump.AtDeep, as the deep z² + c finder's.
+// the log zoom) for Multibrot, Tricorn and Burning Ship. The jump is MinibrotJump.AtDeep, as the deep
+// z² + c finder's. #1952: a User Equation too, where the engine renders it past double (its BigFloat map comes
+// from the host, Shell.CreateDeepEquationMap); base-d angles land past double (DeepMultibrotRay), and the
+// Julia morph goes on there (Finder.cs, DeepMorphStepAsync).
 
 using System;
 using System.Collections.Generic;
@@ -51,12 +53,18 @@ public sealed partial class ControlCenterViewModel
         if (vs.Zoom > AutoExplorer.DoubleMaxZoom)
         {
             // #1916 — the deep finders take the families with a BigFloat orbit.
-            if (vs.FractalType != FractalType.UserEquation && OrbitMaps.For(vs.FractalType, fp) is IDeepOrbitMap deep)
-                return deep;
-            why = vs.FractalType == FractalType.UserEquation
-                ? "The User Equation finders stop at zoom 1e13 (no BigFloat evaluator for the equation yet)."
-                : $"{vs.FractalType}'s finders stop at zoom 1e13.";
-            return null;
+            if (vs.FractalType != FractalType.UserEquation)
+            {
+                if (OrbitMaps.For(vs.FractalType, fp) is IDeepOrbitMap deep) return deep;
+                why = $"{vs.FractalType}'s finders stop at zoom 1e13.";
+                return null;
+            }
+            // #1952 — a User Equation, when it renders past double.
+            var (eq, reason) = Shell.CreateDeepEquationMap?.Invoke(fp) ?? (null, null);
+            if (eq == null)
+                why = "Past zoom 1e13 the finders need an equation that renders there; this one does not"
+                    + (string.IsNullOrWhiteSpace(reason) ? "." : $" ({reason}).");
+            return eq;
         }
         if (vs.FractalType != FractalType.UserEquation)
         {
@@ -74,6 +82,9 @@ public sealed partial class ControlCenterViewModel
         }
         try
         {
+            // #1952 — with a BigFloat step behind it where there is one: the same map in double, and the
+            // searches can go on past double from here.
+            if (Shell.CreateDeepEquationMap?.Invoke(fp).Map is { } withBig) return withBig;
             string seedSrc = fp.UserEquationSeed?.Trim() ?? "";
             var seed = seedSrc.Length > 0 ? SandboxExpression.Parse(seedSrc) : null;
             return new UserEquationMap(step, seed, fp.EscapeRadius, fp.UserEquationSource!.Trim());
@@ -168,12 +179,16 @@ public sealed partial class ControlCenterViewModel
     {
         if (!map.DeepNuclei)
         {
-            FinderStatus = $"{map.Name}: the minibrot search past zoom 1e13 is not available for this family yet; Snap to spiral works.";
+            FinderStatus = NoDeepNuclei(map);
             return Task.CompletedTask;
         }
         FinderStatus = $"Searching for a minibrot ({map.Name}, past double)…";
         return RunFinderAsync(ct => DeepMinibrotSearchAsync(map, ct));
     }
+
+    // Why the deep minibrot search does not run on a map (#1952).
+    private static string NoDeepNuclei(IDeepOrbitMap map)
+        => $"No minibrot search past zoom 1e13 for {map.Name}. " + (map.WhyNoNuclei is { } why ? why + ". " : "") + "Snap to spiral works.";
 
     // The BigFloat minibrot search over the current view (#1916), also run when the
     // double search is past double at a shallower zoom (#1954).
@@ -195,18 +210,51 @@ public sealed partial class ControlCenterViewModel
     }
 
     // Jump to a deep minibrot, within the family's render limit (FamilyDepth).
-    private void ApplyDeepGeneral(in DeepGeneralNucleus g, IOrbitMap map)
+    private void ApplyDeepGeneral(in DeepGeneralNucleus g, IOrbitMap map, string prefix = "")
     {
         var vs = Shell.Main.ViewState;
-        double maxLog = Math.Log10(FamilyDepth.MaxZoomFor(vs.FractalType));
+        double maxLog = Math.Log10(FamilyDepth.MaxZoomFor(vs.FractalType, map));
         if (!(g.ZoomLog10 <= maxLog))
         {
-            FinderStatus = $"Found a period-{g.Period} minibrot, but framing it needs zoom 1e{g.ZoomLog10:F0} — past {vs.FractalType}'s limit (1e{maxLog:F0}).";
+            FinderStatus = $"{prefix}Found a period-{g.Period} minibrot, but framing it needs zoom 1e{g.ZoomLog10:F0} — past {vs.FractalType}'s limit (1e{maxLog:F0}).";
             return;
         }
         var plan = MinibrotJump.AtDeep(g.Point, g.ZoomLog10, g.Period, vs.Quality, vs.IterLocked, vs.LockedIterations);
         string note = ApplyPlan(plan);
-        FinderStatus = $"Period {g.Period} minibrot ({map.Name}) → zoom {FracturingFog.ViewState.ZoomLog.Format(plan.Zoom, plan.ZoomLog10, 4)}.{note}";
+        FinderStatus = $"{prefix}Period {g.Period} minibrot ({map.Name}) → zoom {FracturingFog.ViewState.ZoomLog.Format(plan.Zoom, plan.ZoomLog10, 4)}.{note}";
+    }
+
+    // #1952 — a base-d ray that landed on a Misiurewicz point past double: the exact point, framed by the
+    // log context radius, in the tier that depth needs (as ApplyDeepMisiurewiczLanding for z² + c).
+    private void ApplyDeepGeneralMisiurewicz(in DeepGeneralRayLanding landing, string prefix)
+    {
+        var main = Shell.Main;
+        var vs = main.ViewState;
+        var m = landing.Misiurewicz;
+        var (w, h) = main.RenderHost.LastPresentedSize;
+        double zoomLog10 = Math.Log10(PeriodDetector.ViewDiskRadius(1.0, w, h)) - landing.ContextRadiusLog10;
+        double maxLog = Math.Log10(FamilyDepth.MaxZoomFor(vs.FractalType));
+        if (!(zoomLog10 <= maxLog))
+        {
+            FinderStatus = $"{prefix}Misiurewicz point M({m.Preperiod},{m.Period}), but framing it needs zoom 1e{zoomLog10:F0} — past {vs.FractalType}'s limit (1e{maxLog:F0}).";
+            return;
+        }
+        double zoom = FracturingFog.ViewState.ZoomLog.FromLog10(zoomLog10);
+        Shell.RecordNavChange();
+        vs.SetCenterExact(m.Point);
+        if (FracturingFog.ViewState.ZoomLog.BeyondDouble(zoomLog10)) vs.SetZoomLog10(zoomLog10);
+        else vs.Zoom = zoom;
+        var q = MinibrotJump.QualityFor(vs.Quality, zoom);
+        if (!ReferenceEquals(q, vs.Quality))
+        {
+            vs.Quality = q;
+            main.SetQualitySilent(q);
+            Menu.SetQualitySilent(q.Name);
+        }
+        main.RenderHost.Trigger();
+        double mult = Math.Pow(2, m.MultiplierLog2);
+        FinderStatus = $"{prefix}Misiurewicz point M({m.Preperiod},{m.Period}), zoom {FracturingFog.ViewState.ZoomLog.Format(zoom, zoomLog10, 4)}: the pattern repeats every ×{Fmt(mult)} zoom.";
+        SetLoopTarget(m.Point.ToDeep(), mult, null, m.Period, juliaPreview: false, exact: m.Point);
     }
 
     // #1916 — S3 past double: the exact click point and the log reach.
@@ -319,16 +367,31 @@ public sealed partial class ControlCenterViewModel
         {
             var landing = await Task.Run(() => MultibrotRay.Land(mm, angle!, ct: ct), ct);
             string prefix = $"Ray {angle} (base {d}) → ";
+            // #1952 — not landed in double, or landed past what double frames: trace it again in BigFloat.
+            var (lw, lh) = Shell.Main.RenderHost.LastPresentedSize;
+            bool deeper = landing.Status switch
+            {
+                RayLandingStatus.Component => !(landing.Nucleus.Zoom > 0 && landing.Nucleus.Zoom <= AutoExplorer.DoubleMaxZoom),
+                RayLandingStatus.Misiurewicz => !(PeriodDetector.ViewDiskRadius(1.0, lw, lh) / landing.ContextRadius <= AutoExplorer.DoubleMaxZoom),
+                _ => true,
+            };
+            if (deeper)
+            {
+                FinderStatus = $"Tracing the base-{d} ray at {angle} in arbitrary precision…";
+                var deep = await Task.Run(() => DeepMultibrotRay.Land(mm, angle!, ct: ct), ct);
+                switch (deep.Status)
+                {
+                    case RayLandingStatus.Component: ApplyDeepGeneral(deep.Nucleus, mm, prefix); break;
+                    case RayLandingStatus.Misiurewicz: ApplyDeepGeneralMisiurewicz(deep, prefix); break;
+                    default: FinderStatus = $"{prefix}{deep.Detail ?? landing.Detail ?? "could not land the ray."}"; break;
+                }
+                return;
+            }
             switch (landing.Status)
             {
                 case RayLandingStatus.Component:
                 {
                     var g = landing.Nucleus;
-                    if (!(g.Zoom > 0) || g.Zoom > AutoExplorer.DoubleMaxZoom)
-                    {
-                        FinderStatus = $"{prefix}period-{g.Period} minibrot, but framing it needs zoom {Fmt(g.Zoom)} — past double precision (1e13).";
-                        return;
-                    }
                     var plan = MinibrotJump.At(ToDeep(g.Point), g.Zoom, g.Period, vs.Quality, vs.IterLocked, vs.LockedIterations);
                     if (plan is not MinibrotJumpPlan p) return;
                     string note = ApplyPlan(p);
@@ -341,11 +404,6 @@ public sealed partial class ControlCenterViewModel
                     var main = Shell.Main;
                     var (w, h) = main.RenderHost.LastPresentedSize;
                     double zoom = PeriodDetector.ViewDiskRadius(1.0, w, h) / landing.ContextRadius;
-                    if (!(zoom > 0) || zoom > AutoExplorer.DoubleMaxZoom)
-                    {
-                        FinderStatus = $"{prefix}M({m.Preperiod},{m.Period}) needs zoom {Fmt(zoom)} — past double precision (1e13).";
-                        return;
-                    }
                     Shell.RecordNavChange();
                     vs.SetCenter(ToDeep(m.Point));
                     vs.Zoom = zoom;

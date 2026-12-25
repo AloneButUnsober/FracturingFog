@@ -49,7 +49,7 @@ public sealed class S1916DeepGeneralFinderTests(ITestOutputHelper output)
 {
     private const double L2_10 = 3.3219280948873622;
 
-    private static double Log2Of(BigFloat re, BigFloat im, int p)
+    internal static double Log2Of(BigFloat re, BigFloat im, int p)
     {
         var n2 = BigFloat.Add(BigFloat.Mul(re, re, p), BigFloat.Mul(im, im, p), p);
         if (n2.IsZero) return double.NegativeInfinity;
@@ -57,7 +57,7 @@ public sealed class S1916DeepGeneralFinderTests(ITestOutputHelper output)
         return 0.5 * (e + Math.Log2(n2.ScaleB(-e).ToDouble()));
     }
 
-    private delegate (BigFloat, BigFloat) Step(BigFloat zr, BigFloat zi, BigFloat cr, BigFloat ci, int p);
+    internal delegate (BigFloat, BigFloat) Step(BigFloat zr, BigFloat zi, BigFloat cr, BigFloat ci, int p);
 
     private static readonly Step Tri = (a, b, cr, ci, p) =>
         (BigFloat.Add(BigFloat.Sub(BigFloat.Mul(a, a, p), BigFloat.Mul(b, b, p), p), cr, p), BigFloat.Add(-BigFloat.Mul(a, b, p).ScaleB(1), ci, p));
@@ -75,7 +75,7 @@ public sealed class S1916DeepGeneralFinderTests(ITestOutputHelper output)
                 BigFloat.Add(BigFloat.Add(BigFloat.Mul(sr, b, p), BigFloat.Mul(si, a, p), p), ci, p));
     };
 
-    private static (BigFloat, BigFloat) Iter(Step f, BigFloat cr, BigFloat ci, int n, int p, int k = -1)
+    internal static (BigFloat, BigFloat) Iter(Step f, BigFloat cr, BigFloat ci, int n, int p, int k = -1)
     {
         BigFloat zr = BigFloat.Zero(p), zi = BigFloat.Zero(p);
         for (int i = 0; i < n; i++) (zr, zi) = f(zr, zi, cr, ci, p);
@@ -84,7 +84,7 @@ public sealed class S1916DeepGeneralFinderTests(ITestOutputHelper output)
 
     // log2 of the Newton step for G(c) = z_{k+p} − z_k at c, with the Jacobian by a BigFloat forward
     // difference (h = 2^−(prec/2)); the oracle's own measure of "how far c is from a root".
-    private static double RootStepLog2(Step f, ExactCentre c, int k, int period, int prec)
+    internal static double RootStepLog2(Step f, ExactCentre c, int k, int period, int prec)
     {
         (BigFloat, BigFloat) G(BigFloat cr, BigFloat ci)
         {
@@ -115,7 +115,7 @@ public sealed class S1916DeepGeneralFinderTests(ITestOutputHelper output)
     // ── z² + c against the deep z² + c finder ──
 
     // The period-n nucleus on the real antenna by Newton from −2 (S1866's construction).
-    private static BigFloat AntennaNucleus(int n, int prec)
+    internal static BigFloat AntennaNucleus(int n, int prec)
     {
         var c = BigFloat.FromDouble(-2, prec); var one = BigFloat.FromDouble(1, prec);
         for (int step = 0; step < 40; step++)
