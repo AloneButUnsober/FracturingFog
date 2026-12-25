@@ -155,6 +155,8 @@ namespace FracturingFog.Rendering
         private UserEquationCalculator _userEquationCalculator => LazyCalc(ref _userEquationCalculatorSlot, static (w, h) => new UserEquationCalculator(w, h));
         private MandelbulbCalculator? _mandelbulbCalculatorSlot;
         private MandelbulbCalculator _mandelbulbCalculator => LazyCalc(ref _mandelbulbCalculatorSlot, static (w, h) => new MandelbulbCalculator(w, h));
+        private AmazingOctahedronCalculator? _amazingOctahedronCalculatorSlot;   // #2229
+        private AmazingOctahedronCalculator _amazingOctahedronCalculator => LazyCalc(ref _amazingOctahedronCalculatorSlot, static (w, h) => new AmazingOctahedronCalculator(w, h));
         private MandelboxCalculator? _mandelboxCalculatorSlot;
         private MandelboxCalculator _mandelboxCalculator => LazyCalc(ref _mandelboxCalculatorSlot, static (w, h) => new MandelboxCalculator(w, h));
         private KifsCalculator? _kifsCalculatorSlot;
@@ -1568,6 +1570,11 @@ namespace FracturingFog.Rendering
         /// later param mutation, so the off-thread export is race-free.</summary>
         public Func<double, double, double, double>? MakeUserBulbExportSampler(int iterations, double jacobianH)
             => _userBulbCalculator.MakeExportSampler(iterations, jacobianH);
+
+        /// <summary>#275 — the bulb's surface colour for a mesh vertex
+        /// (<see cref="UserBulbCalculator.MakeExportColor"/>).</summary>
+        public FracturingFog.Export.SampleSurfaceColor? MakeUserBulbExportColor(Func<double, double, double, double> de)
+            => _userBulbCalculator.MakeExportColor(de);
 
         /// <summary>UserBulb sampling-space centre (mesh export origin).</summary>
         public double UserBulbCenterX => _userBulbCalculator.CenterX;
@@ -4698,6 +4705,7 @@ namespace FracturingFog.Rendering
                     break;
                 case MandelbulbCalculator m: m.FractalParameters = ViewState.FractalParameters; break;
                 case MandelboxCalculator mb: mb.FractalParameters = ViewState.FractalParameters; break;
+                case AmazingOctahedronCalculator ao: ao.FractalParameters = ViewState.FractalParameters; break;   // #2229
                 case KifsCalculator kf: kf.FractalParameters = ViewState.FractalParameters; break;
                 case QuatJuliaCalculator qj: qj.FractalParameters = ViewState.FractalParameters; break;
                 case QuatMandelbrotCalculator qm: qm.FractalParameters = ViewState.FractalParameters; break;
@@ -4917,6 +4925,7 @@ namespace FracturingFog.Rendering
             FractalType.UserEquation => _userEquationCalculator,
             FractalType.Mandelbulb => _mandelbulbCalculator,
             FractalType.Mandelbox => _mandelboxCalculator,
+            FractalType.AmazingOctahedron => _amazingOctahedronCalculator,   // #2229
             FractalType.Kifs => _kifsCalculator,
             FractalType.QuaternionJulia => _quatJuliaCalculator,
             FractalType.QuaternionMandelbrot => _quatMandelbrotCalculator,

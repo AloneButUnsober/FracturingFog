@@ -7,8 +7,8 @@
              x:DataType="vm:FractalParamsViewModel">
 
     <!--
-      #2072 / #2075 - the 3D raymarched template form: Mandelbulb, Mandelbox, KIFS,
-      Quaternion Julia / Mandelbrot, Bicomplex, Coquaternion, Julibrot 3D, Mirror
+      #2072 / #2075 - the 3D raymarched template form: Mandelbulb, Mandelbox,
+      Amazing Octahedron, KIFS, Quaternion Julia / Mandelbrot, Bicomplex, Coquaternion, Julibrot 3D, Mirror
       Spheres and Kleinian. Pages Shape / 4D slice / Quality / Mesh export
       (ParamsFormRegistry.TabsOf); one Grid per type per page, IsVisible-gated by the
       type. The shared march-relaxation, anti-aliasing and mesh panels sit on the
@@ -78,6 +78,79 @@
                 <NumericUpDown Grid.Row="3" Grid.Column="1"
                                Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
                                Value="{Binding MandelboxCameraDistance, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Amazing Octahedron (#2229) -->
+            <Grid IsVisible="{Binding IsAmazingOctahedron}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Scale:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="-5" Maximum="5" Increment="0.05" FormatString="F3"
+                               Value="{Binding AmazingOctaScale, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Multiplies z after the fold. Around 1 gives solid octahedral forms, 2 gives spikes with loose bits; negative scales fill most of space." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Fold:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0" Maximum="5" Increment="0.01" FormatString="F3"
+                               Value="{Binding AmazingOctaFold, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Box fold limit: each coordinate past it is reflected back. Smaller makes a larger, smoother octahedron." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Inversion radius:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding AmazingOctaInversionRadius, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="MaxR: every step first turns space inside out through a sphere of this radius." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Inner radius:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0" Maximum="10" Increment="0.05" FormatString="G6"
+                               Value="{Binding AmazingOctaInnerRadius, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="MinR: inside it the inversion is a plain zoom. The default is practically 0 (a pure inversion)." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Shell radius:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1"
+                               Minimum="0" Maximum="10" Increment="0.02" FormatString="F3"
+                               Value="{Binding AmazingOctaShellRadius, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="The surface is a sphere of this radius seen through every step." />
+                <CheckBox Grid.Row="5" Grid.Column="1" Content="Julia mode" Margin="0,2"
+                          IsChecked="{Binding AmazingOctaJulia, Mode=TwoWay}"
+                          ToolTip.Tip="Add the same constant C everywhere instead of the point itself." />
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Julia C (x,y,z):" VerticalAlignment="Center"
+                           IsVisible="{Binding AmazingOctaJulia}" />
+                <StackPanel Grid.Row="6" Grid.Column="1" Spacing="4" Margin="0,2"
+                            IsVisible="{Binding AmazingOctaJulia}"
+                            ToolTip.Tip="The nearer C lies to the set itself, the larger the Julia form grows; on the set it has no end.">
+                    <NumericUpDown Minimum="-5" Maximum="5" Increment="0.05" FormatString="F3"
+                                   Value="{Binding AmazingOctaJuliaX, Mode=TwoWay}" />
+                    <NumericUpDown Minimum="-5" Maximum="5" Increment="0.05" FormatString="F3"
+                                   Value="{Binding AmazingOctaJuliaY, Mode=TwoWay}" />
+                    <NumericUpDown Minimum="-5" Maximum="5" Increment="0.05" FormatString="F3"
+                                   Value="{Binding AmazingOctaJuliaZ, Mode=TwoWay}" />
+                </StackPanel>
+                <TextBlock Grid.Row="7" Grid.Column="0" Text="Colour by:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="7" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
+                          ItemsSource="{Binding AmazingOctaColorSources}"
+                          SelectedItem="{Binding AmazingOctaColorSource, Mode=TwoWay}"
+                          ToolTip.Tip="How near the first steps come to the origin (TrapRadius), to a plane (TrapX, TrapY, TrapZ) or to the nearest of all (TrapNearest); StepDepth colours by the ray's step count." />
+                <TextBlock Grid.Row="8" Grid.Column="0" Text="Colour iterations:" VerticalAlignment="Center" IsVisible="{Binding AmazingOctaUsesTrap}" />
+                <NumericUpDown Grid.Row="8" Grid.Column="1"
+                               Minimum="1" Maximum="200" Increment="1" FormatString="F0"
+                               Value="{Binding AmazingOctaColorIterations, Mode=TwoWay}" Margin="0,2" IsVisible="{Binding AmazingOctaUsesTrap}"
+                               ToolTip.Tip="How many steps feed the colour. Few give broad areas, many give fine grain." />
+            </Grid>
+
+            <!-- Amazing Octahedron camera -->
+            <Grid IsVisible="{Binding IsAmazingOctahedron}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Text="Camera" FontWeight="SemiBold" Margin="0,6,0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Cam θ (azim):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="-10" Maximum="10" Increment="0.05" FormatString="F3"
+                               Value="{Binding AmazingOctaCameraTheta, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Cam φ (elev):" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1"
+                               Minimum="0.01" Maximum="3.13" Increment="0.05" FormatString="F3"
+                               Value="{Binding AmazingOctaCameraPhi, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cam dist:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="0.1" Maximum="500" Increment="0.1" FormatString="F2"
+                               Value="{Binding AmazingOctaCameraDistance, Mode=TwoWay}" Margin="0,2" />
             </Grid>
 
             <!-- KIFS -->
@@ -549,6 +622,40 @@
                 <NumericUpDown Grid.Row="0" Grid.Column="1"
                                Minimum="2" Maximum="32" Increment="1" FormatString="F0"
                                Value="{Binding MandelboxIterations, Mode=TwoWay}" Margin="0,2" />
+            </Grid>
+
+            <!-- Amazing Octahedron (#2229) -->
+            <Grid IsVisible="{Binding IsAmazingOctahedron}" ColumnDefinitions="160,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="DE iter:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                               Minimum="1" Maximum="200" Increment="1" FormatString="F0"
+                               Value="{Binding AmazingOctaIterations, Mode=TwoWay}" Margin="0,2" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="DE step factor:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                               Minimum="0.01" Maximum="1" Increment="0.05" FormatString="F3"
+                               Value="{Binding AmazingOctaDeMultiplier, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Every ray step is this times the distance. With the Published rule 0.5 is the author's value; lower it (0.25) when a small Fold shows holes or speckles. With the Bound rule 1 is safe and quickest." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Step rule:" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,2"
+                          ItemsSource="{Binding AmazingOctaStepRules}"
+                          SelectedItem="{Binding AmazingOctaStepRule, Mode=TwoWay}"
+                          ToolTip.Tip="Published: the author's distance, quick, but a step can pass through the surface. Bound: a distance that is never too long, with more steps. Auto uses Bound in Julia mode and Published otherwise." />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Bailout:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1"
+                               Minimum="1" Maximum="1000000000" Increment="100" FormatString="G9"
+                               Value="{Binding AmazingOctaBailout, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Stop iterating once z is this far out." />
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Max steps:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="4" Grid.Column="1"
+                               Minimum="16" Maximum="4096" Increment="32" FormatString="F0"
+                               Value="{Binding AmazingOctaMaxSteps, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Longest march of one ray. Raise it with a low step factor." />
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Epsilon:" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="5" Grid.Column="1"
+                               Minimum="0.00001" Maximum="0.05" Increment="0.0005" FormatString="F5"
+                               Value="{Binding AmazingOctaEpsilon, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="How near counts as a hit. Smaller shows finer detail." />
             </Grid>
 
             <!-- KIFS -->

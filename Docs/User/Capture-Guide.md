@@ -421,7 +421,7 @@ fractal family, the same rules batch video and the video slideshow use:
 | Family | Auto motion |
 |---|---|
 | 2D escape-time (Mandelbrot, Julia, Newton, …) | The pan + zoom above |
-| Raymarched 3D (Mandelbulb, Mandelbox, KIFS, Quaternion, …) | Camera fly-in from 6× wider to the target framing (centre pinned) |
+| Raymarched 3D (Mandelbulb, Mandelbox, Amazing Octahedron, KIFS, Quaternion, …) | Camera fly-in from 6× wider to the target framing (centre pinned) |
 | Logistic, Acid Warp | Render the target, then sweep (Logistic scrolls its r-window, Acid Warp morphs its flow) |
 | Other non-spatial (Flame, Plasma, DLA, Buddhabrot, IFS, …) | Render the target once, then a slow Ken-Burns pan + zoom |
 
@@ -749,9 +749,12 @@ The settings that differ from the defaults go in `--param`: `UserEquationSeed`,
 `UserEquationEscapeRadius`, `UserEquationBailoutCondition`,
 `UserEquationBailoutReplacesModulus`, `UserEquationColorInterior`, `UserEquationSmoothing`,
 `UserEquationSamples`, `UserEquationRunColour`, `UserEquationRandomSeed`,
-`ChaosEarlyOut` and `ChaosEarlyOutLog10`. The Command
+`ChaosEarlyOut` and `ChaosEarlyOutLog10`. A User Bulb has a key for each of its settings,
+parameters, chain, bodies and camera (#2318; the table is in the
+[UserBulb Guide](UserBulb-Guide.md)). The Command
 builder writes all of this for you. It uses `--equation NAME` only when the saved
-equation matches the live one exactly (source and settings); otherwise it writes the
+equation matches the live one exactly (source and settings; for a Sandbox equation or a User
+Bulb the source is enough, and settings you changed follow as `--param`); otherwise it writes the
 source inline. Without any equation, `--fractal UserEquation` prints a note instead of
 a picture.
 
@@ -771,7 +774,7 @@ family, the same way the interactive video slideshow moves it:
 | Family | Default motion (`--video-motion auto`) |
 |---|---|
 | 2D escape-time (Mandelbrot, Julia, Newton, Apollonian, Generated, …) | Plane zoom from `--start-zoom` to the target. Julia / Phoenix / Glynn also drift their constant gently (`--no-drift` to keep it fixed). |
-| Raymarched 3D (Mandelbulb, Mandelbox, KIFS, Quaternion, Kleinian, …) | Camera dolly from 6× wider to the authored framing. Add `--orbit DEG` to swing the camera around. |
+| Raymarched 3D (Mandelbulb, Mandelbox, Amazing Octahedron, KIFS, Quaternion, Kleinian, …) | Camera dolly from 6× wider to the authored framing. Add `--orbit DEG` to swing the camera around. |
 | Logistic, AcidWarp | Param sweep (Logistic pans its r-window, AcidWarp morphs its flow). |
 | Other non-spatial (Flame, Plasma, DLA, Buddhabrot, IFS, …) | Rendered once, then a slow Ken-Burns pan + zoom. |
 

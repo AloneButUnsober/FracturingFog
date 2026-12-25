@@ -135,6 +135,9 @@ public static class FractalAnimatableParamsMap
         FractalType.Mandelbox
             => _mandelboxList,
 
+        FractalType.AmazingOctahedron   // #2229
+            => _amazingOctahedronList,
+
         FractalType.Kifs
             => _kifsList,
 
@@ -633,6 +636,30 @@ public static class FractalAnimatableParamsMap
         new("MandelboxMinRadius", AnimatableParamKind.ScalarDouble, Min: 0.1, Max: 1.0,
             Cost: AnimatableParamCost.Moderate),
         new("MandelboxIterations", AnimatableParamKind.ScalarInt, Min: 4, Max: 32,
+            Cost: AnimatableParamCost.Moderate),
+    };
+
+    // #2229
+    private static readonly AnimatableParamDescriptor[] _amazingOctahedronList =
+    {
+        new("AmazingOctaScale", AnimatableParamKind.ScalarDouble, Min: 0.5, Max: 2.0,
+            Cost: AnimatableParamCost.Moderate,
+            Notes: "Negative scales fill most of space."),
+        new("AmazingOctaFold", AnimatableParamKind.ScalarDouble, Min: 0.3, Max: 1.0,
+            Cost: AnimatableParamCost.Moderate,
+            Notes: "Smaller folds need a lower step factor (AmazingOctaDeMultiplier)."),
+        new("AmazingOctaInversionRadius", AnimatableParamKind.ScalarDouble, Min: 0.5, Max: 2.0,
+            Cost: AnimatableParamCost.Moderate),
+        new("AmazingOctaShellRadius", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 1.0,
+            Cost: AnimatableParamCost.Moderate),
+        new("AmazingOctaJuliaX", AnimatableParamKind.ScalarDouble, Min: -1.5, Max: 1.5,
+            Cost: AnimatableParamCost.Moderate,
+            Notes: "Julia mode only."),
+        new("AmazingOctaJuliaY", AnimatableParamKind.ScalarDouble, Min: -1.5, Max: 1.5,
+            Cost: AnimatableParamCost.Moderate),
+        new("AmazingOctaJuliaZ", AnimatableParamKind.ScalarDouble, Min: -1.5, Max: 1.5,
+            Cost: AnimatableParamCost.Moderate),
+        new("AmazingOctaIterations", AnimatableParamKind.ScalarInt, Min: 4, Max: 40,
             Cost: AnimatableParamCost.Moderate),
     };
 

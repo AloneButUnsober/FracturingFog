@@ -90,6 +90,9 @@ namespace FracturingFog.Models
             return new SandboxBulbChain(roots, outSlots, extraSlots, envSize);
         }
 
+        /// <summary>The slots of the named scalars and t, in the order EvalStep takes them.</summary>
+        public IReadOnlyList<int> ExtraScalarSlots => _extraSlots;
+
         public SbxVal3[] NewEnv() => new SbxVal3[EnvSize];
 
         // #1110 — typed compile of the whole chain (each step output a typed

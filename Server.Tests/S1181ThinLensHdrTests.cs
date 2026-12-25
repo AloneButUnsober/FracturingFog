@@ -89,7 +89,7 @@ public sealed class S1181ThinLensHdrTests(ITestOutputHelper output)
         Assert.True(agree >= finite * 0.99, $"LDR and averaged HDR disagree on {finite - agree} of {finite} pixels");
     }
 
-    public enum Family { Mandelbulb, Mandelbox, Menger, Sierpinski, QuatJulia, QuatMandelbrot, Kleinian, Bicomplex, Coquaternion }
+    public enum Family { Mandelbulb, Mandelbox, Menger, Sierpinski, QuatJulia, QuatMandelbrot, Kleinian, Bicomplex, Coquaternion, AmazingOctahedron }
 
     private static (uint[] Color, GpuRoute Route) Render(Family fam, bool gpu, bool tonemap, bool thinLens = true)
     {
@@ -113,6 +113,7 @@ public sealed class S1181ThinLensHdrTests(ITestOutputHelper output)
             Family.QuatMandelbrot => new QuatMandelbrotCalculator(W, H),
             Family.Kleinian       => new KleinianCalculator(W, H),
             Family.Coquaternion   => new CoquaternionMandelbrotCalculator(W, H),
+            Family.AmazingOctahedron => new AmazingOctahedronCalculator(W, H),   // #2229
             _                     => (object)new BicomplexMandelbrotCalculator(W, H),
         };
         calc.ColorMap = ColorPalette.BuiltIns[0];
@@ -141,6 +142,7 @@ public sealed class S1181ThinLensHdrTests(ITestOutputHelper output)
     [InlineData(Family.Kleinian)]
     [InlineData(Family.Bicomplex)]
     [InlineData(Family.Coquaternion)]
+    [InlineData(Family.AmazingOctahedron)]
     public void Thin_Lens_With_Tonemap_Stays_On_The_Gpu_And_Tonemaps_Like_The_Cpu(Family fam)
     {
         var (plain, tone, cpuTone, cpuPlain) = WithCpuAccelerator(() =>

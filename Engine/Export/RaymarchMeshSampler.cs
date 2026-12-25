@@ -60,6 +60,9 @@ public static class RaymarchMeshSampler
                     Math.Max(2, p.MandelboxIterations));
             }
 
+            case FractalType.AmazingOctahedron:   // #2229: the struct the picture marches
+                return AmazingOctahedronDe.From(p);
+
             case FractalType.QuaternionJulia:
                 return new QuatJuliaCalculator.De(
                     p.QJuliaSliceW, p.QJuliaCX, p.QJuliaCY, p.QJuliaCZ, p.QJuliaCW,
@@ -129,6 +132,7 @@ public static class RaymarchMeshSampler
     public static double SuggestedRange(FractalType type, FractalParameters p) => type switch
     {
         FractalType.Mandelbox => 2.0 * Math.Abs(p.MandelboxScale) + 2.0,
+        FractalType.AmazingOctahedron => AmazingOctahedronDe.MeshRange(p),   // #2229
         FractalType.Kleinian  => Math.Max(0.25, p.KleinianSphereScale)
                                  * (Math.Sqrt(3.0) + Math.Sqrt(2.0)),
         // #972 — c-plane layers fit |c| <= 2; the slab spans +/- half-height in Y.

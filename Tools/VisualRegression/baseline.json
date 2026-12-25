@@ -668,6 +668,29 @@
       ]
     },
     {
+      "Name": "amazingoctahedron-default",
+      "Sha256": "4e92f28a35c16b7e484931800275a16df95b275f116428c54dfee4b385377645",
+      "Args": [
+        "--fractal",
+        "AmazingOctahedron",
+        "--theme",
+        "HSV",
+        "--x",
+        "0",
+        "--y",
+        "0",
+        "--zoom",
+        "0.5",
+        "--width",
+        "256",
+        "--height",
+        "256",
+        "--quality",
+        "Standard",
+        "--no-watermark"
+      ]
+    },
+    {
       "Name": "kifs-default",
       "Sha256": "50b68675673418f59d04527aa3f7cfbe58311e1726448312d92ca8db7f6ccb10",
       "Args": [

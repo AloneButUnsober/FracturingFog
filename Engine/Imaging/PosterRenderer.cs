@@ -1631,6 +1631,7 @@ namespace FracturingFog.Imaging
                 FractalType.UserEquation     => new UserEquationCalculator(w, h),
                 FractalType.Mandelbulb       => new MandelbulbCalculator(w, h),
                 FractalType.Mandelbox        => new MandelboxCalculator(w, h),
+                FractalType.AmazingOctahedron => new AmazingOctahedronCalculator(w, h),   // #2229
                 FractalType.Kifs             => new KifsCalculator(w, h),
                 FractalType.QuaternionJulia  => new QuatJuliaCalculator(w, h),
                 FractalType.QuaternionMandelbrot => new QuatMandelbrotCalculator(w, h),
@@ -1727,6 +1728,7 @@ namespace FracturingFog.Imaging
                     break;
                 case MandelbulbCalculator m:   m.FractalParameters = req.FractalParameters; break;
                 case MandelboxCalculator mb:   mb.FractalParameters = req.FractalParameters; break;
+                case AmazingOctahedronCalculator ao: ao.FractalParameters = req.FractalParameters; break;   // #2229
                 case KifsCalculator kf:        kf.FractalParameters = req.FractalParameters; break;
                 case QuatJuliaCalculator qj:   qj.FractalParameters = req.FractalParameters; break;
                 case QuatMandelbrotCalculator qm: qm.FractalParameters = req.FractalParameters; break;

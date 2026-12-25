@@ -14,14 +14,14 @@
     },
     {
      "n": 35,
-     "h": "47a6d8178ad1bb36"
+     "h": "0bddff3c8e8f0edc"
     },
     {
      "n": 215,
      "h": "3a2ca9a11994c300"
     }
    ],
-   "note": "#2094: \"20+ fractal families\" now reads the built-in type count (72, FractalTypeCatalog); HelpContent2094Tests keeps it in step. #2167: 73 with User System Volume (paragraph 2 re-hashed; only the count changed)."
+   "note": "#2094: \"20+ fractal families\" now reads the built-in type count (72, FractalTypeCatalog); HelpContent2094Tests keeps it in step. #2167: 73 with User System Volume (paragraph 2 re-hashed; only the count changed). #2229: 74 with Amazing Octahedron (the same)."
   },
   {
    "constant": "BioText",

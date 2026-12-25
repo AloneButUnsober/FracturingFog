@@ -603,6 +603,18 @@ namespace FracturingFog.Models
             return Run(new Builder(source, extraScalarNames), source);
         }
 
+        /// <summary>#2228 — parse with named scalars and one named vector. The vector's three
+        /// components are trailing extras: <see cref="EvalStep"/> takes [scalars…, x, y, z]. A
+        /// scalar of the same name wins (a user's own parameter keeps its meaning).</summary>
+        public static SandboxBulbExpression Parse(string source, IReadOnlyList<string> extraScalarNames, string vectorName)
+        {
+            var b = new Builder(source, extraScalarNames);
+            var (slot, x, y, z) = b.AddVector(vectorName);
+            var root = new EquationFrontEnd<Sbx3Node>(source ?? string.Empty, b, Syntax, false, null).ParseProgram();
+            root = new Sbx3Let(slot, new Sbx3Call("vec", new Sbx3Node[] { new Sbx3Slot(x), new Sbx3Slot(y), new Sbx3Slot(z) }), root);
+            return new SandboxBulbExpression(root, b.EnvSize, b.ExtraSlots);
+        }
+
         /// <summary>Parse with a pre-built binding table — used by chain to
         /// share slot assignments across sequential step expressions.</summary>
         public static SandboxBulbExpression ParseWithScope(
@@ -821,7 +833,7 @@ namespace FracturingFog.Models
                 {
                     foreach (var name in extraScalarNames)
                     {
-                        if (string.IsNullOrEmpty(name)) { ExtraSlots.Add(-1); continue; }
+                        if (string.IsNullOrEmpty(name)) { ExtraSlots.Add(EnvSize++); continue; }   // takes its place, unnamed
                         if (IsReservedName(name)) throw new SbxParseException($"Reserved name '{name}' cannot be a param.", 0);
                         if (_scope.ContainsKey(name)) throw new SbxParseException($"Duplicate param '{name}'.", 0);
                         int slot = EnvSize++;
@@ -829,6 +841,15 @@ namespace FracturingFog.Models
                         ExtraSlots.Add(slot);
                     }
                 }
+            }
+
+            /// <summary>#2228 — a vector input: its own slot, and three extra scalars for its components.</summary>
+            public (int Slot, int X, int Y, int Z) AddVector(string name)
+            {
+                int x = EnvSize++, y = EnvSize++, z = EnvSize++, slot = EnvSize++;
+                ExtraSlots.Add(x); ExtraSlots.Add(y); ExtraSlots.Add(z);
+                _scope.TryAdd(name, slot);
+                return (slot, x, y, z);
             }
 
             private static bool IsReservedName(string name) =>

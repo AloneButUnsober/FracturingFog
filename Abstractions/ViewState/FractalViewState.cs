@@ -346,6 +346,7 @@ namespace FracturingFog.ViewState
                 FractalType.Secant                => ( 0.0,  0.0, 1.0),
                 FractalType.Spider                => ( 0.0,  0.0, 1.2),
                 FractalType.Mandelbox             => ( 0.0,  0.0, 1.0),
+                FractalType.AmazingOctahedron     => ( 0.0,  0.0, 1.0),   // #2229
                 FractalType.Kifs                  => ( 0.0,  0.0, 1.0),
                 FractalType.QuaternionJulia       => ( 0.0,  0.0, 1.0),
                 FractalType.QuaternionMandelbrot  => ( 0.0,  0.0, 1.0),
@@ -419,6 +420,7 @@ namespace FracturingFog.ViewState
         public static bool IsThreeD(FractalType t) =>
                t == FractalType.Mandelbulb
             || t == FractalType.Mandelbox
+            || t == FractalType.AmazingOctahedron  // #2229
             || t == FractalType.Kifs
             || t == FractalType.QuaternionJulia
             || t == FractalType.QuaternionMandelbrot

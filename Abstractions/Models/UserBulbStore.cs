@@ -107,6 +107,7 @@ namespace FracturingFog.Models
                 // #281 — force the DE body (null clears a stale one: nulls are elided in the
                 // snapshot, so absent and "explicitly none" look the same).
                 p.UserBulbDeBody = Settings.DeBody;
+                p.UserBulbDistanceBody = Settings.DistanceBody;   // #2228
             }
         }
     }
@@ -310,6 +311,52 @@ namespace FracturingFog.Models
 
         public const string AmoserName = "Amoser complex-sine (non-escaping DE)";
 
+        // #2228 — Pupukuusikko's Amazing Octahedron (fractalforums.org, topic 5705, 2026-12-09): a
+        // variant of Tom Lowe's Amazing Box (Mandelbox, 2010) with a pure sphere inversion BEFORE
+        // the box fold, drawn as a running minimum of the distance to a sphere shell. Formula and
+        // values as passed on by the project owner (Docs/Resources-Bibliography.md).
+        public const string OctahedronStep =
+            "// Sphere inversion, then box fold, scale and + c (Pupukuusikko's Amazing Octahedron)\n" +
+            "let k = MaxR*MaxR/max(dot(z, z), MinR*MinR) in\n" +
+            "boxfold(z*k, Fold)*Scale + c";
+        public const string OctahedronDeBody =
+            "let k = MaxR*MaxR/max(dot(z, z), MinR*MinR) in\n" +
+            "abs(Scale)*k*dr + offset";
+        /// <summary>#2228 — the "Shell" distance body: how far the iterate is from the sphere of
+        /// radius <see cref="ShellRadiusParam"/>, seen through the running derivative.</summary>
+        public const string ShellDistanceBody = "abs(length(z) - ShellRadius) / dr";
+        public const string ShellRadiusParam = "ShellRadius";
+        public const double ShellRadiusDefault = 0.32;
+
+        private static UserBulbSnapshot OctahedronSettings() => SandboxPin(new UserBulbSnapshot
+        {
+            AxisMode = UserBulbAxisModeKind.Vec3,
+            DEMode = UserBulbDEModeKind.NonEscaping,
+            DeBody = OctahedronDeBody,
+            DistanceBody = ShellDistanceBody,
+            NonEscDEMultiplier = 0.5,
+            NonEscStabilityLimit = 0,     // no axis clamp: the inversion brings far points back
+            Iterations = 30,
+            MaxSteps = 256,
+            Epsilon = 0.001,
+            CameraDistance = 2.0,
+            ColorDriver = BulbColorDriver.FinalMagnitude,   // shows the form; step depth is noise here
+            Params = new List<UserBulbParam>
+            {
+                new() { Name = "Scale", Value = 1.0,   Min = -5,  Max = 5 },
+                new() { Name = "Fold",  Value = 0.56,  Min = 0,   Max = 2 },
+                new() { Name = "MinR",  Value = 1e-10, Min = 0,   Max = 1 },
+                new() { Name = "MaxR",  Value = 1.0,   Min = 0.1, Max = 3 },
+                new() { Name = ShellRadiusParam, Value = ShellRadiusDefault, Min = 0, Max = 2 },
+            },
+        });
+
+        public const string OctahedronName = "Amazing Octahedron (running shell DE)";
+
+        /// <summary>#2228 — a fresh copy of the Amazing Octahedron built-in.</summary>
+        public static UserBulbEntry OctahedronEntry() => new()
+            { Name = OctahedronName, Source = OctahedronStep, Settings = OctahedronSettings() };
+
         /// <summary>Fresh snapshot that pins the safe DSL compiler. Merges onto
         /// an existing snapshot when a built-in already carries settings.</summary>
         private static UserBulbSnapshot SandboxPin(UserBulbSnapshot? existing = null)
@@ -431,6 +478,7 @@ namespace FracturingFog.Models
                 Source = DslAmoserStep,
                 Settings = AmoserSettings(),
             });
+            Equations.Add(OctahedronEntry());   // #2228
         }
 
         /// <summary>
@@ -512,6 +560,7 @@ namespace FracturingFog.Models
                 Source = DslAmoserStep,
                 Settings = AmoserSettings(),
             });
+            Ensure(OctahedronName, OctahedronEntry);   // #2228
             Repair("Hybrid: Mandelbox + Mandelbulb",
                    UserBulbChainPrimitives.IdMandelbox,
                    UserBulbChainPrimitives.MandelboxBulbHybrid);

@@ -24,9 +24,15 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using FracturingFog.Calculators;
 using FracturingFog.Calculators.Gpu;
 using ILGPU;
+using ILGPU.Backends.EntryPoints;
+using ILGPU.Backends.OpenCL;
+using ILGPU.Backends.PTX;
 using ILGPU.Runtime;
+using ILGPU.Runtime.Cuda;
+using ILGPU.Runtime.OpenCL;
 using Xunit;
 
 namespace FracturingFog.Server.Tests;
@@ -45,6 +51,7 @@ public sealed class S749Gpu3DKernelJitTests
         typeof(BicomplexGpuCalculator),
         typeof(KifsFoldGpuCalculator),   // #1173-D
         typeof(CoquaternionGpuCalculator),   // #1173-G
+        typeof(AmazingOctahedronGpuCalculator),   // #2229: the shared kernel over a distance struct
     };
 
     [Theory]
@@ -96,7 +103,81 @@ public sealed class S749Gpu3DKernelJitTests
         }
     }
 
-    private static void AssertKernelJits(Type calcType, Accelerator acc, string hint, bool skipOnStickyFault = false)
+    // #2229 — the same back ends without a card: ILGPU generates the CUDA (PTX) and OpenCL code from the
+    // kernel method alone, so a gap like #1164 fails on every machine, also where the test above has no
+    // device or the card has no memory left for a context. The driver's own compile and the run still
+    // need the card.
+    [Theory]
+    [MemberData(nameof(FamilyCalculators))]
+    public void Family_Kernel_Compiles_For_Cuda_And_OpenCL_Without_A_Card(Type calcType)
+    {
+        using var ctx = GpuAcceleratorHost.CreateContext();
+        using var acc = ctx.Devices.First(d => d.AcceleratorType == AcceleratorType.CPU).CreateAccelerator(ctx);
+        MethodInfo[] kernels = Array.Empty<MethodInfo>();
+        AssertKernelJits(calcType, acc, "on the CPU accelerator", inspect: inst => kernels = KernelMethods(inst));
+        Assert.NotEmpty(kernels);
+        CompileOffline(ctx, kernels);
+    }
+
+    /// <summary>#1202 — the same for the User Bulb: the built-in power map, and the kernels made from an
+    /// equation, with and without the orbit pass of the orbit colour drivers.</summary>
+    [Theory]
+    [InlineData(null, false, false)]
+    [InlineData("z^8 + c", false, false)]
+    [InlineData("z^8 + c", false, true)]
+    [InlineData("qpow(z, 2) + c", true, true)]
+    [InlineData("z^3 - 0.5*z + qmul(qconj(z), c)*z.w + c", true, true, true)]   // #115 — with the exact derivative
+    public void User_Bulb_Kernel_Compiles_For_Cuda_And_OpenCL_Without_A_Card(string? source, bool quat, bool orbit, bool exact = false)
+    {
+        using var ctx = GpuAcceleratorHost.CreateContext();
+        using var acc = ctx.Devices.First(d => d.AcceleratorType == AcceleratorType.CPU).CreateAccelerator(ctx);
+        GpuAcceleratorHost.SetTestOverride(acc);
+        try
+        {
+            using var sandbox = new UserBulbSandboxGpuCompiler();
+            Delegate load;
+            if (source is null) load = UserBulbGpuDispatch.Load(acc, UserBulbShadeKernel.Kernel);
+            else
+            {
+                var map = exact ? UserBulbQuatPolynomial.TryCreate(FracturingFog.Models.SandboxBulbExpression.Parse(source, Array.Empty<string>()), out _) : null;
+                Assert.Equal(exact, map is not null);
+                Assert.True(sandbox.TryCompile(source, Array.Empty<string>(), quat, orbit, map), sandbox.LastError);
+                load = (Delegate)typeof(UserBulbSandboxGpuCompiler).GetField("_kernel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sandbox)!;
+            }
+            var kernels = KernelMethods(load.Target!);   // the launcher sits inside the lambda that Load returns
+            Assert.NotEmpty(kernels);
+            CompileOffline(ctx, kernels);
+        }
+        finally { GpuAcceleratorHost.SetTestOverride(null); }
+    }
+
+    private static void CompileOffline(Context ctx, MethodInfo[] kernels)
+    {
+        foreach (var kernel in kernels)
+        {
+            var entry = EntryPointDescription.FromImplicitlyGroupedKernel(kernel);
+            // Kepler: the oldest architecture in use here (GT 710); ILGPU's code only gains instructions after it.
+            var arch = CudaArchitecture.SM_35;
+            using var ptx = new PTXBackend(ctx, new CudaCapabilityContext(arch), arch, CudaInstructionSet.ISA_43, null!);
+            Assert.Contains(".entry", ((PTXCompiledKernel)ptx.Compile(entry, KernelSpecialization.Empty)).PTXAssembly);
+            using var cl = new CLBackend(ctx, new CLCapabilityContext(float16: false, float64: true, genericAddressSpace: true, int64_Atomics: false, subGroups: false),
+                CLDeviceVendor.Intel, CLCVersion.CL20);
+            Assert.Contains("kernel void", ((CLCompiledKernel)cl.Compile(entry, KernelSpecialization.Empty)).Source);
+        }
+    }
+
+    /// <summary>The kernel methods behind a calculator's loaded launchers.</summary>
+    private static MethodInfo[] KernelMethods(object calc)
+        => calc.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+            .Select(f => f.GetValue(calc)).OfType<Delegate>()
+            .Select(d => d.TryGetKernel(out var k) ? k : null).OfType<Kernel>()
+            .Select(k => ((EntryPoint)s_entryPoint.GetValue(k.CompiledKernel)!).MethodInfo).ToArray();
+
+    // Not public in ILGPU 1.5.
+    private static readonly PropertyInfo s_entryPoint = typeof(ILGPU.Backends.CompiledKernel)
+        .GetProperty("EntryPoint", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
+
+    private static void AssertKernelJits(Type calcType, Accelerator acc, string hint, bool skipOnStickyFault = false, Action<object>? inspect = null)
     {
         GpuAcceleratorHost.SetTestOverride(acc);
         try
@@ -111,6 +192,7 @@ public sealed class S749Gpu3DKernelJitTests
                 if (!ok && skipOnStickyFault && lastError.Contains("unspecified launch failure", StringComparison.Ordinal))
                     Assert.Skip($"device poisoned by an earlier test's CUDA fault: {lastError}");
                 Assert.True(ok, $"{calcType.Name} kernel failed to JIT {hint}: {lastError}");
+                inspect?.Invoke(inst);
             }
             finally
             {

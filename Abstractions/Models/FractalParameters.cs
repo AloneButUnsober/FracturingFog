@@ -712,6 +712,47 @@ namespace FracturingFog.Models
         public int MandelboxMaxSteps { get; set; } = 128;
         public double MandelboxEpsilon { get; set; } = 0.0015;
 
+        // #2229 - Amazing Octahedron (Pupukuusikko, fractalforums.org topic 5705, 2026-12-09), a
+        // variant of Tom Lowe's Amazing Box. Formula: Engine/Calculators/AmazingOctahedronCalculator.cs.
+        /// <summary>Scale: z = Scale * fold(invert(z)) + c. Default 1; -5..5.</summary>
+        public double AmazingOctaScale { get; set; } = 1.0;
+        /// <summary>Box fold limit, applied after the sphere inversion. Default 0.56; smaller gives a
+        /// larger and smoother octahedron.</summary>
+        public double AmazingOctaFold { get; set; } = 0.56;
+        /// <summary>MaxR: radius of the sphere inversion z * MaxR^2 / |z|^2. Default 1.</summary>
+        public double AmazingOctaInversionRadius { get; set; } = 1.0;
+        /// <summary>MinR: inside this radius the inversion is a constant zoom MaxR^2 / MinR^2.
+        /// Default 1e-10 (never reached: a pure inversion).</summary>
+        public double AmazingOctaInnerRadius { get; set; } = 1e-10;
+        /// <summary>Radius of the sphere every iterate is measured against. Default 0.32.</summary>
+        public double AmazingOctaShellRadius { get; set; } = 0.32;
+        /// <summary>Iterations of the running minimum. Default 30.</summary>
+        public int AmazingOctaIterations { get; set; } = 30;
+        /// <summary>Stop iterating once |z| is above this. Default 1000.</summary>
+        public double AmazingOctaBailout { get; set; } = 1000.0;
+        /// <summary>Every march step is this times the distance estimate. Default 0.5, the author's value;
+        /// lower it when rays step through the surface (small Fold), or raise it to 1 with the Bound rule.</summary>
+        public double AmazingOctaDeMultiplier { get; set; } = 0.5;
+        /// <summary>The author's distance, or the proven lower bound (Auto: the bound in Julia mode).</summary>
+        public AmazingOctaStepRule AmazingOctaStepRule { get; set; } = AmazingOctaStepRule.Auto;
+        /// <summary>Julia mode: add the constant JuliaX / Y / Z instead of the sample point.</summary>
+        public bool AmazingOctaJulia { get; set; } = false;
+        public double AmazingOctaJuliaX { get; set; } = 0.8;
+        public double AmazingOctaJuliaY { get; set; } = 0.2;
+        public double AmazingOctaJuliaZ { get; set; } = 0.2;
+        /// <summary>What colours the surface (an orbit trap, or steps + depth).</summary>
+        public AmazingOctaColorSource AmazingOctaColorSource { get; set; } = AmazingOctaColorSource.TrapRadius;
+        /// <summary>How many iterations feed the colour trap. Few give broad areas of one colour, many
+        /// give fine grain. Default 3.</summary>
+        public int AmazingOctaColorIterations { get; set; } = 3;
+        public double AmazingOctaCameraDistance { get; set; } = 2.0;
+        public double AmazingOctaCameraTheta { get; set; } = Math.PI * 0.25;
+        public double AmazingOctaCameraPhi { get; set; } = Math.PI * 0.35;
+        public double AmazingOctaLightTheta { get; set; } = Math.PI * 0.25;
+        public double AmazingOctaLightPhi { get; set; } = Math.PI * 0.45;
+        public int AmazingOctaMaxSteps { get; set; } = 256;
+        public double AmazingOctaEpsilon { get; set; } = 0.001;
+
         // KIFS (Kaleidoscopic IFS). Repeated reflective fold + scale-from-pivot
         // DE. KifsFold selects which fold table runs per iter:
         //   Menger     — Knighty's sort-3 fold, scale 3 from (1,1,1).
@@ -2757,8 +2798,13 @@ namespace FracturingFog.Models
         /// The reference frag clamps on y (or z in the elevation-swapped port).</summary>
         public int UserBulbNonEscStabilityAxis { get; set; } = 1;
         /// <summary>#280 — magnitude threshold for the NonEscaping stability
-        /// clamp on <see cref="UserBulbNonEscStabilityAxis"/>. Reference: 8.</summary>
+        /// clamp on <see cref="UserBulbNonEscStabilityAxis"/>. Reference: 8. #2228 — 0 = no
+        /// clamp (for maps that only need <see cref="UserBulbNonEscBailout"/>, or neither).</summary>
         public double UserBulbNonEscStabilityLimit { get; set; } = 8.0;
+        /// <summary>#2228 — NonEscaping: stop the orbit once |z| passes this, after the step's
+        /// distance candidate has been taken (the running-minimum estimators of the box-fold
+        /// family do this). 0 = off, which is how the estimator worked before.</summary>
+        public double UserBulbNonEscBailout { get; set; }
         /// <summary>#281 — optional user-authored NonEscaping DE body. A Sandbox
         /// DSL scalar expression evaluated once per iteration that returns the
         /// new running derivative bound <c>dr</c>. In scope: the pre-step orbit
@@ -2770,6 +2816,13 @@ namespace FracturingFog.Models
         /// when <see cref="UserBulbDEMode"/> is NonEscaping and axis mode is
         /// Vec3. See Docs/Technical/NonEscaping-DE-DevPlan.md.</summary>
         public string? UserBulbDeBody { get; set; }
+        /// <summary>#2228 — optional user-authored NonEscaping distance body: a Sandbox DSL
+        /// scalar expression evaluated once per iteration that returns this iteration's distance
+        /// candidate, of which the runner keeps the smallest. In scope: the post-step point
+        /// <c>z</c>, the pre-step point <c>zPre</c>, <c>c</c>, <c>n</c>, <c>t</c>, the named
+        /// params, this iteration's <c>dr</c>, the smallest candidate so far <c>de</c>, and
+        /// <c>offset</c>. Null/empty → <c>1/dr</c>, as before.</summary>
+        public string? UserBulbDistanceBody { get; set; }
         /// <summary>Enable identity-blit cache when scene+camera unchanged between renders.</summary>
         public bool UserBulbTemporalReuse { get; set; } = true;
         /// <summary>Render backend. GPU mode requires source pass UserBulbIlgpuTranslator
@@ -3056,6 +3109,28 @@ namespace FracturingFog.Models
                 MandelboxLightPhi = MandelboxLightPhi,
                 MandelboxMaxSteps = MandelboxMaxSteps,
                 MandelboxEpsilon = MandelboxEpsilon,
+                AmazingOctaScale = AmazingOctaScale,   // #2229
+                AmazingOctaFold = AmazingOctaFold,
+                AmazingOctaInversionRadius = AmazingOctaInversionRadius,
+                AmazingOctaInnerRadius = AmazingOctaInnerRadius,
+                AmazingOctaShellRadius = AmazingOctaShellRadius,
+                AmazingOctaIterations = AmazingOctaIterations,
+                AmazingOctaBailout = AmazingOctaBailout,
+                AmazingOctaDeMultiplier = AmazingOctaDeMultiplier,
+                AmazingOctaStepRule = AmazingOctaStepRule,
+                AmazingOctaJulia = AmazingOctaJulia,
+                AmazingOctaJuliaX = AmazingOctaJuliaX,
+                AmazingOctaJuliaY = AmazingOctaJuliaY,
+                AmazingOctaJuliaZ = AmazingOctaJuliaZ,
+                AmazingOctaColorSource = AmazingOctaColorSource,
+                AmazingOctaColorIterations = AmazingOctaColorIterations,
+                AmazingOctaCameraDistance = AmazingOctaCameraDistance,
+                AmazingOctaCameraTheta = AmazingOctaCameraTheta,
+                AmazingOctaCameraPhi = AmazingOctaCameraPhi,
+                AmazingOctaLightTheta = AmazingOctaLightTheta,
+                AmazingOctaLightPhi = AmazingOctaLightPhi,
+                AmazingOctaMaxSteps = AmazingOctaMaxSteps,
+                AmazingOctaEpsilon = AmazingOctaEpsilon,
                 KifsFold = KifsFold,
                 KifsIterations = KifsIterations,
                 KifsScale = KifsScale,
@@ -3676,6 +3751,8 @@ namespace FracturingFog.Models
                 UserBulbNonEscStabilityAxis = UserBulbNonEscStabilityAxis,
                 UserBulbNonEscStabilityLimit = UserBulbNonEscStabilityLimit,
                 UserBulbDeBody = UserBulbDeBody,
+                UserBulbDistanceBody = UserBulbDistanceBody,
+                UserBulbNonEscBailout = UserBulbNonEscBailout,
                 UserBulbTemporalReuse = UserBulbTemporalReuse,
                 UserBulbBackend = UserBulbBackend,
                 UserBulbAxisMode = UserBulbAxisMode,

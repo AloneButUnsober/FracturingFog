@@ -7,7 +7,7 @@ contexts: [form.user-bulb]
 
 Fracturing Fog's User Bulb engine is the 3D analogue of User Equation. Write one step of the iteration in the bulb language — the equation language with 3-D values (§2) — and the engine handles raymarching, distance estimation, lighting, AO, fog, and surface normals.
 
-This guide covers the dialog, the Vec3 / Quat APIs, distance-estimation tradeoffs, the chain editor, mesh export, the Sandbox DSL grammar, and 14 ready-to-paste example bodies.
+This guide covers the dialog, the Vec3 / Quat APIs, distance-estimation tradeoffs, the chain editor, mesh export, the Sandbox DSL grammar, and 15 ready-to-paste example bodies.
 
 > Companion pages: [User Index](_Index.md) · [CalcGen User Guide](CalcGen-UserGuide.md) · [Fractal Equation Design Guide (Technical)](../Technical/FractalEquation-DesignGuide.md)
 
@@ -159,6 +159,40 @@ only what they need, and before #2316 they kept the previous bulb's Algebra, DE 
 iterations, cull radius and parameters (the KIFS example's scale made every later bulb render as
 colour-banded balls). Two settings stay as they are: the lights (Lighting & FX's Light 1–3) and
 the CPU / GPU backend. The headless `--equation "<name>"` loads a saved bulb the same way.
+
+**In regions and on the command line (#2318).** A saved region keeps every setting that draws the
+bulb: Algebra, DE mode, KIFS scale, Julia mode and constant, slice W, the Quality tab, the colour
+driver and trap, FOV, clip plane, supersampling, the parameters, the chain and both non-escaping
+bodies. Recalling it starts from the saved bulb it names, then puts the region's own values on top,
+so a bulb you edited and never saved comes back too. A region made before this carries only power,
+iterations and time; it now shows the saved bulb's settings, where it used to keep whatever the
+previous bulb had left.
+
+The same settings are `--param` keys, and the Control Center **Command** builder writes the ones
+that need saying: those off their default, and those you set back to the default on a saved bulb
+that has something else. The keys are the setting's name with `UserBulb` in front:
+
+| Keys | Value |
+|---|---|
+| `UserBulbAxisMode`, `UserBulbDEMode`, `UserBulbColorDriver` | the name or its number, e.g. `UserBulbDEMode=NonEscaping` |
+| `UserBulbJuliaMode`, `UserBulbClipPlaneEnabled` | `true` / `false` |
+| `UserBulbJuliaCX` … `CW`, `UserBulbQuatSliceW`, `UserBulbKifsScale`, `UserBulbIterations`, `UserBulbMaxSteps`, `UserBulbEpsilon`, `UserBulbBailout`, `UserBulbCullRadius`, `UserBulbJacobianH`, `UserBulbOrbitTrapX` … `Z`, `UserBulbIterComponentAxis`, `UserBulbFovDegrees`, `UserBulbSuperSample`, `UserBulbClipPlaneNX` … `NZ`, `UserBulbClipPlaneD`, `UserBulbNonEscDEMultiplier`, `UserBulbNonEscStabilityAxis`, `UserBulbNonEscStabilityLimit`, `UserBulbNonEscBailout`, `UserBulbTime` | a number |
+| `UserBulbCameraDistance`, `UserBulbCameraTheta`, `UserBulbCameraPhi` | a number; angles in radians |
+| `UserBulbParams` | `Scale=1.2; Fold=0.56[0..2]`: value, and the slider's range if you want one. Set by name over the saved bulb's; `-Fold` removes one |
+| `UserBulbChain` | `s0: boxfold(z, 1) \|> s1: s0*2 + c`: the steps in order, each with its output name. Empty = no chain |
+| `UserBulbDeBody`, `UserBulbDistanceBody` | the body on one line, a new line as `\n`. Empty = none |
+
+A long text can come from a file: `--param UserBulbChain=@C:\in\chain.txt`. For example, a saved
+bulb with one parameter changed:
+
+```
+FracturingFog.exe --batch --fractal UserBulb ^
+                  --equation "Amazing Octahedron (running shell DE)" ^
+                  --param "UserBulbParams=ShellRadius=0.4" --out C:\out\octa.png
+```
+
+The CPU / GPU choice and temporal reuse are not carried: they change how the bulb is computed, not
+what it is.
 
 **Render inside the editor (#2067).** When the editor window is at least 1500 px wide, the live
 render appears inside it, to the right of the controls (drag the divider to share the space). A pill
@@ -338,6 +372,10 @@ exact only for triplex power maps), **Numerical** (slow, works for any escaping 
 the **Jac h** slider and when each mode is valid:
 [User Bulb 3D → Distance Estimation — DE mode](../Help/library/authoring/user-bulb-3d.md#distance-estimation--de-mode).
 
+In Quat mode, **Analytic** gives every polynomial map its exact distance (`z^3 - 0.5*z + c`, products with
+fixed quaternions, conjugates, chains of such steps), not only triplex powers:
+[User Bulb 3D → Exact distance for quaternion polynomials](../Help/library/authoring/user-bulb-3d.md#exact-distance-for-quaternion-polynomials).
+
 ### 6.1 Non-escaping DE (maps that never leave the bailout)
 
 Pseudo-Kleinian, lattice and Amoser complex-sine maps, the stability clamp and its three settings:
@@ -347,6 +385,13 @@ Pseudo-Kleinian, lattice and Amoser complex-sine maps, the stability clamp and i
 
 What is in scope, the rules, four worked `dr` bodies and the one-click Amoser preset:
 [User Bulb 3D → Non-Escaping DE — the DE body editor](../Help/library/authoring/user-bulb-3d.md#non-escaping-de--the-de-body-editor).
+
+### 6.3 The distance body, `offset` and the |z| limit
+
+The DE body tab has a second box, **Distance body**: the distance taken at each step, of which the
+smallest counts (empty = `1/dr`). The **Shell** button writes `abs(length(z) - ShellRadius) / dr`.
+What is in scope, the `offset` variable, and the **Clamp** and **|z| max** settings:
+[User Bulb 3D → The distance body](../Help/library/authoring/user-bulb-3d.md#the-distance-body--what-is-measured-at-every-step).
 
 ---
 
@@ -507,6 +552,19 @@ Selects what the IColorMap receives as input per pixel.
 | IterComponent | Specific axis of final iterate (X/Y/Z). Anisotropic. |
 | Normal | Surface normal mapped to RGB. Pure shading debug; no palette involved. |
 
+**OrbitTrap** leaves out the start of the orbit unless Julia mode is on (#2385). Without Julia mode
+every orbit starts at 0, and 0 is also the default trap point: the nearest distance was 0
+everywhere, and the bulb had one flat colour. Bulbs saved earlier with this driver can look
+different now. In Julia mode the start is the surface point itself, and it counts; a map without
+`c` is always drawn that way.
+
+**FinalMagnitude** is `32 × |z|`, capped at 255, for the last iterate that was tested. A map that
+overshoots, such as `z^8 + c`, is over the cap everywhere and gets one colour; use it for maps that
+stay bounded.
+
+All six drivers run on the GPU (#1202); before, the four that read the orbit (OrbitTrap, EscapeAngle,
+FinalMagnitude, IterComponent) put the frame on the CPU, and the status bar said `[CPU: colour driver]`.
+
 ---
 
 ## 14. Chain Editor
@@ -569,7 +627,7 @@ Saved bulbs persist to `%APPDATA%\FracturingFog\userbulbs.json`.
 
 ## 16. Mesh Export (OBJ / STL)
 
-On the **Export** tab, click **Export mesh (OBJ)…** to sample the DE field on a uniform N³ grid inside a cube of side `2·Range` centred at origin and extract the surface with **marching cubes** (interpolated triangles, not blocky voxels). Choose `.obj` (ASCII, smooth per-vertex normals) or `.stl` (binary, faceted) in the save dialog.
+On the **Export** tab, click **Export mesh (OBJ)…** to sample the DE field on a uniform N³ grid inside a cube of side `2·Range` centred at origin and extract the surface with **marching cubes** (interpolated triangles, not blocky voxels). Choose the format in the save dialog: `.obj` (ASCII, smooth per-vertex normals), `.stl` (binary, faceted), `.glb` (glTF), `.ply` or `.3mf`. All but STL carry the bulb's colours.
 
 The export runs on a **background thread** — the app stays responsive. A status-bar chip reads **"Exporting mesh…"** with a **Cancel** button; cancelling aborts the run and leaves any existing file untouched (no half-written stub). The export + Auto buttons disable while a run is in flight, so you can't launch two at once.
 
@@ -586,8 +644,11 @@ The knobs sit on their own row beneath the export button:
 | **abs** | on/off | off | When on, **Iso** is an *absolute object-space distance* (grid-independent). Set the surface level once and change Grid freely without re-tuning Iso. |
 | **SS** | 1 – 4 | 1 | Supersampling. Box-averages an `s×s×s` stencil of DE samples per grid corner, antialiasing sub-cell filaments into **continuous arms** instead of broken tubes/dots. Cost is ~`s³×`, so keep it **1 at Grid ≥ 256** and reserve **2 for Grid ≤ 192**. |
 | **Crease°** | 5 – 180 | 180 | Normal-smoothing threshold. 180 smooths **everything** (rounds off Mandelbox-style facets). Lower it (~**30**) to keep hard edges crisp — faces meeting at a sharper angle than this split into separate normals, so facets stay sharp while curved bulb arms still smooth. |
+| **Colour** | on/off | on | Writes a colour per vertex (#275): the colour driver and theme of the view, without lights or shadows. See 16.5. |
+| **Pieces ≥** | 0 – 10,000,000 | 0 | Leaves out loose pieces with fewer triangles than this (#274). 0 keeps every piece. A numerical distance estimate is noisy, and the noise makes small shells and bits of tube away from the body; try **200**. The largest piece is always written, whatever the number. |
+| **Largest only** | on/off | off | Writes only the piece with the most triangles. A closed hollow inside the body is a piece of its own, so it is filled. |
 
-DE **quality** (Iterations, Jac h, DE mode) comes from the **Render** knobs above — the export DE is the same kernel as the render. All export knobs (Grid, Range, Iso, abs, SS, Crease°) **persist** with a saved bulb, along with the Render Iterations / Jac h.
+DE **quality** (Iterations, Jac h, DE mode) comes from the **Render** knobs above — the export DE is the same kernel as the render. All export knobs (Grid, Range, Iso, abs, SS, Crease°, Colour, Pieces ≥, Largest only) **persist** with a saved bulb, along with the Render Iterations / Jac h.
 
 ### 16.2 Getting a detailed mesh (not a blob)
 
@@ -621,9 +682,28 @@ The exported mesh is only as good as the distance estimate:
 | **Box facets look rounded** | Crease smoothing averages across the hard edges | Set **Crease° ~30** |
 | **0 triangles exported** | Range doesn't enclose the set, or a fold needs its scale | Click **Auto**; for folds set **KIFS Scale** (3 Menger, 2 Sierpinski/Mandelbox) |
 | **Mesh has holes / not watertight** | The surface reaches the cube face and marching cubes leaves it open | Click **Auto** (adds margin), or raise **Range** |
+| **Floating bits around the body** | Noise of the numerical DE crosses the surface level | **Pieces ≥** 200 or **Largest only**; the export message says how much was left out |
 | **Shattered / disconnected shell** | Iso so low the surface falls between grid cells | Raise **Iso** slightly, or raise **Grid**; turn **abs** on for a grid-independent level |
 | **Export hangs / very slow** | Grid×SS is huge (millions of DE evals × s³) | Lower **Grid** or **SS**, or hit **Cancel**; use **SS 1** at Grid ≥ 256 |
 | **File enormous** | High Grid (and Crease° < 180 splits extra vertices) | Lower **Grid**; export `.stl` if you don't need smooth normals |
+| **Mesh comes in grey** | The program ignores colours in that format, or the file is STL | Turn on vertex colours in the program's viewport or material, or use `.glb` / `.ply` |
+
+### 16.5 Colours in the mesh
+
+With **Colour** on, each vertex gets what the colour driver and theme give at that point of the
+surface, unlit. A vertex sits a fraction of a cell outside the surface, so its colour is taken
+where a ray straight down would have landed. **Step + depth** counts the steps and distance of a
+camera ray, which a mesh does not have; it uses the **orbit trap** instead (how near the orbit
+comes to the trap point, not counting its start).
+
+- **OBJ** writes `v x y z r g b` with the colour from 0 to 1. That is a common extension, not part of
+  the format: Blender and MeshLab read it, and most other programs use the first three numbers.
+- **glTF**, **PLY** and **3MF** have a place for it. **STL** has none.
+- The **Export mesh** button of the other 3D types colours its OBJ files the same way, with that
+  type's orbit trap where it has one.
+
+A bulb whose map does not use `c` (a pure fold such as *Menger sponge step*) now exports the shape
+it draws; before (#2384) its mesh was empty.
 
 ---
 
@@ -699,7 +779,7 @@ z * z + c
 
 Algebra Quat / Slice W 0.3 / Julia ON / c=(-0.2, 0.4, -0.4, 0.0).
 
-Swap `z * z` for any quaternion function from §3 to explore relatives: `qpow(z, 3)` (cubic), `qsin(z * z)` (transcendental), `qexp(z) * 0.5` (exponential map). With DE mode **Analytic**, `z * z + c` uses the exact quaternion distance estimate.
+Swap `z * z` for any quaternion function from §3 to explore relatives: `qpow(z, 3)` (cubic), `qsin(z * z)` (transcendental), `qexp(z) * 0.5` (exponential map). With DE mode **Analytic**, `z * z + c` uses the exact quaternion distance estimate, and so do `qpow(z, 3) + c` and every other polynomial (§6).
 
 ### 9. Vec3 Julia (3D triplex with fixed c)
 
@@ -737,6 +817,23 @@ v + c + twist
 ```
 
 Drag sliders to morph live (no recompile).
+
+### 15. Amazing Octahedron (running shell DE)
+
+DE = NonEscaping, Iterations 30, DE mult 0.5, Clamp 0. Params: Scale=1 / Fold=0.56 / MinR=1e-10 /
+MaxR=1 / ShellRadius=0.32. Load it from the saved-bulb list, or paste the three boxes:
+
+```bulb
+let k = MaxR*MaxR/max(dot(z, z), MinR*MinR) in
+boxfold(z*k, Fold)*Scale + c
+```
+
+DE body: `let k = MaxR*MaxR/max(dot(z, z), MinR*MinR) in abs(Scale)*k*dr + offset`
+
+Distance body: `abs(length(z) - ShellRadius) / dr`
+
+After Pupukuusikko's Amazing Octahedron, a variant of Tom Lowe's Amazing Box (see the
+[bibliography](../Resources-Bibliography.md#pupukuusikko-amazing-octahedron)).
 
 ---
 
@@ -803,8 +900,9 @@ Currently recognised patterns:
 | MandelbulbN | `triplex(z, K) + c` or `z^K + c` | Hubbard-Douady power-N | ~3-4× |
 | Square | `vec(z.x*z.x - z.y*z.y - z.z*z.z, 2*z.x*z.y, 2*z.x*z.z) + c` | Hubbard-Douady N=2 | ~3-4× |
 | Square (Quat mode) | `z*z + c`, `qmul(z, z) + c`, `qpow(z, 2) + c` or `z^2 + c` | exact quaternion DE, with DE mode = Analytic | crisp field |
+| Quaternion polynomial (Quat mode) | any other polynomial in `z` and `c`, e.g. `z^3 - 0.5*z + c`; chains too | exact derivative along three axes, with DE mode = Analytic | ~2-9×, crisp field |
 
-Chains never engage analytic DE — they always run numerical.
+With DE mode Auto, a quaternion chain runs numerical; with Analytic it takes the exact distance when all its steps together are a polynomial.
 
 ### Limitations
 

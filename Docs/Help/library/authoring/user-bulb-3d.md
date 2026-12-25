@@ -218,6 +218,19 @@ The "Jac h" slider sets the finite-difference perturbation:
 soft-edged surface.  (Non-escaping mode does not use Jac h when a
 DE body is supplied; it uses your analytic dr instead.)
 
+### Exact distance for quaternion polynomials
+
+In **Quat** mode, **Analytic** is not limited to one pattern. When the equation (or the whole chain) is a polynomial in `z` and `c`, FF differentiates it and carries the exact derivative along with the orbit. The surface comes out smooth where the numerical distance leaves rings and grain, and it draws about two to nine times faster on the CPU. The mesh export and the GPU use the same distance.
+
+- **What counts as a polynomial:** `+`, `-`, `*`, division by a number, whole powers from 0 to 32, `qmul`, `qconj`, `qpow`, `pow`, `qvec`, `norm`, the components (`z.x`), `vec(…)` as one summand, `let`, and your own sliders and `t`. For example `z^3 - 0.5*z + c`, `qmul(qmul(z, qvec(0.6, 0, 0, 0.8)), z) + c` or `qconj(z)^2 + c`.
+- **What does not:** conditions, the iteration number `n`, `abs`, `qinv`, `qsin` and the other transcendental functions, and a power that a slider sets. These keep the Numerical distance, also with **Analytic** selected.
+- **The estimate also has to hold.** It needs every point past the bailout to leave, with the same power of `|z|` in every direction. FF measures that with the current sliders. If it does not hold, for example with a bailout of 2 and points further out than 2, the picture uses the Numerical distance. Raise **Bailout** to 8 if that happens.
+- The **DE detect** badge says *Exact with DE mode Analytic* and names the degree when all of this is true. **Auto** still takes the Numerical distance for these equations.
+
+A bulb that was saved with **Quat** and **Analytic** and such an equation looks smoother now than when it was saved. Pick **Numerical** to get the old picture back.
+
+*Sources: carrying one derivative per axis along with the orbit is forward automatic differentiation, described for distance-estimated 3D fractals by Mikael Hvidtfeldt Christensen (Syntopia), [Distance Estimated 3D Fractals (VII): Dual Numbers](http://blog.hvidtfeldts.net/index.php/2011/12/distance-estimated-3d-fractals-vii-dual-numbers/), 2011. The estimate itself is Douady and Hubbard's, and for quaternions Hart, Sandin and Kauffman's (1989).*
+
 ## Non-Escaping DE — maps that never escape
 
 ```text
@@ -338,6 +351,64 @@ reported on the status line only; it is not underlined in the box.
   preset wires the step, the Example-2 dr body, the four params, and
   the Non-escaping settings together.  Load it, then edit from there.
 ```
+
+### The `offset` variable
+
+`offset` is 1 when c is the point being drawn and 0 in Julia mode, where c is
+fixed and adds nothing to the derivative. Write the DE body as
+`stretch*dr + offset` and it is right in both modes. If your bulb already has
+a parameter called `offset`, that parameter is used instead.
+
+### The distance body — what is measured at every step
+
+Under the DE body there is a second box, **Distance body**. It returns this
+step's distance; the engine keeps the smallest one over the orbit and
+multiplies it by the DE multiplier. Leave it empty and the distance is
+`1/dr`, as described above.
+
+```text
+  In scope inside the distance body:
+    z          the position AFTER this step (Vec3)
+    zPre       the position BEFORE this step (Vec3)
+    dr         the running derivative, already updated for this step
+    de         the smallest distance so far (starts at 1e20)
+    offset     1, or 0 in Julia mode
+    c, n, t and every named param, as in the DE body
+```
+
+Return a number, not a vec. A body that does not parse is reported on the
+status line and left out; the picture then uses `1/dr`.
+
+The **Shell** button writes the most useful body and adds its parameter:
+
+```bulb
+abs(length(z) - ShellRadius) / dr
+```
+
+It measures how far the orbit is from a sphere of radius `ShellRadius`, so
+the surface is a copy of that shell wherever the map folds it. With
+`ShellRadius` at 0 it is the distance to the origin.
+
+### Stopping the orbit
+
+Two settings on the Quality tab can stop an orbit early:
+
+- **Clamp** looks at one component before each step. It is there to keep
+  growing functions such as `cosh` from overflowing. A limit of 0 turns it off.
+- **|z| max** looks at the length of z after each step, once the step's
+  distance has been taken. 0 turns it off.
+
+### Example — Amazing Octahedron
+
+The saved bulb **Amazing Octahedron (running shell DE)** puts all of this
+together: a sphere inversion, a box fold, a scale and `+ c`, measured with
+the shell body. The map and its distance rule are Pupukuusikko's
+(fractalforums.org, topic 5705, December 2026), a variant of Tom Lowe's
+Amazing Box. Try **Fold**, **Scale** and **ShellRadius** first, or turn on
+Julia mode. This estimator runs on the CPU only.
+
+The built-in type [Amazing Octahedron](../3d-4d/amazing-octahedron.md) draws the
+same map without an equation, faster and also on the GPU.
 
 Camera note: the User Bulb camera hard-codes world-up +Y, so the
 reference Fragmentarium framing (Up = (0,0,1)) is not literally
@@ -529,6 +600,29 @@ Selects what the IColorMap receives as input per pixel.
                     debug.  No palette involvement.
 ```
 
+What each driver hands to the theme, exactly:
+
+| Driver | Value |
+|---|---|
+| OrbitTrap | 128 × the nearest distance between the orbit and the trap point |
+| EscapeAngle | the angle of the last iterate in the XY plane, 0 to 256 for one turn |
+| FinalMagnitude | 32 × the size of the last iterate that was tested, at most 255 |
+| IterComponent | 64 × (the chosen component of the last iterate + 2), without a limit |
+| Normal | 128 × (the normal's X + 1) |
+
+**OrbitTrap does not count the start of the orbit** unless Julia mode is on. Without Julia mode
+every orbit starts at 0, which is also the default trap point, so the nearest distance was 0
+everywhere and the bulb had one flat colour. A bulb you saved earlier with this driver can
+therefore look different now: at the default trap point it gains its colours, and with another
+trap point the places change whose orbit never came nearer than the start. In Julia mode the start
+is the surface point itself, and it counts. A map without `c` is always drawn in Julia mode.
+
+**FinalMagnitude** is one flat colour on maps that overshoot, such as `z^8 + c` with few
+iterations: the last iterate is then larger than 8 everywhere. It suits maps that stay bounded.
+
+All six drivers run on the GPU, in the view and in batch renders. IterComponent takes a second GPU
+pass, because its values have no limit; the picture is the same as the CPU's.
+
 ## Lighting (3-light + AO + fog)
 
 The shader sums three directional-light contributions, an
@@ -636,6 +730,15 @@ The result is BLOCKY (voxel cubes, not interpolated triangles).
 Adequate for 3D printing or external smoothing.  Marching-cubes
 with the 256-entry triangulation table is a follow-up.
 
+### Colour, loose pieces and file formats
+
+The export now uses marching cubes, or dual contouring for sharp creases, and writes OBJ, STL,
+glTF, PLY or 3MF. **Colour** puts the colour driver's colours on the vertices, unlit; STL has no
+colour, and the Step + depth driver, which depends on the camera, becomes the orbit trap.
+The other drivers give a vertex the value that the view gives that point.
+**Pieces ≥** leaves out loose pieces with fewer triangles than the number, and **Largest only**
+keeps one piece. A numerical distance estimate makes such bits; the largest piece always stays.
+
 ## Quick Reference
 
 ```text
@@ -657,7 +760,7 @@ with the 256-entry triangulation table is a follow-up.
 
 - NaN/INF.  log / sqrt of negatives and division by zero propagate as NaN through vector arithmetic silently.  Guard with + 1e-6 in denominators and max(r, 1e-12) before log.
 
-- DE MODE MISMATCH.  Analytic DE on a non-triplex map gives WRONG surfaces.  Use Auto (the detector will fall back to Numerical for unknown shapes) or pick Numerical explicitly.
+- DE MODE MISMATCH.  Analytic DE on a non-triplex map gives WRONG surfaces.  Use Auto (the detector will fall back to Numerical for unknown shapes) or pick Numerical explicitly.  Quat mode is the exception: there Analytic checks the equation and falls back by itself (see [Exact distance for quaternion polynomials](#exact-distance-for-quaternion-polynomials)).
 
 - TIGHT JAC h on DISCONTINUOUS MAPS.  Mandelbox-style folds have piecewise derivatives.  Raise Jac h to 1e-3 for folds.
 
@@ -944,6 +1047,18 @@ Config:
   Drag freq 2→16: add fine high-frequency surface detail.
   Drag k 0→1: blend from clean bulb to twisted surface.
 ```
+
+## Regions and the command line
+
+A saved region keeps every setting that draws the bulb, with the parameters, the chain and both
+non-escaping bodies, so a bulb you edited and never saved comes back too (#2318). Recall starts
+from the saved bulb the region names and puts the region's own values on top. A region made before
+this has only power, iterations and time of its own; the rest now comes from the saved bulb.
+
+The Control Center **Command** builder writes the same settings, and the camera, as `--param` keys:
+the setting's name with `UserBulb` in front. The parameters are one text,
+`--param "UserBulbParams=Scale=1.2; Fold=0.56[0..2]"`, set by name over the saved bulb's. The full
+list is in the UserBulb Guide.
 
 ## See also
 

@@ -3672,6 +3672,7 @@ namespace FracturingFog.Hosting
                 global::FracturingFog.Calculators.AnalyticDEKind.Square      => "Analytic engaged · Square",
                 global::FracturingFog.Calculators.AnalyticDEKind.PowerN      => $"Analytic engaged · Pow N={power:0.##}",
                 global::FracturingFog.Calculators.AnalyticDEKind.MandelbulbN => $"Analytic engaged · Triplex N={power:0.##}",
+                global::FracturingFog.Calculators.AnalyticDEKind.QuatPolynomial => $"Exact with DE mode Analytic · Quaternion polynomial, degree {power:0}",
                 _                                                           => "Analytic engaged",
             };
 
@@ -3681,19 +3682,23 @@ namespace FracturingFog.Hosting
             if (s_userBulbWin != null) { s_userBulbWin.Activate(); return; }
 
             var vm = new UserBulbViewModel(p);
+            void ShowBadge()
+            {
+                var pat = s_renderHost!.UserBulbAnalyticPattern;
+                vm.SetAnalyticBadge(FormatAnalyticBadge(pat.Kind, pat.Power));
+            }
             vm.CompileRequested += (_, _) =>
             {
                 var (ok, error) = s_renderHost!.CompileUserBulb(p.UserBulbSource ?? string.Empty);
                 vm.ShowError(error ?? string.Empty);
-                var pat = s_renderHost.UserBulbAnalyticPattern;
-                vm.SetAnalyticBadge(FormatAnalyticBadge(pat.Kind, pat.Power));
+                ShowBadge();
                 vm.SetErrorSpan(
                     ok ? -1 : s_renderHost.UserBulbLastErrorPosition,
                     ok ? 0  : s_renderHost.UserBulbLastErrorLength,
                     ok ? -1 : s_renderHost.UserBulbLastErrorStep);   // #1102
                 if (ok) s_renderHost.Trigger();
             };
-            vm.RenderRequested += (_, _) => s_renderHost!.Trigger();
+            vm.RenderRequested += (_, _) => { ShowBadge(); s_renderHost!.Trigger(); };   // #115 — sliders and Julia mode decide too
             // #535 — validate a candidate primitive source (compiles as a UserBulb
             // Vec3 step). The VM re-issues CompileRequested afterwards to restore the
             // live kernel, so clobbering the compiled state here is harmless.
@@ -3739,7 +3744,8 @@ namespace FracturingFog.Hosting
                     ? (x, y, z) => sampler(x, y, z)
                     : (x, y, z) => s_renderHost!.SampleUserBulbDE(x, y, z);
                 double cx0 = s_renderHost.UserBulbCenterX, cy0 = -s_renderHost.UserBulbCenterY;
-                var colorFn = MakeMeshColorSource(s_renderHost.ColorMap, Math.Max(1e-6, e.Range));
+                // #275 — the bulb's own colours; off = no colour in the file.
+                var colorFn = e.Colour ? s_renderHost.MakeUserBulbExportColor((x, y, z) => de(x, y, z)) : null;
                 // #269 busy chip + cancellation. The chip's Cancel button trips the
                 // token; ExportMarchingCubes' Parallel.For + cell loop honour it and
                 // return without writing, so a long high-Grid/SS export is abortable.
@@ -3755,12 +3761,14 @@ namespace FracturingFog.Hosting
                                 e.Path, de, cx0, cy0, 0,
                                 e.Range, e.GridN, e.IsoScale, e.IsoAbsolute,
                                 capBoundary: e.CapBoundary, repair: e.Repair,
-                                sampleColor: colorFn, onReport: r => rep = r, ct: cts.Token)
+                                sampleColor: colorFn, onReport: r => rep = r,
+                                minPieceTriangles: e.MinPieceTriangles, largestPieceOnly: e.LargestPieceOnly, ct: cts.Token)
                             : global::FracturingFog.Export.UserBulbMeshExporter.ExportMarchingCubes(
                                 e.Path, de, cx0, cy0, 0,
                                 e.Range, e.GridN, e.IsoScale, e.IsoAbsolute, e.SuperSamples, e.CreaseDegrees,
                                 capBoundary: e.CapBoundary, repair: e.Repair,
-                                sampleColor: colorFn, onReport: r => rep = r, ct: cts.Token);
+                                sampleColor: colorFn, onReport: r => rep = r,
+                                minPieceTriangles: e.MinPieceTriangles, largestPieceOnly: e.LargestPieceOnly, ct: cts.Token);
                         bool cancelled = cts.IsCancellationRequested;
                         Dispatcher.UIThread.Post(() =>
                         {
@@ -4277,10 +4285,6 @@ namespace FracturingFog.Hosting
         // vertex normal, so the exported solid carries the theme even though it is
         // not a pixel-exact match of any one camera. Returns null when there is no
         // colour map (mesh then falls back to a flat material / grey).
-        private static global::FracturingFog.Export.SampleSurfaceColor? MakeMeshColorSource(
-            IColorMap? map, double range)
-            => MakeMeshColorSource(map, range, null);
-
         // Orbit-trap-aware overload (roadmap S9, #391): when the distance estimator
         // also implements IOrbitTrapEstimator, drive the palette with its
         // view-independent, FRACTAL-MEANINGFUL orbit trap instead of the radial

@@ -57,6 +57,7 @@ public sealed class UserBulbDslRenderParityTests
             };
             if (e.Chain is { Count: > 0 }) fp.UserBulbChain = e.Chain;
             if (e.Settings?.KifsScale is double ks and > 0.0) fp.UserBulbKifsScale = ks;
+            if (e.Settings?.Params is { } ps) fp.UserBulbParams = ps.ConvertAll(q => q.Clone());   // #2228
 
             var calc = new UserBulbCalculator(8, 8) { FractalParameters = fp };
             calc.Compile(e.Source);

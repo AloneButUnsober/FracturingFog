@@ -197,6 +197,7 @@ public sealed class CameraTrackTests
         FractalType.MathPlane3D,     // #1713 — same orbit camera, CPU mesh renderer
         FractalType.CosmicWeb,       // #2021 — same orbit camera, CPU point splat
         FractalType.UserSystemVolume, // #2167 — same orbit camera, CPU fate-volume raymarch
+        FractalType.AmazingOctahedron, // #2229
     };
 
     [Fact]

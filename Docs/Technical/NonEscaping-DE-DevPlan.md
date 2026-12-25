@@ -115,6 +115,14 @@ Ship a curated UserBulb preset (step body + DE body + default params from the fr
 | #282 | Amoser complex-sine curated preset (step + DE body + params + camera) | #280, #281 | S |
 | #283 | Expr-compile CPU kernel (`Sbx3Node` → compiled lambda) | — | M |
 
+**#2228 (built).** The candidate is no longer fixed at `1/dr`: `UserBulbDistanceBody` is a second scalar
+expression, evaluated after each step with the post-step `z`, the pre-step `zPre`, `c`, `n`, `t`, the params, `dr`,
+`de` and `offset`; the runner keeps the smallest. `offset` (1, or 0 in Julia mode) is in scope in the dr body too.
+`UserBulbNonEscBailout` stops the orbit once |z| passes it, after the candidate (0 = off), and a stability limit of 0
+turns the clamp off. The compile check now also tries a step with the real parameter values, since a map may divide by
+a parameter. Reference and preset: Pupukuusikko's *Amazing Octahedron* (fractalforums.org, topic 5705), checked against
+the formula written out by hand (`S2228DistanceBodyTests`). CPU only.
+
 Later / not in parent scope: auto-analytic `dr` (AST diff); difference-DE (`ε·r/|z−z'|`) for other non-escaping maps; domain-inversion (`c/dot(c,c)+InvertC`) as a first-class pre-step.
 
 ## Open questions

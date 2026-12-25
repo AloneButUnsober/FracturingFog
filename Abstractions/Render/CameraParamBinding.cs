@@ -37,6 +37,7 @@ namespace FracturingFog.Render
             {
                 [FractalType.Mandelbulb]           = ("BulbCameraDistance",      "BulbCameraTheta",      "BulbCameraPhi"),
                 [FractalType.Mandelbox]            = ("MandelboxCameraDistance", "MandelboxCameraTheta", "MandelboxCameraPhi"),
+                [FractalType.AmazingOctahedron]    = ("AmazingOctaCameraDistance", "AmazingOctaCameraTheta", "AmazingOctaCameraPhi"),   // #2229
                 [FractalType.Kifs]                 = ("KifsCameraDistance",      "KifsCameraTheta",      "KifsCameraPhi"),
                 [FractalType.QuaternionJulia]      = ("QJuliaCameraDistance",    "QJuliaCameraTheta",    "QJuliaCameraPhi"),
                 [FractalType.QuaternionMandelbrot] = ("QMandelCameraDistance",   "QMandelCameraTheta",   "QMandelCameraPhi"),

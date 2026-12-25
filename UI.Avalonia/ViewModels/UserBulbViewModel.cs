@@ -60,6 +60,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(parameters.UserBulbSource) && (parameters.UserBulbChain?.Count ?? 0) == 0)
             _params.UserBulbSource = _source;
         _deBody = parameters.UserBulbDeBody ?? string.Empty;
+        _distanceBody = parameters.UserBulbDistanceBody ?? string.Empty;
 
         // Initial knob mirror.
         _camDistance     = _params.UserBulbCameraDistance;
@@ -79,6 +80,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         _neDEMultiplier = _params.UserBulbNonEscDEMultiplier;
         _neStabilityAxis = _params.UserBulbNonEscStabilityAxis;
         _neStabilityLimit = _params.UserBulbNonEscStabilityLimit;
+        _neBailout = _params.UserBulbNonEscBailout;
         _backendIndex = (int)_params.UserBulbBackend;
         // #27 Phase 3 — the raw-C# Roslyn compiler is gone; the Sandbox DSL is
         // the only path. Pin the persisted selector to Sandbox so exports and
@@ -138,6 +140,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
             this.WhenAnyValue(x => x.SelectedSavedName).Select(n => !string.IsNullOrEmpty(n)));
         ResetCameraCommand = ReactiveCommand.Create(OnResetCamera);
         AddParamCommand = ReactiveCommand.Create(OnAddParam);
+        ShellBodyCommand = ReactiveCommand.Create(OnShellBody);
         AddChainCommand = ReactiveCommand.Create(OnAddChain);
         InsertPrimitiveCommand = ReactiveCommand.Create<UserBulbChainPrimitive>(OnInsertPrimitive);
         LoadHybridCommand = ReactiveCommand.Create<string>(OnLoadHybrid);
@@ -188,6 +191,36 @@ public sealed partial class UserBulbViewModel : ViewModelBase
             if (_loadingNamedEquation) return;
             ScheduleCompile();
         }
+    }
+
+    private string _distanceBody;
+    /// <summary>#2228 — optional NonEscaping distance body (Sandbox DSL): this iteration's
+    /// distance candidate. Empty → 1/dr.</summary>
+    public string DistanceBody
+    {
+        get => _distanceBody;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _distanceBody, value);
+            _params.UserBulbDistanceBody = string.IsNullOrWhiteSpace(_distanceBody) ? null : _distanceBody;
+            if (_loadingNamedEquation) return;
+            ScheduleCompile();
+        }
+    }
+
+    /// <summary>#2228 — the "Shell" button: the distance to a sphere shell as the distance body, with
+    /// its ShellRadius parameter added when the bulb has none.</summary>
+    public ReactiveCommand<Unit, Unit> ShellBodyCommand { get; }
+
+    private void OnShellBody()
+    {
+        if (!_params.UserBulbParams.Exists(p => p.Name == UserBulbStore.ShellRadiusParam))
+        {
+            var p = new UserBulbParam { Name = UserBulbStore.ShellRadiusParam, Value = UserBulbStore.ShellRadiusDefault, Min = 0, Max = 2 };
+            _params.UserBulbParams.Add(p);
+            Params.Add(p);
+        }
+        DistanceBody = UserBulbStore.ShellDistanceBody;
     }
 
     private void OnChainStepEdited(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -491,8 +524,12 @@ public sealed partial class UserBulbViewModel : ViewModelBase
     public int NonEscStabilityAxis { get => _neStabilityAxis; set => SetRender(ref _neStabilityAxis, Math.Clamp(value, 0, 2), () => _params.UserBulbNonEscStabilityAxis = _neStabilityAxis); }
 
     private double _neStabilityLimit;
-    /// <summary>#280 — magnitude threshold for the NonEscaping stability clamp.</summary>
-    public double NonEscStabilityLimit { get => _neStabilityLimit; set => SetRender(ref _neStabilityLimit, Math.Clamp(value, 1.0, 64.0), () => _params.UserBulbNonEscStabilityLimit = _neStabilityLimit); }
+    /// <summary>#280 — magnitude threshold for the NonEscaping stability clamp (#2228: 0 = none).</summary>
+    public double NonEscStabilityLimit { get => _neStabilityLimit; set => SetRender(ref _neStabilityLimit, Math.Clamp(value, 0.0, 64.0), () => _params.UserBulbNonEscStabilityLimit = _neStabilityLimit); }
+
+    private double _neBailout;
+    /// <summary>#2228 — NonEscaping: stop the orbit once |z| passes this (0 = off).</summary>
+    public double NonEscBailout { get => _neBailout; set => SetRender(ref _neBailout, Math.Clamp(value, 0.0, 1e6), () => _params.UserBulbNonEscBailout = _neBailout); }
 
     private int _backendIndex;
     public int BackendIndex { get => _backendIndex; set => SetRender(ref _backendIndex, Math.Clamp(value, 0, 1), () => _params.UserBulbBackend = (UserBulbBackendKind)_backendIndex); }
@@ -1036,6 +1073,8 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         NonEscStabilityAxis  = _params.UserBulbNonEscStabilityAxis,
         NonEscStabilityLimit = _params.UserBulbNonEscStabilityLimit,
         DeBody               = _params.UserBulbDeBody,
+        DistanceBody         = _params.UserBulbDistanceBody,
+        NonEscBailout        = _params.UserBulbNonEscBailout,
         FovDegrees       = _params.UserBulbFovDegrees,
         ClipPlaneEnabled = _params.UserBulbClipPlaneEnabled,
         SuperSample      = _params.UserBulbSuperSample,
@@ -1051,6 +1090,9 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         ExportCapBoundary = _exportCapBoundary,
         ExportMeshingMode = (MeshingMode)_exportMeshingModeIndex,
         ExportRepair = _exportRepair,
+        ExportMinPieceTriangles = _exportMinPieceTriangles,
+        ExportLargestPieceOnly = _exportLargestPieceOnly,
+        ExportColour = _exportColour,
         Params           = _params.UserBulbParams.ConvertAll(p => p.Clone()),
     };
 
@@ -1083,6 +1125,9 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         if (s.ExportCapBoundary is { } ecb)      ExportCapBoundary = ecb;
         if (s.ExportMeshingMode is { } emm)      ExportMeshingModeIndex = (int)emm;
         if (s.ExportRepair is { } erp)           ExportRepair = erp;
+        if (s.ExportMinPieceTriangles is { } emp) ExportMinPieceTriangles = emp;
+        if (s.ExportLargestPieceOnly is { } elp)  ExportLargestPieceOnly = elp;
+        if (s.ExportColour is { } eco)            ExportColour = eco;
     }
 
     /// <summary>
@@ -1131,7 +1176,9 @@ public sealed partial class UserBulbViewModel : ViewModelBase
             _neDEMultiplier = _params.UserBulbNonEscDEMultiplier;
             _neStabilityAxis = _params.UserBulbNonEscStabilityAxis;
             _neStabilityLimit = _params.UserBulbNonEscStabilityLimit;
+            _neBailout    = _params.UserBulbNonEscBailout;
             _deBody       = _params.UserBulbDeBody ?? string.Empty;
+            _distanceBody = _params.UserBulbDistanceBody ?? string.Empty;
             _deModeIndex  = (int)_params.UserBulbDEMode;
             _backendIndex = (int)_params.UserBulbBackend;
             _compilerIndex = (int)_params.UserBulbCompiler;
@@ -1183,7 +1230,9 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(NonEscStabilityAxis));
         this.RaisePropertyChanged(nameof(NonEscStabilityLimit));
         this.RaisePropertyChanged(nameof(NonEscapingEnabled));
+        this.RaisePropertyChanged(nameof(NonEscBailout));
         this.RaisePropertyChanged(nameof(DeBody));
+        this.RaisePropertyChanged(nameof(DistanceBody));
         this.RaisePropertyChanged(nameof(DEModeIndex));
         this.RaisePropertyChanged(nameof(BackendIndex));
         this.RaisePropertyChanged(nameof(CompilerIndex));
@@ -1350,7 +1399,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
 
     private async Task OnExportMeshAsync()
     {
-        var pathArgs = new SaveFileEventArgs("Export bulb mesh", "OBJ (smooth)|*.obj|STL (binary)|*.stl", "bulb.obj");
+        var pathArgs = new SaveFileEventArgs("Export bulb mesh", "OBJ (smooth, colour)|*.obj|STL (binary, no colour)|*.stl|glTF binary (colour)|*.glb|PLY (colour)|*.ply|3MF (colour + print units)|*.3mf", "bulb.obj");
         if (SaveFilePromptRequested is { } pick) await pick(pathArgs);
         if (string.IsNullOrEmpty(pathArgs.Path)) return;
 
@@ -1362,7 +1411,10 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         var meshArgs = new MeshExportEventArgs(
             ExportGridN, ExportRange, pathArgs.Path!, Iterations, JacobianH,
             ExportIsoScale, ExportIsoAbsolute, ExportSuperSamples, ExportCreaseDegrees,
-            ExportCapBoundary, ExportMeshingMode, ExportRepair);
+            ExportCapBoundary, ExportMeshingMode, ExportRepair)
+        {
+            MinPieceTriangles = ExportMinPieceTriangles, LargestPieceOnly = ExportLargestPieceOnly, Colour = ExportColour,
+        };
         // The host runs the marching cubes off-thread and calls NotifyExportDone
         // when finished; gate the buttons meanwhile. Only latch busy when a host
         // is actually listening, else the flag would never clear.
@@ -1506,6 +1558,31 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _exportRepair, value);
     }
 
+    private int _exportMinPieceTriangles;
+    /// <summary>#274 — leave out connected pieces with fewer triangles than this. 0 (default) keeps
+    /// every piece; the largest is never dropped.</summary>
+    public int ExportMinPieceTriangles
+    {
+        get => _exportMinPieceTriangles;
+        set => this.RaiseAndSetIfChanged(ref _exportMinPieceTriangles, Math.Clamp(value, 0, 10_000_000));
+    }
+
+    private bool _exportLargestPieceOnly;
+    /// <summary>#274 — write only the connected piece with the most triangles. Off by default.</summary>
+    public bool ExportLargestPieceOnly
+    {
+        get => _exportLargestPieceOnly;
+        set => this.RaiseAndSetIfChanged(ref _exportLargestPieceOnly, value);
+    }
+
+    private bool _exportColour = true;
+    /// <summary>#275 — write the colour driver's colours, unlit, per vertex. On by default; STL has none.</summary>
+    public bool ExportColour
+    {
+        get => _exportColour;
+        set => this.RaiseAndSetIfChanged(ref _exportColour, value);
+    }
+
     private string NextFreeName()
     {
         var used = new System.Collections.Generic.HashSet<string>();
@@ -1593,6 +1670,11 @@ public sealed class MeshExportEventArgs : EventArgs
     public MeshingMode MeshingMode { get; }
     // #391 — run the export-time manifold repair (drop bad faces + fix winding).
     public bool Repair { get; }
+    // #274 — loose pieces: drop those under this many triangles (0 = none), or all but the largest.
+    public int MinPieceTriangles { get; init; }
+    public bool LargestPieceOnly { get; init; }
+    // #275 — per-vertex colours.
+    public bool Colour { get; init; } = true;
     // #112 — export-specific DE quality (independent of the render's live iter/
     // jacH) so mesh geometry can resolve detail the numerical DE otherwise
     // smooths away.

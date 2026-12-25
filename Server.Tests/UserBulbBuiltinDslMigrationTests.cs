@@ -17,6 +17,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using FracturingFog.Abstractions;
 using FracturingFog.Models;
@@ -32,11 +33,13 @@ public sealed class UserBulbBuiltinDslMigrationTests
 {
     private static readonly string[] Extras = { "t" };
 
-    private static void AssertParsesAndFinite(string source, string label)
+    private static void AssertParsesAndFinite(string source, string label, System.Collections.Generic.List<UserBulbParam>? ps = null)
     {
-        var expr = SandboxBulbExpression.Parse(source, Extras);
+        // #2228 — a built-in can carry named parameters.
+        ps ??= new();
+        var expr = SandboxBulbExpression.Parse(source, Extras.Concat(ps.Select(q => q.Name)).ToArray());
         var env = expr.NewEnv();
-        var v = expr.EvalStep(new Vec3(0.5, 0.3, -0.2), new Vec3(0.1, 0.0, 0.0), 1, env, new[] { 0.4 });
+        var v = expr.EvalStep(new Vec3(0.5, 0.3, -0.2), new Vec3(0.1, 0.0, 0.0), 1, env, ps.Select(q => q.Value).Prepend(0.4).ToArray());
         Assert.True(double.IsFinite(v.X) && double.IsFinite(v.Y) && double.IsFinite(v.Z),
             $"[{label}] non-finite eval: {v.X},{v.Y},{v.Z}");
     }
@@ -87,7 +90,7 @@ public sealed class UserBulbBuiltinDslMigrationTests
             if (e.Chain is { Count: > 0 })
                 AssertChainParsesAndFinite(e.Chain, $"chain:{e.Name}");
             // The single-pass Source must also be valid DSL (fallback path).
-            AssertParsesAndFinite(e.Source, $"source:{e.Name}");
+            AssertParsesAndFinite(e.Source, $"source:{e.Name}", e.Settings?.Params);
         }
     }
 

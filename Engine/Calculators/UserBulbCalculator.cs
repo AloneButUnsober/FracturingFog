@@ -97,7 +97,10 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     /// <summary>Closed-form DE pattern detected for the currently-compiled
     /// source. <see cref="AnalyticDEKind.None"/> when no pattern matched
     /// (numerical-Jacobian DE is used in that case).</summary>
-    public AnalyticDEPattern AnalyticPattern => _analyticPattern;
+    public AnalyticDEPattern AnalyticPattern
+        => _compiledQuat is not null && _quatPolynomial is { } map && Leaves(map, ParamValues(_compiledParamNames), FractalParameters.UserBulbJuliaMode || !_mapUsesC,
+                Math.Max(1.0, FractalParameters.UserBulbBailout), out var e)
+            ? new(AnalyticDEKind.QuatPolynomial, e.Degree) : _analyticPattern;   // #115 — asked now: the sliders decide
 
     /// <summary>Sample DE for mesh export. Uses currently-compiled fn + params.</summary>
     public double SampleDE(double x, double y, double z)
@@ -114,7 +117,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         int iter = Math.Max(2, FractalParameters.UserBulbIterations);
         double bailout = Math.Max(1, FractalParameters.UserBulbBailout);
         double jacH = Math.Max(1e-8, FractalParameters.UserBulbJacobianH);
-        bool jul = FractalParameters.UserBulbJuliaMode;
+        bool jul = FractalParameters.UserBulbJuliaMode || !_mapUsesC;   // #2384 — as the render starts it
         if (_compiledQuat != null)
         {
             // #115 — exact quaternion square DE when the map is a detected
@@ -127,6 +130,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                     jul, FractalParameters.UserBulbJuliaCW, FractalParameters.UserBulbJuliaCX,
                     FractalParameters.UserBulbJuliaCY, FractalParameters.UserBulbJuliaCZ);
             }
+            if (QuatPolynomialDE(pArr, jul, iter, bailout) is { } exact) return exact.Distance(x, y, z);
             return UserBulbQuatDE(_compiledQuat, FractalParameters.UserBulbQuatSliceW,
                 x, y, z, iter, bailout, jacH, pArr,
                 jul, FractalParameters.UserBulbJuliaCW, FractalParameters.UserBulbJuliaCX,
@@ -135,10 +139,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         if (FractalParameters.UserBulbDEMode == UserBulbDEModeKind.NonEscaping)
             return UserBulbNonEscapingDE(_compiled!, x, y, z, iter, jacH, pArr,
                 jul, FractalParameters.UserBulbJuliaCX, FractalParameters.UserBulbJuliaCY, FractalParameters.UserBulbJuliaCZ,
-                FractalParameters.UserBulbNonEscDEMultiplier,
-                Math.Clamp(FractalParameters.UserBulbNonEscStabilityAxis, 0, 2),
-                Math.Max(1e-3, FractalParameters.UserBulbNonEscStabilityLimit),
-                BuildDrStep(pArr));
+                BuildNonEscaping(pArr));
         return UserBulbDE(_compiled!, x, y, z, iter, bailout, jacH, pArr,
             jul, FractalParameters.UserBulbJuliaCX, FractalParameters.UserBulbJuliaCY, FractalParameters.UserBulbJuliaCZ,
             FractalParameters.UserBulbKifsScale);
@@ -167,7 +168,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         int iter = Math.Max(2, iterations);
         double jacH = Math.Max(1e-8, jacobianH);
         double bailout = Math.Max(1, FractalParameters.UserBulbBailout);
-        bool jul = FractalParameters.UserBulbJuliaMode;
+        bool jul = FractalParameters.UserBulbJuliaMode || !_mapUsesC;   // #2384 — as the render starts it
 
         if (_compiledQuat != null)
         {
@@ -183,6 +184,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             if (exact)
                 return (x, y, z) => UserBulbQuatExactDE(sliceW, x, y, z, iter, bailout,
                     jul, jcW, jcX, jcY, jcZ);
+            if (QuatPolynomialDE(pArr, jul, iter, bailout) is { } polynomial) return polynomial.Distance;
             return (x, y, z) => UserBulbQuatDE(fn, sliceW, x, y, z, iter, bailout, jacH, pArr,
                 jul, jcW, jcX, jcY, jcZ);
         }
@@ -195,17 +197,79 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             // rendered surface (numerical Jacobian would be a different object).
             if (FractalParameters.UserBulbDEMode == UserBulbDEModeKind.NonEscaping)
             {
-                double neMult = FractalParameters.UserBulbNonEscDEMultiplier;
-                int neAxis = Math.Clamp(FractalParameters.UserBulbNonEscStabilityAxis, 0, 2);
-                double neLimit = Math.Max(1e-3, FractalParameters.UserBulbNonEscStabilityLimit);
-                var drStep = BuildDrStep(pArr);   // snapshot once for the export loop
+                var ne = BuildNonEscaping(pArr);   // snapshot once for the export loop
                 return (x, y, z) => UserBulbNonEscapingDE(fn, x, y, z, iter, jacH, pArr,
-                    jul, jcX, jcY, jcZ, neMult, neAxis, neLimit, drStep);
+                    jul, jcX, jcY, jcZ, ne);
             }
             return (x, y, z) => UserBulbDE(fn, x, y, z, iter, bailout, jacH, pArr,
                 jul, jcX, jcY, jcZ, kifsScale);
         }
     }
+
+    /// <summary>#275 — the colour of the bulb's surface for a mesh export: the colour driver and
+    /// theme of the render, unlit, for a vertex and its normal. Snapshots the kernel and parameters
+    /// like <see cref="MakeExportSampler"/>, whose field is passed as <paramref name="de"/>.
+    /// <para>The mesh lies up to half a cell outside the surface, where the orbit is already another
+    /// one, so the point first walks down the normal to where a ray would have stopped. The default
+    /// driver counts ray steps and depth, which a mesh does not have: it takes the orbit
+    /// trap.</para></summary>
+    public FracturingFog.Export.SampleSurfaceColor? MakeExportColor(Func<double, double, double, double> de)
+    {
+        if (_compiled == null && _compiledQuat == null) return null;
+        var p = FractalParameters;
+        double[] pArr = ParamValues(_compiledParamNames);
+        var fn = _compiled; var fnQ = _compiledQuat;
+        bool quat = fnQ != null, jul = p.UserBulbJuliaMode || !_mapUsesC;
+        double sliceW = p.UserBulbQuatSliceW, bailout = Math.Max(1, p.UserBulbBailout), eps = Math.Max(1e-6, p.UserBulbEpsilon);
+        int iter = Math.Max(2, p.UserBulbIterations), axis = p.UserBulbIterComponentAxis;
+        double jcW = p.UserBulbJuliaCW, jcX = p.UserBulbJuliaCX, jcY = p.UserBulbJuliaCY, jcZ = p.UserBulbJuliaCZ;
+        double tx = p.UserBulbOrbitTrapX, ty = p.UserBulbOrbitTrapY, tz = p.UserBulbOrbitTrapZ;
+        var driver = p.UserBulbColorDriver == BulbColorDriver.StepDepth ? BulbColorDriver.OrbitTrap : p.UserBulbColorDriver;
+        var map = ColorMap;
+        return (x, y, z, nx, ny, nz) =>
+        {
+            double first = de(x, y, z), down = 0, d = first;
+            for (int k = 0; k < 16 && d >= eps && down <= 4 * first; k++)
+            {
+                down += d;
+                d = de(x - nx * down, y - ny * down, z - nz * down);
+            }
+            if (!(d < eps)) down = 0;   // no surface below: a vertex on noise keeps its own place
+            var cm = EvalColorMetrics(fn, fnQ, quat, sliceW, x - nx * down, y - ny * down, z - nz * down, iter, bailout, pArr,
+                jul, jcW, jcX, jcY, jcZ, tx, ty, tz);
+            float nA = (float)nx, nB = (float)ny;
+            float value = DriverValue(driver, in cm, (nx, ny, nz), axis, ref nA, ref nB);
+            return (uint)map.Map(value, 0f, 256, nA, nB) | 0xFF000000u;
+        };
+    }
+
+    // What the colour map is given at a surface point, for every driver but StepDepth (the ray's own).
+    // An orbit that ended in NaN gives 0. The GPU twin is UserBulbShadeKernel.DriverValue.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static float DriverValue(BulbColorDriver driver, in ColorMetrics cm, (double X, double Y, double Z) nrm,
+        int iterAxis, ref float nA, ref float nB)
+    {
+        switch (driver)
+        {
+            case BulbColorDriver.OrbitTrap:
+                return (float)(double.IsInfinity(cm.TrapMin) ? 0 : cm.TrapMin * 128.0);
+            case BulbColorDriver.EscapeAngle:
+                return NotNaN((float)((cm.EscapeAngle + Math.PI) * (128.0 / Math.PI)));
+            case BulbColorDriver.FinalMagnitude:
+                return cm.FinalR * 32.0 < 255.0 ? (float)(cm.FinalR * 32.0) : 255f;
+            case BulbColorDriver.IterComponent:
+                double comp = iterAxis == 1 ? cm.FinalZ.Y : iterAxis == 2 ? cm.FinalZ.Z : cm.FinalZ.X;
+                return NotNaN((float)((comp + 2.0) * 64.0));
+            default:   // Normal
+                nA = (float)nrm.Y; nB = (float)nrm.Z;
+                return (float)((nrm.X + 1.0) * 128.0);
+        }
+    }
+
+    private static float NotNaN(float v) => float.IsNaN(v) ? 0f : v;
+
+    // One launch of a User Bulb kernel: output, settings, depth / normal / HDR buffers, albedo table.
+    private delegate bool GpuBulbRun(uint[] output, GpuRenderParams q, float[]? depth, float[]? normal, float[]? hdr, uint[] albedo);
 
     /// <summary>When true, render at half resolution and nearest-upscale into
     /// ColorBuffer. Used by MainForm during camera drag for interactive frame
@@ -227,12 +291,46 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     private UserBulbAxisModeKind _compiledAxisMode = UserBulbAxisModeKind.Vec3;
     private UserBulbCompilerKind _compiledCompiler = UserBulbCompilerKind.Roslyn;
     private AnalyticDEPattern _analyticPattern = new(AnalyticDEKind.None, 0);
+    // #115 — the compiled quaternion map with its derivative; null when it is no polynomial, and for
+    // the plain square, which has its own estimate.
+    private UserBulbQuatPolynomial? _quatPolynomial;
+
+    /// <summary>#115 — a quaternion polynomial's distance with the present sliders and constant.</summary>
+    private sealed record QuatPolynomialField(UserBulbQuatPolynomial Map, QuatEscape Escape, double SliceW, int Iterations, double Bailout, double Skin,
+        bool Julia, Quat Constant, double[] Params)
+    {
+        public double Distance(double x, double y, double z) => Map.Distance(Escape, SliceW, x, y, z, Iterations, Bailout, Skin, Julia, Constant, Params);
+    }
+
+    /// <summary>The exact distance of DE mode Analytic, or null where the numerical one stays.
+    /// <paramref name="skin"/>: see <see cref="UserBulbQuatPolynomial.Distance"/>; 0 for a mesh.</summary>
+    private QuatPolynomialField? QuatPolynomialDE(double[] pArr, bool julia, int iterations, double bailout, double skin = 0)
+    {
+        var p = FractalParameters;
+        if (_quatPolynomial is null || _compiledQuat is null || p.UserBulbDEMode != UserBulbDEModeKind.Analytic) return null;
+        return Leaves(_quatPolynomial, pArr, julia, bailout, out var escape)
+            ? new(_quatPolynomial, escape, p.UserBulbQuatSliceW, iterations, bailout, skin, julia, JuliaConstant, pArr) : null;
+    }
+
+    private Quat JuliaConstant => new(FractalParameters.UserBulbJuliaCW, FractalParameters.UserBulbJuliaCX, FractalParameters.UserBulbJuliaCY, FractalParameters.UserBulbJuliaCZ);
+
+    private bool Leaves(UserBulbQuatPolynomial map, double[] pArr, bool julia, double bailout, out QuatEscape escape)
+    {
+        // Outside Julia mode c is the point: at most the cull sphere's edge, off the origin by the slice.
+        double reach = Math.Max(0.1, FractalParameters.UserBulbCullRadius), slice = FractalParameters.UserBulbQuatSliceW;
+        return map.TryEscape(pArr, julia ? JuliaConstant : null, Math.Sqrt(reach * reach + slice * slice), bailout, out escape);
+    }
     // #281 — optional user-authored NonEscaping dr body (vec mode only). When
     // present it supplies the running-derivative recurrence for the NonEscaping
     // DE; otherwise the runner uses the numerical two-trajectory tangent (#280).
     private SandboxBulbExpression? _deBody;
     private ThreadLocal<SbxVal3[]>? _deBodyEnv;
     private string _compiledDeBody = string.Empty;
+    // #2228 — optional distance body: this iteration's distance candidate (default 1/dr).
+    private SandboxBulbExpression? _distBody;
+    private ThreadLocal<SbxVal3[]>? _distBodyEnv;
+    private string _compiledDistBody = string.Empty;
+    private string? _gateParamNames;
     // True when the compiled step references the sample point `c`. Maps that
     // don't (pure z-folds: KIFS Menger/Sierpinski, Kaleidoscopic-IFS chains)
     // are position-independent under the Mandelbrot seeding (z=0, c=point) and
@@ -335,10 +433,11 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             else CompileSandbox(source, paramNames);
         }
 
-        // #281 — compile the optional NonEscaping dr body (vec mode only). A
-        // parse failure surfaces via LastError but does NOT invalidate the step:
-        // the NonEscaping runner simply falls back to the numerical tangent.
+        // #281 / #2228 — compile the optional NonEscaping dr and distance bodies (vec
+        // mode only). A parse failure surfaces via LastError but does NOT invalidate the
+        // step: the NonEscaping runner falls back to the numerical tangent / 1/dr.
         CompileDeBody(axisMode, paramNames);
+        CompileDistanceBody(axisMode, paramNames);
     }
 
     /// <summary>#281 — parse the user-authored NonEscaping <c>dr</c> body into a
@@ -358,12 +457,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             return;
         try
         {
-            var extras = new System.Collections.Generic.List<string>(paramNames.Length + 3);
-            extras.AddRange(paramNames);
-            extras.Add("t");
-            extras.Add("dr");
-            extras.Add("de");
-            var expr = SandboxBulbExpression.Parse(body, extras);
+            var expr = SandboxBulbExpression.Parse(body, RecurrenceNames(paramNames));
             expr.TryCompile(quatMode: false);   // #283 / #1110 — typed JIT of the dr recurrence, #27-safe.
             int envSize = expr.EnvSize;
             _deBodyEnv = new ThreadLocal<SbxVal3[]>(() => new SbxVal3[envSize]);
@@ -374,6 +468,43 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             _deBody = null;
             _deBodyEnv = null;
             string msg = "DE body: " + ex.Message;
+            LastError = string.IsNullOrEmpty(LastError) ? msg : LastError + "  |  " + msg;
+        }
+    }
+
+    /// <summary>The scalars both NonEscaping bodies see, in the order <see cref="BuildNonEscaping"/>
+    /// fills them: the named params, t, dr, de, offset. #2228 — <c>offset</c> is 1, or 0 in Julia
+    /// mode (the d c / d c term), so one body serves both; a user's own parameter called
+    /// <c>offset</c> keeps its meaning (an empty name takes the place without binding it).</summary>
+    private static System.Collections.Generic.List<string> RecurrenceNames(string[] paramNames)
+        => new(paramNames) { "t", "dr", "de", Array.IndexOf(paramNames, "offset") < 0 ? "offset" : "" };
+
+    /// <summary>#2228 — parse the distance body. Same rules as <see cref="CompileDeBody"/>, with the
+    /// post-step <c>z</c> and the vector <c>zPre</c>. A body that returns a vec is refused.</summary>
+    private void CompileDistanceBody(UserBulbAxisModeKind axisMode, string[] paramNames)
+    {
+        _distBody = null;
+        _distBodyEnv = null;
+        string body = FractalParameters.UserBulbDistanceBody ?? string.Empty;
+        _compiledDistBody = body;
+        if (axisMode != UserBulbAxisModeKind.Vec3 || string.IsNullOrWhiteSpace(body))
+            return;
+        try
+        {
+            var expr = SandboxBulbExpression.Parse(body, RecurrenceNames(paramNames), "zPre");
+            int envSize = expr.EnvSize;
+            var probe = new SbxVal3[envSize];
+            Array.Fill(probe, SbxVal3.R(1.0));
+            probe[SandboxBulbExpression.SlotZ] = probe[SandboxBulbExpression.SlotC] = SbxVal3.V(new Vec3(0.5, 0.5, 0.5));
+            if (expr.Root.Eval(probe).Kind != SbxKind.Real)
+                throw new InvalidOperationException("the result must be a number, not a vec (use length(…) or a component).");
+            expr.TryCompile(quatMode: false);
+            _distBodyEnv = new ThreadLocal<SbxVal3[]>(() => new SbxVal3[envSize]);
+            _distBody = expr;
+        }
+        catch (Exception ex)
+        {
+            string msg = "Distance body: " + ex.Message;
             LastError = string.IsNullOrEmpty(LastError) ? msg : LastError + "  |  " + msg;
         }
     }
@@ -403,7 +534,12 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             // Probe.
             double[] probeParams = new double[paramNames.Length + 1];
             Vec3 probe;
-            try { probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, probeParams); }
+            try
+            {
+                probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, probeParams);
+                if (!double.IsFinite(probe.X + probe.Y + probe.Z))
+                    probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, ParamValues(paramNames));
+            }
             catch (Exception probeEx)
             { LastError = $"Step function threw on probe: {probeEx.Message}"; _compiled = null; _compiledQuat = null; return; }
             if (!double.IsFinite(probe.X) || !double.IsFinite(probe.Y) || !double.IsFinite(probe.Z))
@@ -447,7 +583,12 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
 
             double[] probeParams = new double[paramNames.Length + 1];
             Quat probe;
-            try { probe = fnQ(Quat.Zero, new Quat(0.5, 0.5, 0.5, 0.5), 0, probeParams); }
+            try
+            {
+                probe = fnQ(Quat.Zero, new Quat(0.5, 0.5, 0.5, 0.5), 0, probeParams);
+                if (!double.IsFinite(probe.W + probe.X + probe.Y + probe.Z))
+                    probe = fnQ(Quat.Zero, new Quat(0.5, 0.5, 0.5, 0.5), 0, ParamValues(paramNames));
+            }
             catch (Exception probeEx)
             { LastError = $"Step function threw on probe: {probeEx.Message}"; _compiled = null; _compiledQuat = null; return; }
             if (!double.IsFinite(probe.W) || !double.IsFinite(probe.X) || !double.IsFinite(probe.Y) || !double.IsFinite(probe.Z))
@@ -462,6 +603,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             // #1100 — detect q² + c so DE Mode = Analytic reaches the exact
             // quaternion DE (#115) again.
             _analyticPattern = UserBulbAnalyticDE.DetectSandboxQuat(expr.Root);
+            _quatPolynomial = _analyticPattern.Kind == AnalyticDEKind.None ? UserBulbQuatPolynomial.TryCreate(expr, out _) : null;
             LastError = string.Empty;
         }
         catch (Exception ex)
@@ -491,7 +633,12 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
 
             double[] probeParams = new double[paramNames.Length + 1];
             Quat probe;
-            try { probe = fnQ(Quat.Zero, new Quat(0.5, 0.5, 0.5, 0.5), 0, probeParams); }
+            try
+            {
+                probe = fnQ(Quat.Zero, new Quat(0.5, 0.5, 0.5, 0.5), 0, probeParams);
+                if (!double.IsFinite(probe.W + probe.X + probe.Y + probe.Z))
+                    probe = fnQ(Quat.Zero, new Quat(0.5, 0.5, 0.5, 0.5), 0, ParamValues(paramNames));
+            }
             catch (Exception probeEx)
             { LastError = $"Step function threw on probe: {probeEx.Message}"; _compiled = null; _compiledQuat = null; return; }
             if (!double.IsFinite(probe.W) || !double.IsFinite(probe.X) || !double.IsFinite(probe.Y) || !double.IsFinite(probe.Z))
@@ -503,6 +650,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             _compiledAxisMode = UserBulbAxisModeKind.Quat;
             _compiledCompiler = UserBulbCompilerKind.Sandbox;
             _compiledParamNames = paramNames;
+            _quatPolynomial = UserBulbQuatPolynomial.TryCreate(chain, out _);
             _analyticPattern = new AnalyticDEPattern(AnalyticDEKind.None, 0);
             LastError = string.Empty;
         }
@@ -535,7 +683,12 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
 
             double[] probeParams = new double[paramNames.Length + 1];
             Vec3 probe;
-            try { probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, probeParams); }
+            try
+            {
+                probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, probeParams);
+                if (!double.IsFinite(probe.X + probe.Y + probe.Z))
+                    probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, ParamValues(paramNames));
+            }
             catch (Exception probeEx)
             { LastError = $"Step function threw on probe: {probeEx.Message}"; _compiled = null; _compiledQuat = null; return; }
             if (!double.IsFinite(probe.X) || !double.IsFinite(probe.Y) || !double.IsFinite(probe.Z))
@@ -583,6 +736,18 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         return names.ToArray();
     }
 
+    /// <summary>#2228 — the parameters' current values and the time, in the order a compiled step
+    /// takes them. The compile check tries a step with every parameter at 0 first, then with these:
+    /// a map that divides by a parameter is only undefined at 0.</summary>
+    private double[] ParamValues(string[] names)
+    {
+        var v = new double[names.Length + 1];
+        for (int i = 0; i < names.Length; i++)
+            v[i] = FractalParameters.UserBulbParams?.Find(q => q.Name == names[i])?.Value ?? 0.0;
+        v[names.Length] = FractalParameters.UserBulbTime;
+        return v;
+    }
+
     /// <summary>#1173-M — GPU route of the last frame (GPU, or CPU and why).</summary>
     public GpuRoute LastGpuRoute { get; private set; }
 
@@ -599,12 +764,17 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         // #27 Phase 3 — the compiler selector no longer participates: the
         // Sandbox DSL is the only path, so a recompile is driven purely by
         // source / axis-mode changes.
+        string names = FractalParameters.UserBulbParams == null ? string.Empty
+            : string.Join("\n", FractalParameters.UserBulbParams.ConvertAll(q => q.Name));
         bool needsCompile =
             (_compiled == null && _compiledQuat == null)
             || _compiledAxisMode != FractalParameters.UserBulbAxisMode
             || effectiveSource != _compiledSource
             // #281 — DE body edits must re-parse (it compiles alongside the step).
-            || (FractalParameters.UserBulbDeBody ?? string.Empty) != _compiledDeBody;
+            || (FractalParameters.UserBulbDeBody ?? string.Empty) != _compiledDeBody
+            || (FractalParameters.UserBulbDistanceBody ?? string.Empty) != _compiledDistBody   // #2228
+            || names != _gateParamNames;   // #2318 — a recalled region can bring other parameters to the same text
+        _gateParamNames = names;
         if (needsCompile && (!string.IsNullOrWhiteSpace(FractalParameters.UserBulbSource) || !string.IsNullOrEmpty(chainKey)))
         {
             Compile(FractalParameters.UserBulbSource ?? string.Empty);
@@ -706,19 +876,13 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         // running min(1/dr), stability clamp instead of escape. Mutually
         // exclusive with useAnalytic (which requires DE mode Analytic/Auto).
         bool useNonEsc = !quatMode && deMode == UserBulbDEModeKind.NonEscaping;
-        double neMult = FractalParameters.UserBulbNonEscDEMultiplier;
-        int neAxis = Math.Clamp(FractalParameters.UserBulbNonEscStabilityAxis, 0, 2);
-        double neLimit = Math.Max(1e-3, FractalParameters.UserBulbNonEscStabilityLimit);
-
-        // #281 — user dr body (null unless authored + parsed). Drives the
-        // single-trajectory NonEscaping path; null falls back to the tangent.
-        var neDrStep = useNonEsc ? BuildDrStep(pArr) : null;
+        var ne = useNonEsc ? BuildNonEscaping(pArr) : default;
 
         // Vec-mode DE selection captured once so every raymarch / cone / normal
         // / AO site shares one policy (mirrors quatSample). Delegate indirection
         // is negligible against the 2–4 fn calls each DE evaluation makes.
         Func<double, double, double, double> vecSample =
-              useNonEsc   ? (x, y, z) => UserBulbNonEscapingDE(fn!, x, y, z, deIter, jacH, pArr, juliaMode, jcX, jcY, jcZ, neMult, neAxis, neLimit, neDrStep)
+              useNonEsc   ? (x, y, z) => UserBulbNonEscapingDE(fn!, x, y, z, deIter, jacH, pArr, juliaMode, jcX, jcY, jcZ, ne)
             : useAnalytic ? (x, y, z) => UserBulbAnalyticDE.PowerDE(fn!, x, y, z, deIter, bailout, analyticPower, pArr)
             :               (x, y, z) => UserBulbDE(fn!, x, y, z, deIter, bailout, jacH, pArr, juliaMode, jcX, jcY, jcZ, kifsScale);
 
@@ -729,7 +893,9 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         bool quatExact = quatMode
             && _analyticPattern.Kind == AnalyticDEKind.Square
             && deMode == UserBulbDEModeKind.Analytic;
-        Func<double, double, double, double> quatSample = quatExact
+        // #115 — every other quaternion polynomial, also under DE mode Analytic only.
+        var quatField = quatMode && !quatExact ? QuatPolynomialDE(pArr, juliaMode, deIter, bailout, 0.5 * eps) : null;
+        Func<double, double, double, double> quatSample = quatField != null ? quatField.Distance : quatExact
             ? (x, y, z) => UserBulbQuatExactDE(sliceW, x, y, z, deIter, bailout, juliaMode, jcW, jcX, jcY, jcZ)
             : (x, y, z) => UserBulbQuatDE(fnQ!, sliceW, x, y, z, deIter, bailout, jacH, pArr, juliaMode, jcW, jcX, jcY, jcZ);
 
@@ -952,15 +1118,11 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         bool sandboxQuatGpu = sandbox && quatMode;
         bool sandboxVecGpu = sandbox && !quatMode && !useNonEsc;
         bool vecAnalyticGpuOk = !quatMode && useAnalytic;
-        // #1173-A — the kernel colours by step / depth or by the normal; the orbit-metric
-        // drivers (trap, escape angle, final magnitude, component) need the CPU orbit pass.
-        bool driverOnGpu = colorDriver == BulbColorDriver.StepDepth || colorDriver == BulbColorDriver.Normal;
         // #1173-M / #1112 — say why the GPU isn't used: the first failing
         // condition of the gate below (null-equivalent default = may try it).
         LastGpuRoute = FractalParameters.UserBulbBackend != UserBulbBackendKind.GPU ? GpuRoute.NotRequested
             : lowRes ? GpuRoute.Cpu("preview frame", "low-res preview frames render on the CPU")
             : kifsScale > 0.0 ? GpuRoute.Cpu("scalar KIFS DE", "the scalar KIFS DE renders on the CPU only")
-            : !driverOnGpu ? GpuRoute.Cpu("colour driver", $"the {colorDriver} colour driver renders on the CPU only (#1202)")
             : useNonEsc && !quatMode ? GpuRoute.Cpu("non-escaping DE", "the non-escaping DE (#280) renders on the CPU only")
             : sandboxQuatGpu || sandboxVecGpu || vecAnalyticGpuOk ? default
             : quatMode ? GpuRoute.Cpu("quaternion compiler", "quaternion mode runs on the GPU only with the sandbox compiler")
@@ -968,12 +1130,12 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         if (FractalParameters.UserBulbBackend == UserBulbBackendKind.GPU
             && !lowRes
             && kifsScale <= 0.0   // scalar KIFS DE is CPU-only
-            && driverOnGpu
             && (sandboxQuatGpu || sandboxVecGpu || vecAnalyticGpuOk))
         {
             string? gpuFailure = null;   // #1173-M — last GPU route error this frame
             // The CPU's DE, as the kernel's UseAnalyticDE code: Vec3 1 = analytic power,
             // 0 = numerical Jacobian; quaternion 2 = exact q²+c (#1112), 0 = numerical.
+            // The kernel of any other quaternion polynomial has the exact distance only (#115).
             int gpuDeKind = quatMode ? (quatExact ? 2 : 0) : (useAnalytic ? 1 : 0);
 
             // gp.LightX/Y/Z + L1* feed the legacy single-light fields; the shared
@@ -1005,6 +1167,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 JuliaCW = jcW, JuliaCX = jcX, JuliaCY = jcY, JuliaCZ = jcZ,
                 JacH = jacH,
                 UseAnalyticDE = gpuDeKind,
+                EscapeGain = quatField?.Escape.Gain ?? 0, EscapeLevel = quatField?.Escape.Level ?? 0, EscapeDegree = quatField?.Escape.Degree ?? 0,
                 // S8 (#484/#488) — primary-light positional resolve.
                 L1Type = l1Positional ? (int)fx.Light1.Type : 0,
                 L1PX = fx.Light1.PosX, L1PY = fx.Light1.PosY, L1PZ = fx.Light1.PosZ,
@@ -1014,12 +1177,13 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 // #1173-A — the CPU trace's clip plane and colour driver.
                 ClipEnabled = clipEnabled ? 1 : 0,
                 ClipNX = clipNX, ClipNY = clipNY, ClipNZ = clipNZ, ClipD = clipD,
-                ColorDriverNormal = colorDriver == BulbColorDriver.Normal ? 1 : 0,
+                ColorDriver = (int)colorDriver,
+                TrapX = trapX, TrapY = trapY, TrapZ = trapZ, TrapFrom = juliaMode ? 0 : 1, IterAxis = iterAxis,   // #1202
             };
 
             // #1173-A — the shared kernel's inputs: the raymarch block, the CPU Shade's
             // lighting, the colour map baked over the StepDepth axis (256 / maxSteps, t·4;
-            // the Normal driver's (n.x + 1)·128 needs 0..256) and the HDRI.
+            // the other drivers' values need their own range) and the HDRI.
             // The CPU's cone-march hints ride after the user parameters (+ t).
             double[] hints = ConeMarchTileHints();
             var gpuP = new double[pArr.Length + hints.Length];
@@ -1030,8 +1194,18 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             var sp = GpuShadingParams.Build(in fx);
             double ocLen = Math.Sqrt((camX - targetX) * (camX - targetX) + (camY - targetY) * (camY - targetY) + (camZ - targetZ) * (camZ - targetZ));
             double gpuSceneRadius = ocLen + Math.Sqrt(cullRadiusSq) + 2.0;   // the march stops at the sphere exit + 1
-            uint[] albedoLut = GpuAlbedoLut.Bake(ColorMap, 256.0, 4.0, gpuSceneRadius, ref sp,
-                colorDriver == BulbColorDriver.Normal ? 256.0 : 0.0);
+            // #1202 — the trap is at most the bailout plus the trap point's own distance from 0; the
+            // component has no bound (the last iterate overshoots). Out of a table's reach, the colours
+            // are mapped here, pixel by pixel, between two passes.
+            double driverRange = colorDriver switch
+            {
+                BulbColorDriver.StepDepth => 0.0,
+                BulbColorDriver.OrbitTrap => 128.0 * (bailout + Math.Sqrt(trapX * trapX + trapY * trapY + trapZ * trapZ)),
+                BulbColorDriver.IterComponent => double.PositiveInfinity,
+                _ => 256.0,
+            };
+            bool mapHere = !(driverRange <= GpuAlbedoLut.WideStep * (GpuAlbedoLut.MaxSamples - 1));
+            uint[] albedoLut = GpuAlbedoLut.Bake(ColorMap, 256.0, 4.0, gpuSceneRadius, ref sp, mapHere ? 0.0 : driverRange);
             uint[]? hdriEnv = GpuHdriEnv.Resolve(in fx, ref sp);
             // G-buffers as the CPU path allocated them above; normal + HDR only for the
             // beauty view (an AOV view encodes its own colour).
@@ -1039,6 +1213,24 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             float[]? gDepth = depthBuf;
             float[]? gNormal = beauty ? normalBuf : null;
             float[]? gHdr = beauty ? hdrBuf : null;
+
+            // One frame on either route's kernel.
+            bool GpuFrame(GpuBulbRun run)
+            {
+                if (!mapHere) return run(renderBuffer, gp, gDepth, gNormal, gHdr, albedoLut);
+                var inputs = new float[3 * width * height];   // value, n.x, n.y
+                var own = new uint[width * height];
+                var pass = gp;
+                pass.ColorPass = 1;
+                if (!run(own, pass, null, inputs, null, albedoLut)) return false;
+                Parallel.For(0, height, y =>
+                {
+                    for (int i = y * width; i < (y + 1) * width; i++)
+                        own[i] = float.IsNaN(inputs[3 * i]) ? 0u : (uint)ColorMap.Map(inputs[3 * i], 0f, 256, inputs[3 * i + 1], inputs[3 * i + 2]);
+                });
+                pass.ColorPass = 2;
+                return run(renderBuffer, pass, gDepth, gNormal, gHdr, own);
+            }
 
             bool gpuOk = false;
             string gpuDevice = "GPU";
@@ -1051,17 +1243,17 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             if (_compiledCompiler == UserBulbCompilerKind.Sandbox)
             {
                 _sandboxGpu ??= new UserBulbSandboxGpuCompiler();
+                bool orbitColours = colorDriver is not (BulbColorDriver.StepDepth or BulbColorDriver.Normal);
                 bool compiled = useChainPath
                     ? _sandboxGpu.TryCompileChain(
                           FractalParameters.UserBulbChain!,
                           _compiledParamNames,
-                          quatMode: quatMode)
+                          quatMode: quatMode, orbitColours, quatField?.Map)
                     : _sandboxGpu.TryCompile(
                           FractalParameters.UserBulbSource ?? string.Empty,
                           _compiledParamNames,
-                          quatMode: quatMode);
-                if (compiled && _sandboxGpu.Render(renderBuffer, gpuP, rp, sp, gp, fx.VolumePalette,
-                        gDepth, gNormal, gHdr, albedoLut, hdriEnv, ct))
+                          quatMode: quatMode, orbitColours, quatField?.Map);
+                if (compiled && GpuFrame((o, q, d, n, h, a) => _sandboxGpu.Render(o, gpuP, rp, sp, q, fx.VolumePalette, d, n, h, a, hdriEnv, ct)))
                 {
                     gpuOk = true;
                     gpuDevice = _sandboxGpu.DeviceLabel ?? "GPU";
@@ -1081,8 +1273,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 if (trans.Ok)
                 {
                     _gpu ??= new UserBulbGpuCalculator();
-                    if (_gpu.Render(renderBuffer, gpuP, rp, sp, gp, fx.VolumePalette,
-                            gDepth, gNormal, gHdr, albedoLut, hdriEnv, ct))
+                    if (GpuFrame((o, q, d, n, h, a) => _gpu.Render(o, gpuP, rp, sp, q, fx.VolumePalette, d, n, h, a, hdriEnv, ct)))
                     {
                         gpuOk = true;
                         gpuDevice = _gpu.DeviceLabel ?? "GPU";
@@ -1137,7 +1328,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         // cache, before the bake's coarse grid, or with the camera too close for its
         // voxels). The field's cube is the cull sphere's, about the origin (the DE's
         // frame), so a pan does not re-bake.
-        field = DistanceFieldCache.Current?.Acquire(BuildDeKey(quatMode, useAnalytic, quatExact, useNonEsc, kifsScale),
+        field = DistanceFieldCache.Current?.Acquire(BuildDeKey(quatMode, useAnalytic, quatExact || quatField != null, useNonEsc, kifsScale),
             0, 0, 0, cullRadius, eps, camX, camY, camZ, camDist, 2.0 * fovScale / height,
             quatMode ? quatSample : vecSample);
         if (field is not null) deDelegate = field.Sample;
@@ -1283,30 +1474,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 {
                     var cm = EvalColorMetrics(fn, fnQ, quatMode, sliceW, px, py, pz, deIter, bailout, pArr,
                         juliaMode, jcW, jcX, jcY, jcZ, trapX, trapY, trapZ);
-                    switch (colorDriver)
-                    {
-                        case BulbColorDriver.OrbitTrap:
-                            smooth = (float)(double.IsInfinity(cm.TrapMin) ? 0 : cm.TrapMin * 128.0);
-                            break;
-                        case BulbColorDriver.EscapeAngle:
-                            smooth = (float)((cm.EscapeAngle + Math.PI) * (128.0 / Math.PI));
-                            break;
-                        case BulbColorDriver.FinalMagnitude:
-                            smooth = (float)Math.Min(255.0, cm.FinalR * 32.0);
-                            break;
-                        case BulbColorDriver.IterComponent:
-                            double comp = iterAxis == 1 ? cm.FinalZ.Y : iterAxis == 2 ? cm.FinalZ.Z : cm.FinalZ.X;
-                            smooth = (float)((comp + 2.0) * 64.0);
-                            break;
-                        case BulbColorDriver.Normal:
-                            smooth = (float)((nrm.X + 1.0) * 128.0);
-                            nA = (float)nrm.Y; nB = (float)nrm.Z;
-                            break;
-                        default:
-                            smooth = (float)hitStep * (256f / Math.Max(1, maxSteps))
-                                   + (float)(tTotal * 4.0);
-                            break;
-                    }
+                    smooth = DriverValue(colorDriver, in cm, nrm, iterAxis, ref nA, ref nB);
                 }
                 uint baseColor = (uint)ColorMap.Map(smooth, 0f, 256, nA, nB);
 
@@ -1397,7 +1565,8 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         h.Add(p.UserBulbIterations); h.Add(p.UserBulbBailout); h.Add(p.UserBulbJacobianH);
         h.Add(p.UserBulbCullRadius); h.Add((int)p.UserBulbDEMode);
         h.Add(p.UserBulbNonEscDEMultiplier); h.Add(p.UserBulbNonEscStabilityAxis); h.Add(p.UserBulbNonEscStabilityLimit);
-        h.Add(p.UserBulbDeBody ?? ""); h.Add((int)p.UserBulbAxisMode); h.Add(p.UserBulbQuatSliceW);
+        h.Add(p.UserBulbDeBody ?? ""); h.Add(p.UserBulbDistanceBody ?? ""); h.Add(p.UserBulbNonEscBailout);   // #2228
+        h.Add((int)p.UserBulbAxisMode); h.Add(p.UserBulbQuatSliceW);
         h.Add(p.UserBulbTime);
         h.Add(p.UserBulbJuliaMode); h.Add(p.UserBulbJuliaCX); h.Add(p.UserBulbJuliaCY); h.Add(p.UserBulbJuliaCZ); h.Add(p.UserBulbJuliaCW);
         if (p.UserBulbParams != null)
@@ -1418,7 +1587,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             p.UserBulbMaxSteps, p.UserBulbEpsilon, p.UserBulbJacobianH,
             p.UserBulbCullRadius, (int)p.UserBulbDEMode,
             p.UserBulbNonEscDEMultiplier, p.UserBulbNonEscStabilityAxis, p.UserBulbNonEscStabilityLimit,
-            p.UserBulbDeBody ?? "",
+            p.UserBulbDeBody ?? "", p.UserBulbDistanceBody ?? "", p.UserBulbNonEscBailout,   // #2228
             (int)p.UserBulbAxisMode, p.UserBulbQuatSliceW,
             // Animation time — required so playback invalidates cache each frame.
             p.UserBulbTime,
@@ -1644,28 +1813,72 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         return r / Math.Max(dr, 1e-30);
     }
 
-    /// <summary>#281 — build the per-render <c>dr</c>-step delegate from the
-    /// compiled DE body. Returns null when no body is compiled (the NonEscaping
-    /// runner then uses the numerical tangent). The returned delegate takes the
-    /// pre-step orbit point, the constant c, the iteration index, and the
-    /// previous dr / de, and returns the new dr. Per-thread scratch arrays keep
-    /// it allocation-free under the parallel raymarch; the extras layout mirrors
-    /// the parse order [params…, t, dr, de] (pArr already holds [params…, t]).</summary>
-    private Func<Vec3, Vec3, int, double, double, double>? BuildDrStep(double[] pArr)
+    /// <summary>What the NonEscaping runner needs besides the step: its knobs and the two
+    /// optional user bodies, as delegates (null = the built-in rule).
+    /// <paramref name="DrStep"/> (#281): pre-step z, c, n, previous dr / de → the new dr; null
+    /// uses the numerical tangent. <paramref name="Distance"/> (#2228): post-step z, pre-step z,
+    /// c, n, this iteration's dr, de so far → the candidate; null uses 1/dr.</summary>
+    private readonly record struct NonEscaping(
+        double Mult, int Axis, double Limit, double BailoutSq,
+        Func<Vec3, Vec3, int, double, double, double>? DrStep,
+        Func<Vec3, Vec3, Vec3, int, double, double, double>? Distance);
+
+    /// <summary>The runner's settings for one render or export. Per-thread scratch arrays keep
+    /// the bodies allocation-free under the parallel raymarch; the extras follow
+    /// <see cref="RecurrenceNames"/> (pArr already holds [params…, t]).</summary>
+    private NonEscaping BuildNonEscaping(double[] pArr)
     {
-        var expr = _deBody;
-        var envL = _deBodyEnv;
-        if (expr == null || envL == null) return null;
+        var p = FractalParameters;
+        double bail = p.UserBulbNonEscBailout;
+        double limit = p.UserBulbNonEscStabilityLimit;
+        double offset = p.UserBulbJuliaMode ? 0.0 : 1.0;
         int baseLen = pArr.Length;   // params + t
-        var exLocal = new ThreadLocal<double[]>(() => new double[baseLen + 2]);
-        return (zPre, c, n, drPrev, dePrev) =>
+        var exLocal = _deBody == null && _distBody == null ? null! : new ThreadLocal<double[]>(() => new double[baseLen + 6]);
+        Func<Vec3, Vec3, int, double, double, double>? drStep = null;
+        if (_deBody is { } drExpr && _deBodyEnv is { } drEnv)
+            drStep = (zPre, c, n, drPrev, dePrev) =>
+            {
+                double[] ex = exLocal.Value!;
+                Array.Copy(pArr, ex, baseLen);
+                ex[baseLen] = drPrev;
+                ex[baseLen + 1] = dePrev;
+                ex[baseLen + 2] = offset;
+                return drExpr.EvalStep(zPre, c, n, drEnv.Value!, ex).X;
+            };
+        Func<Vec3, Vec3, Vec3, int, double, double, double>? distance = null;
+        if (_distBody is { } distExpr && _distBodyEnv is { } distEnv)
+            distance = (z, zPre, c, n, dr, de) =>
+            {
+                double[] ex = exLocal.Value!;
+                Array.Copy(pArr, ex, baseLen);
+                ex[baseLen] = dr;
+                ex[baseLen + 1] = de;
+                ex[baseLen + 2] = offset;
+                ex[baseLen + 3] = zPre.X; ex[baseLen + 4] = zPre.Y; ex[baseLen + 5] = zPre.Z;
+                return distExpr.EvalStep(z, c, n, distEnv.Value!, ex).X;
+            };
+        return new NonEscaping(p.UserBulbNonEscDEMultiplier, Math.Clamp(p.UserBulbNonEscStabilityAxis, 0, 2),
+            limit > 0 ? Math.Max(1e-3, limit) : double.PositiveInfinity,   // #2228: 0 = no clamp
+            bail > 0 ? bail * bail : double.PositiveInfinity,
+            drStep, distance);
+    }
+
+    /// <summary>#2228 — take iteration <paramref name="n"/>'s candidate into the running minimum.
+    /// False: the orbit passed the |z| bailout and stops here.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool TakeCandidate(in NonEscaping ne, Vec3 z, Vec3 zPre, Vec3 c, int n, double dr, ref double de)
+    {
+        if (ne.Distance is { } distance)
         {
-            double[] ex = exLocal.Value!;
-            Array.Copy(pArr, ex, baseLen);
-            ex[baseLen] = drPrev;
-            ex[baseLen + 1] = dePrev;
-            return expr.EvalStep(zPre, c, n, envL.Value!, ex).X;
-        };
+            double cand = distance(z, zPre, c, n, dr, de);
+            if (cand < de && double.IsFinite(cand)) de = cand;   // NaN fails the first test
+        }
+        else if (dr > 1e-30)
+        {
+            double cand = 1.0 / dr;
+            if (cand < de) de = cand;
+        }
+        return !(z.X * z.X + z.Y * z.Y + z.Z * z.Z > ne.BailoutSq);
     }
 
     /// <summary>#280 — Non-escaping running-derivative DE. For maps whose
@@ -1674,7 +1887,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     /// not apply. Instead the orbit is seeded AT the sample point and a running
     /// derivative bound <c>dr</c> is accumulated; the distance estimate is the
     /// running minimum of <c>1/dr</c> over the orbit, scaled by
-    /// <paramref name="deMult"/> (the reference "DEMultiplier" / "FudgeFactor").
+    /// the DE multiplier (the reference "DEMultiplier" / "FudgeFactor").
     ///
     /// The per-iteration expansion factor (<c>stretch</c>) is measured
     /// numerically here via a two-trajectory tangent method: a companion point
@@ -1686,10 +1899,11 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     /// trajectory is dropped to a single orbit: the body returns the new
     /// <c>dr</c> directly from the pre-step orbit point, and it owns the whole
     /// recurrence (including any additive offset), so the runner only
-    /// accumulates <c>de = min(de, 1/dr)</c>.
+    /// accumulates <c>de = min(de, 1/dr)</c>, or #2228 the user's distance body in
+    /// place of <c>1/dr</c>.
     ///
-    /// There is no escape test — only a stability clamp on one component
-    /// (<paramref name="stabAxis"/> / <paramref name="stabLimit"/>) to bail
+    /// There is no escape test unless the |z| bailout is set (#2228) — only a
+    /// stability clamp on one component to bail
     /// before the hyperbolic terms overflow to non-finite. Julia mode holds
     /// <c>c</c> at the Julia constant with derivative offset 0; Mandelbrot mode
     /// holds <c>c</c> at the sample point with offset 1 (the d c / d c term).
@@ -1700,9 +1914,11 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         double px, double py, double pz,
         int iter, double h, double[] pArr,
         bool juliaMode, double jcX, double jcY, double jcZ,
-        double deMult, int stabAxis, double stabLimit,
-        Func<Vec3, Vec3, int, double, double, double>? drStep = null)
+        in NonEscaping ne)
     {
+        int stabAxis = ne.Axis;
+        double stabLimit = ne.Limit, deMult = ne.Mult;
+        var drStep = ne.DrStep;
         Vec3 z = new(px, py, pz);
         Vec3 c;
         double offset;
@@ -1725,11 +1941,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 z = fn(z, c, i, pArr);
                 drU = drStep(zPre, c, i, drU, deU);
                 if (!double.IsFinite(drU)) break;
-                if (drU > 1e-30)
-                {
-                    double candU = 1.0 / drU;
-                    if (candU < deU) deU = candU;
-                }
+                if (!TakeCandidate(in ne, z, zPre, c, i, drU, ref deU)) break;
             }
             if (!double.IsFinite(deU)) return 1e20;
             return deMult * deU;
@@ -1746,6 +1958,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             double clampComp = stabAxis == 0 ? z.X : stabAxis == 2 ? z.Z : z.Y;
             if (!double.IsFinite(clampComp) || Math.Abs(clampComp) > stabLimit) break;
 
+            Vec3 zPre = z;
             z  = fn(z,  c, i, pArr);
             zc = fn(zc, c, i, pArr);
 
@@ -1754,11 +1967,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             if (!double.IsFinite(stretch)) break;
 
             dr = stretch * dr + offset;
-            if (dr > 1e-30)
-            {
-                double cand = 1.0 / dr;
-                if (cand < de) de = cand;
-            }
+            if (!TakeCandidate(in ne, z, zPre, c, i, dr, ref de)) break;
 
             // Renormalise companion back to distance h along the current
             // separation direction (dominant-Lyapunov tangent method).
@@ -1840,6 +2049,9 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         bool juliaMode, double jcW, double jcX, double jcY, double jcZ,
         double trapX, double trapY, double trapZ)
     {
+        // #2385 — outside Julia mode every orbit starts at 0, which is also the default trap point: with
+        // the start counted, every surface point had the same distance.
+        int trapFrom = juliaMode ? 0 : 1;
         double trapMin = double.PositiveInfinity;
         Vec3 finalZ = Vec3.Zero;
         double finalR = 0.0;
@@ -1855,7 +2067,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 if (!double.IsFinite(finalR) || finalR > bailout) { escapeIter = i; break; }
                 var zv = z.ToVec3();
                 double td = Math.Sqrt((zv.X - trapX) * (zv.X - trapX) + (zv.Y - trapY) * (zv.Y - trapY) + (zv.Z - trapZ) * (zv.Z - trapZ));
-                if (td < trapMin) trapMin = td;
+                if (td < trapMin && i >= trapFrom) trapMin = td;
                 z = fnQ(z, c, i, pArr);
             }
             finalZ = z.ToVec3();
@@ -1870,7 +2082,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 finalR = z.Length;
                 if (!double.IsFinite(finalR) || finalR > bailout) { escapeIter = i; break; }
                 double td = Math.Sqrt((z.X - trapX) * (z.X - trapX) + (z.Y - trapY) * (z.Y - trapY) + (z.Z - trapZ) * (z.Z - trapZ));
-                if (td < trapMin) trapMin = td;
+                if (td < trapMin && i >= trapFrom) trapMin = td;
                 z = fn(z, c, i, pArr);
             }
             finalZ = z;

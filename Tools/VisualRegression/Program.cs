@@ -225,6 +225,7 @@ internal static class Program
             // 3D raymarchers
             "Mandelbulb",
             "Mandelbox",
+            "AmazingOctahedron",   // #2229
             "Kifs",
             "QuaternionJulia",
             "QuaternionMandelbrot",

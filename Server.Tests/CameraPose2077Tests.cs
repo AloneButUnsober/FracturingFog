@@ -282,6 +282,7 @@ public sealed class CameraPose2077Tests
         new object[] { FractalType.QuaternionJulia }, new object[] { FractalType.QuaternionMandelbrot },
         new object[] { FractalType.Kleinian }, new object[] { FractalType.BicomplexMandelbrot },
         new object[] { FractalType.Coquaternion }, new object[] { FractalType.Julibrot },
+        new object[] { FractalType.AmazingOctahedron },   // #2229
     };
 
     private static IFractalCalculator Calc(FractalType type, int w, int h) => type switch
@@ -295,6 +296,7 @@ public sealed class CameraPose2077Tests
         FractalType.BicomplexMandelbrot => new BicomplexMandelbrotCalculator(w, h),
         FractalType.Coquaternion => new CoquaternionMandelbrotCalculator(w, h),
         FractalType.Julibrot => new DualOrbitVolumeCalculator(w, h),
+        FractalType.AmazingOctahedron => new AmazingOctahedronCalculator(w, h),
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 

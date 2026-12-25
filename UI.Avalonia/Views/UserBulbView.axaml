@@ -89,7 +89,7 @@
                                         ToolTip.Tip="Vec3 = 3D bulb-style. Quat = 4D quaternion (Slice W picks the hyperplane; qmul, qpow, qexp, … in scope)" ItemsText="Vec3|Quat" />
                         <TextBlock Classes="lbl" Text="DE" Margin="6,0,0,0" />
                         <ctrl:SegChoice SelectedIndex="{Binding DEModeIndex}" HorizontalAlignment="Left"
-                                        ToolTip.Tip="Auto / Analytic / Numerical are escape-time estimators. NonEscaping accumulates min(1/dr) with a stability clamp, for maps that never escape (pseudo-Kleinian, lattices)." ItemsText="Auto|Analytic|Numerical|NonEscaping" />
+                                        ToolTip.Tip="Auto / Analytic / Numerical are escape-time estimators. In Quat mode Analytic takes the exact distance of any polynomial in z and c (DE detect names it). NonEscaping accumulates min(1/dr) with a stability clamp, for maps that never escape (pseudo-Kleinian, lattices)." ItemsText="Auto|Analytic|Numerical|NonEscaping" />
                         <TextBlock Classes="lbl" Text="Backend" Margin="6,0,0,0" />
                         <ctrl:SegChoice SelectedIndex="{Binding BackendIndex}" HorizontalAlignment="Left" ItemsText="CPU|GPU (exp.)" />
                     </WrapPanel>
@@ -163,12 +163,25 @@
                 <Panel>
                     <ctrl:DslCodeEditor x:Name="SourceEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb"
                                         Text="{Binding Source, Mode=TwoWay}" />
-                    <DockPanel x:Name="DePanel" IsVisible="False">
-                        <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="10,6"
-                                   Text="DE body (dr): returns the new dr; z, c, n, dr, de, t and your params are in scope. Empty = numerical tangent." />
-                        <ctrl:DslCodeEditor x:Name="DeBodyEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb" ShowModeToggle="False"
-                                            Text="{Binding DeBody, Mode=TwoWay}" />
-                    </DockPanel>
+                    <Grid x:Name="DePanel" IsVisible="False" RowDefinitions="*,*">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="10,6"
+                                       Text="DE body (dr): returns the new dr; z (before the step), c, n, dr, de, offset, t and your params are in scope. Empty = numerical tangent." />
+                            <ctrl:DslCodeEditor x:Name="DeBodyEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb" ShowModeToggle="False"
+                                                Text="{Binding DeBody, Mode=TwoWay}" />
+                        </DockPanel>
+                        <!-- #2228 -->
+                        <DockPanel Grid.Row="1">
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="10,6">
+                                <TextBlock Classes="hint" VerticalAlignment="Center"
+                                           Text="Distance body: this step's distance; the smallest one counts. z is after the step, zPre before it; dr, de, offset, c, n, t and your params too. Empty = 1/dr." />
+                                <Button Grid.Column="1" Classes="pill" Content="Shell" Command="{Binding ShellBodyCommand}" Margin="8,0,0,0"
+                                        ToolTip.Tip="Use the distance to a sphere shell: abs(length(z) - ShellRadius) / dr. Adds the ShellRadius parameter if there is none." />
+                            </Grid>
+                            <ctrl:DslCodeEditor x:Name="DistanceBodyEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb" ShowModeToggle="False"
+                                                Text="{Binding DistanceBody, Mode=TwoWay}" />
+                        </DockPanel>
+                    </Grid>
                     <DockPanel x:Name="ChainPanel" IsVisible="False">
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="10,8">
                             <Button Classes="pill" Content="+ Step" Command="{Binding AddChainCommand}" />
@@ -296,14 +309,20 @@
                 <NumericUpDown Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding Epsilon}" Minimum="0.00001" Maximum="0.1" Increment="0.0005" FormatString="0.00000" />
                 <TextBlock Grid.Row="2" Classes="lbl" Text="Jac h" ToolTip.Tip="Numerical Jacobian step" />
                 <NumericUpDown Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding JacobianH}" Minimum="0.0000001" Maximum="0.01" Increment="0.00005" FormatString="0.0000000" />
-                <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6" IsVisible="{Binding NonEscapingEnabled}">
+                <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Spacing="4" IsVisible="{Binding NonEscapingEnabled}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Classes="lbl" Text="DE mult" ToolTip.Tip="NonEscaping DE multiplier (reference 0.5)" />
                     <NumericUpDown Classes="v" Value="{Binding NonEscDEMultiplier}" Minimum="0.01" Maximum="4" Increment="0.05" FormatString="0.00" />
-                    <TextBlock Classes="lbl" Text="Clamp" ToolTip.Tip="Component and limit for the NonEscaping overflow guard (reference 8)" />
+                    <TextBlock Classes="lbl" Text="Clamp" ToolTip.Tip="Component and limit for the NonEscaping overflow guard (reference 8; limit 0 = none)" />
                     <ComboBox SelectedIndex="{Binding NonEscStabilityAxis}" MinWidth="60">
                         <ComboBoxItem Content="x" /><ComboBoxItem Content="y" /><ComboBoxItem Content="z" />
                     </ComboBox>
-                    <NumericUpDown Classes="v" Value="{Binding NonEscStabilityLimit}" Minimum="1" Maximum="64" Increment="1" FormatString="0.0" />
+                    <NumericUpDown Classes="v" Value="{Binding NonEscStabilityLimit}" Minimum="0" Maximum="64" Increment="1" FormatString="0.0" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="lbl" Text="|z| max" ToolTip.Tip="Stop the orbit once |z| passes this, after the step's distance has been taken (0 = off)" />
+                    <NumericUpDown Classes="v" Value="{Binding NonEscBailout}" Minimum="0" Maximum="1000000" Increment="1" FormatString="0.##" />
+                  </StackPanel>
                 </StackPanel>
                 <TextBlock Grid.Row="4" Classes="lbl" Text="Supersample" />
                 <ctrl:SegChoice Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" SelectedIndex="{Binding SSIndex}" ItemsText="1×|2×|4×" />
@@ -376,7 +395,7 @@
             <!-- ── Export mesh ──────────────────────────────────────── -->
             <StackPanel x:Name="ExportPart" Spacing="8">
                 <TextBlock Classes="hint" Text="Mesh quality reuses Iterations and Jac h; raise Iterations (11–14) and lower Jac h toward 1e-5 for crisp geometry." />
-                <Grid Classes="rows" ColumnDefinitions="70,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <Grid Classes="rows" ColumnDefinitions="70,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                     <TextBlock Classes="lbl" Text="Grid" ToolTip.Tip="Marching-cubes resolution per axis (cost ~N³). 96 = native-exporter parity." />
                     <NumericUpDown Grid.Column="1" Minimum="16" Maximum="512" Increment="16" FormatString="F0" Value="{Binding ExportGridN, Mode=TwoWay}" />
                     <TextBlock Grid.Row="1" Classes="lbl" Text="Range" ToolTip.Tip="Half-extent of the sampled cube; must enclose the fractal" />
@@ -391,8 +410,8 @@
                     </StackPanel>
                     <TextBlock Grid.Row="3" Classes="lbl" Text="SS · crease°" ToolTip.Tip="Supersampling (1 = off, cost ~s³) and the crease angle that keeps hard edges (180 = smooth all)" />
                     <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                        <NumericUpDown Minimum="1" Maximum="4" Increment="1" FormatString="F0" Value="{Binding ExportSuperSamples, Mode=TwoWay}" Width="90" />
-                        <NumericUpDown Minimum="5" Maximum="180" Increment="5" FormatString="F0" Value="{Binding ExportCreaseDegrees, Mode=TwoWay}" Width="100" />
+                        <NumericUpDown Minimum="1" Maximum="4" Increment="1" FormatString="F0" Value="{Binding ExportSuperSamples, Mode=TwoWay}" Width="110" />
+                        <NumericUpDown Minimum="5" Maximum="180" Increment="5" FormatString="F0" Value="{Binding ExportCreaseDegrees, Mode=TwoWay}" Width="130" />
                     </StackPanel>
                     <TextBlock Grid.Row="4" Classes="lbl" Text="Mesher" />
                     <ComboBox Grid.Row="4" Grid.Column="1" SelectedIndex="{Binding ExportMeshingModeIndex}" HorizontalAlignment="Stretch"
@@ -403,6 +422,13 @@
                     <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="10">
                         <CheckBox Content="Seal box faces" IsChecked="{Binding ExportCapBoundary, Mode=TwoWay}" ToolTip.Tip="Cap the mesh where it crosses the sample cube (a watertight solid)" />
                         <CheckBox Content="Repair" IsChecked="{Binding ExportRepair, Mode=TwoWay}" ToolTip.Tip="Drop degenerate / duplicate faces and fix the winding" />
+                        <CheckBox Content="Colour" IsChecked="{Binding ExportColour, Mode=TwoWay}" ToolTip.Tip="Write the bulb's colours per vertex, unlit (OBJ, glTF, PLY, 3MF; STL has none). The Step + depth driver depends on the camera, so the mesh takes the orbit trap instead" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="6" Classes="lbl" Text="Pieces ≥" ToolTip.Tip="Leave out loose pieces with fewer triangles than this (0 = keep every piece). The largest is always kept." />
+                    <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <NumericUpDown Minimum="0" Maximum="10000000" Increment="100" FormatString="F0" Value="{Binding ExportMinPieceTriangles, Mode=TwoWay}" Width="130" IsEnabled="{Binding !ExportLargestPieceOnly}"
+                                       ToolTip.Tip="Triangles a piece needs to be written. Noise in a numerical DE makes small shells away from the body; try 200" />
+                        <CheckBox Content="Largest only" IsChecked="{Binding ExportLargestPieceOnly, Mode=TwoWay}" ToolTip.Tip="Write only the piece with the most triangles. Closed hollows inside it are separate pieces and are filled" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="8">

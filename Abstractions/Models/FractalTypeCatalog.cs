@@ -99,6 +99,7 @@ namespace FracturingFog.Models
             E(FractalType.UserEquation,     "User Equation", User, "Your own escape-time equation in the DSL.", "dsl custom equation calcgen"),
             E(FractalType.Mandelbulb,       "Mandelbulb (3D)", Ray, "3D power-n bulb, distance-estimated and raymarched.", "bulb 3d"),
             E(FractalType.Mandelbox,        "Mandelbox (3D)", Ray, "Box-fold and sphere-fold 3D fractal, raymarched.", "box fold 3d"),
+            E(FractalType.AmazingOctahedron, "Amazing Octahedron (3D)", Ray, "Sphere inversion, then a box fold, drawn as a running distance to a shell; a Mandelbox variant.", "amazing box fold inversion octahedron mandelbox pupukuusikko 3d"),   // #2229
             E(FractalType.Kifs,             "KIFS (3D)", Ray, "Kaleidoscopic IFS folds, raymarched.", "kaleidoscopic fold sierpinski menger 3d"),
             E(FractalType.Sandbox,          "Sandbox", User, "DSL sandbox for 2D experiments.", "dsl custom"),
             E(FractalType.UserBulb,         "User Bulb (3D)", User, "Your own 3D bulb formula in the DSL.", "dsl custom 3d bulb"),

@@ -118,6 +118,7 @@ namespace FracturingFog.Models
             // ── Raymarched 3D — camera fly, not plane zoom ───────────────────
             FractalType.Mandelbulb => FractalMotionClass.Raymarch3D,
             FractalType.Mandelbox => FractalMotionClass.Raymarch3D,
+            FractalType.AmazingOctahedron => FractalMotionClass.Raymarch3D,   // #2229
             FractalType.Kifs => FractalMotionClass.Raymarch3D,
             FractalType.QuaternionJulia => FractalMotionClass.Raymarch3D,
             FractalType.QuaternionMandelbrot => FractalMotionClass.Raymarch3D,
@@ -258,6 +259,7 @@ namespace FracturingFog.Models
         {
             FractalType.Mandelbulb,
             FractalType.Mandelbox,
+            FractalType.AmazingOctahedron,   // #2229
             FractalType.Kifs,
             FractalType.QuaternionJulia,
             FractalType.QuaternionMandelbrot,
@@ -399,7 +401,8 @@ namespace FracturingFog.Models
             FractalType.Mandelbulb or FractalType.Mandelbox or FractalType.Kifs
             or FractalType.QuaternionJulia or FractalType.QuaternionMandelbrot
             or FractalType.Kleinian or FractalType.BicomplexMandelbrot
-            or FractalType.Coquaternion or FractalType.Julibrot or FractalType.UserBulb;
+            or FractalType.Coquaternion or FractalType.Julibrot or FractalType.UserBulb
+            or FractalType.AmazingOctahedron;   // #2229
     }
 
     /// <summary>#1343 / #1394 / #1811 — the families with solid-region skipping: the step is a
@@ -421,6 +424,7 @@ namespace FracturingFog.Models
         public static bool UsesMarchRelaxation(FractalType type) => type is
             FractalType.Mandelbulb or FractalType.Mandelbox or FractalType.Kifs
             or FractalType.QuaternionJulia or FractalType.QuaternionMandelbrot
-            or FractalType.BicomplexMandelbrot or FractalType.Julibrot;
+            or FractalType.BicomplexMandelbrot or FractalType.Julibrot
+            or FractalType.AmazingOctahedron;   // #2229
     }
 }

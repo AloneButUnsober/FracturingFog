@@ -12,17 +12,25 @@
 //
 // The body is the shared per-fractal kernel (as MandelboxGpuCalculator), adapted
 // to the CPU UserBulb trace: cull-sphere clip, march to one unit past the sphere
-// exit, clip plane, forward-difference normals, the StepDepth / Normal colour
-// drivers. Only the DE differs between the two User Bulb GPU paths:
+// exit, clip plane, forward-difference normals, the colour drivers. Only the DE and
+// the orbit behind the orbit colours differ between the two User Bulb GPU paths:
 //
-//   * This file compiles as-is with UserDE = the analytic triplex power-N DE — the
-//     legacy path (UserBulbGpuCalculator).
+//   * This file compiles as-is with UserDE = the analytic triplex power-N DE and
+//     UserOrbit = the same map — the legacy path (UserBulbGpuCalculator).
 //   * The sandbox path (UserBulbSandboxGpuCompiler) reads THIS FILE's text (it is
 //     also an embedded resource), swaps the region between the USERDE markers for
 //     the user's compiled Step + DE, renames the class and compiles it with
 //     Roslyn. So the sandbox kernel can never drift from the legacy one.
 //
-// Keep the USERDE markers and the UserDE signature intact.
+// Keep the USERDE markers and the UserDE / UserOrbit signatures intact.
+//
+// #1202 — the orbit colour drivers (trap, escape angle, final magnitude, component):
+// UserOrbit runs the orbit of the hit point once more, DriverValue turns it into the
+// colour map's input as UserBulbCalculator does. The first three are bounded and read
+// the colour table. The component is not: the last iterate overshoots the bailout, up
+// to 1e11 on the stock bulbs, where a table has no answer. For it the frame runs twice:
+// pass 1 writes the values, the host maps them with the colour map itself, and pass 2
+// shades with those colours (GpuRenderParams.ColorPass).
 
 using System;
 
@@ -64,7 +72,51 @@ public static class UserBulbShadeKernel
         if (r < 1e-12 || dr < 1e-12) return 0.5 * r / Math.Max(dr, 1e-10);
         return 0.5 * Math.Log(Math.Max(r, 1.0)) * r / dr;
     }
+
+    /// <summary>#1202 — the orbit of a surface point for the orbit colour drivers, the twin of
+    /// UserBulbCalculator.EvalColorMetrics: the nearest distance to the trap point (without the
+    /// orbit's start outside Julia mode, #2385), the size at the last test, the last iterate.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (double Trap, double R, double X, double Y, double Z) UserOrbit(double cx, double cy, double cz, in GpuRenderParams q, ArrayView<double> __p)
+    {
+        double power = q.Power;
+        double zx = 0, zy = 0, zz = 0;
+        double r = 0.0, trap = double.PositiveInfinity;
+        for (int i = 0; i < q.DEIter; i++)
+        {
+            r = Math.Sqrt(zx * zx + zy * zy + zz * zz);
+            if (!(r <= q.Bailout)) break;
+            double dx = zx - q.TrapX, dy = zy - q.TrapY, dz = zz - q.TrapZ;
+            double td = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            if (td < trap && i >= q.TrapFrom) trap = td;
+            double theta = Math.Atan2(zy, zx) * power;
+            double phi = Math.Asin(zz / Math.Max(r, 1e-12)) * power;
+            double rn = Math.Pow(r, power);
+            double cosp = Math.Cos(phi);
+            zx = rn * cosp * Math.Cos(theta) + cx;
+            zy = rn * cosp * Math.Sin(theta) + cy;
+            zz = rn * Math.Sin(phi) + cz;
+        }
+        return (trap, r, zx, zy, zz);
+    }
     //@@USERDE-END
+
+    // #1202 — GpuRenderParams.ColorDriver is the int of BulbColorDriver.
+    private const int DriverStepDepth = 0, DriverTrap = 1, DriverAngle = 2, DriverMagnitude = 3, DriverComponent = 4, DriverNormal = 5;
+
+    /// <summary>What the colour map is given at a surface point for every driver but StepDepth
+    /// (twin of UserBulbCalculator.DriverValue).</summary>
+    private static float DriverValue(double px, double py, double pz, double nx, in GpuRenderParams q, ArrayView<double> __p)
+    {
+        if (q.ColorDriver == DriverNormal) return (float)((nx + 1.0) * 128.0);
+        var o = UserOrbit(px, py, pz, in q, __p);
+        double v;
+        if (q.ColorDriver == DriverTrap) v = o.Trap < double.PositiveInfinity ? o.Trap * 128.0 : 0.0;
+        else if (q.ColorDriver == DriverAngle) v = (Math.Atan2(o.Y, o.X) + Math.PI) * (128.0 / Math.PI);
+        else if (q.ColorDriver == DriverMagnitude) v = o.R * 32.0 < 255.0 ? o.R * 32.0 : 255.0;
+        else v = ((q.IterAxis == 1 ? o.Y : q.IterAxis == 2 ? o.Z : o.X) + 2.0) * 64.0;
+        return double.IsNaN(v) ? 0f : (float)v;   // an orbit that ended in NaN
+    }
 
     /// <summary>The kernel: one pixel per thread (tiled, #1170), family-kernel shading
     /// around <see cref="UserDE"/>. <paramref name="q"/> carries the DE inputs and the
@@ -88,6 +140,7 @@ public static class UserBulbShadeKernel
         bool wantNormal = normals.Length >= 3 * output.Length;
         bool wantHdr = hdr.Length >= 3 * output.Length;
         if (wantNormal) { normals[3 * idx] = 0f; normals[3 * idx + 1] = 0f; normals[3 * idx + 2] = 0f; }
+        if (q.ColorPass == 1 && wantNormal) normals[3 * idx] = float.NaN;   // #1202 — no surface here
         if (wantHdr) { hdr[3 * idx] = float.NaN; hdr[3 * idx + 1] = float.NaN; hdr[3 * idx + 2] = float.NaN; }
         int gIdx = wantNormal || wantHdr ? idx : -1;
 
@@ -101,7 +154,7 @@ public static class UserBulbShadeKernel
         // ray (byte-identical). Otherwise average DofSamples taps whose origin is
         // jittered across the aperture disc, re-aimed through the focal point.
         int dofN = (r.DofSamples > 1 && r.DofAperture > 0.0) ? r.DofSamples : 1;
-        if (dofN <= 1) { output[idx] = ShadeRay(r.CamX, r.CamY, r.CamZ, cdx, cdy, cdz, in r, in sp, in q, __p, palette, depth, dIdx, normals, hdr, gIdx, albedo, hdri, tHint); return; }
+        if (dofN <= 1) { output[idx] = ShadeRay(r.CamX, r.CamY, r.CamZ, cdx, cdy, cdz, in r, in sp, in q, __p, palette, depth, dIdx, normals, hdr, gIdx, idx, albedo, hdri, tHint); return; }
         double fpx = r.CamX + cdx * r.DofFocus, fpy = r.CamY + cdy * r.DofFocus, fpz = r.CamZ + cdz * r.DofFocus;
         double aR = 0, aG = 0, aB = 0, aA = 0;
         double hR = 0, hG = 0, hB = 0;   // #1181 — per-tap pre-clamp HDR
@@ -117,7 +170,7 @@ public static class UserBulbShadeKernel
             double il = 1.0 / Math.Sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
             // #1181 — the tap writes its own HDR (NaN on a miss) for the average below.
             if (wantHdr) { hdr[3 * idx] = float.NaN; hdr[3 * idx + 1] = float.NaN; hdr[3 * idx + 2] = float.NaN; }
-            uint c = ShadeRay(lox, loy, loz, ddx * il, ddy * il, ddz * il, in r, in sp, in q, __p, palette, depth, -1, normals, hdr, wantHdr ? idx : -1, albedo, hdri, tHint);
+            uint c = ShadeRay(lox, loy, loz, ddx * il, ddy * il, ddz * il, in r, in sp, in q, __p, palette, depth, -1, normals, hdr, wantHdr ? idx : -1, idx, albedo, hdri, tHint);
             aR += (c >> 16) & 0xFF; aG += (c >> 8) & 0xFF; aB += c & 0xFF; aA += (c >> 24) & 0xFF;
             if (wantHdr) { hR += hdr[3 * idx]; hG += hdr[3 * idx + 1]; hB += hdr[3 * idx + 2]; }
         }
@@ -137,7 +190,7 @@ public static class UserBulbShadeKernel
     private static uint ShadeRay(
         double rox, double roy, double roz, double rdx, double rdy, double rdz,
         in GpuRaymarchParams r, in GpuShadingParams sp, in GpuRenderParams q, ArrayView<double> __p, ArrayView<uint> palette,
-        ArrayView<float> depth, int depthIdx, ArrayView<float> normals, ArrayView<float> hdr, int gIdx, ArrayView<uint> albedo, ArrayView<uint> hdri,
+        ArrayView<float> depth, int depthIdx, ArrayView<float> normals, ArrayView<float> hdr, int gIdx, int pixel, ArrayView<uint> albedo, ArrayView<uint> hdri,
         double tHint)
     {
         // The CPU UserBulb trace: a ray that misses the cull sphere is a background ray
@@ -189,6 +242,18 @@ public static class UserBulbShadeKernel
         double nl = Math.Sqrt(n0 * n0 + n1 * n1 + n2 * n2);
         double nx = 0, ny = 0, nz = 0;
         if (nl >= 1e-10) { nx = n0 / nl; ny = n1 / nl; nz = n2 / nl; }
+
+        // #1202 — pass 1 of the exact colours: the colour map's inputs instead of a colour.
+        if (q.ColorPass == 1)
+        {
+            if (gIdx >= 0)
+            {
+                normals[3 * gIdx] = DriverValue(px, py, pz, nx, in q, __p);
+                normals[3 * gIdx + 1] = (float)nx;
+                normals[3 * gIdx + 2] = (float)ny;
+            }
+            return 0u;
+        }
 
         // S8 (#484/#486) — resolve point/spot lights at this surface point into a
         // local spL copy (dir overwritten, atten folded into intensity), same
@@ -243,11 +308,23 @@ public static class UserBulbShadeKernel
             ao = GpuKernelUtils.Clamp(1.0 - sp.AoStrength * (occl / Math.Max(w, 1.0)), 0.0, 1.0);
         }
 
-        // Colour driver: StepDepth = the LUT's step / depth axis (256 / maxSteps, t·4);
-        // Normal = smooth from n.x with (n.y, n.z) as the map's normal inputs.
-        var (aR, aG, aB) = q.ColorDriverNormal != 0
-            ? GpuKernelUtils.SurfaceAlbedoAt(albedo, in spL, (float)((nx + 1.0) * 128.0), ny, nz, hitStep, r.MaxSteps, tT)
-            : GpuKernelUtils.SurfaceAlbedo(albedo, in spL, hitStep, r.MaxSteps, tT, nx, ny);
+        // Colour driver: StepDepth = the LUT's step / depth axis (256 / maxSteps, t·4); the
+        // others = the driver's own value (Normal with (n.y, n.z) as the map's normal inputs),
+        // or in pass 2 the colour the host mapped for this pixel.
+        double aR, aG, aB;
+        if (q.ColorPass == 2)
+        {
+            uint own = albedo[pixel];
+            aR = (own >> 16) & 0xFF; aG = (own >> 8) & 0xFF; aB = own & 0xFF;
+        }
+        else if (q.ColorDriver == DriverStepDepth)
+            (aR, aG, aB) = GpuKernelUtils.SurfaceAlbedo(albedo, in spL, hitStep, r.MaxSteps, tT, nx, ny);
+        else
+        {
+            bool byNormal = q.ColorDriver == DriverNormal;
+            (aR, aG, aB) = GpuKernelUtils.SurfaceAlbedoAt(albedo, in spL, DriverValue(px, py, pz, nx, in q, __p),
+                byNormal ? ny : nx, byNormal ? nz : ny, hitStep, r.MaxSteps, tT);
+        }
         // #323 — AOV view: return the diagnostic encoding instead of the beauty shade.
         if (spL.DebugAov != 0)
             return GpuKernelUtils.EncodeSurfaceAov(in spL, nx, ny, nz, rdx, rdy, rdz, px, py, pz,

@@ -49,7 +49,9 @@ public struct GpuRenderParams
     public int JuliaMode;                       // 0 = escape-time, 1 = Julia (c constant from JuliaC*)
     public double JuliaCW, JuliaCX, JuliaCY, JuliaCZ;
     public double JacH;                         // Jacobian forward-diff step (numerical DE only)
-    public int UseAnalyticDE;                   // 1 = power-DE; 0 = 5-trajectory numerical Jacobian
+    public int UseAnalyticDE;                   // 1 = power-DE; 0 = numerical Jacobian; quaternion 2 = exact square
+    public double EscapeGain, EscapeLevel;      // #115 — QuatEscape, for a kernel with the exact map
+    public int EscapeDegree;
 
     // S8 (#484/#488) — primary-light positional resolve. The UserBulb GPU shade
     // is single-light cheap Lambert; when Light1 is a point/spot light this
@@ -66,7 +68,14 @@ public struct GpuRenderParams
     // #1173-A — UserBulbShadeKernel inputs the CPU UserBulb trace uses.
     public int ClipEnabled;                     // clip plane: skip surface points with n·p − d > 0
     public double ClipNX, ClipNY, ClipNZ, ClipD;
-    public int ColorDriverNormal;               // 1 = BulbColorDriver.Normal, 0 = StepDepth
+    public int ColorDriver;                     // (int)BulbColorDriver
+    // #1202 — the orbit colour drivers: the trap point, the first iterate that counts for it
+    // (1 leaves the orbit's start out, #2385), and the axis of the component driver.
+    public double TrapX, TrapY, TrapZ;
+    public int TrapFrom, IterAxis;
+    // 0 = one pass; 1 = write the colour map's inputs (value, n.x, n.y) to the normal buffer,
+    // NaN where there is no surface; 2 = the albedo buffer holds each pixel's own colour.
+    public int ColorPass;
     // The CPU cone-march prepass's per-tile start distances (UserBulbCalculator), packed
     // into the user-parameter buffer at HintOffset: HintTilesX × rows of HintTileSize²
     // pixels; +Inf = the tile's centre ray found nothing. HintTileSize 0 = no hints.

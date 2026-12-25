@@ -77,6 +77,9 @@ namespace FracturingFog.Models
         public double? NonEscStabilityLimit { get; set; }
         // #281 — optional user-authored NonEscaping dr body (Sandbox DSL).
         public string? DeBody { get; set; }
+        // #2228 — optional distance body (null = 1/dr) and |z| bailout (0 = off).
+        public string? DistanceBody { get; set; }
+        public double? NonEscBailout { get; set; }
 
         // ── View ───────────────────────────────────────────────────────
         public double? FovDegrees { get; set; }
@@ -113,6 +116,12 @@ namespace FracturingFog.Models
         // Run the export-time manifold repair (drop degenerate/duplicate faces + fix
         // winding). Null → default (off).
         public bool? ExportRepair { get; set; }
+        // #274 — loose pieces with fewer triangles are left out (null / 0 = keep all), or all but
+        // the largest.
+        public int? ExportMinPieceTriangles { get; set; }
+        public bool? ExportLargestPieceOnly { get; set; }
+        // #275 — write the bulb's colours into the mesh (null = on).
+        public bool? ExportColour { get; set; }
 
         // ── Named params (UserBulbParam.Value / Min / Max) ─────────────
         public List<UserBulbParam>? Params { get; set; }
@@ -171,8 +180,9 @@ namespace FracturingFog.Models
             p.UserBulbNonEscDEMultiplier = NonEscDEMultiplier ?? d.UserBulbNonEscDEMultiplier;
             p.UserBulbNonEscStabilityAxis = NonEscStabilityAxis ?? d.UserBulbNonEscStabilityAxis;
             p.UserBulbNonEscStabilityLimit = NonEscStabilityLimit ?? d.UserBulbNonEscStabilityLimit;
-            // DeBody: not here. A bulb with no body writes no field (nulls elided), so the
-            // caller that loads a saved bulb force-sets it (UserBulbEntry.ApplyTo, #281).
+            p.UserBulbNonEscBailout = NonEscBailout ?? d.UserBulbNonEscBailout;
+            // DeBody / DistanceBody: not here. A bulb with no body writes no field (nulls elided), so
+            // the caller that loads a saved bulb force-sets them (UserBulbEntry.ApplyTo, #281).
             p.UserBulbFovDegrees = FovDegrees ?? d.UserBulbFovDegrees;
             p.UserBulbClipPlaneEnabled = ClipPlaneEnabled ?? d.UserBulbClipPlaneEnabled;
             p.UserBulbSuperSample = SuperSample ?? d.UserBulbSuperSample;
