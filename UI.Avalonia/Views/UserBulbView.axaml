@@ -395,7 +395,7 @@
             <!-- ── Export mesh ──────────────────────────────────────── -->
             <StackPanel x:Name="ExportPart" Spacing="8">
                 <TextBlock Classes="hint" Text="Mesh quality reuses Iterations and Jac h; raise Iterations (11–14) and lower Jac h toward 1e-5 for crisp geometry." />
-                <Grid Classes="rows" ColumnDefinitions="70,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <Grid Classes="rows" ColumnDefinitions="70,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                     <TextBlock Classes="lbl" Text="Grid" ToolTip.Tip="Marching-cubes resolution per axis (cost ~N³). 96 = native-exporter parity." />
                     <NumericUpDown Grid.Column="1" Minimum="16" Maximum="512" Increment="16" FormatString="F0" Value="{Binding ExportGridN, Mode=TwoWay}" />
                     <TextBlock Grid.Row="1" Classes="lbl" Text="Range" ToolTip.Tip="Half-extent of the sampled cube; must enclose the fractal" />
@@ -410,8 +410,8 @@
                     </StackPanel>
                     <TextBlock Grid.Row="3" Classes="lbl" Text="SS · crease°" ToolTip.Tip="Supersampling (1 = off, cost ~s³) and the crease angle that keeps hard edges (180 = smooth all)" />
                     <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                        <NumericUpDown Minimum="1" Maximum="4" Increment="1" FormatString="F0" Value="{Binding ExportSuperSamples, Mode=TwoWay}" Width="90" />
-                        <NumericUpDown Minimum="5" Maximum="180" Increment="5" FormatString="F0" Value="{Binding ExportCreaseDegrees, Mode=TwoWay}" Width="100" />
+                        <NumericUpDown Minimum="1" Maximum="4" Increment="1" FormatString="F0" Value="{Binding ExportSuperSamples, Mode=TwoWay}" Width="110" />
+                        <NumericUpDown Minimum="5" Maximum="180" Increment="5" FormatString="F0" Value="{Binding ExportCreaseDegrees, Mode=TwoWay}" Width="130" />
                     </StackPanel>
                     <TextBlock Grid.Row="4" Classes="lbl" Text="Mesher" />
                     <ComboBox Grid.Row="4" Grid.Column="1" SelectedIndex="{Binding ExportMeshingModeIndex}" HorizontalAlignment="Stretch"
@@ -422,6 +422,13 @@
                     <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="10">
                         <CheckBox Content="Seal box faces" IsChecked="{Binding ExportCapBoundary, Mode=TwoWay}" ToolTip.Tip="Cap the mesh where it crosses the sample cube (a watertight solid)" />
                         <CheckBox Content="Repair" IsChecked="{Binding ExportRepair, Mode=TwoWay}" ToolTip.Tip="Drop degenerate / duplicate faces and fix the winding" />
+                        <CheckBox Content="Colour" IsChecked="{Binding ExportColour, Mode=TwoWay}" ToolTip.Tip="Write the bulb's colours per vertex, unlit (OBJ, glTF, PLY, 3MF; STL has none). The Step + depth driver depends on the camera, so the mesh takes the orbit trap instead" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="6" Classes="lbl" Text="Pieces ≥" ToolTip.Tip="Leave out loose pieces with fewer triangles than this (0 = keep every piece). The largest is always kept." />
+                    <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <NumericUpDown Minimum="0" Maximum="10000000" Increment="100" FormatString="F0" Value="{Binding ExportMinPieceTriangles, Mode=TwoWay}" Width="130" IsEnabled="{Binding !ExportLargestPieceOnly}"
+                                       ToolTip.Tip="Triangles a piece needs to be written. Noise in a numerical DE makes small shells away from the body; try 200" />
+                        <CheckBox Content="Largest only" IsChecked="{Binding ExportLargestPieceOnly, Mode=TwoWay}" ToolTip.Tip="Write only the piece with the most triangles. Closed hollows inside it are separate pieces and are filled" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="8">

@@ -114,7 +114,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         int iter = Math.Max(2, FractalParameters.UserBulbIterations);
         double bailout = Math.Max(1, FractalParameters.UserBulbBailout);
         double jacH = Math.Max(1e-8, FractalParameters.UserBulbJacobianH);
-        bool jul = FractalParameters.UserBulbJuliaMode;
+        bool jul = FractalParameters.UserBulbJuliaMode || !_mapUsesC;   // #2384 — as the render starts it
         if (_compiledQuat != null)
         {
             // #115 — exact quaternion square DE when the map is a detected
@@ -164,7 +164,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         int iter = Math.Max(2, iterations);
         double jacH = Math.Max(1e-8, jacobianH);
         double bailout = Math.Max(1, FractalParameters.UserBulbBailout);
-        bool jul = FractalParameters.UserBulbJuliaMode;
+        bool jul = FractalParameters.UserBulbJuliaMode || !_mapUsesC;   // #2384 — as the render starts it
 
         if (_compiledQuat != null)
         {
@@ -198,6 +198,64 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             }
             return (x, y, z) => UserBulbDE(fn, x, y, z, iter, bailout, jacH, pArr,
                 jul, jcX, jcY, jcZ, kifsScale);
+        }
+    }
+
+    /// <summary>#275 — the colour of the bulb's surface for a mesh export: the colour driver and
+    /// theme of the render, unlit, for a vertex and its normal. Snapshots the kernel and parameters
+    /// like <see cref="MakeExportSampler"/>, whose field is passed as <paramref name="de"/>.
+    /// <para>The mesh lies up to half a cell outside the surface, where the orbit is already another
+    /// one, so the point first walks down the normal to where a ray would have stopped. The default
+    /// driver counts ray steps and depth, which a mesh does not have: it takes the orbit trap.</para></summary>
+    public FracturingFog.Export.SampleSurfaceColor? MakeExportColor(Func<double, double, double, double> de)
+    {
+        if (_compiled == null && _compiledQuat == null) return null;
+        var p = FractalParameters;
+        double[] pArr = ParamValues(_compiledParamNames);
+        var fn = _compiled; var fnQ = _compiledQuat;
+        bool quat = fnQ != null, jul = p.UserBulbJuliaMode || !_mapUsesC;
+        double sliceW = p.UserBulbQuatSliceW, bailout = Math.Max(1, p.UserBulbBailout), eps = Math.Max(1e-6, p.UserBulbEpsilon);
+        int iter = Math.Max(2, p.UserBulbIterations), axis = p.UserBulbIterComponentAxis;
+        double jcW = p.UserBulbJuliaCW, jcX = p.UserBulbJuliaCX, jcY = p.UserBulbJuliaCY, jcZ = p.UserBulbJuliaCZ;
+        double tx = p.UserBulbOrbitTrapX, ty = p.UserBulbOrbitTrapY, tz = p.UserBulbOrbitTrapZ;
+        var driver = p.UserBulbColorDriver == BulbColorDriver.StepDepth ? BulbColorDriver.OrbitTrap : p.UserBulbColorDriver;
+        var map = ColorMap;
+        return (x, y, z, nx, ny, nz) =>
+        {
+            double first = de(x, y, z), down = 0, d = first;
+            for (int k = 0; k < 16 && d >= eps && down <= 4 * first; k++)
+            {
+                down += d;
+                d = de(x - nx * down, y - ny * down, z - nz * down);
+            }
+            if (!(d < eps)) down = 0;   // no surface below: a vertex on noise keeps its own place
+            var cm = EvalColorMetrics(fn, fnQ, quat, sliceW, x - nx * down, y - ny * down, z - nz * down, iter, bailout, pArr,
+                jul, jcW, jcX, jcY, jcZ, tx, ty, tz);
+            float nA = (float)nx, nB = (float)ny;
+            float value = DriverValue(driver, in cm, (nx, ny, nz), axis, ref nA, ref nB);
+            return (uint)map.Map(value, 0f, 256, nA, nB) | 0xFF000000u;
+        };
+    }
+
+    // What the colour map is given at a surface point, for every driver but StepDepth (the ray's own).
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static float DriverValue(BulbColorDriver driver, in ColorMetrics cm, (double X, double Y, double Z) nrm,
+        int iterAxis, ref float nA, ref float nB)
+    {
+        switch (driver)
+        {
+            case BulbColorDriver.OrbitTrap:
+                return (float)(double.IsInfinity(cm.TrapMin) ? 0 : cm.TrapMin * 128.0);
+            case BulbColorDriver.EscapeAngle:
+                return (float)((cm.EscapeAngle + Math.PI) * (128.0 / Math.PI));
+            case BulbColorDriver.FinalMagnitude:
+                return (float)Math.Min(255.0, cm.FinalR * 32.0);
+            case BulbColorDriver.IterComponent:
+                double comp = iterAxis == 1 ? cm.FinalZ.Y : iterAxis == 2 ? cm.FinalZ.Z : cm.FinalZ.X;
+                return (float)((comp + 2.0) * 64.0);
+            default:   // Normal
+                nA = (float)nrm.Y; nB = (float)nrm.Z;
+                return (float)((nrm.X + 1.0) * 128.0);
         }
     }
 
@@ -1346,30 +1404,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 {
                     var cm = EvalColorMetrics(fn, fnQ, quatMode, sliceW, px, py, pz, deIter, bailout, pArr,
                         juliaMode, jcW, jcX, jcY, jcZ, trapX, trapY, trapZ);
-                    switch (colorDriver)
-                    {
-                        case BulbColorDriver.OrbitTrap:
-                            smooth = (float)(double.IsInfinity(cm.TrapMin) ? 0 : cm.TrapMin * 128.0);
-                            break;
-                        case BulbColorDriver.EscapeAngle:
-                            smooth = (float)((cm.EscapeAngle + Math.PI) * (128.0 / Math.PI));
-                            break;
-                        case BulbColorDriver.FinalMagnitude:
-                            smooth = (float)Math.Min(255.0, cm.FinalR * 32.0);
-                            break;
-                        case BulbColorDriver.IterComponent:
-                            double comp = iterAxis == 1 ? cm.FinalZ.Y : iterAxis == 2 ? cm.FinalZ.Z : cm.FinalZ.X;
-                            smooth = (float)((comp + 2.0) * 64.0);
-                            break;
-                        case BulbColorDriver.Normal:
-                            smooth = (float)((nrm.X + 1.0) * 128.0);
-                            nA = (float)nrm.Y; nB = (float)nrm.Z;
-                            break;
-                        default:
-                            smooth = (float)hitStep * (256f / Math.Max(1, maxSteps))
-                                   + (float)(tTotal * 4.0);
-                            break;
-                    }
+                    smooth = DriverValue(colorDriver, in cm, nrm, iterAxis, ref nA, ref nB);
                 }
                 uint baseColor = (uint)ColorMap.Map(smooth, 0f, 256, nA, nB);
 

@@ -610,7 +610,7 @@ Saved bulbs persist to `%APPDATA%\FracturingFog\userbulbs.json`.
 
 ## 16. Mesh Export (OBJ / STL)
 
-On the **Export** tab, click **Export mesh (OBJ)…** to sample the DE field on a uniform N³ grid inside a cube of side `2·Range` centred at origin and extract the surface with **marching cubes** (interpolated triangles, not blocky voxels). Choose `.obj` (ASCII, smooth per-vertex normals) or `.stl` (binary, faceted) in the save dialog.
+On the **Export** tab, click **Export mesh (OBJ)…** to sample the DE field on a uniform N³ grid inside a cube of side `2·Range` centred at origin and extract the surface with **marching cubes** (interpolated triangles, not blocky voxels). Choose the format in the save dialog: `.obj` (ASCII, smooth per-vertex normals), `.stl` (binary, faceted), `.glb` (glTF), `.ply` or `.3mf`. All but STL carry the bulb's colours.
 
 The export runs on a **background thread** — the app stays responsive. A status-bar chip reads **"Exporting mesh…"** with a **Cancel** button; cancelling aborts the run and leaves any existing file untouched (no half-written stub). The export + Auto buttons disable while a run is in flight, so you can't launch two at once.
 
@@ -627,8 +627,11 @@ The knobs sit on their own row beneath the export button:
 | **abs** | on/off | off | When on, **Iso** is an *absolute object-space distance* (grid-independent). Set the surface level once and change Grid freely without re-tuning Iso. |
 | **SS** | 1 – 4 | 1 | Supersampling. Box-averages an `s×s×s` stencil of DE samples per grid corner, antialiasing sub-cell filaments into **continuous arms** instead of broken tubes/dots. Cost is ~`s³×`, so keep it **1 at Grid ≥ 256** and reserve **2 for Grid ≤ 192**. |
 | **Crease°** | 5 – 180 | 180 | Normal-smoothing threshold. 180 smooths **everything** (rounds off Mandelbox-style facets). Lower it (~**30**) to keep hard edges crisp — faces meeting at a sharper angle than this split into separate normals, so facets stay sharp while curved bulb arms still smooth. |
+| **Colour** | on/off | on | Writes a colour per vertex (#275): the colour driver and theme of the view, without lights or shadows. See 16.5. |
+| **Pieces ≥** | 0 – 10,000,000 | 0 | Leaves out loose pieces with fewer triangles than this (#274). 0 keeps every piece. A numerical distance estimate is noisy, and the noise makes small shells and bits of tube away from the body; try **200**. The largest piece is always written, whatever the number. |
+| **Largest only** | on/off | off | Writes only the piece with the most triangles. A closed hollow inside the body is a piece of its own, so it is filled. |
 
-DE **quality** (Iterations, Jac h, DE mode) comes from the **Render** knobs above — the export DE is the same kernel as the render. All export knobs (Grid, Range, Iso, abs, SS, Crease°) **persist** with a saved bulb, along with the Render Iterations / Jac h.
+DE **quality** (Iterations, Jac h, DE mode) comes from the **Render** knobs above — the export DE is the same kernel as the render. All export knobs (Grid, Range, Iso, abs, SS, Crease°, Colour, Pieces ≥, Largest only) **persist** with a saved bulb, along with the Render Iterations / Jac h.
 
 ### 16.2 Getting a detailed mesh (not a blob)
 
@@ -662,9 +665,27 @@ The exported mesh is only as good as the distance estimate:
 | **Box facets look rounded** | Crease smoothing averages across the hard edges | Set **Crease° ~30** |
 | **0 triangles exported** | Range doesn't enclose the set, or a fold needs its scale | Click **Auto**; for folds set **KIFS Scale** (3 Menger, 2 Sierpinski/Mandelbox) |
 | **Mesh has holes / not watertight** | The surface reaches the cube face and marching cubes leaves it open | Click **Auto** (adds margin), or raise **Range** |
+| **Floating bits around the body** | Noise of the numerical DE crosses the surface level | **Pieces ≥** 200 or **Largest only**; the export message says how much was left out |
 | **Shattered / disconnected shell** | Iso so low the surface falls between grid cells | Raise **Iso** slightly, or raise **Grid**; turn **abs** on for a grid-independent level |
 | **Export hangs / very slow** | Grid×SS is huge (millions of DE evals × s³) | Lower **Grid** or **SS**, or hit **Cancel**; use **SS 1** at Grid ≥ 256 |
 | **File enormous** | High Grid (and Crease° < 180 splits extra vertices) | Lower **Grid**; export `.stl` if you don't need smooth normals |
+| **Mesh comes in grey** | The program ignores colours in that format, or the file is STL | Turn on vertex colours in the program's viewport or material, or use `.glb` / `.ply` |
+
+### 16.5 Colours in the mesh
+
+With **Colour** on, each vertex gets what the colour driver and theme give at that point of the
+surface, unlit. A vertex sits a fraction of a cell outside the surface, so its colour is taken
+where a ray straight down would have landed. **Step + depth** counts the steps and distance of a
+camera ray, which a mesh does not have; it uses the **orbit trap** instead.
+
+- **OBJ** writes `v x y z r g b` with the colour from 0 to 1. That is a common extension, not part of
+  the format: Blender and MeshLab read it, and most other programs use the first three numbers.
+- **glTF**, **PLY** and **3MF** have a place for it. **STL** has none.
+- The **Export mesh** button of the other 3D types colours its OBJ files the same way, with that
+  type's orbit trap where it has one.
+
+A bulb whose map does not use `c` (a pure fold such as *Menger sponge step*) now exports the shape
+it draws; before (#2384) its mesh was empty.
 
 ---
 

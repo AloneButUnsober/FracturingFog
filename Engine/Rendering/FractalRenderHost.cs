@@ -1569,6 +1569,11 @@ namespace FracturingFog.Rendering
         public Func<double, double, double, double>? MakeUserBulbExportSampler(int iterations, double jacobianH)
             => _userBulbCalculator.MakeExportSampler(iterations, jacobianH);
 
+        /// <summary>#275 — the bulb's surface colour for a mesh vertex
+        /// (<see cref="UserBulbCalculator.MakeExportColor"/>).</summary>
+        public FracturingFog.Export.SampleSurfaceColor? MakeUserBulbExportColor(Func<double, double, double, double> de)
+            => _userBulbCalculator.MakeExportColor(de);
+
         /// <summary>UserBulb sampling-space centre (mesh export origin).</summary>
         public double UserBulbCenterX => _userBulbCalculator.CenterX;
         public double UserBulbCenterY => _userBulbCalculator.CenterY;

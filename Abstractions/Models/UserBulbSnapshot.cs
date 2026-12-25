@@ -116,6 +116,12 @@ namespace FracturingFog.Models
         // Run the export-time manifold repair (drop degenerate/duplicate faces + fix
         // winding). Null → default (off).
         public bool? ExportRepair { get; set; }
+        // #274 — loose pieces with fewer triangles are left out (null / 0 = keep all), or all but
+        // the largest.
+        public int? ExportMinPieceTriangles { get; set; }
+        public bool? ExportLargestPieceOnly { get; set; }
+        // #275 — write the bulb's colours into the mesh (null = on).
+        public bool? ExportColour { get; set; }
 
         // ── Named params (UserBulbParam.Value / Min / Max) ─────────────
         public List<UserBulbParam>? Params { get; set; }

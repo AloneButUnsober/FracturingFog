@@ -59,10 +59,11 @@ public static class UserBulbMeshExporter
         double isoScale = 0.5, bool isoAbsolute = false, int superSamples = 1,
         double creaseDegrees = 180.0, bool capBoundary = true, bool repair = false,
         SampleSurfaceColor? sampleColor = null, Action<MeshReport>? onReport = null,
+        int minPieceTriangles = 0, bool largestPieceOnly = false,
         CancellationToken ct = default)
         => ExportMarchingCubes(filePath, de.Evaluate, cx, cy, cz, range, n,
                                isoScale, isoAbsolute, superSamples, creaseDegrees, capBoundary,
-                               repair, sampleColor, onReport, ct);
+                               repair, sampleColor, onReport, minPieceTriangles, largestPieceOnly, ct);
 
     /// <summary>Marching Cubes export. Dispatches on file extension:
     /// `.stl` → binary STL (face normals); anything else → OBJ with
@@ -89,9 +90,11 @@ public static class UserBulbMeshExporter
     /// exporter; ≈30 keeps facets.
     /// <paramref name="sampleColor"/> (optional) bakes a per-vertex albedo (roadmap
     /// S9.4 MC vertex colour, #391) evaluated at each surface vertex with its smooth
-    /// normal; it lands in the colour-capable formats (glTF COLOR_0, PLY) so the
-    /// true-3D isosurface carries the theme. null = no colour (STL/OBJ unaffected;
-    /// glTF/PLY fall back to a flat material / grey).</summary>
+    /// normal; it lands in the colour-capable formats (glTF COLOR_0, PLY, 3MF, and OBJ as
+    /// <c>v x y z r g b</c>, #275) so the true-3D isosurface carries the theme. null = no
+    /// colour (glTF/PLY fall back to a flat material / grey). STL has no colour.
+    /// <paramref name="minPieceTriangles"/> / <paramref name="largestPieceOnly"/> drop loose
+    /// pieces (#274, <see cref="MeshPieces.Keep"/>); 0 and false keep them all.</summary>
     /// <remarks><paramref name="capBoundary"/> (default true) seals the mesh where
     /// the solid crosses a sample-cube FACE (#422): classic MC leaves that cut open,
     /// so a fractal that exits the cube exports as a shell with holes (not
@@ -106,24 +109,37 @@ public static class UserBulbMeshExporter
         double isoScale = 0.5, bool isoAbsolute = false, int superSamples = 1,
         double creaseDegrees = 180.0, bool capBoundary = true, bool repair = false,
         SampleSurfaceColor? sampleColor = null, Action<MeshReport>? onReport = null,
+        int minPieceTriangles = 0, bool largestPieceOnly = false,
         CancellationToken ct = default)
     {
         var (verts, norms, tris) = BuildMarchingCubes(sample, cx, cy, cz, range, n, isoScale, isoAbsolute, superSamples, capBoundary, ct);
         // Cancelled mid-build: leave any existing file untouched (don't clobber it
         // with an empty stub) and report nothing written.
         if (ct.IsCancellationRequested) return 0;
+        int droppedPieces, droppedTriangles;
+        (verts, norms, tris, droppedPieces, droppedTriangles) = MeshPieces.Keep(verts, norms, tris, minPieceTriangles, largestPieceOnly);   // #274
         if (creaseDegrees < 179.9 && tris.Count > 0)
             (verts, norms, tris) = ApplyCreaseNormals(verts, tris, creaseDegrees);
         if (tris.Count == 0) { File.WriteAllText(filePath, "# empty\n"); return 0; }
 
+        return Finish(filePath, verts, norms, tris, repair, sampleColor, onReport, droppedPieces, droppedTriangles);
+    }
+
+    /// <summary>Repair, colour, write in the format of the extension, report: the same for both meshers.</summary>
+    private static int Finish(
+        string filePath, List<(double X, double Y, double Z)> verts, List<(double X, double Y, double Z)> norms,
+        List<(int A, int B, int C)> tris, bool repair, SampleSurfaceColor? sampleColor,
+        Action<MeshReport>? onReport, int droppedPieces, int droppedTriangles)
+    {
         // Export-time manifold repair (#391) — drop degenerate/duplicate faces and
         // make the winding consistent + outward. Opt-in; no-op on already-clean output.
         if (repair) tris = MeshRepair.Repair(verts, tris).triangles;
 
-        // Per-vertex albedo from the theme (view-independent driver), for the
-        // colour-capable formats. Evaluated at the smooth-normal vertex.
+        // Per-vertex albedo from the theme (view-independent driver), evaluated at the
+        // smooth-normal vertex. STL has nowhere to put it.
+        bool stl = filePath.EndsWith(".stl", StringComparison.OrdinalIgnoreCase);
         List<uint>? colors = null;
-        if (sampleColor != null)
+        if (sampleColor != null && !stl)
         {
             colors = new List<uint>(verts.Count);
             for (int i = 0; i < verts.Count; i++)
@@ -133,7 +149,7 @@ public static class UserBulbMeshExporter
             }
         }
 
-        if (filePath.EndsWith(".stl", StringComparison.OrdinalIgnoreCase))
+        if (stl)
             WriteStlBinary(filePath, verts, tris);
         else if (filePath.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)
               || filePath.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase))
@@ -143,11 +159,12 @@ public static class UserBulbMeshExporter
         else if (filePath.EndsWith(".3mf", StringComparison.OrdinalIgnoreCase))
             ThreeMfMeshWriter.Write(filePath, verts, colors, tris);
         else
-            WriteObjSmooth(filePath, verts, norms, tris);
+            WriteObjSmooth(filePath, verts, norms, colors, tris);
 
         // Export-time print-readiness check (#391): validate the written solid only
         // when the caller wants the report (the UI's "will this print?" verdict).
-        if (onReport != null) onReport(MeshValidator.Validate(verts, tris));
+        if (onReport != null)
+            onReport(MeshValidator.Validate(verts, tris) with { DroppedPieces = droppedPieces, DroppedTriangles = droppedTriangles });
         return tris.Count;
     }
 
@@ -161,9 +178,10 @@ public static class UserBulbMeshExporter
         double cx, double cy, double cz, double range, int n,
         double isoScale = 0.5, bool isoAbsolute = false, bool capBoundary = true, bool repair = false,
         SampleSurfaceColor? sampleColor = null, Action<MeshReport>? onReport = null,
+        int minPieceTriangles = 0, bool largestPieceOnly = false,
         CancellationToken ct = default)
         => ExportDualContouring(filePath, de.Evaluate, cx, cy, cz, range, n,
-                                isoScale, isoAbsolute, capBoundary, repair, sampleColor, onReport, ct);
+                                isoScale, isoAbsolute, capBoundary, repair, sampleColor, onReport, minPieceTriangles, largestPieceOnly, ct);
 
     /// <summary>Dual-contouring export. Places ONE QEF-solved vertex per cell so hard
     /// creases (Mandelbox facets, KIFS corners) stay crisp instead of being rounded
@@ -178,40 +196,16 @@ public static class UserBulbMeshExporter
         double cx, double cy, double cz, double range, int n,
         double isoScale = 0.5, bool isoAbsolute = false, bool capBoundary = true, bool repair = false,
         SampleSurfaceColor? sampleColor = null, Action<MeshReport>? onReport = null,
+        int minPieceTriangles = 0, bool largestPieceOnly = false,
         CancellationToken ct = default)
     {
         var (verts, norms, tris) = DualContourMesher.Build(sample, cx, cy, cz, range, n, isoScale, isoAbsolute, capBoundary, ct);
         if (ct.IsCancellationRequested) return 0;
         if (tris.Count == 0) { File.WriteAllText(filePath, "# empty\n"); return 0; }
 
-        // Export-time manifold repair (#391) — opt-in; no-op on already-clean output.
-        if (repair) tris = MeshRepair.Repair(verts, tris).triangles;
-
-        List<uint>? colors = null;
-        if (sampleColor != null)
-        {
-            colors = new List<uint>(verts.Count);
-            for (int i = 0; i < verts.Count; i++)
-            {
-                var v = verts[i]; var nn = norms[i];
-                colors.Add(sampleColor(v.X, v.Y, v.Z, nn.X, nn.Y, nn.Z));
-            }
-        }
-
-        if (filePath.EndsWith(".stl", StringComparison.OrdinalIgnoreCase))
-            WriteStlBinary(filePath, verts, tris);
-        else if (filePath.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)
-              || filePath.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase))
-            WriteGltf(filePath, verts, norms, colors, tris);
-        else if (filePath.EndsWith(".ply", StringComparison.OrdinalIgnoreCase))
-            WritePlyColored(filePath, verts, norms, colors, tris);
-        else if (filePath.EndsWith(".3mf", StringComparison.OrdinalIgnoreCase))
-            ThreeMfMeshWriter.Write(filePath, verts, colors, tris);
-        else
-            WriteObjSmooth(filePath, verts, norms, tris);
-
-        if (onReport != null) onReport(MeshValidator.Validate(verts, tris));
-        return tris.Count;
+        int droppedPieces, droppedTriangles;
+        (verts, norms, tris, droppedPieces, droppedTriangles) = MeshPieces.Keep(verts, norms, tris, minPieceTriangles, largestPieceOnly);   // #274
+        return Finish(filePath, verts, norms, tris, repair, sampleColor, onReport, droppedPieces, droppedTriangles);
     }
 
     /// <summary>Probe the object-space half-extent that encloses the set, so the
@@ -652,13 +646,21 @@ public static class UserBulbMeshExporter
         string filePath,
         List<(double X, double Y, double Z)> verts,
         List<(double X, double Y, double Z)> norms,
+        List<uint>? colors,
         List<(int A, int B, int C)> tris)
     {
         using var w = new StreamWriter(filePath);
         var inv = CultureInfo.InvariantCulture;
         w.WriteLine("# FracturingFog UserBulb mesh export (Marching Cubes, smooth normals)");
-        foreach (var v in verts)
-            w.WriteLine($"v {v.X.ToString("G7", inv)} {v.Y.ToString("G7", inv)} {v.Z.ToString("G7", inv)}");
+        // #275 — colour after the position, 0..1, as the Relief 3D OBJ writes it: not in the OBJ
+        // format itself, but Blender and MeshLab read it and others take the first three numbers.
+        string Colour(int i) => colors == null ? "" : string.Create(inv,
+            $" {((colors[i] >> 16) & 0xFF) / 255.0:0.####} {((colors[i] >> 8) & 0xFF) / 255.0:0.####} {(colors[i] & 0xFF) / 255.0:0.####}");
+        for (int i = 0; i < verts.Count; i++)
+        {
+            var v = verts[i];
+            w.WriteLine($"v {v.X.ToString("G7", inv)} {v.Y.ToString("G7", inv)} {v.Z.ToString("G7", inv)}{Colour(i)}");
+        }
         foreach (var n in norms)
             w.WriteLine($"vn {n.X.ToString("G7", inv)} {n.Y.ToString("G7", inv)} {n.Z.ToString("G7", inv)}");
         foreach (var t in tris)

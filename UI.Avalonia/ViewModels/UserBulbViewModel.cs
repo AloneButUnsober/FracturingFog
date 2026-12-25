@@ -1090,6 +1090,9 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         ExportCapBoundary = _exportCapBoundary,
         ExportMeshingMode = (MeshingMode)_exportMeshingModeIndex,
         ExportRepair = _exportRepair,
+        ExportMinPieceTriangles = _exportMinPieceTriangles,
+        ExportLargestPieceOnly = _exportLargestPieceOnly,
+        ExportColour = _exportColour,
         Params           = _params.UserBulbParams.ConvertAll(p => p.Clone()),
     };
 
@@ -1122,6 +1125,9 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         if (s.ExportCapBoundary is { } ecb)      ExportCapBoundary = ecb;
         if (s.ExportMeshingMode is { } emm)      ExportMeshingModeIndex = (int)emm;
         if (s.ExportRepair is { } erp)           ExportRepair = erp;
+        if (s.ExportMinPieceTriangles is { } emp) ExportMinPieceTriangles = emp;
+        if (s.ExportLargestPieceOnly is { } elp)  ExportLargestPieceOnly = elp;
+        if (s.ExportColour is { } eco)            ExportColour = eco;
     }
 
     /// <summary>
@@ -1393,7 +1399,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
 
     private async Task OnExportMeshAsync()
     {
-        var pathArgs = new SaveFileEventArgs("Export bulb mesh", "OBJ (smooth)|*.obj|STL (binary)|*.stl", "bulb.obj");
+        var pathArgs = new SaveFileEventArgs("Export bulb mesh", "OBJ (smooth, colour)|*.obj|STL (binary, no colour)|*.stl|glTF binary (colour)|*.glb|PLY (colour)|*.ply|3MF (colour + print units)|*.3mf", "bulb.obj");
         if (SaveFilePromptRequested is { } pick) await pick(pathArgs);
         if (string.IsNullOrEmpty(pathArgs.Path)) return;
 
@@ -1405,7 +1411,10 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         var meshArgs = new MeshExportEventArgs(
             ExportGridN, ExportRange, pathArgs.Path!, Iterations, JacobianH,
             ExportIsoScale, ExportIsoAbsolute, ExportSuperSamples, ExportCreaseDegrees,
-            ExportCapBoundary, ExportMeshingMode, ExportRepair);
+            ExportCapBoundary, ExportMeshingMode, ExportRepair)
+        {
+            MinPieceTriangles = ExportMinPieceTriangles, LargestPieceOnly = ExportLargestPieceOnly, Colour = ExportColour,
+        };
         // The host runs the marching cubes off-thread and calls NotifyExportDone
         // when finished; gate the buttons meanwhile. Only latch busy when a host
         // is actually listening, else the flag would never clear.
@@ -1549,6 +1558,31 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _exportRepair, value);
     }
 
+    private int _exportMinPieceTriangles;
+    /// <summary>#274 — leave out connected pieces with fewer triangles than this. 0 (default) keeps
+    /// every piece; the largest is never dropped.</summary>
+    public int ExportMinPieceTriangles
+    {
+        get => _exportMinPieceTriangles;
+        set => this.RaiseAndSetIfChanged(ref _exportMinPieceTriangles, Math.Clamp(value, 0, 10_000_000));
+    }
+
+    private bool _exportLargestPieceOnly;
+    /// <summary>#274 — write only the connected piece with the most triangles. Off by default.</summary>
+    public bool ExportLargestPieceOnly
+    {
+        get => _exportLargestPieceOnly;
+        set => this.RaiseAndSetIfChanged(ref _exportLargestPieceOnly, value);
+    }
+
+    private bool _exportColour = true;
+    /// <summary>#275 — write the colour driver's colours, unlit, per vertex. On by default; STL has none.</summary>
+    public bool ExportColour
+    {
+        get => _exportColour;
+        set => this.RaiseAndSetIfChanged(ref _exportColour, value);
+    }
+
     private string NextFreeName()
     {
         var used = new System.Collections.Generic.HashSet<string>();
@@ -1636,6 +1670,11 @@ public sealed class MeshExportEventArgs : EventArgs
     public MeshingMode MeshingMode { get; }
     // #391 — run the export-time manifold repair (drop bad faces + fix winding).
     public bool Repair { get; }
+    // #274 — loose pieces: drop those under this many triangles (0 = none), or all but the largest.
+    public int MinPieceTriangles { get; init; }
+    public bool LargestPieceOnly { get; init; }
+    // #275 — per-vertex colours.
+    public bool Colour { get; init; } = true;
     // #112 — export-specific DE quality (independent of the render's live iter/
     // jacH) so mesh geometry can resolve detail the numerical DE otherwise
     // smooths away.

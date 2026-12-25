@@ -3739,7 +3739,8 @@ namespace FracturingFog.Hosting
                     ? (x, y, z) => sampler(x, y, z)
                     : (x, y, z) => s_renderHost!.SampleUserBulbDE(x, y, z);
                 double cx0 = s_renderHost.UserBulbCenterX, cy0 = -s_renderHost.UserBulbCenterY;
-                var colorFn = MakeMeshColorSource(s_renderHost.ColorMap, Math.Max(1e-6, e.Range));
+                // #275 — the bulb's own colours; off = no colour in the file.
+                var colorFn = e.Colour ? s_renderHost.MakeUserBulbExportColor((x, y, z) => de(x, y, z)) : null;
                 // #269 busy chip + cancellation. The chip's Cancel button trips the
                 // token; ExportMarchingCubes' Parallel.For + cell loop honour it and
                 // return without writing, so a long high-Grid/SS export is abortable.
@@ -3755,12 +3756,14 @@ namespace FracturingFog.Hosting
                                 e.Path, de, cx0, cy0, 0,
                                 e.Range, e.GridN, e.IsoScale, e.IsoAbsolute,
                                 capBoundary: e.CapBoundary, repair: e.Repair,
-                                sampleColor: colorFn, onReport: r => rep = r, ct: cts.Token)
+                                sampleColor: colorFn, onReport: r => rep = r,
+                                minPieceTriangles: e.MinPieceTriangles, largestPieceOnly: e.LargestPieceOnly, ct: cts.Token)
                             : global::FracturingFog.Export.UserBulbMeshExporter.ExportMarchingCubes(
                                 e.Path, de, cx0, cy0, 0,
                                 e.Range, e.GridN, e.IsoScale, e.IsoAbsolute, e.SuperSamples, e.CreaseDegrees,
                                 capBoundary: e.CapBoundary, repair: e.Repair,
-                                sampleColor: colorFn, onReport: r => rep = r, ct: cts.Token);
+                                sampleColor: colorFn, onReport: r => rep = r,
+                                minPieceTriangles: e.MinPieceTriangles, largestPieceOnly: e.LargestPieceOnly, ct: cts.Token);
                         bool cancelled = cts.IsCancellationRequested;
                         Dispatcher.UIThread.Post(() =>
                         {
@@ -4277,10 +4280,6 @@ namespace FracturingFog.Hosting
         // vertex normal, so the exported solid carries the theme even though it is
         // not a pixel-exact match of any one camera. Returns null when there is no
         // colour map (mesh then falls back to a flat material / grey).
-        private static global::FracturingFog.Export.SampleSurfaceColor? MakeMeshColorSource(
-            IColorMap? map, double range)
-            => MakeMeshColorSource(map, range, null);
-
         // Orbit-trap-aware overload (roadmap S9, #391): when the distance estimator
         // also implements IOrbitTrapEstimator, drive the palette with its
         // view-independent, FRACTAL-MEANINGFUL orbit trap instead of the radial

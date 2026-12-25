@@ -691,6 +691,14 @@ The result is BLOCKY (voxel cubes, not interpolated triangles).
 Adequate for 3D printing or external smoothing.  Marching-cubes
 with the 256-entry triangulation table is a follow-up.
 
+### Colour, loose pieces and file formats
+
+The export now uses marching cubes, or dual contouring for sharp creases, and writes OBJ, STL,
+glTF, PLY or 3MF. **Colour** puts the colour driver's colours on the vertices, unlit; STL has no
+colour, and the Step + depth driver, which depends on the camera, becomes the orbit trap.
+**Pieces ≥** leaves out loose pieces with fewer triangles than the number, and **Largest only**
+keeps one piece. A numerical distance estimate makes such bits; the largest piece always stays.
+
 ## Quick Reference
 
 ```text

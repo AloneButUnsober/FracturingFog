@@ -89,6 +89,7 @@ public sealed class S2318BulbSettingsParamTests
             EquationSource = live.UserBulbSource,
             FamilyParams = RegionFractalParams.CommandKeyValues(FractalType.UserBulb, live),
         });
+        Assert.All(report.Args, a => Assert.DoesNotContain('\n', a));   // the command is one line
         Assert.True(BatchOptions.TryParse(report.Args.ToArray(), 0, out o, out var err), err);
         var p = new FractalParameters();
         if (o.EquationName != null) Assert.True(UserCodeSource.TryApplySaved(FractalType.UserBulb, o.EquationName, p, out err), err);

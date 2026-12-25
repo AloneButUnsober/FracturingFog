@@ -47,6 +47,10 @@ public readonly record struct MeshReport(
     double SurfaceArea,
     double SignedVolume)
 {
+    /// <summary>#274 — loose pieces, and their triangles, the export left out before this check.</summary>
+    public int DroppedPieces { get; init; }
+    public int DroppedTriangles { get; init; }
+
     /// <summary>No boundary edges — the surface has no holes (a closed solid).</summary>
     public bool IsWatertight => BoundaryEdgeCount == 0;
 
@@ -110,6 +114,8 @@ public readonly record struct MeshReport(
                 sb.Append(string.Create(ci, $"  - Flipped / inconsistent faces: {FlippedEdgeCount} edge(s).\n"));
             sb.Append("  Many slicers auto-repair minor issues; otherwise adjust range / grid / iso and re-export.\n");
         }
+        if (DroppedPieces > 0)
+            sb.Append(string.Create(ci, $"  Left out {DroppedPieces:N0} loose piece(s), {DroppedTriangles:N0} triangle(s).\n"));
         if (DegenerateTriangleCount > 0)
             sb.Append(string.Create(ci, $"  Note: {DegenerateTriangleCount} degenerate (zero-area) triangle(s) skipped.\n"));
         sb.Append(string.Create(ci, $"Size: {SizeX:0.###} x {SizeY:0.###} x {SizeZ:0.###}   "));
