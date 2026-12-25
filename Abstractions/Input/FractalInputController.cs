@@ -115,6 +115,7 @@ namespace FracturingFog.Input
                 {
                     FractalType.UserBulb        => ViewState.FractalParameters.UserBulbCameraTheta,
                     FractalType.Mandelbox       => ViewState.FractalParameters.MandelboxCameraTheta,
+                    FractalType.AmazingOctahedron => ViewState.FractalParameters.AmazingOctaCameraTheta,   // #2229
                     FractalType.Kifs            => ViewState.FractalParameters.KifsCameraTheta,
                     FractalType.QuaternionJulia => ViewState.FractalParameters.QJuliaCameraTheta,
                     FractalType.QuaternionMandelbrot => ViewState.FractalParameters.QMandelCameraTheta,
@@ -132,6 +133,7 @@ namespace FracturingFog.Input
                 {
                     FractalType.UserBulb        => ViewState.FractalParameters.UserBulbCameraPhi,
                     FractalType.Mandelbox       => ViewState.FractalParameters.MandelboxCameraPhi,
+                    FractalType.AmazingOctahedron => ViewState.FractalParameters.AmazingOctaCameraPhi,   // #2229
                     FractalType.Kifs            => ViewState.FractalParameters.KifsCameraPhi,
                     FractalType.QuaternionJulia => ViewState.FractalParameters.QJuliaCameraPhi,
                     FractalType.QuaternionMandelbrot => ViewState.FractalParameters.QMandelCameraPhi,
@@ -233,6 +235,10 @@ namespace FracturingFog.Input
                     case FractalType.Mandelbox:
                         ViewState.FractalParameters.MandelboxCameraTheta = newTheta;
                         ViewState.FractalParameters.MandelboxCameraPhi = newPhi;
+                        break;
+                    case FractalType.AmazingOctahedron:   // #2229
+                        ViewState.FractalParameters.AmazingOctaCameraTheta = newTheta;
+                        ViewState.FractalParameters.AmazingOctaCameraPhi = newPhi;
                         break;
                     case FractalType.Kifs:
                         ViewState.FractalParameters.KifsCameraTheta = newTheta;
@@ -673,6 +679,9 @@ namespace FracturingFog.Input
             else if (ViewState.FractalType == FractalType.Mandelbox)
                 ViewState.FractalParameters.MandelboxCameraDistance = Math.Clamp(
                     ViewState.FractalParameters.MandelboxCameraDistance + delta, 0.1, 500.0);
+            else if (ViewState.FractalType == FractalType.AmazingOctahedron)   // #2229
+                ViewState.FractalParameters.AmazingOctaCameraDistance = Math.Clamp(
+                    ViewState.FractalParameters.AmazingOctaCameraDistance + delta, 0.1, 500.0);
             else if (ViewState.FractalType == FractalType.Kifs)
                 ViewState.FractalParameters.KifsCameraDistance = Math.Clamp(
                     ViewState.FractalParameters.KifsCameraDistance + delta, 0.1, 500.0);
@@ -718,6 +727,8 @@ namespace FracturingFog.Input
                 ViewState.FractalParameters.BulbCameraTheta = NormalizeAngle(ViewState.FractalParameters.BulbCameraTheta + delta);
             else if (ViewState.FractalType == FractalType.Mandelbox)
                 ViewState.FractalParameters.MandelboxCameraTheta = NormalizeAngle(ViewState.FractalParameters.MandelboxCameraTheta + delta);
+            else if (ViewState.FractalType == FractalType.AmazingOctahedron)
+                ViewState.FractalParameters.AmazingOctaCameraTheta = NormalizeAngle(ViewState.FractalParameters.AmazingOctaCameraTheta + delta);
             else if (ViewState.FractalType == FractalType.Kifs)
                 ViewState.FractalParameters.KifsCameraTheta = NormalizeAngle(ViewState.FractalParameters.KifsCameraTheta + delta);
             else if (ViewState.FractalType == FractalType.QuaternionJulia)
@@ -757,6 +768,9 @@ namespace FracturingFog.Input
             else if (ViewState.FractalType == FractalType.Mandelbox)
                 ViewState.FractalParameters.MandelboxCameraPhi = Math.Clamp(
                     ViewState.FractalParameters.MandelboxCameraPhi + delta, phiMin, phiMax);
+            else if (ViewState.FractalType == FractalType.AmazingOctahedron)
+                ViewState.FractalParameters.AmazingOctaCameraPhi = Math.Clamp(
+                    ViewState.FractalParameters.AmazingOctaCameraPhi + delta, phiMin, phiMax);
             else if (ViewState.FractalType == FractalType.Kifs)
                 ViewState.FractalParameters.KifsCameraPhi = Math.Clamp(
                     ViewState.FractalParameters.KifsCameraPhi + delta, phiMin, phiMax);
@@ -802,6 +816,8 @@ namespace FracturingFog.Input
                 ViewState.FractalParameters.BulbLightTheta = NormalizeAngle(ViewState.FractalParameters.BulbLightTheta + delta);
             else if (ViewState.FractalType == FractalType.Mandelbox)
                 ViewState.FractalParameters.MandelboxLightTheta = NormalizeAngle(ViewState.FractalParameters.MandelboxLightTheta + delta);
+            else if (ViewState.FractalType == FractalType.AmazingOctahedron)
+                ViewState.FractalParameters.AmazingOctaLightTheta = NormalizeAngle(ViewState.FractalParameters.AmazingOctaLightTheta + delta);
             else if (ViewState.FractalType == FractalType.Kifs)
                 ViewState.FractalParameters.KifsLightTheta = NormalizeAngle(ViewState.FractalParameters.KifsLightTheta + delta);
             else if (ViewState.FractalType == FractalType.QuaternionJulia)
@@ -833,6 +849,9 @@ namespace FracturingFog.Input
             else if (ViewState.FractalType == FractalType.Mandelbox)
                 ViewState.FractalParameters.MandelboxLightPhi = Math.Clamp(
                     ViewState.FractalParameters.MandelboxLightPhi + delta, phiMin, phiMax);
+            else if (ViewState.FractalType == FractalType.AmazingOctahedron)
+                ViewState.FractalParameters.AmazingOctaLightPhi = Math.Clamp(
+                    ViewState.FractalParameters.AmazingOctaLightPhi + delta, phiMin, phiMax);
             else if (ViewState.FractalType == FractalType.Kifs)
                 ViewState.FractalParameters.KifsLightPhi = Math.Clamp(
                     ViewState.FractalParameters.KifsLightPhi + delta, phiMin, phiMax);

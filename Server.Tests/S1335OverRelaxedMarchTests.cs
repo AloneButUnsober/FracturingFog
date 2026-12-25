@@ -220,6 +220,7 @@ public sealed class S1335OverRelaxedMarchTests(ITestOutputHelper output)
         nameof(FractalParameters.KifsMaxSteps), nameof(FractalParameters.QJuliaMaxSteps),
         nameof(FractalParameters.QMandelMaxSteps), nameof(FractalParameters.BicomplexMaxSteps),
         nameof(FractalParameters.CoquaternionMaxSteps), nameof(FractalParameters.DualOrbitVolumeMaxSteps),
+        nameof(FractalParameters.AmazingOctaMaxSteps),   // #2229
     };
 
     private static Frame Render(FractalType type, double omega, bool gpu = false, int stepCap = 0, int w = W, double zoom = 1.0)

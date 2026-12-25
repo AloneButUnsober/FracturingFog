@@ -394,6 +394,9 @@ the shell body. The map and its distance rule are Pupukuusikko's
 Amazing Box. Try **Fold**, **Scale** and **ShellRadius** first, or turn on
 Julia mode. This estimator runs on the CPU only.
 
+The built-in type [Amazing Octahedron](../3d-4d/amazing-octahedron.md) draws the
+same map without an equation, faster and also on the GPU.
+
 Camera note: the User Bulb camera hard-codes world-up +Y, so the
 reference Fragmentarium framing (Up = (0,0,1)) is not literally
 reproducible; the preset sets a sensible default distance instead.

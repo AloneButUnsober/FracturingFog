@@ -124,7 +124,7 @@ public sealed class Froxel3DGpuTests
 
     // ── Hybrid frame vs full CPU frame, every GPU family ──────────────────
 
-    public enum Family { Mandelbulb, Mandelbox, Menger, Sierpinski, QuatJulia, QuatMandelbrot, Kleinian, Bicomplex, Coquaternion }
+    public enum Family { Mandelbulb, Mandelbox, Menger, Sierpinski, QuatJulia, QuatMandelbrot, Kleinian, Bicomplex, Coquaternion, AmazingOctahedron }
 
     private static uint[] Render(Family fam, bool gpu, double fog)
     {
@@ -148,6 +148,7 @@ public sealed class Froxel3DGpuTests
             Family.QuatMandelbrot => new QuatMandelbrotCalculator(W, H),
             Family.Kleinian       => new KleinianCalculator(W, H),
             Family.Coquaternion   => new CoquaternionMandelbrotCalculator(W, H),   // #1173-G
+            Family.AmazingOctahedron => new AmazingOctahedronCalculator(W, H),   // #2229
             _                     => (object)new BicomplexMandelbrotCalculator(W, H),
         };
         calc.ColorMap = ColorPalette.BuiltIns[0];
@@ -172,6 +173,7 @@ public sealed class Froxel3DGpuTests
     [InlineData(Family.Kleinian)]
     [InlineData(Family.Bicomplex)]
     [InlineData(Family.Coquaternion)]
+    [InlineData(Family.AmazingOctahedron)]
     public void GpuTracePlusFroxel_MatchesTheCpuFroxelFrame_OnTheHaze(Family fam)
     {
         const double fog = 0.05;

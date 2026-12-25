@@ -28,6 +28,7 @@ public static class MiniMapDefaults
     {
         FractalType.Mandelbulb => false,
         FractalType.Mandelbox  => false,
+        FractalType.AmazingOctahedron => false,   // #2229
         FractalType.Kifs       => false,
         FractalType.QuaternionJulia => false,
         FractalType.QuaternionMandelbrot => false,
@@ -84,6 +85,7 @@ public static class MiniMapDefaults
         FractalType.Secant           => new( 0.0,  0.0, 0.9),
         FractalType.Spider           => new( 0.0,  0.0, 1.0),
         FractalType.Mandelbox        => new( 0.0,  0.0, 1.0),
+        FractalType.AmazingOctahedron => new( 0.0,  0.0, 1.0),   // #2229
         FractalType.Kifs             => new( 0.0,  0.0, 1.0),
         FractalType.QuaternionJulia  => new( 0.0,  0.0, 1.0),
         FractalType.QuaternionMandelbrot => new( 0.0,  0.0, 1.0),

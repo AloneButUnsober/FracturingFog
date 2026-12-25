@@ -139,6 +139,7 @@ namespace FracturingFog.Models
             {FractalType.Secant, "Secant" },
             {FractalType.Spider, "Spider" },
             {FractalType.Mandelbox, "Mandelbox" },
+            {FractalType.AmazingOctahedron, "Amazing Octahedron" },   // #2229
             {FractalType.Kifs, "KIFS" },
             {FractalType.QuaternionJulia, "Quaternion Julia" },
             {FractalType.QuaternionMandelbrot, "Quaternion Mandelbrot" },

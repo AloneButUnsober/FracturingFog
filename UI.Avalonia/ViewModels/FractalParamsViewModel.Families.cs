@@ -46,7 +46,8 @@ public sealed partial class FractalParamsViewModel
 
     /// <summary>Shape: the formula's own parameters and the camera.</summary>
     public bool RmShapeTab => IsMandelbulb || IsMandelbox || IsKifs || IsQuatJulia || IsQuatMandelbrot
-        || IsBicomplexMandelbrot || IsCoquaternion || IsDualOrbitVolume || IsMirrorSpheres || IsKleinian;
+        || IsBicomplexMandelbrot || IsCoquaternion || IsDualOrbitVolume || IsMirrorSpheres || IsKleinian
+        || IsAmazingOctahedron;   // #2229
 
     /// <summary>4D slice: where the 3D cut sits in the fourth dimension.</summary>
     public bool RmSliceTab => IsQuatJulia || IsQuatMandelbrot || IsBicomplexMandelbrot || IsCoquaternion

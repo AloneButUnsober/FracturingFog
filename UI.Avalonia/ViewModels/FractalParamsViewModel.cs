@@ -608,7 +608,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     public bool IsAny3DRaymarcher =>
         IsMandelbulb || IsMandelbox || IsKifs
         || IsQuatJulia || IsQuatMandelbrot
-        || IsBicomplexMandelbrot || IsCoquaternion || IsKleinian || IsDualOrbitVolume
+        || IsBicomplexMandelbrot || IsCoquaternion || IsKleinian || IsDualOrbitVolume || IsAmazingOctahedron
         || FractalType == FractalType.UserBulb;
 
     /// <summary>Show the "Open Lighting &amp; FX" launcher when the full shading
@@ -753,7 +753,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
 
     public bool HasNoParams =>
         !(IsJulia || IsMultibrot || IsPhoenix || IsGlynn || IsLogistic || IsLyapunov || IsTranscendentalJulia || IsSpider || IsNewtonOrNova || IsIFS
-          || IsLSystem || IsStrangeAttractor || IsBuddhaBrot || IsMandelbulb || IsMandelbox || IsKifs
+          || IsLSystem || IsStrangeAttractor || IsBuddhaBrot || IsMandelbulb || IsMandelbox || IsAmazingOctahedron || IsKifs
           || IsQuatJulia || IsQuatMandelbrot || IsPlasma || IsAcidWarp || IsFlame || IsApollonian || IsKleinian || IsMirrorSpheres
           || IsBicomplexMandelbrot || IsCoquaternion || IsDualOrbitVolume || IsDla || IsRandomTile || IsChaoticBilliard || IsBilliardRays || IsBlackHoleShadow || IsHenonHeilesBasins || IsThreeBodyBasins || IsMagnetisedBlackHole || IsSpinningBinaryBasins || IsMixmasterBasins || IsBlackHoleRingOrbits || IsUserPotentialBasins || IsUserHamiltonianBasins || IsUserSystemBasins || IsUserSystemVolume || IsMicrolensingMap || IsMathPlane || IsSlitCascade || IsTalbotCarpet || IsPrecisionField || IsDualOrbitEscape || IsIndrasPearls || IsInteriorAlphaApplicable || IsRelief2DApplicable || IsAdaptiveAa2D
           || IsCosmicWeb

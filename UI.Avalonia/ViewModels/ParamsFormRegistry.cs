@@ -44,6 +44,7 @@ public static class ParamsFormRegistry
             or FractalType.QuaternionJulia or FractalType.QuaternionMandelbrot
             or FractalType.BicomplexMandelbrot or FractalType.Coquaternion
             or FractalType.Julibrot or FractalType.MirrorSpheres or FractalType.Kleinian
+            or FractalType.AmazingOctahedron
             or FractalType.UserBulb => ParamsTemplate.Raymarch3D,
 
         FractalType.IFS or FractalType.LSystem or FractalType.StrangeAttractor

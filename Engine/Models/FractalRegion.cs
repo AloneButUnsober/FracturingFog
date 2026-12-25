@@ -1445,6 +1445,24 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public double? MandelboxFixedRadius { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? MandelboxMinRadius { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? MandelboxIterations { get; set; }
+        // #2229 - Amazing Octahedron (each omitted at its default).
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaScale { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaFold { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaInversionRadius { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaInnerRadius { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaShellRadius { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? AmazingOctaIterations { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaBailout { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaDeMultiplier { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? AmazingOctaStepRule { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public bool? AmazingOctaJulia { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaJuliaX { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaJuliaY { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaJuliaZ { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? AmazingOctaColorSource { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? AmazingOctaColorIterations { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? AmazingOctaMaxSteps { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? AmazingOctaEpsilon { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? KifsFold { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? KifsScale { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? KifsOffsetX { get; set; }
@@ -1572,6 +1590,7 @@ namespace FracturingFog.Models
         {
             FractalType.Mandelbulb => (p.BulbCameraDistance, p.BulbCameraTheta, p.BulbCameraPhi),
             FractalType.Mandelbox => (p.MandelboxCameraDistance, p.MandelboxCameraTheta, p.MandelboxCameraPhi),
+            FractalType.AmazingOctahedron => (p.AmazingOctaCameraDistance, p.AmazingOctaCameraTheta, p.AmazingOctaCameraPhi),   // #2229
             FractalType.Kifs => (p.KifsCameraDistance, p.KifsCameraTheta, p.KifsCameraPhi),
             FractalType.QuaternionJulia => (p.QJuliaCameraDistance, p.QJuliaCameraTheta, p.QJuliaCameraPhi),
             FractalType.QuaternionMandelbrot => (p.QMandelCameraDistance, p.QMandelCameraTheta, p.QMandelCameraPhi),
@@ -2125,6 +2144,30 @@ namespace FracturingFog.Models
                     MandelboxFixedRadius = Nd(p.MandelboxFixedRadius, D.MandelboxFixedRadius),
                     MandelboxMinRadius = Nd(p.MandelboxMinRadius, D.MandelboxMinRadius),
                     MandelboxIterations = Ni(p.MandelboxIterations, D.MandelboxIterations),
+                },
+                FractalType.AmazingOctahedron => new RegionFractalParams   // #2229
+                {
+                    Cam3DFamily = (int)type,
+                    Cam3DDistance = p.AmazingOctaCameraDistance,
+                    Cam3DTheta = p.AmazingOctaCameraTheta,
+                    Cam3DPhi = p.AmazingOctaCameraPhi,
+                    AmazingOctaScale = Nd(p.AmazingOctaScale, D.AmazingOctaScale),
+                    AmazingOctaFold = Nd(p.AmazingOctaFold, D.AmazingOctaFold),
+                    AmazingOctaInversionRadius = Nd(p.AmazingOctaInversionRadius, D.AmazingOctaInversionRadius),
+                    AmazingOctaInnerRadius = Nd(p.AmazingOctaInnerRadius, D.AmazingOctaInnerRadius),
+                    AmazingOctaShellRadius = Nd(p.AmazingOctaShellRadius, D.AmazingOctaShellRadius),
+                    AmazingOctaIterations = Ni(p.AmazingOctaIterations, D.AmazingOctaIterations),
+                    AmazingOctaBailout = Nd(p.AmazingOctaBailout, D.AmazingOctaBailout),
+                    AmazingOctaDeMultiplier = Nd(p.AmazingOctaDeMultiplier, D.AmazingOctaDeMultiplier),
+                    AmazingOctaStepRule = p.AmazingOctaStepRule != D.AmazingOctaStepRule ? (int)p.AmazingOctaStepRule : null,
+                    AmazingOctaJulia = p.AmazingOctaJulia ? true : null,
+                    AmazingOctaJuliaX = Nd(p.AmazingOctaJuliaX, D.AmazingOctaJuliaX),
+                    AmazingOctaJuliaY = Nd(p.AmazingOctaJuliaY, D.AmazingOctaJuliaY),
+                    AmazingOctaJuliaZ = Nd(p.AmazingOctaJuliaZ, D.AmazingOctaJuliaZ),
+                    AmazingOctaColorSource = p.AmazingOctaColorSource != D.AmazingOctaColorSource ? (int)p.AmazingOctaColorSource : null,
+                    AmazingOctaColorIterations = Ni(p.AmazingOctaColorIterations, D.AmazingOctaColorIterations),
+                    AmazingOctaMaxSteps = Ni(p.AmazingOctaMaxSteps, D.AmazingOctaMaxSteps),
+                    AmazingOctaEpsilon = Nd(p.AmazingOctaEpsilon, D.AmazingOctaEpsilon),
                 },
                 FractalType.Kifs => new RegionFractalParams
                 {
@@ -3629,6 +3672,9 @@ namespace FracturingFog.Models
                     case FractalType.Mandelbox:
                         p.MandelboxCameraDistance = d; p.MandelboxCameraTheta = th; p.MandelboxCameraPhi = ph;
                         break;
+                    case FractalType.AmazingOctahedron:   // #2229
+                        p.AmazingOctaCameraDistance = d; p.AmazingOctaCameraTheta = th; p.AmazingOctaCameraPhi = ph;
+                        break;
                     case FractalType.Kifs:
                         p.KifsCameraDistance = d; p.KifsCameraTheta = th; p.KifsCameraPhi = ph;
                         break;
@@ -3979,6 +4025,23 @@ namespace FracturingFog.Models
             if (MandelboxFixedRadius.HasValue) p.MandelboxFixedRadius = MandelboxFixedRadius.Value;
             if (MandelboxMinRadius.HasValue) p.MandelboxMinRadius = MandelboxMinRadius.Value;
             if (MandelboxIterations.HasValue) p.MandelboxIterations = MandelboxIterations.Value;
+            if (AmazingOctaScale.HasValue) p.AmazingOctaScale = AmazingOctaScale.Value;   // #2229
+            if (AmazingOctaFold.HasValue) p.AmazingOctaFold = AmazingOctaFold.Value;
+            if (AmazingOctaInversionRadius.HasValue) p.AmazingOctaInversionRadius = AmazingOctaInversionRadius.Value;
+            if (AmazingOctaInnerRadius.HasValue) p.AmazingOctaInnerRadius = AmazingOctaInnerRadius.Value;
+            if (AmazingOctaShellRadius.HasValue) p.AmazingOctaShellRadius = AmazingOctaShellRadius.Value;
+            if (AmazingOctaIterations.HasValue) p.AmazingOctaIterations = AmazingOctaIterations.Value;
+            if (AmazingOctaBailout.HasValue) p.AmazingOctaBailout = AmazingOctaBailout.Value;
+            if (AmazingOctaDeMultiplier.HasValue) p.AmazingOctaDeMultiplier = AmazingOctaDeMultiplier.Value;
+            if (AmazingOctaStepRule.HasValue) p.AmazingOctaStepRule = (FracturingFog.AmazingOctaStepRule)AmazingOctaStepRule.Value;
+            if (AmazingOctaJulia.HasValue) p.AmazingOctaJulia = AmazingOctaJulia.Value;
+            if (AmazingOctaJuliaX.HasValue) p.AmazingOctaJuliaX = AmazingOctaJuliaX.Value;
+            if (AmazingOctaJuliaY.HasValue) p.AmazingOctaJuliaY = AmazingOctaJuliaY.Value;
+            if (AmazingOctaJuliaZ.HasValue) p.AmazingOctaJuliaZ = AmazingOctaJuliaZ.Value;
+            if (AmazingOctaColorSource.HasValue) p.AmazingOctaColorSource = (FracturingFog.AmazingOctaColorSource)AmazingOctaColorSource.Value;
+            if (AmazingOctaColorIterations.HasValue) p.AmazingOctaColorIterations = AmazingOctaColorIterations.Value;
+            if (AmazingOctaMaxSteps.HasValue) p.AmazingOctaMaxSteps = AmazingOctaMaxSteps.Value;
+            if (AmazingOctaEpsilon.HasValue) p.AmazingOctaEpsilon = AmazingOctaEpsilon.Value;
             if (KifsFold.HasValue) p.KifsFold = (KifsFoldKind)KifsFold.Value;
             if (KifsScale.HasValue) p.KifsScale = KifsScale.Value;
             if (KifsOffsetX.HasValue) p.KifsOffsetX = KifsOffsetX.Value;
@@ -4671,6 +4734,98 @@ namespace FracturingFog.Models
                 RegionType  = RegionType.BuiltIn,
                 FractalType = FractalType.Mandelbox,
                 QualityPreset = QualityPreset.Standard
+            },
+            // #2229 - Pupukuusikko's Amazing Octahedron. "Canonical" has the author's default numbers; the
+            // others are FF's own settings (the presets in the author's script were not available here).
+            new()
+            {
+                Name        = "Amazing Octahedron - Canonical",
+                CenterX     =  0.0,
+                CenterY     =  0.0,
+                Zoom        =  1.0,
+                Iterations  = 128,
+                Description = "Pupukuusikko's Amazing Octahedron at the author's default values (scale 1, fold 0.56, shell 0.32): the sphere inversion comes before the box fold, and the surface is a small sphere seen through every iterate.",
+                RegionType  = RegionType.BuiltIn,
+                FractalType = FractalType.AmazingOctahedron,
+                QualityPreset = QualityPreset.Standard,
+                Params      = new RegionFractalParams
+                {
+                    Cam3DFamily = (int)FractalType.AmazingOctahedron,
+                    Cam3DDistance = 2.0, Cam3DTheta = 0.6, Cam3DPhi = 1.15,
+                },
+            },
+            new()
+            {
+                Name        = "Amazing Octahedron - Spined Edges",
+                CenterX     =  0.0,
+                CenterY     =  0.0,
+                Zoom        =  1.0,
+                Iterations  = 128,
+                Description = "Fold 0.4: the faces close up into nearly flat plates and the twelve edges grow a ridge of spines. The step factor is halved because the author's distance steps through this one.",
+                RegionType  = RegionType.BuiltIn,
+                FractalType = FractalType.AmazingOctahedron,
+                QualityPreset = QualityPreset.Standard,
+                Params      = new RegionFractalParams
+                {
+                    Cam3DFamily = (int)FractalType.AmazingOctahedron,
+                    Cam3DDistance = 2.0, Cam3DTheta = 0.5, Cam3DPhi = 1.2,
+                    AmazingOctaFold = 0.4, AmazingOctaDeMultiplier = 0.25,
+                },
+            },
+            new()
+            {
+                Name        = "Amazing Octahedron - Pearls",
+                CenterX     =  0.0,
+                CenterY     =  0.0,
+                Zoom        =  1.0,
+                Iterations  = 128,
+                Description = "Shell radius 0.6: the sphere behind the surface is large enough to be seen, so the octahedron becomes a stack of pearls joined by thin necks.",
+                RegionType  = RegionType.BuiltIn,
+                FractalType = FractalType.AmazingOctahedron,
+                QualityPreset = QualityPreset.Standard,
+                Params      = new RegionFractalParams
+                {
+                    Cam3DFamily = (int)FractalType.AmazingOctahedron,
+                    Cam3DDistance = 2.0, Cam3DTheta = 0.55, Cam3DPhi = 1.1,
+                    AmazingOctaShellRadius = 0.6, AmazingOctaColorIterations = 1,
+                },
+            },
+            new()
+            {
+                Name        = "Amazing Octahedron - Julia Coral",
+                CenterX     =  0.0,
+                CenterY     =  0.0,
+                Zoom        =  1.0,
+                Iterations  = 128,
+                Description = "Julia mode at C = (0.8, 0.2, 0.2): the same inversion and fold, but one constant is added for every point. The Bound step rule and factor 1 march it without holes.",
+                RegionType  = RegionType.BuiltIn,
+                FractalType = FractalType.AmazingOctahedron,
+                QualityPreset = QualityPreset.Standard,
+                Params      = new RegionFractalParams
+                {
+                    Cam3DFamily = (int)FractalType.AmazingOctahedron,
+                    Cam3DDistance = 3.6, Cam3DTheta = 0.785, Cam3DPhi = 1.1,
+                    AmazingOctaJulia = true, AmazingOctaDeMultiplier = 1.0,
+                },
+            },
+            new()
+            {
+                Name        = "Amazing Octahedron - Julia Cube",
+                CenterX     =  0.0,
+                CenterY     =  0.0,
+                Zoom        =  1.0,
+                Iterations  = 128,
+                Description = "Julia mode with C on the cube diagonal, (0.35, 0.35, 0.35): a crusted cube with three-fold symmetry about that diagonal.",
+                RegionType  = RegionType.BuiltIn,
+                FractalType = FractalType.AmazingOctahedron,
+                QualityPreset = QualityPreset.Standard,
+                Params      = new RegionFractalParams
+                {
+                    Cam3DFamily = (int)FractalType.AmazingOctahedron,
+                    Cam3DDistance = 8.0, Cam3DTheta = 0.785, Cam3DPhi = 1.2,
+                    AmazingOctaJulia = true, AmazingOctaDeMultiplier = 1.0,
+                    AmazingOctaJuliaX = 0.35, AmazingOctaJuliaY = 0.35, AmazingOctaJuliaZ = 0.35,
+                },
             },
             new()
             {

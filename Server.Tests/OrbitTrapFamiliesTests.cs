@@ -40,6 +40,7 @@ public class OrbitTrapFamiliesTests
     [InlineData(FractalType.QuaternionMandelbrot)]
     [InlineData(FractalType.BicomplexMandelbrot)]
     [InlineData(FractalType.Kleinian)]
+    [InlineData(FractalType.AmazingOctahedron)]   // #2229
     public void Family_De_Advertises_A_Normalized_Varying_Orbit_Trap(FractalType type)
     {
         var de = RaymarchMeshSampler.For(type, Params());

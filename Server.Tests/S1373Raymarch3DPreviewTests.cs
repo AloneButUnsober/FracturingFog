@@ -38,7 +38,7 @@ public sealed class S1373Raymarch3DPreviewTests
 {
     private const int W = 96, H = 64;
 
-    public enum Family { Mandelbulb, Mandelbox, Menger, QuatJulia, QuatMandelbrot, Kleinian, Bicomplex, Coquaternion, DualOrbitVolume, UserBulb }
+    public enum Family { Mandelbulb, Mandelbox, Menger, QuatJulia, QuatMandelbrot, Kleinian, Bicomplex, Coquaternion, DualOrbitVolume, UserBulb, AmazingOctahedron }
 
     public static TheoryData<Family> Families()
     {
@@ -63,6 +63,7 @@ public sealed class S1373Raymarch3DPreviewTests
             Family.Bicomplex       => new BicomplexMandelbrotCalculator(w, h),
             Family.Coquaternion    => new CoquaternionMandelbrotCalculator(w, h),
             Family.DualOrbitVolume => new DualOrbitVolumeCalculator(w, h),
+            Family.AmazingOctahedron => new AmazingOctahedronCalculator(w, h),   // #2229
             _                      => new UserBulbCalculator(w, h),
         };
         c.ColorMap = ColorPalette.BuiltIns[0];

@@ -49,7 +49,7 @@ The shell is **Avalonia 12** — pure MVVM, and the only UI (the legacy WinForms
 |---|---|
 | Real-time interactivity | Pan, zoom, color-cycle with smooth feedback |
 | Extreme zoom depth | Quad-double precision out to ~5 × 10⁵⁸ |
-| ~38 fractal families | 2D escape-time: Mandelbrot, Julia, Burning Ship, Tricorn, Multibrot, Phoenix, Newton, Nova, Tear Drop, Magnet 1/2, Glynn, Halley, Secant, Spider. Histogram / orbit-replay: Buddhabrot, Nebulabrot, Anti-Buddhabrot, Anti-Nebulabrot, Logistic bifurcation. Procedural / stochastic: IFS, L-System, Strange Attractor, Plasma, Flame, Apollonian gasket, DLA. 3D raymarchers: Mandelbulb, Mandelbox, KIFS, Quaternion Julia, Quaternion Mandelbrot, Bicomplex Mandelbrot, Kleinian. Authoring: User Equation, Sandbox, User Bulb (3D). Plus CalcGen-generated family (Z² / Z³ / Z⁴ / Z⁵ / Tricorn / Burning Ship). |
+| ~38 fractal families | 2D escape-time: Mandelbrot, Julia, Burning Ship, Tricorn, Multibrot, Phoenix, Newton, Nova, Tear Drop, Magnet 1/2, Glynn, Halley, Secant, Spider. Histogram / orbit-replay: Buddhabrot, Nebulabrot, Anti-Buddhabrot, Anti-Nebulabrot, Logistic bifurcation. Procedural / stochastic: IFS, L-System, Strange Attractor, Plasma, Flame, Apollonian gasket, DLA. 3D raymarchers: Mandelbulb, Mandelbox, Amazing Octahedron, KIFS, Quaternion Julia, Quaternion Mandelbrot, Bicomplex Mandelbrot, Kleinian. Authoring: User Equation, Sandbox, User Bulb (3D). Plus CalcGen-generated family (Z² / Z³ / Z⁴ / Z⁵ / Tricorn / Burning Ship). |
 | 290+ color themes | Built-in palettes plus JSON-imported user themes plus algorithmic ColorGen DSL |
 | Full theme editor | Live-preview parameter tweaking with save/export + From-Image kmeans extractor |
 | Capture suite | PNG, multi-tile poster, fractal QR code, MP4 video (built-in + ffmpeg lossless), PNG sequence |
@@ -713,7 +713,7 @@ Press the Help button (or the corresponding floating-menu entry) to open the **F
 | **Authoring** | Sub-tabs: CalcGen / ColorGen |
 | **Batch / CLI** | Headless CLI reference |
 | **Client / Server** | Sub-tabs: Walkthrough / Server Admin |
-| **Mathematics** | ~34 sub-tabs covering every fractal family — escape-time (Mandelbrot / Julia / Burning Ship / Tricorn / Multibrot / Phoenix / Newton / Nova / Tear Drop / Magnet 1/2 / Glynn / Halley / Secant / Spider), histogram (Buddhabrot / Anti-Buddhabrot / Logistic), procedural (IFS / L-System / Strange Attractor / Plasma / Flame / Apollonian / DLA), 3D (Mandelbulb / Mandelbox / KIFS / Quaternion Julia/Mandelbrot / Bicomplex / Kleinian), authoring (User Equation / Sandbox / User Bulb), and the generated Mandelbrot Z² CalcGen demo |
+| **Mathematics** | ~34 sub-tabs covering every fractal family — escape-time (Mandelbrot / Julia / Burning Ship / Tricorn / Multibrot / Phoenix / Newton / Nova / Tear Drop / Magnet 1/2 / Glynn / Halley / Secant / Spider), histogram (Buddhabrot / Anti-Buddhabrot / Logistic), procedural (IFS / L-System / Strange Attractor / Plasma / Flame / Apollonian / DLA), 3D (Mandelbulb / Mandelbox / Amazing Octahedron / KIFS / Quaternion Julia/Mandelbrot / Bicomplex / Kleinian), authoring (User Equation / Sandbox / User Bulb), and the generated Mandelbrot Z² CalcGen demo |
 | **Bio** | Benoit Mandelbrot biography |
 | **Architecture** | Module-by-module overview for contributors |
 

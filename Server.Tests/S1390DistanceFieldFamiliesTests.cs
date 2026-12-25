@@ -43,9 +43,9 @@ public sealed class S1390DistanceFieldFamiliesTests(ITestOutputHelper output)
     private const int W = 128, H = 96;
     private static readonly double HalfDiag = Math.Sqrt(3) / 2;
 
-    public enum Family { Mandelbulb, Mandelbox, QuatJulia, QuatMandelbrot, Kleinian, Bicomplex, Coquaternion, JulibrotVolume }
+    public enum Family { Mandelbulb, Mandelbox, AmazingOctahedron, QuatJulia, QuatMandelbrot, Kleinian, Bicomplex, Coquaternion, JulibrotVolume }
 
-    private static readonly Family[] Wired = { Family.Mandelbulb, Family.Mandelbox };
+    private static readonly Family[] Wired = { Family.Mandelbulb, Family.Mandelbox, Family.AmazingOctahedron };
 
     public static TheoryData<Family> Families()
     {
@@ -78,6 +78,7 @@ public sealed class S1390DistanceFieldFamiliesTests(ITestOutputHelper output)
         {
             case Family.Mandelbulb: p.BulbCameraTheta += d; break;
             case Family.Mandelbox: p.MandelboxCameraTheta += d; break;
+            case Family.AmazingOctahedron: p.AmazingOctaCameraTheta += d; break;   // #2229
             case Family.QuatJulia: p.QJuliaCameraTheta += d; break;
             case Family.QuatMandelbrot: p.QMandelCameraTheta += d; break;
             case Family.Kleinian: p.KleinianCameraTheta += d; break;
@@ -93,6 +94,7 @@ public sealed class S1390DistanceFieldFamiliesTests(ITestOutputHelper output)
         {
             case Family.Mandelbulb: p.BulbIterations -= 2; break;
             case Family.Mandelbox: p.MandelboxIterations -= 2; break;
+            case Family.AmazingOctahedron: p.AmazingOctaIterations -= 26; break;   // the last ones of 30 change nothing
             case Family.QuatJulia: p.QJuliaIterations -= 2; break;
             case Family.QuatMandelbrot: p.QMandelIterations -= 2; break;
             case Family.Kleinian: p.KleinianIterations -= 2; break;
@@ -111,6 +113,7 @@ public sealed class S1390DistanceFieldFamiliesTests(ITestOutputHelper output)
         {
             Family.Mandelbulb => new MandelbulbCalculator(W, H) { FractalParameters = fp },
             Family.Mandelbox => new MandelboxCalculator(W, H) { FractalParameters = fp },
+            Family.AmazingOctahedron => new AmazingOctahedronCalculator(W, H) { FractalParameters = fp },
             Family.QuatJulia => new QuatJuliaCalculator(W, H) { FractalParameters = fp },
             Family.QuatMandelbrot => new QuatMandelbrotCalculator(W, H) { FractalParameters = fp },
             Family.Kleinian => new KleinianCalculator(W, H) { FractalParameters = fp },

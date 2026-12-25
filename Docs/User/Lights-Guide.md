@@ -64,8 +64,8 @@ fall.
 Lights apply to every **3D renderer**:
 
 - The **3D ray-marched fractals** — Mandelbulb, Mandelbox, Menger Sponge,
-  Sierpinski, Quaternion Julia, Quaternion Mandelbrot, Kleinian, Bicomplex, and
-  UserBulb.
+  Sierpinski, Quaternion Julia, Quaternion Mandelbrot, Kleinian, Bicomplex,
+  Amazing Octahedron, and UserBulb.
 - **2D escape-time fractals rendered through Relief 3D** (Mandelbrot, Julia,
   Burning Ship, Tricorn, …). Relief 3D is a lit heightfield, so a flat Mandelbrot
   region can cast real shadows once you enable it.
@@ -217,7 +217,7 @@ FracturingFog --batch --fractal Mandelbulb --zoom 1 \
   path and the 8 GPU 3D-fractal renderers, directional scenes stay on the GPU;
   positional (point/spot) scenes are correct everywhere and run on the GPU for
   relief and every 3D-fractal family — Mandelbulb, Mandelbox, the KIFS solids
-  (Menger, Sierpinski), quaternion Julia / Mandelbrot, Kleinian, bicomplex and
+  (Menger, Sierpinski), quaternion Julia / Mandelbrot, Kleinian, bicomplex, Amazing Octahedron and
   UserBulb (custom-equation). UserBulb's GPU shade lights with all three lights, like
   the other families.
 - **Area** softness needs shadows on. It now renders on the GPU across relief and

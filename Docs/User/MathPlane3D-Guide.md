@@ -123,7 +123,8 @@ On the render:
 
 A **fractal** object puts one of FF's 3D fractals into the scene as a mesh. Points, vectors and the map
 then act on it like any other surface. The supported types are Mandelbulb, Mandelbox, Kifs,
-QuaternionJulia, QuaternionMandelbrot, Kleinian, BicomplexMandelbrot, Coquaternion and Julibrot.
+QuaternionJulia, QuaternionMandelbrot, Kleinian, BicomplexMandelbrot, Coquaternion, Julibrot and
+AmazingOctahedron.
 - **The mesh** is the one the fractal's own **Export Mesh (OBJ / STL)…** (Fractal Params) writes: its distance estimate, meshed by
   marching cubes on the cube the fractal fits in.
   - It is a mesh, not the raymarched picture: fine detail below a cell is lost.

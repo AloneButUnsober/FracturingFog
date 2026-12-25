@@ -138,6 +138,7 @@ Don't re-run it: it would overwrite the pages.
 
 ### Fractal library: 3D + 4D
 
+- [Amazing Octahedron](library/3d-4d/amazing-octahedron.md)
 - [Bicomplex Mandelbrot](library/3d-4d/bicomplex-mandelbrot.md)
 - [KIFS](library/3d-4d/kifs.md)
 - [Kleinian](library/3d-4d/kleinian.md)

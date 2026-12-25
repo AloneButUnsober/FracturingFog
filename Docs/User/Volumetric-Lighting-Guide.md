@@ -335,7 +335,7 @@ GPU path is engaged — there are two, and they are not the same:
   [Relief 3D Cookbook](Relief3D-Cookbook.md) for relief-specific tuning).
 
 - **GPU: 3D-fractal kernels** (`Use GPU render` on Mandelbulb, Mandelbox,
-  the KIFS folds, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, Coquaternion,
+  the KIFS folds, Quaternion Julia/Mandelbrot, Kleinian, Bicomplex, Coquaternion, Amazing Octahedron,
   and UserBulb with Backend = GPU) — full volumetric parity with the CPU path:
   light color, phase, medium color, palette map.
   The screen-space effects (SSAO, tone map, bloom, screen-space depth of field,

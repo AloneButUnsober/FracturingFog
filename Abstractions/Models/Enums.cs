@@ -1353,6 +1353,45 @@ namespace FracturingFog
         /// orbit camera (the Cosmic Web volume renderer's camera and compositing, #2024).
         /// <c>UserSystemVolumeCalculator</c>. Tunables: the User System keys plus <c>UserSysVolume*</c>.</summary>
         UserSystemVolume,
+        /// <summary>#2229 - Pupukuusikko's Amazing Octahedron (fractalforums.org, topic 5705, 2026-12-09), a
+        /// variant of Tom Lowe's Amazing Box / Mandelbox: sphere inversion, then box fold, scale and + c,
+        /// drawn as a running minimum of the distance to a sphere shell. Raymarched
+        /// (<c>AmazingOctahedronCalculator</c>). Tunables: <c>AmazingOcta*</c>.</summary>
+        AmazingOctahedron,
+    }
+
+    /// <summary>#2229 - how far one march step of the Amazing Octahedron may go (before
+    /// <c>AmazingOctaDeMultiplier</c>).</summary>
+    public enum AmazingOctaStepRule
+    {
+        /// <summary><see cref="Bound"/> in Julia mode, <see cref="Published"/> otherwise.</summary>
+        Auto,
+        /// <summary>The author's distance | |z| - Shell | / dr. Quick, but an estimate: with a small
+        /// Fold, and nearly always in Julia mode, a step can pass through the surface.</summary>
+        Published,
+        /// <summary>The same distance with the bend of the sphere inversion taken into account: a proven
+        /// lower bound, so no step passes the surface even at multiplier 1. Many more steps outside
+        /// Julia mode.</summary>
+        Bound,
+    }
+
+    /// <summary>#2229 - what colours the Amazing Octahedron surface: how near the first iterates
+    /// (<c>AmazingOctaColorIterations</c>) come to something, or the step count.</summary>
+    public enum AmazingOctaColorSource
+    {
+        /// <summary>Distance to the origin, the default: shows the form best.</summary>
+        TrapRadius,
+        /// <summary>The nearest of the three coordinate planes and the squared distance to the origin:
+        /// <c>min(abs(vec4(z, dot(z,z))))</c>, the trap of the author's script.</summary>
+        TrapNearest,
+        /// <summary>Distance to the plane x = 0.</summary>
+        TrapX,
+        /// <summary>Distance to the plane y = 0.</summary>
+        TrapY,
+        /// <summary>Distance to the plane z = 0.</summary>
+        TrapZ,
+        /// <summary>Sphere-trace step count + depth, as the Mandelbox and most 3D families.</summary>
+        StepDepth,
     }
 
     /// <summary>Hole layout of <see cref="FractalType.BlackHoleShadow"/> (#1923).
@@ -1669,6 +1708,7 @@ namespace FracturingFog
             FractalType.Mandelbulb
                 or FractalType.Kleinian
                 or FractalType.Mandelbox
+                or FractalType.AmazingOctahedron   // #2229
                 or FractalType.QuaternionJulia
                 or FractalType.QuaternionMandelbrot
                 or FractalType.Kifs

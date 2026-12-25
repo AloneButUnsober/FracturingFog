@@ -111,7 +111,11 @@ on record — see [Corrected attributions](#corrected-attributions).
   fractalforums.org, posted 2026-12-09, <https://fractalforums.org/index.php?topic=5705.0>. Sphere inversion,
   then box fold, scale and + C; the distance is the running minimum of | |z| − shell | / dr. FF uses the map,
   the distance rule and the default values for the User Bulb preset *Amazing Octahedron (running shell DE)* and
-  the *Shell* distance body (#2228, `Abstractions/Models/UserBulbStore.cs`). The page was not reachable on
+  the *Shell* distance body (#2228, `Abstractions/Models/UserBulbStore.cs`), and for the built-in 3D type
+  *Amazing Octahedron* on the CPU and the GPU, with the components of the script's orbit trap min(abs(vec4(z, dot(z, z)))) as its colours
+  (#2229, `Engine/Calculators/AmazingOctahedronCalculator.cs`). The type's *Bound* step rule, which adds the
+  bend of the inversion to that distance, and its regions other than *Canonical* are FF's own; the presets in
+  the author's script were not available. The page was not reachable on
   2026-12-25; formula, author, date and address are as supplied by the project owner (see *Citations awaiting
   verification*). The post names the author's earlier *Twistbox*
   (<https://ff1.fractalforums.org/index.php?topic=25191>), which FF does not use.

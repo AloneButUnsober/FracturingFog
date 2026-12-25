@@ -192,6 +192,7 @@ knob the app rates expensive (see [Pitfalls](#5-pitfalls)).
 | Indra's Pearls | `IndrasMaskitMuRe` *E* | Rate, PingPong, Rms, 0.01..0.1/s |
 | Mandelbulb / User Bulb | `BulbPower` | §3.5 |
 | Mandelbox | `MandelboxScale` | Position, Bass, −2.0..−1.6, Smoothstep, release 0.5 |
+| Amazing Octahedron | `AmazingOctaFold` | Position, Bass, 0.45..0.6, Smoothstep, release 0.5 |
 | KIFS | `KifsOffsetX` | Position, Mid, −0.2..0.2 around the preset value |
 | Quaternion Julia / Mandelbrot, Bicomplex, Coquaternion | slice W | §3.6 |
 | Kleinian | `KleinianSphereScale` | Position, Bass, 0.9..1.1 |

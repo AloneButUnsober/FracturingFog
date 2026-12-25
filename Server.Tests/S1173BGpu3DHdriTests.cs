@@ -35,7 +35,7 @@ public sealed class S1173BGpu3DHdriTests
 
     private static readonly string[] s_families =
     {
-        "Mandelbulb", "Mandelbox", "Menger", "Sierpinski", "QuatJulia", "QuatMandel", "Kleinian", "Bicomplex", "Coquaternion",
+        "Mandelbulb", "Mandelbox", "Menger", "Sierpinski", "QuatJulia", "QuatMandel", "Kleinian", "Bicomplex", "Coquaternion", "AmazingOctahedron",
     };
 
     /// <summary>Each family with the sky backdrop on (miss pixels sample the HDRI) and
@@ -58,6 +58,7 @@ public sealed class S1173BGpu3DHdriTests
         "Kleinian" => new KleinianCalculator(W, H),
         "Bicomplex" => new BicomplexMandelbrotCalculator(W, H),
         "Coquaternion" => new CoquaternionMandelbrotCalculator(W, H),   // #1173-G
+        "AmazingOctahedron" => new AmazingOctahedronCalculator(W, H),   // #2229
         _ => throw new ArgumentException(family),
     };
 

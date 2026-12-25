@@ -66,9 +66,9 @@ public sealed class HelpCentre2092Tests
         var library = Nav[2].Children.Select(n => n.Label).ToList();
         Assert.Equal("Overview", library[0]);
         // #2094 added Tear Drop, Transcendental Julia, Precision Field, Julibrot Pair
-        // (2D) and Coquaternion, Julibrot (3D).
+        // (2D) and Coquaternion, Julibrot (3D). #2229 added Amazing Octahedron (3D).
         Assert.Contains("2D escape-time (18)", library);
-        Assert.Contains("3D + 4D (10)", library);
+        Assert.Contains("3D + 4D (11)", library);
         Assert.Contains("Scattering (13)", library);   // #2167 User System Volume
 
         var reference = Nav[4].Children.Select(n => n.Title).ToList();

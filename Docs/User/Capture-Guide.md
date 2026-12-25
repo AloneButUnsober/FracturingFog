@@ -421,7 +421,7 @@ fractal family, the same rules batch video and the video slideshow use:
 | Family | Auto motion |
 |---|---|
 | 2D escape-time (Mandelbrot, Julia, Newton, …) | The pan + zoom above |
-| Raymarched 3D (Mandelbulb, Mandelbox, KIFS, Quaternion, …) | Camera fly-in from 6× wider to the target framing (centre pinned) |
+| Raymarched 3D (Mandelbulb, Mandelbox, Amazing Octahedron, KIFS, Quaternion, …) | Camera fly-in from 6× wider to the target framing (centre pinned) |
 | Logistic, Acid Warp | Render the target, then sweep (Logistic scrolls its r-window, Acid Warp morphs its flow) |
 | Other non-spatial (Flame, Plasma, DLA, Buddhabrot, IFS, …) | Render the target once, then a slow Ken-Burns pan + zoom |
 
@@ -774,7 +774,7 @@ family, the same way the interactive video slideshow moves it:
 | Family | Default motion (`--video-motion auto`) |
 |---|---|
 | 2D escape-time (Mandelbrot, Julia, Newton, Apollonian, Generated, …) | Plane zoom from `--start-zoom` to the target. Julia / Phoenix / Glynn also drift their constant gently (`--no-drift` to keep it fixed). |
-| Raymarched 3D (Mandelbulb, Mandelbox, KIFS, Quaternion, Kleinian, …) | Camera dolly from 6× wider to the authored framing. Add `--orbit DEG` to swing the camera around. |
+| Raymarched 3D (Mandelbulb, Mandelbox, Amazing Octahedron, KIFS, Quaternion, Kleinian, …) | Camera dolly from 6× wider to the authored framing. Add `--orbit DEG` to swing the camera around. |
 | Logistic, AcidWarp | Param sweep (Logistic pans its r-window, AcidWarp morphs its flow). |
 | Other non-spatial (Flame, Plasma, DLA, Buddhabrot, IFS, …) | Rendered once, then a slow Ken-Burns pan + zoom. |
 

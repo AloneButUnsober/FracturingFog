@@ -76,6 +76,8 @@ public enum GpuFamily
     MandelboxHdri,
     // #1443 — Wada mirror spheres: the ILGPU trace (photo mode, free continuation on).
     MirrorSpheres,
+    // #2229 — Amazing Octahedron: the shared kernel over a distance struct.
+    AmazingOctahedron,
     Mandelbulb,
 }
 
@@ -95,7 +97,7 @@ public class GpuCalculatorBench
     [Params(GpuFamily.Mandelbox, GpuFamily.Menger, GpuFamily.Sierpinski,
             GpuFamily.Octahedron, GpuFamily.Dodecahedron, GpuFamily.MandelboxRot,
             GpuFamily.QJulia, GpuFamily.QMandel, GpuFamily.QMandelDual, GpuFamily.Kleinian, GpuFamily.KleinianNecklace, GpuFamily.Bicomplex,
-            GpuFamily.BicomplexR, GpuFamily.Coquaternion, GpuFamily.UserBulb, GpuFamily.MandelboxHdri, GpuFamily.MirrorSpheres, GpuFamily.Mandelbulb)]
+            GpuFamily.BicomplexR, GpuFamily.Coquaternion, GpuFamily.UserBulb, GpuFamily.MandelboxHdri, GpuFamily.MirrorSpheres, GpuFamily.AmazingOctahedron, GpuFamily.Mandelbulb)]
     public GpuFamily Family { get; set; }
 
     [Params(640, 1920)]
@@ -141,6 +143,7 @@ public class GpuCalculatorBench
             },
             GpuFamily.Bicomplex  => new BicomplexMandelbrotCalculator(Width, height) { FractalParameters = fp },
             GpuFamily.Coquaternion => new CoquaternionMandelbrotCalculator(Width, height) { FractalParameters = fp },
+            GpuFamily.AmazingOctahedron => new AmazingOctahedronCalculator(Width, height) { FractalParameters = fp },
             GpuFamily.UserBulb => new UserBulbCalculator(Width, height)
             {
                 FractalParameters = new FractalParameters

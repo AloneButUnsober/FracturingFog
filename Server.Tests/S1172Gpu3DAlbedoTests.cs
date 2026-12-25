@@ -30,7 +30,7 @@ public sealed class S1172Gpu3DAlbedoTests
 
     public static TheoryData<string> Families => new()
     {
-        "Mandelbulb", "Mandelbox", "Menger", "QuatJulia", "QuatMandel", "Kleinian", "Bicomplex", "Coquaternion",
+        "Mandelbulb", "Mandelbox", "Menger", "QuatJulia", "QuatMandel", "Kleinian", "Bicomplex", "Coquaternion", "AmazingOctahedron",
     };
 
     private static IFractalCalculator Make(string family) => family switch
@@ -43,6 +43,7 @@ public sealed class S1172Gpu3DAlbedoTests
         "Kleinian" => new KleinianCalculator(W, H),
         "Bicomplex" => new BicomplexMandelbrotCalculator(W, H),
         "Coquaternion" => new CoquaternionMandelbrotCalculator(W, H),   // #1173-G
+        "AmazingOctahedron" => new AmazingOctahedronCalculator(W, H),   // #2229
         _ => throw new ArgumentException(family),
     };
 

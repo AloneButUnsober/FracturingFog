@@ -664,6 +664,12 @@ their basins do not depend on it), so the C bar under the diagram is greyed with
 *C is not used in this view* and the C number box is disabled, with a tooltip giving the
 reason (#2281).
 
+**Amazing Octahedron** (#2229) is a 3D raymarched type with the **Shape** and **Quality** tabs. Shape
+has the scale, fold, inversion and shell of the formula, Julia mode with its constant C, the colour
+source and the camera. Quality has **Step rule**: *Published* is the author's quick distance, *Bound*
+never steps past the surface, and *Auto* picks Bound in Julia mode. See the
+[Amazing Octahedron](../Help/library/3d-4d/amazing-octahedron.md) help page.
+
 ### Library
 
 The **Library** (#2071; Control Center ▸ Library ▸ *Open Library…*) replaces the Asset Manager.
