@@ -160,6 +160,40 @@ iterations, cull radius and parameters (the KIFS example's scale made every late
 colour-banded balls). Two settings stay as they are: the lights (Lighting & FX's Light 1–3) and
 the CPU / GPU backend. The headless `--equation "<name>"` loads a saved bulb the same way.
 
+**In regions and on the command line (#2318).** A saved region keeps every setting that draws the
+bulb: Algebra, DE mode, KIFS scale, Julia mode and constant, slice W, the Quality tab, the colour
+driver and trap, FOV, clip plane, supersampling, the parameters, the chain and both non-escaping
+bodies. Recalling it starts from the saved bulb it names, then puts the region's own values on top,
+so a bulb you edited and never saved comes back too. A region made before this carries only power,
+iterations and time; it now shows the saved bulb's settings, where it used to keep whatever the
+previous bulb had left.
+
+The same settings are `--param` keys, and the Control Center **Command** builder writes the ones
+that need saying: those off their default, and those you set back to the default on a saved bulb
+that has something else. The keys are the setting's name with `UserBulb` in front:
+
+| Keys | Value |
+|---|---|
+| `UserBulbAxisMode`, `UserBulbDEMode`, `UserBulbColorDriver` | the name or its number, e.g. `UserBulbDEMode=NonEscaping` |
+| `UserBulbJuliaMode`, `UserBulbClipPlaneEnabled` | `true` / `false` |
+| `UserBulbJuliaCX` … `CW`, `UserBulbQuatSliceW`, `UserBulbKifsScale`, `UserBulbIterations`, `UserBulbMaxSteps`, `UserBulbEpsilon`, `UserBulbBailout`, `UserBulbCullRadius`, `UserBulbJacobianH`, `UserBulbOrbitTrapX` … `Z`, `UserBulbIterComponentAxis`, `UserBulbFovDegrees`, `UserBulbSuperSample`, `UserBulbClipPlaneNX` … `NZ`, `UserBulbClipPlaneD`, `UserBulbNonEscDEMultiplier`, `UserBulbNonEscStabilityAxis`, `UserBulbNonEscStabilityLimit`, `UserBulbNonEscBailout`, `UserBulbTime` | a number |
+| `UserBulbCameraDistance`, `UserBulbCameraTheta`, `UserBulbCameraPhi` | a number; angles in radians |
+| `UserBulbParams` | `Scale=1.2; Fold=0.56[0..2]`: value, and the slider's range if you want one. Set by name over the saved bulb's; `-Fold` removes one |
+| `UserBulbChain` | `s0: boxfold(z, 1) \|> s1: s0*2 + c`: the steps in order, each with its output name. Empty = no chain |
+| `UserBulbDeBody`, `UserBulbDistanceBody` | the body on one line, a new line as `\n`. Empty = none |
+
+A long text can come from a file: `--param UserBulbChain=@C:\in\chain.txt`. For example, a saved
+bulb with one parameter changed:
+
+```
+FracturingFog.exe --batch --fractal UserBulb ^
+                  --equation "Amazing Octahedron (running shell DE)" ^
+                  --param "UserBulbParams=ShellRadius=0.4" --out C:\out\octa.png
+```
+
+The CPU / GPU choice and temporal reuse are not carried: they change how the bulb is computed, not
+what it is.
+
 **Render inside the editor (#2067).** When the editor window is at least 1500 px wide, the live
 render appears inside it, to the right of the controls (drag the divider to share the space). A pill
 bar on top has **⧉ Float** (send the render back to its own window, and keep it there while you

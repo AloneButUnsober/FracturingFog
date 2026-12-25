@@ -874,7 +874,8 @@ namespace FracturingFog.Cli
             }
             // #1249 — a user-code type with no equation renders blank.
             if (UserCodeSource.IsUserCode(snap.Fractal)
-                && string.IsNullOrWhiteSpace(snap.EquationName) && string.IsNullOrWhiteSpace(snap.EquationSource))
+                && string.IsNullOrWhiteSpace(snap.EquationName) && string.IsNullOrWhiteSpace(snap.EquationSource)
+                && !snap.FamilyParams.Any(kv => kv.Key == nameof(FractalParameters.UserBulbChain) && !string.IsNullOrWhiteSpace(kv.Value)))   // #2318 — a chain draws without one
                 gaps.Add($"{snap.Fractal} has no equation (the render is blank) — write or load one first");
             if (!string.IsNullOrWhiteSpace(snap.LiveAnimationName))
                 gaps.Add($"Live animation '{snap.LiveAnimationName}' (a still shows one moment of it; for a video choose it under --animation)");

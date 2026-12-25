@@ -619,6 +619,11 @@ namespace FracturingFog.Models
         {
             if (p == null) return;
             RegionFractalParams.ResetFamilyToDefaults(FractalType, p);
+            // #2318 — a region of a saved bulb starts from that bulb's settings (its lighting and camera
+            // are the region's own, so only the family's parameters are taken).
+            if (FractalType == FractalType.UserBulb && RegionFractalParams.SavedBulb(UserBulbName) is { } bulb)
+                foreach (var pi in RegionFractalParams.FamilyProperties(FractalType.UserBulb))
+                    pi.SetValue(p, pi.GetValue(bulb));
             Params?.ApplyTo(p);
             p.CategoryColorsFamily = CategoryColourFamilies.Of(FractalType);   // #2267
         }
@@ -1367,6 +1372,53 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public int? BulbIterations { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? UserBulbIterations { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserBulbTime { get; set; }
+        // #2318 — the rest of what draws a User Bulb. The step source and its name stay on the
+        // region (or --equation / --equation-source). Not here: the CPU / GPU choice and temporal
+        // reuse, which are not part of the picture.
+        [JsonIgnore(Condition = OmitNull)] public int? UserBulbAxisMode { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserBulbDEMode { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbQuatSliceW { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public bool? UserBulbJuliaMode { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbJuliaCX { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbJuliaCY { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbJuliaCZ { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbJuliaCW { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserBulbMaxSteps { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbEpsilon { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbBailout { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbJacobianH { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbCullRadius { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbKifsScale { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbNonEscDEMultiplier { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserBulbNonEscStabilityAxis { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbNonEscStabilityLimit { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbNonEscBailout { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserBulbColorDriver { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbOrbitTrapX { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbOrbitTrapY { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbOrbitTrapZ { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserBulbIterComponentAxis { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbFovDegrees { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? UserBulbSuperSample { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public bool? UserBulbClipPlaneEnabled { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbClipPlaneNX { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbClipPlaneNY { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbClipPlaneNZ { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbClipPlaneD { get; set; }
+        /// <summary>#2318 — the named parameters as text, <c>Scale=1; Fold=0.56[0..2]</c>
+        /// (<see cref="UserBulbText.FormatParams"/>). Applied by name over the ones already there.</summary>
+        [JsonIgnore(Condition = OmitNull)] public string? UserBulbParams { get; set; }
+        /// <summary>#2318 — the chain as text, <c>s0: boxfold(z, 1) |> s1: s0*2 + c</c>
+        /// (<see cref="UserBulbText.FormatChain"/>); empty = no chain.</summary>
+        [JsonIgnore(Condition = OmitNull)] public string? UserBulbChain { get; set; }
+        /// <summary>#281 / #2228 / #2318 — the non-escaping estimator's own dr and distance bodies on
+        /// one line (<see cref="UserCodeSource.Encode"/>); empty = none.</summary>
+        [JsonIgnore(Condition = OmitNull)] public string? UserBulbDeBody { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public string? UserBulbDistanceBody { get; set; }
+        // #2318 — the camera: --param keys only. A region keeps it in its own UserBulbCamera* fields.
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbCameraDistance { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbCameraTheta { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? UserBulbCameraPhi { get; set; }
         // #1313 — the User Bulb dialog's lighting (lights, shadow, AO, fog, background) as
         // --param keys. Deliberately NOT captured by Snapshot(UserBulb): they are dialog-session
         // settings, not region-owned, so #960's family reset never clears them on recall and a
@@ -1422,6 +1474,73 @@ namespace FracturingFog.Models
         static double? Nd(double v, double d) => v != d ? v : null;
         static int? Ni(int v, int d) => v != d ? v : null;
 
+        // #2318 — a User Bulb setting is written when it is off its default, or when the saved bulb it
+        // came from has another value: that bulb is applied first (region recall, --equation NAME), so
+        // "off" must be written to win over it. A setting left out equals both, so the picture is the
+        // same with the saved bulb and, for a region that embeds its source, without it.
+        static T? Off<T>(T v, T d, T e) where T : struct
+            => EqualityComparer<T>.Default.Equals(v, d) && EqualityComparer<T>.Default.Equals(v, e) ? null : v;
+
+        /// <summary>#2318 — default parameters with the saved bulb <paramref name="name"/> on them, or
+        /// null when there is no such bulb.</summary>
+        internal static FractalParameters? SavedBulb(string? name)
+        {
+            if (string.IsNullOrWhiteSpace(name) || UserBulbStore.Instance.GetByName(name) is not { } entry) return null;
+            var q = new FractalParameters();
+            entry.ApplyTo(q);
+            return q;
+        }
+
+        static RegionFractalParams UserBulbSnapshotOf(FractalParameters p, FractalParameters D)
+        {
+            var E = SavedBulb(p.UserBulbName) ?? D;
+            static string? Body(string? v, string? e)
+            {
+                string t = UserCodeSource.Encode((v ?? "").Trim());
+                return t.Length == 0 && string.IsNullOrWhiteSpace(e) ? null : t;
+            }
+            return new RegionFractalParams
+            {
+                BulbPower = Nd(p.BulbPower, D.BulbPower),
+                UserBulbIterations = Off(p.UserBulbIterations, D.UserBulbIterations, E.UserBulbIterations),
+                UserBulbTime = Off(p.UserBulbTime, D.UserBulbTime, E.UserBulbTime),
+                UserBulbAxisMode = p.UserBulbAxisMode != D.UserBulbAxisMode || p.UserBulbAxisMode != E.UserBulbAxisMode ? (int)p.UserBulbAxisMode : null,
+                UserBulbDEMode = p.UserBulbDEMode != D.UserBulbDEMode || p.UserBulbDEMode != E.UserBulbDEMode ? (int)p.UserBulbDEMode : null,
+                UserBulbQuatSliceW = Off(p.UserBulbQuatSliceW, D.UserBulbQuatSliceW, E.UserBulbQuatSliceW),
+                UserBulbJuliaMode = Off(p.UserBulbJuliaMode, D.UserBulbJuliaMode, E.UserBulbJuliaMode),
+                UserBulbJuliaCX = Off(p.UserBulbJuliaCX, D.UserBulbJuliaCX, E.UserBulbJuliaCX),
+                UserBulbJuliaCY = Off(p.UserBulbJuliaCY, D.UserBulbJuliaCY, E.UserBulbJuliaCY),
+                UserBulbJuliaCZ = Off(p.UserBulbJuliaCZ, D.UserBulbJuliaCZ, E.UserBulbJuliaCZ),
+                UserBulbJuliaCW = Off(p.UserBulbJuliaCW, D.UserBulbJuliaCW, E.UserBulbJuliaCW),
+                UserBulbMaxSteps = Off(p.UserBulbMaxSteps, D.UserBulbMaxSteps, E.UserBulbMaxSteps),
+                UserBulbEpsilon = Off(p.UserBulbEpsilon, D.UserBulbEpsilon, E.UserBulbEpsilon),
+                UserBulbBailout = Off(p.UserBulbBailout, D.UserBulbBailout, E.UserBulbBailout),
+                UserBulbJacobianH = Off(p.UserBulbJacobianH, D.UserBulbJacobianH, E.UserBulbJacobianH),
+                UserBulbCullRadius = Off(p.UserBulbCullRadius, D.UserBulbCullRadius, E.UserBulbCullRadius),
+                UserBulbKifsScale = Off(p.UserBulbKifsScale, D.UserBulbKifsScale, E.UserBulbKifsScale),
+                UserBulbNonEscDEMultiplier = Off(p.UserBulbNonEscDEMultiplier, D.UserBulbNonEscDEMultiplier, E.UserBulbNonEscDEMultiplier),
+                UserBulbNonEscStabilityAxis = Off(p.UserBulbNonEscStabilityAxis, D.UserBulbNonEscStabilityAxis, E.UserBulbNonEscStabilityAxis),
+                UserBulbNonEscStabilityLimit = Off(p.UserBulbNonEscStabilityLimit, D.UserBulbNonEscStabilityLimit, E.UserBulbNonEscStabilityLimit),
+                UserBulbNonEscBailout = Off(p.UserBulbNonEscBailout, D.UserBulbNonEscBailout, E.UserBulbNonEscBailout),
+                UserBulbColorDriver = p.UserBulbColorDriver != D.UserBulbColorDriver || p.UserBulbColorDriver != E.UserBulbColorDriver ? (int)p.UserBulbColorDriver : null,
+                UserBulbOrbitTrapX = Off(p.UserBulbOrbitTrapX, D.UserBulbOrbitTrapX, E.UserBulbOrbitTrapX),
+                UserBulbOrbitTrapY = Off(p.UserBulbOrbitTrapY, D.UserBulbOrbitTrapY, E.UserBulbOrbitTrapY),
+                UserBulbOrbitTrapZ = Off(p.UserBulbOrbitTrapZ, D.UserBulbOrbitTrapZ, E.UserBulbOrbitTrapZ),
+                UserBulbIterComponentAxis = Off(p.UserBulbIterComponentAxis, D.UserBulbIterComponentAxis, E.UserBulbIterComponentAxis),
+                UserBulbFovDegrees = Off(p.UserBulbFovDegrees, D.UserBulbFovDegrees, E.UserBulbFovDegrees),
+                UserBulbSuperSample = Off(p.UserBulbSuperSample, D.UserBulbSuperSample, E.UserBulbSuperSample),
+                UserBulbClipPlaneEnabled = Off(p.UserBulbClipPlaneEnabled, D.UserBulbClipPlaneEnabled, E.UserBulbClipPlaneEnabled),
+                UserBulbClipPlaneNX = Off(p.UserBulbClipPlaneNX, D.UserBulbClipPlaneNX, E.UserBulbClipPlaneNX),
+                UserBulbClipPlaneNY = Off(p.UserBulbClipPlaneNY, D.UserBulbClipPlaneNY, E.UserBulbClipPlaneNY),
+                UserBulbClipPlaneNZ = Off(p.UserBulbClipPlaneNZ, D.UserBulbClipPlaneNZ, E.UserBulbClipPlaneNZ),
+                UserBulbClipPlaneD = Off(p.UserBulbClipPlaneD, D.UserBulbClipPlaneD, E.UserBulbClipPlaneD),
+                UserBulbParams = UserBulbText.FormatParams(p.UserBulbParams, E.UserBulbParams),
+                UserBulbChain = UserBulbText.FormatChain(p.UserBulbChain, E.UserBulbChain),
+                UserBulbDeBody = Body(p.UserBulbDeBody, E.UserBulbDeBody),
+                UserBulbDistanceBody = Body(p.UserBulbDistanceBody, E.UserBulbDistanceBody),
+            };
+        }
+
         /// <summary>
         /// Capture the P1-relevant parameters for <paramref name="type"/> from a
         /// live <paramref name="p"/>. Returns null when the family needs nothing
@@ -1472,34 +1591,37 @@ namespace FracturingFog.Models
         /// type has none. <see cref="ApplyTo"/> is null-guarded per field, so
         /// re-applying this touches ONLY the camera — an orbit can drive the
         /// azimuth every frame without resetting other (possibly animated) params.</summary>
-        /// <summary>#1313 — the User Bulb dialog's lighting that is off its default, as --param
+        /// <summary>#1313 — the User Bulb dialog's lighting and camera (#2318) that are off their default, as --param
         /// keys (null when all are stock). Kept apart from <see cref="Snapshot"/> so the region
         /// family does not own them (see the key declarations).</summary>
         public static RegionFractalParams? UserBulbLightingSnapshot(FractalParameters? p)
         {
             if (p == null) return null;
             var D = new FractalParameters();
-            static T? Off<T>(T v, T d) where T : struct => EqualityComparer<T>.Default.Equals(v, d) ? null : v;
+            var E = SavedBulb(p.UserBulbName) ?? D;   // #2318
             var rp = new RegionFractalParams
             {
-                UserBulbLightTheta = Off(p.UserBulbLightTheta, D.UserBulbLightTheta),
-                UserBulbLightPhi = Off(p.UserBulbLightPhi, D.UserBulbLightPhi),
-                UserBulbLight1Intensity = Off(p.UserBulbLight1Intensity, D.UserBulbLight1Intensity),
-                UserBulbLight1Color = Off(p.UserBulbLight1Color, D.UserBulbLight1Color),
-                UserBulbLight2Theta = Off(p.UserBulbLight2Theta, D.UserBulbLight2Theta),
-                UserBulbLight2Phi = Off(p.UserBulbLight2Phi, D.UserBulbLight2Phi),
-                UserBulbLight2Intensity = Off(p.UserBulbLight2Intensity, D.UserBulbLight2Intensity),
-                UserBulbLight2Color = Off(p.UserBulbLight2Color, D.UserBulbLight2Color),
-                UserBulbLight3Theta = Off(p.UserBulbLight3Theta, D.UserBulbLight3Theta),
-                UserBulbLight3Phi = Off(p.UserBulbLight3Phi, D.UserBulbLight3Phi),
-                UserBulbLight3Intensity = Off(p.UserBulbLight3Intensity, D.UserBulbLight3Intensity),
-                UserBulbLight3Color = Off(p.UserBulbLight3Color, D.UserBulbLight3Color),
-                UserBulbShadowSoft = Off(p.UserBulbShadowSoft, D.UserBulbShadowSoft),
-                UserBulbAOSamples = Off(p.UserBulbAOSamples, D.UserBulbAOSamples),
-                UserBulbAOStrength = Off(p.UserBulbAOStrength, D.UserBulbAOStrength),
-                UserBulbFogDensity = Off(p.UserBulbFogDensity, D.UserBulbFogDensity),
-                UserBulbBgTopColor = Off(p.UserBulbBgTopColor, D.UserBulbBgTopColor),
-                UserBulbBgBottomColor = Off(p.UserBulbBgBottomColor, D.UserBulbBgBottomColor),
+                UserBulbCameraDistance = Off(p.UserBulbCameraDistance, D.UserBulbCameraDistance, E.UserBulbCameraDistance),   // #2318
+                UserBulbCameraTheta = Off(p.UserBulbCameraTheta, D.UserBulbCameraTheta, E.UserBulbCameraTheta),
+                UserBulbCameraPhi = Off(p.UserBulbCameraPhi, D.UserBulbCameraPhi, E.UserBulbCameraPhi),
+                UserBulbLightTheta = Off(p.UserBulbLightTheta, D.UserBulbLightTheta, E.UserBulbLightTheta),
+                UserBulbLightPhi = Off(p.UserBulbLightPhi, D.UserBulbLightPhi, E.UserBulbLightPhi),
+                UserBulbLight1Intensity = Off(p.UserBulbLight1Intensity, D.UserBulbLight1Intensity, E.UserBulbLight1Intensity),
+                UserBulbLight1Color = Off(p.UserBulbLight1Color, D.UserBulbLight1Color, E.UserBulbLight1Color),
+                UserBulbLight2Theta = Off(p.UserBulbLight2Theta, D.UserBulbLight2Theta, E.UserBulbLight2Theta),
+                UserBulbLight2Phi = Off(p.UserBulbLight2Phi, D.UserBulbLight2Phi, E.UserBulbLight2Phi),
+                UserBulbLight2Intensity = Off(p.UserBulbLight2Intensity, D.UserBulbLight2Intensity, E.UserBulbLight2Intensity),
+                UserBulbLight2Color = Off(p.UserBulbLight2Color, D.UserBulbLight2Color, E.UserBulbLight2Color),
+                UserBulbLight3Theta = Off(p.UserBulbLight3Theta, D.UserBulbLight3Theta, E.UserBulbLight3Theta),
+                UserBulbLight3Phi = Off(p.UserBulbLight3Phi, D.UserBulbLight3Phi, E.UserBulbLight3Phi),
+                UserBulbLight3Intensity = Off(p.UserBulbLight3Intensity, D.UserBulbLight3Intensity, E.UserBulbLight3Intensity),
+                UserBulbLight3Color = Off(p.UserBulbLight3Color, D.UserBulbLight3Color, E.UserBulbLight3Color),
+                UserBulbShadowSoft = Off(p.UserBulbShadowSoft, D.UserBulbShadowSoft, E.UserBulbShadowSoft),
+                UserBulbAOSamples = Off(p.UserBulbAOSamples, D.UserBulbAOSamples, E.UserBulbAOSamples),
+                UserBulbAOStrength = Off(p.UserBulbAOStrength, D.UserBulbAOStrength, E.UserBulbAOStrength),
+                UserBulbFogDensity = Off(p.UserBulbFogDensity, D.UserBulbFogDensity, E.UserBulbFogDensity),
+                UserBulbBgTopColor = Off(p.UserBulbBgTopColor, D.UserBulbBgTopColor, E.UserBulbBgTopColor),
+                UserBulbBgBottomColor = Off(p.UserBulbBgBottomColor, D.UserBulbBgBottomColor, E.UserBulbBgBottomColor),
             };
             return rp.ToKeyValues().Count > 0 ? rp : null;
         }
@@ -2428,13 +2550,8 @@ namespace FracturingFog.Models
                     UserEquationSmoothing = p.UserEquationSmoothing != D.UserEquationSmoothing ? (int)p.UserEquationSmoothing : null,   // #2127
                 },
                 // UserBulb keeps its source + dedicated camera on the region itself;
-                // the animatable power / iterations / time ride here.
-                FractalType.UserBulb => new RegionFractalParams
-                {
-                    BulbPower = Nd(p.BulbPower, D.BulbPower),
-                    UserBulbIterations = Ni(p.UserBulbIterations, D.UserBulbIterations),
-                    UserBulbTime = Nd(p.UserBulbTime, D.UserBulbTime),
-                },
+                // everything else that draws it rides here (#2318).
+                FractalType.UserBulb => UserBulbSnapshotOf(p, D),
                 // #1275 — Mandelbrot carries its BLA tolerance when it is not the
                 // default (null otherwise, so a stock region stays block-free).
                 FractalType.Mandelbrot => new RegionFractalParams
@@ -3076,6 +3193,11 @@ namespace FracturingFog.Models
                 return null;
             }
             if (rp == null) { error = "--param: no values."; return null; }
+            // #2318 — the texts with their own small syntax are checked here, so a typo is reported.
+            if (rp.UserBulbParams != null && !UserBulbText.TryApplyParams(rp.UserBulbParams, null, out _, out string? textError))
+            { error = $"--param {nameof(UserBulbParams)}: {textError}"; return null; }
+            if (rp.UserBulbChain != null && !UserBulbText.TryParseChain(rp.UserBulbChain, out _, out textError))
+            { error = $"--param {nameof(UserBulbChain)}: {textError}"; return null; }
 
             bool anyCamera = rp.Cam3DDistance.HasValue || rp.Cam3DTheta.HasValue || rp.Cam3DPhi.HasValue || rp.Cam3DSliceW.HasValue
                 || rp.Cam3DTargetX.HasValue || rp.Cam3DTargetY.HasValue || rp.Cam3DTargetZ.HasValue   // #2077
@@ -3794,6 +3916,47 @@ namespace FracturingFog.Models
             if (BulbIterations.HasValue) p.BulbIterations = BulbIterations.Value;
             if (UserBulbIterations.HasValue) p.UserBulbIterations = UserBulbIterations.Value;
             if (UserBulbTime.HasValue) p.UserBulbTime = UserBulbTime.Value;
+            // #2318
+            if (UserBulbAxisMode.HasValue) p.UserBulbAxisMode = (UserBulbAxisModeKind)UserBulbAxisMode.Value;
+            if (UserBulbDEMode.HasValue) p.UserBulbDEMode = (UserBulbDEModeKind)UserBulbDEMode.Value;
+            if (UserBulbQuatSliceW.HasValue) p.UserBulbQuatSliceW = UserBulbQuatSliceW.Value;
+            if (UserBulbJuliaMode.HasValue) p.UserBulbJuliaMode = UserBulbJuliaMode.Value;
+            if (UserBulbJuliaCX.HasValue) p.UserBulbJuliaCX = UserBulbJuliaCX.Value;
+            if (UserBulbJuliaCY.HasValue) p.UserBulbJuliaCY = UserBulbJuliaCY.Value;
+            if (UserBulbJuliaCZ.HasValue) p.UserBulbJuliaCZ = UserBulbJuliaCZ.Value;
+            if (UserBulbJuliaCW.HasValue) p.UserBulbJuliaCW = UserBulbJuliaCW.Value;
+            if (UserBulbMaxSteps.HasValue) p.UserBulbMaxSteps = UserBulbMaxSteps.Value;
+            if (UserBulbEpsilon.HasValue) p.UserBulbEpsilon = UserBulbEpsilon.Value;
+            if (UserBulbBailout.HasValue) p.UserBulbBailout = UserBulbBailout.Value;
+            if (UserBulbJacobianH.HasValue) p.UserBulbJacobianH = UserBulbJacobianH.Value;
+            if (UserBulbCullRadius.HasValue) p.UserBulbCullRadius = UserBulbCullRadius.Value;
+            if (UserBulbKifsScale.HasValue) p.UserBulbKifsScale = UserBulbKifsScale.Value;
+            if (UserBulbNonEscDEMultiplier.HasValue) p.UserBulbNonEscDEMultiplier = UserBulbNonEscDEMultiplier.Value;
+            if (UserBulbNonEscStabilityAxis.HasValue) p.UserBulbNonEscStabilityAxis = UserBulbNonEscStabilityAxis.Value;
+            if (UserBulbNonEscStabilityLimit.HasValue) p.UserBulbNonEscStabilityLimit = UserBulbNonEscStabilityLimit.Value;
+            if (UserBulbNonEscBailout.HasValue) p.UserBulbNonEscBailout = UserBulbNonEscBailout.Value;
+            if (UserBulbColorDriver.HasValue) p.UserBulbColorDriver = (BulbColorDriver)UserBulbColorDriver.Value;
+            if (UserBulbOrbitTrapX.HasValue) p.UserBulbOrbitTrapX = UserBulbOrbitTrapX.Value;
+            if (UserBulbOrbitTrapY.HasValue) p.UserBulbOrbitTrapY = UserBulbOrbitTrapY.Value;
+            if (UserBulbOrbitTrapZ.HasValue) p.UserBulbOrbitTrapZ = UserBulbOrbitTrapZ.Value;
+            if (UserBulbIterComponentAxis.HasValue) p.UserBulbIterComponentAxis = UserBulbIterComponentAxis.Value;
+            if (UserBulbFovDegrees.HasValue) p.UserBulbFovDegrees = UserBulbFovDegrees.Value;
+            if (UserBulbSuperSample.HasValue) p.UserBulbSuperSample = UserBulbSuperSample.Value;
+            if (UserBulbClipPlaneEnabled.HasValue) p.UserBulbClipPlaneEnabled = UserBulbClipPlaneEnabled.Value;
+            if (UserBulbClipPlaneNX.HasValue) p.UserBulbClipPlaneNX = UserBulbClipPlaneNX.Value;
+            if (UserBulbClipPlaneNY.HasValue) p.UserBulbClipPlaneNY = UserBulbClipPlaneNY.Value;
+            if (UserBulbClipPlaneNZ.HasValue) p.UserBulbClipPlaneNZ = UserBulbClipPlaneNZ.Value;
+            if (UserBulbClipPlaneD.HasValue) p.UserBulbClipPlaneD = UserBulbClipPlaneD.Value;
+            if (UserBulbParams != null && UserBulbText.TryApplyParams(UserBulbParams, p.UserBulbParams, out var bulbParams, out _))
+                p.UserBulbParams = bulbParams;
+            if (UserBulbChain != null && UserBulbText.TryParseChain(UserBulbChain, out var bulbChain, out _))
+                p.UserBulbChain = bulbChain;
+            if (UserBulbDeBody != null) p.UserBulbDeBody = BodyOrNull(UserBulbDeBody);
+            if (UserBulbDistanceBody != null) p.UserBulbDistanceBody = BodyOrNull(UserBulbDistanceBody);
+            static string? BodyOrNull(string text) => string.IsNullOrWhiteSpace(text) ? null : UserCodeSource.Decode(text);
+            if (UserBulbCameraDistance.HasValue) p.UserBulbCameraDistance = UserBulbCameraDistance.Value;
+            if (UserBulbCameraTheta.HasValue) p.UserBulbCameraTheta = UserBulbCameraTheta.Value;
+            if (UserBulbCameraPhi.HasValue) p.UserBulbCameraPhi = UserBulbCameraPhi.Value;
             if (UserBulbLightTheta.HasValue) p.UserBulbLightTheta = UserBulbLightTheta.Value;   // #1313
             if (UserBulbLightPhi.HasValue) p.UserBulbLightPhi = UserBulbLightPhi.Value;   // #1313
             if (UserBulbLight1Intensity.HasValue) p.UserBulbLight1Intensity = UserBulbLight1Intensity.Value;   // #1313

@@ -749,9 +749,12 @@ The settings that differ from the defaults go in `--param`: `UserEquationSeed`,
 `UserEquationEscapeRadius`, `UserEquationBailoutCondition`,
 `UserEquationBailoutReplacesModulus`, `UserEquationColorInterior`, `UserEquationSmoothing`,
 `UserEquationSamples`, `UserEquationRunColour`, `UserEquationRandomSeed`,
-`ChaosEarlyOut` and `ChaosEarlyOutLog10`. The Command
+`ChaosEarlyOut` and `ChaosEarlyOutLog10`. A User Bulb has a key for each of its settings,
+parameters, chain, bodies and camera (#2318; the table is in the
+[UserBulb Guide](UserBulb-Guide.md)). The Command
 builder writes all of this for you. It uses `--equation NAME` only when the saved
-equation matches the live one exactly (source and settings); otherwise it writes the
+equation matches the live one exactly (source and settings; for a Sandbox equation or a User
+Bulb the source is enough, and settings you changed follow as `--param`); otherwise it writes the
 source inline. Without any equation, `--fractal UserEquation` prints a note instead of
 a picture.
 

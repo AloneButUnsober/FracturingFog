@@ -24,7 +24,7 @@ namespace FracturingFog.Server.Tests;
 
 public sealed class S1313UserBulbLightingParamTests
 {
-    private static readonly string[] Keys =
+    internal static readonly string[] Keys =
     {
         "UserBulbLightTheta", "UserBulbLightPhi", "UserBulbLight1Intensity", "UserBulbLight1Color",
         "UserBulbLight2Theta", "UserBulbLight2Phi", "UserBulbLight2Intensity", "UserBulbLight2Color",

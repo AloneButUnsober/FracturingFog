@@ -1000,6 +1000,18 @@ Config:
   Drag k 0→1: blend from clean bulb to twisted surface.
 ```
 
+## Regions and the command line
+
+A saved region keeps every setting that draws the bulb, with the parameters, the chain and both
+non-escaping bodies, so a bulb you edited and never saved comes back too (#2318). Recall starts
+from the saved bulb the region names and puts the region's own values on top. A region made before
+this has only power, iterations and time of its own; the rest now comes from the saved bulb.
+
+The Control Center **Command** builder writes the same settings, and the camera, as `--param` keys:
+the setting's name with `UserBulb` in front. The parameters are one text,
+`--param "UserBulbParams=Scale=1.2; Fold=0.56[0..2]"`, set by name over the saved bulb's. The full
+list is in the UserBulb Guide.
+
 ## See also
 
 - [UserBulb Guide](../../../User/UserBulb-Guide.md)

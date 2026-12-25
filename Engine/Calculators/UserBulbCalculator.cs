@@ -231,6 +231,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     private SandboxBulbExpression? _distBody;
     private ThreadLocal<SbxVal3[]>? _distBodyEnv;
     private string _compiledDistBody = string.Empty;
+    private string? _gateParamNames;
     // True when the compiled step references the sample point `c`. Maps that
     // don't (pure z-folds: KIFS Menger/Sierpinski, Kaleidoscopic-IFS chains)
     // are position-independent under the Mandelbrot seeding (z=0, c=point) and
@@ -662,13 +663,17 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         // #27 Phase 3 — the compiler selector no longer participates: the
         // Sandbox DSL is the only path, so a recompile is driven purely by
         // source / axis-mode changes.
+        string names = FractalParameters.UserBulbParams == null ? string.Empty
+            : string.Join("\n", FractalParameters.UserBulbParams.ConvertAll(q => q.Name));
         bool needsCompile =
             (_compiled == null && _compiledQuat == null)
             || _compiledAxisMode != FractalParameters.UserBulbAxisMode
             || effectiveSource != _compiledSource
             // #281 — DE body edits must re-parse (it compiles alongside the step).
             || (FractalParameters.UserBulbDeBody ?? string.Empty) != _compiledDeBody
-            || (FractalParameters.UserBulbDistanceBody ?? string.Empty) != _compiledDistBody;   // #2228
+            || (FractalParameters.UserBulbDistanceBody ?? string.Empty) != _compiledDistBody   // #2228
+            || names != _gateParamNames;   // #2318 — a recalled region can bring other parameters to the same text
+        _gateParamNames = names;
         if (needsCompile && (!string.IsNullOrWhiteSpace(FractalParameters.UserBulbSource) || !string.IsNullOrEmpty(chainKey)))
         {
             Compile(FractalParameters.UserBulbSource ?? string.Empty);
