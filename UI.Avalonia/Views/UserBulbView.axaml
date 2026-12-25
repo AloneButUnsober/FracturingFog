@@ -89,7 +89,7 @@
                                         ToolTip.Tip="Vec3 = 3D bulb-style. Quat = 4D quaternion (Slice W picks the hyperplane; qmul, qpow, qexp, … in scope)" ItemsText="Vec3|Quat" />
                         <TextBlock Classes="lbl" Text="DE" Margin="6,0,0,0" />
                         <ctrl:SegChoice SelectedIndex="{Binding DEModeIndex}" HorizontalAlignment="Left"
-                                        ToolTip.Tip="Auto / Analytic / Numerical are escape-time estimators. NonEscaping accumulates min(1/dr) with a stability clamp, for maps that never escape (pseudo-Kleinian, lattices)." ItemsText="Auto|Analytic|Numerical|NonEscaping" />
+                                        ToolTip.Tip="Auto / Analytic / Numerical are escape-time estimators. In Quat mode Analytic takes the exact distance of any polynomial in z and c (DE detect names it). NonEscaping accumulates min(1/dr) with a stability clamp, for maps that never escape (pseudo-Kleinian, lattices)." ItemsText="Auto|Analytic|Numerical|NonEscaping" />
                         <TextBlock Classes="lbl" Text="Backend" Margin="6,0,0,0" />
                         <ctrl:SegChoice SelectedIndex="{Binding BackendIndex}" HorizontalAlignment="Left" ItemsText="CPU|GPU (exp.)" />
                     </WrapPanel>

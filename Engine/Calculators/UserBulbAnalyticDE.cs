@@ -32,6 +32,7 @@ public enum AnalyticDEKind
     Square,         // z*z + c                              (power N=2)
     PowerN,         // Vec3.Pow(z, N) + c                   (power N)
     MandelbulbN,    // canonical triplex formula            (power N)
+    QuatPolynomial, // #115: any other quaternion polynomial (its degree)
 }
 
 public sealed record AnalyticDEPattern(AnalyticDEKind Kind, double Power);

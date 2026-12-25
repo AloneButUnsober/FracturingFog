@@ -2646,6 +2646,13 @@ Programs and galleries the project measured itself against, learned from, or pay
 - **Fragmentarium** — Mikael Hvidtfeldt Christensen (Syntopia).
   <https://github.com/Syntopia/Fragmentarium>. Reference KIFS / Kleinian shaders (Knighty's folds) and
   Fragmentarium-style colouring conventions.
+- **Mikael Hvidtfeldt Christensen (Syntopia).** *Distance Estimated 3D Fractals (VII): Dual Numbers*, blog post,
+  13 December 2011. <http://blog.hvidtfeldts.net/index.php/2011/12/distance-estimated-3d-fractals-vii-dual-numbers/>.
+  Forward automatic differentiation for distance estimates: three derivatives, one per axis, are carried along
+  with the orbit, and the distance divides by the growth of |z|. FF's exact distance for quaternion
+  polynomials in the User Bulb (#115, `UserBulbQuatPolynomial`) carries three derivatives in the same way,
+  taken from the user's equation. FF divides by the Frobenius norm of the three instead, and the checks of
+  whether the estimate holds are FF's own.
 - **Richard Rosenman.** *Buddhabrot* plug-in, 2015. <https://www.richardrosenman.com/shop/buddhabrot/>.
   4D projection planes, initial-value mutation.
 - **Jos Leys.** 3D fractals gallery (Julibrots). <https://www.josleys.com/show_gallery.php?galid=329>.

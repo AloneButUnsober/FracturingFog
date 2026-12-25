@@ -126,7 +126,8 @@ public sealed class S749Gpu3DKernelJitTests
     [InlineData("z^8 + c", false, false)]
     [InlineData("z^8 + c", false, true)]
     [InlineData("qpow(z, 2) + c", true, true)]
-    public void User_Bulb_Kernel_Compiles_For_Cuda_And_OpenCL_Without_A_Card(string? source, bool quat, bool orbit)
+    [InlineData("z^3 - 0.5*z + qmul(qconj(z), c)*z.w + c", true, true, true)]   // #115 — with the exact derivative
+    public void User_Bulb_Kernel_Compiles_For_Cuda_And_OpenCL_Without_A_Card(string? source, bool quat, bool orbit, bool exact = false)
     {
         using var ctx = GpuAcceleratorHost.CreateContext();
         using var acc = ctx.Devices.First(d => d.AcceleratorType == AcceleratorType.CPU).CreateAccelerator(ctx);
@@ -138,7 +139,9 @@ public sealed class S749Gpu3DKernelJitTests
             if (source is null) load = UserBulbGpuDispatch.Load(acc, UserBulbShadeKernel.Kernel);
             else
             {
-                Assert.True(sandbox.TryCompile(source, Array.Empty<string>(), quat, orbit), sandbox.LastError);
+                var map = exact ? UserBulbQuatPolynomial.TryCreate(FracturingFog.Models.SandboxBulbExpression.Parse(source, Array.Empty<string>()), out _) : null;
+                Assert.Equal(exact, map is not null);
+                Assert.True(sandbox.TryCompile(source, Array.Empty<string>(), quat, orbit, map), sandbox.LastError);
                 load = (Delegate)typeof(UserBulbSandboxGpuCompiler).GetField("_kernel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sandbox)!;
             }
             var kernels = KernelMethods(load.Target!);   // the launcher sits inside the lambda that Load returns

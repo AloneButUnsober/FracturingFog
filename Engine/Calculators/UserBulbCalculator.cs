@@ -97,7 +97,10 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     /// <summary>Closed-form DE pattern detected for the currently-compiled
     /// source. <see cref="AnalyticDEKind.None"/> when no pattern matched
     /// (numerical-Jacobian DE is used in that case).</summary>
-    public AnalyticDEPattern AnalyticPattern => _analyticPattern;
+    public AnalyticDEPattern AnalyticPattern
+        => _compiledQuat is not null && _quatPolynomial is { } map && Leaves(map, ParamValues(_compiledParamNames), FractalParameters.UserBulbJuliaMode || !_mapUsesC,
+                Math.Max(1.0, FractalParameters.UserBulbBailout), out var e)
+            ? new(AnalyticDEKind.QuatPolynomial, e.Degree) : _analyticPattern;   // #115 — asked now: the sliders decide
 
     /// <summary>Sample DE for mesh export. Uses currently-compiled fn + params.</summary>
     public double SampleDE(double x, double y, double z)
@@ -127,6 +130,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                     jul, FractalParameters.UserBulbJuliaCW, FractalParameters.UserBulbJuliaCX,
                     FractalParameters.UserBulbJuliaCY, FractalParameters.UserBulbJuliaCZ);
             }
+            if (QuatPolynomialDE(pArr, jul, iter, bailout) is { } exact) return exact.Distance(x, y, z);
             return UserBulbQuatDE(_compiledQuat, FractalParameters.UserBulbQuatSliceW,
                 x, y, z, iter, bailout, jacH, pArr,
                 jul, FractalParameters.UserBulbJuliaCW, FractalParameters.UserBulbJuliaCX,
@@ -180,6 +184,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             if (exact)
                 return (x, y, z) => UserBulbQuatExactDE(sliceW, x, y, z, iter, bailout,
                     jul, jcW, jcX, jcY, jcZ);
+            if (QuatPolynomialDE(pArr, jul, iter, bailout) is { } polynomial) return polynomial.Distance;
             return (x, y, z) => UserBulbQuatDE(fn, sliceW, x, y, z, iter, bailout, jacH, pArr,
                 jul, jcW, jcX, jcY, jcZ);
         }
@@ -286,6 +291,35 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     private UserBulbAxisModeKind _compiledAxisMode = UserBulbAxisModeKind.Vec3;
     private UserBulbCompilerKind _compiledCompiler = UserBulbCompilerKind.Roslyn;
     private AnalyticDEPattern _analyticPattern = new(AnalyticDEKind.None, 0);
+    // #115 — the compiled quaternion map with its derivative; null when it is no polynomial, and for
+    // the plain square, which has its own estimate.
+    private UserBulbQuatPolynomial? _quatPolynomial;
+
+    /// <summary>#115 — a quaternion polynomial's distance with the present sliders and constant.</summary>
+    private sealed record QuatPolynomialField(UserBulbQuatPolynomial Map, QuatEscape Escape, double SliceW, int Iterations, double Bailout, double Skin,
+        bool Julia, Quat Constant, double[] Params)
+    {
+        public double Distance(double x, double y, double z) => Map.Distance(Escape, SliceW, x, y, z, Iterations, Bailout, Skin, Julia, Constant, Params);
+    }
+
+    /// <summary>The exact distance of DE mode Analytic, or null where the numerical one stays.
+    /// <paramref name="skin"/>: see <see cref="UserBulbQuatPolynomial.Distance"/>; 0 for a mesh.</summary>
+    private QuatPolynomialField? QuatPolynomialDE(double[] pArr, bool julia, int iterations, double bailout, double skin = 0)
+    {
+        var p = FractalParameters;
+        if (_quatPolynomial is null || _compiledQuat is null || p.UserBulbDEMode != UserBulbDEModeKind.Analytic) return null;
+        return Leaves(_quatPolynomial, pArr, julia, bailout, out var escape)
+            ? new(_quatPolynomial, escape, p.UserBulbQuatSliceW, iterations, bailout, skin, julia, JuliaConstant, pArr) : null;
+    }
+
+    private Quat JuliaConstant => new(FractalParameters.UserBulbJuliaCW, FractalParameters.UserBulbJuliaCX, FractalParameters.UserBulbJuliaCY, FractalParameters.UserBulbJuliaCZ);
+
+    private bool Leaves(UserBulbQuatPolynomial map, double[] pArr, bool julia, double bailout, out QuatEscape escape)
+    {
+        // Outside Julia mode c is the point: at most the cull sphere's edge, off the origin by the slice.
+        double reach = Math.Max(0.1, FractalParameters.UserBulbCullRadius), slice = FractalParameters.UserBulbQuatSliceW;
+        return map.TryEscape(pArr, julia ? JuliaConstant : null, Math.Sqrt(reach * reach + slice * slice), bailout, out escape);
+    }
     // #281 — optional user-authored NonEscaping dr body (vec mode only). When
     // present it supplies the running-derivative recurrence for the NonEscaping
     // DE; otherwise the runner uses the numerical two-trajectory tangent (#280).
@@ -569,6 +603,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             // #1100 — detect q² + c so DE Mode = Analytic reaches the exact
             // quaternion DE (#115) again.
             _analyticPattern = UserBulbAnalyticDE.DetectSandboxQuat(expr.Root);
+            _quatPolynomial = _analyticPattern.Kind == AnalyticDEKind.None ? UserBulbQuatPolynomial.TryCreate(expr, out _) : null;
             LastError = string.Empty;
         }
         catch (Exception ex)
@@ -615,6 +650,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             _compiledAxisMode = UserBulbAxisModeKind.Quat;
             _compiledCompiler = UserBulbCompilerKind.Sandbox;
             _compiledParamNames = paramNames;
+            _quatPolynomial = UserBulbQuatPolynomial.TryCreate(chain, out _);
             _analyticPattern = new AnalyticDEPattern(AnalyticDEKind.None, 0);
             LastError = string.Empty;
         }
@@ -857,7 +893,9 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         bool quatExact = quatMode
             && _analyticPattern.Kind == AnalyticDEKind.Square
             && deMode == UserBulbDEModeKind.Analytic;
-        Func<double, double, double, double> quatSample = quatExact
+        // #115 — every other quaternion polynomial, also under DE mode Analytic only.
+        var quatField = quatMode && !quatExact ? QuatPolynomialDE(pArr, juliaMode, deIter, bailout, 0.5 * eps) : null;
+        Func<double, double, double, double> quatSample = quatField != null ? quatField.Distance : quatExact
             ? (x, y, z) => UserBulbQuatExactDE(sliceW, x, y, z, deIter, bailout, juliaMode, jcW, jcX, jcY, jcZ)
             : (x, y, z) => UserBulbQuatDE(fnQ!, sliceW, x, y, z, deIter, bailout, jacH, pArr, juliaMode, jcW, jcX, jcY, jcZ);
 
@@ -1097,6 +1135,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             string? gpuFailure = null;   // #1173-M — last GPU route error this frame
             // The CPU's DE, as the kernel's UseAnalyticDE code: Vec3 1 = analytic power,
             // 0 = numerical Jacobian; quaternion 2 = exact q²+c (#1112), 0 = numerical.
+            // The kernel of any other quaternion polynomial has the exact distance only (#115).
             int gpuDeKind = quatMode ? (quatExact ? 2 : 0) : (useAnalytic ? 1 : 0);
 
             // gp.LightX/Y/Z + L1* feed the legacy single-light fields; the shared
@@ -1128,6 +1167,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 JuliaCW = jcW, JuliaCX = jcX, JuliaCY = jcY, JuliaCZ = jcZ,
                 JacH = jacH,
                 UseAnalyticDE = gpuDeKind,
+                EscapeGain = quatField?.Escape.Gain ?? 0, EscapeLevel = quatField?.Escape.Level ?? 0, EscapeDegree = quatField?.Escape.Degree ?? 0,
                 // S8 (#484/#488) — primary-light positional resolve.
                 L1Type = l1Positional ? (int)fx.Light1.Type : 0,
                 L1PX = fx.Light1.PosX, L1PY = fx.Light1.PosY, L1PZ = fx.Light1.PosZ,
@@ -1208,11 +1248,11 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                     ? _sandboxGpu.TryCompileChain(
                           FractalParameters.UserBulbChain!,
                           _compiledParamNames,
-                          quatMode: quatMode, orbitColours)
+                          quatMode: quatMode, orbitColours, quatField?.Map)
                     : _sandboxGpu.TryCompile(
                           FractalParameters.UserBulbSource ?? string.Empty,
                           _compiledParamNames,
-                          quatMode: quatMode, orbitColours);
+                          quatMode: quatMode, orbitColours, quatField?.Map);
                 if (compiled && GpuFrame((o, q, d, n, h, a) => _sandboxGpu.Render(o, gpuP, rp, sp, q, fx.VolumePalette, d, n, h, a, hdriEnv, ct)))
                 {
                     gpuOk = true;
@@ -1288,7 +1328,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         // cache, before the bake's coarse grid, or with the camera too close for its
         // voxels). The field's cube is the cull sphere's, about the origin (the DE's
         // frame), so a pan does not re-bake.
-        field = DistanceFieldCache.Current?.Acquire(BuildDeKey(quatMode, useAnalytic, quatExact, useNonEsc, kifsScale),
+        field = DistanceFieldCache.Current?.Acquire(BuildDeKey(quatMode, useAnalytic, quatExact || quatField != null, useNonEsc, kifsScale),
             0, 0, 0, cullRadius, eps, camX, camY, camZ, camDist, 2.0 * fovScale / height,
             quatMode ? quatSample : vecSample);
         if (field is not null) deDelegate = field.Sample;

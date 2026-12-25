@@ -218,6 +218,19 @@ The "Jac h" slider sets the finite-difference perturbation:
 soft-edged surface.  (Non-escaping mode does not use Jac h when a
 DE body is supplied; it uses your analytic dr instead.)
 
+### Exact distance for quaternion polynomials
+
+In **Quat** mode, **Analytic** is not limited to one pattern. When the equation (or the whole chain) is a polynomial in `z` and `c`, FF differentiates it and carries the exact derivative along with the orbit. The surface comes out smooth where the numerical distance leaves rings and grain, and it draws about two to nine times faster on the CPU. The mesh export and the GPU use the same distance.
+
+- **What counts as a polynomial:** `+`, `-`, `*`, division by a number, whole powers from 0 to 32, `qmul`, `qconj`, `qpow`, `pow`, `qvec`, `norm`, the components (`z.x`), `vec(…)` as one summand, `let`, and your own sliders and `t`. For example `z^3 - 0.5*z + c`, `qmul(qmul(z, qvec(0.6, 0, 0, 0.8)), z) + c` or `qconj(z)^2 + c`.
+- **What does not:** conditions, the iteration number `n`, `abs`, `qinv`, `qsin` and the other transcendental functions, and a power that a slider sets. These keep the Numerical distance, also with **Analytic** selected.
+- **The estimate also has to hold.** It needs every point past the bailout to leave, with the same power of `|z|` in every direction. FF measures that with the current sliders. If it does not hold, for example with a bailout of 2 and points further out than 2, the picture uses the Numerical distance. Raise **Bailout** to 8 if that happens.
+- The **DE detect** badge says *Exact with DE mode Analytic* and names the degree when all of this is true. **Auto** still takes the Numerical distance for these equations.
+
+A bulb that was saved with **Quat** and **Analytic** and such an equation looks smoother now than when it was saved. Pick **Numerical** to get the old picture back.
+
+*Sources: carrying one derivative per axis along with the orbit is forward automatic differentiation, described for distance-estimated 3D fractals by Mikael Hvidtfeldt Christensen (Syntopia), [Distance Estimated 3D Fractals (VII): Dual Numbers](http://blog.hvidtfeldts.net/index.php/2011/12/distance-estimated-3d-fractals-vii-dual-numbers/), 2011. The estimate itself is Douady and Hubbard's, and for quaternions Hart, Sandin and Kauffman's (1989).*
+
 ## Non-Escaping DE — maps that never escape
 
 ```text
@@ -747,7 +760,7 @@ keeps one piece. A numerical distance estimate makes such bits; the largest piec
 
 - NaN/INF.  log / sqrt of negatives and division by zero propagate as NaN through vector arithmetic silently.  Guard with + 1e-6 in denominators and max(r, 1e-12) before log.
 
-- DE MODE MISMATCH.  Analytic DE on a non-triplex map gives WRONG surfaces.  Use Auto (the detector will fall back to Numerical for unknown shapes) or pick Numerical explicitly.
+- DE MODE MISMATCH.  Analytic DE on a non-triplex map gives WRONG surfaces.  Use Auto (the detector will fall back to Numerical for unknown shapes) or pick Numerical explicitly.  Quat mode is the exception: there Analytic checks the equation and falls back by itself (see [Exact distance for quaternion polynomials](#exact-distance-for-quaternion-polynomials)).
 
 - TIGHT JAC h on DISCONTINUOUS MAPS.  Mandelbox-style folds have piecewise derivatives.  Raise Jac h to 1e-3 for folds.
 

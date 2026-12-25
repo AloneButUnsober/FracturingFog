@@ -372,6 +372,10 @@ exact only for triplex power maps), **Numerical** (slow, works for any escaping 
 the **Jac h** slider and when each mode is valid:
 [User Bulb 3D → Distance Estimation — DE mode](../Help/library/authoring/user-bulb-3d.md#distance-estimation--de-mode).
 
+In Quat mode, **Analytic** gives every polynomial map its exact distance (`z^3 - 0.5*z + c`, products with
+fixed quaternions, conjugates, chains of such steps), not only triplex powers:
+[User Bulb 3D → Exact distance for quaternion polynomials](../Help/library/authoring/user-bulb-3d.md#exact-distance-for-quaternion-polynomials).
+
 ### 6.1 Non-escaping DE (maps that never leave the bailout)
 
 Pseudo-Kleinian, lattice and Amoser complex-sine maps, the stability clamp and its three settings:
@@ -775,7 +779,7 @@ z * z + c
 
 Algebra Quat / Slice W 0.3 / Julia ON / c=(-0.2, 0.4, -0.4, 0.0).
 
-Swap `z * z` for any quaternion function from §3 to explore relatives: `qpow(z, 3)` (cubic), `qsin(z * z)` (transcendental), `qexp(z) * 0.5` (exponential map). With DE mode **Analytic**, `z * z + c` uses the exact quaternion distance estimate.
+Swap `z * z` for any quaternion function from §3 to explore relatives: `qpow(z, 3)` (cubic), `qsin(z * z)` (transcendental), `qexp(z) * 0.5` (exponential map). With DE mode **Analytic**, `z * z + c` uses the exact quaternion distance estimate, and so do `qpow(z, 3) + c` and every other polynomial (§6).
 
 ### 9. Vec3 Julia (3D triplex with fixed c)
 
@@ -896,8 +900,9 @@ Currently recognised patterns:
 | MandelbulbN | `triplex(z, K) + c` or `z^K + c` | Hubbard-Douady power-N | ~3-4× |
 | Square | `vec(z.x*z.x - z.y*z.y - z.z*z.z, 2*z.x*z.y, 2*z.x*z.z) + c` | Hubbard-Douady N=2 | ~3-4× |
 | Square (Quat mode) | `z*z + c`, `qmul(z, z) + c`, `qpow(z, 2) + c` or `z^2 + c` | exact quaternion DE, with DE mode = Analytic | crisp field |
+| Quaternion polynomial (Quat mode) | any other polynomial in `z` and `c`, e.g. `z^3 - 0.5*z + c`; chains too | exact derivative along three axes, with DE mode = Analytic | ~2-9×, crisp field |
 
-Chains never engage analytic DE — they always run numerical.
+With DE mode Auto, a quaternion chain runs numerical; with Analytic it takes the exact distance when all its steps together are a polynomial.
 
 ### Limitations
 

@@ -49,7 +49,9 @@ public struct GpuRenderParams
     public int JuliaMode;                       // 0 = escape-time, 1 = Julia (c constant from JuliaC*)
     public double JuliaCW, JuliaCX, JuliaCY, JuliaCZ;
     public double JacH;                         // Jacobian forward-diff step (numerical DE only)
-    public int UseAnalyticDE;                   // 1 = power-DE; 0 = 5-trajectory numerical Jacobian
+    public int UseAnalyticDE;                   // 1 = power-DE; 0 = numerical Jacobian; quaternion 2 = exact square
+    public double EscapeGain, EscapeLevel;      // #115 — QuatEscape, for a kernel with the exact map
+    public int EscapeDegree;
 
     // S8 (#484/#488) — primary-light positional resolve. The UserBulb GPU shade
     // is single-light cheap Lambert; when Light1 is a point/spot light this

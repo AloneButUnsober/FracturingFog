@@ -3672,6 +3672,7 @@ namespace FracturingFog.Hosting
                 global::FracturingFog.Calculators.AnalyticDEKind.Square      => "Analytic engaged · Square",
                 global::FracturingFog.Calculators.AnalyticDEKind.PowerN      => $"Analytic engaged · Pow N={power:0.##}",
                 global::FracturingFog.Calculators.AnalyticDEKind.MandelbulbN => $"Analytic engaged · Triplex N={power:0.##}",
+                global::FracturingFog.Calculators.AnalyticDEKind.QuatPolynomial => $"Exact with DE mode Analytic · Quaternion polynomial, degree {power:0}",
                 _                                                           => "Analytic engaged",
             };
 
@@ -3681,19 +3682,23 @@ namespace FracturingFog.Hosting
             if (s_userBulbWin != null) { s_userBulbWin.Activate(); return; }
 
             var vm = new UserBulbViewModel(p);
+            void ShowBadge()
+            {
+                var pat = s_renderHost!.UserBulbAnalyticPattern;
+                vm.SetAnalyticBadge(FormatAnalyticBadge(pat.Kind, pat.Power));
+            }
             vm.CompileRequested += (_, _) =>
             {
                 var (ok, error) = s_renderHost!.CompileUserBulb(p.UserBulbSource ?? string.Empty);
                 vm.ShowError(error ?? string.Empty);
-                var pat = s_renderHost.UserBulbAnalyticPattern;
-                vm.SetAnalyticBadge(FormatAnalyticBadge(pat.Kind, pat.Power));
+                ShowBadge();
                 vm.SetErrorSpan(
                     ok ? -1 : s_renderHost.UserBulbLastErrorPosition,
                     ok ? 0  : s_renderHost.UserBulbLastErrorLength,
                     ok ? -1 : s_renderHost.UserBulbLastErrorStep);   // #1102
                 if (ok) s_renderHost.Trigger();
             };
-            vm.RenderRequested += (_, _) => s_renderHost!.Trigger();
+            vm.RenderRequested += (_, _) => { ShowBadge(); s_renderHost!.Trigger(); };   // #115 — sliders and Julia mode decide too
             // #535 — validate a candidate primitive source (compiles as a UserBulb
             // Vec3 step). The VM re-issues CompileRequested afterwards to restore the
             // live kernel, so clobbering the compiled state here is harmless.
