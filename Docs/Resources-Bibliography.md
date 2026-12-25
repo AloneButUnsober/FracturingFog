@@ -1851,6 +1851,34 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   <https://inversed.ru/Blog_2.htm>. Direct inspiration for the orbit-trap theme kind.
 - **NASA Ames perceptual papers** on chromostereopsis (red/blue depth cue). Source for the
   Chromostereopsis theme kind.
+- <a id="wcag-contrast-ratio"></a>**W3C Web Accessibility Initiative.** *Web Content Accessibility Guidelines
+  (WCAG) 2.x* — definitions of *relative luminance* (sRGB, L = 0.2126 R + 0.7152 G + 0.0722 B on linearised
+  channels) and *contrast ratio* (L1 + 0.05) / (L2 + 0.05), with the 3:1 (AA large), 4.5:1 (AA) and 7:1 (AAA)
+  thresholds. Relative luminance: <https://www.w3.org/WAI/WCAG21/Understanding/relative-luminance>; contrast
+  ratio and its use: <https://www.w3.org/WAI/WCAG22/Techniques/general/G17.html> (notes that the linearisation
+  threshold changed from 0.03928 to 0.04045 in May 2021) and
+  <https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum>. FF use: Palette Builder's contrast helpers
+  (`PaletteBuilder/Services/WcagContrast.cs`, which states WCAG 2.1) and its contrast matrix; the Palette Builder
+  redesign (`Docs/Design/UI-Redesign-2026-11/18-Palette-Builder.md`, board 77) computes the mockup's ratios the
+  same way. Added 2026-12-25 (the existing use had no bibliography entry).
+- <a id="iq-cosine-palettes"></a>**Inigo Quilez.** *Palettes* (cosine palettes),
+  <https://iquilezles.org/articles/palettes>. color(t) = a + b · cos[2π(c·t + d)] with a, b, c, d as RGB
+  vectors; c in halves to cycle exactly over 0..1. FF use: the `Bernstein` and `CosmicMandala` colour
+  themes and the 3D Bernstein themes, ColorGen's `cosine(t, a, b, c, d)` (`Engine/Models/ColorGenRuntime.cs`), and
+  Palette Builder's *Cosine (IQ rainbow)* generator (`ColorCore/ColorHarmony.cs`) with its redesign
+  (`18-Palette-Builder.md`, board 78). The article's date was not checked here.
+  Added 2026-12-25 (the existing use had no bibliography entry).
+- <a id="chroma-js-bezier"></a>**Gregor Aisch.** *chroma.js* (BSD licence), <https://gka.github.io/chroma.js/>, and
+  *Mastering Multi-hued Color Scales with Chroma.js*, vis4.net, 9 September 2013,
+  <https://www.vis4.net/blog/mastering-multi-hued-color-scales/>. Bézier interpolation through control colours in
+  Lab, and lightness correction that spreads the lightness evenly along the scale. FF use: the idea of
+  `BezierRamp` in `ColorCore/ColorHarmony.cs`, re-implemented in C# and working in OkLab (Palette Builder's *Bezier through
+  control colours* and *Lightness-correct*), and its redesign (`18-Palette-Builder.md`, board 78). Added 2026-12-25
+  (the existing use had no bibliography entry).
+- <a id="css-named-colors"></a>**W3C.** *CSS Color Module Level 4*, section 6.1 *Named Colors*,
+  <https://www.w3.org/TR/css-color-4/#named-colors>. The CSS colour names and their sRGB values. FF use: the name
+  table in `PaletteBuilder/Services/ColorNamer.cs` (nearest CSS name of a swatch), kept in the redesign
+  (`18-Palette-Builder.md`, board 77). Added 2026-12-25 (the existing use had no bibliography entry).
 
 ---
 
@@ -2781,6 +2809,10 @@ entry above completed or corrected.
   Appliquées; its title, volume and pages were not checked here, so none are given. A standard textbook
   result (see [Guckenheimer & Holmes](#guckenheimer-holmes-1983) for the background FF already credits).
   Added 2026-12-14 (#2258).
+
+- **Adobe Color (colour wheel harmony rules)** — `ColorCore/ColorHarmony.cs` names it as the model for Palette
+  Builder's harmony schemes (complementary, triadic, analogous, split-complementary, tetradic), which FF computes in
+  OKLCH. The product page was not read here, so no title, date or URL is given. Added 2026-12-25.
 
 - **AUTO (continuation software, E. J. Doedel and co-authors)** — named as prior art in
   [Dynamical-Systems-Platform-DesignPlan.md](Technical/Dynamical-Systems-Platform-DesignPlan.md) §3 and

@@ -256,7 +256,7 @@ Closes #2096 (its design part is done; this is its build).
 | 1 | **U28** | Library list mode (TableView) + Julibrot two-column field gallery when wide | medium | Board 71 gaps for boards 16–20 |
 | 2 | **U29** | Composition-brush animated previews: palette cycle (Region, Theme gallery), hue cycle and ASCII FX previews | medium | Board 74 |
 | 3 | **U30** | Color Theme Editor and User Bulb leftovers: #2118 rest (favourites, Fit, Delete; thumbnails need offscreen renders), Bulb Julia c / Light / Stats viewport toggles; #525 | high | Moved from 3O / 3P |
-| 4 | **U31** | Accessibility: focus traversal order (pickers, toolbox, Quick Switch); cancel focus on invalid field values; `AutomationProperties.Name` on every F1 target and icon button; guard test | medium | AutomationProperties is in one file today |
+| 4 | **U31** | Accessibility: focus traversal order (pickers, toolbox, Quick Switch); cancel focus on invalid field values; `AutomationProperties.Name` on every F1 target and icon button; **Palette Builder WCAG contrast matrix: replace the green / dark-green / olive / red-brown pass brushes in `PaletteBuilder/Views/InspectorWindow.axaml.cs` with symbol + word + ratio, pass blue, fail yellow** (user, 2026-12-25; board 77); guard tests | medium | AutomationProperties is in one file today |
 | 5 | **U-S2 result** | Fluent2: adopt or decline (decision from the spike) | — | If adopted: a follow-up issue to move the Redesign tokens |
 
 ### Character UI (#72) — not in this phase
@@ -476,3 +476,9 @@ The plan relies on Avalonia's own release notes and API documentation for 12.0�
 composition brushes, Fluent2). See
 `Docs/Resources-Bibliography.md` → [Avalonia 12.x documentation](../Resources-Bibliography.md#avalonia-12x-docs).
 Design inputs: `Docs/Design/UI-Redesign-2026-11/` (specs 11–17).
+
+## After this phase: Palette Builder (T-PAL)
+
+Palette Builder's redesign (boards 75–80, `Docs/Design/UI-Redesign-2026-11/18-Palette-Builder.md`) is a Phase 5
+track, T-PAL (user, 2026-12-25). It reuses F-R, F-S, F-U and F-Q from this phase. Only its contrast-colour fix is
+done here, in U31.
