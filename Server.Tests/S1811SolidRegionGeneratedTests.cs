@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using FracturingFog.CalculatorGen;
+using FracturingFog.CalculatorGen.Parser;
 using FracturingFog.Calculators.Generated;
 using FracturingFog.FFMath;
 using FracturingFog.Interefaces;
@@ -51,6 +52,13 @@ public sealed class S1811SolidRegionGeneratedTests(ITestOutputHelper output)
         c.ColorMap = new HsvPalette();
         c.SolidRegionSkip = skip; c.SolidRegionAuto = auto;
         c.Pass.Capture = true;
+        // What an earlier frame left in the buffers: a filled pixel has to overwrite all of it.
+        foreach (var a in Buffers(c).Values)
+        {
+            if (a is uint[] u) Array.Fill(u, 0xDEADBEEFu);
+            else if (a is int[] n) Array.Fill(n, -77);
+            else if (a is float[] f) Array.Fill(f, -1234.5f);
+        }
         return c;
     }
 
@@ -290,6 +298,8 @@ public sealed class S1811SolidRegionGeneratedTests(ITestOutputHelper output)
         Assert.Equal(fits, c.SolidRegionsFit);
         Run(Set(c, 0, 0, 1, 200, true));
         Assert.Equal(fits, c.Pass.Passes > 0);
+        // The equation language writes z^(-2) another way; a tree that has it as a power is no polynomial.
+        Assert.False(AstHelpers.IsPolynomialInZAndC(new Pow(new ZRef(), -2)));
     }
 
     [Theory]

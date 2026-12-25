@@ -32,9 +32,9 @@ public sealed class S1814AdaptiveAaRestTests(ITestOutputHelper output)
     private const int W = 101, H = 64, MaxIter = 150;   // 101: the SIMD cores' tail lanes
 
     // A fresh instance of a Compile & Load equation (the loader compiles each once per run).
-    private static IGeneratedCalculator Hot(string dsl, int w, int h)
+    private static IGeneratedCalculator Hot(string dsl, int w, int h, StopCondition stop = default)
     {
-        var r = CalculatorGenHotLoad.TryCompileAndLoad(dsl, "S1814Hot");
+        var r = CalculatorGenHotLoad.TryCompileAndLoad(dsl, "S1814Hot", stop);
         Assert.True(r.Ok, dsl + ": " + r.Error);
         return (IGeneratedCalculator)Activator.CreateInstance(r.CalculatorType!, w, h)!;
     }
@@ -52,6 +52,8 @@ public sealed class S1814AdaptiveAaRestTests(ITestOutputHelper output)
             case "gTricorn": c = new FracturingFog.Calculators.Generated.TricornCalculator(w, h) { CenterX = 0 }; batches = true; break;
             case "gShip": c = new FracturingFog.Calculators.Generated.BurningShipCalculator(w, h) { CenterX = -0.5, CenterY = -0.5 }; batches = true; break;
             case "Hot": c = Hot(part[1], w, h); c.CenterX = 0; batches = true; break;
+            case "Stop": c = Hot(part[1], w, h, new StopCondition(part[2], part[3] == "only")); c.CenterX = 0; batches = true; break;   // #860
+            case "HotEngine": c = Hot(part[1], w, h); c.CenterX = 0; ((dynamic)c).EngineZoomThreshold = 0.0; break;
             case "Z2dd": c = Deep(new MandelbrotZ2Calculator(w, h) { UseEngine = false }, 1e14); batches = true; break;
             case "Z2qd": c = Deep(new MandelbrotZ2Calculator(w, h) { UseEngine = false }, 1e27); break;
             case "Z2engine": c = Deep(new MandelbrotZ2Calculator(w, h) { UsePerturbation = true, UseBla = true }, 1e14); break;
@@ -111,7 +113,8 @@ public sealed class S1814AdaptiveAaRestTests(ITestOutputHelper output)
     public static readonly string[] Exact =
     {
         "Z2", "Z5", "gTricorn", "gShip", "Hot|z^3 + c*z + c", "Hot|sin(z) + c", "Hot|z^2 + c + 0.3*prev", "Hot|z^2 + c/(z + 1) + c",
-        "Z2dd", "Z2qd", "Z2engine", "gTricornEngine",
+        "Stop|z^2 + c|n > 0 && abs(z - prev) < 0.01|beside", "Stop|sin(z) + c|abs(im(z)) > 50|only",
+        "Z2dd", "Z2qd", "Z2engine", "gTricornEngine", "HotEngine|z^2 + c + 0.3*prev",
         "TearDrop", "TearDropDeep|dd", "TearDropDeep|qd", "TearDropDeep|engine",
         "Sandbox", "Precision", "Billiard",
         "Slit|Intensity", "Slit|Intensity|TrueSpectrum", "Slit|Aperture", "Slit|HolderAlpha", "Slit|Domain",
@@ -197,6 +200,16 @@ public sealed class S1814AdaptiveAaRestTests(ITestOutputHelper output)
         }
         Assert.True(untouched > W, $"{name}: precondition, the mask skipped pixels ({untouched})");
         if (!batches) Assert.Equal(mask.Count(b => b == 0), untouched);
+        else
+        {
+            // Four pixels at a time: a group with no marked pixel is left alone.
+            var now = c.ColorBuffer; var was = (uint[])before["ColorBuffer"];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x + 4 <= W; x += 4)
+                    if (mask.AsSpan(y * W + x, 4).IndexOfAnyExcept((byte)0) < 0)
+                        for (int i = y * W + x; i < y * W + x + 4; i++)
+                            Assert.True(now[i] == was[i], $"{name}: pixel {i} is in a group with no marked pixel, and was computed");
+        }
 
         // With the mask removed the next frame is a whole one again (nothing cached from the masked one).
         Run(c);
@@ -333,6 +346,24 @@ public sealed class S1814AdaptiveAaRestTests(ITestOutputHelper output)
         Assert.False(d.LastCalculateReusedOrbits);   // the masked frame computed nothing
         Run(d);
         Assert.True(d.LastCalculateReusedOrbits);    // precondition: a whole frame's orbits are reused
+    }
+
+    [Fact]
+    public void A_Masked_Pair_Frame_Keeps_The_Readouts_Of_The_Whole_Frame()
+    {
+        var p = Params(true);
+        p.DualOrbitField = DualOrbitField.BasinEntropy;
+        var (c, _) = Make("Pair|Field", p);
+        var d = (DualOrbitEscapeCalculator)c;
+        d.FractalParameters.DualOrbitField = DualOrbitField.BasinEntropy;
+        Run(d);
+        var whole = (d.BasinEntropyMean, d.BasinEntropyBoundaryMean, d.BasinBoundaryFraction);
+        Assert.True(whole.BasinEntropyMean > 0, "precondition: the frame has a mean");
+        d.PixelMask = new byte[W * H];
+        d.PixelMask[W * (H / 2) + W / 2] = 1;
+        d.CenterX += 0.25 * 3.5 / (d.Zoom * W);   // a sub-pixel pass, as the anti-aliasing runs it
+        Run(d);
+        Assert.Equal(whole, (d.BasinEntropyMean, d.BasinEntropyBoundaryMean, d.BasinBoundaryFraction));
     }
 
     // ── Settings: snapshot, --param, view model, poster, live host ─────────────
