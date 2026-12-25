@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Character UI — map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8C864}a:hover{color:#E6E68A}
+</style>
+</helmet>
+<div style="width: 1880px; height: 1000px; box-sizing: border-box; padding: 24px 30px; background: #161616; color: #DCDCDC; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: baseline; gap: 14px"><span style="font-size: 24px; font-weight: 700">Character UI · audit and map</span><span style="color: #9B9B9B">#72 full CLI admin program + three more terminal surfaces</span></div>
+<div style="display: grid; grid-template-columns: 260px 1fr; gap: 18px"><div style="padding: 12px; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 6px"><b>#72 asks for</b><div style="display: flex; gap: 8px; font-size: 12px"><span style="color: #C8C864">#72</span><span>Full colour text</span></div><div style="display: flex; gap: 8px; font-size: 12px"><span style="color: #C8C864">#72</span><span>Formatted output</span></div><div style="display: flex; gap: 8px; font-size: 12px"><span style="color: #C8C864">#72</span><span>Server stats</span></div><div style="display: flex; gap: 8px; font-size: 12px"><span style="color: #C8C864">#72</span><span>Hardware info</span></div><div style="display: flex; gap: 8px; font-size: 12px"><span style="color: #C8C864">#72</span><span>Resource usage</span></div><div style="display: flex; gap: 8px; font-size: 12px"><span style="color: #C8C864">#72</span><span>Configuration capability</span></div><div style="display: flex; gap: 8px; font-size: 12px"><span style="color: #C8C864">#72</span><span>Process management</span></div><span style="font-size: 11px; color: #777; margin-top: 6px">Today: the headless hosts and --batch print log lines; cluster admin exists only in the GUI (FFAdminConnection already offers status, jobs, tile maps, config, quiesce / kill).</span></div><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style=" padding: 12px 14px; box-sizing: border-box; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap"><span style="font-weight: 600; font-size: 14px">1 · ff admin (TUI)</span></div><div style="font-size: 12px; color: #B4B4B4; line-height: 1.5">Full-screen admin for a server / master over SSH or locally: overview, hardware, resources, cluster, jobs, config, processes (boards 57–58). Covers all of #72.</div></div>
+<div style=" padding: 12px 14px; box-sizing: border-box; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap"><span style="font-weight: 600; font-size: 14px">2 · ff admin … (one-shot CLI)</span></div><div style="font-size: 12px; color: #B4B4B4; line-height: 1.5">The same data as plain commands for scripts: <span style="font-family: monospace">status</span>, <span style="font-family: monospace">workers</span>, <span style="font-family: monospace">jobs</span>, <span style="font-family: monospace">config get/set</span>, with <span style="font-family: monospace">--json</span> and <span style="font-family: monospace">--no-color</span> (board 59).</div></div>
+<div style=" padding: 12px 14px; box-sizing: border-box; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap"><span style="font-weight: 600; font-size: 14px">3 · --batch progress + builder</span></div><div style="font-size: 12px; color: #B4B4B4; line-height: 1.5">A live status screen for long renders (falls back to plain lines when piped), and <span style="font-family: monospace">--batch -i</span>: the Command panel as a terminal form (boards 59–60).</div></div>
+<div style=" padding: 12px 14px; box-sizing: border-box; background: #1C1C1C; border: 1px solid #3A3A3A; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0"><div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap"><span style="font-weight: 600; font-size: 14px">4 · ASCII render mode HUD</span></div><div style="font-size: 12px; color: #B4B4B4; line-height: 1.5">Controls and status for the ASCII Terminal mode (#226) and its 28 ASCII FX, drawn in characters, keyboard-first (board 61).</div></div></div></div>
+<div style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; flex: 1; min-height: 0"><div style="display: flex; flex-direction: column; gap: 10px"><span style="font-weight: 600; font-size: 14px">Where each surface plugs in</span><div style="padding: 12px 14px; background: #141414; border: 1px solid #2E2E2E; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #C8C8C8; white-space: pre">FracturingFogCLD.exe ─┬─ (no flag)        Avalonia shell
+                      ├─ --server / --master / --worker      headless hosts (today)
+                      ├─ --batch [flags]   ──► progress screen (TTY) · plain lines (pipe)
+                      ├─ --batch -i        ──► batch builder TUI ──► same BatchFlagCatalog
+                      └─ admin [verb]      ──► ff admin TUI / one-shot output
+                                               │
+                              FFAdminConnection (Client/)  ── mutual TLS ──►  master / server
+                              GetClusterStatus · ListJobs · GetJobTileMap · Get/SetClusterConfig
+                              SetWorkerQuiesced · KillWorker</div><div style="font-size: 12px; color: #B4B4B4; line-height: 1.5"><b style="color: #EEE">Library options (.NET)</b> — to decide in the implementation slice, with licence check and a <span style="font-family: monospace">THIRD-PARTY-NOTICES.md</span> entry:<br>
+• <b>Spectre.Console</b>: formatted output, tables, live progress, prompts — fits 2 and 3 (one-shot + progress).<br>
+• <b>Terminal.Gui</b>: windowed full-screen TUI with focus, menus, dialogs — fits 1, the builder and the ASCII HUD.<br>
+• Or one of them plus a small in-house renderer. The boards don’t depend on the choice.</div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-weight: 600; font-size: 14px">Rules for every character screen</span><div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #B4B4B4; line-height: 1.5">
+<div><b style="color: #EEE">Sizes.</b> Every screen works at 80 × 24 and uses the space at 120 × 36 and wider; resize re-lays out, never wraps garbage.</div>
+<div><b style="color: #EEE">Colour.</b> 16-colour roles only (blue ok · orange busy · grey idle · yellow attention · cyan info · magenta accent), 256 / true colour used for meters and the tile map if available. <span style="font-family: monospace">NO_COLOR</span>, <span style="font-family: monospace">--no-color</span> and non-TTY output drop colour; every state also has a symbol and a word (● ok, ◐ busy, ○ idle, ▲ late).</div>
+<div><b style="color: #EEE">Characters.</b> Box drawing + blocks from Unicode; an ASCII fallback (+-| #.) for old consoles and <span style="font-family: monospace">--ascii</span>.</div>
+<div><b style="color: #EEE">Keys.</b> F-key bar at the bottom (F1 help … F10 quit), letters as mnemonics, ↑↓ / PgUp PgDn / Tab, Enter acts, Esc backs out. Mouse clicks where the terminal supports it, never required.</div>
+<div><b style="color: #EEE">Safety.</b> Destructive actions (kill, restart, config apply) ask y/N and show what changes; read-only by default with <span style="font-family: monospace">--read-only</span>. Same TLS and vault as the GUI client.</div>
+<div><b style="color: #EEE">Parity.</b> The builder and <span style="font-family: monospace">--help</span> both come from BatchFlagCatalog; nothing new is TUI-only.</div></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1880,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

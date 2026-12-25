@@ -278,6 +278,258 @@
    "w": 1880,
    "x": 1960,
    "y": 26700
+  },
+  "PLMap.dc.html": {
+   "h": 1000,
+   "title": "39 · Physics Lab — where it fits",
+   "w": 1880,
+   "x": 0,
+   "y": 28260
+  },
+  "PLDocked.dc.html": {
+   "h": 1000,
+   "title": "40 · Physics Lab — docked studio (editor · render · inspector)",
+   "w": 1880,
+   "x": 1960,
+   "y": 28260
+  },
+  "PLFloating.dc.html": {
+   "h": 1000,
+   "title": "41 · Physics Lab — floating + Symbols, and compact",
+   "w": 1880,
+   "x": 0,
+   "y": 29380
+  },
+  "PLSections.dc.html": {
+   "h": 1000,
+   "title": "42 · Physics Lab — inspector sections (Params · Launch · Outcomes · Colouring · Integrator)",
+   "w": 1880,
+   "x": 1960,
+   "y": 29380
+  },
+  "PLDiagnostics.dc.html": {
+   "h": 900,
+   "title": "43 · Physics Lab — route / model badges, drift, fate palette",
+   "w": 1440,
+   "x": 0,
+   "y": 30500
+  },
+  "PLInspect.dc.html": {
+   "h": 1000,
+   "title": "44 · Physics Lab — inspect a pixel → Math Plane",
+   "w": 1880,
+   "x": 1520,
+   "y": 30500
+  },
+  "PLLibrary.dc.html": {
+   "h": 1000,
+   "title": "45 · Physics Lab — Library › Systems, Examples picker, Convert",
+   "w": 1880,
+   "x": 0,
+   "y": 31620
+  },
+  "PLStates.dc.html": {
+   "h": 1000,
+   "title": "46 · Physics Lab — Start, error, slow, too-large states",
+   "w": 1880,
+   "x": 1960,
+   "y": 31620
+  },
+  "P3Audit.dc.html": {
+   "h": 1000,
+   "title": "47 · Audit — Phase 3: Advanced, Environment, Client, Server, Cluster",
+   "w": 1880,
+   "x": 0,
+   "y": 33180
+  },
+  "P3AdvancedEnv.dc.html": {
+   "h": 1000,
+   "title": "48 · Phase 3 — Performance · System · Environment (was Advanced)",
+   "w": 1880,
+   "x": 1960,
+   "y": 33180
+  },
+  "P3Remote.dc.html": {
+   "h": 1000,
+   "title": "49 · Phase 3 — Remote rendering hub: Connections (was FF Client)",
+   "w": 1880,
+   "x": 0,
+   "y": 34300
+  },
+  "P3Cluster.dc.html": {
+   "h": 1000,
+   "title": "50 · Phase 3 — Server and Cluster (was 6 windows)",
+   "w": 1880,
+   "x": 1960,
+   "y": 34300
+  },
+  "P2270Audit.dc.html": {
+   "h": 1000,
+   "title": "51 · Audit — #2270 User System sections + narrow numeric fields",
+   "w": 1880,
+   "x": 0,
+   "y": 35420
+  },
+  "P2270Sections.dc.html": {
+   "h": 1000,
+   "title": "52 · #2270 — User System sections: collapsible, summarised, host-aware",
+   "w": 1880,
+   "x": 1960,
+   "y": 35420
+  },
+  "P2270Numeric.dc.html": {
+   "h": 1000,
+   "title": "53 · Numeric fields — one app-wide rule (Num.Kind)",
+   "w": 1880,
+   "x": 0,
+   "y": 36540
+  },
+  "PickerMove.dc.html": {
+   "h": 1000,
+   "title": "54 · Pickers you can move — Region / Type picker and Theme gallery",
+   "w": 1880,
+   "x": 1960,
+   "y": 36540
+  },
+  "Toolbox.dc.html": {
+   "h": 1000,
+   "title": "55 · Floating toolbox over the main render (Control Center rail + nested menus)",
+   "w": 1880,
+   "x": 0,
+   "y": 37660
+  },
+  "CuiMap.dc.html": {
+   "h": 1000,
+   "title": "56 · Character UI audit and map (#72 + three terminal surfaces)",
+   "w": 1880,
+   "x": 0,
+   "y": 39060
+  },
+  "CuiAdmin.dc.html": {
+   "h": 1000,
+   "title": "57 · ff admin Overview (120 × 36, 80 × 24, no-colour)",
+   "w": 1880,
+   "x": 1960,
+   "y": 39060
+  },
+  "CuiAdmin2.dc.html": {
+   "h": 1000,
+   "title": "58 · ff admin Hardware, Processes, Config, Cluster",
+   "w": 1880,
+   "x": 0,
+   "y": 40180
+  },
+  "CuiCli.dc.html": {
+   "h": 1000,
+   "title": "59 · One-shot admin commands + headless --batch progress",
+   "w": 1880,
+   "x": 1960,
+   "y": 40180
+  },
+  "CuiBuilder.dc.html": {
+   "h": 1000,
+   "title": "60 · Interactive --batch builder (--batch -i)",
+   "w": 1880,
+   "x": 0,
+   "y": 41300
+  },
+  "CuiAscii.dc.html": {
+   "h": 1000,
+   "title": "61 · ASCII render mode HUD + FX panel in the terminal",
+   "w": 1880,
+   "x": 1960,
+   "y": 41300
+  },
+  "G1Audit.dc.html": {
+   "h": 1000,
+   "title": "62 · Group 1 editors — audit (8 forms)",
+   "w": 1880,
+   "x": 0,
+   "y": 42700
+  },
+  "G1EqStudio.dc.html": {
+   "h": 1000,
+   "title": "63 · Equation Studio — docked (was User Equation)",
+   "w": 1880,
+   "x": 1960,
+   "y": 42700
+  },
+  "G1EqCompact.dc.html": {
+   "h": 1000,
+   "title": "64 · Equation Studio — compact, floating render, Sandbox tab, ⋯ menu",
+   "w": 1880,
+   "x": 0,
+   "y": 43820
+  },
+  "G1Cookbook.dc.html": {
+   "h": 1000,
+   "title": "65 · Examples picker (was Cookbook) + Equation Morph",
+   "w": 1880,
+   "x": 1960,
+   "y": 43820
+  },
+  "G1Region.dc.html": {
+   "h": 1000,
+   "title": "66 · Region Editor — thumbnail, stored vs current, themes, one Lighting choice",
+   "w": 1880,
+   "x": 0,
+   "y": 44940
+  },
+  "G1Watermark.dc.html": {
+   "h": 1000,
+   "title": "67 · Watermark Editor — library, preview, inspector",
+   "w": 1880,
+   "x": 1960,
+   "y": 44940
+  },
+  "G1ColorGen.dc.html": {
+   "h": 1000,
+   "title": "68 · ColorGen Editor — code shell + gradient preview",
+   "w": 1880,
+   "x": 0,
+   "y": 46060
+  },
+  "G1AsciiFx.dc.html": {
+   "h": 1080,
+   "title": "69 · ASCII FX panel (GUI) — typeable values, on-counts, presets",
+   "w": 1880,
+   "x": 1960,
+   "y": 46060
+  },
+  "AvFeatures.dc.html": {
+   "h": 1000,
+   "title": "70 · Avalonia 12.0.5 → 12.2.2 — what matters to FF",
+   "w": 1880,
+   "x": 0,
+   "y": 47660
+  },
+  "AvGaps.dc.html": {
+   "h": 1000,
+   "title": "71 · Design vs code — gap matrix and the 12.2 bridge for each",
+   "w": 1880,
+   "x": 1960,
+   "y": 47660
+  },
+  "AvSurface.dc.html": {
+   "h": 1000,
+   "title": "72 · Reconsidered — render surface inside Avalonia (composition GPU interop)",
+   "w": 1880,
+   "x": 0,
+   "y": 48780
+  },
+  "AvLayout.dc.html": {
+   "h": 1080,
+   "title": "73 · Reconsidered — container queries, FlexPanel, drawer for long inspectors",
+   "w": 1880,
+   "x": 1960,
+   "y": 48780
+  },
+  "AvChrome.dc.html": {
+   "h": 1000,
+   "title": "74 · Reconsidered — TableView, drawn decorations, composition brushes, Fluent2",
+   "w": 1880,
+   "x": 0,
+   "y": 49980
   }
  },
  "createdOnFiles": {
@@ -310,7 +562,23 @@
   "n10",
   "n11",
   "title10",
-  "n12"
+  "n12",
+  "title11",
+  "n13",
+  "n14",
+  "n15",
+  "n16",
+  "title12",
+  "n17",
+  "n18",
+  "n19",
+  "title13",
+  "n20",
+  "title14",
+  "n21",
+  "n22",
+  "title15",
+  "n23"
  ],
  "notes": {
   "n1": {
@@ -479,6 +747,129 @@
    "x": 3480,
    "y": 25580,
    "text": "Avalonia notes — Help (phase 2)\n\n• Context: an attached property Help.Topic (string key) on any Control. F1 (KeyUp, like today's handler) walks from the focused / pointer-over control up the visual tree to the first Help.Topic, then falls back to the form, the active fractal type, and Help home.\n• Shift+F1 \"What's this?\": an adorner layer outlines every control that has a topic; the next click opens its page instead of acting.\n• Right-click: a shared ContextMenu fragment \"Help on '<label>'\" added by a behaviour, so existing menus (reset, animate, bind to audio) keep their items.\n• Tooltips: a ToolTip template appends \"F1 · More help\" when Help.Topic is set.\n• One viewer: HelpViewerView grows into HelpCentreView (nav TreeView, search, TOC rail, back / forward). FloatingHelpView and the per-form PanelHostWindow viewers become the same view, docked or floating. The drawer is that view in compact mode.\n• Viewer fixes first (H1): load the whole doc and scroll to the anchor instead of slicing; apply the User/Technical fallback to any missing path; .cs links → GitHub URL; one slug function shared with DocSiteGen.\n• Content: HelpTextBundle strings → Docs/Help/**/*.md with front-matter (id, title, aliases, contexts, related, types). The preservation ledger and a test prove every legacy section is still there. AvaloniaResource already embeds Docs/**/*.md.\n• Search: a small in-memory inverted index built at startup from the embedded Markdown (titles, headings, aliases, context labels).\n• HTML: DocSiteGen walks the same tree, so \"Open in browser\" maps page#anchor → Docs/site/…html#anchor."
+  },
+  "title11": {
+   "kind": "title1",
+   "maxW": 3840,
+   "text": "Physics Lab — UI for user-written physics (P5 #2164, epic #2159)",
+   "x": 0,
+   "y": 27980
+  },
+  "n13": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 28260,
+   "text": "Avalonia notes — Lab window (39–41)\n\n• PhysicsLabView: UserControl implementing IDockedRenderClient inside DockedRenderFrame. ApplyRenderMode places the RenderMirrorView in Docked, shows the Dock / Snap strip in Floating, and drops the code pane in Compact. Breakpoints come from DockedRenderLayout (CompactBelow / DockedFrom), as in User Bulb.\n• Code pane: DslCodeEditor + DslHighlighter with a new \"system\" grammar: keywords state, param, let, potential, hamiltonian, map, energy, launch, exit if, attractor, classify, section every; ' equations. Problems strip and Ctrl+. fix reuse the User Bulb pattern. Validation is debounced 1200 ms (plan §4).\n• Header: system picker and Examples use the Picker flyout. Save / Save as / Revert / ⋯ (Convert from…, Import, Export). Auto-apply + Apply (Ctrl+Enter); Apply is disabled with a reason while there are problems.\n• Inspector: InspectorView with a schema built from the parsed system (Params rows generated per param). It goes into the User System Params form unchanged (ParamsTemplate.UserSystem).\n• Symbols: new FormulaView renders RealExpression trees as maths (the UI.Avalonia/Latex control if it fits). The Jacobian grid is an ItemsRepeater, lazy, with a Sparse list toggle.\n• Compact: the Compact header with sections in the ‹ › switcher; \"✎ Edit…\" opens the full Lab."
+  },
+  "n14": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 29380,
+   "text": "Avalonia notes — sections and badges (42–43)\n\n• Params: PropertyRow per declared param, bound to UserSysP0…P7 (FractalAnimatableParamsMap), so ∿ animate and ♪ audio come from the existing AnimationEditor and AudioBindingEditor. Past 8: the extra params render as read-only rows from the text.\n• Launch: axis pickers are ComboBoxes over the state names. The ranges are the view (two-way with pan / zoom). Solve-for reuses the User Hamiltonian energy solve.\n• Outcomes: new FateLegend (swatch · name · rule · share %). The swatch opens the Colour flyout with the fate palette as presets. Shares come from the last render's fate histogram.\n• Colouring: SegChoice / radio list with one-line help; FTLE / FLI / MEGNO are enabled once P2 #2149 lands.\n• Integrator: Tolerance SegChoice + typeable value; Max time is the same value as Launch › Time span end.\n• New RouteBadge, ModelBadge and DriftReadout controls. Each opens a Flyout with the plain-language reason and Help.Topic. The route reason comes from the compile result (GPU emitter / parity probe / node budget). Kind is derived from the AST; \"Illustrative\" is metadata on the system.\n• Render corner: the badges are Avalonia controls over the RenderMirrorView (docked). On the floating render window they go through the existing CPU overlay path (FractalOverlayControl), as the docked-render spike explains."
+  },
+  "n15": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3480,
+   "y": 30500,
+   "text": "Avalonia notes — inspect, Library, states (44–46)\n\n• Inspect: an Inspect tool chip on the render toolbar, plus J (MainWindow already routes J to SendPathToMathPlane for scattering families, #2000; extend it to UserSystemBasins). Hover → fate tooltip; click → pinned Flyout card. \"Show path here\" draws a polyline overlay. \"Open path in Math Plane\" adds a `trajectory … user` (2D) or `orbit3 … user` (3D) object (P7 #2166) and focuses Math Studio with a Back chip (Alt+←).\n• Library: a new AssetKind Systems in the Library browsers (#2071). Store: TolerantJsonList; import through ImportedJson. Built-ins are read-only and copy on first edit. Thumbnails are small offscreen renders cached by text hash.\n• States: Start view when no system is open. Parse error: the render keeps the last good compile and shows a yellow banner. Slow: a progress card with rows streaming in, Cancel and Quick look. Node budget: a refusal card with the breakdown (equations / Jacobian / biggest equation) from the P0 #2160 budget check."
+  },
+  "n16": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 31620,
+   "text": "Open questions for the developer\n\n1. Key names: the plan fixes UserSysP0…P7. The system text, axis, fixed-value, tolerance, colouring and fate-colour keys shown here (UserSysSource, UserSysAxisA …) are proposals.\n2. More than 8 params: freeze the extras (shown), or let the user choose which 8 animate (`param … animate`)?\n3. Fate colours: stored per system (in the text or as metadata) or per region?\n4. Attractor settle detection (P6): radius from the text only, or a Settle time control in Outcomes?\n5. \"Illustrative\": who sets it — example authors only, or a user toggle on their own systems?\n6. Route: offer \"Allow GPU fp32\" when the parity probe fails, or never?\n7. Is the Inspect tool a mode on the main render toolbar, or only in the Lab's docked view?\n8. Does the Params form (no code) also allow \"Save as system\", or only the Lab?\n9. 3D launch volumes (P8): reuse this Launch section with a Z row, or a separate volume panel?\n10. Fate palette: confirm the proposed 7 + \"no fate yet\" set (checked by simulating CVD) before it ships as the default."
+  },
+  "title12": {
+   "kind": "title1",
+   "maxW": 3840,
+   "text": "Phase 3 (#2096), #2270 sections + numeric rule, movable pickers",
+   "x": 0,
+   "y": 32900
+  },
+  "n17": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 33180,
+   "text": "Avalonia notes — Phase 3 (47–50)\n\n• Control Center: split AdvancedSectionView into PerformanceSectionView (GPU, deep-zoom route, preview / 3D, Diagnostics in a collapsed Expander with a rail dot when any bypass is on) and SystemSectionView (App settings, FFmpeg, OIDN, AppData). Add a Remote section. Close Program → Ctrl+Q / window menu.\n• Environment: EnvironmentSectionView rows from EnvVarCatalog. Booleans → ToggleSwitch / SegChoice; a restart badge from the catalog's restart flag (add one if missing); one pending-changes bar (Save and restart / Save / Discard); recipe actions in a ⋯ menu.\n• Remote rendering hub: one RemoteRenderingView with three tabs (Connections, This computer as server, Cluster) replacing FFClientView, ServerAdminView, MasterConfigView, ClusterDashboardView, JobListView, JobDetailView and WorkerDetailView. VMs carry over (FFClientViewModel, ServerAdminViewModel, ClusterDashboardViewModel, JobList/JobDetail/WorkerDetail, MasterConfigViewModel).\n• Render requests: the FF Client render preset maps onto Command panel flags with Remote render on (#2086); saved presets migrate to Command recipes. Check every preset field has a flag (batch parity) before removing the old form.\n• Status: StateDot + words (blue ok, orange busy, grey idle, yellow attention). ProgressBar for jobs; worker cards with CPU bar. Auto-refresh with pause. Kill / force actions in ⋯ with a confirm.\n• Help topics: remote.connection, remote.server, remote.cluster, cc.performance, cc.system, cc.environment."
+  },
+  "n18": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 35420,
+   "text": "Avalonia notes — #2270 (51–53)\n\n• UserSystemSectionsView: each Section becomes an Expander-like CollapsibleCard (header: chevron · title · changed dot · mono summary · Help.Topic). The summary string comes from the VM (FractalParamsViewModel.UserSystemSections). Open state saved through IWorkspacePanelState per host.\n• Host-aware layout: width ≥ 440 → stacked cards + Expand / Collapse all; < 440 → chip rail + one card + summaries; compact → InspectorView's ‹ › switcher.\n• Params form: Launch + Integrator cards move to the existing Launch tab (un-hide it for User System); System tab keeps Params, Outcomes, Colouring.\n• Colouring: SegChoice-style chip row, one description TextBlock bound to the selected mode; others as ToolTip.\n• Numeric rule: new attached property Num.Kind (Controls/Num.cs) + num-* style classes in RedesignStyles.axaml; a compact NumericUpDown ControlTheme with stacked 18 px spinner. Format converter: sci below 1e-3 / from 1e6, grouped integers ≥ 10 000; parse accepts 1e-8, 2e5, '200 000'. InspectorView.Number and UserSystemSectionsView use Kind instead of fixed widths.\n• Guard test: walk the AXAML of Views/**, list NumericUpDown without Num.Kind, spinners < 96 px, stretched fields; warn first, fail later."
+  },
+  "n19": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 36540,
+   "text": "Avalonia notes — movable pickers (54)\n\n• New PickerPanelHost replaces PickerFlyoutHost.CreateScaled for the Type picker, Quick Switch and ThemePickerView.Attach.\n• Unpinned: Popup (light dismiss) with a 26 px header; header drag changes HorizontalOffset / VerticalOffset.\n• Torn off or pinned: a borderless owned PanelHostWindow (SystemDecorations none, BeginMoveDrag on the header, resize grip, EdgeSnapBehavior to the render window). Both draw above the native render HWND.\n• Size: drop the fixed 980 × 620 / 1040 × 660 for MinWidth 320 / MinHeight 300; PickerViewModel.Compact switches at 640 px. On open, if the full size would cover > 50 % of the render, open compact on the roomier side of the button.\n• Remember position / size / pinned per picker (WindowSizeMemory); clamp to the visible screens.\n• Pinned = browse: highlight applies live; Enter keeps; Esc restores the value from before opening.\n• Fade a pinned panel to 35 % while the pointer is over the render.\n• Help pages for pickers get a Move, pin and resize paragraph."
+  },
+  "title13": {
+   "kind": "title1",
+   "maxW": 3840,
+   "text": "Character UI: #72 ff admin, batch progress + builder, ASCII mode HUD",
+   "x": 0,
+   "y": 38780
+  },
+  "n20": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 39060,
+   "text": ".NET notes — character UI (56–61)\n\n• New entry: FracturingFogCLD admin [verb] (TUI with no verb). Lives beside --server / --batch in Program.cs; the code goes in a new console-only project (no Avalonia reference) that reuses Client/FFAdminConnection + ClientConnectionStore / AesVault.\n• Detect a TTY with Console.IsOutputRedirected; honour NO_COLOR, --color, --ascii. Windows: enable VT processing; fall back to ASCII on legacy code pages.\n• Library: evaluate Spectre.Console (tables, live progress, prompts) and Terminal.Gui (full-screen TUI). Any pick needs a licence check, THIRD-PARTY-NOTICES.md and a bibliography entry.\n• Batch progress: --progress=auto|screen|lines|json|quiet as a BatchFlagCatalog entry (Misc), so --help, the Command panel and the builder pick it up.\n• --batch -i drives CommandComposer / BatchFlagCatalog; no TUI-only flags.\n• ASCII HUD reuses the AsciiFx effect model so presets match the GUI panel.\n• Help: a new Help › Command line › Admin and Batch builder page, plus keys per screen (F1)."
+  },
+  "title14": {
+   "kind": "title1",
+   "maxW": 3840,
+   "text": "Group 1 editors: Equation Studio, Examples + Morph, Region, Watermark, ColorGen, ASCII FX",
+   "x": 0,
+   "y": 42420
+  },
+  "n21": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 42700,
+   "text": "Avalonia notes — Equation Studio (63–65)\n\n• One shell for code editors: header (name ▾ recents + Open from Library…, Save, Save as, Revert, ⋯, ▶ Apply Ctrl+Enter), DslCodeEditor + problems bar, render docked (DockedRenderFrame) or floating, inspector with rail. Same as the Physics Lab boards 40–41 — build it once, reuse for ColorGen.\n• UserEquationView: drop the outer ScrollViewer; the editor gets the * row. Fixed Width=700 text boxes → star columns. Newton Φ / Roots / BasinMeasuresView visible only when the equation is real-Newton.\n• Commands map 1:1: HotLoadViaCalcGen → Apply, HotLoadAndPersist → Save, GenerateViaCalcGen / UseCalcGen / MinimiseImportBrackets / Paste LaTeX / MathML / Import / Delete → ⋯ menu. ApplyFixCommand → problems bar (Ctrl+.).\n• Derived preview (AST … Flags) becomes an inspector section instead of an Expander.\n• Sandbox: language tab in the same shell if both compilers can share it; else keep SandboxView with the same header and problems bar.\n• Cookbook → movable picker host (board 54) with search, groups, cached thumbnail; Morph keeps EquationMorphViewModel; output via OutputProfileLine.\n• Batch: --equation / --equation-source exist (#1249). Check escape r, seed, bail-if, rotation reach --batch; no morph flag → DetectGaps + issue."
+  },
+  "n22": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 44940,
+   "text": "Avalonia notes — Region, Watermark, ColorGen, ASCII FX (66–69)\n\n• Region: thumbnail from the stored geometry (small render or cached snapshot); stored-vs-current grid from the region snapshot vs the live view. Lighting 3-way SegChoice maps to KeepLightingOverride + LightingIsAuthoritative — confirm the mapping before replacing the two checkboxes. Curated themes: grouped list + chips; compact uses the movable picker.\n• Watermark: three inline ColorPickers → swatch buttons opening a ColorPicker flyout; placement as a small edge diagram (4 buttons). Preview draws the watermark on a snapshot of the current render (or a sample / poster-size frame). Program line stays mandatory (WatermarkResolver). --watermark-name exists (#2085).\n• ColorGen: Source TextBox → DslCodeEditor; problems bar; gradient strip sampled from the compiled theme; Category = editable ComboBox of existing categories.\n• ASCII FX: keep AsciiFxPanelViewModel. Each Slider gets a Num.Kind Short field + range; group headers show n on; Only on filter; presets shared with the terminal panel (new preset store). Host as a resizable panel (360 / 760), docked by the ASCII Terminal view or floating.\n• All: Num.Kind widths, F1 keys per form, compact by panel width, help pages updated in the same change."
+  },
+  "title15": {
+   "kind": "title1",
+   "maxW": 3840,
+   "text": "Avalonia 12.2 re-analysis: features, design-vs-code gaps, reconsidered layouts",
+   "x": 0,
+   "y": 47380
+  },
+  "n23": {
+   "fill": "teal",
+   "size": 24,
+   "w": 600,
+   "x": 3920,
+   "y": 47660,
+   "text": "Avalonia notes — 12.2 re-analysis (70–74)\n\n• Bump all Avalonia packages 12.0.5 → 12.2.2 together (UI.Avalonia, PaletteBuilder) with AvaloniaEdit and ReactiveUI.Avalonia builds for 12.2. Run Tools/VisualRegression: 12.1 changed dirty-rect and stencil defaults. Only listed break: mutable StreamGeometryImpl removed.\n• Biggest lever: render into a shared texture and show it with ICompositionGpuInterop + CompositionDrawingSurface (UpdateWithKeyedMutexAsync) instead of GpuSurfaceControl's child HWND. Spike first; keep the native host as fallback. Unblocks Math Studio tools on the main render, in-window toolbox / pickers / help drawer, zero-copy docked views, hideable main window.\n• Until then: 12.1 faster bitmap creation lowers RenderMirrorView's per-frame cost.\n• Container queries replace the code-behind breakpoints (DockedRenderLayout 560, Command 980, Math Plane 560, Julibrot 600, InspectorView widths). FlexPanel / WrapPanel Justify for chip and header rows.\n• TableView (read-only) for Cluster / Jobs / Workers / Connections / Derived maths / Library list mode. Editable grids stay custom.\n• Drawn decorations + TitleBarDecorations for tool windows and pickers; WindowCornerPreference for minis.\n• Composition brushes for animated gradient / cycle previews; backdrop blur under overlay pills (Avalonia-drawn content only).\n• Evaluate Fluent2 under the Redesign tokens before adopting. Focus traversal API + AutomationProperties for keyboard and screen readers."
   }
  },
  "order": [
@@ -519,7 +910,43 @@
   "HelpAudit.dc.html",
   "HelpCentre.dc.html",
   "ContextHelp.dc.html",
-  "HelpModel.dc.html"
+  "HelpModel.dc.html",
+  "PLMap.dc.html",
+  "PLDocked.dc.html",
+  "PLFloating.dc.html",
+  "PLSections.dc.html",
+  "PLDiagnostics.dc.html",
+  "PLInspect.dc.html",
+  "PLLibrary.dc.html",
+  "PLStates.dc.html",
+  "P3Audit.dc.html",
+  "P3AdvancedEnv.dc.html",
+  "P3Remote.dc.html",
+  "P3Cluster.dc.html",
+  "P2270Audit.dc.html",
+  "P2270Sections.dc.html",
+  "P2270Numeric.dc.html",
+  "PickerMove.dc.html",
+  "Toolbox.dc.html",
+  "CuiMap.dc.html",
+  "CuiAdmin.dc.html",
+  "CuiAdmin2.dc.html",
+  "CuiCli.dc.html",
+  "CuiBuilder.dc.html",
+  "CuiAscii.dc.html",
+  "G1Audit.dc.html",
+  "G1EqStudio.dc.html",
+  "G1EqCompact.dc.html",
+  "G1Cookbook.dc.html",
+  "G1Region.dc.html",
+  "G1Watermark.dc.html",
+  "G1ColorGen.dc.html",
+  "G1AsciiFx.dc.html",
+  "AvFeatures.dc.html",
+  "AvGaps.dc.html",
+  "AvSurface.dc.html",
+  "AvLayout.dc.html",
+  "AvChrome.dc.html"
  ],
  "pages": [],
  "title": "Fracturing Fog — Toolbar & Pickers"

@@ -1,8 +1,8 @@
 # Fracturing Fog — UI redesign design pack
 
 Hand-off pack for coding the UI redesign worked out on the design canvas (open it at
-claude.ai/artifact/M1nEmcFSHxv8Eh4Etwv6W4 while signed in). The canvas has 38 boards
-and 12 implementation notes; this folder carries all of them into the repo.
+claude.ai/artifact/M1nEmcFSHxv8Eh4Etwv6W4 while signed in). The canvas has 74 boards (39–46 are the Physics Lab, in `../Physics-Lab/`)
+and 17 implementation notes; this folder carries all of them into the repo.
 
 **How to use it**
 
@@ -30,7 +30,13 @@ and 12 implementation notes; this folder carries all of them into the repo.
 | 1 | [Slideshow, Video Zoom, Fractured Waves](08-Slideshow-Video-and-Audio.md) | #2081–#2084 |
 | 1 | [Poster, Command panel, Math Plane 2D / 3D](09-Poster-Command-and-Math-Plane.md) | #2085–#2088 |
 | 2 | [Help uplift](10-Help-Phase-2.md) | #2089 (epic), #2090–#2095 |
-| 3 | [Later review: Advanced, Environment, Server and Client](11-Phase-3.md) | #2096 |
+| 3 | [Advanced, Environment, Remote rendering (Client, Server, Cluster)](11-Phase-3.md) | #2096 |
+| — | [User System sections and the numeric-field rule](12-UserSystem-Sections-and-Numeric-Fields.md) | #2270 |
+| — | [Movable pickers (Region / Type picker, Theme gallery)](13-Movable-Pickers.md) | (issue to file) |
+| — | [Floating toolbox over the main render](14-Floating-Toolbox.md) | (issue to file) |
+| — | [Character UI: ff admin (#72), batch progress and builder, ASCII mode HUD](15-Character-UI.md) | #72 (+ issues to file) |
+| — | [Group 1 editors: Equation Studio, Examples + Morph, Region, Watermark, ColorGen, ASCII FX](16-Group1-Editors.md) | (issues to file) |
+| — | [Avalonia 12.2 re-analysis: features, design-vs-code gaps, reconsidered layouts](17-Avalonia-12.2-Reanalysis.md) | (issues to file) |
 
 Cross-cutting pieces used by several areas are collected in
 [Shared-Components.md](Shared-Components.md).
@@ -67,8 +73,8 @@ Cross-cutting pieces used by several areas are collected in
 | `NN-*.md` | One spec per area (decisions, boards, Avalonia notes, rules) |
 | `Shared-Components.md` | Reusable controls and patterns |
 | `Project-Rules-Update.md` | Rule text to add to CLAUDE.md / CONTRIBUTING.md |
-| `images/NN-Board.png` | All 38 boards, numbered as on the canvas |
-| `source/*.dc.html`, `source/canvas.json` | Board sources and canvas layout (with the 12 notes) |
+| `images/NN-Board.png` | Boards 1–38 and 47–74, numbered as on the canvas |
+| `source/*.dc.html`, `source/canvas.json` | Board sources and canvas layout (with the 17 notes) |
 | `source/render_boards.py` | Re-renders boards to PNG without the canvas |
 | `export-issues.ps1` | Snapshots issue bodies #2056–#2096 into `issues/` (local only; git-ignored) |
 
