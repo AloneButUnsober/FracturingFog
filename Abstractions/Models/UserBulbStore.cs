@@ -315,16 +315,16 @@ namespace FracturingFog.Models
         // variant of Tom Lowe's Amazing Box (Mandelbox, 2010) with a pure sphere inversion BEFORE
         // the box fold, drawn as a running minimum of the distance to a sphere shell. Formula and
         // values as passed on by the project owner (Docs/Resources-Bibliography.md).
-        public const string DslOctahedronStep =
+        public const string OctahedronStep =
             "// Sphere inversion, then box fold, scale and + c (Pupukuusikko's Amazing Octahedron)\n" +
             "let k = MaxR*MaxR/max(dot(z, z), MinR*MinR) in\n" +
             "boxfold(z*k, Fold)*Scale + c";
-        public const string DslOctahedronDeBody =
+        public const string OctahedronDeBody =
             "let k = MaxR*MaxR/max(dot(z, z), MinR*MinR) in\n" +
             "abs(Scale)*k*dr + offset";
         /// <summary>#2228 — the "Shell" distance body: how far the iterate is from the sphere of
         /// radius <see cref="ShellRadiusParam"/>, seen through the running derivative.</summary>
-        public const string DslShellDistanceBody = "abs(length(z) - ShellRadius) / dr";
+        public const string ShellDistanceBody = "abs(length(z) - ShellRadius) / dr";
         public const string ShellRadiusParam = "ShellRadius";
         public const double ShellRadiusDefault = 0.32;
 
@@ -332,8 +332,8 @@ namespace FracturingFog.Models
         {
             AxisMode = UserBulbAxisModeKind.Vec3,
             DEMode = UserBulbDEModeKind.NonEscaping,
-            DeBody = DslOctahedronDeBody,
-            DistanceBody = DslShellDistanceBody,
+            DeBody = OctahedronDeBody,
+            DistanceBody = ShellDistanceBody,
             NonEscDEMultiplier = 0.5,
             NonEscStabilityLimit = 0,     // no axis clamp: the inversion brings far points back
             Iterations = 30,
@@ -355,7 +355,7 @@ namespace FracturingFog.Models
 
         /// <summary>#2228 — a fresh copy of the Amazing Octahedron built-in.</summary>
         public static UserBulbEntry OctahedronEntry() => new()
-            { Name = OctahedronName, Source = DslOctahedronStep, Settings = OctahedronSettings() };
+            { Name = OctahedronName, Source = OctahedronStep, Settings = OctahedronSettings() };
 
         /// <summary>Fresh snapshot that pins the safe DSL compiler. Merges onto
         /// an existing snapshot when a built-in already carries settings.</summary>

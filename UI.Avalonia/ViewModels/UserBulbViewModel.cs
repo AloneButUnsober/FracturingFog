@@ -220,7 +220,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
             _params.UserBulbParams.Add(p);
             Params.Add(p);
         }
-        DistanceBody = UserBulbStore.DslShellDistanceBody;
+        DistanceBody = UserBulbStore.ShellDistanceBody;
     }
 
     private void OnChainStepEdited(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

@@ -96,7 +96,7 @@ public class S2228DistanceBodyTests(ITestOutputHelper output)
     public void Blank_Bodies_Give_One_Over_Dr()
     {
         // Written-out 1/dr and today's built-in rule are the same estimator, with and without a dr body.
-        foreach (string? dr in new[] { null, UserBulbStore.DslOctahedronDeBody })
+        foreach (string? dr in new[] { null, UserBulbStore.OctahedronDeBody })
         {
             var blank = Calc(Preset(p => { p.UserBulbDistanceBody = null; p.UserBulbDeBody = dr; }));
             var written = Calc(Preset(p => { p.UserBulbDistanceBody = "1/dr"; p.UserBulbDeBody = dr; }));
@@ -221,7 +221,7 @@ public class S2228DistanceBodyTests(ITestOutputHelper output)
         var p = new FractalParameters();
         var vm = new UserBulbViewModel(p);
         vm.LoadEquationByName(UserBulbStore.OctahedronName);
-        Assert.Equal((UserBulbStore.DslShellDistanceBody, 0.0, 0.0), (vm.DistanceBody, vm.NonEscBailout, vm.NonEscStabilityLimit));
+        Assert.Equal((UserBulbStore.ShellDistanceBody, 0.0, 0.0), (vm.DistanceBody, vm.NonEscBailout, vm.NonEscStabilityLimit));
 
         vm.DistanceBody = "  ";
         vm.NonEscBailout = 9;
@@ -231,7 +231,7 @@ public class S2228DistanceBodyTests(ITestOutputHelper output)
         // Shell: the body, and its parameter only when the bulb has none.
         vm.Params.Single(q => q.Name == "ShellRadius").Value = 0.7;
         vm.ShellBodyCommand.Execute().Subscribe(_ => { });
-        Assert.Equal(UserBulbStore.DslShellDistanceBody, p.UserBulbDistanceBody);
+        Assert.Equal(UserBulbStore.ShellDistanceBody, p.UserBulbDistanceBody);
         Assert.Equal(0.7, p.UserBulbParams.Single(q => q.Name == "ShellRadius").Value);
 
         // What Save stores, loaded over another bulb.
@@ -242,7 +242,7 @@ public class S2228DistanceBodyTests(ITestOutputHelper output)
             vm.SaveCommand.Execute().Subscribe(_ => { });
             var q = new FractalParameters();
             UserBulbStore.Instance.GetByName(name)!.ApplyTo(q);
-            Assert.Equal((UserBulbStore.DslShellDistanceBody, 9.0), (q.UserBulbDistanceBody, q.UserBulbNonEscBailout));
+            Assert.Equal((UserBulbStore.ShellDistanceBody, 9.0), (q.UserBulbDistanceBody, q.UserBulbNonEscBailout));
             Assert.Equal(0.7, q.UserBulbParams.Single(x => x.Name == "ShellRadius").Value);
 
             var other = new FractalParameters { UserBulbSource = "z^8 + c", UserBulbDEMode = UserBulbDEModeKind.NonEscaping };
@@ -261,7 +261,7 @@ public class S2228DistanceBodyTests(ITestOutputHelper output)
         made.Settings!.NonEscBailout = 12;
         string json = System.Text.Json.JsonSerializer.Serialize(made);
         System.Text.Json.JsonSerializer.Deserialize<UserBulbEntry>(json)!.ApplyTo(p);
-        Assert.Equal((UserBulbStore.DslShellDistanceBody, 12.0, 0.0), (p.UserBulbDistanceBody, p.UserBulbNonEscBailout, p.UserBulbNonEscStabilityLimit));
+        Assert.Equal((UserBulbStore.ShellDistanceBody, 12.0, 0.0), (p.UserBulbDistanceBody, p.UserBulbNonEscBailout, p.UserBulbNonEscStabilityLimit));
         var copy = p.Clone();
         Assert.Equal((p.UserBulbDistanceBody, 12.0), (copy.UserBulbDistanceBody, copy.UserBulbNonEscBailout));
         // A bulb saved without them clears the last one's (#281, #2316).
