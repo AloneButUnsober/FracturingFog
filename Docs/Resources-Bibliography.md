@@ -3095,6 +3095,74 @@ entry above completed or corrected.
   - **K. R. Mecke, T. Buchert, H. Wagner (1994)** — Minkowski functionals for large-scale structure
     statistics. For: the 2D topology readout (area, perimeter, genus).
   Added 2026-12-19 (idea card, no issue).
+- **Physics + fractals deep-research idea cards (2026-12-25)** — sources of the eight cards of that date in
+  [Idea-Parking-Lot.md](Technical/Idea-Parking-Lot.md). Authors, titles and venues were checked against the arXiv or Crossref record
+  on 2026-12-25 unless an entry says otherwise. How far the text was read is given for each. Nothing here is used in
+  shipped code; each needs a full reading before it backs a feature or gates a test.
+  - Potts magnet lab:
+    **B. Derrida, L. De Seze, C. Itzykson.** *Fractal structure of zeros in hierarchical models.* J. Stat. Phys. 33 (3), 559–569, 1983,
+    <https://doi.org/10.1007/BF01018834>. Record and search extract only.
+    **H.-O. Peitgen, P. H. Richter.** *The Mandelbrot set in a model for phase transitions*, in Arbeitstagung Bonn 1984, Lecture Notes in
+    Mathematics, Springer, 1985, <https://doi.org/10.1007/BFb0084581>. Read as a scan; the volume (not the chapter title) was checked in Crossref.
+    **Shu-Chiuan Chang, Roland K. W. Roeder, Robert Shrock.** *q-Plane Zeros of the Potts Partition Function on Diamond Hierarchical
+    Graphs.* J. Math. Phys. 61, 073301, 2020, <https://arxiv.org/abs/1911.04012>. Abstract.
+    **Somendra M. Bhattacharjee.** *Complex dynamics approach to dynamical quantum phase transitions: the Potts model.* Phys. Rev. B 109,
+    035130, 2024, <https://arxiv.org/abs/2308.14827>. Text.
+    **Manmeet Kaur, Somendra M. Bhattacharjee.** *Julia Set in Quantum Evolution: The case of Dynamical Quantum Phase Transitions.*
+    Phys. Rev. B 113, 024115, 2026, <https://arxiv.org/abs/2509.14923>. Text.
+  - Core entropy and matings:
+    **Kathryn Lindsey, Giulio Tiozzo, Chenxi Wu.** *Master Teapots and Entropy Algorithms for the Mandelbrot Set.*
+    <https://arxiv.org/abs/2112.14590>. First two thirds; it states the core entropy algorithm of William Thurston.
+    **Wolf Jung.** *The Thurston Algorithm for quadratic matings.* 2017, <https://arxiv.org/abs/1706.04177>. Section 5; it credits
+    Buff and Chéritat with slow mating for movies.
+  - Escape rates and saddles:
+    **Eduardo G. Altmann, Jefferson S. E. Portela, Tamás Tél.** *Leaking chaotic systems.* Rev. Mod. Phys. 85, 869, 2013,
+    <https://arxiv.org/abs/1208.0254>. Part.
+    **ChaosBook** (Predrag Cvitanović and co-authors), table 23.2 (three-disk escape rates), <https://chaosbook.org/chapters/recycle.pdf>. Table read;
+    edition and author list not checked.
+    **Rodrigo Simile Baroni, Ricardo Egydio de Carvalho, Iberê Luiz Caldas, Ricardo Luiz Viana, Philip J. Morrison.** *Chaotic saddles and
+    interior crises in a dissipative nontwist system.* Phys. Rev. E 107, 024216, <https://arxiv.org/abs/2211.06921>. Search extract
+    (sprinkler method).
+  - Ideal flow:
+    **Mutaz Mohammad, Alexander Trounev.** *Fractal-induced flow dynamics: Viscous flow around Mandelbrot and Julia sets.* Chaos, Solitons &
+    Fractals 199, 116619, 2025, <https://doi.org/10.1016/j.chaos.2025.116619>. Abstract.
+  - Dimension from an operator:
+    **Curtis T. McMullen.** *Hausdorff dimension and conformal dynamics, III: Computation of dimension.* Amer. J. Math. 120 (4), 691–721, 1998,
+    <https://doi.org/10.1353/ajm.1998.0031>. Algorithm and tables, from the author's preprint.
+    **Polina Vytnova, Caroline Wormell.** *Hausdorff dimension of the Apollonian gasket.* <https://arxiv.org/abs/2406.04922>. Part.
+  - Hofstadter butterfly:
+    **Douglas R. Hofstadter.** *Energy levels and wave functions of Bloch electrons in rational and irrational magnetic fields.* Phys.
+    Rev. B 14 (6), 2239–2249, 1976, <https://doi.org/10.1103/PhysRevB.14.2239>. Record only.
+    **D. J. Thouless.** *Bandwidths for a quasiperiodic tight-binding model.* Phys. Rev. B 28 (8), 4272–4276, 1983,
+    <https://doi.org/10.1103/PhysRevB.28.4272>. Record only.
+    **Andrea Agazzi, Jean-Pierre Eckmann, Gian Michele Graf.** *The Colored Hofstadter Butterfly for the Honeycomb Lattice.* 2014,
+    <https://arxiv.org/abs/1403.1270>. Abstract.
+    **Bartholomew Andrews.** *HofstadterTools: A Python package for analyzing the Hofstadter model.* J. Open Source Softw. 9 (95), 6356,
+    2024, <https://arxiv.org/abs/2311.18726>. Abstract.
+    **Kevin P. Nuckolls et al.** *Spectroscopy of the Fractal Hofstadter Energy Spectrum.* Nature 639, 60–66, 2025,
+    <https://arxiv.org/abs/2501.04777>. Abstract.
+  - Proven pixels:
+    **Luiz Henrique de Figueiredo, Diego Nehab, Jorge Stolfi, João Batista S. de Oliveira.** *Rigorous bounds for polynomial Julia sets.*
+    J. Comput. Dyn. 3 (2), 113–137, 2016, <https://doi.org/10.3934/jcd.2016006>. Text.
+    **Claude Heiland-Allen.** *Trustworthy Mandelbrot*, <https://mathr.co.uk/web/m-trustworthy.html>. Page.
+    **Geoffrey Irving.** *render* (formally verified Mandelbrot renders in Lean), <https://reservoir.lean-lang.org/@girving/render>. Package page only.
+  - Additions to filed issues:
+    **E. Sander, J. D. Meiss.** *Birkhoff averages and rotational invariant circles for area-preserving maps.* Physica D 411, 132569, 2020,
+    <https://arxiv.org/abs/2001.00086>. Text.
+    **George Datseris, Alexandre Wagemakers.** *Effortless estimation of basins of attraction.* Chaos 32, 023104, 2022,
+    <https://arxiv.org/abs/2110.04358>. Text (the Attractors.jl method).
+    **Alexandre Wagemakers, Alvar Daza, Miguel A. F. Sanjuán.** *How to detect Wada Basins.* 2020, <https://arxiv.org/abs/2005.05923>. Text.
+    **Michael D. Johnson et al.** *Universal interferometric signatures of a black hole's photon ring.* Sci. Adv. 6, eaaz1310, 2020,
+    <https://arxiv.org/abs/1907.04329>. Text.
+    **Konstantinos Kostaros, Padelis Papadopoulos, George Pappas.** *Fractal signatures of non-Kerr spacetimes in the shadow of light-ring
+    bifurcations.* Phys. Rev. D 110, 024001, 2024, <https://arxiv.org/abs/2405.09653>. Text.
+    **Cullan Howlett et al.** *The scale of homogeneity in DESI Data Release 1.* 2026, <https://arxiv.org/abs/2610.38083>. Text.
+    **Praharsh Suryadevara, Mathias Casiulis, Stefano Martiniani.** *The Basins of Attraction of Soft Sphere Packings Are Not Fractal.*
+    <https://arxiv.org/abs/2409.12113>. Abstract.
+    **Bruce M. Boghosian, Peter V. Coveney, Hongyan Wang.** *A New Pathology in the Simulation of Chaotic Dynamical Systems on Digital Computers.*
+    Adv. Theory Simul. 2, 1900125, 2019,
+    <https://doi.org/10.1002/adts.201900125>. Text (the fp32 Bernoulli-map case).
+  Added 2026-12-25 (idea cards; the Potts magnet lab was promoted the same day as spike #2378).
 
 ---
 
