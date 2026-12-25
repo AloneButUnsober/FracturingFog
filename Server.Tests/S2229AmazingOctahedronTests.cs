@@ -195,6 +195,14 @@ public sealed class S2229AmazingOctahedronTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void The_Mesh_Cube_Fits_The_Default_Shape_Closer_Than_The_Proven_Ball()
+    {
+        // The ball is more than twice as wide: a cube around it would be nine tenths empty.
+        var p = new FractalParameters();
+        Assert.InRange(AmazingOctahedronDe.MeshRange(p), 1e-3, 0.6 * AmazingOctahedronDe.SetRadius(p));
+    }
+
+    [Fact]
     public void The_Mesh_Export_Samples_The_Picture_And_Its_Own_Range()
     {
         var p = Shape("small fold");
