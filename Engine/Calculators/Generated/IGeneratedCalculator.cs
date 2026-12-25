@@ -9,7 +9,7 @@ namespace FracturingFog.Calculators.Generated;
 
 /// <summary>#1811 / #1814 — what every CalcGen calculator, built in or hot-loaded, takes from its host. The
 /// generated code reads no FractalParameters; the host hands over the settings that apply.</summary>
-public interface IGeneratedCalculator : IFractalCalculator, IAdaptiveAaCalculator
+public interface IGeneratedCalculator : IFractalCalculator, IAdaptiveAaCalculator, ILiveFrameCalculator
 {
     /// <summary>Alpha of in-set pixels, 0..255.</summary>
     int InteriorAlpha { get; set; }
@@ -30,6 +30,13 @@ public interface IGeneratedCalculator : IFractalCalculator, IAdaptiveAaCalculato
     /// <summary>#2127 — how an escaped pixel gets its smooth count (FractalParameters.UserEquationSmoothing).</summary>
     EquationSmoothing Smoothing { get; set; }
 
+    /// <summary>#2129 — runs per pixel, what they are coloured by, and the random seed
+    /// (FractalParameters.UserEquationSamples, UserEquationRunColour, UserEquationRandomSeed). Nothing on an
+    /// equation without random numbers.</summary>
+    int Samples { get; set; }
+    EscapeStatistic RunColour { get; set; }
+    int RandomSeed { get; set; }
+
     /// <summary>#1811 — the pixel mask, with what the last frame's solid-region passes did.</summary>
     FrameMask Pass { get; }
 }
@@ -38,14 +45,18 @@ public static class GeneratedCalculatorSettings
 {
     /// <summary>Hand <paramref name="p"/>'s settings to a generated calculator. <paramref name="solidRegions"/>
     /// false for a Compile &amp; Load equation: the User Equation type has no control for the option, and its
-    /// headless render (the interpreter) does not take it. The smoothing setting is the User Equation's: a
-    /// built-in type keeps its own count.</summary>
+    /// headless render (the interpreter) does not take it. The smoothing setting and the runs of a random
+    /// equation are the User Equation's: a built-in type keeps its own count.</summary>
     public static void Take(this IGeneratedCalculator c, FractalParameters? p, bool solidRegions = true)
     {
         c.InteriorAlpha = p?.InteriorAlpha ?? 255;
         c.AdaptiveAa = AdaptiveAa.From(p);
         c.SolidRegionSkip = solidRegions && p?.SolidRegionSkip == true;
         c.SolidRegionAuto = p?.SolidRegionAuto ?? true;
-        c.Smoothing = solidRegions || p == null ? EquationSmoothing.Auto : p.UserEquationSmoothing;   // #2127
+        var own = solidRegions ? null : p;
+        c.Smoothing = own?.UserEquationSmoothing ?? EquationSmoothing.Auto;   // #2127
+        c.Samples = own?.UserEquationSamples ?? 1;   // #2129
+        c.RunColour = own?.UserEquationRunColour ?? EscapeStatistic.Fraction;
+        c.RandomSeed = own?.UserEquationRandomSeed ?? 0;
     }
 }

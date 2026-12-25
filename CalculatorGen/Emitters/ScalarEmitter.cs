@@ -248,7 +248,7 @@ public sealed class ScalarEmitter : EmitterBase
     // #2128
     protected override ComplexExpr FromDouble(string expr) => new(expr, "0.0", ImZero: true);
     protected override ComplexExpr OpHash(ComplexExpr x, ComplexExpr? y) =>
-        FromDouble(y is { } b ? $"{HashFn}({x.Re}, {x.Im}, {b.Re}, {b.Im})" : $"{HashFn}({x.Re}, {x.Im})");
+        FromDouble(y is { } b ? $"{HashFn}{x.Re}, {x.Im}, {b.Re}, {b.Im})" : $"{HashFn}{x.Re}, {x.Im})");
 
     // min / max / mod operate on the real parts of complex inputs (imag
     // discarded). Lifted back to complex as (result, 0).

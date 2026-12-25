@@ -117,6 +117,32 @@ public sealed class UserCodeSourceTests
 
     // The saved entry carries its render settings; the name is emitted only
     // when the entry reproduces the live source AND settings.
+    // #2129
+    [Fact]
+    public void Saving_Keeps_The_Runs_Settings_And_Saving_Again_Replaces_Them()
+    {
+        string name = "zz2129-" + Guid.NewGuid().ToString("N");
+        var store = UserEquationStore.Instance;
+        try
+        {
+            store.SaveEquation(name, "z^2 + hash(c, n)", samples: 64, runColour: EscapeStatistic.Spread, randomSeed: 5);
+            var p = new FractalParameters();
+            Assert.True(UserCodeSource.TryApplySaved(FractalType.UserEquation, name, p, out var err), err);
+            Assert.Equal((64, EscapeStatistic.Spread, 5), (p.UserEquationSamples, p.UserEquationRunColour, p.UserEquationRandomSeed));
+            Assert.Equal(name, UserCodeSource.SavedNameMatching(FractalType.UserEquation, p));
+            p.UserEquationSamples = 65;
+            Assert.Null(UserCodeSource.SavedNameMatching(FractalType.UserEquation, p));
+
+            store.SaveEquation(name, "z^2 + hash(c, n)", samples: 16, runColour: EscapeStatistic.MeanSmooth, randomSeed: 6);
+            Assert.True(UserCodeSource.TryApplySaved(FractalType.UserEquation, name, p, out err), err);
+            Assert.Equal((16, EscapeStatistic.MeanSmooth, 6), (p.UserEquationSamples, p.UserEquationRunColour, p.UserEquationRandomSeed));
+            store.SaveEquation(name, "z^2 + c");
+            Assert.True(UserCodeSource.TryApplySaved(FractalType.UserEquation, name, p, out err), err);
+            Assert.Equal((1, EscapeStatistic.Fraction, 0), (p.UserEquationSamples, p.UserEquationRunColour, p.UserEquationRandomSeed));
+        }
+        finally { store.Remove(name); }
+    }
+
     [Fact]
     public void SavedEntry_AppliesItsSettings_AndMatchesOnlyWhenIdentical()
     {

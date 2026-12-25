@@ -509,6 +509,7 @@ public static class CalculatorGenApi
             .Replace("{{HAS_PREV}}", stateHasPrev ? "true" : "false")
             // #1979 — the periodicity check: the state it compares is z, or (z, prev).
             .Replace("{{HAS_ITER}}", readsIter ? "true" : "false")
+            .Replace("{{DRAWS_NUMBERS}}", AstHelpers.Hashes(root, stopNode).Any() ? "true" : "false")   // #2129
             .Replace("{{SOLID_REGIONS}}", !hasStop && AstHelpers.IsPolynomialInZAndC(root) ? "true" : "false")   // #1811
             .Replace("{{REPEAT_SCALAR}}", stateHasPrev ? "OrbitRepeat4" : "OrbitRepeat")
             .Replace("{{REPEAT_STATE}}", stateHasPrev ? "zr, zi, pr, pi" : "zr, zi")

@@ -266,9 +266,7 @@ namespace FracturingFog.Models
             var x = Eval(f.Args[0], env);
             var y = f.Args.Length > 1 ? Eval(f.Args[1], env) : x;
             if (x.V.IsNaN || y.V.IsNaN) return Undefined;
-            Complex a = x.V.ToComplex(), b = y.V.ToComplex();
-            return ScaledDual.Real(f.Args.Length > 1 ? SeededHash.Of(a.Real, a.Imaginary, b.Real, b.Imaginary)
-                                                     : SeededHash.Of(a.Real, a.Imaginary));
+            return ScaledDual.Real(f.Draw(x.V.ToComplex(), f.Args.Length > 1 ? y.V.ToComplex() : null));
         }
 
         private static ScaledDual Call(SbxCall f, ScaledDual[] env)

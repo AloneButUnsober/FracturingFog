@@ -748,6 +748,7 @@ The user-code types (User Equation, Sandbox, User Bulb) need their equation:
 The settings that differ from the defaults go in `--param`: `UserEquationSeed`,
 `UserEquationEscapeRadius`, `UserEquationBailoutCondition`,
 `UserEquationBailoutReplacesModulus`, `UserEquationColorInterior`, `UserEquationSmoothing`,
+`UserEquationSamples`, `UserEquationRunColour`, `UserEquationRandomSeed`,
 `ChaosEarlyOut` and `ChaosEarlyOutLog10`. The Command
 builder writes all of this for you. It uses `--equation NAME` only when the saved
 equation matches the live one exactly (source and settings); otherwise it writes the

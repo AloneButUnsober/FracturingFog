@@ -174,8 +174,9 @@ public abstract class EmitterBase
 
     // ── #2128: hash ──────────────────────────────────────────────
 
-    /// <summary>The call that computes a hash in every generated body.</summary>
-    protected const string HashFn = "global::FracturingFog.Models.SeededHash.Of";
+    /// <summary>The call that computes a hash in every generated body, up to its first argument. HashRun and
+    /// HashSeed (#2129) are fields of the calculator, and locals of its kernel.</summary>
+    protected const string HashFn = "global::FracturingFog.Models.SeededHash.Draw(HashRun, HashSeed, ";
 
     /// <summary>A hash of values that differ between pixels.</summary>
     protected virtual ComplexExpr OpHash(ComplexExpr x, ComplexExpr? y) =>
@@ -197,7 +198,7 @@ public abstract class EmitterBase
         var x = e.Emit(h.X);
         string args = $"{x.Re}, {x.Im}";
         if (h.Y != null) { var y = e.Emit(h.Y); args += $", {y.Re}, {y.Im}"; }
-        return $"{HashFn}({args})";
+        return $"{HashFn}{args})";
     }
 
     // Named after its own text (FNV-1a), so an emitter needs no list of the names in scope.

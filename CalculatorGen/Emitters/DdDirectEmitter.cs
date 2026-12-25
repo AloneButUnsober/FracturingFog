@@ -194,7 +194,7 @@ public sealed class DdDirectEmitter : EmitterBase
     protected override ComplexExpr OpHash(ComplexExpr x, ComplexExpr? y)
     {
         static string D(ComplexExpr v) => $"((DD)({v.Re})).Hi, {(v.ImZero ? "0.0" : $"((DD)({v.Im})).Hi")}";
-        return FromDouble($"{HashFn}({D(x)}{(y is { } b ? ", " + D(b) : "")})");
+        return FromDouble($"{HashFn}{D(x)}{(y is { } b ? ", " + D(b) : "")})");
     }
 
     // min/max emit DD-aware ternaries on the .Hi limb (matches OpIf's

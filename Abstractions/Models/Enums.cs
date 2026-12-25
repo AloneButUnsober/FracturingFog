@@ -20,6 +20,11 @@ namespace FracturingFog
     /// changes along the orbit or over the frame, as in <c>cos(3*z + 1)^(2*n) + c</c>.</summary>
     public enum EquationSmoothing { Auto, Quadratic, Measured }
 
+    /// <summary>#2129 — what colours a pixel of a random User Equation that is run several times
+    /// (<c>UserEquationSamples</c>): the share of its runs that escaped, their mean smooth iteration count, or the
+    /// standard deviation of that count.</summary>
+    public enum EscapeStatistic { Fraction, MeanSmooth, Spread }
+
     /// <summary>#610 — how a poster / wallpaper render at an aspect different from
     /// the on-screen window reconciles the framing. The calculator maps the complex
     /// plane by the longest pixel axis (<c>scale = 3.5/max(W,H)/Zoom</c>), so a

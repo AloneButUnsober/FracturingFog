@@ -273,6 +273,21 @@ namespace FracturingFog.Models
         /// exponent changes; every other equation is byte-identical.</summary>
         public EquationSmoothing UserEquationSmoothing { get; set; } = EquationSmoothing.Auto;
 
+        /// <summary>#2129 — runs per pixel of a User Equation that draws random numbers (<c>hash</c>,
+        /// <c>rand</c>), each with its own numbers; the pixel shows <see cref="UserEquationRunColour"/> over them.
+        /// 1 (default) = off, byte-identical. No effect on an equation without random numbers. At most 4096.</summary>
+        public int UserEquationSamples { get; set; } = 1;
+
+        /// <summary>#2129 — the most runs per pixel.</summary>
+        public const int MaxUserEquationSamples = 4096;
+
+        /// <summary>#2129 — what the runs of a pixel are coloured by (from 2 <see cref="UserEquationSamples"/> on).</summary>
+        public EscapeStatistic UserEquationRunColour { get; set; } = EscapeStatistic.Fraction;
+
+        /// <summary>#2129 — changes every random number of the User Equation, its z0 seed and its Bail if. 0
+        /// (default) = the numbers as the text gives them. A <c>hash</c> of constants alone stays as it is.</summary>
+        public int UserEquationRandomSeed { get; set; }
+
         /// <summary>#1989 — when set, the User Equation draws real 2D Newton basins instead of an
         /// escape-time map: this is a scalar potential Φ(x, y) and each pixel runs Newton-Raphson on
         /// ∇Φ = 0 (symbolic gradient and Hessian), coloured by the root it reaches. Null/empty = off.</summary>
@@ -2937,6 +2952,9 @@ namespace FracturingFog.Models
                 UserEquationUseCalcGen = UserEquationUseCalcGen,
                 UserEquationSkipJacobian = UserEquationSkipJacobian,
                 UserEquationSmoothing = UserEquationSmoothing,   // #2127
+                UserEquationSamples = UserEquationSamples,   // #2129
+                UserEquationRunColour = UserEquationRunColour,
+                UserEquationRandomSeed = UserEquationRandomSeed,
                 UserEquationPotential = UserEquationPotential,
                 UserEquationNewtonRoots = UserEquationNewtonRoots,
                 UserEquationSeed = UserEquationSeed,

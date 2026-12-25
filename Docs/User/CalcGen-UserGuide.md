@@ -406,7 +406,11 @@ z^2 + c + 0.02*hash(c, 1)                         // a small push, different on 
 
 They keep no state, so the interpreter, every compiled loop, the GPU kernel and `--batch` draw the same numbers.
 A hash that reads only `n` and constants is computed once per step, in double precision, on every path. A hash of
-constants alone becomes a constant. [Random numbers](../Help/reference/equation-grammar.md#random-numbers) in the
+constants alone becomes a constant. A compiled equation honours the editor's Random seed, Samples and Colour by
+(`RandomSeed`, `Samples` and `RunColour` on the class): with Samples above 1 it renders the frame that many times,
+each with other numbers, and shows what the runs of a pixel did
+([Many runs of a random equation](../Help/library/authoring/user-equation.md#many-runs-of-a-random-equation)).
+[Random numbers](../Help/reference/equation-grammar.md#random-numbers) in the
 Equation language page says what each form shares between pixels.
 
 ---

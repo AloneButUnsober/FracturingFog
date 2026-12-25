@@ -208,7 +208,7 @@ public sealed class QdEmitter : EmitterBase
     protected override ComplexExpr OpHash(ComplexExpr x, ComplexExpr? y)
     {
         static string D(ComplexExpr v) => $"((QD)({v.Re})).X0, {(v.ImZero ? "0.0" : $"((QD)({v.Im})).X0")}";
-        return FromDouble($"{HashFn}({D(x)}{(y is { } b ? ", " + D(b) : "")})");
+        return FromDouble($"{HashFn}{D(x)}{(y is { } b ? ", " + D(b) : "")})");
     }
     protected override ComplexExpr OpMin(ComplexExpr a, ComplexExpr b) =>
         new($"(((QD)({a.Re})).X0 <= ((QD)({b.Re})).X0 ? ((QD)({a.Re})) : ((QD)({b.Re})))", "(QD)0.0", ImZero: true);

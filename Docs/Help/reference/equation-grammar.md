@@ -73,6 +73,10 @@ the same arguments: every render, the live view, Compile & Load and the batch dr
 
 - A random choice between formulas needs `rand`. All pixels then follow the same list of formulas, so the picture is
   a clean fractal. With `hash(c, n)` neighbouring pixels follow different lists, and the picture is grain.
+- In the User Equation editor, Samples runs every pixel many times with other numbers and shows the average, and
+  Random seed draws another set of numbers. See
+  [Many runs of a random equation](../library/authoring/user-equation.md#many-runs-of-a-random-equation). A `hash`
+  of constants alone stays the same.
 - Use whole numbers as seeds. An argument that is not exact, such as `0.1*n`, can round differently on another
   machine, and any difference gives an unrelated number.
 - `-0` counts as 0. Something that is not a number gives something that is not a number.

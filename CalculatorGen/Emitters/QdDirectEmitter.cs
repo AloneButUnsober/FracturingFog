@@ -191,7 +191,7 @@ public sealed class QdDirectEmitter : EmitterBase
     protected override ComplexExpr OpHash(ComplexExpr x, ComplexExpr? y)
     {
         static string D(ComplexExpr v) => $"((QD)({v.Re})).X0, {(v.ImZero ? "0.0" : $"((QD)({v.Im})).X0")}";
-        return FromDouble($"{HashFn}({D(x)}{(y is { } b ? ", " + D(b) : "")})");
+        return FromDouble($"{HashFn}{D(x)}{(y is { } b ? ", " + D(b) : "")})");
     }
 
     // QD high limb access via ((QD)x).X0 normalises constants.

@@ -343,8 +343,8 @@ public sealed class Avx2Emitter : EmitterBase
         for (int k = 0; k < 4; k++)
         {
             string At(string v) => $"{v}.GetElement({k})";
-            lanes[k] = y is { } b ? $"{HashFn}({At(x.Re)}, {At(x.Im)}, {At(b.Re)}, {At(b.Im)})"
-                                  : $"{HashFn}({At(x.Re)}, {At(x.Im)})";
+            lanes[k] = y is { } b ? $"{HashFn}{At(x.Re)}, {At(x.Im)}, {At(b.Re)}, {At(b.Im)})"
+                                  : $"{HashFn}{At(x.Re)}, {At(x.Im)})";
         }
         return BindReOnly($"Vector256.Create({string.Join(", ", lanes)})");
     }

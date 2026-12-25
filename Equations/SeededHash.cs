@@ -17,6 +17,9 @@
 // number has only a few leading bits set, all in the high half, and a multiplication carries bits upwards only.
 // -0 counts as 0, and a value that is not a number gives one that is not a number. The result is the last word
 // over 2^32, which a double holds exactly.
+//
+// #2129 — Draw is the same hash in a numbered run with a random seed, for a pixel that is run many times. The run
+// and the seed are mixed first, so each run has its own start state. Run 0 with seed 0 starts at zero: it is Of.
 
 using System;
 
@@ -38,6 +41,31 @@ namespace FracturingFog.Models
         {
             if (double.IsNaN(re) || double.IsNaN(im) || double.IsNaN(re2) || double.IsNaN(im2)) return double.NaN;
             return Number(Absorb(Absorb(default, re, im), re2, im2));
+        }
+
+        /// <summary>#2129 — hash(x) in run <paramref name="run"/> with the user's random seed.</summary>
+        public static double Draw(uint run, uint seed, double re, double im)
+        {
+            if (double.IsNaN(re) || double.IsNaN(im)) return double.NaN;
+            return Number(Absorb(Start(run, seed), re, im));
+        }
+
+        /// <summary>#2129 — hash(x, y) in run <paramref name="run"/> with the user's random seed.</summary>
+        public static double Draw(uint run, uint seed, double re, double im, double re2, double im2)
+        {
+            if (double.IsNaN(re) || double.IsNaN(im) || double.IsNaN(re2) || double.IsNaN(im2)) return double.NaN;
+            return Number(Absorb(Absorb(Start(run, seed), re, im), re2, im2));
+        }
+
+        // Mixed on its own, not xored into the first argument's words: small run and step numbers together would
+        // leave the lowest bits uneven.
+        private static Words Start(uint run, uint seed)
+        {
+            Words v = default;
+            if ((run | seed) == 0) return v;
+            v.X = run;
+            v.Y = seed;
+            return Pcg4d(v);
         }
 
         private static double Number(Words v) => v.W * (1.0 / 4294967296.0);

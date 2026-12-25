@@ -199,6 +199,23 @@
                     <v:BasinMeasuresView DataContext="{Binding Basins}" Width="700" HorizontalAlignment="Left" />
                 </StackPanel>
             </Grid>
+
+            <!-- #2129 — an equation with hash or rand: other numbers, and several runs of each pixel. -->
+            <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="8" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0"
+                        IsVisible="{Binding DrawsNumbers}">
+                <TextBlock Text="Random seed:" VerticalAlignment="Center" />
+                <NumericUpDown Minimum="0" Maximum="2147483647" Increment="1" FormatString="F0" Width="150"
+                               Value="{Binding RandomSeed, Mode=TwoWay}"
+                               ToolTip.Tip="Another number draws another set of random numbers for every hash and rand, without changing the equation. 0 = the numbers as the text gives them." />
+                <TextBlock Text="Samples:" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <NumericUpDown Minimum="1" Maximum="4096" Increment="1" FormatString="F0" Width="150"
+                               Value="{Binding Samples, Mode=TwoWay}"
+                               ToolTip.Tip="How often each pixel is run, each time with other random numbers. The pixel then shows an average over its runs instead of one of them. 1 = off. 64 or more turns the grain of a rule that draws per pixel into a smooth map. The time grows with it; while the view moves 8 runs are drawn." />
+                <TextBlock Text="Colour by:" VerticalAlignment="Center" Margin="8,0,0,0" IsVisible="{Binding HasRuns}" />
+                <ComboBox ItemsSource="{Binding RunColourChoices}" SelectedIndex="{Binding RunColourIndex, Mode=TwoWay}"
+                          Width="190" VerticalAlignment="Center" IsVisible="{Binding HasRuns}"
+                          ToolTip.Tip="Escape fraction: how many of the runs escaped, 0 to 100 percent of the theme's first 100 iterations. Mean smooth count: how fast the runs that escaped did so. Spread of the count: how much that differed between runs (standard deviation). A pixel none of whose runs escaped is in the set." />
+            </StackPanel>
         </Grid>
 
         <!-- Row 4: the equation (#1089 — one editor; fills). MinHeight keeps it

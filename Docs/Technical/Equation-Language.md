@@ -155,7 +155,10 @@ parsed as `hash(n, seed)`, with `n` the iteration number even where a local has 
 `Equations/SeededHash.cs`, and everything that evaluates an equation calls it: the interpreter, the scaled
 evaluation of an escaping step, every loop of a generated calculator and its ILGPU kernel.
 
-1. The state is four 32-bit words, all 0.
+1. The state is four 32-bit words, all 0. In run *k* of a pixel with random seed *s* (#2129), unless both are 0, it
+   is pcg4d of (*k*, *s*, 0, 0) instead. Xoring the run into the first argument's words was tried: with small run
+   and step numbers it leaves the lowest bits uneven, 5.6 standard deviations over 256 runs of 256 steps. Mixed
+   first, everything tested is within 2.5.
 2. Each argument is a complex number, two doubles. −0 is replaced by 0. A double gives two words: its high half *h*,
    and its low half xor *h* rotated left by 12. The two words of the real part and the two of the imaginary part are
    xored into the state, and the state goes through pcg4d (Jarzynski & Olano 2020).
@@ -171,6 +174,10 @@ deviations off for one of the words); with it all 64-bin and pair tests are with
 - **Rounding.** The smallest difference in an argument gives an unrelated number. A hash of the step number is
   therefore computed once per step in plain doubles on every compiled path, and the derivative and scaled
   evaluations evaluate its arguments exactly as the plain one does.
+- **Runs and random seed.** `SandboxExpression.WithRun(run, seed)` gives a copy that draws the numbers of one run;
+  a generated calculator reads both from the fields `HashRun` and `HashSeed`. A hash of constants alone is a
+  constant and does not change (`DrawsNumbers` is false). `Engine/Rendering/EscapeRuns.cs` collects the runs of a
+  pixel (mean and variance by Welford's update) and colours them, for the live view and for compiled equations.
 - **Compiled.** A hash of constants is folded. A hash that reads `n` or the orbit turns perturbation and the
   distance estimate off.
 - **Other languages.** User Bulb 3D has no `hash`: its distance estimate needs a surface that varies smoothly. A

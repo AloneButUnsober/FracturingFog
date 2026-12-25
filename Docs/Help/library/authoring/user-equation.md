@@ -234,13 +234,57 @@ noise. The number in `rand` is the seed: change it to draw another list of formu
 ```
 
 - For a third formula, test the same number again: `r < 0.3 ? A : r < 0.6 ? B : C`.
-- Replace `rand(7)` by `hash(c, n)` to let every pixel toss its own coin. The result is grain.
+- Replace `rand(7)` by `hash(c, n)` to let every pixel toss its own coin. The result is grain, until
+  [Samples](#many-runs-of-a-random-equation) averages it.
 - More iterations use more of the list. A pixel that escapes after five iterations has seen five draws.
 - Such an equation takes the direct route when it is compiled, at every depth: the deep zoom shortcuts need a
   formula that stays the same.
 
 [Random numbers](../../reference/equation-grammar.md#random-numbers) describes both functions. Random iteration of
 rational maps is studied by Fornæss and Sibony.
+
+### Many runs of a random equation
+
+An equation with `hash` or `rand` brings a row with three more settings: Random seed, Samples and Colour by.
+
+Samples is the number of times each pixel is run, each time with other random numbers. The picture then shows what
+the runs of a pixel did together, and grain becomes a smooth map. Try it on a rule that draws for every pixel:
+
+```text
+  --- A push of random size at every step ---
+  z^2 + c + 0.5*(hash(c, n) - 0.5)
+```
+
+With Samples at 1 this is grain. At 64 or more it shows how likely each point is to escape.
+
+| Colour by | What a pixel shows |
+|---|---|
+| Escape fraction (default) | How many of its runs escaped, from 0 to 100 percent. The theme sees the percentage as an iteration count out of 100. |
+| Mean smooth count | How fast it escaped: the average over the runs that did. |
+| Spread of the count | How much that differed from run to run: the standard deviation. |
+
+- A pixel none of whose runs escaped is in the set. A run that meets the Bail if counts as one that escaped.
+- The error of the escape fraction halves when Samples goes up four times: typically up to 6 percentage points at 64
+  runs, 3 at 256.
+- The time grows with Samples. Compile & Load is faster. While the view moves, 8 runs are drawn; the rest
+  follow when it stops.
+- Samples goes from 1 (off, the default) to 4096. It changes nothing in an equation without random numbers, or
+  whose only `hash` reads constants.
+- `rand` works as well: every run then has its own list of formulas, shared by all pixels. The picture is the
+  average of that many fractals.
+- Relief height and the surface normals of 3D themes follow the mean smooth count. Normals flatten where the
+  runs differ too much to tell the slope. Themes that colour by the orbit itself have no single orbit to show.
+- With a theme that repeats its colours, 0 and 100 percent can look alike. A theme that runs once from dark to
+  light reads best.
+
+Random seed draws another set of numbers for every `hash` and `rand`, without changing the equation, also at one
+sample. 0 gives the numbers as the text has them.
+
+Batch: `--param UserEquationSamples=64`, `--param UserEquationRunColour=Spread` (or `Fraction`, `MeanSmooth`) and
+`--param UserEquationRandomSeed=3`. All three are saved with the equation and with a region.
+
+Averaging many random orbits into one picture is an old idea: Scott Draves' flames and Melinda Green's Buddhabrot
+do it over the plane. Here it is done over the runs of one pixel.
 
 ## Save / Load
 

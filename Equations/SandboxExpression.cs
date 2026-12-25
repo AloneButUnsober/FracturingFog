@@ -377,6 +377,15 @@ namespace FracturingFog.Models
         /// every pixel: its derivative is 0, and the equation stays holomorphic.</summary>
         public SbxNode[]? StepArgs { get; internal set; }
 
+        /// <summary>#2129 — the run and the random seed a <c>hash</c> draws with (<see cref="SandboxExpression.WithRun"/>).</summary>
+        public uint Run { get; internal init; }
+        /// <summary>#2129 — see <see cref="Run"/>.</summary>
+        public uint Seed { get; internal init; }
+
+        /// <summary>#2129 — a <c>hash</c> whose number depends on the run: any but one of constants alone, which
+        /// is a constant (CalcGen folds it).</summary>
+        public bool Draws => Name == "hash" && !(StepArgs != null && !Array.Exists(StepArgs, SandboxExpression.ReadsStep));
+
         [ThreadStatic] private static SbxVal[]? t_stepEnv;
 
         /// <summary>The value of a hash with <see cref="StepArgs"/> at step <paramref name="n"/>. The
@@ -389,13 +398,16 @@ namespace FracturingFog.Models
             return Hash(StepArgs!, env);
         }
 
-        private static double Hash(SbxNode[] args, SbxVal[] env)
+        private double Hash(SbxNode[] args, SbxVal[] env)
         {
             var x = args[0].Eval(env);
-            if (args.Length == 1) return SeededHash.Of(x.R, x.I);
-            var y = args[1].Eval(env);
-            return SeededHash.Of(x.R, x.I, y.R, y.I);
+            return Draw(x.AsComplex(), args.Length == 1 ? null : args[1].Eval(env).AsComplex());
         }
+
+        /// <summary>#2129 — the number of these argument values in this node's run.</summary>
+        internal double Draw(Complex x, Complex? y) => y is { } b
+            ? SeededHash.Draw(Run, Seed, x.Real, x.Imaginary, b.Real, b.Imaginary)
+            : SeededHash.Draw(Run, Seed, x.Real, x.Imaginary);
 
         // #545 — holomorphic single-argument functions whose analytic derivative
         // EvalD implements. Everything else (abs/conj/re/im/arg/floor/sign/fold/
@@ -565,11 +577,50 @@ namespace FracturingFog.Models
                         if (MarkStepHashes(f.Args[i], lets) is { } g) args[i] = g; else all = false;
                     if (!all) return null;
                     if (f.Name == "hash") f.StepArgs = args;
-                    return new SbxCall(f.Name, args) { StepArgs = f.StepArgs };
+                    return new SbxCall(f.Name, args) { StepArgs = f.StepArgs, Run = f.Run, Seed = f.Seed };
                 }
                 default: return null;
             }
         }
+
+        // ── #2129: runs ─────────────────────────────────────────────
+
+        internal static bool ReadsStep(SbxNode n) => Reads(n, SlotN) || Reads(n, SlotIter);
+
+        /// <summary>#2129 — the expression draws random numbers: it has a <c>hash</c> or <c>rand</c> of
+        /// something that changes with the pixel, the step or the orbit.</summary>
+        public bool DrawsNumbers => Any(Root, n => n is SbxCall { Draws: true });
+
+        /// <summary>#2129 — the expression with the numbers of run <paramref name="run"/> and the random seed
+        /// <paramref name="seed"/>. Run 0 with seed 0 is the expression as parsed. A copy: this one stays as it
+        /// is, so frames on other threads may use it.</summary>
+        public SandboxExpression WithRun(uint run, uint seed)
+            => DrawsNumbers ? new SandboxExpression(Rerun(Root, run, seed), EnvSize) : this;
+
+        private static SbxNode Rerun(SbxNode n, uint run, uint seed)
+        {
+            SbxNode R(SbxNode x) => Rerun(x, run, seed);
+            return n switch
+            {
+                SbxLet l => new SbxLet(l.Slot, R(l.Value), R(l.Body)),
+                SbxUnary u => new SbxUnary(u.Op, R(u.A)),
+                SbxBinary b => new SbxBinary(b.Op, R(b.A), R(b.B)),
+                SbxTernary t => new SbxTernary(R(t.Cond), R(t.Then), R(t.Else)),
+                SbxCall c => c.Draws ? new SbxCall(c.Name, Array.ConvertAll(c.Args, R)) { Run = run, Seed = seed }
+                                     : new SbxCall(c.Name, Array.ConvertAll(c.Args, R)),
+                _ => n,
+            };
+        }
+
+        private static bool Any(SbxNode n, Predicate<SbxNode> test) => test(n) || n switch
+        {
+            SbxLet l => Any(l.Value, test) || Any(l.Body, test),
+            SbxUnary u => Any(u.A, test),
+            SbxBinary b => Any(b.A, test) || Any(b.B, test),
+            SbxTernary t => Any(t.Cond, test) || Any(t.Then, test) || Any(t.Else, test),
+            SbxCall c => Array.Exists(c.Args, a => Any(a, test)),
+            _ => false,
+        };
 
         public static SandboxExpression Parse(string source)
         {

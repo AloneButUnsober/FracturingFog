@@ -504,7 +504,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
     {
         get
         {
-            if (UseGpu) return false;
+            if (UseGpu || LastRuns > 1) return false;   // #2129: the normals of several runs read the neighbours
             if (UseEngine && Zoom >= EngineZoomThreshold)
             {
                 BuildEnginePlan();
@@ -525,9 +525,54 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
     /// <summary>#1811 — decide it per frame.</summary>
     public bool SolidRegionAuto { get; set; } = true;
 
+    // ── #2129 — an equation with random numbers, run several times per pixel ─
+    //
+    // Every hash of the loops below draws in run HashRun with the seed HashSeed. An ordinary frame is run 0.
+
+    /// <summary>#2129 — the equation or its stop condition draws random numbers (hash, rand).</summary>
+    public const bool DrawsNumbers = {{DRAWS_NUMBERS}};
+
+    /// <summary>#2129 — runs per pixel (FractalParameters.UserEquationSamples).</summary>
+    public int Samples { get; set; } = 1;
+    /// <summary>#2129 — what the runs are coloured by (FractalParameters.UserEquationRunColour).</summary>
+    public FracturingFog.EscapeStatistic RunColour { get; set; }
+    /// <summary>#2129 — changes every random number (FractalParameters.UserEquationRandomSeed).</summary>
+    public int RandomSeed { get; set; }
+    /// <summary>#2129 — the runs per pixel of the last frame; 1 = an ordinary frame.</summary>
+    public int LastRuns { get; private set; } = 1;
+    /// <summary>#2129 — a frame drawn while the view moves takes few runs.</summary>
+    public bool LiveFrame { get; set; }
+    public bool LastFrameApproximate { get; private set; }
+    FracturingFog.LivePrecision FracturingFog.Rendering.ILiveFrameCalculator.LivePrecision { get; set; }
+    bool? FracturingFog.Rendering.ILiveFrameCalculator.GpuComputeAllowed { get; set; }
+
+    private uint HashRun, HashSeed;
+    private FracturingFog.Rendering.EscapeRuns? _runs, _addTo;
+
+    private void CalculateRuns(CancellationToken ct)
+    {
+        var runs = _addTo = FracturingFog.Rendering.EscapeRuns.Start(ref _runs, Width, Height);
+        try
+        {
+            for (HashRun = 0; HashRun < LastRuns; HashRun++)
+            {
+                ct.ThrowIfCancellationRequested();
+                CalculateCore(ct);
+                runs.AddFrame(IterationBuffer, SmoothBuffer, MaxIterations, ct);
+            }
+        }
+        finally { _addTo = null; HashRun = 0; }
+        runs.Paint(new(ColorBuffer, IterationBuffer, SmoothBuffer, NormalXBuffer, NormalYBuffer), RunColour, ColorMap, MaxIterations,
+            InteriorAlphaStamp.ScaleArgbAlpha(ColorMap.InSetColor, InteriorAlpha), 1.0, 0.0, ct);
+    }
+
     public void Calculate(CancellationToken ct = default)
     {
         Interlocked.Exchange(ref _periodicPixels, 0);
+        HashRun = 0; HashSeed = unchecked((uint)RandomSeed);
+        LastRuns = FracturingFog.Rendering.EscapeRuns.Count(Samples, DrawsNumbers, LiveFrame);
+        LastFrameApproximate = LastRuns < FracturingFog.Rendering.EscapeRuns.Count(Samples, DrawsNumbers, live: false);
+        if (LastRuns > 1) { CalculateRuns(ct); return; }
         bool masks = MaskExact;
         _pass.Render(masks ? PixelMask : null, masks && SolidRegionSkip && SolidRegionsFit, SolidRegionAuto,
             Width, Height, MaxIterations, IterationBuffer, ColorBuffer,
@@ -603,7 +648,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
     {
         ColorMap.MaxIterations = MaxIterations;
         _escape = s_escapeStep.Value is { } step
-            ? new EquationEscape(step, null, Bailout2, Smoothing, replacesModulus: HasStopCondition && !StopIsConvergence) : null;   // #2127
+            ? new EquationEscape(step.WithRun(HashRun, HashSeed), null, Bailout2, Smoothing, replacesModulus: HasStopCondition && !StopIsConvergence) : null;   // #2127
         bool track = _escape?.Measured == true;
         double scale = (3.5 / Math.Max(Width, Height)) / Zoom;
         _lastPixelScale = scale;
@@ -837,6 +882,8 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         public double Scale;
         public int MaxIter;
         public double Bailout2;
+        public uint HashRun;    // #2129
+        public uint HashSeed;
     }
 
     public struct RawPixel
@@ -889,6 +936,8 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
                 Scale    = scale,
                 MaxIter  = MaxIterations,
                 Bailout2 = Bailout2,
+                HashRun  = HashRun,
+                HashSeed = HashSeed,
             };
             _gpuKernel(total, dev.View, p);
             _gpuAccel.Synchronize();
@@ -927,6 +976,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         double dr = 0.0, di = 0.0;
 {{PREV_DECL_SCALAR}}{{STOP_DECL}}        int it = 0;
         int maxIt = p.MaxIter;
+        uint HashRun = p.HashRun, HashSeed = p.HashSeed;   // #2129: the names the loop bodies read
         for (; it < maxIt; it++)
         {
             double r2 = zr * zr + zi * zi;
@@ -3471,6 +3521,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
             SmoothBuffer[bufIdx] = 0f;
             NormalXBuffer[bufIdx] = 0f;
             NormalYBuffer[bufIdx] = 0f;
+            _addTo?.Add(bufIdx, it);   // #2129: a run that ended, though its count reads maxIt
         }
         return (uint)ColorMap.Map(it, 0f, maxIt, 0f, 0f);
     }
@@ -3519,6 +3570,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         int n = Width * Height;
         int maxIt = MaxIterations;
         if (n == 0 || maxIt <= 0) return false;
+        if (LastRuns > 1 && RunColour != FracturingFog.EscapeStatistic.MeanSmooth) return false;   // #2129: the colour is no count
 
         bins = Math.Min(2048, Math.Max(256, maxIt));
         int[] hist = new int[bins];
