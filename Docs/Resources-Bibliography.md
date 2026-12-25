@@ -150,7 +150,8 @@ Backs the interesting-location finder epic (#1184,
   Period detection (box method), nuclei, Misiurewicz points, binary decomposition, external angles.
 - **Claude Heiland-Allen** — Newton's method for nuclei and Misiurewicz points, atom-domain size,
   external-ray tracing, Julia morphing (mathr.co.uk; maths only, clean-room). See the
-  [deep-zoom](#deep-zoom-acceleration) entries.
+  [deep-zoom](#deep-zoom-acceleration) entries. #1952 carries the same three on to z^d + c rays past
+  double (`Abstractions/Explore/DeepMultibrotRay.cs`) and to user equations.
 
 ### Frontier & theoretical fractal R&D
 
@@ -1542,7 +1543,8 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
     - **Generalisation:** the techniques extend to Celtic, Buffalo and Mandelbar.
     - **Perturbation:** the paper also covers perturbation, with laser blaster's case analysis and
       Pauldelbrot's glitch criterion.
-  - **FF use:** `Abstractions/Explore/DeepGeneralFinder.cs` (#1916).
+  - **FF use:** `Abstractions/Explore/DeepGeneralFinder.cs` (#1916), also for user equations
+    (`Engine/Explore/DeepEquationMap.cs`, #1952, which adds the coefficient of z^d to the size).
     - The ellipse test, written |J_n⁻¹·z_n| ≤ R.
     - A size of (|det ∂z_p/∂c|·|det Λ|^{1/(d−1)})^{−1/2}.
     - **These exact formulas are FF's reading of the prose,** checked against the deep z² + c

@@ -2246,6 +2246,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// follows. Set by the host.</summary>
     public Action<string?>? SetUserEquationSeed { get; set; }
 
+    /// <summary>#1952 — the User Equation of the given parameters as a map the deep finders can step in
+    /// BigFloat, or null with the reason. The evaluator is the engine's, so the host sets this.</summary>
+    public Func<FracturingFog.Models.FractalParameters, (FracturingFog.Abstractions.Explore.IDeepOrbitMap? Map, string? Why)>? CreateDeepEquationMap { get; set; }
+
     /// <summary>Auto-explore probe factory (#1190), set by the host: given a
     /// probe size, returns a renderer of square views of the CURRENT family,
     /// parameters and theme (snapshotted at the call, on the UI thread) that

@@ -55,4 +55,9 @@ public static class FamilyDepth
         FractalType.TranscendentalJulia => QualityPreset.Deepest.ZoomMax,   // #1940: the engine (EntirePlan)
         _ => AutoExplorer.DoubleMaxZoom,
     };
+
+    /// <summary>#1952 — as above for a finder's jump, where the map is known: a User Equation that has a deep
+    /// map is one the engine renders, so it has no limit.</summary>
+    public static double MaxZoomFor(FractalType t, IOrbitMap map)
+        => t == FractalType.UserEquation && map is IDeepOrbitMap ? QualityPreset.Deepest.ZoomMax : MaxZoomFor(t);
 }

@@ -105,16 +105,35 @@ public static class JuliaMorph
         bool iterLocked, int lockedIterations, double depth = DefaultDepth)
     {
         if (!target.Found) throw new ArgumentException("The morph target must be a found minibrot.", nameof(target));
+        return PlanDeep(target.Nucleus, target.Period, -target.SizeLog10, currentZoomLog10, currentQuality, iterLocked, lockedIterations, depth);
+    }
+
+    /// <summary>#1952 — the same for the other families (<see cref="DeepGeneralFinder"/>): z_Q is the zoom
+    /// that frames the minibrot, as <see cref="GeneralNucleus.Zoom"/> is for the double finders.
+    /// <paramref name="maxZoomLog10"/> is the family's limit (<see cref="FamilyDepth"/>).</summary>
+    public static JuliaMorphStep PlanDeep(
+        in DeepGeneralNucleus target, double currentZoomLog10, QualityPreset currentQuality,
+        bool iterLocked, int lockedIterations, double depth = DefaultDepth, double maxZoomLog10 = double.PositiveInfinity)
+    {
+        if (!target.Found) throw new ArgumentException("The morph target must be a found minibrot.", nameof(target));
+        return PlanDeep(target.Point, target.Period, target.ZoomLog10, currentZoomLog10, currentQuality, iterLocked, lockedIterations, depth, maxZoomLog10);
+    }
+
+    private static JuliaMorphStep PlanDeep(
+        ExactCentre nucleus, int period, double minibrotZoomLog10, double currentZoomLog10, QualityPreset currentQuality,
+        bool iterLocked, int lockedIterations, double depth, double maxZoomLog10 = double.PositiveInfinity)
+    {
         if (!double.IsFinite(currentZoomLog10)) throw new ArgumentOutOfRangeException(nameof(currentZoomLog10));
         if (!(depth > 0 && depth <= 1)) throw new ArgumentOutOfRangeException(nameof(depth), depth, "Depth α must be in (0, 1].");
 
-        double minibrotZoomLog10 = -target.SizeLog10;
         double minibrotZoom = FracturingFog.ViewState.ZoomLog.FromLog10(minibrotZoomLog10);
         if (!(minibrotZoomLog10 > currentZoomLog10))
-            return new JuliaMorphStep(default, target.Period, minibrotZoom, JuliaMorphRefusal.NotDeeper);
+            return new JuliaMorphStep(default, period, minibrotZoom, JuliaMorphRefusal.NotDeeper);
 
         double zoomLog10 = (1 - depth) * currentZoomLog10 + depth * minibrotZoomLog10;
-        var plan = MinibrotJump.AtDeep(target.Nucleus, zoomLog10, target.Period, currentQuality, iterLocked, lockedIterations);
-        return new JuliaMorphStep(plan, target.Period, minibrotZoom);
+        if (!(zoomLog10 <= maxZoomLog10))
+            return new JuliaMorphStep(default, period, minibrotZoom, JuliaMorphRefusal.TooDeep);
+        var plan = MinibrotJump.AtDeep(nucleus, zoomLog10, period, currentQuality, iterLocked, lockedIterations);
+        return new JuliaMorphStep(plan, period, minibrotZoom);
     }
 }

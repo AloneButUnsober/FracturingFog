@@ -22,6 +22,8 @@
 //     nucleus (DeepNucleusFinder.Find, growing reach), accepted when the root it came from
 //     lies within RootReach atom sizes of it; a preperiodic one seeds the Misiurewicz
 //     refinement (DeepMisiurewiczFinder.Refine) over the divisors of its period.
+//   • #1952 — the tracer also walks the rays of z^d + c (DeepMultibrotRay): the same offsets with
+//     ε_{n+1} = ε_n·Σ_{j<d} (Z_n + ε_n)^j·Z_n^{d−1−j} + Δ, no difference of near-equal powers.
 
 using System;
 using System.Collections.Generic;
@@ -70,7 +72,8 @@ public static class DeepExternalRay
     /// the reference an exact centre and the offset in CFx.</summary>
     public sealed class Tracer
     {
-        private readonly ExternalAngle _angle;
+        private readonly Func<int, double> _shifted;   // d^k·θ mod 1
+        private readonly int _degree;
         private readonly int _sharpness;
         private ExactCentre _ref;
         private CFx _delta = CFx.Zero;
@@ -92,11 +95,20 @@ public static class DeepExternalRay
             : this(angle, sharpness) => _inDouble = tuning.DoubleSubsteps;
 
         public Tracer(ExternalAngle angle, int sharpness = ExternalRay.DefaultSharpness)
+            : this(2, (angle ?? throw new ArgumentNullException(nameof(angle))).DoubledValue, sharpness) { }
+
+        /// <summary>#1952 — a ray of z^<paramref name="degree"/> + c; <paramref name="shifted"/>(k) is
+        /// degree^k·θ mod 1.</summary>
+        internal Tracer(int degree, Func<int, double> shifted, DeepRayTuning tuning)
+            : this(degree, shifted) => _inDouble = tuning.DoubleSubsteps;
+
+        private Tracer(int degree, Func<int, double> shifted, int sharpness = ExternalRay.DefaultSharpness)
         {
-            _angle = angle ?? throw new ArgumentNullException(nameof(angle));
             if (sharpness < 1) throw new ArgumentOutOfRangeException(nameof(sharpness));
+            _degree = degree;
+            _shifted = shifted;
             _sharpness = sharpness;
-            var c0 = Complex.FromPolarCoordinates(ExternalRay.StartRadius, 2 * SMath.PI * angle.DoubledValue(0));
+            var c0 = Complex.FromPolarCoordinates(ExternalRay.StartRadius, 2 * SMath.PI * shifted(0));
             _ref = new ExactCentre(BigFloat.FromDouble(c0.Real, _prec), BigFloat.FromDouble(c0.Imaginary, _prec));
         }
 
@@ -113,14 +125,14 @@ public static class DeepExternalRay
             }
             _ref = Point.WithPrecision(_prec);
             _delta = CFx.Zero;
-            _z = Orbit(_ref, k + 1, _prec, _z, ct);
+            _z = Orbit(_ref, k + 1, _prec, _z, ct, _degree);
 
-            double phase = 2 * SMath.PI * _angle.DoubledValue(k);
+            double phase = 2 * SMath.PI * _shifted(k);
             for (int j = 0; j < _sharpness; j++)
             {
-                double r = SMath.Pow(ExternalRay.StartRadius, SMath.Pow(0.5, (j + 0.5) / _sharpness));
+                double r = SMath.Pow(ExternalRay.StartRadius, SMath.Pow(1.0 / _degree, (j + 0.5) / _sharpness));
                 Substeps++;
-                if (!SolveDepth(_z, ref _delta, k, Complex.FromPolarCoordinates(r, phase), _inDouble, out bool usedDouble))
+                if (!SolveDepth(_z, ref _delta, k, Complex.FromPolarCoordinates(r, phase), _inDouble, out bool usedDouble, _degree))
                 {
                     (_ref, _delta, _prec) = (keepRef, keepDelta, keepPrec);
                     return false;
@@ -133,7 +145,7 @@ public static class DeepExternalRay
     }
 
     // Z_0..Z_n at c in BigFloat, stored as double.
-    private static Complex[] Orbit(ExactCentre c, int n, int prec, Complex[] buffer, CancellationToken ct)
+    private static Complex[] Orbit(ExactCentre c, int n, int prec, Complex[] buffer, CancellationToken ct, int degree = 2)
     {
         var z = buffer.Length >= n + 1 ? buffer : new Complex[SMath.Max(n + 1, 2 * buffer.Length)];
         BigFloat x = BigFloat.Zero(prec), y = BigFloat.Zero(prec);
@@ -141,6 +153,16 @@ public static class DeepExternalRay
         for (int i = 1; i <= n; i++)
         {
             if ((i & 0xFF) == 0) ct.ThrowIfCancellationRequested();
+            if (degree != 2)
+            {
+                BigFloat pr = x, pi = y;
+                for (int m = 1; m < degree; m++)
+                    (pr, pi) = (BigFloat.Sub(BigFloat.Mul(pr, x, prec), BigFloat.Mul(pi, y, prec), prec),
+                                BigFloat.Add(BigFloat.Mul(pr, y, prec), BigFloat.Mul(pi, x, prec), prec));
+                x = BigFloat.Add(pr, c.Re, prec); y = BigFloat.Add(pi, c.Im, prec);
+                z[i] = new Complex(x.ToDouble(), y.ToDouble());
+                continue;
+            }
             var x2 = BigFloat.Mul(x, x, prec); var y2 = BigFloat.Mul(y, y, prec); var xy = BigFloat.Mul(x, y, prec);
             x = BigFloat.Add(BigFloat.Sub(x2, y2, prec), c.Re, prec);
             y = BigFloat.Add(xy.ScaleB(1), c.Im, prec);
@@ -154,10 +176,10 @@ public static class DeepExternalRay
     internal static bool SolveDepth(Complex[] z, ref CFx delta, int k, Complex target, bool inDouble = true)
         => SolveDepth(z, ref delta, k, target, inDouble, out _);
 
-    internal static bool SolveDepth(Complex[] z, ref CFx delta, int k, Complex target, bool inDouble, out bool usedDouble)
+    internal static bool SolveDepth(Complex[] z, ref CFx delta, int k, Complex target, bool inDouble, out bool usedDouble, int degree = 2)
     {
         bool ok = false;
-        usedDouble = inDouble && SolveDepthDouble(z, ref delta, k, target, out ok);
+        usedDouble = inDouble && SolveDepthDouble(z, ref delta, k, target, out ok, degree);
         if (usedDouble) return ok;
         double last = double.PositiveInfinity;
         var t = CFx.Of(target.Real, target.Imaginary);
@@ -167,6 +189,15 @@ public static class DeepExternalRay
             for (int n = 0; n <= k; n++)
             {
                 var zn = CFx.Of(z[n].Real, z[n].Imaginary);
+                if (degree != 2)
+                {
+                    // u = Zn + ε: Σ_{j<d} u^j·Zn^{d−1−j} by Horner, u^{d−1} on the way.
+                    CFx u = zn + e, up = CFx.One, sum = CFx.One;
+                    for (int q = 1; q < degree; q++) { up *= u; sum = sum * zn + up; }
+                    dc = (up * dc).Scale(degree).PlusOne();
+                    e = e * sum + delta;
+                    continue;
+                }
                 dc = ((zn + e) * dc).Twice().PlusOne();
                 e = (zn.Twice() + e) * e + delta;
             }
@@ -186,7 +217,7 @@ public static class DeepExternalRay
     // (ac − bd, ad + bc), a quotient as a product with the reciprocal). Returns false (and
     // leaves Δ) when a value leaves the normal-double range, so CFx redoes the bit.
     private static readonly double NormalLo = SMath.ScaleB(1.0, -900), NormalHi = SMath.ScaleB(1.0, 900);
-    private static bool SolveDepthDouble(Complex[] z, ref CFx delta, int k, Complex target, out bool ok)
+    private static bool SolveDepthDouble(Complex[] z, ref CFx delta, int k, Complex target, out bool ok, int degree = 2)
     {
         ok = false;
         double dr = delta.Re.ToDouble(), di = delta.Im.ToDouble();
@@ -199,6 +230,18 @@ public static class DeepExternalRay
             {
                 double zr = z[n].Real, zi = z[n].Imaginary;
                 double ar = zr + er, ai = zi + ei;                       // (zn + e) · dc, ·2, + 1
+                if (degree != 2)                                         // #1952, as the CFx loop
+                {
+                    double ur = 1, ui = 0, sr1 = 1, si1 = 0;
+                    for (int q = 1; q < degree; q++)
+                    {
+                        (ur, ui) = (ur * ar - ui * ai, ur * ai + ui * ar);
+                        (sr1, si1) = (sr1 * zr - si1 * zi + ur, sr1 * zi + si1 * zr + ui);
+                    }
+                    (cr, ci) = (degree * (ur * cr - ui * ci) + 1.0, degree * (ur * ci + ui * cr));
+                    (er, ei) = (er * sr1 - ei * si1 + dr, er * si1 + ei * sr1 + di);
+                    continue;
+                }
                 double pr = ar * cr - ai * ci, pi = ar * ci + ai * cr;
                 cr = pr * 2 + 1.0; ci = pi * 2;
                 double br = zr * 2 + er, bi = zi * 2 + ei;               // (2zn + e) · e + Δ

@@ -665,7 +665,7 @@ in the same PR.
 - **UI.** Past 1e13, Zoom to minibrot and Snap to spiral run the deep finder (exact centre, log zoom,
   `MinibrotJump.AtDeep`), within `FamilyDepth`. A double find whose framing needs more than 1e13 is
   polished in BigFloat and taken.
-- **Not covered** (#1952): User Equation (no BigFloat evaluator for the DSL in Abstractions), a
+- **Not covered here, done in #1952** (its "as built" part is at the end of §9): User Equation, a
   perturbed `MultibrotRay`, and Julia morph for the general families past 1e13.
 - **Results** (`S1916DeepGeneralFinderTests`):
   - **z² + c:** matches the deep z² + c finder (period, nucleus, and size to 3 decimals).
@@ -858,7 +858,8 @@ in the same PR.
   (`linearWarp`). A non-linear warp past 1e286 is still refused.
 - **The AA jitter** (#1960) moves the exact centre by the log zoom's pixel (`IDeepZoom`).
 - **FamilyDepth:** every engine family is unlimited: Phoenix, Spider, TearDrop, and Generated Z2–Z5,
-  Tricorn and Burning Ship. User Equation keeps its explorer limit (1e13): its deep finders are #1952.
+  Tricorn and Burning Ship. User Equation keeps its Auto-explore limit (1e13), as whether it renders
+  deeper depends on the equation; its finders know (#1952).
 - **Results** (`S1957DeepFxRestTests`). Counts are against direct BigFloat iteration:
   - Phoenix and Spider on the engine at 1e320, at views on a saddle's stable manifold (S1912's
     construction, its Newton rescaled past double): 176/176. dz/dc is within 1 % of a finite
@@ -1082,9 +1083,51 @@ widen the user equation language.
 - **Mutants caught:** the modulo-2π reduction, f′ from Z in double, the two halves of the step, the
   exponents of δ and of the derivative, the measured precision and its attracting-cycle rule, the skip
   radius's three limits, the escape inside a skip, the NaN crossing.
-- **Found on the way, in other families:** the same two precision traps (see the issues filed with this
-  change).
+- **Found on the way, in other families:** the same two precision traps. #2364: deep Julia views on a
+  critical point. #2365: deep Nova minibrots and user formulas whose critical point is not 0.
 
+**#1952 as built: the finders that still stopped at 1e13.**
+- **User Equation** (`Engine/Explore/DeepEquationMap.cs`) is an `IDeepOrbitMap` over the equation's syntax
+  tree, evaluated by the same BigFloat code the engine computes its reference orbit with. It exists exactly
+  where the calculator renders the equation deep. The shell hands it to the Control Center
+  (`ShellViewModel.CreateDeepEquationMap`), since the UI does not reference the engine.
+  - **Jacobians.** For an equation of holomorphic operators ∂f/∂z and ∂f/∂c are derived symbolically and
+    evaluated in BigFloat: beside a critical point that is not 0, f′ is the distance to it, which a rounded
+    z has lost. With conj, re, im or abs they are `R2Plan`'s matrices at the rounded point.
+  - **Critical start.** The search solves z_p(0) = 0, which is a nucleus only when f′(0) = 0. The local
+    degree d at 0 is measured from |f(h) − f(0)| at two tiny h. Without one, or with a fractional power, the
+    minibrot search is refused with the reason.
+  - **Size.** Near a nucleus the p-th iterate is J·δc + Λ·a·z^d, with a the coefficient of z^d. The size
+    formula of #1916 assumed |a| = 1. `CriticalCoefficientLog2` puts a in with Λ: `c*z^2 + 1` now gives the
+    Mandelbrot set's own sizes.
+- **`DeepMultibrotRay`** traces base-d rays with #1870's method: `DeepExternalRay.Tracer` takes a degree, and
+  its step is ε·Σ_{j<d} (Z + ε)^j·Z^(d−1−j) + Δ by Horner. d = 2 keeps its own path, bit for bit. The
+  landing point is `DeepGeneralFinder`'s.
+- **`JuliaMorph.PlanDeep`** takes a general nucleus and the family's depth limit. Angles, morph steps and jumps
+  that start in double and end past 1e13 are carried on instead of refused.
+- **Batch:** nothing new. The finders move the view, and `--x`, `--y` and `--zoom` carry that with its full
+  digits.
+- **Tests** (`S1952DeepFamilyFinderTests`, `S1952ExplorePanelTests`), by oracles outside the new code:
+  - `z^2 + c`, `c*z^2 + 1` and `2*z^2 + c` against the deep z² + c finder (nuclei and sizes 1, 1 and 1/2 of
+    its own); typed Tricorn, Burning Ship and z³ + c against the built-in maps;
+  - `cos(z) + c` at 1e30 and `z^3 + z^2 + c` at 1e30 and 1e70: a root of the orbit written out in the test,
+    of minimal period, drawn in set by the calculator at the framing zoom;
+  - rays: z² + c against `DeepExternalRay`; shallow angles for d = 3, 4 and 6 against `MultibrotRay`; the
+    periodic angles .(01…1) of z³ + c close in on M(2, 1) by its multiplier 4.5 + 2.598i per digit, to 1e-6;
+    conjugation and c → −c;
+  - the panel itself: a button, a click or an angle goes in, and the view it leaves is checked.
+- **Mutants:**
+  - **Caught (12):** the coefficient a dropped or halved in the size; f′ at the rounded point; a non-critical
+    start or a z₀ seed accepted; the ray's step one Horner term short in double and in floatexp (which needed a
+    test of its own: a trace forced to floatexp); its derivative without the factor d; the morph's depth limit;
+    the jump limited by the type alone; an angle or a morph step not carried on past 1e13.
+  - **Survive, with reason (3):**
+    - a component accepted without comparing it with the trace's end. The search starts with the narrowest
+      reach, and no angle tried strays there (all 84 of period 3 on z³ + c and z⁴ + c share out the components
+      exactly). The check stays, as `MultibrotRay` and `DeepExternalRay` have it;
+    - only the angle's own period tried for a Misiurewicz point: `FindMisiurewicz` reduces the period itself;
+    - a morph click past 1e13 searched in double first: that search reports what it cannot resolve and hands
+      over. The shortcut only saves its time.
 ## 10. Prior art and credits
 
 All entries are in `Docs/Resources-Bibliography.md`; the new ones are added with this document.
