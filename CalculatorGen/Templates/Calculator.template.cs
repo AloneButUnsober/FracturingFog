@@ -660,8 +660,9 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         for (int n = 0; n < maxIt; n++)
         {
             var r2 = Fma.MultiplyAdd(zr, zr, Avx.Multiply(zi, zi));
-            // active = (r2 < bailout) — lanes that have NOT yet escaped
-            var activeMaskD = Avx.Compare(r2, bailoutVec, FloatComparisonMode.OrderedLessThanNonSignaling);
+            // active = !(r2 >= bailout) — lanes that have NOT yet escaped; one that is not a number has not,
+            // as in the scalar loop (#2371)
+            var activeMaskD = Avx.Compare(r2, bailoutVec, FloatComparisonMode.UnorderedNotGreaterThanOrEqualNonSignaling);
             var activeMaskL = activeMaskD.AsInt64();
             activeLanes = Avx2.And(activeLanes, activeMaskL);
             if (Avx.MoveMask(activeMaskD) == 0) break;
@@ -718,7 +719,7 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         for (int n = 0; n < maxIt; n++)
         {
             var r2 = Fma.MultiplyAdd(zr, zr, Avx.Multiply(zi, zi));
-            var activeMaskD = Avx.Compare(r2, bailoutVec, FloatComparisonMode.OrderedLessThanNonSignaling);
+            var activeMaskD = Avx.Compare(r2, bailoutVec, FloatComparisonMode.UnorderedNotGreaterThanOrEqualNonSignaling);
             var activeMaskL = activeMaskD.AsInt64();
             if (Avx.MoveMask(activeMaskD) == 0) break;
             itCounts = Avx2.Add(itCounts, Avx2.And(oneL, activeMaskL));
@@ -3311,7 +3312,8 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         double logZ2 = Math.Log(zMag2Hi) + zMag2_dd.Lo / zMag2Hi;
         double logZ  = 0.5 * logZ2;                            // log(|z|)
         double zMag  = Math.Exp(logZ);                          // for distance/normal
-        double logLogZ = Math.Log(Math.Max(1e-10, logZ));
+        // log2 inside, as ColorFor has it: with ln the count was log2(ln 2) = 0.53 off the shallow frames' (#2372).
+        double logLogZ = Math.Log(Math.Max(1e-10, logZ / Math.Log(2.0)));
         float smooth = (float)(it + 1.0 - logLogZ / Math.Log(2.0));
 
         if (bufIdx >= 0)
