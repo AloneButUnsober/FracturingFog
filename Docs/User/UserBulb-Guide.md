@@ -7,7 +7,7 @@ contexts: [form.user-bulb]
 
 Fracturing Fog's User Bulb engine is the 3D analogue of User Equation. Write one step of the iteration in the bulb language — the equation language with 3-D values (§2) — and the engine handles raymarching, distance estimation, lighting, AO, fog, and surface normals.
 
-This guide covers the dialog, the Vec3 / Quat APIs, distance-estimation tradeoffs, the chain editor, mesh export, the Sandbox DSL grammar, and 14 ready-to-paste example bodies.
+This guide covers the dialog, the Vec3 / Quat APIs, distance-estimation tradeoffs, the chain editor, mesh export, the Sandbox DSL grammar, and 15 ready-to-paste example bodies.
 
 > Companion pages: [User Index](_Index.md) · [CalcGen User Guide](CalcGen-UserGuide.md) · [Fractal Equation Design Guide (Technical)](../Technical/FractalEquation-DesignGuide.md)
 
@@ -347,6 +347,13 @@ Pseudo-Kleinian, lattice and Amoser complex-sine maps, the stability clamp and i
 
 What is in scope, the rules, four worked `dr` bodies and the one-click Amoser preset:
 [User Bulb 3D → Non-Escaping DE — the DE body editor](../Help/library/authoring/user-bulb-3d.md#non-escaping-de--the-de-body-editor).
+
+### 6.3 The distance body, `offset` and the |z| limit
+
+The DE body tab has a second box, **Distance body**: the distance taken at each step, of which the
+smallest counts (empty = `1/dr`). The **Shell** button writes `abs(length(z) - ShellRadius) / dr`.
+What is in scope, the `offset` variable, and the **Clamp** and **|z| max** settings:
+[User Bulb 3D → The distance body](../Help/library/authoring/user-bulb-3d.md#the-distance-body--what-is-measured-at-every-step).
 
 ---
 
@@ -737,6 +744,23 @@ v + c + twist
 ```
 
 Drag sliders to morph live (no recompile).
+
+### 15. Amazing Octahedron (running shell DE)
+
+DE = NonEscaping, Iterations 30, DE mult 0.5, Clamp 0. Params: Scale=1 / Fold=0.56 / MinR=1e-10 /
+MaxR=1 / ShellRadius=0.32. Load it from the saved-bulb list, or paste the three boxes:
+
+```bulb
+let k = MaxR*MaxR/max(dot(z, z), MinR*MinR) in
+boxfold(z*k, Fold)*Scale + c
+```
+
+DE body: `let k = MaxR*MaxR/max(dot(z, z), MinR*MinR) in abs(Scale)*k*dr + offset`
+
+Distance body: `abs(length(z) - ShellRadius) / dr`
+
+After Pupukuusikko's Amazing Octahedron, a variant of Tom Lowe's Amazing Box (see the
+[bibliography](../Resources-Bibliography.md#pupukuusikko-amazing-octahedron)).
 
 ---
 

@@ -339,6 +339,61 @@ reported on the status line only; it is not underlined in the box.
   the Non-escaping settings together.  Load it, then edit from there.
 ```
 
+### The `offset` variable
+
+`offset` is 1 when c is the point being drawn and 0 in Julia mode, where c is
+fixed and adds nothing to the derivative. Write the DE body as
+`stretch*dr + offset` and it is right in both modes. If your bulb already has
+a parameter called `offset`, that parameter is used instead.
+
+### The distance body — what is measured at every step
+
+Under the DE body there is a second box, **Distance body**. It returns this
+step's distance; the engine keeps the smallest one over the orbit and
+multiplies it by the DE multiplier. Leave it empty and the distance is
+`1/dr`, as described above.
+
+```text
+  In scope inside the distance body:
+    z          the position AFTER this step (Vec3)
+    zPre       the position BEFORE this step (Vec3)
+    dr         the running derivative, already updated for this step
+    de         the smallest distance so far (starts at 1e20)
+    offset     1, or 0 in Julia mode
+    c, n, t and every named param, as in the DE body
+```
+
+Return a number, not a vec. A body that does not parse is reported on the
+status line and left out; the picture then uses `1/dr`.
+
+The **Shell** button writes the most useful body and adds its parameter:
+
+```bulb
+abs(length(z) - ShellRadius) / dr
+```
+
+It measures how far the orbit is from a sphere of radius `ShellRadius`, so
+the surface is a copy of that shell wherever the map folds it. With
+`ShellRadius` at 0 it is the distance to the origin.
+
+### Stopping the orbit
+
+Two settings on the Quality tab can stop an orbit early:
+
+- **Clamp** looks at one component before each step. It is there to keep
+  growing functions such as `cosh` from overflowing. A limit of 0 turns it off.
+- **|z| max** looks at the length of z after each step, once the step's
+  distance has been taken. 0 turns it off.
+
+### Example — Amazing Octahedron
+
+The saved bulb **Amazing Octahedron (running shell DE)** puts all of this
+together: a sphere inversion, a box fold, a scale and `+ c`, measured with
+the shell body. The map and its distance rule are Pupukuusikko's
+(fractalforums.org, topic 5705, December 2026), a variant of Tom Lowe's
+Amazing Box. Try **Fold**, **Scale** and **ShellRadius** first, or turn on
+Julia mode. This estimator runs on the CPU only.
+
 Camera note: the User Bulb camera hard-codes world-up +Y, so the
 reference Fragmentarium framing (Up = (0,0,1)) is not literally
 reproducible; the preset sets a sensible default distance instead.

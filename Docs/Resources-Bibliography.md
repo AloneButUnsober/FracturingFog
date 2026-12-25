@@ -105,6 +105,16 @@ on record — see [Corrected attributions](#corrected-attributions).
 - **Tom Lowe.** *The Mandelbox* ("Amazing Fractal" thread), fractalforums.com, 2010. Box fold +
   sphere fold + scale — the Mandelbox family. Also the Math Plane 3D demo "Uniform scale: the
   Mandelbox step" (#1719), which shows the scale step z → s·z on its own (det s³).
+<a id="pupukuusikko-amazing-octahedron"></a>
+
+- **Pupukuusikko.** *Amazing Octahedron*, a variant of the Amazing Box with a Fragmentarium script,
+  fractalforums.org, posted 2026-12-09, <https://fractalforums.org/index.php?topic=5705.0>. Sphere inversion,
+  then box fold, scale and + C; the distance is the running minimum of | |z| − shell | / dr. FF uses the map,
+  the distance rule and the default values for the User Bulb preset *Amazing Octahedron (running shell DE)* and
+  the *Shell* distance body (#2228, `Abstractions/Models/UserBulbStore.cs`). The page was not reachable on
+  2026-12-25; formula, author, date and address are as supplied by the project owner (see *Citations awaiting
+  verification*). The post names the author's earlier *Twistbox*
+  (<https://ff1.fractalforums.org/index.php?topic=25191>), which FF does not use.
 - **Knighty.** *Kaleidoscopic (escape time) IFS*, fractalforums.com, 2010.
   <http://www.fractalforums.com/3d-fractal-generation/kaleidoscopic-%28escape-time-ifs%29/>. The
   KIFS fold scheme (sort-3 Menger, Octahedron, Dodecahedron folds; #1197), and the rotated
@@ -2861,6 +2871,11 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- **Pupukuusikko, *Amazing Octahedron*** — fractalforums.org, topic 5705 (#2228, see
+  [the entry](#pupukuusikko-amazing-octahedron)): the page answered 503 on 2026-12-25, so the script itself, its
+  bailout value, the exact post date and the *Twistbox* link are not checked. The formula and defaults used are
+  the ones written in issues #2228 and #2229 by the project owner. Added 2026-12-25 (#2228).
 
 - **Donald E. Knuth, multiplicative hashing and the constant 2654435761** — the multiply-and-shift hash and
   the 32-bit multiplier 2654435761 (close to 2^32/φ) are commonly credited to Knuth, *The Art of Computer

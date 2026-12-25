@@ -2757,8 +2757,13 @@ namespace FracturingFog.Models
         /// The reference frag clamps on y (or z in the elevation-swapped port).</summary>
         public int UserBulbNonEscStabilityAxis { get; set; } = 1;
         /// <summary>#280 — magnitude threshold for the NonEscaping stability
-        /// clamp on <see cref="UserBulbNonEscStabilityAxis"/>. Reference: 8.</summary>
+        /// clamp on <see cref="UserBulbNonEscStabilityAxis"/>. Reference: 8. #2228 — 0 = no
+        /// clamp (for maps that only need <see cref="UserBulbNonEscBailout"/>, or neither).</summary>
         public double UserBulbNonEscStabilityLimit { get; set; } = 8.0;
+        /// <summary>#2228 — NonEscaping: stop the orbit once |z| passes this, after the step's
+        /// distance candidate has been taken (the running-minimum estimators of the box-fold
+        /// family do this). 0 = off, which is how the estimator worked before.</summary>
+        public double UserBulbNonEscBailout { get; set; }
         /// <summary>#281 — optional user-authored NonEscaping DE body. A Sandbox
         /// DSL scalar expression evaluated once per iteration that returns the
         /// new running derivative bound <c>dr</c>. In scope: the pre-step orbit
@@ -2770,6 +2775,13 @@ namespace FracturingFog.Models
         /// when <see cref="UserBulbDEMode"/> is NonEscaping and axis mode is
         /// Vec3. See Docs/Technical/NonEscaping-DE-DevPlan.md.</summary>
         public string? UserBulbDeBody { get; set; }
+        /// <summary>#2228 — optional user-authored NonEscaping distance body: a Sandbox DSL
+        /// scalar expression evaluated once per iteration that returns this iteration's distance
+        /// candidate, of which the runner keeps the smallest. In scope: the post-step point
+        /// <c>z</c>, the pre-step point <c>zPre</c>, <c>c</c>, <c>n</c>, <c>t</c>, the named
+        /// params, this iteration's <c>dr</c>, the smallest candidate so far <c>de</c>, and
+        /// <c>offset</c>. Null/empty → <c>1/dr</c>, as before.</summary>
+        public string? UserBulbDistanceBody { get; set; }
         /// <summary>Enable identity-blit cache when scene+camera unchanged between renders.</summary>
         public bool UserBulbTemporalReuse { get; set; } = true;
         /// <summary>Render backend. GPU mode requires source pass UserBulbIlgpuTranslator
@@ -3676,6 +3688,8 @@ namespace FracturingFog.Models
                 UserBulbNonEscStabilityAxis = UserBulbNonEscStabilityAxis,
                 UserBulbNonEscStabilityLimit = UserBulbNonEscStabilityLimit,
                 UserBulbDeBody = UserBulbDeBody,
+                UserBulbDistanceBody = UserBulbDistanceBody,
+                UserBulbNonEscBailout = UserBulbNonEscBailout,
                 UserBulbTemporalReuse = UserBulbTemporalReuse,
                 UserBulbBackend = UserBulbBackend,
                 UserBulbAxisMode = UserBulbAxisMode,

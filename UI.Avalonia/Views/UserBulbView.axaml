@@ -163,12 +163,25 @@
                 <Panel>
                     <ctrl:DslCodeEditor x:Name="SourceEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb"
                                         Text="{Binding Source, Mode=TwoWay}" />
-                    <DockPanel x:Name="DePanel" IsVisible="False">
-                        <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="10,6"
-                                   Text="DE body (dr): returns the new dr; z, c, n, dr, de, t and your params are in scope. Empty = numerical tangent." />
-                        <ctrl:DslCodeEditor x:Name="DeBodyEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb" ShowModeToggle="False"
-                                            Text="{Binding DeBody, Mode=TwoWay}" />
-                    </DockPanel>
+                    <Grid x:Name="DePanel" IsVisible="False" RowDefinitions="*,*">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="10,6"
+                                       Text="DE body (dr): returns the new dr; z (before the step), c, n, dr, de, offset, t and your params are in scope. Empty = numerical tangent." />
+                            <ctrl:DslCodeEditor x:Name="DeBodyEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb" ShowModeToggle="False"
+                                                Text="{Binding DeBody, Mode=TwoWay}" />
+                        </DockPanel>
+                        <!-- #2228 -->
+                        <DockPanel Grid.Row="1">
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="10,6">
+                                <TextBlock Classes="hint" VerticalAlignment="Center"
+                                           Text="Distance body: this step's distance; the smallest one counts. z is after the step, zPre before it; dr, de, offset, c, n, t and your params too. Empty = 1/dr." />
+                                <Button Grid.Column="1" Classes="pill" Content="Shell" Command="{Binding ShellBodyCommand}" Margin="8,0,0,0"
+                                        ToolTip.Tip="Use the distance to a sphere shell: abs(length(z) - ShellRadius) / dr. Adds the ShellRadius parameter if there is none." />
+                            </Grid>
+                            <ctrl:DslCodeEditor x:Name="DistanceBodyEditor" Classes="code" Language="Bulb" PrefsKey="UserBulb" ShowModeToggle="False"
+                                                Text="{Binding DistanceBody, Mode=TwoWay}" />
+                        </DockPanel>
+                    </Grid>
                     <DockPanel x:Name="ChainPanel" IsVisible="False">
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="10,8">
                             <Button Classes="pill" Content="+ Step" Command="{Binding AddChainCommand}" />
@@ -296,14 +309,20 @@
                 <NumericUpDown Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding Epsilon}" Minimum="0.00001" Maximum="0.1" Increment="0.0005" FormatString="0.00000" />
                 <TextBlock Grid.Row="2" Classes="lbl" Text="Jac h" ToolTip.Tip="Numerical Jacobian step" />
                 <NumericUpDown Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding JacobianH}" Minimum="0.0000001" Maximum="0.01" Increment="0.00005" FormatString="0.0000000" />
-                <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6" IsVisible="{Binding NonEscapingEnabled}">
+                <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Spacing="4" IsVisible="{Binding NonEscapingEnabled}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Classes="lbl" Text="DE mult" ToolTip.Tip="NonEscaping DE multiplier (reference 0.5)" />
                     <NumericUpDown Classes="v" Value="{Binding NonEscDEMultiplier}" Minimum="0.01" Maximum="4" Increment="0.05" FormatString="0.00" />
-                    <TextBlock Classes="lbl" Text="Clamp" ToolTip.Tip="Component and limit for the NonEscaping overflow guard (reference 8)" />
+                    <TextBlock Classes="lbl" Text="Clamp" ToolTip.Tip="Component and limit for the NonEscaping overflow guard (reference 8; limit 0 = none)" />
                     <ComboBox SelectedIndex="{Binding NonEscStabilityAxis}" MinWidth="60">
                         <ComboBoxItem Content="x" /><ComboBoxItem Content="y" /><ComboBoxItem Content="z" />
                     </ComboBox>
-                    <NumericUpDown Classes="v" Value="{Binding NonEscStabilityLimit}" Minimum="1" Maximum="64" Increment="1" FormatString="0.0" />
+                    <NumericUpDown Classes="v" Value="{Binding NonEscStabilityLimit}" Minimum="0" Maximum="64" Increment="1" FormatString="0.0" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="lbl" Text="|z| max" ToolTip.Tip="Stop the orbit once |z| passes this, after the step's distance has been taken (0 = off)" />
+                    <NumericUpDown Classes="v" Value="{Binding NonEscBailout}" Minimum="0" Maximum="1000000" Increment="1" FormatString="0.##" />
+                  </StackPanel>
                 </StackPanel>
                 <TextBlock Grid.Row="4" Classes="lbl" Text="Supersample" />
                 <ctrl:SegChoice Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" SelectedIndex="{Binding SSIndex}" ItemsText="1×|2×|4×" />

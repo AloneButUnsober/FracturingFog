@@ -34,8 +34,9 @@ namespace FracturingFog.Models
             new HashSet<string>(StringComparer.Ordinal) { "var", "Vec3", "Quat", "double", "int", "float" };
 
         /// <summary>Always-in-scope names: the step inputs and constants. The DE
-        /// body (#281) also sees dr / de, and animation adds t.</summary>
+        /// body (#281) also sees dr / de, the distance body (#2228) zPre, both of them offset,
+        /// and animation adds t.</summary>
         public static readonly IReadOnlyList<string> BuiltInIdentifiers =
-            new[] { "z", "c", "n", "pi", "e", "t", "dr", "de" };
+            new[] { "z", "c", "n", "pi", "e", "t", "dr", "de", "offset", "zPre" };
     }
 }
