@@ -639,6 +639,7 @@ namespace FracturingFog.Batch
         public double? FogBackgroundDistance { get; set; } // #1061 depth the background is fogged over
         public bool Froxel3D { get; set; }                 // #1068 froxel volumetrics on the 3D raymarchers
         public bool Oidn { get; set; }                     // #1338 Intel Open Image Denoise on the finished 3D / relief frame
+        public FracturingFog.Models.OidnQuality? OidnQuality { get; set; }   // #1470 (turns Oidn on)
         public FracturingFog.Models.FroxelQuality? Froxel3DQuality { get; set; } // #1068
         public int? Froxel3DShadowSteps { get; set; }      // #1069 DE shadow steps (shafts)
         public double? VolumePaletteStrength { get; set; } // palette-map cross-fade, 0..1
@@ -2127,6 +2128,17 @@ namespace FracturingFog.Batch
 
                     // #1338 — Intel Open Image Denoise (3D families + relief raymarch).
                     case BatchFlags.Oidn:
+                        opts.Oidn = true;
+                        break;
+
+                    case BatchFlags.OidnQuality:   // #1470
+                        if (!Next(args, ref i, a, out string oq, out error)) return false;
+                        if (int.TryParse(oq, out _) || !Enum.TryParse<FracturingFog.Models.OidnQuality>(oq, ignoreCase: true, out var oqv))
+                        {
+                            error = $"Unknown {BatchFlags.OidnQuality} '{oq}'. Valid: {string.Join(", ", Enum.GetNames<FracturingFog.Models.OidnQuality>())}";
+                            return false;
+                        }
+                        opts.OidnQuality = oqv;
                         opts.Oidn = true;
                         break;
 

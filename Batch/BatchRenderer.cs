@@ -273,6 +273,7 @@ namespace FracturingFog.Batch
             {
                 var fxo = fp.Lighting;
                 fxo.OidnDenoise = true;
+                if (opts.OidnQuality is { } oq) fxo.OidnQuality = oq;   // #1470
                 fp.Lighting = fxo;
             }
             if (fp.Lighting.OidnDenoise && !FracturingFog.Imaging.OidnDenoiser.IsAvailable

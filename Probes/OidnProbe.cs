@@ -10,6 +10,8 @@
 //  - the 3D families (the set's seven): 1 sample per pixel vs a 4x4 supersample;
 //  - Mandelbulb with thin-lens DoF: 4 lens taps vs 64 (real sample noise);
 //  - a relief raymarch over a Mandelbrot: supersample 1 vs 4.
+// "OIDN Fast" (#1470) is the same low render at the Fast quality; the cost rows time every
+// quality, and check that High gives the default's exact pixels.
 // "aux" rows use the render's albedo + normal guides where the path captures them.
 // FF_OIDN_PNG=<dir> also writes each case as a strip: low | A-Trous | OIDN | reference.
 // #1392: --oidnprobe live [W H] instead times the live view through a real host (3D
@@ -40,7 +42,7 @@ namespace FracturingFog
             int w = args.Length > 2 ? int.Parse(args[1]) : 320, h = args.Length > 2 ? int.Parse(args[2]) : 180;
             if (!OidnDenoiser.IsAvailable) { Console.WriteLine("oidnprobe: " + OidnDenoiser.LoadError); return 0; }
             Console.WriteLine($"oidnprobe {w}x{h}, OIDN {OidnDenoiser.Version} from {OidnDenoiser.LoadedFrom}");
-            Console.WriteLine($"  {"case",-34} {"low",-15} {"low+A-Trous",-15} {"low+OIDN",-15}  (PSNR dB / SSIM vs reference)");
+            Console.WriteLine($"  {"case",-34} {"low",-15} {"low+A-Trous",-15} {"low+OIDN",-15} {"OIDN Fast",-15}  (PSNR dB / SSIM vs reference)");
 
             foreach (var fam in new[] { FractalType.BuddhaBrot, FractalType.Nebulabrot, FractalType.AntiBuddhabrot, FractalType.AntiNebulabrot })
             {
@@ -111,10 +113,17 @@ namespace FracturingFog
                 var img = new uint[cw * ch];
                 var rng = new Random(1);
                 for (int i = 0; i < img.Length; i++) img[i] = 0xFF000000u | (uint)rng.Next(0x1000000);
-                OidnDenoiser.TryDenoiseBgra((uint[])img.Clone(), null, null, cw, ch, out _);   // warm-up (filter build)
-                var sw = System.Diagnostics.Stopwatch.StartNew();
-                for (int r = 0; r < 3; r++) OidnDenoiser.TryDenoiseBgra((uint[])img.Clone(), null, null, cw, ch, out _);
-                Console.WriteLine($"  OIDN cost {cw}x{ch}: {sw.Elapsed.TotalMilliseconds / 3:F0} ms a frame ({Environment.ProcessorCount} threads)");
+                uint[]? def = null;
+                foreach (var q in Enum.GetValues<OidnQuality>())   // #1470
+                {
+                    var res = (uint[])img.Clone();
+                    if (!OidnDenoiser.TryDenoiseBgra(res, null, null, cw, ch, out var qerr, quality: q))   // warm-up (filter build)
+                    { Console.WriteLine($"  OIDN {q}: {qerr}"); continue; }
+                    def ??= res;
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    for (int r = 0; r < 3; r++) OidnDenoiser.TryDenoiseBgra((uint[])img.Clone(), null, null, cw, ch, out _, quality: q);
+                    Console.WriteLine($"  OIDN cost {cw}x{ch} {q,-8}: {sw.Elapsed.TotalMilliseconds / 3,5:F0} ms a frame ({Environment.ProcessorCount} threads), pixels {(res.AsSpan().SequenceEqual(def) ? "equal to" : "differ from")} Default");
+                }
             }
             Console.WriteLine("oidnprobe done");
             return 0;
@@ -268,8 +277,10 @@ namespace FracturingFog
             var atrous = AtrousDenoiser.Denoise(low, w, h, new AtrousParams { Iterations = 3 }, normal, depth);
             var oidn = Copy(low, w * h);
             bool ok = OidnDenoiser.TryDenoiseBgra(oidn, albedo, normal, w, h, out var err);
+            var fast = Copy(low, w * h);   // #1470
+            bool okFast = OidnDenoiser.TryDenoiseBgra(fast, albedo, normal, w, h, out var errFast, quality: OidnQuality.Fast);
             string Score(uint[] img) => $"{Psnr(reference, img),5:F1} / {Ssim(reference, img, w, h):F3}";
-            Console.WriteLine($"  {name,-34} {Score(low),-15} {Score(atrous),-15} {(ok ? Score(oidn) : "failed: " + err),-15}");
+            Console.WriteLine($"  {name,-34} {Score(low),-15} {Score(atrous),-15} {(ok ? Score(oidn) : "failed: " + err),-15} {(okFast ? Score(fast) : "failed: " + errFast),-15}");
             if (Environment.GetEnvironmentVariable("FF_OIDN_PNG") is { Length: > 0 } dir)
                 SaveStrip(new[] { low, atrous, oidn, reference }, w, h,
                     System.IO.Path.Combine(dir, new string(name.Trim().Where(char.IsLetterOrDigit).ToArray()) + ".png"));

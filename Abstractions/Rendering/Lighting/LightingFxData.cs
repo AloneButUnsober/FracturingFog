@@ -881,6 +881,10 @@ public struct LightingFxData
     /// (the batch warns).</summary>
     public bool OidnDenoise;
 
+    /// <summary>#1470: the denoiser's speed against quality. Default leaves the
+    /// library's own setting, byte-identical to frames from before the option.</summary>
+    public FracturingFog.Models.OidnQuality OidnQuality;
+
     /// <summary>Route SSAO + (future) tonemap/bloom post-passes through the
     /// ILGPU kernel dispatcher when an accelerator is available. Falls back
     /// to the CPU path on any failure (GPU init failure, OOM, kernel throw).
@@ -1068,6 +1072,7 @@ public struct LightingFxData
         DofSamples         = 8,
         DofThinLens        = false,
         OidnDenoise        = false,
+        OidnQuality        = FracturingFog.Models.OidnQuality.Default,
 
         SceneTime          = 0.0,
         LightOrbitSpeed    = 0.0,
@@ -1123,7 +1128,7 @@ public struct LightingFxData
         h.Add(StereoAutoCrossEyed); h.Add(StereoAutoGuideDots); h.Add(StereoAutoSeed);
         h.Add(StereoAutoBlur); h.Add(StereoAutoLevels); h.Add(StereoAutoTemporal);
         h.Add(DofAperture); h.Add(DofFocusDistance); h.Add(DofSamples); h.Add(DofThinLens);
-        h.Add(OidnDenoise);
+        h.Add(OidnDenoise); h.Add(OidnQuality);
         h.Add(SceneTime); h.Add(LightOrbitSpeed);
         h.Add(DebugHudFlags); h.Add(DebugAov);
         h.Add(UseGpuPost); h.Add(UseGpuRender);

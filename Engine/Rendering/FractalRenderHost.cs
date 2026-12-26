@@ -5184,7 +5184,7 @@ namespace FracturingFog.Rendering
             if (!srcAlreadyProcessed && LiveOidnApplies())
             {
                 using (_oidnAsync.Enter(_lastPresentedUploadSeq, FracturingFog.Imaging.OidnAsync.Replaying))
-                    UploadProcessedBufferCore(src, w, h, srcAlreadyProcessed, _oidnAsync.TryGetResult(src, w, h));
+                    UploadProcessedBufferCore(src, w, h, srcAlreadyProcessed, _oidnAsync.TryGetResult(src, w, h, ViewState.FractalParameters.Lighting.OidnQuality));
                 return;
             }
             UploadProcessedBufferCore(src, w, h, srcAlreadyProcessed, null);

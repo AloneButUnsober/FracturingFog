@@ -1050,6 +1050,10 @@ namespace FracturingFog.Batch
                     with { Implies = RaymarchOn },
                 Sw(BatchFlags.Oidn, Denoise, FR,
                     "Denoise the finished 3D or relief-raymarch frame with Intel Open Image Denoise (replaces --denoise). Needs the OIDN runtime (install it from the app, or set FF_OIDN_DIR); without it the frame renders undenoised and a warning is printed."),
+                Pick(BatchFlags.OidnQuality, Denoise, FR,
+                    "OIDN speed against quality. Fast takes about half the time and can be slightly less accurate; Default is the library's own choice (the same as High). Turns --oidn on.",
+                    Enum.GetNames<OidnQuality>(), nameof(OidnQuality.Default), "Q")
+                    with { Implies = new[] { BatchFlags.Oidn } },
                 Dbl(BatchFlags.DenoiseColorSigma, Denoise, FR, "Colour edge-stopping sigma.", 0, null, enforced: true, def: "0.1")
                     with { MinExclusive = true, Implies = RaymarchOn, Requires = new[] { BatchFlags.Denoise } },
                 Dbl(BatchFlags.DenoiseNormalSigma, Denoise, FR, "Normal edge-stopping sigma.", 0, null, enforced: true, def: "0.3")

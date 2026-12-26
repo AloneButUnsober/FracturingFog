@@ -342,6 +342,7 @@ namespace FracturingFog.Batch
         // --relief-raymarch (only the raymarch emits the guides). 0 passes = off.
         public const string Denoise               = "--denoise";
         public const string Oidn                  = "--oidn";                     // #1338 Intel Open Image Denoise (3D + relief)
+        public const string OidnQuality           = "--oidn-quality";             // #1470
         public const string DenoiseColorSigma     = "--denoise-color-sigma";
         public const string DenoiseNormalSigma    = "--denoise-normal-sigma";
         public const string DenoiseDepthSigma     = "--denoise-depth-sigma";

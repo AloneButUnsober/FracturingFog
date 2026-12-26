@@ -20,6 +20,9 @@
 // #1392 — a call can be cancelled: OIDN's progress monitor polls the caller's
 // cancel predicate and stops the filter (the live view's background denoise of a
 // settled frame, OidnAsync, cancels a frame the view has moved on from).
+//
+// #1470: the filter's "quality" (OIDNQuality in oidn.h) is part of the cached
+// configuration. It is set only when it is not Default.
 
 using System;
 using System.Collections.Generic;
@@ -27,6 +30,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
+using FracturingFog.Models;
 
 namespace FracturingFog.Imaging;
 
@@ -40,7 +44,7 @@ public static unsafe class OidnDenoiser
     private static bool s_probed;
     private static IntPtr s_lib, s_device;
     private static string? s_error, s_loadedFrom;
-    private static readonly Dictionary<(int W, int H, bool Albedo, bool Normal, bool Hdr, bool Srgb), IntPtr> s_filters = new();
+    private static readonly Dictionary<(int W, int H, bool Albedo, bool Normal, bool Hdr, bool Srgb, OidnQuality Quality), IntPtr> s_filters = new();
 
     // The C API (oidn.h, 2.x).
     private static delegate* unmanaged[Cdecl]<int, IntPtr> p_newDevice;
@@ -61,6 +65,15 @@ public static unsafe class OidnDenoiser
 
     private const int DeviceTypeCpu = 1;
     private const int FormatFloat3 = 3;
+
+    // #1470: OIDNQuality (oidn.h, 2.x).
+    private static int NativeQuality(OidnQuality q) => q switch
+    {
+        OidnQuality.Fast => 4,
+        OidnQuality.Balanced => 5,
+        OidnQuality.High => 6,
+        _ => 0,
+    };
 
     /// <summary>The library's file name on this OS.</summary>
     public static string LibraryFileName
@@ -202,9 +215,10 @@ public static unsafe class OidnDenoiser
     /// runtime is unavailable or the filter failed; <paramref name="output"/> is then
     /// untouched. <paramref name="cancel"/> (#1392): polled while the filter runs; true
     /// stops it (false, error "cancelled"; <paramref name="output"/> may be partly
-    /// written).</summary>
+    /// written). <paramref name="quality"/> (#1470): the filter's speed against quality.</summary>
     public static bool TryDenoise(float[] color, float[]? albedo, float[]? normal, int w, int h,
-        bool hdr, bool srgb, float[] output, out string? error, Func<bool>? cancel = null)
+        bool hdr, bool srgb, float[] output, out string? error, Func<bool>? cancel = null,
+        OidnQuality quality = OidnQuality.Default)
     {
         error = null;
         long n3 = (long)w * h * 3;
@@ -217,7 +231,7 @@ public static unsafe class OidnDenoiser
             if (Disabled) { error = "Open Image Denoise is disabled."; return false; }
             Probe();
             if (s_device == IntPtr.Zero) { error = s_error ?? "unavailable"; return false; }
-            var key = (w, h, albedo != null, normal != null, hdr, srgb && !hdr);
+            var key = (w, h, albedo != null, normal != null, hdr, srgb && !hdr, quality);
             try
             {
                 if (!s_filters.TryGetValue(key, out var filter))
@@ -228,6 +242,8 @@ public static unsafe class OidnDenoiser
                     fixed (byte* nSrgb = "srgb\0"u8) p_setFilterBool(filter, nSrgb, (byte)(key.Item6 ? 1 : 0));
                     // The guides are the render's own noise-free AOVs.
                     if (albedo != null) fixed (byte* nc = "cleanAux\0"u8) p_setFilterBool(filter, nc, 1);
+                    if (quality != OidnQuality.Default)
+                        fixed (byte* nq = "quality\0"u8) p_setFilterInt(filter, nq, NativeQuality(quality));
                     s_filters[key] = filter;
                 }
                 fixed (float* pc = color, po = output, pa = albedo, pn = normal)
@@ -269,7 +285,7 @@ public static unsafe class OidnDenoiser
     /// when the runtime is unavailable or failed (or <paramref name="cancel"/>, #1392,
     /// stopped it).</summary>
     public static bool TryDenoiseBgra(uint[] beauty, uint[]? albedo, float[]? normalXyz, int w, int h, out string? error,
-        Func<bool>? cancel = null)
+        Func<bool>? cancel = null, OidnQuality quality = OidnQuality.Default)
     {
         long n = (long)w * h;
         error = null;
@@ -278,7 +294,7 @@ public static unsafe class OidnDenoiser
         var a = albedo != null && albedo.Length >= n ? ToFloat3(albedo, n, linear: true) : null;
         var nrm = normalXyz != null && normalXyz.Length >= n * 3 ? normalXyz : null;
         var o = new float[n * 3];
-        if (!TryDenoise(c, a, nrm, w, h, hdr: false, srgb: true, o, out error, cancel)) return false;
+        if (!TryDenoise(c, a, nrm, w, h, hdr: false, srgb: true, o, out error, cancel, quality)) return false;
         for (long i = 0; i < n; i++)
         {
             uint px = beauty[i];

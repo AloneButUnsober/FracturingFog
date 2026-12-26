@@ -776,14 +776,14 @@ public static partial class ScreenSpacePost
         if (FracturingFog.Imaging.OidnAsync.Current is { } live && fx.DebugHudFlags == 0
             && FracturingFog.Imaging.OidnDenoiser.IsLoaded)
         {
-            var outcome = live.Resolve(colorBuffer, width, height);
+            var outcome = live.Resolve(colorBuffer, width, height, fx.OidnQuality);
             if (outcome != FracturingFog.Imaging.OidnAsync.Outcome.RunNow)
             {
                 LastOidnSkip = null;
                 return outcome == FracturingFog.Imaging.OidnAsync.Outcome.Denoised;
             }
         }
-        if (FracturingFog.Imaging.OidnDenoiser.TryDenoiseBgra(colorBuffer, null, null, width, height, out var err))
+        if (FracturingFog.Imaging.OidnDenoiser.TryDenoiseBgra(colorBuffer, null, null, width, height, out var err, quality: fx.OidnQuality))
         {
             LastOidnSkip = null;
             return true;

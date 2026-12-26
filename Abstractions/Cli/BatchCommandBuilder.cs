@@ -291,6 +291,7 @@ namespace FracturingFog.Cli
         public int Froxel3DShadowSteps { get; init; }
         /// <summary>#1338 — Intel Open Image Denoise on the finished 3D / relief frame.</summary>
         public bool Oidn { get; init; }
+        public FracturingFog.Models.OidnQuality OidnQuality { get; init; }   // #1470
         public double FogBackgroundDistance { get; init; } = FracturingFog.Rendering.Lighting.LightingFxData.DefaultFogBackgroundDistance;
         public double VolumePaletteStrength { get; init; }
 
@@ -743,7 +744,13 @@ namespace FracturingFog.Cli
                 if (snap.Froxel3DShadowSteps > 0)
                 { parts.Add(BatchFlags.Froxel3DShadowSteps); parts.Add(snap.Froxel3DShadowSteps.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
             }
-            if (snap.Oidn) parts.Add(BatchFlags.Oidn);   // #1338
+            if (snap.Oidn)
+            {
+                // #1470: a quality implies the switch, so emit the bare flag only at Default.
+                if (snap.OidnQuality != FracturingFog.Models.OidnQuality.Default)
+                { parts.Add(BatchFlags.OidnQuality); parts.Add(snap.OidnQuality.ToString()); }
+                else parts.Add(BatchFlags.Oidn);   // #1338
+            }
             if (snap.FogBackground)
             {
                 if (snap.FogBackgroundDistance > 0
