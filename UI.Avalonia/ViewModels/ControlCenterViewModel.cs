@@ -415,7 +415,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
     /// <summary>Read the live configuration off the shell's MainViewModel as
     /// --batch arguments (plus the fidelity gaps it cannot express), at the
     /// requested output size.</summary>
-    private LiveCommandSeed BuildLiveSeed(int width, int height)
+    public LiveCommandSeed BuildLiveSeed(int width, int height)
     {
         var main = Shell.Main;
         var vs = main.ViewState;

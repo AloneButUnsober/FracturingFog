@@ -1814,7 +1814,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
 
     // ── Multibrot ──
     private int _multibrotD;
-    public int MultibrotExponent { get => _multibrotD; set { Set(ref _multibrotD, (int)Clamp(value, 2, 8)); _p.MultibrotExponent = _multibrotD; Fire(); } }
+    public int MultibrotExponent { get => _multibrotD; set { Set(ref _multibrotD, (int)Clamp(value, 2, 12)); _p.MultibrotExponent = _multibrotD; Fire(); } }
 
     // ── Phoenix ──
     private double _phoenixR;

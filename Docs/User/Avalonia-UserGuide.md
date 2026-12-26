@@ -253,6 +253,7 @@ On the Mandelbrot set, **Detect period** and **Zoom to minibrot** also work past
 - **Julia morph** works past 1e100 too (#1876): the step is taken on the minibrot's exact centre, at any depth; a step from a shallower view that would pass 1e100 carries on instead of being refused.
 - **Julia morph waits for each layer** (#1827): the next click is taken once the new layer is on screen. Until then the window still shows the previous layer, and the status line says *Rendering it*. Deep layers can take a few seconds.
 - **Import .kfr** accepts locations past 1e100 and past 1e308 (#1876), with the file's full centre digits; `--batch --kfr` does the same.
+- **Import .kfr** also sets the fractal type, its parameters and the view's turn (#1649), so there is no need to switch to Mandelbrot first. A Kalles Fraktaler formula that is not one of FF's types opens as a User Equation. The status line says what the file became, or why it was refused. See [Kalles Fraktaler locations](Capture-Guide.md#kalles-fraktaler-locations-1615).
 
 **Other families by a spiral point (#1954).** On Multibrot, Burning Ship and Tricorn, the minibrots right next to a spiral or branch point can be too fine for double precision, even in a shallow view. Double precision then can't tell a minibrot from a near miss. In that case:
 - **Zoom to minibrot** searches the view again in arbitrary precision, which takes a few seconds. It jumps only to a real minibrot, or says there is none. It no longer jumps to a point that only looks like one.

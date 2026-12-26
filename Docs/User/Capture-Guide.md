@@ -822,20 +822,44 @@ FracturingFog.exe --batch --x "-0.24905543435932342|-6.604062758348074e-18" ^
 
 ### Kalles Fraktaler locations (#1615)
 
-`--kfr FILE` takes the centre, zoom and iteration count from a Kalles Fraktaler
+`--kfr FILE` takes the formula, centre, zoom, turn and iteration count from a Kalles Fraktaler
 location (`.kfr`, the format of Karl Runmo's Kalles Fraktaler and Claude
 Heiland-Allen's KF 2+). The centre is split from the file's full decimal into limbs,
-so a deep location renders exactly. `--x`, `--y`, `--zoom` and `--iter` override the
-file's values. In the app, **Explore > Coordinates > Import .kfr…** does the same for
-the live view.
+so a deep location renders exactly. `--x`, `--y`, `--zoom`, `--iter`, `--view-turn` and
+`--param` override the file's values. In the app, **Control Center > Navigate > Location >
+Import .kfr…** does the same for the live view.
 
 ```
 FracturingFog.exe --batch --kfr C:\kf\mini-p128.kfr --width 3840 --height 2160 --out C:\out\mini.png
 ```
 
-Only Mandelbrot locations (KF `FractalType: 0`, `Power: 2`) import. A rotated or
-stretched view (`RotateAngle`, `StretchAmount`, …) is refused, because FF has no
-view rotation. Colouring keys are ignored.
+**Formulas (#1649).** The file sets the fractal type, so leave `--fractal` out. The log line
+says what it became:
+
+| KF formula | In Fracturing Fog |
+|------------|-------------------|
+| Mandelbrot, power 2 | Mandelbrot |
+| Mandelbrot, powers 3 to 12 | Multibrot with that exponent |
+| Burning Ship, power 2; Mandelbar, power 2 | Burning Ship; Tricorn |
+| Nova, Newton Nova | Nova |
+| every other built-in formula, and hybrid formulas | a User Equation, for example `fold(z)^3 + c` for Burning Ship power 3 |
+
+A User Equation keeps KF's *Factor A*, start value (`SeedR` / `SeedI`) and, for the exponential,
+sine, cosine and similar maps, its bailout radius. In the app you can go on editing it in the
+**User Equation** editor, and save it there.
+
+These are refused, with a message that names the formula or the key:
+
+- Omnibrot and Mandelbrot Variation 5 with a start value of 0, because they divide by z.
+- A hybrid that alternates between several formulas.
+- A view past zoom 1e13 of a formula FF renders in double precision only: Polarbrot, the
+  Halley, Schroder and Householder Novas, Omnibrot, Mandelbrot Variation 5, and any formula
+  but Nova with a start value other than 0. All the others go as deep as the Mandelbrot set.
+- A stretched or skewed view (`StretchAmount`, or `Ratio` / `Rotate` in old files).
+
+**Turned views.** `RotateAngle` becomes the view's **Turn**, or `--view-turn` with the opposite sign:
+KF counts the other way. Only a still image can be turned, so a video from such a file is refused.
+Colouring keys are ignored.
 
 To convert a location by hand, two conventions differ:
 
@@ -844,7 +868,9 @@ To convert a location by hand, two conventions differ:
   × 0.4921875 at 3840×2160, × 0.875 for a square or portrait frame.
 - **Imaginary axis.** By default both programs draw the imaginary axis growing
   *down* the image, so `Im` carries over as it is. A file saved with KF's
-  "imaginary axis points up" option (`ImagPointsUp: 1`) needs `−Im`. A renderer
+  "imaginary axis points up" option (`ImagPointsUp: 1`) needs `−Im`. A formula that is not
+  symmetric about the real axis, such as the Burning Ship, must be mirrored as well; the import
+  does that by writing it as a User Equation. A renderer
   that follows the maths convention (imaginary axis up) draws the same file
   mirrored top to bottom. The Mandelbrot set is symmetric about the real axis,
   so `−Im` gives the mirrored view there.

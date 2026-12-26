@@ -2726,6 +2726,26 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         return true;
     }
 
+    /// <summary>#1649 — switch the live view to an imported .kfr's formula: its type, parameters or User
+    /// Equation, and a compatible toolbar entry. The caller sets the view and renders; open param editors
+    /// re-read when it calls <see cref="FinishFormulaImport"/>.</summary>
+    internal void ApplyKfrFormula(FracturingFog.ViewState.KfrFormula formula)
+    {
+        var vs = Main.ViewState;
+        if (vs.FractalType == FractalType.AcidWarp) { Main.PaletteCycleEnabled = false; Main.AcidFogAmbientEnabled = false; }
+        vs.FractalType = formula.Type;
+        formula.ApplyTo(vs.FractalParameters);
+        if (formula.Equation != null) Main.RenderHost.CompileUserEquation(formula.Equation);
+        Main.SetFractalTypeSilent(formula.Type);
+        AudioModulation?.Rebind();
+    }
+
+    internal void FinishFormulaImport()
+    {
+        Main.RenderHost.Trigger();
+        RegionApplied?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Raised after a successful region jump has mutated the live
     /// FractalParameters, so the host can refresh any open param-editor windows
     /// (#493).</summary>

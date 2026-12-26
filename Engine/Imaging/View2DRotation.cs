@@ -4,7 +4,7 @@
 // Engine/Imaging/View2DRotation.cs
 //
 // #2188 — the 2D camera track's rotation. FF's 2D calculators have no view rotation
-// (KfrLocation refuses rotated views for the same reason), so a turned frame renders a
+// (#2223's ViewTurn does it that way, and a .kfr's turn maps to it), so a turned frame renders a
 // square canvas that covers the turned w×h frame at the same pixel size, then samples it
 // bilinearly into the frame. The canvas side is the frame's diagonal, so any angle fits.
 // Render-then-rotate with bilinear resampling is common practice; its primary source is

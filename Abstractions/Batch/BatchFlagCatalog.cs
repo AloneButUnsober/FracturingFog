@@ -478,11 +478,11 @@ namespace FracturingFog.Batch
                 Txt(BatchFlags.Equation, Source, ImgVid,
                     "UserEquation / Sandbox / UserBulb: load the saved equation of that name (a User Equation's escape radius, z0 seed, bailout and interior colouring come with it; a User Bulb's chain and saved settings, #2316).",
                     BatchFlagSource.Equation)
-                    with { ConflictsWith = new[] { BatchFlags.EquationSource } },
+                    with { ConflictsWith = new[] { BatchFlags.EquationSource, BatchFlags.Kfr } },
                 Txt(BatchFlags.EquationSource, Source, ImgVid,
                     "UserEquation / Sandbox / UserBulb: the equation text itself, for an unsaved equation. Write newlines as \\n and a backslash as \\\\.",
                     hint: "TEXT")
-                    with { ConflictsWith = new[] { BatchFlags.Equation } },
+                    with { ConflictsWith = new[] { BatchFlags.Equation, BatchFlags.Kfr } },
                 Pick(BatchFlags.Fractal, Source, ImgVid, "Fractal type.", Enum.GetNames<FractalType>(), "Mandelbrot", "TYPE")
                     with { Aliases = new[] { "-f" }, Source = BatchFlagSource.FractalType },
                 Dbl(BatchFlags.X, Source, ImgVid,
@@ -497,16 +497,18 @@ namespace FracturingFog.Batch
                     with { Aliases = new[] { "--i", "--iterations" } },
                 // #1615 — Kalles Fraktaler location (format: Karl Runmo / Claude Heiland-Allen, KF 2+).
                 PathFlag(BatchFlags.Kfr, Source, ImgVid,
-                    "Take the centre, zoom and iterations from a Kalles Fraktaler location (.kfr, Mandelbrot only). "
+                    "Take the formula, centre, zoom, turn and iterations from a Kalles Fraktaler location (.kfr). "
+                    + "It sets the fractal type and its parameters; a formula that is not one of FF's types becomes a User Equation. "
+                    + "A formula FF cannot draw, and a stretched view, are refused by name. "
                     + "The zoom converts for the output size (KF spans the height with 4/zoom, FF the longer side with 3.5/zoom); "
-                    + "--x / --y / --zoom / --iter override.",
-                    "IN.kfr") with { PathIsInput = true, ConflictsWith = new[] { BatchFlags.Region } },
+                    + "--x / --y / --zoom / --iter / --view-turn / --param override.",
+                    "IN.kfr") with { PathIsInput = true, ConflictsWith = new[] { BatchFlags.Region, BatchFlags.Equation, BatchFlags.EquationSource, BatchFlags.FragImport } },
                 // #2230 — Fragmentarium script (format: Mikael Hvidtfeldt Christensen / Syntopia).
                 PathFlag(BatchFlags.FragImport, Source, ImgVid,
                     "Take the controls and a preset of a Fragmentarium script (.frag, --fractal UserBulb only): its sliders become the "
                     + "User Bulb's parameters, its camera, light and quality FF's. Its distance function becomes the equation, unless you give one with --equation or "
                     + "--equation-source. The log lists what was applied and what FF has no setting for; --param and the lighting flags override.",
-                    "IN.frag") with { PathIsInput = true, ConflictsWith = new[] { BatchFlags.Region } },
+                    "IN.frag") with { PathIsInput = true, ConflictsWith = new[] { BatchFlags.Region, BatchFlags.Kfr } },
                 Txt(BatchFlags.FragPreset, Source, ImgVid,
                     "With --frag-import: the script's preset to use. Without it, the preset whose name starts with Default, else the first.",
                     hint: "NAME") with { Requires = new[] { BatchFlags.FragImport } },

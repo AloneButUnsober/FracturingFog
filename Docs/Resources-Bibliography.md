@@ -2190,6 +2190,25 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   (the manual's kf-2.15.4 "imaginary axis points up" option); and `RotateAngle` / `StretchAngle` /
   `StretchAmount` / `Rotate` / `Ratio` as view transforms. No KF code is used. The manual's own description of the
   `.kfr` keys was not found; the key meanings above come from the source.
+  **Formulas and turns (#1649, `KfrFormula`).** Read in the same fork at commit
+  `a5ec69a7b94a0a648e4548f5934cf3fd2d3298a4` (2022-02-03), accessed 2026-12-26: `formula/formula.xml` and
+  `formula/formula_<type>_<power>.xml` (the 137 formula numbers, names and maps; the `<reference>` iteration of each
+  gave the check values in `S1649KfrFormulaTests`), `fraktal_sft/hybrid.cpp` / `hybrid_def.h` (the `HybridFormula`
+  text form), `Settings.tab` (key names and defaults: `SeedR` / `SeedI`, `FactorAR` / `FactorAI`,
+  `UseHybridFormula`, `BailoutRadiusPreset`), `common/matrix.cpp` (`polar_composition`: `RotateAngle`,
+  `StretchAmount`). The maps are written in FF's own equation language; no KF code or file text is used.
+  Who KF's own manual (`README.md`, same commit) thanks for the formulas: **laser blaster** (handle) for the Burning
+  Ship; **stardust4ever** (handle) for "other fractal types"; **TheRedshiftRider** (handle), whose name nine formulas
+  carry; **gerrit** (handle) for General Quadratic, Omnibrot `z^2 exp(2a/z) + c`
+  (<https://fractalforums.org/f/28/t/3234>) and Polarbrot
+  (<https://fractalforums.org/f/15/t/1916/msg23377#msg23377>); **Alef** and gerrit (handles) for Abs General Quadratic
+  (<https://fractalforums.org/f/28/t/2653/msg13242#msg13242>); **simon.snake** (handle) for the Mothbrots;
+  **Alexandre Vachon** aka **FractalAlex** and **Bruce Dawson** for Hidden Mandelbrot
+  (<https://fractalforums.org/f/22/t/3576/msg22122#msg22122>); **3Dickulus** (handle) for Hidden Mandelbrot a la Cos
+  (<https://fractalforums.org/f/74/t/3591/msg22215#msg22215>); Alexandre Vachon for many of the kf-2.15.5 formulas and
+  the hybrid division operator; **Mr Rebooted** (handle) for Separated Perpendicular. The forum threads are cited as
+  the manual gives them; they were not read. The manual does not say who first described the HPDZ Buffalo, SimonBrot,
+  Simon 0139-C, Talis and quasi / partial Burning Ship variants; their names are KF's.
 
 - **k-means in CIELAB** — Stuart P. Lloyd. *Least squares quantization in PCM.* IEEE Transactions on
   Information Theory, 1982. Underlies `PaletteBuilder.Lib`'s palette extractor and the theme editor's

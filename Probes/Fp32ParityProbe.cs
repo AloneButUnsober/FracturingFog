@@ -126,7 +126,7 @@ namespace FracturingFog
         {
             foreach (var f in Directory.GetFiles(dir, "*.kfr").OrderBy(x => x, StringComparer.Ordinal))
             {
-                if (!FracturingFog.ViewState.KfrLocation.TryParse(File.ReadAllText(f), out var loc, out var err) || loc == null)
+                if (!FracturingFog.ViewState.KfrLocation.TryParseMandelbrot(File.ReadAllText(f), out var loc, out var err) || loc == null)
                 { Console.WriteLine($"  {Path.GetFileName(f)}: {err}"); continue; }
                 yield return FromLocation(Path.GetFileNameWithoutExtension(f), loc, w, h);
             }

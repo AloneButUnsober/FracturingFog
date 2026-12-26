@@ -33,7 +33,7 @@ namespace FracturingFog
             Console.WriteLine("scene | zoom | iter cap | frame ms | orbit ms (length, us/iter, period) | BLA+SA ms | pixels ms | threads busy");
             foreach (var f in Directory.GetFiles(dir, "*.kfr").OrderBy(x => x, StringComparer.Ordinal))
             {
-                if (!FracturingFog.ViewState.KfrLocation.TryParse(File.ReadAllText(f), out var loc, out var err) || loc == null)
+                if (!FracturingFog.ViewState.KfrLocation.TryParseMandelbrot(File.ReadAllText(f), out var loc, out var err) || loc == null)
                 { Console.WriteLine($"  {Path.GetFileName(f)}: {err}"); continue; }
                 var (X, Y) = loc.Centre();
                 double zl = loc.FfZoomLog10(w, h);

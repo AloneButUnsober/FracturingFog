@@ -43,6 +43,11 @@ notation** shows and copies the centre as exact limbs (`Hi|Lo|…`) for deep zoo
 accepts either form. **Flip Y** turns the imaginary axis over. **Copy** puts the location
 on the clipboard, and **Import .kfr…** opens a Kalles Fraktaler location.
 
+An imported .kfr file also sets the fractal type, its parameters and the turn. A Kalles
+Fraktaler formula that is not one of the program's own types opens as a User Equation. The
+line under the button says what the file became, or why it was refused. See the
+[Capture Guide](../../User/Capture-Guide.md#kalles-fraktaler-locations-1615).
+
 **Turn (°)** turns the picture clockwise by that many degrees (type it and press **Go**);
 **Level** turns it back. A 2-D scene shot's camera track sets it while it plays or when you
 scrub, and **Capture view as key** records it. Pan and zoom follow the turned picture. It
