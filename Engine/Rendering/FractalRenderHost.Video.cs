@@ -1867,45 +1867,24 @@ namespace FracturingFog.Rendering
             // CalculatorGen + regenerate to enable.
             if (alt is EscapeTimeCalculator etPerRow)
                 etPerRow.PerRowMaxIter = _calculator.PerRowMaxIter;
+            HandParametersTo(alt);   // #2392 — the live view's list
             switch (alt)
             {
-                case EscapeTimeCalculator e: e.FractalType = ViewState.FractalType; e.FractalParameters = ViewState.FractalParameters; break;
-                case IFSCalculator ifs: ifs.FractalParameters = ViewState.FractalParameters; break;
-                case LSystemCalculator ls: ls.FractalParameters = ViewState.FractalParameters; break;
-                case PlasmaCalculator pl: pl.FractalParameters = ViewState.FractalParameters; break;
-                case AcidWarpCalculator aw: aw.FractalParameters = ViewState.FractalParameters; break;
-                case FlameRenderer fr: fr.FractalParameters = ViewState.FractalParameters; break;
-                case AttractorCalculator a: a.FractalParameters = ViewState.FractalParameters; break;
-                case BuddhaFamilyCalculator b: b.FractalParameters = ViewState.FractalParameters; break;
-                case NewtonCalculator n: n.FractalType = ViewState.FractalType; n.FractalParameters = ViewState.FractalParameters; break;   // #1294
-                case UserEquationCalculator u: u.FractalParameters = ViewState.FractalParameters; break;
-                case MandelbulbCalculator m: m.FractalParameters = ViewState.FractalParameters; break;
-                case SandboxCalculator sb: sb.FractalParameters = ViewState.FractalParameters; break;
-                case UserBulbCalculator ub: ub.FractalParameters = ViewState.FractalParameters; break;
-                // (The generated families' QD limbs were copied here per type; TearDrop's were
-                // not copied at all. All come through IDeepCentre above since #1906.)
                 case FracturingFog.Calculators.Generated.MandelbrotZ2Calculator gz2:
                     gz2.UsePerturbation = true;
-                    gz2.Take(ViewState.FractalParameters);   // #1811
                     gz2.UseBla          = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ3Calculator gz3:
                     gz3.UsePerturbation = true;
-                    gz3.Take(ViewState.FractalParameters);   // #1811
                     gz3.UseBla          = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ4Calculator gz4:
                     gz4.UsePerturbation = true;
-                    gz4.Take(ViewState.FractalParameters);   // #1811
                     gz4.UseBla          = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ5Calculator gz5:
                     gz5.UsePerturbation = true;
-                    gz5.Take(ViewState.FractalParameters);   // #1811
                     gz5.UseBla          = true;
-                    break;
-                case FracturingFog.Calculators.Generated.IGeneratedCalculator g:   // Tricorn, Burning Ship, Compile & Load
-                    g.Take(ViewState.FractalParameters, solidRegions: ViewState.FractalType != FractalType.UserEquation);
                     break;
             }
         }

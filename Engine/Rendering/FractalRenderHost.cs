@@ -4670,6 +4670,15 @@ namespace FracturingFog.Rendering
             alt.MaxIterations = calc.MaxIterations;
             alt.Quality       = calc.Quality;
             alt.ColorMap      = calc.ColorMap;
+            HandParametersTo(alt);
+            // #1734 — the 3D math overlay depth-tests against the frame's depth.
+            if (alt is IDepthAovSource depthSource) depthSource.DepthRequested = MathOverlayEnabled && ViewState.Is3D;
+        }
+
+        /// <summary>The view's <see cref="FractalParameters"/> to the calculator that renders it. #2392: the one
+        /// list for the live view and live video, which had a shorter one of its own.</summary>
+        private void HandParametersTo(IFractalCalculator alt)
+        {
             switch (alt)
             {
                 case EscapeTimeCalculator e:
@@ -4761,8 +4770,6 @@ namespace FracturingFog.Rendering
                     g.Take(ViewState.FractalParameters, solidRegions: ViewState.FractalType != FractalType.UserEquation);
                     break;
             }
-            // #1734 — the 3D math overlay depth-tests against the frame's depth.
-            if (alt is IDepthAovSource depthSource) depthSource.DepthRequested = MathOverlayEnabled && ViewState.Is3D;
         }
 
         /// <summary>Render <paramref name="region"/> into an off-screen colour
