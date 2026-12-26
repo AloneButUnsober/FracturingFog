@@ -87,6 +87,13 @@ You can do all of this without a terminal. Open Control Center ▸ **Automate** 
 4. **Copy** the command for the shell chosen above it, or press **▶ Run**. The output appears below,
    and **Cancel** stops the run.
 
+While tests run, the status line counts the finished ones and the failures, and names the last test
+with the time it finished. Passed tests are not listed in the output, so failures stay in view.
+Near the end the tests run one at a time, because they share the graphics card or a setting: the
+count then climbs slowly and the processor is nearly idle. If the time in the status line is more
+than a few minutes old, a test may be stuck. After 15 minutes without a result the run stops by
+itself and names the test that was running.
+
 The tests need the source code and the .NET SDK, so they are offered only when the program runs from
 a source checkout; otherwise a yellow line says so. A yellow line also warns when the program is a
 debug build, because its times are several times too slow. Don't use the program while a benchmark

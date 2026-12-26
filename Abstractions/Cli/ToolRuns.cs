@@ -94,6 +94,7 @@ namespace FracturingFog.Cli
                     string both = set.Length > 0 && own.Length > 0 ? $"({set})&({own})" : set + own;
                     if (both.Length > 0) args.AddRange(["--filter", both]);
                     args.AddRange(["--blame-hang-timeout", "15m"]);   // a stuck test ends the run instead of holding it
+                    args.AddRange(["--logger", "console;verbosity=normal"]);   // a line per finished test: the run is seen to move
                     if (folder.Length > 0) args.AddRange(["--logger", "trx;LogFileName=tests.trx", "--results-directory", folder]);
                     if (keepTestFiles) env.Add(new EnvSetting(TestDataVariable, Path.Combine(folder, "test-files")));
                     return new("dotnet", args, env);

@@ -148,11 +148,22 @@ public sealed class ToolRunViewModel : ViewModelBase
         Status = "Running…";
         IsRunning = true;
         _cancel = new CancellationTokenSource();
+        var tests = plan.Executable == "dotnet" && ToolRuns.IsTestSuite(_selected.Kind) ? new TestRunProgress() : null;
+        void Show(string text, bool live)
+        {
+            if (tests != null && tests.Take(text, DateTime.Now, out string progress, out bool keep))
+            {
+                Status = progress;
+                if (!keep) return;
+            }
+            _log.Add(text, live);
+            Log = _log.ToString();
+        }
         try
         {
             // Tests run without this session's rendering switches; a benchmark measures with them.
             int? exit = await BatchProcessRunner.RunAsync(plan.Executable, plan.Args, plan.Executable == "dotnet" ? plan.Environment : null,
-                (text, live) => OnUi(() => { _log.Add(text, live); Log = _log.ToString(); }), _cancel.Token);
+                (text, live) => OnUi(() => Show(text, live)), _cancel.Token);
             string where = folder.Length > 0 ? " Reports: " + folder : "";
             OnUi(() => Status = exit switch
             {

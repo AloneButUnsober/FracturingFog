@@ -125,6 +125,24 @@ public class S1210ToolRunsTests
     }
 
     [Fact]
+    public void ATestRun_PrintsEachTest_AndTheCountFollows()
+    {
+        Assert.Contains("console;verbosity=normal", Build(ToolRunKind.FastTests).Args);
+
+        var now = new DateTime(2026, 12, 26, 16, 5, 9);
+        var p = new FracturingFog.UI.Avalonia.Services.TestRunProgress();
+        Assert.True(p.Take("  Passed FracturingFog.Server.Tests.AbcTests.Draws(kind: \"a.b\", n: 5) [2 s]", now, out _, out bool keep));
+        Assert.False(keep);   // a passed test's line stays out of the log
+        Assert.True(p.Take("  Failed FracturingFog.Server.Tests.AbcTests.Reads [< 1 ms]", now, out string status, out keep));
+        Assert.True(keep);
+        Assert.Equal("Running… 2 tests done, 1 failed. Last one at 16:05:09: AbcTests.Reads", status);
+        Assert.True(p.Take("  Skipped FracturingFog.Server.Tests.AbcTests.Waits [1 ms]", now, out _, out keep) && keep);
+        foreach (string other in new[] { "", "Passed!  - Failed:     0, Passed:     6", "     Passed: 14287", "[xUnit.net 00:16:18.40]     A.B [FAIL]", "   Assert.True() Failure" })
+            Assert.False(p.Take(other, now, out _, out _), other);
+        Assert.Equal((1, 1, 1), (p.Passed, p.Failed, p.Skipped));
+    }
+
+    [Fact]
     public async Task Panel_RunsAndShowsTheOutput()
     {
         var vm = new ToolRunViewModel { ProgramPath = () => "dotnet", Folder = "" };
