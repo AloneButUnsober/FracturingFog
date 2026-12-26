@@ -564,6 +564,20 @@ the entry says otherwise. Nothing is implemented yet; each implementing PR adds 
   Crossref record 2026-11-21 (first checked via secondary citation, as above). `ThreeBodyBasins` takes any
   mass ratio 0 < μ ≤ 1/2.
 
+<a id="suraj-2018"></a>
+
+- **Md Sanam Suraj, Euaggelos E. Zotos, Charanpreet Kaur, Rajiv Aggarwal, Amit Mittal.** *Fractal basins of
+  convergence of libration points in the planar Copenhagen problem with a repulsive quasi-homogeneous Manev-type
+  potential.* International Journal of Non-Linear Mechanics 103, 113-127, July 2018. DOI
+  [10.1016/j.ijnonlinmec.2018.04.012](https://doi.org/10.1016/j.ijnonlinmec.2018.04.012) (record checked on Crossref
+  2026-12-26); [arXiv:1807.00175](https://arxiv.org/abs/1807.00175), whose text and figures were read 2026-12-26.
+  Basis of the six "User Equation - Manev Copenhagen" presets (#2284, `FractalRegion.ManevPotential`): the potential is
+  their eq. 1 with Δ = 2 + 4e, the values of e are panels of their figures 3, 4, 7, 8 and 12, and the basin maps were
+  compared with those panels by eye. The root lists are FF's own numbers (the paper prints no coordinates). FF finds
+  the paper's number of points in every range of e. The split over the axes is the one its section 3 describes; the
+  list in its section 2 counts some ranges differently (for example "one collinear" for the nine points below
+  e = -0.46671, all of which lie on the two axes).
+
 <a id="zotos-2016"></a>
 
 - **E. E. Zotos.** *Fractal basins of attraction in the planar circular restricted three-body
@@ -2920,14 +2934,6 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
-
-- <a id="suraj-2018"></a>**Md Sanam Suraj, Euaggelos E. Zotos, Charanpreet Kaur, Rajiv Aggarwal, Amit Mittal.** *Fractal
-  basins of convergence of libration points in the planar Copenhagen problem with a repulsive
-  quasi-homogeneous Manev-type potential.* International Journal of Non-Linear Mechanics 103, 113-127, July 2018.
-  DOI [10.1016/j.ijnonlinmec.2018.04.012](https://doi.org/10.1016/j.ijnonlinmec.2018.04.012), record checked on
-  Crossref 2026-12-26 (preprint number arXiv:1807.00175 as given in #2284, not checked). Named as the source for the
-  planned Manev-potential presets (#2284, batch 3L in `Docs/Technical/Open-Issue-Development-Sequence.md`); **not read
-  yet**, and nothing in FF uses it so far. Added 2026-12-26 (#2282).
 
 - **Pupukuusikko, *Amazing Octahedron*** — fractalforums.org, topic 5705 (#2228, see
   [the entry](#pupukuusikko-amazing-octahedron)): the page answered 503 on 2026-12-25, so the script itself, its

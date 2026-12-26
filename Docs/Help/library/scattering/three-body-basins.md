@@ -173,6 +173,13 @@ ThreeBodyNewtonIterations.
 Built-in presets render headless with --region "name".
 ```
 
+### More points: a Manev-type term
+
+The Lagrange view always has five points. With an extra 1/r^2 term in each body's pull there can be 7, 9, 11 or 13:
+see the 'User Equation - Manev Copenhagen' presets (#2284) and
+[User Equation](../authoring/user-equation.md#real-2d-newton-basins-newton-φ). They run the same Newton solver on that
+potential. The term is a model, not established physics.
+
 ### Relief 3D: the potential as terrain
 
 In Relief 3D, set **Height from** to **Physical** (#2282). **Potential** makes the

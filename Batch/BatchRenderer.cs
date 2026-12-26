@@ -315,6 +315,14 @@ namespace FracturingFog.Batch
         // colour. Say so instead of silently writing a blank image.
         private static void WarnIfNoUserCodeSource(FractalType type, FractalParameters fp)
         {
+            // #2284 — a User Equation in potential mode draws its Newton basins; the equation box is not used.
+            if (type == FractalType.UserEquation && !string.IsNullOrWhiteSpace(fp.UserEquationPotential))
+            {
+                string? why = RealNewtonModel.For(fp.UserEquationPotential.Trim()).Error;
+                if (why == null) RealNewtonModel.TryParseRoots(fp.UserEquationNewtonRoots, out _, out why);
+                if (why != null) Console.WriteLine($"  note    : {why}; this render will be blank.");
+                return;
+            }
             string? src = type switch
             {
                 FractalType.UserEquation => fp.UserEquationSource,

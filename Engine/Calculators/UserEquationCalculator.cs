@@ -26,7 +26,7 @@ using FracturingFog.Models;
 
 namespace FracturingFog;
 
-public sealed partial class UserEquationCalculator : IFractalCalculator, IPhysicalFieldSource, FracturingFog.Render.IPrecisionLabelSource, IDeepCentre, FracturingFog.Rendering.IAdaptiveAaCalculator, IHeightFieldSource, ITrapFieldSource, ISupportsHistogramEq, FracturingFog.Rendering.ILiveFrameCalculator
+public sealed partial class UserEquationCalculator : IFractalCalculator, IPhysicalFieldSource, FracturingFog.Render.IPrecisionLabelSource, FracturingFog.Render.IFrameReadoutSource, IDeepCentre, FracturingFog.Rendering.IAdaptiveAaCalculator, IHeightFieldSource, ITrapFieldSource, ISupportsHistogramEq, FracturingFog.Rendering.ILiveFrameCalculator
 {
     public int Width { get; private set; }
     public int Height { get; private set; }

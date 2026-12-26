@@ -48,6 +48,34 @@ public sealed partial class UserEquationCalculator
     /// <summary>#1989 — why the last real-Newton render could not run (parse error), else empty.</summary>
     public string RealNewtonError { get; private set; } = string.Empty;
 
+    private string? _realNewtonReadout;
+    private bool _realNewtonReadoutIsProblem;
+    // #2284 — how many equilibria the frame's potential has, or that the root list does not fit it.
+    string? FracturingFog.Render.IFrameReadoutSource.LastReadout => _realNewtonReadout;
+    bool FracturingFog.Render.IFrameReadoutSource.LastReadoutIsProblem => _realNewtonReadoutIsProblem;
+
+    private void DescribeRealNewton(int listed, int found, int n, long unmatched)
+    {
+        var seen = new HashSet<sbyte>();
+        for (int i = 0; i < n; i++) if (RootBuffer[i] >= 0) seen.Add(RootBuffer[i]);
+        // Listed roots that belong to another potential (a constant was edited): starts converge, but to none of them.
+        _realNewtonReadoutIsProblem = listed > 0 && unmatched * 1000 > n;
+        string points = found == 1 ? "1 equilibrium" : $"{found} equilibria";
+        _realNewtonReadout = _realNewtonReadoutIsProblem ? "Newton \u03A6: starts end on points missing from Roots; clear the list to find them"
+            : listed == 0 ? $"Newton \u03A6: {points} found"
+            : seen.Count == found ? $"Newton \u03A6: {points}" : $"Newton \u03A6: {points} listed, {seen.Count} reached in view";
+    }
+
+    /// <summary>The colour of root <paramref name="gate"/>: the Okabe-Ito gate colours, and from the eighth root
+    /// (#2284, up to 13 points) the same seven mixed half with white, so no two of 14 look alike.</summary>
+    public static int RootColor(int gate)
+    {
+        int c = BilliardColorHelper.GateColor(gate);
+        if (gate < 7 || gate / 7 % 2 == 0) return c;
+        static int Mix(int v) => (v + 255) / 2;
+        return BilliardColorHelper.Rgb((byte)Mix(c >> 16 & 255), (byte)Mix(c >> 8 & 255), (byte)Mix(c & 255));
+    }
+
     /// <summary>Pixel-centre plane point, y up — the Three-Body / Math Plane framing — turned by <paramref name="cosA"/>, <paramref name="sinA"/>.</summary>
     public static (double X, double Y) RealNewtonPlaneAt(double px, double py, int width, int height,
                                                          double centerX, double centerY, double zoom, double cosA, double sinA)
@@ -83,7 +111,7 @@ public sealed partial class UserEquationCalculator
     {
         string? src = FractalParameters.UserEquationPotential?.Trim();
         LastRealNewtonRoots = null;
-        if (string.IsNullOrEmpty(src)) { RealNewtonError = string.Empty; return false; }
+        if (string.IsNullOrEmpty(src)) { RealNewtonError = string.Empty; _realNewtonReadout = null; _realNewtonReadoutIsProblem = false; return false; }
 
         int width = Width, height = Height, n = width * height;
         if (RootBuffer.Length != n) RootBuffer = new sbyte[n];
@@ -98,6 +126,7 @@ public sealed partial class UserEquationCalculator
         if (model.Error != null || !rootsOk)
         {
             RealNewtonError = model.Error ?? rErr ?? "roots";
+            _realNewtonReadout = RealNewtonError; _realNewtonReadoutIsProblem = true;
             Array.Fill(ColorBuffer, inSet); Array.Fill(RootBuffer, (sbyte)-1); Array.Clear(SmoothBuffer);
             return true;
         }
@@ -106,6 +135,8 @@ public sealed partial class UserEquationCalculator
         double cx = CenterX, cy = CenterY, zoom = Zoom;
         double rot = FractalParameters.UserEquationRotationDegrees * Math.PI / 180.0;
         double cosA = Math.Cos(rot), sinA = Math.Sin(rot);
+        int listed = roots.Length;
+        long unmatched = 0;
         if (roots.Length == 0) roots = DiscoverRoots(model, width, height, cx, cy, zoom, cosA, sinA, maxIt, ct);
         LastRealNewtonRoots = roots;
         RealNewtonError = string.Empty;
@@ -120,7 +151,7 @@ public sealed partial class UserEquationCalculator
         {
             if (ct.IsCancellationRequested) return;
             var v = new double[2];
-            int row = y * width;
+            int row = y * width, missed = 0;
             for (int x = 0; x < width; x++)
             {
                 int idx = row + x;
@@ -128,6 +159,7 @@ public sealed partial class UserEquationCalculator
                 var (px, py) = RealNewtonPlaneAt(x + 0.5, y + 0.5, width, height, cx, cy, zoom, cosA, sinA);
                 var (ex, ey, k, ok) = model.Solve(px, py, maxIt, v);
                 int gate = ok ? RealNewtonModel.Match(ex, ey, roots) : -1;
+                if (ok && gate < 0) missed++;
                 RootBuffer[idx] = (sbyte)gate;
                 SmoothBuffer[idx] = k;
                 double t = Math.Clamp((double)k / maxIt, 0.0, 1.0);
@@ -139,10 +171,12 @@ public sealed partial class UserEquationCalculator
                 else if (gate < 0)
                     col = inSet;
                 else
-                    col = unchecked((uint)BilliardColorHelper.Shade(BilliardColorHelper.GateColor(gate), (float)(1.0 - 0.75 * t))) | 0xFF000000u;
+                    col = unchecked((uint)BilliardColorHelper.Shade(RootColor(gate), (float)(1.0 - 0.75 * t))) | 0xFF000000u;
                 ColorBuffer[idx] = col;
             }
+            if (missed > 0) Interlocked.Add(ref unmatched, missed);
         });
+        if (mask == null && !ct.IsCancellationRequested) DescribeRealNewton(listed, roots.Length, n, unmatched);   // an AA pass redraws a few pixels only
         BasinFieldPass.Apply(FractalParameters, RootBuffer, width, height, ColorBuffer, ct);   // #2285
         return true;
     }

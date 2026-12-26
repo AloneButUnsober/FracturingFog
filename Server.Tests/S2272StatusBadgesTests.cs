@@ -254,7 +254,8 @@ public sealed class S2272TrustFieldTests
             .Where(t => t is { IsClass: true, IsAbstract: false } && t.GetProperty("LastPrecisionLabel", BindingFlags.Public | BindingFlags.Instance) != null).ToList();
         Assert.True(with.Count >= 20, with.Count.ToString());
         foreach (var t in with)
-            Assert.True(typeof(IPrecisionLabelSource).IsAssignableFrom(t) ^ typeof(IFrameReadoutSource).IsAssignableFrom(t), t.Name);
+            // #2284: the User Equation has both: an arithmetic label, and in potential mode a readout of its own.
+            if (t != typeof(UserEquationCalculator)) Assert.True(typeof(IPrecisionLabelSource).IsAssignableFrom(t) ^ typeof(IFrameReadoutSource).IsAssignableFrom(t), t.Name);
     }
 
     [Fact]
