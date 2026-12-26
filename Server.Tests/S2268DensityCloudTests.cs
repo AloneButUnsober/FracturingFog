@@ -258,8 +258,13 @@ public sealed class S2268DensityCloudTests
     public void Cancelling_StopsTheTrace()
     {
         var c = new MathPlaneCalculator(W, H) { FractalParameters = new FractalParameters { MathPlaneScene = Cloud(StandardMap, "0 0 6 6 tmax=4999 launches=2000") } };
-        using var cts = new CancellationTokenSource(20);
+        // #2351 - cancel from a thread of its own: a CancellationTokenSource timer needs a free pool
+        // thread, and under suite load the whole trace could finish before it got one.
+        using var cts = new CancellationTokenSource();
+        var cancel = new Thread(() => { Thread.Sleep(20); cts.Cancel(); }) { IsBackground = true, Priority = ThreadPriority.Highest };
+        cancel.Start();
         Assert.ThrowsAny<OperationCanceledException>(() => c.Calculate(cts.Token));
+        cancel.Join();
         c.Calculate(CancellationToken.None);   // and the next render is whole
         var whole = c.CloudOf(Only(Cloud(StandardMap, "0 0 6 6 tmax=4999 launches=2000")));
         Assert.Equal((10_000_000L, false), (whole.Points, whole.Cut));   // exactly the limit is not cut
