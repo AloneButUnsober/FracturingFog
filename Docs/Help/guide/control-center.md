@@ -154,7 +154,7 @@ Saved window layouts: **Save**, **Recall**, **Delete**, **Import** and **Export*
 ### Tool windows
 
 Buttons that open and close the floating windows (lit = open): Mini Map, Mini Depth, the
-Post-FX HUD, the Status Panel, the Toolbar Panel, Ray Paths (the Chaotic Billiard inset),
+Post-FX HUD, the Status Panel, the Toolbar Panel, Ray Paths (the inset for Chaotic Billiard and Billiard Rays),
 Lighting & FX, and Big Buttons, the three-button screen for children.
 
 ### Render window

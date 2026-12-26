@@ -31,6 +31,9 @@ public sealed partial class BilliardRayInsetWindow : Window
         var inset = this.FindControl<BilliardRayInsetControl>("Inset")
             ?? throw new InvalidOperationException("BilliardRayInsetControl x:Name=Inset missing");
         inset.Attach(vm);
+        if (this.FindControl<Panel>("EditBar") is { } bar) bar.DataContext = vm;
+        // #1528 — anywhere in this window, not only after a click on the drawing.
+        KeyDown += (_, e) => { if (!e.Handled && BilliardRayInsetControl.HandleUndoKey(vm, e.Key, e.KeyModifiers)) e.Handled = true; };
         _status = this.FindControl<TextBlock>("StatusText")
             ?? throw new InvalidOperationException("TextBlock x:Name=StatusText missing");
         _status.Text = vm.Status;

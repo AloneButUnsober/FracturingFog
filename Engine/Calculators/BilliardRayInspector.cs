@@ -57,10 +57,7 @@ public static class BilliardRayInspector
         var scene = BilliardScene.Build(p);
         var points = new List<BilliardPoint>(16);
         var o = scene.Launch(planeX, planeY, points);
-        uint color = o.GateId < 0
-            ? DarkFallbackColor
-            : Legible(ChaoticBilliardCalculator.GateColor(map, o.GateId, scene.GateCount, scene.MaxBounces, scene.Colours));
-        return new BilliardRayPath(planeX, planeY, o.Valid, o.GateId, o.Bounces, points, color,
+        return new BilliardRayPath(planeX, planeY, o.Valid, o.GateId, o.Bounces, points, PathColor(scene, map, o.GateId),
                                    Summary(scene, planeX, planeY, o));
     }
 
@@ -82,13 +79,20 @@ public static class BilliardRayInspector
             ? string.Format(ci, "s {0:0.0000}, sin a {1:0.0000}", planeX * (Math.PI / 2.0), planeY)
             : string.Format(ci, "b {0:0.0000}, phi {1:0.0000}", planeX, planeY);
         if (!o.Valid) return launch + " - outside the section (no launch)";
-        string end = o.GateId < 0
-            ? "trapped"
-            : scene.ExitGap
-                ? string.Format(ci, "gap {0}-{1}", o.GateId, (o.GateId + 1) % scene.DiskCount)
-                : string.Format(ci, "gate {0}", o.GateId);
-        return string.Format(ci, "{0} - {1}, {2} bounce{3}", launch, end, o.Bounces, o.Bounces == 1 ? "" : "s");
+        return string.Format(ci, "{0} - {1}, {2} bounce{3}", launch, GateName(scene, o.GateId), o.Bounces, o.Bounces == 1 ? "" : "s");
     }
+
+    /// <summary>The inset's colour for a path that leaves through <paramref name="gate"/> (-1 trapped).</summary>
+    internal static uint PathColor(BilliardScene scene, IColorMap? map, int gate) => gate < 0
+        ? DarkFallbackColor
+        : Legible(ChaoticBilliardCalculator.GateColor(map, gate, scene.GateCount, scene.MaxBounces, scene.Colours));
+
+    /// <summary>"trapped", "gap 0-1" or "gate 3".</summary>
+    internal static string GateName(BilliardScene scene, int gate) => gate < 0
+        ? "trapped"
+        : scene.ExitGap
+            ? string.Format(CultureInfo.InvariantCulture, "gap {0}-{1}", gate, (gate + 1) % scene.DiskCount)
+            : string.Format(CultureInfo.InvariantCulture, "gate {0}", gate);
 
     // A colour too dark to read on the inset background is drawn light grey.
     private static uint Legible(uint argb)

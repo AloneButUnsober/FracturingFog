@@ -40,6 +40,12 @@ from above.
 
 - In **Chaotic Billiard**, hover the render to see that pixel's ray; **Ctrl+click** pins up to four rays, so
   you can compare neighbours on either side of a colour boundary.
+- In **Billiard Rays** (#1523), hover the render to see the rays that pass through that pixel. The text gives how many
+  there are and which gates they leave through. The window draws up to 24 of them, spread evenly over the sweep, with
+  a ring on the pixel, and lists six: launch, gate and bounces. **Ctrl+click** pins the set, up to four sets. A pinned
+  set keeps its rays while you pan and zoom; if you change the mirrors, the same launches are traced again. All rays of
+  the sweep that **Min bounces** and **Sweep progress** let through are found, also those that `Escaped` or `Crossings`
+  does not draw. With **Relief 3D** on, the look-up is off.
 - In either type, **edit the layout**:
   - **drag** a disk to move it;
   - **mouse wheel** over a disk resizes it;
@@ -48,6 +54,16 @@ from above.
 
   The first edit switches the geometry to `Custom`. The window updates as you drag, and the render follows when
   you let go. Disks always keep a small gap between them.
+
+  More editing help (#1528), in the window and under the diagram on the panel's **Table** page:
+  - **Undo** and **Redo** step through moves, resizes, added, removed and typed disks. After a click on the drawing
+    **Ctrl+Z** and **Ctrl+Y** do the same. Undoing the first edit brings the old geometry back. The window and the
+    panel share one history. If you pick another geometry or load a region, the earlier steps no longer apply.
+  - **Snap to grid** puts dragged and added disks on multiples of the grid step (0.01 to 1 world units, set on the
+    panel). The grid is drawn when its lines are not too dense. A point too close to another disk is skipped.
+  - **Disk positions** on the panel is a table of each disk's x, y and radius for exact layouts. Press Enter or leave
+    the box to apply. Values that break a rule (radius 0.05 to 1.5, inside 10 units, a gap to every other disk) stay in
+    the box with the reason, and the layout does not change until the whole row fits.
 
 The window is never part of a render or an export.
 
@@ -68,6 +84,11 @@ value too). **Rays** is the total count. **Min bounces** hides rays with fewer r
 single glances). **Sweep progress** draws only the first part of the sweep. Animate it from 0 to 1 to watch the
 rays arrive in order.
 
+For a video of the rays arriving no animation is needed: pick **Sweep** as the motion in Video Zoom or in a video
+slideshow, or use `--mode video --video-motion sweep` in batch (#1524). Live, this is one render shown in parts
+over the video's length. If the video starts empty for a while, the first part of the sweep misses the mirrors or
+is hidden by **Min bounces**: narrow **Spread** or lower **Min bounces**. Batch renders each frame on its own, so many rays and many frames take time.
+
 ### What to draw
 
 | Draw | Picture |
@@ -77,7 +98,33 @@ rays arrive in order.
 | `Divergence` / `DivergenceOverPaths` | Where each ray parts from the ray launched next to it. With **Divergence colour** = `GateChange` the lines are the boundary between exit basins, in real space. Random sweeps have no neighbours. |
 | `Escaped` | Rays that leave without crossing any earlier ray in the window are drawn (**Escaped colour**); the rest show only their crossings. The status bar counts escaped / crossing / trapped rays. Few rays escape a mirror array: a reflected ray nearly always crosses its neighbour's incoming path. |
 
+**Counts as crossing** (#1522) sets which crossings stop a ray from counting as escaped. It changes the classes
+only: every crossing is still drawn.
+
+| Counts as crossing | Effect |
+|---|---|
+| `All` (default) | Every crossing counts. Rays that hit a mirror side by side cross just off its surface, one going in and one coming out, so almost none escape: 1 of 1,705 in the default view. |
+| `AwayFromMirrors` | Crossings close to a mirror do not count. **Mirror distance** is in radii of that mirror (default 0.3). The closer the rays are packed, the closer to the mirror these crossings lie, so more rays or a larger distance let more escape. |
+| `NonAdjacentLegs` | A crossing does not count when one ray is on its way to a mirror and the other on its way from the same mirror, however far from the mirror they meet. |
+
+To see it, set **Draw** = `Escaped`, **Counts as crossing** = `NonAdjacentLegs` and **Escaped colour** = `GateDistance`.
+In batch: `--param BilliardRaysMode=5 --param BilliardRaysEscapeRule=2` (0 = All, 1 = AwayFromMirrors with
+`BilliardRaysEscapeDistance`, 2 = NonAdjacentLegs).
+
 Crossings, divergence and the colour values can also drive **Relief 3D** as height.
+
+**Raise disks in Relief 3D** (#1532) makes the mirrors solid shapes standing in the rays. **Disk shape** is `Dome`
+(a half sphere), `Cylinder` (flat top, straight walls) or `Rounded` (flat top, rounded rim). **Disk height** is a
+multiple of the highest ray terrain (default 3), so a larger value leaves the rays lower beside the disks. The
+relief's **Height scale** sets the size of the whole scene: lower it when the mirrors are small, or the domes stand
+up like fingers. The **Linear** height curve keeps a dome's true shape; `Log` and `Sqrt` flatten its top.
+
+- The mirrors keep their dark grey, so give the scene a strong light in **Lighting & FX**.
+- Relief 3D has one material for the whole surface: shiny mirrors mean a shiny floor. Reflections show the terrain,
+  not light bouncing between the mirrors.
+- Straight walls (`Cylinder`) look rougher than the other two shapes.
+- In batch: `--param BilliardRaysDiskRelief=true --param BilliardRaysDiskProfile=0 --relief-raymarch` (0 = Dome,
+  1 = Cylinder, 2 = Rounded).
 
 A ColorGen theme can mix all of these: density, mean bounces, dominant gate, crossings and more are the
 `ray…` inputs of [ColorGen §2.3](ColorGen-UserGuide.md#23-inputs-read-only-built-ins). It takes the place of **Colour by**.

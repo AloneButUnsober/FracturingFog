@@ -57,6 +57,15 @@
 // drawn (coloured by gate distance, path length or bounces, grey, or hidden); the
 // crossings keep the crossing colouring. The counts go to the status bar.
 //
+// #1532 — BilliardRaysDiskRelief writes the mirrors into the height field as domes,
+// cylinders or rounded blocks, so Relief 3D shows solid mirrors standing in the rays.
+//
+// #1522 — which crossings count for the class (BilliardRaysEscapeRule). Two rays that
+// strike a convex mirror side by side cross just off its surface (one coming in, one
+// going out), so counting them all mostly says which ray struck first. AwayFromMirrors
+// leaves out crossings near a mirror surface, NonAdjacentLegs those between a leg to a
+// mirror and a leg from the same mirror. Drawing and counting crossings does not change.
+//
 // #1511 (S6) — BilliardRaysProgress renders only the first fraction of the sweep, in
 // emission order, so animating it from 0 to 1 shows the rays arriving. Progressive
 // batches (ProgressiveBatchesOverride + OnBatchComposited, the Buddhabrot pattern)
@@ -350,6 +359,12 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.R
         int divCount = 0;
         // The previous chunk's last ray, so a neighbour pair can span a chunk boundary.
         RayTrace? carryTrace = null;
+        // #1522 — which crossings count for the class. LegMirrors[r] = mirror each point of drawn
+        // ray r lies on, kept for the rays of the window only.
+        var escRule = escapedMode ? p.BilliardRaysEscapeRule : BilliardEscapeRule.All;
+        double escDistance = double.IsFinite(p.BilliardRaysEscapeDistance) ? Math.Clamp(p.BilliardRaysEscapeDistance, 0.0, 10.0) : 0.0;
+        var legMirrors = escRule == BilliardEscapeRule.NonAdjacentLegs ? new Dictionary<int, int[]>() : null;
+        int classedRays = 0;
         int window = Math.Clamp(p.BilliardRaysCrossingWindow, 0, BilliardCrossingFinder.MaxWindow);
         bool drawSelf = p.BilliardRaysSelfCrossings;
         var crossValue = p.BilliardRaysCrossingValue;
@@ -438,11 +453,28 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.R
                     if ((i & 255) == 0 && ct.IsCancellationRequested) return;
                     found.Clear();
                     finder.Add(paths[i]!, found);
+                    int[]? mirrors = null;
+                    if (legMirrors != null)
+                    {
+                        mirrors = PointMirrors(scene, launches[start + i], paths[i]!, gates[i] < 0);
+                        legMirrors.Remove(classedRays - window - 1);
+                        legMirrors[classedRays] = mirrors;
+                        classedRays++;
+                    }
                     bool crossed = false;
                     foreach (var c in found)
                     {
                         if (c.IsSelf) { selfCount++; if (!drawSelf) continue; }
-                        else { crossCount++; crossed = true; }
+                        else
+                        {
+                            crossCount++;
+                            crossed |= escRule switch
+                            {
+                                BilliardEscapeRule.AwayFromMirrors => !NearMirror(scene, c.X, c.Y, escDistance),
+                                BilliardEscapeRule.NonAdjacentLegs => !SharesMirror(mirrors!, c.CurrentSegment, legMirrors![c.Previous], c.PreviousSegment),
+                                _ => true,
+                            };
+                        }
                         recorded?.Add(c);
                         if (c.X < vx0 || c.X >= vx1 || c.Y < vy0 || c.Y >= vy1) continue;   // Escaped mode searches beyond the view
                         int px = Math.Clamp((int)Math.Floor(ToPixelX(c.X, cx, pitch, w)), 0, w - 1);
@@ -511,7 +543,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.R
             batch++;
             if (OnBatchComposited != null && batch < totalBatches)
             {
-                Composite(scene, p.BilliardRaysShowDisks, pitch, cx, cy, source, overlay, theme, sums);
+                Composite(scene, p, pitch, cx, cy, source, overlay, theme, sums);
                 OnBatchComposited(batch, totalBatches);
             }
         }
@@ -528,9 +560,39 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.R
         LastTrappedRays = trappedRays;
         RayClasses = (IReadOnlyList<BilliardRayClass>?)classes ?? Array.Empty<BilliardRayClass>();
         LastPrecisionLabel = escapedMode ? StatusText(escapedRays, crossingRays, trappedRays) : null;
-        Composite(scene, p.BilliardRaysShowDisks, pitch, cx, cy, source, overlay, theme, sums);
+        Composite(scene, p, pitch, cx, cy, source, overlay, theme, sums);
         OnBatchComposited?.Invoke(totalBatches, totalBatches);
     }
+
+    /// <summary>#1522 — true when (<paramref name="x"/>, <paramref name="y"/>) is within
+    /// <paramref name="radii"/> disk radii of some mirror's surface (or inside the mirror).</summary>
+    public static bool NearMirror(BilliardScene scene, double x, double y, double radii)
+    {
+        for (int d = 0; d < scene.DiskCount; d++)
+        {
+            double dx = x - scene.DiskX(d), dy = y - scene.DiskY(d), reach = scene.DiskR(d) * (1.0 + radii);
+            if (dx * dx + dy * dy <= reach * reach) return true;
+        }
+        return false;
+    }
+
+    /// <summary>#1522 — the mirror each point of a drawn path lies on, -1 for none: every point
+    /// between the ends, the end of a trapped ray, and the start of a phase-space launch (disk 0).</summary>
+    public static int[] PointMirrors(BilliardScene scene, BilliardRayLaunch launch, IReadOnlyList<BilliardPoint> path, bool trapped)
+    {
+        int bounces = path.Count - (trapped ? 1 : 2);
+        var hits = HitSequence(scene, path, bounces);
+        var at = new int[path.Count];
+        Array.Fill(at, -1);
+        if (launch.Kind == BilliardRayLaunch.LaunchKind.PhaseSpace) at[0] = 0;
+        for (int k = 0; k < hits.Length; k++) at[k + 1] = hits[k];
+        return at;
+    }
+
+    /// <summary>#1522 — true when leg <paramref name="j"/> of one ray and leg <paramref name="k"/> of
+    /// another are the way to and the way from the same mirror (leg k runs from point k - 1 to k).</summary>
+    public static bool SharesMirror(int[] a, int j, int[] b, int k)
+        => (a[j] >= 0 && a[j] == b[k - 1]) || (a[j - 1] >= 0 && a[j - 1] == b[k]);
 
     /// <summary>#1510 — the status-bar text for Escaped mode's class counts.</summary>
     public static string StatusText(int escaped, int crossing, int trapped)
@@ -769,8 +831,8 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.R
     public static int BandCount(int h) => Math.Clamp(h / 16, 1, 128);
 
     // Pixel coordinates (continuous; pixel i spans [i, i + 1)) of a world point.
-    private static double ToPixelX(double wx, double cx, double pitch, int w) => (wx - cx) / pitch + w * 0.5 + 0.5;
-    private static double ToPixelY(double wy, double cy, double pitch, int h) => (-wy - cy) / pitch + h * 0.5 + 0.5;
+    internal static double ToPixelX(double wx, double cx, double pitch, int w) => (wx - cx) / pitch + w * 0.5 + 0.5;
+    internal static double ToPixelY(double wy, double cy, double pitch, int h) => (-wy - cy) / pitch + h * 0.5 + 0.5;
 
     /// <summary>Trace one launch with its path recorded into <paramref name="path"/>.</summary>
     public static BilliardOutcome Launch(BilliardScene scene, BilliardRayLaunch l, List<BilliardPoint>? path)
@@ -934,7 +996,7 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.R
     // InSetColor. Alpha is norm, not the Buddhabrot's norm^2: the exit fans are single
     // crossings, the chaotic spreading worth seeing, and norm^2 fades them out. Then
     // the disks.
-    private void Composite(BilliardScene scene, bool showDisks, double pitch, double cx, double cy,
+    private void Composite(BilliardScene scene, FractalParameters p, double pitch, double cx, double cy,
                            BilliardRayColorSource source, Overlay? overlay, IOutcomeColorMap? theme, RaySums? sums)
     {
         int w = Width, h = Height, n = w * h;
@@ -1001,7 +1063,9 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.R
         if (overlay != null) CompositeOverlay(cm, iters, overlay);
         if (painted != null) Array.Copy(painted, ColorBuffer, n);   // the relief height above stays
 
-        if (!showDisks) return;
+        if (p.BilliardRaysDiskRelief) RaiseDisks(scene, p.BilliardRaysDiskProfile, p.BilliardRaysDiskHeight, cx, cy);   // #1532
+
+        if (!p.BilliardRaysShowDisks) return;
         for (int k = 0; k < scene.DiskCount; k++)
         {
             double dxw = scene.DiskX(k), dyw = scene.DiskY(k), rr = scene.DiskR(k);
@@ -1017,6 +1081,44 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.R
                     else if (dist <= rr) ColorBuffer[y * w + x] = DiskEdgeColor;
                 }
         }
+    }
+
+    /// <summary>#1532 — part of a raised disk's radius that its rounded rim takes.</summary>
+    public const double RimFraction = 0.3;
+
+    /// <summary>#1532 — height of a raised disk at <paramref name="u"/> of its radius (0 centre, 1
+    /// edge), as a fraction of its full height.</summary>
+    public static double DiskProfile(BilliardDiskProfile profile, double u)
+    {
+        if (!(u >= 0.0 && u <= 1.0)) return 0.0;
+        if (profile == BilliardDiskProfile.Cylinder) return 1.0;
+        double t = profile == BilliardDiskProfile.Rounded ? Math.Max(0.0, (u - (1.0 - RimFraction)) / RimFraction) : u;
+        return Math.Sqrt(Math.Max(0.0, 1.0 - t * t));
+    }
+
+    // #1532 — write the mirror disks into the relief height, over whatever the rays left there.
+    // The heights are multiples of the tallest terrain in the frame (1 when there is none).
+    // Density and colours are not touched.
+    private void RaiseDisks(BilliardScene scene, BilliardDiskProfile profile, double height, double cx, double cy)
+    {
+        int w = Width, h = Height;
+        float top = 0f;
+        for (int i = 0; i < w * h; i++) if (SmoothBuffer[i] > top) top = SmoothBuffer[i];
+        double full = (top > 0f ? top : 1.0) * (double.IsFinite(height) ? Math.Clamp(height, 0.0, 20.0) : 0.0);
+        Parallel.For(0, h, y =>
+        {
+            for (int x = 0; x < w; x++)
+            {
+                var (wx, wy) = WorldAt(x, y, w, h, cx, cy, Zoom);
+                double best = -1.0;   // overlapping disks: the higher one
+                for (int k = 0; k < scene.DiskCount; k++)
+                {
+                    double dx = wx - scene.DiskX(k), dy = wy - scene.DiskY(k), r = scene.DiskR(k), d2 = dx * dx + dy * dy;
+                    if (d2 <= r * r) best = Math.Max(best, DiskProfile(profile, Math.Min(1.0, Math.Sqrt(d2) / r)));
+                }
+                if (best >= 0.0) SmoothBuffer[y * w + x] = (float)(best * full);
+            }
+        });
     }
 
     // #1508 / #1509 — crossings or divergence markers over whatever the paths drew (the

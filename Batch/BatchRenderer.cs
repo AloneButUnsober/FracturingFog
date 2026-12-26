@@ -1217,6 +1217,7 @@ namespace FracturingFog.Batch
             var kenBurns = motion == VideoMotionKind.KenBurns ? KenBurnsPath.Random(motionRng) : default;
             uint[]? heldBase = null;
 
+            double rayProgress0 = fp.BilliardRaysProgress;   // #1524
             void ApplyFrameState(double e, int frame)
             {
                 if (animation != null)
@@ -1233,6 +1234,9 @@ namespace FracturingFog.Batch
                         frameCx = VideoMotionPlan.LogisticSweepX(cx, endZoom, e);
                     else if (frType == FractalType.AcidWarp)
                         fp.AcidWarpFlow = VideoMotionPlan.AcidWarpSweepFlow(acidFlow0, e);
+                    else if (FractalMotionCapabilities.SupportsVideoRayReveal(frType))   // #1524 — at an even rate, not eased
+                        fp.BilliardRaysProgress = VideoMotionPlan.RayRevealProgress(rayProgress0,
+                            totalFrames <= 1 ? 1.0 : frame / (double)(totalFrames - 1));
                 }
                 if (orbitSnap != null)
                 {
@@ -2294,6 +2298,7 @@ namespace FracturingFog.Batch
                 double cx0 = region.CenterX;
                 double? frameCx = null;
                 double acidFlow0 = fp.AcidWarpFlow;
+                double rayProgress0 = fp.BilliardRaysProgress;   // #1524
                 if (motion == VideoMotionKind.Sweep && type == FractalType.AcidWarp) fp.AcidWarpMorph = true;
                 RegionFractalParams? orbitSnap = null;
                 double orbitTheta0 = 0.0;
@@ -2425,6 +2430,8 @@ namespace FracturingFog.Batch
                             frameCx = VideoMotionPlan.LogisticSweepX(cx0, target, eHold);
                         else if (motion == VideoMotionKind.Sweep && type == FractalType.AcidWarp)
                             fp.AcidWarpFlow = VideoMotionPlan.AcidWarpSweepFlow(acidFlow0, eHold);
+                        else if (motion == VideoMotionKind.Sweep && FractalMotionCapabilities.SupportsVideoRayReveal(type))
+                            fp.BilliardRaysProgress = VideoMotionPlan.RayRevealProgress(rayProgress0, t);   // #1524
                         if (orbitSnap != null)
                         {
                             orbitSnap.Cam3DTheta = VideoMotionPlan.OrbitTheta(orbitTheta0, opts.VideoOrbitDegrees, eHold);

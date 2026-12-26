@@ -155,6 +155,12 @@ a suffix such as `[ACCEL OFF]` or `[SA OFF]` so you never forget it is engaged.
 | `Alt` + double-click | **Relief DOF focus pick** — sets the depth-of-field focal plane from the clicked pixel's depth. Only on the Relief 3D raymarch with perspective + depth of field; a normal recenter otherwise. |
 | `Ctrl` + click | **Pin a billiard ray** — with the Chaotic Billiard ray-path inset open (Control Center → Windows → **Ray Paths**, or **Ray paths...** in the billiard parameters), pins the ray under the pointer so you can compare it with its neighbours (up to 4; the oldest drops). Hovering traces the ray under the pointer. The inset is live only and is never part of a render or export. A normal pan otherwise. |
 
+In **Billiard Rays** (#1523) the same inset shows the rays that pass through the hovered pixel, and `Ctrl` + click pins
+them as a set, up to four sets.
+
+In the billiard layout editor (the diagram on the parameters' **Table** page, or the Ray Paths window), `Ctrl` + `Z`
+undoes the last change to the disks and `Ctrl` + `Y` redoes it (#1528). Click the drawing first.
+
 ---
 
 ## Mouse — 3-D

@@ -35,6 +35,26 @@ public sealed class BilliardRayInsetControl : Control
 
     private BilliardRayInsetViewModel? _vm;
 
+    public BilliardRayInsetControl() => Focusable = true;   // #1528: Ctrl+Z / Ctrl+Y
+
+    /// <summary>#1528 — Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes (Cmd on a Mac). True when the
+    /// key was one of them.</summary>
+    public static bool HandleUndoKey(BilliardRayInsetViewModel? vm, Key key, KeyModifiers mods)
+    {
+        if (vm == null || (mods & (KeyModifiers.Control | KeyModifiers.Meta)) == 0 || (mods & KeyModifiers.Alt) != 0) return false;
+        bool shift = (mods & KeyModifiers.Shift) != 0;
+        if (key == Key.Z && !shift) vm.Undo();
+        else if (key == Key.Y || key == Key.Z) vm.Redo();
+        else return false;
+        return true;
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Handled && HandleUndoKey(_vm, e.Key, e.KeyModifiers)) e.Handled = true;
+    }
+
     /// <summary>#2075: the editor to draw, as a bindable property (the Billiards Params
     /// form's Table diagram binds it; the inset window calls <see cref="Attach"/>).</summary>
     public static readonly StyledProperty<BilliardRayInsetViewModel?> InsetProperty =
@@ -83,6 +103,7 @@ public sealed class BilliardRayInsetControl : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        Focus();
         if (_vm == null || !ToWorld(e.GetPosition(this), out double x, out double y)) return;
         var props = e.GetCurrentPoint(this).Properties;
         if (props.IsRightButtonPressed)
@@ -147,6 +168,8 @@ public sealed class BilliardRayInsetControl : Control
     private static readonly IPen DiskPen = new Pen(new SolidColorBrush(Color.FromArgb(255, 150, 150, 150)), 1);
     private static readonly IPen PlayPen = new Pen(new SolidColorBrush(Color.FromArgb(255, 80, 80, 80)), 1,
                                                     new DashStyle(new double[] { 3, 3 }, 0));
+    private static readonly IPen GridPen = new Pen(new SolidColorBrush(Color.FromArgb(255, 34, 34, 34)), 1);
+    private static readonly int[] s_centre = { 1 }, s_bothSides = { 1, -1 };
     private static readonly IBrush TextBrush = new SolidColorBrush(Color.FromArgb(255, 220, 220, 220));
 
     public override void Render(DrawingContext g)
@@ -159,6 +182,18 @@ public sealed class BilliardRayInsetControl : Control
         Point P(double x, double y) => new(ox + x * s, oy - y * s);
 
         using var clip = g.PushClip(rect);
+
+        // #1528 — the snap grid, unless its lines would run together.
+        if (_vm!.SnapToGrid && _vm.GridStep * s >= 5)
+        {
+            double step = _vm.GridStep * s;
+            for (double d = 0; d <= Math.Max(ox, oy); d += step)
+                foreach (int sign in d == 0 ? s_centre : s_bothSides)
+                {
+                    if (d <= ox) g.DrawLine(GridPen, new Point(ox + sign * d, 0), new Point(ox + sign * d, Bounds.Height));
+                    if (d <= oy) g.DrawLine(GridPen, new Point(0, oy + sign * d), new Point(Bounds.Width, oy + sign * d));
+                }
+        }
 
         // Gate ring: each gate's sector of exit directions, in its colour.
         int n = scene.GateStartAngles.Count;
@@ -185,11 +220,32 @@ public sealed class BilliardRayInsetControl : Control
         foreach (var d in scene.Disks)
             g.DrawEllipse(DiskFill, DiskPen, P(d.X, d.Y), d.R * s, d.R * s);
 
-        if (_vm!.Hover is { Valid: true } hover)
+        if (_vm!.ShowsRays)   // #1523
+        {
+            if (_vm.HoverRays is { } under) DrawRays(g, under, P, dashed: true, label: null);
+            for (int i = 0; i < _vm.RayPins.Count; i++)
+                DrawRays(g, _vm.RayPins[i], P, dashed: false, label: BilliardRayInsetViewModel.PinLabel(i));
+            return;
+        }
+        if (_vm.Hover is { Valid: true } hover)
             DrawPath(g, hover, P, dashed: true, label: null);
         for (int i = 0; i < _vm.Pins.Count; i++)
             if (_vm.Pins[i].Valid)
                 DrawPath(g, _vm.Pins[i], P, dashed: false, label: BilliardRayInsetViewModel.PinLabel(i));
+    }
+
+    private static readonly IPen MarkPen = new Pen(TextBrush, 1.5);
+
+    // #1523 — a set of rays and a small ring on the pixel they all pass through.
+    private static void DrawRays(DrawingContext g, BilliardPixelRays set, Func<double, double, Point> P, bool dashed, string? label)
+    {
+        foreach (var path in set.Paths)
+            if (path.Valid) DrawPath(g, path, P, dashed, label: null);
+        var at = P(set.X, set.Y);
+        g.DrawEllipse(null, MarkPen, at, 5, 5);
+        if (label == null) return;
+        g.DrawText(new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                                     Typeface.Default, 12, TextBrush), new Point(at.X + 6, at.Y - 16));
     }
 
     private static void DrawPath(DrawingContext g, BilliardRayPath path, Func<double, double, Point> P,

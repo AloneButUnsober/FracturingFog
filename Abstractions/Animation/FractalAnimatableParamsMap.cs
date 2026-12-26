@@ -458,6 +458,10 @@ public static class FractalAnimatableParamsMap
         // #1511 — the rays arrive in emission order as this runs 0 -> 1.
         new("BilliardRaysProgress", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 1.0,
             Notes: "Fraction of the sweep emitted — animate 0 to 1 to watch the rays arrive in order."),
+        new("BilliardRaysEscapeDistance", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 2.0,
+            Notes: "Escaped mode with the AwayFromMirrors rule — widening it lets more rays count as escaped."),
+        new("BilliardRaysDiskHeight", AnimatableParamKind.ScalarDouble, Min: 0.0, Max: 10.0,
+            Notes: "Raised disks in Relief 3D — the mirrors grow out of the ray terrain."),
     };
 
     // PrecisionField (#632, Renderer C2). The two tiers form a precision

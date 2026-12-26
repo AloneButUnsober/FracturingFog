@@ -31,11 +31,45 @@ picture is the same live, in batch and in export whatever the thread count.
 - **Divergence**: each ray against its neighbour in the sweep; also over paths.
 - **Escaped**: colour by where rays leave.
 
+In Escaped mode **Counts as crossing** sets which crossings stop a ray from
+counting as escaped: `All`, `AwayFromMirrors` (not the ones within **Mirror
+distance** of a mirror) or `NonAdjacentLegs` (not the ones between a ray going to a
+mirror and a ray coming from the same mirror). With `All` almost no ray escapes,
+because rays that hit a mirror side by side cross right at its surface. More in the
+[Billiard guide](../../../User/Billiard-Guide.md#what-to-draw).
+
 **Colour source** sets the hue: density, exit gate, bounces, path length, entry or
 exit angle, gate distance, or self-intersection.
 
 A ColorGen theme that reads the `ray…` inputs or `fate` takes the place of the
 colour source ([ColorGen guide, section 2.3](../../../User/ColorGen-UserGuide.md#23-inputs-read-only-built-ins)).
+
+## Mirrors as solid shapes
+
+**Raise disks in Relief 3D** writes the mirrors into the height field, as domes,
+cylinders or rounded blocks standing in the ray terrain. **Disk height** is a multiple
+of the highest ray. The colours of the picture do not change. Details and limits are in
+the [Billiard guide](../../../User/Billiard-Guide.md#what-to-draw).
+
+## Watch the rays arrive
+
+Choose **Sweep** as the motion in Video Zoom or a video slideshow: the mirrors stand
+alone first, then the rays arrive in the order they are emitted. In batch:
+`--mode video --video-motion sweep`.
+
+## Edit the mirrors
+
+Drag, resize, add and remove disks in the diagram on the **Table** page or in **Ray
+paths**. **Undo** / **Redo** (Ctrl+Z / Ctrl+Y after a click on the drawing), **Snap to
+grid** and the typed **Disk positions** table are there too. Details are in the
+[Billiard guide](../../../User/Billiard-Guide.md).
+
+## Which rays made this spot?
+
+Open **Ray paths** (the button in the parameters, or Control Center -> Windows) and
+hover the picture. The window shows the rays that pass through the pixel under the
+pointer: how many, by exit gate, with up to 24 paths drawn and six listed.
+**Ctrl+click** pins the set, so you can compare two spots.
 
 ## Parameters
 
@@ -47,6 +81,11 @@ colour source ([ColorGen guide, section 2.3](../../../User/ColorGen-UserGuide.md
   BilliardRaysMinBounces     Skip rays with fewer bounces. Default 2.
   BilliardRaysMode, BilliardRaysColorSource
   BilliardRaysCrossingWindow Rays compared per crossing.   Default 100.
+  BilliardRaysEscapeRule     0 All, 1 AwayFromMirrors, 2 NonAdjacentLegs.
+  BilliardRaysEscapeDistance In mirror radii, for rule 1.  Default 0.3.
+  BilliardRaysDiskRelief     Raise the disks in Relief 3D. Default off.
+  BilliardRaysDiskHeight     Times the highest ray.        Default 3.
+  BilliardRaysDiskProfile    0 Dome, 1 Cylinder, 2 Rounded.
   BilliardRaysProgress       Draw this fraction of the sweep (for animation).
   BilliardRaysShowDisks      Default on.
 ```

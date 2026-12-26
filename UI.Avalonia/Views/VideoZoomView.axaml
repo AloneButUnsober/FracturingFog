@@ -97,7 +97,7 @@
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                     <ComboBox Grid.Column="0" ItemsSource="{Binding MotionOptions}" SelectedIndex="{Binding MotionIndex, Mode=TwoWay}"
                               HorizontalAlignment="Stretch"
-                              ToolTip.Tip="How the zoom moves. Auto = per fractal family: 2D plane zoom (Julia / Phoenix / Glynn also drift their constant), 3D camera fly-in, non-spatial (Flame, Plasma, DLA, …) Ken-Burns and Logistic / Acid Warp sweep. Explicit modes are adapted to the family. For the slideshow this overrides every leg." />
+                              ToolTip.Tip="How the zoom moves. Auto = per fractal family: 2D plane zoom (Julia / Phoenix / Glynn also drift their constant), 3D camera fly-in, non-spatial (Flame, Plasma, DLA, …) Ken-Burns and Logistic / Acid Warp sweep. Sweep on Billiard Rays draws the rays one after another. Explicit modes are adapted to the family. For the slideshow this overrides every leg." />
                     <TextBlock Grid.Column="1" Text="3D orbit °" VerticalAlignment="Center" />
                     <NumericUpDown Grid.Column="2" Value="{Binding OrbitDegrees}" Minimum="-720" Maximum="720" Increment="15"
                                    FormatString="0" Width="110"

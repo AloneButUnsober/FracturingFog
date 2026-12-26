@@ -306,16 +306,23 @@ namespace FracturingFog.Models
         /// <summary>Editor rule: may disk <paramref name="index"/> of <paramref name="disks"/>
         /// become <paramref name="candidate"/>? (index = disks.Count for a new disk.)</summary>
         public static bool CanPlace(IReadOnlyList<BilliardDisk> disks, int index, BilliardDisk candidate)
+            => WhyNot(disks, index, candidate) == null;
+
+        /// <summary>#1528 — the rule <see cref="CanPlace"/> finds broken, as text; null when the disk fits.</summary>
+        public static string? WhyNot(IReadOnlyList<BilliardDisk> disks, int index, BilliardDisk candidate)
         {
-            if (!double.IsFinite(candidate.X) || !double.IsFinite(candidate.Y)) return false;
-            if (candidate.R < MinRadius || candidate.R > MaxRadius) return false;
-            if (Math.Sqrt(candidate.X * candidate.X + candidate.Y * candidate.Y) + candidate.R > MaxReach) return false;
+            if (!double.IsFinite(candidate.X) || !double.IsFinite(candidate.Y)) return "Not a number.";
+            if (!(candidate.R >= MinRadius && candidate.R <= MaxRadius))
+                return FormattableString.Invariant($"The radius must be {MinRadius} to {MaxRadius}.");
+            if (Math.Sqrt(candidate.X * candidate.X + candidate.Y * candidate.Y) + candidate.R > MaxReach)
+                return FormattableString.Invariant($"The disk must stay within {MaxReach} of the centre.");
             for (int j = 0; j < disks.Count; j++)
             {
                 if (j == index) continue;
-                if (Distance(disks[j], candidate) < (disks[j].R + candidate.R) * MinGapFactor) return false;
+                if (Distance(disks[j], candidate) < (disks[j].R + candidate.R) * MinGapFactor)
+                    return FormattableString.Invariant($"Too close to disk {j + 1}: rays need a gap between disks.");
             }
-            return true;
+            return null;
         }
 
         private static double Distance(BilliardDisk a, BilliardDisk b)

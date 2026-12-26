@@ -2329,6 +2329,20 @@ namespace FracturingFog.Models
         /// <summary>#1510 — how Escaped mode colours the escaped rays (see
         /// <see cref="FracturingFog.BilliardEscapedColour"/>). Default GateDistance.</summary>
         public BilliardEscapedColour BilliardRaysEscapedColour { get; set; } = BilliardEscapedColour.GateDistance;
+        /// <summary>#1522 — which crossings count for Escaped mode's classes (see
+        /// <see cref="FracturingFog.BilliardEscapeRule"/>). Default All.</summary>
+        public BilliardEscapeRule BilliardRaysEscapeRule { get; set; } = BilliardEscapeRule.All;
+        /// <summary>#1522 — AwayFromMirrors: a crossing closer to a mirror's surface than this many
+        /// of that mirror's radii does not count. Clamped to [0, 10]. Default 0.3.</summary>
+        public double BilliardRaysEscapeDistance { get; set; } = 0.3;
+        /// <summary>#1532 — raise the mirror disks in the height field, so Relief 3D shows them as
+        /// solid shapes standing in the rays. Default false.</summary>
+        public bool BilliardRaysDiskRelief { get; set; } = false;
+        /// <summary>#1532 — height of a raised disk, as a multiple of the tallest ray terrain.
+        /// Clamped to [0, 20]. Default 3.</summary>
+        public double BilliardRaysDiskHeight { get; set; } = 3.0;
+        /// <summary>#1532 — shape of a raised disk (see <see cref="FracturingFog.BilliardDiskProfile"/>). Default Dome.</summary>
+        public BilliardDiskProfile BilliardRaysDiskProfile { get; set; } = BilliardDiskProfile.Dome;
         /// <summary>#1511 — fraction of the sweep emitted, in emission order (the first
         /// floor(progress x count) rays). Animate it 0 to 1 to watch the rays arrive.
         /// Clamped to [0, 1]. Default 1.</summary>
@@ -3604,6 +3618,11 @@ namespace FracturingFog.Models
                 BilliardRaysSelfCrossings = BilliardRaysSelfCrossings,
                 BilliardRaysDivergenceValue = BilliardRaysDivergenceValue,
                 BilliardRaysEscapedColour = BilliardRaysEscapedColour,
+                BilliardRaysEscapeRule = BilliardRaysEscapeRule,
+                BilliardRaysEscapeDistance = BilliardRaysEscapeDistance,
+                BilliardRaysDiskRelief = BilliardRaysDiskRelief,
+                BilliardRaysDiskHeight = BilliardRaysDiskHeight,
+                BilliardRaysDiskProfile = BilliardRaysDiskProfile,
                 BilliardRaysProgress = BilliardRaysProgress,
                 PrecisionLowTier = PrecisionLowTier,
                 PrecisionHighTier = PrecisionHighTier,

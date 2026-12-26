@@ -235,6 +235,13 @@ namespace FracturingFog.Models
             _ => false,
         };
 
+        /// <summary>
+        /// #1524 — true for the 2D family the Sweep motion reveals: Billiard Rays draws its
+        /// rays in the order they are emitted, over the leg. It also zooms (its Auto motion),
+        /// so only an explicit Sweep picks this.
+        /// </summary>
+        public static bool SupportsVideoRayReveal(FractalType type) => type == FractalType.BilliardRays;
+
         /// <summary>True when a region of this type gets any motion leg in the
         /// video slideshow — a 2D zoom leg (P1), a 3D camera-fly leg (P3), or a
         /// non-spatial static-hold leg (P4). Only user-code families (excluded

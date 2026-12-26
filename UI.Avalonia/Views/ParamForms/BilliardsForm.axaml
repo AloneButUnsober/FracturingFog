@@ -17,7 +17,7 @@
 
             <!-- Chaotic Billiard (#627); the scene rows are shared with Billiard Rays (#1506) -->
             <Grid IsVisible="{Binding IsBilliardScene}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <c:BilliardRayInsetControl Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Height="240" Margin="0,2,0,2"
                                             Inset="{Binding BilliardTable}"
                                             ToolTip.Tip="The table in real space: the mirror disks, the play circle (dashed) and the exit gates as a coloured ring in their render colours. Drag a disk to move it, wheel over it to resize, double-click empty space to add one, right-click to remove one. The first edit makes the layout Custom, starting from the disks shown." />
@@ -77,6 +77,50 @@
                 <TextBlock Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2"
                            IsVisible="{Binding IsBilliardCustom}" TextWrapping="Wrap" Margin="0,4,0,2"
                            Text="Custom layout: drag disks in the diagram above (or in Ray paths) to move them, wheel to resize, double-click to add, right-click to remove. Disk count, separation and seed don't apply; disk radius sets the size of added disks. Pick another geometry to go back (the custom layout is kept)." />
+                <!-- #1528: undo / redo, snap grid, typed positions. -->
+                <WrapPanel Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                    <Button Content="Undo" Command="{Binding BilliardTable.Undo}" IsEnabled="{Binding BilliardTable.CanUndo}" Margin="0,2,4,2"
+                            ToolTip.Tip="Undo the last change to the disks. Ctrl+Z does the same after a click on the diagram." />
+                    <Button Content="Redo" Command="{Binding BilliardTable.Redo}" IsEnabled="{Binding BilliardTable.CanRedo}" Margin="0,2,12,2"
+                            ToolTip.Tip="Redo the change undone last. Ctrl+Y does the same after a click on the diagram." />
+                    <CheckBox Content="Snap to grid" IsChecked="{Binding BilliardTable.SnapToGrid, Mode=TwoWay}" Margin="0,0,8,0"
+                              ToolTip.Tip="Dragged and added disks go to the nearest grid point. A point too close to another disk is skipped." />
+                    <NumericUpDown Width="140" Minimum="0.01" Maximum="1" Increment="0.05" FormatString="0.0##"
+                                   IsEnabled="{Binding BilliardTable.SnapToGrid}"
+                                   Value="{Binding BilliardTable.GridStep, Mode=TwoWay}" Margin="0,2"
+                                   ToolTip.Tip="Grid step in world units (0.01 to 1)." />
+                </WrapPanel>
+                <Expander Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Header="Disk positions" Margin="0,4,0,2"
+                          HorizontalAlignment="Stretch" IsExpanded="{Binding BilliardDisksShown, Mode=TwoWay}"
+                          ToolTip.Tip="Type the centre (x, y) and radius of each disk, in world units. Enter or leaving the box applies it and makes the layout Custom. Values that break a layout rule are not applied.">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="28,*,*,*" Margin="0,0,14,2">
+                            <TextBlock Grid.Column="1" Text="x" Margin="4,0" />
+                            <TextBlock Grid.Column="2" Text="y" Margin="4,0" />
+                            <TextBlock Grid.Column="3" Text="radius" Margin="4,0" />
+                        </Grid>
+                        <ListBox x:Name="DiskList" ItemsSource="{Binding BilliardDiskRows}" MaxHeight="230" Background="Transparent" Padding="0">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="IsTabStop" Value="False" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BilliardDiskRow">
+                                    <Grid ColumnDefinitions="28,*,*,*" RowDefinitions="Auto,Auto" Margin="0,1,14,1">
+                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Opacity="0.7" />
+                                        <TextBox Grid.Column="1" MinWidth="0" Margin="2,0" Text="{Binding X, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBox Grid.Column="2" MinWidth="0" Margin="2,0" Text="{Binding Y, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBox Grid.Column="3" MinWidth="0" Margin="2,0" Text="{Binding R, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Message}" IsVisible="{Binding HasMessage}"
+                                                   Foreground="#FFCC00" FontSize="11" TextWrapping="Wrap" Margin="4,1" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Expander>
             </Grid>
         </StackPanel>
 
@@ -98,7 +142,7 @@
                           ToolTip.Tip="FarField: rays come in from outside (x = impact offset, y = incoming angle). PhaseSpace: rays leave the surface of disk 0 (x = position around the disk, y = sine of the outgoing angle) — the chaotic set fills the view." />
                 <Button Grid.Row="2" Grid.Column="1" Content="Ray paths..."
                         Command="{Binding ShowBilliardRayInsetCommand}" Margin="0,4,0,2"
-                        ToolTip.Tip="Open the ray-path inset: hover the render to see that pixel's ray in real space; Ctrl+click to pin rays and compare neighbours across a basin boundary. Live only, never part of an export." />
+                        ToolTip.Tip="Open the ray-path inset. Chaotic Billiard: hover the render to see that pixel's ray in real space. Billiard Rays: hover to see the rays that pass through that pixel. Ctrl+click pins them to compare. Live only, never part of an export." />
             </Grid>
 
             <!-- Billiard Rays (#1506): the sweep that emits the rays -->
@@ -184,8 +228,25 @@
             <pf:AdaptiveAa2DPanel IsVisible="{Binding IsAdaptiveAa2D}" />
 
             <!-- Billiard Rays (#1506): the sweep that emits the rays -->
+            <!-- #1532: the mirrors as solid shapes in Relief 3D. -->
+            <Grid IsVisible="{Binding IsBilliardRays}" ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto">
+                <CheckBox Grid.Row="0" Grid.Column="1" Content="Raise disks in Relief 3D"
+                          IsChecked="{Binding BilliardRaysDiskRelief, Mode=TwoWay}" Margin="0,2"
+                          ToolTip.Tip="Write the mirror disks into the height field, so Relief 3D shows them as solid shapes standing in the rays. Relief 3D has one material for everything: shiny disks also mean a shiny floor, and reflections are of the terrain, not true bounces between mirrors. No effect on the flat picture's colours." />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Disk shape:" VerticalAlignment="Center" IsVisible="{Binding BilliardRaysDiskRelief}" />
+                <ComboBox Grid.Row="1" Grid.Column="1" IsVisible="{Binding BilliardRaysDiskRelief}"
+                          ItemsSource="{Binding BilliardDiskProfiles}"
+                          SelectedItem="{Binding BilliardRaysDiskProfile, Mode=TwoWay}"
+                          Margin="0,2"
+                          ToolTip.Tip="Dome: a half sphere. Cylinder: flat top, straight walls (Relief 3D draws vertical walls less cleanly). Rounded: flat top with a rounded rim." />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Disk height:" VerticalAlignment="Center" IsVisible="{Binding BilliardRaysDiskRelief}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding BilliardRaysDiskRelief}"
+                               Minimum="0" Maximum="20" Increment="0.5" FormatString="0.0##"
+                               Value="{Binding BilliardRaysDiskHeight, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="How tall the disks are, as a multiple of the highest ray terrain. The relief's Height scale sets the size of the whole scene; this sets how low the rays lie beside the disks." />
+            </Grid>
             <Grid IsVisible="{Binding IsBilliardRays}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <CheckBox Grid.Row="0" Grid.Column="1" Content="Show disks"
                           IsChecked="{Binding BilliardRaysShowDisks, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Draw the mirror disks over the ray density." />
@@ -231,7 +292,19 @@
                           SelectedItem="{Binding BilliardRaysEscapedColour, Mode=TwoWay}"
                           Margin="0,2"
                           ToolTip.Tip="How the escaped rays (no crossing with an earlier ray in the window) are drawn: by the gates between entry and exit, path length or bounces; plain grey; or Hidden to show only the crossings. A ray's class is worked out over the whole play circle, not just the view." />
-                <TextBlock Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" TextWrapping="Wrap" Margin="0,4,0,2"
+                <!-- #1522: what counts as a crossing for the class. -->
+                <TextBlock Grid.Row="8" Grid.Column="0" Text="Counts as crossing:" VerticalAlignment="Center" IsVisible="{Binding RaysShowsEscaped}" />
+                <ComboBox Grid.Row="8" Grid.Column="1" IsVisible="{Binding RaysShowsEscaped}"
+                          ItemsSource="{Binding BilliardEscapeRules}"
+                          SelectedItem="{Binding BilliardRaysEscapeRule, Mode=TwoWay}"
+                          Margin="0,2"
+                          ToolTip.Tip="Which crossings stop a ray from counting as escaped. All: every one; rays that hit a mirror side by side cross right at its surface, so few escape. AwayFromMirrors: only crossings farther from every mirror than the distance below. NonAdjacentLegs: not the ones where one ray on its way to a mirror crosses another on its way from the same mirror. All crossings are still drawn." />
+                <TextBlock Grid.Row="9" Grid.Column="0" Text="Mirror distance:" VerticalAlignment="Center" IsVisible="{Binding RaysShowsEscapeDistance}" />
+                <NumericUpDown Grid.Row="9" Grid.Column="1" IsVisible="{Binding RaysShowsEscapeDistance}"
+                               Minimum="0" Maximum="10" Increment="0.05" FormatString="0.00##"
+                               Value="{Binding BilliardRaysEscapeDistance, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Crossings closer than this to a mirror's surface do not count, in radii of that mirror (0.1 = a tenth of its radius)." />
+                <TextBlock Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" TextWrapping="Wrap" Margin="0,4,0,2"
                            Text="Each pixel shows how much ray path crosses it (log scale). Emission order does not change the paths, since rays do not interact; it does decide which rays count as previous for crossings." />
             </Grid>
         </StackPanel>

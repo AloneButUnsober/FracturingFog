@@ -128,9 +128,21 @@ public static class PhysicalHeight
         return outp;
     }
 
-    /// <summary>True when <paramref name="height"/> holds heights encoded by <see cref="Build"/>.</summary>
+    /// <summary>True when <paramref name="height"/> holds heights encoded by <see cref="Build"/> or
+    /// <see cref="OnGround"/>.</summary>
     public static bool IsEncoded(float[] height, FractalParameters p)
-        => p.Relief2DHeightSource == ReliefHeightSource.Physical && height.Length > 0 && height[0] <= -1f;
+        => (p.Relief2DHeightSource == ReliefHeightSource.Physical || p.BilliardRaysDiskRelief) && height.Length > 0 && height[0] <= -1f;
+
+    /// <summary>#1532 — a height field whose ground is 0 as it stands, encoded with the curve applied. The
+    /// pre-pass otherwise measures the ground (the 60th percentile of the heights above 0), which for raised
+    /// disks that fill much of the view lies half way up the disks and cuts them off.</summary>
+    public static float[] OnGround(float[] height, int n, HeightCurve2D curve)
+    {
+        var o = new float[n];
+        for (int i = 0; i < n; i++)
+            o[i] = (float)(-1.0 - (height[i] > 0f ? Curve(curve, height[i]) : 0.0));
+        return o;
+    }
 
     /// <summary>The plain heights (0 = ground, <see cref="FullHeight"/> = the upper limit).</summary>
     public static float[] Decode(float[] height, int n)

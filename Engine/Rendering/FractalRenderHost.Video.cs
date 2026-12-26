@@ -488,6 +488,12 @@ namespace FracturingFog.Rendering
         {
             lock (_calcLock) _calcCts?.Cancel();
             BeginVideoLeg();
+            if (motion == VideoMotionKind.Sweep && FractalMotionCapabilities.SupportsVideoRayReveal(type))
+            {
+                WithoutRays(() => RenderVideoFrame(cx, cy, zoom, ct));   // #1524 — the empty table first
+                if (!ct.IsCancellationRequested) RunVideoRayReveal(type, seconds, ct);
+                return;
+            }
             RenderVideoFrame(cx, cy, zoom, ct);
             if (ct.IsCancellationRequested) return;
 
@@ -1861,45 +1867,24 @@ namespace FracturingFog.Rendering
             // CalculatorGen + regenerate to enable.
             if (alt is EscapeTimeCalculator etPerRow)
                 etPerRow.PerRowMaxIter = _calculator.PerRowMaxIter;
+            HandParametersTo(alt);   // #2392 — the live view's list
             switch (alt)
             {
-                case EscapeTimeCalculator e: e.FractalType = ViewState.FractalType; e.FractalParameters = ViewState.FractalParameters; break;
-                case IFSCalculator ifs: ifs.FractalParameters = ViewState.FractalParameters; break;
-                case LSystemCalculator ls: ls.FractalParameters = ViewState.FractalParameters; break;
-                case PlasmaCalculator pl: pl.FractalParameters = ViewState.FractalParameters; break;
-                case AcidWarpCalculator aw: aw.FractalParameters = ViewState.FractalParameters; break;
-                case FlameRenderer fr: fr.FractalParameters = ViewState.FractalParameters; break;
-                case AttractorCalculator a: a.FractalParameters = ViewState.FractalParameters; break;
-                case BuddhaFamilyCalculator b: b.FractalParameters = ViewState.FractalParameters; break;
-                case NewtonCalculator n: n.FractalType = ViewState.FractalType; n.FractalParameters = ViewState.FractalParameters; break;   // #1294
-                case UserEquationCalculator u: u.FractalParameters = ViewState.FractalParameters; break;
-                case MandelbulbCalculator m: m.FractalParameters = ViewState.FractalParameters; break;
-                case SandboxCalculator sb: sb.FractalParameters = ViewState.FractalParameters; break;
-                case UserBulbCalculator ub: ub.FractalParameters = ViewState.FractalParameters; break;
-                // (The generated families' QD limbs were copied here per type; TearDrop's were
-                // not copied at all. All come through IDeepCentre above since #1906.)
                 case FracturingFog.Calculators.Generated.MandelbrotZ2Calculator gz2:
                     gz2.UsePerturbation = true;
-                    gz2.Take(ViewState.FractalParameters);   // #1811
                     gz2.UseBla          = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ3Calculator gz3:
                     gz3.UsePerturbation = true;
-                    gz3.Take(ViewState.FractalParameters);   // #1811
                     gz3.UseBla          = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ4Calculator gz4:
                     gz4.UsePerturbation = true;
-                    gz4.Take(ViewState.FractalParameters);   // #1811
                     gz4.UseBla          = true;
                     break;
                 case FracturingFog.Calculators.Generated.MandelbrotZ5Calculator gz5:
                     gz5.UsePerturbation = true;
-                    gz5.Take(ViewState.FractalParameters);   // #1811
                     gz5.UseBla          = true;
-                    break;
-                case FracturingFog.Calculators.Generated.IGeneratedCalculator g:   // Tricorn, Burning Ship, Compile & Load
-                    g.Take(ViewState.FractalParameters, solidRegions: ViewState.FractalType != FractalType.UserEquation);
                     break;
             }
         }
@@ -2084,6 +2069,9 @@ namespace FracturingFog.Rendering
                 // accumulation then builds the image up batch by batch.
                 bool isBuddhaAccumLeg = isHoldLeg && legSweep
                     && FractalMotionCapabilities.SupportsVideoBuddhaAccumulation(region.FractalType);
+                // #1524 — Billiard Rays' Sweep leg: fade to the table without rays, then draw them.
+                bool isRayReveal = isHoldLeg && legSweep
+                    && FractalMotionCapabilities.SupportsVideoRayReveal(region.FractalType);
 
                 // Per-leg palette pool capped at the leg's deep endpoint, then
                 // narrowed to the preset's included themes (#45). Empty after
@@ -2295,7 +2283,8 @@ namespace FracturingFog.Rendering
                     else if (altPre != null)
                     {
                         SyncAltCalculatorForVideoFrame(altPre);
-                        altPre.Calculate(legCt);
+                        if (isRayReveal) WithoutRays(() => altPre.Calculate(legCt));
+                        else altPre.Calculate(legCt);
                         // #145 — escape-time alt leg-start fade target gets HE so
                         // it matches the live look (per-frame build; the leg-
                         // locked CDF establishes on the first RenderVideoFrame).
@@ -2357,6 +2346,8 @@ namespace FracturingFog.Rendering
                     else if (legSweep
                         && FractalMotionCapabilities.SupportsVideoBuddhaAccumulation(region.FractalType))
                         RunVideoBuddhaHold(region, legSeconds, legCt);
+                    else if (isRayReveal)
+                        RunVideoRayReveal(region.FractalType, legSeconds, legCt);
                     else
                         RunVideoHold(newLegBuf, _calculator.Width, _calculator.Height, legSeconds, legCt, legKenBurns);
                 }
@@ -2848,6 +2839,42 @@ namespace FracturingFog.Rendering
                 var finalBuf = new uint[alt.ColorBuffer.Length];
                 Array.Copy(alt.ColorBuffer, finalBuf, finalBuf.Length);
                 RunVideoHold(finalBuf, alt.Width, alt.Height, remaining, ct);
+            }
+        }
+
+        // #1524 — run a render with none of the billiard rays emitted (the mirrors alone).
+        private void WithoutRays(Action render)
+        {
+            var p = ViewState.FractalParameters;
+            double authored = p.BilliardRaysProgress;
+            p.BilliardRaysProgress = 0.0;
+            try { render(); }
+            finally { p.BilliardRaysProgress = authored; }
+        }
+
+        // #1524 — a Billiard Rays reveal: one render split into batches, each shown when its
+        // time in the leg comes, so the rays arrive in the order they are emitted. The last
+        // batch is the normal render. A render slower than the leg runs over it.
+        private void RunVideoRayReveal(FractalType type, double seconds, CancellationToken ct)
+        {
+            if (seconds <= 0.0) return;
+            if (SelectAltCalculator(type) is not BilliardRaysCalculator alt) { RunVideoHold(null, 0, 0, seconds, ct); return; }
+
+            SyncAltCalculatorForVideoFrame(alt);
+            alt.ProgressiveBatchesOverride = VideoMotionPlan.RayRevealBatches(seconds);
+            var sw = Stopwatch.StartNew();
+            alt.OnBatchComposited = (done, total) =>
+            {
+                double wait = seconds * done / total - sw.Elapsed.TotalSeconds;
+                if (wait > 0) ct.WaitHandle.WaitOne((int)(wait * 1000.0));
+                if (!ct.IsCancellationRequested) PresentBuffer(alt.ColorBuffer, alt.Width, alt.Height);
+            };
+            try { alt.Calculate(ct); }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                alt.OnBatchComposited = null;
+                alt.ProgressiveBatchesOverride = null;
             }
         }
 

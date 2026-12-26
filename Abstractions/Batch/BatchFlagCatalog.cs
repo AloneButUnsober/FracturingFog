@@ -673,6 +673,7 @@ namespace FracturingFog.Batch
                 Pick(BatchFlags.VideoMotion, Video, BatchModes.Sequence,
                     "How the video moves. auto = per family (2D plane zoom, 3D dolly, Logistic/AcidWarp sweep, else kenburns; "
                     + "a Math Plane or Math Plane 3D scene with a script plays it). "
+                    + "sweep on BilliardRays = the rays arrive one after another. "
                     + "loop = seamless Misiurewicz loop at --x/--y (needs --loop-multiplier; video mode). "
                     + "script = play the Math Plane or Math Plane 3D script, frame k at script time k / fps (--seconds defaults to the script's length).",
                     new[] { "auto", "zoom", "hold", "kenburns", "sweep", "loop", "script" }, "auto", "MODE"),
