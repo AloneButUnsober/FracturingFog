@@ -85,6 +85,19 @@ namespace FracturingFog.Batch
                 return 2;
             }
 
+            // #2230 — read a --frag-import script, and say what it sets and what it cannot.
+            if (!BatchOptions.ResolveFrag(opts, out var frag, out string? fragError))
+            {
+                Console.Error.WriteLine($"batch: {fragError}");
+                return 2;
+            }
+            if (frag != null)
+            {
+                Console.WriteLine($"batch: {opts.FragImportPath}" + (frag.PresetName.Length > 0 ? $", preset {frag.PresetName}" : "") + $": {frag.Summary}");
+                foreach (var item in frag.Items) Console.WriteLine($"  frag    : {item}");
+                foreach (string note in frag.Notes) Console.WriteLine($"  frag    : {note}");
+            }
+
             // #997 — reject an unknown --param key / bad value before any render
             // starts (the keys are region-snapshot names, resolved Engine-side).
             if (opts.Params.Count > 0

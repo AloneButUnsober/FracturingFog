@@ -2625,21 +2625,27 @@ namespace FracturingFog.Models
             }
 
             // #2077 — the scene pose beyond the orbit triple, each key only off its default.
-            if (CameraOf(type, p) is not null)
+            // #2230 — a User Bulb too: its orbit has fields of its own, the rest of the pose is here.
+            if (CameraOf(type, p) is not null || type == FractalType.UserBulb)
             {
+                // #2230 — a saved User Bulb brings its own pose; what it sets is written even at the default.
+                var from = type == FractalType.UserBulb ? SavedBulb(p.UserBulbName) ?? D : D;
                 bool target = type != FractalType.MathPlane3D
-                    && (p.CameraTargetX != 0 || p.CameraTargetY != 0 || p.CameraTargetZ != 0);
-                if (target || p.CameraRoll != 0 || p.CameraFovDegrees != 0 || p.CameraAdaptiveDetail)
+                    && (p.CameraTargetX != 0 || p.CameraTargetY != 0 || p.CameraTargetZ != 0
+                        || from.CameraTargetX != 0 || from.CameraTargetY != 0 || from.CameraTargetZ != 0);
+                bool roll = p.CameraRoll != 0 || from.CameraRoll != 0, fov = p.CameraFovDegrees != 0 || from.CameraFovDegrees != 0;
+                bool detail = p.CameraAdaptiveDetail || from.CameraAdaptiveDetail;
+                if (target || roll || fov || detail)
                 {
                     rp ??= new RegionFractalParams();
                     rp.Cam3DFamily ??= (int)type;
                     if (target) (rp.Cam3DTargetX, rp.Cam3DTargetY, rp.Cam3DTargetZ) = (p.CameraTargetX, p.CameraTargetY, p.CameraTargetZ);
-                    if (p.CameraRoll != 0) rp.Cam3DRoll = p.CameraRoll;
-                    if (p.CameraFovDegrees != 0) rp.Cam3DFov = p.CameraFovDegrees;
-                    if (p.CameraAdaptiveDetail)
+                    if (roll) rp.Cam3DRoll = p.CameraRoll;
+                    if (fov) rp.Cam3DFov = p.CameraFovDegrees;
+                    if (detail)
                     {
-                        rp.Cam3DAdaptiveDetail = true;
-                        if (p.CameraDetailDistance != 1.0) rp.Cam3DDetailDistance = p.CameraDetailDistance;
+                        rp.Cam3DAdaptiveDetail = p.CameraAdaptiveDetail;
+                        if (p.CameraDetailDistance != 1.0 || from.CameraDetailDistance != 1.0) rp.Cam3DDetailDistance = p.CameraDetailDistance;
                     }
                 }
             }
@@ -3719,7 +3725,7 @@ namespace FracturingFog.Models
             // #2077 — the rest of the scene pose. Each key applies on its own; a full
             // orbit block resets the keys it does not carry to their defaults, so a
             // recalled region never keeps a previous dive's target, roll, lens or detail.
-            if (Cam3DFamily.HasValue && CameraOf((FractalType)Cam3DFamily.Value, p) is not null)
+            if (Cam3DFamily.HasValue && (CameraOf((FractalType)Cam3DFamily.Value, p) is not null || (FractalType)Cam3DFamily.Value == FractalType.UserBulb))
             {
                 bool fullBlock = Cam3DDistance.HasValue && Cam3DTheta.HasValue && Cam3DPhi.HasValue;
                 if ((FractalType)Cam3DFamily.Value != FractalType.MathPlane3D)

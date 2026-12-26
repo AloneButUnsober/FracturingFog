@@ -831,6 +831,25 @@ To convert a location by hand, two conventions differ:
   mirrored top to bottom. The Mandelbrot set is symmetric about the real axis,
   so `−Im` gives the mirrored view there.
 
+### Fragmentarium scripts (#2230)
+
+`--frag-import FILE` takes the controls and a preset of a Fragmentarium script (`.frag`, the format
+of Mikael Hvidtfeldt Christensen's Fragmentarium) for `--fractal UserBulb`: its sliders become
+parameters, its camera, light and quality FF's own. `--frag-preset NAME` picks the preset; without it
+the script's default one is used. The equation is not translated, so give it with `--equation NAME` or
+`--equation-source`. No `--x`, `--y`, `--zoom` is needed: the script's camera is the view.
+
+```
+FracturingFog.exe --batch --fractal UserBulb --equation "Amazing Octahedron (running shell DE)" ^
+                  --frag-import C:\frag\octahedron.frag --frag-preset "Close up" ^
+                  --width 3840 --height 2160 --out C:\out\octa.png
+```
+
+The log has one `frag :` line for each value: applied, approximate, parameter, or not imported with
+the reason. `--param`, `--lighting-preset` and the lighting flags are applied after the script and
+override it. It cannot be combined with `--region`. What each control becomes, and what is left out,
+is in the [User Bulb guide](UserBulb-Guide.md#151-fragmentarium-scripts-frag).
+
 ### Misiurewicz loop (#1235)
 
 `--video-motion loop` renders a seamless self-similar loop at a spiral or branch

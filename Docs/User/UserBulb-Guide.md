@@ -1,6 +1,6 @@
 ---
 # Help.Topic keys that open this guide (#2093, contexts: key or key#section)
-contexts: [form.user-bulb]
+contexts: [form.user-bulb, form.user-bulb.fragmentarium#151-fragmentarium-scripts-frag]
 ---
 
 # User Bulb 3D — Guide
@@ -91,6 +91,7 @@ absolute-value step makes the map non-smooth.
 14. [Chain Editor](#14-chain-editor)
     - 14.1 [Hybrid primitives (Mandelbulber-style)](#141-hybrid-primitives-mandelbulber-style)
 15. [Save / Load / Promote](#15-save--load--promote)
+    - 15.1 [Fragmentarium scripts (.frag)](#151-fragmentarium-scripts-frag)
 16. [Mesh Export (OBJ / STL)](#16-mesh-export-obj--stl)
     - 16.1 [Export knobs](#161-export-knobs)
     - 16.2 [Getting a detailed mesh (not a blob)](#162-getting-a-detailed-mesh-not-a-blob)
@@ -123,7 +124,7 @@ Modeless window (#2069, design boards 14 / 15):
 └────────────────────────────────┴──────────────────────────────┴──────────────────────────┘
 ```
 
-- **Header** — the saved-equation list, **Save** and **⋯** (*Import…*, *Export…*, *Delete*,
+- **Header** — the saved-equation list, **Save** and **⋯** (*Import…*, *Import .frag…* (§15.1), *Export…*, *Delete*,
   *Promote to fractal list*, *Promote to primitive list*, *Help*); **Algebra**, **DE** and
   **Backend** as segmented buttons; **Auto-apply** and **▶ Apply (Ctrl+Enter)**. With Auto-apply
   off, edits wait (a yellow dot on Apply) until you press Apply or turn Auto-apply back on.
@@ -618,10 +619,77 @@ Saved bulbs persist to `%APPDATA%\FracturingFog\userbulbs.json`.
 | Save | Stores the current editor text under the typed name. Overwrite confirmation if name exists (v0.6.2+). |
 | ⋯ ▸ Delete | Removes the selected saved entry. |
 | ⋯ ▸ Import… | Reads a single-entry `.fbulb` JSON file. Renames on name collision. |
+| ⋯ ▸ Import .frag… | Takes the controls and a preset of a Fragmentarium script (§15.1). |
 | ⋯ ▸ Export… | Writes the selected entry to a `.fbulb` JSON. |
 | ⋯ ▸ Promote to fractal list | When ticked, the saved bulb appears in the toolbar Type picker (under **User code**) as a first-class option. |
 
 10 default presets ship pre-seeded on first run. Delete / edit / re-save freely.
+
+### 15.1 Fragmentarium scripts (.frag)
+
+[Fragmentarium](https://github.com/Syntopia/Fragmentarium) (Mikael Hvidtfeldt Christensen, Syntopia)
+and its continuation [FragM](https://github.com/3Dickulus/FragM) keep a fractal's controls and its
+saved views inside the script. **⋯ ▸ Import .frag…** (#2230) reads both and sets up the User Bulb
+with them: the script's sliders become parameters, and a preset's camera, light and quality become
+FF's own settings.
+
+**The equation is not translated.** The script's `DE` function stays in the script. Write the step
+yourself, or load a saved bulb that is the same fractal, and use the imported parameters in it. For
+example, the forum's Amazing Octahedron scripts go with the built-in *Amazing Octahedron (running
+shell DE)*, whose `Scale`, `Fold`, `MinR` and `MaxR` take over the values of controls with those names.
+
+1. Load or write the equation.
+2. **⋯ ▸ Import .frag…** and choose the script. The script's default preset (the one whose name
+   starts with *Default*, else the first) is applied at once, and the view goes back to no pan and
+   zoom 1, which is what the script's camera is given for.
+3. Pick another preset in the panel that opens under the header. Each choice starts again from
+   the script's own defaults.
+4. Read the report in the panel. Every value of the script and the preset has a line: **applied**,
+   **approximate** (with what differs), **parameter**, or in yellow **not imported** (with the
+   reason). **Close** hides the panel and keeps the settings.
+
+The file is only read. Nothing in it runs, and the files it includes are not opened; an `#include`
+of a stock raytracer only tells FF which standard controls the script has. A file over 4 MB is refused.
+
+**The script's own controls** become parameters with their range, sorted by their group (shown
+beside the range, under the slider). A checkbox becomes 0 or 1. A vector `Offset` becomes `OffsetX`, `OffsetY`,
+`OffsetZ`; a colour `Tint` becomes `TintR`, `TintG`, `TintB`. A name the bulb language uses itself
+(`z`, `c`, `n`, `t`, `dr`, `de`, `offset`, `pi`, …) gets an underscore: `z_`. An existing parameter of
+the same name takes the script's value and range; your other parameters stay. A whole-number control
+called `Iterations` sets **Iter**.
+
+**The stock controls** go to these settings:
+
+| Fragmentarium | FF | Notes |
+|---|---|---|
+| `Eye`, `Target`, `Up` | Camera orbit, look-at point, roll | The same view. Straight up or down is off by 0.0001 radian. |
+| `FOV` | Field of view | `2 atan(FOV)`: Fragmentarium's number is the tangent of half the angle. |
+| `FocalPlane`, `Aperture` | Depth of field: focus distance, aperture | FF blurs after the render, Fragmentarium moves the rays. |
+| `Detail` | Epsilon and **Adaptive detail** | `10^Detail` times the distance, as in the script. |
+| `MaxRaySteps` | Max steps | Up to 512. A lower number than FF's own 96 is not taken: a ray that runs out of steps shows the background. |
+| `FudgeFactor` | DE multiplier | Used by the NonEscaping estimator only. |
+| `BoundingSphere` | Cull radius | |
+| `SpotLight`, `SpotLightDir` | Light 1 | |
+| `CamLight` | Light 2 | Shines from the imported camera. It does not follow the camera when you move it. |
+| `CamLightMin` | Ambient light | |
+| `AO` | Ambient occlusion strength | FF's steps have another length, and the occlusion is black. |
+| `Specular`, `SpecularExp` | Specular strength, roughness | Roughness is `(2 / (n + 2))^(1/4)` for exponent `n`. FF's highlight has a softer edge. |
+| `HardShadow`, `ShadowSoft` | Shadow steps, softness | Softness is `ShadowSoft` squared. |
+| `Fog` | Fog density | Equal at the look-at point; FF's fog is stronger before it and weaker behind it. |
+| `Reflection` | Reflection strength | |
+| `BackgroundColor` | Both sky colours, shown behind the bulb | |
+
+**Not imported:** orbit-trap colours (`BaseColor`, `OrbitStrength`, `X`, `Y`, `Z`, `R`, `CycleColors`,
+`Cycles`; choose a theme and a colour driver, §13), `Glow`, the floor, the 360-degree camera, dithering,
+tone mapping and the other picture controls. They are listed in the report.
+
+**Keeping the result.** Save it as a **region** to keep the whole look. **Save** in this dialog keeps
+the equation, parameters, camera and quality, but not the light colours, fog and background, which
+belong to **Lighting & FX**.
+
+**Headless:** `--frag-import FILE` with `--frag-preset NAME` does the same (see
+[Capture Guide](Capture-Guide.md#fragmentarium-scripts-2230)); the report goes to the log. The Command
+builder does not need the script: after an import it writes the settings themselves.
 
 ---
 

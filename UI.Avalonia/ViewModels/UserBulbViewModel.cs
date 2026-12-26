@@ -1033,7 +1033,14 @@ public sealed partial class UserBulbViewModel : ViewModelBase
             MessageRequested?.Invoke(this, "Export failed.");
     }
 
-    private UserBulbSnapshot BuildSnapshotFromParams(UserBulbEntry entry) => new()
+    private UserBulbSnapshot BuildSnapshotFromParams(UserBulbEntry entry)
+    {
+        var s = BuildSnapshot(entry);
+        s.TakeCameraPose(_params);   // #2230
+        return s;
+    }
+
+    private UserBulbSnapshot BuildSnapshot(UserBulbEntry entry) => new()
     {
         Version          = UserBulbSnapshot.CurrentVersion,
         Entry            = entry,
@@ -1275,6 +1282,10 @@ public sealed partial class UserBulbViewModel : ViewModelBase
             _params.UserBulbCameraDistance = _camDistance;
             _params.UserBulbCameraTheta = DegToRad(_camThetaDeg);
             _params.UserBulbCameraPhi = DegToRad(_camPhiDeg);
+            // #2230 — an imported camera can look past the origin, be rolled, or carry its own angle.
+            _params.CameraTargetX = _params.CameraTargetY = _params.CameraTargetZ = 0;
+            _params.CameraRoll = 0;
+            _params.CameraFovDegrees = 0;
             _params.UserBulbLightTheta = DegToRad(_lightThetaDeg);
             _params.UserBulbLightPhi = DegToRad(_lightPhiDeg);
         }

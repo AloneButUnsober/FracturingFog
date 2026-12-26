@@ -712,6 +712,12 @@ Saved bulbs persist to
 The store ships 10 default presets seeded on first run.  Delete,
 edit, and re-save freely — defaults are not protected.
 
+**Import .frag…** (#2230) in the same menu reads a Fragmentarium script: its sliders
+become parameters, and a preset's camera, light and quality become FF's settings. A
+report lists what was applied and what FF has no setting for. The equation is not
+translated. Details and the table of controls:
+[User Bulb guide, §15.1](../../../User/UserBulb-Guide.md#151-fragmentarium-scripts-frag).
+
 ## Mesh Export (OBJ)
 
 Click "Export mesh (OBJ)…" to sample the DE field on a uniform

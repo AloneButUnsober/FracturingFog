@@ -3698,6 +3698,20 @@ namespace FracturingFog.Hosting
                     ok ? -1 : s_renderHost.UserBulbLastErrorStep);   // #1102
                 if (ok) s_renderHost.Trigger();
             };
+            // #2230 — an imported Fragmentarium camera is given for zoom 1 and no pan.
+            vm.ViewHomeRequested += (_, _) =>
+            {
+                if (s_shell == null) return;
+                s_shell.RecordNavChange();
+                s_shell.Main.ViewState.SetCenter(default);
+                s_shell.Main.ViewState.Zoom = 1;
+            };
+            vm.ParametersReplaced += (_, _) =>
+            {
+                RefreshOpenParamEditor(s_paramsWin);
+                RefreshOpenParamEditor(FracturingFog.UI.Avalonia.Services.WindowService.Find(
+                    global::FracturingFog.Models.WindowRole.LightingFx));
+            };
             vm.RenderRequested += (_, _) => { ShowBadge(); s_renderHost!.Trigger(); };   // #115 — sliders and Julia mode decide too
             // #535 — validate a candidate primitive source (compiles as a UserBulb
             // Vec3 step). The VM re-issues CompileRequested afterwards to restore the

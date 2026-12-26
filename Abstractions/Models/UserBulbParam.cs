@@ -16,9 +16,14 @@ namespace FracturingFog.Models
         public double Min { get; set; } = -2.0;
         public double Max { get; set; } = 2.0;
 
+        /// <summary>#2230 — the control group of an imported Fragmentarium script, shown with the
+        /// parameter; null for one made here. A label only: a region's text form leaves it out.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? Group { get; set; }
+
         public UserBulbParam Clone() => new()
         {
-            Name = Name, Value = Value, Min = Min, Max = Max
+            Name = Name, Value = Value, Min = Min, Max = Max, Group = Group
         };
     }
 }

@@ -784,6 +784,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2380 | 2026-12-25 R&D review of colouring methods: credits are missing or wrong for stripe average, TIA, curvature average and exponential smoothing (code comments, a theme description, the ColorGen guide) | proposed: next debt slot (medium); order set by the user |
 | #2381 | 2026-12-25 promoted idea card (*Self-similar engraving*), R&D spike | 4 (§8.1, order 14; phase set by the user, last in the list as a new idea) |
 | #2384 | 2026-12-25 batch 3J (#275): a User Bulb map without `c` exported an empty mesh | 3J |
+| #2388 | 2026-12-25 batch 3K (#2230): a batch render of a user equation that does not compile writes a blank picture and exits 0 | proposed: with 3N (medium); order set by the user |
 | #2385 | 2026-12-25 batch 3J (#275): the User Bulb Orbit trap driver is one flat colour at its default offset | 3J, with #1202 |
 
 ### 9.3 Session log
