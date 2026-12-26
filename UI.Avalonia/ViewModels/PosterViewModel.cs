@@ -140,6 +140,8 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
     private bool _rotate;
     private string _format = "png";
     private string _watermark = DefaultWatermarkLabel;
+    private bool _flatten;               // #1283
+    private uint _flattenColor = 0xFFFFFFFFu;
     private bool _showFrame = true;
     private bool _zoom100;
     private Bitmap? _previewImage;
@@ -387,12 +389,36 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
         set { if (value == null || _watermark == value) return; _watermark = value; RaiseAllChanged(); }
     }
 
+    /// <summary>#1283: flatten see-through pixels over <see cref="FlattenHex"/>. Batch: --flatten.</summary>
+    public bool Flatten
+    {
+        get => _flatten;
+        set { if (_flatten == value) return; _flatten = value; RaiseAllChanged(); }
+    }
+
+    /// <summary>The flatten colour as "RRGGBB" (white to start with).</summary>
+    public string FlattenHex
+    {
+        get => (_flattenColor & 0xFFFFFF).ToString("X6", CultureInfo.InvariantCulture);
+        set
+        {
+            // The picker writes "" for its default colour (HexColorConverter).
+            uint c = 0xFFFFFFFFu;
+            if (!string.IsNullOrWhiteSpace(value) && !FracturingFog.Batch.BatchOptions.TryParseHexColor(value, out c)) return;
+            c |= 0xFF000000u;
+            if (c == _flattenColor) return;
+            _flattenColor = c;
+            RaiseAllChanged();
+        }
+    }
+
     /// <summary>The job these settings describe.</summary>
     public PosterJob Job()
     {
         var (sw, sh) = _services.ScreenSize();
         return new PosterJob(PixelWidth, PixelHeight, _rotate, _mode, sw, sh,
-            _watermark == DefaultWatermarkLabel ? null : _watermark, _format, _dpi);
+            _watermark == DefaultWatermarkLabel ? null : _watermark, _format, _dpi,
+            _flatten ? _flattenColor : null);
     }
 
     public string OutputText => FormattableString.Invariant($"{PixelWidth:N0} × {PixelHeight:N0} px · {Megapixels:0.0} MP")
@@ -524,7 +550,7 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
             var j = Job();
             var (pw, ph) = PreviewSize(j);
             return pw != p.Width || ph != p.Height || j.Rotate != p.Rotate || j.Fit != p.Fit
-                   || j.FrameW != p.FrameW || j.FrameH != p.FrameH;
+                   || j.FrameW != p.FrameW || j.FrameH != p.FrameH || j.Flatten != p.Flatten;
         }
     }
 
@@ -624,7 +650,7 @@ public sealed class PosterViewModel : ViewModelBase, IClosableDialog
                      nameof(WidthValue), nameof(HeightValue), nameof(Unit), nameof(UnitSuffix), nameof(ValueFormat),
                      nameof(ValueIncrement), nameof(IsPortrait), nameof(Rotate), nameof(Dpi), nameof(DpiValue),
                      nameof(IsCustomDpi), nameof(Mode), nameof(PixelWidth), nameof(PixelHeight), nameof(Megapixels),
-                     nameof(Format), nameof(Watermark), nameof(OutputText), nameof(PrintSizeText), nameof(MemoryText),
+                     nameof(Format), nameof(Watermark), nameof(Flatten), nameof(FlattenHex), nameof(OutputText), nameof(PrintSizeText), nameof(MemoryText),
                      nameof(TimeText), nameof(HasMemoryWarning), nameof(MemoryWarning), nameof(PaperAspect),
                      nameof(FrameW), nameof(FrameH), nameof(IsPreviewStale), nameof(StaleText), nameof(IsCustomSize),
                  })

@@ -128,6 +128,7 @@ namespace FracturingFog.Batch
             if (opts.FlameGamma.HasValue)         fp.FlameGamma         = opts.FlameGamma.Value;
             if (opts.FlameVibrancy.HasValue)      fp.FlameVibrancy      = opts.FlameVibrancy.Value;
             if (opts.InteriorAlpha.HasValue)      fp.InteriorAlpha      = opts.InteriorAlpha.Value;
+            if (opts.Flatten is { } flat) Interior2DBackgroundCompositor.FlattenOver(fp, flat);   // #1283
             if (opts.AcidPattern.HasValue)        fp.AcidWarpPattern      = opts.AcidPattern.Value;
             if (opts.AcidFrequency.HasValue)      fp.AcidWarpFrequency    = opts.AcidFrequency.Value;
             if (opts.AcidWarpStrength.HasValue)   fp.AcidWarpWarpStrength = opts.AcidWarpStrength.Value;
@@ -273,6 +274,7 @@ namespace FracturingFog.Batch
             {
                 var fxo = fp.Lighting;
                 fxo.OidnDenoise = true;
+                if (opts.OidnQuality is { } oq) fxo.OidnQuality = oq;   // #1470
                 fp.Lighting = fxo;
             }
             if (fp.Lighting.OidnDenoise && !FracturingFog.Imaging.OidnDenoiser.IsAvailable
@@ -313,26 +315,37 @@ namespace FracturingFog.Batch
         // their equation from --equation / --equation-source (#1249) or a saved
         // region (--region); without one they render the theme's flat in-set
         // colour. Say so instead of silently writing a blank image.
-        private static void WarnIfNoUserCodeSource(FractalType type, FractalParameters fp)
+        // #2388 — and refuse a text that does not compile: false = write nothing, exit 2.
+        private static bool CheckUserCode(FractalType type, FractalParameters fp)
         {
-            // #2284 — a User Equation in potential mode draws its Newton basins; the equation box is not used.
-            if (type == FractalType.UserEquation && !string.IsNullOrWhiteSpace(fp.UserEquationPotential))
+            if (UserCodeCheck.IsMissing(type, fp))
             {
-                string? why = RealNewtonModel.For(fp.UserEquationPotential.Trim()).Error;
-                if (why == null) RealNewtonModel.TryParseRoots(fp.UserEquationNewtonRoots, out _, out why);
-                if (why != null) Console.WriteLine($"  note    : {why}; this render will be blank.");
-                return;
-            }
-            string? src = type switch
-            {
-                FractalType.UserEquation => fp.UserEquationSource,
-                FractalType.Sandbox => fp.SandboxSource,
-                FractalType.UserBulb => fp.UserBulbSource,
-                _ => "n/a",
-            };
-            if (string.IsNullOrWhiteSpace(src))
                 Console.WriteLine($"  note    : {type} has no equation — pass --equation NAME (a saved equation), " +
                                   $"--equation-source TEXT, or --region NAME of a saved {type} region; this render will be blank.");
+                return true;
+            }
+            if (UserCodeCheck.Error(type, fp, out string? ignored) is { } why)
+            {
+                Console.Error.WriteLine($"batch: this {type} does not compile: {why}");
+                Console.Error.WriteLine("batch: nothing was rendered.");
+                return false;
+            }
+            if (ignored != null) Console.Error.WriteLine($"batch: {type}: this part does not compile and is left out: {ignored}");
+            return true;
+        }
+
+        // #2388 — a show leaves out the regions whose text does not compile, instead of showing blank legs.
+        private static void DropBrokenRegions(System.Collections.Generic.List<FractalRegion> pool)
+        {
+            int before = pool.Count;
+            pool.RemoveAll(r =>
+            {
+                if (UserCodeCheck.Error(r) is not { } why) return false;
+                Console.Error.WriteLine($"batch: region '{r.Name}' is left out, its {r.FractalType} does not compile: {why}");
+                return true;
+            });
+            if (pool.Count == 0 && before > 0)
+                throw new InvalidOperationException("No region of this slideshow compiles.");
         }
 
         public static int RenderImage(BatchOptions opts)
@@ -370,7 +383,7 @@ namespace FracturingFog.Batch
                 ? FractalRegionLibrary.Instance.FindByName(opts.RegionName!)
                 : null;
             var fp = BuildFractalParameters(opts, namedRegion);
-            WarnIfNoUserCodeSource(frType, fp);
+            if (!CheckUserCode(frType, fp)) return 2;
             WarnIfNoPhysicalField(frType, fp);   // #2282
 
             // #1233 — a --x/--y limb centre is carried in full (all 8 limbs);
@@ -464,6 +477,7 @@ namespace FracturingFog.Batch
                 ViewTurnDeg = opts.ViewTurn ?? 0.0,   // #2223
                 Dpi = opts.Dpi ?? 0,    // #2085 — print size metadata
                 CustomWatermark = customWm,   // #2085
+                RegionName = regionDispName ?? "", ThemeName = opts.ThemeName ?? "",   // #1546: watermark fields
                 Path = outPath,
                 Format = format,
                 // Pre-composed exactly like the interactive poster path
@@ -545,6 +559,7 @@ namespace FracturingFog.Batch
                 req = PosterRenderer.WithFraming(req, fitFrame.W, fitFrame.H, opts.Fit);
             else if (opts.Fit != PosterAspectMode.Aspect)
                 Console.WriteLine($"  note    : {BatchFlags.Fit} {FracturingFog.Imaging.PosterFraming.Token(opts.Fit)} has no effect without {BatchFlags.FitFrame} W,H");
+            req = PosterRenderer.Flattened(req, opts.Flatten);   // #1283: the bars too
 
             // #1401 — fractal-native QR: move to the framing (and mask) whose own
             // pattern best matches the code. The iteration count stays the one the
@@ -1070,7 +1085,7 @@ namespace FracturingFog.Batch
             // #1012 — the frame parameters (and so the stereo plan, which fixes the
             // writer's frame size) are resolved before any writer is created.
             var fp = BuildFractalParameters(opts, namedRegion);
-            WarnIfNoUserCodeSource(frType, fp);
+            if (!CheckUserCode(frType, fp)) return 2;
             WarnIfNoPhysicalField(frType, fp);   // #2282
             var stereo = BatchStereo.For(frType, fp.Relief2DEnabled && fp.Relief2DRaymarch, fp.Lighting, outW, outH);
             int frameW = stereo?.FrameW ?? outW, frameH = stereo?.FrameH ?? outH;
@@ -1764,6 +1779,7 @@ namespace FracturingFog.Batch
                 SolidRegionSkip = fp.SolidRegionSkip,   // #1343
                 SolidRegionAuto = fp.SolidRegionAuto,   // #1394
                 LaMode = fp.DeepLa,                     // #1629
+                InteriorAlpha = fp.InteriorAlpha,       // #1283: --interior-alpha reaches video frames too
             };
             FracturingFog.Rendering.HeadlessGpu.Attach(calc);   // #1611 — batch on the GPU
             calc.Calculate(CancellationToken.None);
@@ -1773,7 +1789,7 @@ namespace FracturingFog.Batch
             FracturingFog.Rendering.Supersampling.FinishHistogramEq(calc, in ss, adaptive);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, fp);   // #1448
             var buf = CopyBuffer(calc.ColorBuffer, w, h);
-            CompositeInteriorAlpha(buf, w, h, theme);
+            CompositeInteriorAlpha(buf, w, h, theme, fp);
             ApplyMoire(buf, w, h, fp, cx, cy, zoom);   // #1488
             return buf;
         }
@@ -2063,6 +2079,7 @@ namespace FracturingFog.Batch
                 SolidRegionSkip = solidRegionSkip,   // #1343
                 SolidRegionAuto = solidRegionAuto,   // #1394
                 LaMode = moireFp?.DeepLa ?? DeepLaMode.Auto,   // #1629
+                InteriorAlpha = moireFp?.InteriorAlpha ?? 255,   // #1283
                 CenterX = region.CenterX, CenterXLo = region.CenterXLo,
                 CenterX2 = region.CenterX2, CenterX3 = region.CenterX3,
                 CenterY = region.CenterY, CenterYLo = region.CenterYLo,
@@ -2083,7 +2100,7 @@ namespace FracturingFog.Batch
             FracturingFog.Rendering.Supersampling.FinishHistogramEq(calc, in ss, adaptive);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, moireFp);   // #1448
             var buf = CopyBuffer(calc.ColorBuffer, w, h);
-            CompositeInteriorAlpha(buf, w, h, theme);
+            CompositeInteriorAlpha(buf, w, h, theme, moireFp);
             ApplyMoire(buf, w, h, moireFp, region.CenterX, region.CenterY, zoom);   // #1488
             return buf;
         }
@@ -2593,6 +2610,7 @@ namespace FracturingFog.Batch
                     cfg.RegionPick != FracturingFog.Models.SlideshowRegionPick.AllMatching && (cfg.IncludedRegions == null || cfg.IncludedRegions.Count == 0)
                         ? "The preset's region pick is empty (hand-picked / favourites with no regions)."
                         : "No regions match the preset's filters (included regions / fractal types / quality).");
+            DropBrokenRegions(regionPool);
             bool regionOwnThemes = FracturingFog.Slideshow.SlideshowPlaylist.UsesRegionThemes(cfg);   // #2082
 
             // 3. Build theme pool.
@@ -3253,6 +3271,7 @@ namespace FracturingFog.Batch
                 SolidRegionSkip = solidRegionSkip,   // #1343
                 SolidRegionAuto = solidRegionAuto,   // #1394
                 LaMode = moireFp?.DeepLa ?? DeepLaMode.Auto,   // #1629
+                InteriorAlpha = moireFp?.InteriorAlpha ?? 255,   // #1283
                 CenterX = c.Re.X0, CenterXLo = c.Re.X1, CenterX2 = c.Re.X2, CenterX3 = c.Re.X3,
                 CenterX4 = c.Re.X4, CenterX5 = c.Re.X5, CenterX6 = c.Re.X6, CenterX7 = c.Re.X7,
                 CenterY = c.Im.X0, CenterYLo = c.Im.X1, CenterY2 = c.Im.X2, CenterY3 = c.Im.X3,
@@ -3271,7 +3290,7 @@ namespace FracturingFog.Batch
             FracturingFog.Rendering.Supersampling.FinishHistogramEq(calc, in ss, adaptive);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, moireFp);   // #1448
             var buf = CopyBuffer(calc.ColorBuffer, w, h);
-            CompositeInteriorAlpha(buf, w, h, theme);
+            CompositeInteriorAlpha(buf, w, h, theme, moireFp);
             ApplyMoire(buf, w, h, moireFp, c.Re.X0, c.Im.X0, zoom);   // #1488
             return buf;
         }

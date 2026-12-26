@@ -457,6 +457,8 @@ public static class CalculatorGenApi
             .Replace("{{ESCAPED_HP}}", stopReplaces ? "!(zrHi * zrHi + ziHi * ziHi < Bailout2)" : "zrHi * zrHi + ziHi * ziHi >= Bailout2")
             .Replace("{{STOP_DECL}}", stopConverged ? "        bool converged = false;   // #860\n" : "")
             .Replace("{{STOP_SCALAR}}", stopScalar)
+            .Replace("{{STOP_SCALAR_GPU}}", ForKernel(stopScalar))
+            .Replace("{{GPU_KERNEL_ENDS}}", (scalarZBody + scalarDBody + stopScalar).Contains("Complex.Pow(") ? "false" : "true")
             .Replace("{{STOP_RAW}}", stopRaw)
             .Replace("{{STOP_RETURN_SCALAR}}", stopConverged
                 ? "        if (converged) { buf[idx] = ColorForConverged(it, maxIt, idx); return; }\n" : "")
@@ -482,6 +484,8 @@ public static class CalculatorGenApi
             .Replace("{{DERIV_TEXT}}",      AstPrinter.Print(derivUpdate))
             .Replace("{{TIMESTAMP}}",       DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC"))
             .Replace("{{SCALAR_Z_BODY}}",   scalarZBody)
+            .Replace("{{SCALAR_Z_BODY_GPU}}", ForKernel(scalarZBody))
+            .Replace("{{SCALAR_D_BODY_GPU}}", ForKernel(scalarDBody))
             .Replace("{{SCALAR_D_BODY}}",   scalarDBody)
             .Replace("{{AVX2_Z_BODY}}",     avxZBody)
             .Replace("{{AVX2_D_BODY}}",     avxDBody)
@@ -725,6 +729,11 @@ public static class CalculatorGenApi
             HasCond: hasCond,
             Error: null);
     }
+
+    // #2397 — a loop body for the GPU kernel: sin, exp ... from Engine's GpuMath. ILGPU's own never return
+    // for a huge argument on NVIDIA cards.
+    private static string ForKernel(string body) => System.Text.RegularExpressions.Regex.Replace(body,
+        @"(?<![\w.])Math\.(?=(?:Sin|Cos|Tan|Exp|Sinh|Cosh|Tanh|Pow)\()", "FracturingFog.Calculators.Gpu.GpuMath.");
 
     private static string LoadTemplate(string fileName)
     {

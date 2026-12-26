@@ -214,6 +214,8 @@ namespace FracturingFog.Hosting
         // (analyzer-only) on Linux/macOS.
         private static IAudioCaptureBackend? s_audioBackend;
         private static AudioCaptureDriver? s_audioDriver;
+        // #773 — records the driver's live audio (Fractured Waves form ▸ Record).
+        private static readonly AudioRecordingControl s_audioRecording = new(() => s_audioDriver);
         // #277 — audio-reactive slideshow demand flag, one input to the capture
         // reconcile predicate (the toggle consumers are read live off the VMs).
         private static bool s_slideshowAudioDemand;
@@ -3068,6 +3070,7 @@ namespace FracturingFog.Hosting
                     AvaloniaDialogs.PickSaveFileAsync(
                         "Batch Output", def,
                         "PNG (*.png)|*.png|MP4 video (*.mp4)|*.mp4|OpenEXR (*.exr)|*.exr|All files (*.*)|*.*");
+                cc.CommandBuilder.Tools.FolderRequested = () => AvaloniaDialogs.PickFolderAsync("Report Folder");   // #1210
                 cc.CommandBuilder.OpenPathRequested = hint =>
                     hint.EndsWith(".kfr", StringComparison.OrdinalIgnoreCase)   // #1615
                         ? AvaloniaDialogs.PickOpenFileAsync(
@@ -4410,7 +4413,7 @@ namespace FracturingFog.Hosting
                         "This fractal has no height field to export. Enable Relief 3D on a supported 2D type first.", true);
                     return;
                 }
-                var pex = host2.ViewState.FractalParameters;
+                var pex = host2.ViewState.FractalParameters.Clone();   // #2390: the settings the height was built with
                 string? path = await PickSaveAsync("Export Relief Mesh",
                     "OBJ (*.obj)|*.obj|glTF binary (colour + PBR, *.glb)|*.glb|glTF (*.gltf)|*.gltf|PLY (vertex colour, *.ply)|*.ply|3MF (colour + print units, *.3mf)|*.3mf|STL (*.stl)|*.stl|All files (*.*)|*.*",
                     host2.ViewState.FractalType + "-relief");
@@ -4663,7 +4666,7 @@ namespace FracturingFog.Hosting
         /// same path the Scene Engine export uses — and syncs for free because the
         /// offline analysis and the mux both start from the file at t=0 at constant
         /// fps. Non-fatal: on any failure the (silent) video is kept. Streamed
-        /// sources (loopback / mic) are out of scope here — see #773. Returns true
+        /// sources (loopback / mic) are recorded to a file first (#773). Returns true
         /// when the container was replaced with an audio-muxed copy.</summary>
         private static async Task<bool> TryMuxAudioIntoVideoAsync(string videoPath)
         {
@@ -4869,8 +4872,8 @@ namespace FracturingFog.Hosting
             if (s_renderHost == null) return null;
             var (rw, rh) = job.RenderSize;
             var customWm = job.WatermarkName != null ? UserWatermarkStore.Instance.GetByName(job.WatermarkName) : null;
-            var req = s_renderHost.CreatePosterRequest(rw, rh, rotate: job.Rotate, string.Empty,
-                FracturingFog.Imaging.ImageFileFormat.Png, customWm, job.Fit);
+            var req = PosterRenderer.Flattened(s_renderHost.CreatePosterRequest(rw, rh, rotate: job.Rotate, string.Empty,
+                FracturingFog.Imaging.ImageFileFormat.Png, customWm, job.Fit), job.Flatten);   // #1283
             var busy = shell.BeginRenderBusy("Rendering poster preview…");
             try
             {
@@ -4939,9 +4942,9 @@ namespace FracturingFog.Hosting
                     var customWm = job.WatermarkName != null
                         ? UserWatermarkStore.Instance.GetByName(job.WatermarkName)
                         : null;
-                    var req = WithRunReport(s_renderHost.CreatePosterRequest(
+                    var req = WithRunReport(PosterRenderer.Flattened(s_renderHost.CreatePosterRequest(
                         renderW, renderH, rotate: job.Rotate,
-                        path, format, customWm, job.Fit) with { Dpi = job.Dpi });   // #2085: print size in the file
+                        path, format, customWm, job.Fit), job.Flatten) with { Dpi = job.Dpi });   // #2085: print size in the file
 
                     // #189 feature 5 — memory pre-flight. A print-resolution
                     // poster can need gigabytes; warn (and let the user back out)
@@ -5493,6 +5496,11 @@ namespace FracturingFog.Hosting
                 {
                     s_audioBackend = CreateAudioBackend();
                     s_audioDriver = new AudioCaptureDriver(s_audioBackend, AudioSettingsStore.Load());
+                    s_audioDriver.RecordingFinished += (_, r) => Dispatcher.UIThread.Post(() =>
+                    {
+                        SetStatus(FracturingFog.UI.Avalonia.ViewModels.AudioSettingsViewModel.DescribeRecording(r));
+                        ReconcileAudioCapture();   // the recording may have been the last thing listening
+                    });
                 }
                 // #277 — only (re)load settings + start when not already running.
                 // Reconfiguring a live driver here restarts a File source from the
@@ -5585,7 +5593,8 @@ namespace FracturingFog.Hosting
                     owner: null, liveSource: s_audioDriver?.BeatSource, bindingRows: rows, audioRecipes: recipes,
                     liveSourceProvider: () => s_audioDriver?.BeatSource,
                     previewCapture: PreviewAudioCapture,
-                    isCapturing: () => s_audioDriver is { IsRunning: true });
+                    isCapturing: () => s_audioDriver is { IsRunning: true },
+                    recording: s_audioRecording);
             }
             finally
             {
@@ -5618,6 +5627,7 @@ namespace FracturingFog.Hosting
                 || s_shell.SceneAudioActive
                 || s_slideshowAudioDemand
                 || s_audioFormDemand
+                || s_audioDriver is { IsRecording: true }   // #773 — goes on when the form closes
                 || s_slideshowFormDemand);
 
         /// <summary>#277 — start or stop shared audio capture to match current

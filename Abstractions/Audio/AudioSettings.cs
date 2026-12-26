@@ -17,7 +17,9 @@ namespace FracturingFog.Audio
 
     public sealed class AudioSettings
     {
-        /// <summary>Master enable. When false, slideshow falls back to fixed-duration timing.</summary>
+        /// <summary>Put the audio of a <see cref="AudioSourceKind.File"/> source into videos
+        /// exported from the app (#435). Once the slideshow's master switch, hence the name;
+        /// the slideshow now keeps its own (Follow the music).</summary>
         public bool Enabled { get; set; }
 
         public AudioSourceKind Source { get; set; } = AudioSourceKind.SystemLoopback;

@@ -9,6 +9,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using FracturingFog.Calculators;
@@ -183,20 +184,31 @@ public sealed class S2149ChaosGpuTests
                 }
             return true;
         }
-        int interior = 0, bad = 0, floorBad = 0, moved = 0;
+        // A launch so close to a fate boundary that the CPU changes its fate too, when it moves by a part in 1e13 to 1e11.
+        bool OnABoundary(int n)
+        {
+            var (a, b) = At(items[n]);
+            for (int i = 0; i < 48; i++)
+            {
+                double e = (i % 2 == 0 ? 1 : -1) * 1e-13 * Math.Pow(10, i / 24.0);
+                if (c.Cpu(i % 4 < 2 ? a * (1 + e) : a, i % 4 < 2 ? b : b * (1 + e), 1, ChaosTrace.ForThread.Clear()) != fate[items[n]]) return true;
+            }
+            return false;
+        }
+        int interior = 0, bad = 0, floorBad = 0, moved = 0, unexplained = 0;
         const double step = 1.0 / 255;
         for (int n = 0; n < items.Count; n++)
         {
-            if (plain.Fate[n] != chaos.Fate[n] || plain.Body[n] != chaos.Body[n]) moved++;
+            if (plain.Fate[n] != chaos.Fate[n] || plain.Body[n] != chaos.Body[n]) { moved++; if (!OnABoundary(n)) unexplained++; }
             if (!Interior(items[n])) continue;
             interior++;
             if (!(Off(cpu[n], Places(chaos.Chaos![n])) <= step)) bad++;
             if (!(floor[n] <= step)) floorBad++;
         }
-        _out.WriteLine($"{preset}: {items.Count} traced, {interior} interior, {bad} off (CPU floor {floorBad}), {moved} fates moved");
+        _out.WriteLine($"{preset}: {items.Count} traced, {interior} interior, {bad} off (CPU floor {floorBad}), {moved} fates moved, {unexplained} of them away from a fate boundary");
         Assert.True(interior > 0);
         Assert.True(bad <= Math.Max(interior / 10000, 2 * floorBad), $"{bad} of {interior} interior launches off, CPU floor {floorBad}");
-        Assert.True(moved <= items.Count / 50, $"{moved} fates differ from the plain kernel's");
+        Assert.True(unexplained <= items.Count / 50, $"{unexplained} fates differ from the plain kernel's, away from a fate boundary ({moved} in all)");
     }
 
     /// <summary>A family without the tangent compiles to the kernel it had: nothing of #2149 is in its text

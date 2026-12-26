@@ -72,10 +72,16 @@ namespace FracturingFog.Cli
         /// (<see cref="EnvPrefix.Format"/>).</summary>
         public static string Join(string executable, IEnumerable<string> args, CommandShell shell, IReadOnlyList<EnvSetting>? env)
         {
+            return JoinCommand(executable, args.Prepend("--batch"), shell, env);
+        }
+
+        /// <summary>#1210 — any command line, without the <c>--batch</c> of <see cref="Join(string, IEnumerable{string}, CommandShell)"/>.</summary>
+        public static string JoinCommand(string executable, IEnumerable<string> args, CommandShell shell, IReadOnlyList<EnvSetting>? env = null)
+        {
             string exe = Quote(executable, shell);
             var sb = new StringBuilder(EnvPrefix.Format(env, shell));
             if (shell == CommandShell.PowerShell && exe != executable) sb.Append("& ");
-            sb.Append(exe).Append(" --batch");
+            sb.Append(exe);
             foreach (var a in args) sb.Append(' ').Append(Quote(a, shell));
             return sb.ToString();
         }

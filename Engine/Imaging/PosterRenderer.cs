@@ -219,6 +219,9 @@ namespace FracturingFog.Imaging
         /// composition; the SubText (program/version) still appears beneath the
         /// user's top-line, built by <see cref="WatermarkResolver.Resolve"/>.</summary>
         public WatermarkDef? CustomWatermark { get; init; }
+        /// <summary>#1546 — for the custom watermark's {region} and {theme} fields.</summary>
+        public string RegionName { get; init; } = "";
+        public string ThemeName { get; init; } = "";
 
         /// <summary>Pixels-per-inch metadata stamped into the saved file. 0 =
         /// leave whatever the encoder defaults to (96 dpi). Set when the
@@ -734,6 +737,21 @@ namespace FracturingFog.Imaging
             if (report != null) report.Reason = why;
         }
 
+        /// <summary>#1283: <paramref name="req"/> with its image flattened over
+        /// <paramref name="rgb"/> (null = unchanged): the see-through pixels and, with Fit with
+        /// bars, the bars. The request's own parameters are not touched.</summary>
+        public static PosterRequest Flattened(PosterRequest req, uint? rgb)
+        {
+            if (rgb is not { } c) return req;
+            var fp = (req.FractalParameters ?? new FractalParameters()).Clone();
+            FracturingFog.Rendering.Interior2DBackgroundCompositor.FlattenOver(fp, c);
+            return req with
+            {
+                FractalParameters = fp,
+                SurroundColor = FracturingFog.Rendering.Interior2DBackgroundCompositor.Over(req.SurroundColor, c),
+            };
+        }
+
         /// <summary>#610 — centre a <paramref name="sw"/>×<paramref name="sh"/> source
         /// buffer in a fresh <paramref name="dw"/>×<paramref name="dh"/> canvas, filling
         /// the surround with <paramref name="fill"/> (ARGB). Used to letterbox a
@@ -1137,7 +1155,7 @@ namespace FracturingFog.Imaging
                 var qr = ApplyQr(req, rotated, savedW, savedH);
                 var fontColor = ImageExport.ComputeContrastColor(
                     Color.White, watermark: true, pixels: rotated, imgW: savedW, imgH: savedH);
-                var wm = BuildPosterWatermark(req, fontColor);
+                var wm = BuildPosterWatermark(req, fontColor, savedW, savedH);
                 long encodeStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 ImageExport.SavePixelsToFile(
                     rotated, savedW, savedH, req.Path, req.Format,
@@ -1151,7 +1169,7 @@ namespace FracturingFog.Imaging
                 var qr = ApplyQr(req, buffer, w, h);
                 var fontColor = ImageExport.ComputeContrastColor(
                     Color.White, watermark: true, pixels: buffer, imgW: w, imgH: h);
-                var wm = BuildPosterWatermark(req, fontColor);
+                var wm = BuildPosterWatermark(req, fontColor, w, h);
                 long encodeStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 ImageExport.SavePixelsToFile(
                     buffer, w, h, req.Path, req.Format,
@@ -1531,7 +1549,17 @@ namespace FracturingFog.Imaging
             return lut;
         }
 
-        private static WatermarkRender? BuildPosterWatermark(PosterRequest req, Color fontColor)
+        /// <summary>#1546 — the watermark field values of a request's picture, saved at w x h.</summary>
+        public static WatermarkFields WatermarkFieldsOf(PosterRequest req, int w, int h)
+            => WatermarkFields.Of(req.FractalType, req.RegionName, req.ThemeName,
+                FracturingFog.ViewState.CoordNotation.FormatSingle(req.CenterX, req.CenterXLo, req.CenterX2, req.CenterX3,
+                    req.CenterX4, req.CenterX5, req.CenterX6, req.CenterX7),
+                FracturingFog.ViewState.CoordNotation.FormatSingle(req.CenterY, req.CenterYLo, req.CenterY2, req.CenterY3,
+                    req.CenterY4, req.CenterY5, req.CenterY6, req.CenterY7),
+                FracturingFog.ViewState.ZoomLog.Format(req.Zoom, req.ZoomLog10),
+                req.IterationRescue is { RaisedTo: > 0 } r ? r.RaisedTo : req.MaxIterations, req.Quality?.Name, w, h);
+
+        private static WatermarkRender? BuildPosterWatermark(PosterRequest req, Color fontColor, int w, int h)
         {
             // No top-line + no sub-line + no custom override = nothing to draw.
             if (req.CustomWatermark == null
@@ -1557,7 +1585,8 @@ namespace FracturingFog.Imaging
                 themeName: string.Empty,
                 programName: string.Empty,
                 programVersion: string.Empty,
-                defaultTextColor: new RgbDef(fontColor.R, fontColor.G, fontColor.B));
+                defaultTextColor: new RgbDef(fontColor.R, fontColor.G, fontColor.B),
+                fields: () => WatermarkFieldsOf(req, w, h));
 
             // Resolve composes its own program/version sub-line from the
             // program name/version it is handed; the poster path already has

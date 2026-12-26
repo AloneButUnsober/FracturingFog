@@ -86,7 +86,11 @@ public static class HeightfieldMeshExporter
         // SPIKES. Averaging antialiases the height into the coarse grid so
         // filaments read as continuous ridges, matching the full-res raymarch.
         // Albedo is box-averaged the same way so vertex colour tracks the height.
-        var curve = p.Relief2DHeightCurve;
+        // #2390 — a Physical height or raised disks (#1532) come with the curve applied and their own
+        // ground: no curve and no ground level a second time.
+        bool finished = FracturingFog.Rendering.Lighting.PhysicalHeight.IsEncoded(height, p);
+        if (finished) height = FracturingFog.Rendering.Lighting.PhysicalHeight.Decode(height, w * h);
+        var curve = finished ? HeightCurve2D.Linear : p.Relief2DHeightCurve;
         double edgeFade = Math.Clamp(p.Relief2DEdgeFade, 0.0, 0.5);
         double mxF = Math.Max(1.0, edgeFade * gw), myF = Math.Max(1.0, edgeFade * gh);
         float[] hh = new float[gw * gh];
@@ -127,7 +131,7 @@ public static class HeightfieldMeshExporter
         // the low far-from-set smooth counts into a raised rectangular PLATEAU.
         // The raymarch strips it so only boundary structure rises; the mesh must
         // too, or the solid keeps that plateau as its whole rough base.
-        SubtractExteriorBaseline(hh);
+        if (!finished) SubtractExteriorBaseline(hh);
 
         // SMOOTHING knob [0,1] drives the despike/merge strength. 0 = raw (max
         // detail, spiky); 0.5 (default) = the tuned clean look (close 6 / blur 2);

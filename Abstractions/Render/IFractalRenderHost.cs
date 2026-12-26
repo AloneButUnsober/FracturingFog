@@ -470,6 +470,11 @@ namespace FracturingFog.Render
         /// (the Command builder reports it as a batch fidelity gap).</summary>
         bool? GpuDeepZoomUserSetting => null;
 
+        /// <summary>#2027 — anti-aliasing samples per pixel in place of the quality tier's
+        /// (1 / 4 / 9 / 16; 1 also skips temporal anti-aliasing), or null for the tier's own.
+        /// The live view and what is saved from it use it.</summary>
+        int? AaSamplesOverride { get => null; set { } }
+
         /// <summary>#1787 — the stored deep-route calibration for this CPU and GPU, as text.</summary>
         string DeepRouteSummary => "";
 

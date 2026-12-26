@@ -142,6 +142,9 @@ namespace FracturingFog.Batch
         /// zoom and iteration count; explicit --x / --y / --zoom / --iter win.</summary>
         public string? KfrPath { get; set; }
 
+        /// <summary>#1649 — the formula and turn <see cref="ResolveKfr"/> took from the file, for the log.</summary>
+        public string? KfrSummary { get; private set; }
+
         /// <summary>#2230 — a Fragmentarium script (.frag) whose controls and preset set the User
         /// Bulb's parameters, camera, light and quality (<see cref="ResolveFrag"/>).</summary>
         public string? FragImportPath { get; set; }
@@ -464,6 +467,10 @@ namespace FracturingFog.Batch
         /// FractalParameters default. Mandelbrot 2D only.</summary>
         public int? InteriorAlpha { get; set; }
 
+        /// <summary>#1283: flatten every see-through pixel over this colour (0xFFRRGGBB), so the
+        /// output is opaque. Null = the default checkerboard rule.</summary>
+        public uint? Flatten { get; set; }
+
         // Optional fractal-parameter overrides plumbed into FractalParameters.
         // Default null means "leave the FractalParameters default in place".
         public double? BulbPower { get; set; }
@@ -639,6 +646,7 @@ namespace FracturingFog.Batch
         public double? FogBackgroundDistance { get; set; } // #1061 depth the background is fogged over
         public bool Froxel3D { get; set; }                 // #1068 froxel volumetrics on the 3D raymarchers
         public bool Oidn { get; set; }                     // #1338 Intel Open Image Denoise on the finished 3D / relief frame
+        public FracturingFog.Models.OidnQuality? OidnQuality { get; set; }   // #1470 (turns Oidn on)
         public FracturingFog.Models.FroxelQuality? Froxel3DQuality { get; set; } // #1068
         public int? Froxel3DShadowSteps { get; set; }      // #1069 DE shadow steps (shafts)
         public double? VolumePaletteStrength { get; set; } // palette-map cross-fade, 0..1
@@ -1218,6 +1226,13 @@ namespace FracturingFog.Batch
                     case BatchFlags.InteriorAlpha:
                         if (!NextInt(args, ref i, a, out int iav, out error)) return false;
                         opts.InteriorAlpha = iav;
+                        break;
+
+                    case BatchFlags.Flatten:   // #1283
+                        if (!Next(args, ref i, a, out string flv, out error)) return false;
+                        if (!TryParseHexColor(flv, out uint flu))
+                        { error = $"{a} expected a hex colour like \"#RRGGBB\", got '{flv}'."; return false; }
+                        opts.Flatten = 0xFF000000u | flu;
                         break;
 
                     case BatchFlags.ViewTransform:
@@ -2130,6 +2145,17 @@ namespace FracturingFog.Batch
                         opts.Oidn = true;
                         break;
 
+                    case BatchFlags.OidnQuality:   // #1470
+                        if (!Next(args, ref i, a, out string oq, out error)) return false;
+                        if (int.TryParse(oq, out _) || !Enum.TryParse<FracturingFog.Models.OidnQuality>(oq, ignoreCase: true, out var oqv))
+                        {
+                            error = $"Unknown {BatchFlags.OidnQuality} '{oq}'. Valid: {string.Join(", ", Enum.GetNames<FracturingFog.Models.OidnQuality>())}";
+                            return false;
+                        }
+                        opts.OidnQuality = oqv;
+                        opts.Oidn = true;
+                        break;
+
                     case BatchFlags.Froxel3DQuality:
                         if (!Next(args, ref i, a, out string f3q, out error)) return false;
                         if (!Enum.TryParse<FracturingFog.Models.FroxelQuality>(f3q, ignoreCase: true, out var f3qv))
@@ -2336,8 +2362,10 @@ namespace FracturingFog.Batch
             {
                 if (!string.IsNullOrWhiteSpace(opts.RegionName))
                     { error = $"{BatchFlags.Kfr} and {BatchFlags.Region} cannot be combined."; return false; }
-                if (opts.FractalType != FractalType.Mandelbrot)
-                    { error = $"{BatchFlags.Kfr} imports Mandelbrot locations only (got {BatchFlags.Fractal} {opts.FractalType})."; return false; }
+                if (opts.EquationName != null || opts.EquationSource != null)   // #1649 — the file names its formula
+                    { error = $"{BatchFlags.Kfr} brings its own formula; it cannot be combined with {(opts.EquationName != null ? BatchFlags.Equation : BatchFlags.EquationSource)}."; return false; }
+                if (opts.FragImportPath != null)
+                    { error = $"{BatchFlags.Kfr} and {BatchFlags.FragImport} cannot be combined."; return false; }
             }
 
             // #2230 — the script itself is read, and the family checked, by ResolveFrag after the parse.
@@ -2872,7 +2900,8 @@ namespace FracturingFog.Batch
         /// <see cref="TryParse"/>, before any render). Explicit --x / --y / --zoom /
         /// --iter keep their values; the zoom converts for the output frame (KF spans
         /// the height with 4 / zoom, FF's Mandelbrot max(W, H) with 3.5 / zoom).
-        /// No-op without --kfr.</summary>
+        /// #1649 — it also sets the fractal type, its parameters (under the --param given) or the User
+        /// Equation, and the turn. No-op without --kfr.</summary>
         public static bool ResolveKfr(BatchOptions opts, out string? error)
         {
             error = null;
@@ -2884,7 +2913,19 @@ namespace FracturingFog.Batch
                 { error = $"{flag}: can't read '{opts.KfrPath}': {ex.Message}"; return false; }
             if (!FracturingFog.ViewState.KfrLocation.TryParse(text, out var kfr, out string? why))
                 { error = $"{flag} '{opts.KfrPath}': {why}"; return false; }
-            var (x, y) = kfr!.Centre();
+            var formula = kfr!.Formula;   // #1649
+            if (opts.FractalType != FractalType.Mandelbrot && opts.FractalType != formula.Type)
+                { error = $"{flag} '{opts.KfrPath}': its formula is {formula.Describe()}, not {BatchFlags.Fractal} {opts.FractalType}. Leave {BatchFlags.Fractal} out: the file sets it."; return false; }
+            opts.FractalType = formula.Type;
+            opts.EquationSource = formula.Equation;
+            opts.Params.InsertRange(0, formula.Params());
+            if (kfr.TurnDeg != 0 && opts.ViewTurn == null)
+            {
+                if (opts.Mode != BatchMode.Image)
+                    { error = $"{flag} '{opts.KfrPath}': RotateAngle turns the view by {kfr.TurnDeg:0.###} degrees, and only a still image can be turned."; return false; }
+                opts.ViewTurn = kfr.TurnDeg;
+            }
+            var (x, y) = kfr.Centre();
             // #1876 — the file's centre text too, so CliExactCentre reads its digits past OD
             // (the conjugate when ImagPointsUp, as Centre()).
             if (opts.CenterX == null && opts.CenterY == null && kfr.CentreExact() is { } kx)
@@ -2898,6 +2939,9 @@ namespace FracturingFog.Batch
                 opts.ZoomLog10 = FracturingFog.ViewState.ZoomLog.BeyondDouble(zl) ? zl : null;   // #1876
             }
             opts.Iterations ??= kfr.Iterations;
+            if (kfr.TooDeep(opts.ZoomLog10 ?? Math.Log10(opts.Zoom.Value)) is { } deep)   // #1649
+                { error = $"{flag} '{opts.KfrPath}': {deep}"; return false; }
+            opts.KfrSummary = $"{formula.Describe()}{(kfr.TurnDeg != 0 ? $", turned {kfr.TurnDeg.ToString("0.###", CultureInfo.InvariantCulture)} degrees" : "")}";
             if (opts.Zoom > QualityPreset.Deepest.ZoomMax)   // #1860: none since #1861
                 { error = $"{flag} '{opts.KfrPath}': zoom {opts.Zoom:G4} at {opts.Width}x{opts.Height} is past the deepest zoom ({QualityPreset.Deepest.ZoomMax:G3})."; return false; }
             return true;

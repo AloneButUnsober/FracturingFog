@@ -101,8 +101,21 @@
                             <TextBlock Classes="label" Grid.Row="0" Grid.Column="0" Text="Name:" Margin="0,0,8,4" />
                             <TextBox   Grid.Row="0" Grid.Column="1" Text="{Binding Name}" Margin="0,0,0,4" />
                             <TextBlock Classes="label" Grid.Row="1" Grid.Column="0" Text="Top text:" Margin="0,0,8,0" />
-                            <TextBox   Grid.Row="1" Grid.Column="1" Text="{Binding Text}" />
+                            <TextBox   Grid.Row="1" Grid.Column="1" x:Name="TopTextBox" Text="{Binding Text}" />
                         </Grid>
+                        <!-- #1546: data fields, filled in on each picture -->
+                        <TextBlock Classes="label" TextAlignment="Left" Text="Insert picture data:" />
+                        <ItemsControl ItemsSource="{Binding DataFields}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Button Content="{Binding}" Click="OnInsertFieldClick" Background="#37374B" Foreground="White" Padding="8,2" Margin="0,0,4,4"
+                                            ToolTip.Tip="Puts this field in the top text at the cursor. Each picture shows its own value." />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <TextBlock Foreground="#888888" FontSize="11"
                                    Text="Program / version sub-line is always drawn beneath your top text and cannot be edited." />
                     </StackPanel>

@@ -84,6 +84,7 @@ namespace FracturingFog.Batch
                 Console.Error.WriteLine($"batch: {kfrError}");
                 return 2;
             }
+            if (opts.KfrSummary != null) Console.WriteLine($"batch: {opts.KfrPath}: {opts.KfrSummary}");   // #1649
 
             // #2230 — read a --frag-import script, and say what it sets and what it cannot.
             if (!BatchOptions.ResolveFrag(opts, out var frag, out string? fragError))

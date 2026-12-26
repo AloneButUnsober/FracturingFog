@@ -29,6 +29,7 @@ namespace FracturingFog.Cli
             "FogColor", "VolumePaletteStrength", "FogBackground", "FogBackgroundDistance",
             "Froxel3D", "Froxel3DQuality", "Froxel3DShadowSteps",
             "OidnDenoise",   // #1338 --oidn
+            "OidnQuality",   // #1470 --oidn-quality
             "Transmission", "Ior", "AbsorptionColor", "AbsorptionDistance",
             "RefractInternalMarch", "RefractInternalBounces",
         };

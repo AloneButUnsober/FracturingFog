@@ -558,7 +558,7 @@ Some constructs switch specific paths off:
 | `conj` / `fold` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | `exp` `log` `sin` `cos` `tan` `sinh` `cosh` `tanh` `sqrt` | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ (degraded) | ✓ |
 | `asin` `acos` `atan` `asinh` `acosh` `atanh` | ✓ | ✓ | ✗ | ✗ | **✓** | ✓ (degraded) | ✓ |
-| `pow` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ (degraded) | ✓ |
+| `pow` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ (degraded) | ✓ real powers, ✗ complex |
 | `re` `im` `abs` `arg` `atan2` `min` `max` `mod` `clamp` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | `floor` `round` `ceil` `trunc` `fract` `sign` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | `hash` `rand` | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ |
@@ -997,7 +997,9 @@ Flags:
 - `--equation "..."` — the RHS only (no `z_{n+1} =`).
 - `--name <Name>` — base class name (`Calculator` suffix added automatically).
 - `--out <dir>` — output directory (default: current directory).
-- `--selftest` — also emit `{Name}CalculatorSelfTest.cs`.
+- `--selftest` — also emit `{Name}CalculatorSelfTest.cs`. Its GPU line says `SKIP` when the GPU could not
+  run the kernel and the picture came from the processor. A complex power such as `z^2.5` always stays on
+  the processor.
 - `--bailout <R>` — bailout radius (default 512; the generator squares it, so
   `--bailout 512` means "escape when `|z|² ≥ 262144`"). Raise it for smoother
   transcendental gradients; drop it to `2` for the classic Mandelbrot contract.

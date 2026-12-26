@@ -105,6 +105,8 @@ public static class {{CLASS_NAME}}SelfTest
                 Zoom          = 3.5 / span,    // matches the scalar grid spacing
             };
             gpuCalc.Calculate();
+            // #2397 — without a usable device the frame came from the CPU: that proves nothing about the kernel.
+            if (gpuCalc.LastPrecisionLabel != "GPU") throw new NotSupportedException("rendered on the CPU. " + gpuCalc.LastGpuError);
             uint inSetColor = gpuCalc.ColorMap.InSetColor;
             int gpuInSet = 0;
             foreach (uint px in gpuCalc.ColorBuffer) if (px == inSetColor) gpuInSet++;

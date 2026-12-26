@@ -207,6 +207,20 @@ public static class BenchEntry
     [DllImport("kernel32.dll")]
     private static extern bool FreeConsole();
     private const int ATTACH_PARENT_PROCESS = -1;
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetStdHandle(int which);
+    [DllImport("kernel32.dll")]
+    private static extern int GetFileType(IntPtr handle);
+
+    // Output already goes to a file or a pipe: a console of our own would take it away, and
+    // the "press any key" at its end would wait for ever. Console.IsOutputRedirected also
+    // says yes for a missing handle, which is the double-click case that needs a console.
+    private static bool OutputIsPiped()
+    {
+        const int StdOutput = -11, Disk = 1, Pipe = 3;
+        var h = GetStdHandle(StdOutput);
+        return h != IntPtr.Zero && h != new IntPtr(-1) && GetFileType(h) is Disk or Pipe;
+    }
 
     public static int Run(string[] args)
     {
@@ -215,7 +229,8 @@ public static class BenchEntry
         // into FracturingFog.App (net10.0). On Linux/macOS stdout/stderr are
         // already wired to the launching terminal.
         bool allocatedConsole = false;
-        if (OperatingSystem.IsWindows())
+        bool piped = OperatingSystem.IsWindows() && OutputIsPiped();   // #1210: the Command panel reads it
+        if (OperatingSystem.IsWindows() && !piped)
             allocatedConsole = AttachOrAllocConsoleAndRebindStreams();
 
         Console.WriteLine("FracturingFog benchmark harness");
@@ -253,7 +268,7 @@ public static class BenchEntry
         {
             Console.WriteLine("Bench complete.");
         }
-        if (OperatingSystem.IsWindows())
+        if (OperatingSystem.IsWindows() && !piped)
             FreeConsole();
         return 0;
     }

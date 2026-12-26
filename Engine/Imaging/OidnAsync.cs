@@ -29,6 +29,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using FracturingFog.Models;
 
 namespace FracturingFog.Imaging;
 
@@ -48,6 +49,7 @@ public sealed class OidnAsync : IDisposable
     private readonly object _lock = new();
     private uint[]? _doneIn, _doneOut;   // the last finished job: input and denoised output
     private int _doneW, _doneH;
+    private OidnQuality _doneQ, _pendQ;  // #1470: a result answers only its own quality
     private uint[]? _pendIn;             // the running job's input
     private int _pendW, _pendH;
     private long _serial;                // bumped by every job and every Cancel
@@ -103,21 +105,21 @@ public sealed class OidnAsync : IDisposable
 
     /// <summary>The OIDN pass's question for the w×h beauty <paramref name="frame"/>
     /// (see the file header).</summary>
-    public Outcome Resolve(uint[] frame, int w, int h)
+    public Outcome Resolve(uint[] frame, int w, int h, OidnQuality quality = OidnQuality.Default)
     {
         int n = w * h;
         if (n <= 0 || frame.Length < n) return Outcome.RunNow;
         lock (_lock)
         {
             if (_disposed) return Outcome.RunNow;
-            if (_doneOut != null && _doneW == w && _doneH == h && Same(_doneIn!, frame, n))
+            if (_doneOut != null && _doneQ == quality && _doneW == w && _doneH == h && Same(_doneIn!, frame, n))
             {
                 Array.Copy(_doneOut, frame, n);
                 return Outcome.Denoised;
             }
-            if (_pendIn != null && _pendW == w && _pendH == h && Same(_pendIn, frame, n)) return Outcome.Deferred;
+            if (_pendIn != null && _pendQ == quality && _pendW == w && _pendH == h && Same(_pendIn, frame, n)) return Outcome.Deferred;
             if (t_replay) { ReplayMisses++; return Outcome.RunNow; }
-            Start(frame.AsSpan(0, n).ToArray(), w, h, t_tag);
+            Start(frame.AsSpan(0, n).ToArray(), w, h, t_tag, quality);
             return Outcome.Deferred;
         }
     }
@@ -125,12 +127,12 @@ public sealed class OidnAsync : IDisposable
     /// <summary>The denoised result when <paramref name="frame"/> equals the last
     /// finished job's input (null otherwise). The host's upload shows it in place of a
     /// 3D frame whose buffer stayed raw.</summary>
-    public uint[]? TryGetResult(uint[] frame, int w, int h)
+    public uint[]? TryGetResult(uint[] frame, int w, int h, OidnQuality quality = OidnQuality.Default)
     {
         int n = w * h;
         if (n <= 0 || frame.Length < n) return null;
         lock (_lock)
-            return _doneOut != null && _doneW == w && _doneH == h && Same(_doneIn!, frame, n) ? _doneOut : null;
+            return _doneOut != null && _doneQ == quality && _doneW == w && _doneH == h && Same(_doneIn!, frame, n) ? _doneOut : null;
     }
 
     /// <summary>Drop the running job (its result is discarded; OIDN stops at its next
@@ -145,24 +147,24 @@ public sealed class OidnAsync : IDisposable
         lock (_lock) { _disposed = true; _serial++; _pendIn = null; _doneIn = _doneOut = null; }
     }
 
-    private void Start(uint[] input, int w, int h, long tag)
+    private void Start(uint[] input, int w, int h, long tag, OidnQuality quality)
     {
         long serial = ++_serial;
-        _pendIn = input; _pendW = w; _pendH = h;
+        _pendIn = input; _pendW = w; _pendH = h; _pendQ = quality;
         JobsStarted++;
         bool Superseded() => Volatile.Read(ref _serial) != serial;
         Task.Run(() =>
         {
             var output = (uint[])input.Clone();
             string? err = "cancelled";
-            bool ok = !Superseded() && OidnDenoiser.TryDenoiseBgra(output, null, null, w, h, out err, Superseded);
+            bool ok = !Superseded() && OidnDenoiser.TryDenoiseBgra(output, null, null, w, h, out err, Superseded, quality);
             lock (_lock)
             {
                 if (serial != _serial) return;   // superseded or cancelled: discard
                 _pendIn = null;
                 LastError = ok ? null : err;
                 if (!ok) return;
-                _doneIn = input; _doneOut = output; _doneW = w; _doneH = h;
+                _doneIn = input; _doneOut = output; _doneW = w; _doneH = h; _doneQ = quality;
                 _delivering++;
             }
             try { Completed?.Invoke(tag); }

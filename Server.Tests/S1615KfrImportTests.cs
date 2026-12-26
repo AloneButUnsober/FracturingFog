@@ -13,7 +13,7 @@
 //     escape-time count on each half of the frame), so the centre is NOT
 //     conjugated unless ImagPointsUp: 1.
 //   • --kfr fills the batch view; explicit --x / --y / --zoom / --iter win; bad
-//     files, non-Mandelbrot formulas and rotated views are refused.
+//     files, unknown formulas and stretched views are refused (#1649: the formulas).
 // Sample: bench-kit/ladder/40-mini-p128-1e13.kfr (fractadyne bench-kit,
 // WindySnowOwl), its location lines only.
 
@@ -130,11 +130,10 @@ public sealed class S1615KfrImportTests
     }
 
     [Theory]
-    [InlineData("FractalType: 1\n", "Mandelbrot")]
-    [InlineData("Power: 3\n", "Mandelbrot")]
-    [InlineData("RotateAngle: 30\n", "rotat")]
-    [InlineData("StretchAmount: 0.5\n", "rotat")]
-    [InlineData("Ratio: 200\n", "rotat")]
+    [InlineData("FractalType: 999\n", "999")]          // #1649 — known formulas and turns import (S1649KfrFormulaTests)
+    [InlineData("Power: 13\n", "Mandelbrot")]
+    [InlineData("StretchAmount: 0.5\n", "stretch")]
+    [InlineData("Ratio: 200\n", "stretch")]
     public void Unsupported_Views_Are_Refused(string extra, string why)
     {
         string text = string.Join("\n", Sample.Split('\n').Where(l => !l.StartsWith(extra.Split(':')[0] + ":"))) + extra;

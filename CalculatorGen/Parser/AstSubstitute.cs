@@ -25,6 +25,7 @@ public static class AstSubstitute
         DeltaRef   => node,
         EpsRef     => node,
         RealConst  => node,
+        ImagUnit   => node,   // #1649 — a step with i threw as soon as its deep-zoom plan was built
         Neg n      => new Neg(Apply(n.Operand, zRepl, cRepl)),
         Add a      => new Add(Apply(a.Left, zRepl, cRepl), Apply(a.Right, zRepl, cRepl)),
         Sub s      => new Sub(Apply(s.Left, zRepl, cRepl), Apply(s.Right, zRepl, cRepl)),

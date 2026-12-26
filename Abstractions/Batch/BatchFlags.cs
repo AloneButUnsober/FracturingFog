@@ -137,6 +137,7 @@ namespace FracturingFog.Batch
         public const string Adaptive       = "--adaptive";
         public const string Gamma          = "--gamma";   // #2290 — the live image Gamma slider
         public const string InteriorAlpha  = "--interior-alpha";
+        public const string Flatten        = "--flatten";   // #1283
 
         // Output-stage view transform / tonemap (roadmap S2, #389).
         public const string ViewTransform  = "--view-transform";
@@ -342,6 +343,7 @@ namespace FracturingFog.Batch
         // --relief-raymarch (only the raymarch emits the guides). 0 passes = off.
         public const string Denoise               = "--denoise";
         public const string Oidn                  = "--oidn";                     // #1338 Intel Open Image Denoise (3D + relief)
+        public const string OidnQuality           = "--oidn-quality";             // #1470
         public const string DenoiseColorSigma     = "--denoise-color-sigma";
         public const string DenoiseNormalSigma    = "--denoise-normal-sigma";
         public const string DenoiseDepthSigma     = "--denoise-depth-sigma";

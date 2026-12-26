@@ -21,9 +21,14 @@
 //     points up" option) negates it, so only then is the FF centre the
 //     conjugate. A maths-convention renderer (imaginary axis up) draws the
 //     same file mirrored top-to-bottom.
-//   • RotateAngle / StretchAngle / StretchAmount and the old Rotate / Ratio
-//     skew transform the view; FF has no view rotation, so those are refused.
-// Every other key (colouring, formula seeds, …) is ignored.
+//   • #1649 — RotateAngle turns the screen offset by e^{iθ} before it is scaled
+//     (common/matrix.cpp polar_composition); FF's turn is clockwise for positive
+//     angles (ViewTurn), so FF's turn is −RotateAngle, with ImagPointsUp too (both
+//     the offset and the plane are conjugated). StretchAmount and the old Rotate /
+//     Ratio skew have no FF equivalent and are refused.
+//   • #1649 — FractalType / Power / UseHybridFormula / SeedR.. / FactorAR.. name the
+//     formula: KfrFormula.
+// Every other key (colouring, …) is ignored.
 
 using System;
 using System.Collections.Generic;
@@ -37,10 +42,21 @@ namespace FracturingFog.ViewState
     public sealed record KfrLocation(string Re, string Im, double KfZoom, int? Iterations, bool ImagPointsUp,
                                      double KfZoomLog10 = double.NaN)
     {
+        /// <summary>#1649 — the file's formula as an FF type.</summary>
+        public KfrFormula Formula { get; init; } = new() { Name = "Mandelbrot, power 2", Type = FractalType.Mandelbrot };
+
+        /// <summary>#1649 — FF's view turn in degrees (clockwise), −180..180.</summary>
+        public double TurnDeg { get; init; }
+
         /// <summary>Limbs per coordinate: octuple-double, as the batch / view state carry.</summary>
         public const int Limbs = 8;
 
-        /// <summary>FF's zoom for a W×H frame (Mandelbrot: 3.5 / zoom over max(W, H)); past
+        /// <summary>#1649 — why FF cannot draw the formula at this zoom (log10), or null.</summary>
+        public string? TooDeep(double zoomLog10)
+            => zoomLog10 <= Math.Log10(Formula.MaxZoom) ? null
+             : $"its formula, {Formula.Name}, renders in Fracturing Fog to zoom {Formula.MaxZoom:0E0} only; this view is at 1e{zoomLog10:0.#}.";
+
+        /// <summary>FF's zoom for a W×H frame (2D types: 3.5 / zoom over max(W, H)); past
         /// double's range, saturated (read <see cref="FfZoomLog10"/>).</summary>
         public double FfZoom(int width, int height)
             => PastDouble
@@ -109,22 +125,35 @@ namespace FracturingFog.ViewState
                 iter = n;
             }
 
-            // Only the plain Mandelbrot set z² + c imports (KF formula 0, power 2).
-            if (!IsNumber(kv, "FractalType", 0) || !IsNumber(kv, "Power", 2))
-                { error = $"only the Mandelbrot set imports (FractalType 0, Power 2); this file has FractalType {Get(kv, "FractalType")}, Power {Get(kv, "Power")}."; return false; }
-            foreach (var (key, plain) in new[] { ("RotateAngle", 0.0), ("StretchAngle", 0.0), ("StretchAmount", 0.0), ("Rotate", 0.0), ("Ratio", 360.0) })
+            // StretchAngle alone changes nothing: it is the direction of StretchAmount.
+            foreach (var (key, plain) in new[] { ("StretchAmount", 0.0), ("Rotate", 0.0), ("Ratio", 360.0) })
                 if (!IsNumber(kv, key, plain))
-                    { error = $"{key} is {kv[key]}: the view is rotated or stretched, and FF has no view rotation."; return false; }
+                    { error = $"{key} is {kv[key]}: the view is stretched or skewed, which Fracturing Fog cannot do."; return false; }
+            double angle = 0;
+            if (kv.TryGetValue("RotateAngle", out string? ras)
+                && (!double.TryParse(ras, NumberStyles.Float, CultureInfo.InvariantCulture, out angle) || !double.IsFinite(angle)))
+                { error = $"RotateAngle '{ras}' is not a number."; return false; }
 
             bool up = kv.TryGetValue("ImagPointsUp", out string? ups)
                       && int.TryParse(ups, NumberStyles.Integer, CultureInfo.InvariantCulture, out int u) && u != 0;
-            location = new KfrLocation(re, im, zoom, iter, up, zoomLog10);
-            error = null;
+            if (!KfrFormula.TryRead(kv, up, out var formula, out error)) return false;
+            location = new KfrLocation(re, im, zoom, iter, up, zoomLog10)
+            {
+                Formula = formula!,
+                TurnDeg = angle == 0 ? 0 : -Math.IEEERemainder(angle, 360),
+            };
             return true;
         }
 
-        private static string Get(Dictionary<string, string> kv, string key)
-            => kv.TryGetValue(key, out string? v) ? v : "(absent)";
+        /// <summary>#1649 — <see cref="TryParse"/> for the probes that render the plain, level Mandelbrot set.</summary>
+        public static bool TryParseMandelbrot(string text, out KfrLocation? location, out string? error)
+        {
+            if (!TryParse(text, out location, out error)) return false;
+            if (location!.Formula.Type == FractalType.Mandelbrot && location.TurnDeg == 0) return true;
+            error = $"only a level Mandelbrot location is used here, not {location.Formula.Name}, turned {location.TurnDeg:0.###} degrees.";
+            location = null;
+            return false;
+        }
 
         // Absent counts as the plain value (KF's defaults).
         private static bool IsNumber(Dictionary<string, string> kv, string key, double plain)

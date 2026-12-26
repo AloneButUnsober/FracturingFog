@@ -300,6 +300,10 @@ namespace FracturingFog.Cli
             new("FF_LEAK_DEBUG_FORCEGC", EnvVarKind.Toggle, EnvVarGroup.Diagnostics,
                 "Force a garbage collection before each leak-diagnostic report.", "off", Developer: true),
 
+            new("FF_TEST_DATA_DIR", EnvVarKind.Text, EnvVarGroup.Test,
+                "Folder where the test suite keeps the settings, libraries and caches it writes, one subfolder per run. Unset = the temporary folder.",
+                "unset", "#1210", Developer: true),
+
             // ── Probes (--xxxprobe measurement programs, Probes/) ───────────────
             Probe("FF_DEEPCOST_DUMP", "--deepcostprobe", "A/B dump target.", "#1613"),
             Probe("FF_DEEPCOST_EPS", "--deepcostprobe", "tolerance option.", "#1613"),

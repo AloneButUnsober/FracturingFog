@@ -112,7 +112,7 @@
             <Grid IsVisible="{Binding IsMultibrot}" ColumnDefinitions="160,*">
                 <TextBlock Grid.Column="0" Text="Exponent d:" VerticalAlignment="Center" />
                 <NumericUpDown Grid.Column="1"
-                               Minimum="2" Maximum="8" Increment="1" FormatString="F0"
+                               Minimum="2" Maximum="12" Increment="1" FormatString="F0"
                                Value="{Binding MultibrotExponent, Mode=TwoWay}" Margin="0,2" />
             </Grid>
 

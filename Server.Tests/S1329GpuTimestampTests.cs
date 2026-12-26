@@ -182,14 +182,21 @@ public sealed class S1329GpuTimestampTests(ITestOutputHelper output) : IDisposab
             if (VulkanHostMemory.IsOnDeviceLocalHeap(ctx.Vk, ctx.PhysicalDevice, hostType))
                 Assert.Skip($"{ctx.PickedName}: unified memory, nothing is staged");
         }
-        GpuStageTimes Run(VulkanBufferPlacement p) { using var k = Kernel(p); Perturb(k, 128, 96, 2000); return Perturb(k, 128, 96, 2000); }
+        bool autoInVram = false;
+        GpuStageTimes Run(VulkanBufferPlacement p)
+        {
+            using var k = Kernel(p);
+            Perturb(k, 128, 96, 2000);
+            if (p == VulkanBufferPlacement.Auto) autoInVram = k.OutputsInVram;
+            return Perturb(k, 128, 96, 2000);
+        }
         var host = Run(VulkanBufferPlacement.HostOnly);
         var auto = Run(VulkanBufferPlacement.Auto);
         var dev = Run(VulkanBufferPlacement.DeviceOutputs);
-        output.WriteLine($"host: {host}\nauto: {auto}\ndevice-outputs: {dev}");
+        output.WriteLine($"host: {host}\nauto: {auto}\ndevice-outputs: {dev}\nauto keeps the outputs in {(autoInVram ? "VRAM" : "host memory")}");
         Assert.Equal(0, host.UploadMs);
         Assert.Equal(0, host.CopyOutMs);
-        Assert.Equal(0, auto.CopyOutMs);     // outputs stay host-cached in auto
+        Assert.Equal(autoInVram, auto.CopyOutMs > 0);   // auto keeps the outputs where this device is faster (#2294)
         Assert.True(auto.UploadMs > 0, "auto stages the orbit: an upload stage");
         Assert.True(dev.CopyOutMs > 0, "device-outputs stages the frame: a copy-out stage");
     }

@@ -32,6 +32,7 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     private readonly Action? _slideshowToggle;
     private readonly Func<bool>? _slideshowIsRunning;
     private readonly AudioBackendCapabilities _capabilities;
+    private readonly IAudioRecordingControl? _recording;
     private IBeatDetectorTuning? _tuning;
     private float _origSensitivity;
     private float[]? _origWeights;
@@ -57,7 +58,8 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
         IReadOnlyList<AudioBindingRowViewModel>? bindingRows = null,
         AudioRecipePickerViewModel? audioRecipes = null,
         Func<IBeatSource?>? liveSourceProvider = null,
-        Func<bool>? isCapturing = null)
+        Func<bool>? isCapturing = null,
+        IAudioRecordingControl? recording = null)
     {
         ArgumentNullException.ThrowIfNull(current);
         BindingRows = bindingRows ?? Array.Empty<AudioBindingRowViewModel>();
@@ -69,6 +71,8 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
         _slideshowToggle = slideshowToggle;
         _slideshowIsRunning = slideshowIsRunning;
         _capabilities = capabilities;
+        _recording = recording;
+        _addToExports = _working.Enabled;
 
         _source = _working.Source;
         _filePath = _working.FilePath ?? string.Empty;
@@ -128,9 +132,26 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
             RefreshSlideshowState();
         });
 
+        RecordCommand = ReactiveCommand.Create(() =>
+        {
+            if (_recording == null) return;
+            _recordError = null;
+            if (_recording.IsRecording) _recording.Stop();
+            else _recordError = _recording.Start();
+            UpdateRecorder();
+        });
+        UseRecordingCommand = ReactiveCommand.Create(() =>
+        {
+            if (_recording?.Last?.Path is not { } path) return;
+            FilePath = path;                     // before the source, so it is opened once
+            AddToExports = true;
+            Source = AudioSourceKind.File;
+        });
+
         UpdateSourceFlags();
         RefreshSlideshowState();
         UpdateMeters();
+        UpdateRecorder();
         _applyLive = true;
     }
 
@@ -281,6 +302,77 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
         };
         try { CapturePreviewRequested?.Invoke(this, preview); } catch { }
     }
+
+    private bool _addToExports;
+    /// <summary>Put the File source's audio into videos exported from the app (#435).
+    /// Stored as <see cref="AudioSettings.Enabled"/>, which nothing else reads.</summary>
+    public bool AddToExports { get => _addToExports; set => this.RaiseAndSetIfChanged(ref _addToExports, value); }
+
+    // ── #773 record the live audio ──
+    private string? _recordError;
+
+    /// <summary>The form can record (not when nested without a host recorder), and the
+    /// source is one worth recording: a file already is one.</summary>
+    public bool ShowRecorder => _recording != null && (_source != AudioSourceKind.File || _isRecording);
+
+    private bool _isRecording;
+    public bool IsRecording
+    {
+        get => _isRecording;
+        private set
+        {
+            if (!this.RaiseAndSetIfChangedReturnsChanged(ref _isRecording, value)) return;
+            this.RaisePropertyChanged(nameof(RecordButtonText));
+            this.RaisePropertyChanged(nameof(ShowRecorder));
+        }
+    }
+    public string RecordButtonText => _isRecording ? "■ Stop recording" : "● Record";
+
+    private bool _canRecord;
+    public bool CanRecord { get => _canRecord; private set => this.RaiseAndSetIfChanged(ref _canRecord, value); }
+
+    private string _recordText = string.Empty;
+    public string RecordText { get => _recordText; private set => this.RaiseAndSetIfChanged(ref _recordText, value); }
+
+    private bool _hasRecording;
+    /// <summary>A finished recording waits to be used as the File source.</summary>
+    public bool HasRecording { get => _hasRecording; private set => this.RaiseAndSetIfChanged(ref _hasRecording, value); }
+
+    public ReactiveCommand<Unit, Unit> RecordCommand { get; }
+    public ReactiveCommand<Unit, Unit> UseRecordingCommand { get; }
+
+    private void UpdateRecorder()
+    {
+        if (_recording == null) return;
+        bool on = _recording.IsRecording;
+        IsRecording = on;
+        CanRecord = on || _recording.CanRecord;
+        var last = _recording.Last;
+        HasRecording = !on && last?.Path != null;
+        RecordText = _recordError != null ? "Could not start recording: " + _recordError
+            : on ? (_recording.Elapsed > TimeSpan.Zero
+                ? $"Recording, {Clock(_recording.Elapsed)}. It goes on when this form closes."
+                : "Waiting for the first sound…")
+            : last != null ? DescribeRecording(last)
+            : "Save the live audio to a WAV file, to drive and sound an export later.";
+    }
+
+    /// <summary>What became of a recording, in one line (also the host's status line).</summary>
+    public static string DescribeRecording(AudioRecordingResult r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        string saved = r.Path != null ? $"Saved {Clock(r.Duration)} to {r.Path}" : "Nothing was heard, so no file was made.";
+        return r.End switch
+        {
+            AudioRecordingEnd.SourceChanged => "The audio source changed, so the recording ended. " + saved,
+            AudioRecordingEnd.SizeLimit => "The recording reached the largest file size and ended. " + saved,
+            AudioRecordingEnd.Failed => $"The recording failed ({r.Error}). " + (r.Path != null ? saved : "No file was made."),
+            _ => saved,
+        };
+    }
+
+    private static string Clock(TimeSpan t)
+        => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : t.ToString(@"m\:ss", CultureInfo.InvariantCulture);
 
     private string _listenText = "Audio capture is off";
     /// <summary>Whether the analyzer is hearing anything, in words.</summary>
@@ -454,6 +546,7 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     public void Tick()
     {
         UpdateMeters();
+        UpdateRecorder();
         RefreshSlideshowState();
     }
 
@@ -461,6 +554,7 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     {
         FileModeEnabled = _source == AudioSourceKind.File;
         SynthControlsEnabled = _source == AudioSourceKind.FractalSynth;
+        this.RaisePropertyChanged(nameof(ShowRecorder));
     }
 
     private void UpdateMeters()
@@ -540,6 +634,7 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
 
     private void Commit()
     {
+        _working.Enabled = _addToExports;
         _working.Source = _source;
         _working.FilePath = string.IsNullOrWhiteSpace(_filePath) ? null : _filePath;
         _working.Sensitivity = _sensitivityPercent / 100f;

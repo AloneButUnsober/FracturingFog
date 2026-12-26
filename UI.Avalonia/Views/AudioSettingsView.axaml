@@ -57,6 +57,21 @@
                 <TextBox Grid.Column="1" Text="{Binding FilePath, Mode=TwoWay}" />
                 <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseFileCommand}" Padding="10,4" />
             </Grid>
+            <CheckBox Content="Add this file's audio to exported videos" IsVisible="{Binding FileModeEnabled}"
+                      IsChecked="{Binding AddToExports, Mode=TwoWay}"
+                      ToolTip.Tip="Recorded Video Zooms and slideshows get this file as their sound, from its start, cut to the shorter of the two. Needs ffmpeg." />
+
+            <!-- #773 — record the live audio, then use it as the File source -->
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding ShowRecorder}">
+                <Button Grid.Column="0" Content="{Binding RecordButtonText}" Command="{Binding RecordCommand}"
+                        IsEnabled="{Binding CanRecord}" Padding="10,4" VerticalAlignment="Center"
+                        ToolTip.Tip="Write what is being heard to a new WAV file in your Music folder, under FracturingFog. Starts with the first sound; ends when you stop it or change the source." />
+                <TextBlock Grid.Column="1" Text="{Binding RecordText}" Foreground="#9AACA0" FontSize="11"
+                           TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Content="Use this recording" Command="{Binding UseRecordingCommand}"
+                        IsVisible="{Binding HasRecording}" Padding="10,4" VerticalAlignment="Center"
+                        ToolTip.Tip="Switch the source to File with this recording, so exports follow it and carry its sound." />
+            </Grid>
 
             <!-- Fractal synth settings (synth source only) -->
             <StackPanel Spacing="4" IsVisible="{Binding SynthControlsEnabled}">

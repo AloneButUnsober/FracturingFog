@@ -167,25 +167,30 @@ public sealed class S1330PanReuseTests(ITestOutputHelper output)
     {
         // A complete frame, then one cancelled while its rows are being written:
         // the buffers are half new, so the next pan must not reuse them.
-        const int w = 960, h = 540;
+        // A Windows timer fires up to 16 ms late, so on a fast machine the frame grows until one is caught.
         var v = Dd;
-        var c = new MandelbrotCalculator(w, h)
-        {
-            Quality = QualityPreset.Extreme, CenterX = v.Cx[0], CenterXLo = v.Cx[1], CenterY = v.Cy[0], CenterYLo = v.Cy[1],
-            Zoom = v.Zoom, MaxIterations = v.MaxIter, ColorMap = Hsv, ImageWidth = w, ImageHeight = h, LatticeAligned = true,
-        };
-        c.Calculate(CancellationToken.None);
         bool cancelledMidFrame = false;
-        for (int attempt = 0; attempt < 6 && !cancelledMidFrame; attempt++)
+        foreach (var (w, h) in new[] { (960, 540), (1920, 1080), (3840, 2160) })
         {
-            c.Calculate(CancellationToken.None);   // a reusable frame before each try
-            using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(5 + 5 * attempt));
-            try { c.Calculate(cts.Token); }
-            catch (OperationCanceledException) { cancelledMidFrame = true; }
+            var c = new MandelbrotCalculator(w, h)
+            {
+                Quality = QualityPreset.Extreme, CenterX = v.Cx[0], CenterXLo = v.Cx[1], CenterY = v.Cy[0], CenterYLo = v.Cy[1],
+                Zoom = v.Zoom, MaxIterations = v.MaxIter, ColorMap = Hsv, ImageWidth = w, ImageHeight = h, LatticeAligned = true,
+            };
+            c.Calculate(CancellationToken.None);
+            for (int attempt = 0; attempt < 6 && !cancelledMidFrame; attempt++)
+            {
+                c.Calculate(CancellationToken.None);   // a reusable frame before each try
+                using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(5 + 5 * attempt));
+                try { c.Calculate(cts.Token); }
+                catch (OperationCanceledException) { cancelledMidFrame = true; }
+            }
+            if (!cancelledMidFrame) continue;
+            Assert.False(c.CalculatePanned(4, 4, CancellationToken.None), "reused a cancelled frame");
+            Assert.Equal((long)w * h, c.LastFrameComputedPixels);
+            break;
         }
         Assert.True(cancelledMidFrame, "precondition: could not cancel a frame mid-way");
-        Assert.False(c.CalculatePanned(4, 4, CancellationToken.None), "reused a cancelled frame");
-        Assert.Equal((long)w * h, c.LastFrameComputedPixels);
     }
 
     [Fact]

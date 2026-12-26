@@ -398,7 +398,8 @@ namespace FracturingFog.Hosting
             global::FracturingFog.UI.Avalonia.ViewModels.AudioRecipePickerViewModel? audioRecipes = null,
             Func<global::FracturingFog.Audio.IBeatSource?>? liveSourceProvider = null,
             Action<AudioSettings>? previewCapture = null,
-            Func<bool>? isCapturing = null)
+            Func<bool>? isCapturing = null,
+            global::FracturingFog.Audio.IAudioRecordingControl? recording = null)
         {
             var tcs = new TaskCompletionSource<bool>();
 
@@ -422,7 +423,8 @@ namespace FracturingFog.Hosting
                     bindingRows: bindingRows,
                     audioRecipes: audioRecipes,
                     liveSourceProvider: liveSourceProvider,
-                    isCapturing: isCapturing);
+                    isCapturing: isCapturing,
+                    recording: recording);
                 // #2084 — listen to the source card the user picks while the form is open.
                 if (previewCapture != null)
                     vm.CapturePreviewRequested += (_, s) => previewCapture(s);

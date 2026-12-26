@@ -136,11 +136,7 @@ public sealed class UserSystemVolumeD3D11Kernel : IUserSystemVolumeKernel
                     _ctx.Dispatch((uint)((end - start + UserSystemVolumeKernelSource.GroupSize - 1) / UserSystemVolumeKernelSource.GroupSize), 1, 1);
                     _ctx.End(_done);
                     _ctx.Flush();
-                    while (_ctx.GetData(_done, IntPtr.Zero, 0, AsyncGetDataFlags.None).Code != 0)
-                    {
-                        if (ct.IsCancellationRequested) break;
-                        Thread.Yield();
-                    }
+                    _ctx.WaitFor(_done, ct);
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                     LongestPassMs = Math.Max(LongestPassMs, ms);
                     _bandPixels = VolumeBandOrder.NextBand(end - start, ms, BandTargetMs);

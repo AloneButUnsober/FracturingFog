@@ -253,6 +253,7 @@ On the Mandelbrot set, **Detect period** and **Zoom to minibrot** also work past
 - **Julia morph** works past 1e100 too (#1876): the step is taken on the minibrot's exact centre, at any depth; a step from a shallower view that would pass 1e100 carries on instead of being refused.
 - **Julia morph waits for each layer** (#1827): the next click is taken once the new layer is on screen. Until then the window still shows the previous layer, and the status line says *Rendering it*. Deep layers can take a few seconds.
 - **Import .kfr** accepts locations past 1e100 and past 1e308 (#1876), with the file's full centre digits; `--batch --kfr` does the same.
+- **Import .kfr** also sets the fractal type, its parameters and the view's turn (#1649), so there is no need to switch to Mandelbrot first. A Kalles Fraktaler formula that is not one of FF's types opens as a User Equation. The status line says what the file became, or why it was refused. See [Kalles Fraktaler locations](Capture-Guide.md#kalles-fraktaler-locations-1615).
 
 **Other families by a spiral point (#1954).** On Multibrot, Burning Ship and Tricorn, the minibrots right next to a spiral or branch point can be too fine for double precision, even in a shallow view. Double precision then can't tell a minibrot from a near miss. In that case:
 - **Zoom to minibrot** searches the view again in arbitrary precision, which takes a few seconds. It jumps only to a real minibrot, or says there is none. It no longer jumps to a point that only looks like one.
@@ -354,6 +355,8 @@ by the real batch parser.
   unused in this mode. The yellow banner lists live effects the command can't express.
 - **Run** runs the command in the background. A progress bar shows the frame count and ETA, and the
   run log folds away. **Cancel** stops it.
+- **Benchmarks and tests** (#1210). Unfold it to time the program or run its test suite, with a report
+  folder of your choice. See the [Benchmarks Guide](Benchmarks-Guide.md#benchmarks-and-tests-in-the-command-panel-1210).
 
 ### Workspaces and compact panels
 
@@ -945,6 +948,10 @@ Open the **Fractured Waves** form from Control Center → Capture → Slideshow 
 
 A source this OS can't capture is dimmed ("Not available here"); it can still be picked and saved.
 
+**Record** (every source but File) writes what is being heard to a WAV file in your Music folder; **Use this recording** then makes that file the source, so exports can follow it and carry its sound. The recording goes on when the form closes. See [Recording live audio](Slideshow-AudioReactive-Guide.md#recording-live-audio).
+
+**Add this file's audio to exported videos** (File only) puts the file under recorded Video Zooms and slideshows. It needs ffmpeg.
+
 **Live analyzer** — shows what the beat detector hears, so it is tuned by eye instead of blind. The form turns audio capture on while it is open (the line beside the heading says "Listening to system audio", or whichever source is picked) and off again when it closes, unless something else still needs it (an audio-reactive slideshow, an audio binding, beat sync). Clicking another source card switches what it listens to straight away; the saved source is used again after Cancel.
 
 - **Band bars**: Bass, LowMid, Mid, HighMid and High levels right now. The yellow handle in each bar is that band's **beat weight** (0–200 %, 100 % at mid-height). Drag it up to make that band count more toward beat detection: Bass for kick drums, HighMid for hats. **Reset weights** puts all five back to 100 %. (This replaces the old EQ sliders.)
@@ -1253,6 +1260,15 @@ See [ClientServer-UserGuide.md](ClientServer-UserGuide.md) for a full walkthroug
 | High | 1×10²² | 512 – 16384 | ×1.12 | SP → DD @ 10¹² |
 | Ultra | 5×10²⁷ | 1024 – 65536 | ×1.08 | SP → DD @ 10¹² |
 | Extreme | 5×10⁵⁸ | 2048 – 131072 | ×1.06 | SP → DD → QD |
+
+**Anti-aliasing samples** (Navigate → **AA samples**, #2027). How many points are worked out inside each
+pixel and averaged, for smooth edges. **Tier default** keeps the tier's own: 1 on Draft and
+Standard, 4 on High and Unbounded, 16 on Ultra and Extreme, plus the extra samples a still view adds while it settles.
+**1** turns anti-aliasing off, the settling samples included: the fastest, and what a one-sample benchmark
+draws. **4**, **9** and **16** take about that many times the work of 1. The tier still sets the iterations and
+precision. The choice is kept between runs, not stored in regions, and used for posters, wallpaper and
+saved images too. The Command panel writes it as `--aa-samples`, and the perf HUD shows an `aa` line when it
+differs from the tier. While it differs, live cluster mode renders on this machine only.
 
 Auto-promotion is transparent — status bar shows the live label (SP / DD / QD / AVX2 / PT / BLA / QD-PT; a trailing `LA` — e.g. `QD-PT LA` — when the LA stages rendered the frame).
 

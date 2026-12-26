@@ -201,11 +201,7 @@ public sealed class OdeD3D11Kernel : IOdeTraceKernel
                 _ctx.CopyResource(cStage, cBuf);
                 _ctx.End(_done);
                 _ctx.Flush();
-                while (_ctx.GetData(_done, IntPtr.Zero, 0, AsyncGetDataFlags.None).Code != 0)
-                {
-                    if (ct.IsCancellationRequested) break;
-                    Thread.Yield();
-                }
+                _ctx.WaitFor(_done, ct);
                 // #2215 review — a cancelled wait cut the pass time short: never steer (or teach) on it.
                 // The dispatch may still be running; D3D11 keeps its resources alive until it ends.
                 if (ct.IsCancellationRequested) break;

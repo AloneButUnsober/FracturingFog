@@ -888,6 +888,14 @@ public sealed partial class FractalParamsViewModel
         get => _p.Lighting.DofThinLens;
         set { MutateLighting(r => r.Fx.DofThinLens = value); this.RaisePropertyChanged(); Fire(); }
     }
+    // #1470: the denoiser's speed against quality.
+    public System.Collections.Generic.IReadOnlyList<FracturingFog.Models.OidnQuality> OidnQualities { get; } =
+        System.Enum.GetValues<FracturingFog.Models.OidnQuality>();
+    public FracturingFog.Models.OidnQuality OidnQuality
+    {
+        get => _p.Lighting.OidnQuality;
+        set { MutateLighting(r => r.Fx.OidnQuality = value); this.RaisePropertyChanged(); Fire(); }
+    }
     // #1338 — Intel Open Image Denoise on the finished 3D / relief frame.
     public bool OidnDenoise
     {

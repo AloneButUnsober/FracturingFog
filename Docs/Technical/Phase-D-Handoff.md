@@ -328,8 +328,8 @@ That correctness work is F10.3.
    the Control Center (separate XAML, shared VM) — add both when touching Post-FX.
 2. **F11b GPU deband** — still needs on-device visual sign-off (runtime-compiled
    HLSL; no GPU render with `DitherEnabled=true` has run yet). See the F11b section.
-3. **F10.6 "flatten over background" export option** — optional, previously
-   declined; revisit only if wanted.
+3. **F10.6 "flatten over background" export option** — ✅ shipped in #1283: Poster
+   form *Flatten over a colour* and `--flatten`.
 
 ## Housekeeping / constraints
 

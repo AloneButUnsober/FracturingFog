@@ -1880,8 +1880,7 @@ void CSAnyEscaped(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 // from a real time.
                 _ctx.End(_buddhaDone!);
                 _ctx.Flush();
-                while (_ctx.GetData(_buddhaDone!, IntPtr.Zero, 0, AsyncGetDataFlags.None).Code != 0)   // S_FALSE until done
-                    System.Threading.Thread.Yield();
+                _ctx.WaitFor(_buddhaDone!);
                 return (System.Diagnostics.Stopwatch.GetTimestamp() - tChunk) * 1000.0
                        / System.Diagnostics.Stopwatch.Frequency;
             }

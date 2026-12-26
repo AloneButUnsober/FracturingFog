@@ -141,6 +141,10 @@ CI (`help-checks.yml`) runs both on PRs that touch `Docs/`, the help model,
 the UI or DocSiteGen.
 Add tests for new behavior where practical.
 
+The Command panel's **Benchmarks and tests** box runs the same commands (#1210). Set
+`FF_TEST_DATA_DIR` to a folder to keep the settings, libraries and caches a test run writes; each
+run gets its own subfolder. Unset, they go to `FracturingFog.Tests` in the temporary folder.
+
 **Fast and slow tests (#2125).** About 280 of the ~11,000 tests take over 5 s each
 when run alone, and they take most of the suite's time. They carry
 `[Trait(TestSpeed.Name, TestSpeed.Slow)]`, so the fast set runs in minutes while

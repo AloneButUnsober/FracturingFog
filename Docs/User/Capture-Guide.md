@@ -63,13 +63,13 @@ want to *do* with it, and the rest follows:
 > animated GIF and PNG sequence only.
 
 > [!NOTE]
-> **Audio in exports (#435).** When Audio settings are **Enabled** with **Source = File**, the
-> chosen audio file is muxed into the exported video after encoding — Video Zoom, the image
+> **Audio in exports (#435).** With **Source = File** and **Add this file's audio to exported videos**
+> ticked in Fractured Waves, the chosen audio file is muxed into the exported video after encoding — Video Zoom, the image
 > Slideshow's *Convert*, and the lossless *encode* paths all attach it (AAC, trimmed to the shorter
 > of video/audio). Because the audio-reactive analysis and the mux both start from the file at
-> `t = 0` at a constant frame rate, the result is frame-accurate. Streamed sources (System Loopback /
-> Microphone) are not muxed yet — capturing a live stream to a file for later render is tracked
-> separately (#773). The status line shows "(with audio)" when a track was attached; a mux failure
+> `t = 0` at a constant frame rate, the result is frame-accurate. A streamed source (System Loopback /
+> Microphone) is recorded to a file first and that file used as the source (#773):
+> [Recording live audio](Slideshow-AudioReactive-Guide.md#recording-live-audio). The status line shows "(with audio)" when a track was attached; a mux failure
 > is non-fatal and keeps the silent video.
 
 ---
@@ -155,6 +155,9 @@ with the output resolution.
 The Gamma slider applies too, and a poster or wallpaper takes the live view's whole grade exactly as the screen
 shows it. Until #2290 interactive exports dropped the Adaptive slider.
 
+**Flatten over a colour** (#1283, off to start with) paints one colour, white unless you pick another, behind every
+see-through pixel, so the file is fully opaque.
+
 24 × 36 in at 300 DPI is 7200 × 10800 px, 77.8 MP. The read-out shows the pixels, the estimated memory and,
 after a preview, the estimated time. A yellow warning appears if the poster may need more than half the free
 memory.
@@ -184,6 +187,11 @@ FracturingFog.exe --batch --region "Seahorse Valley" --width 7200 --height 10800
 - `--view-turn DEG` turns the view by any angle, clockwise, as the live view's **Turn (°)**
   (Control Center → Navigate, #2223). It is a still's flag; a scene's 2D camera track turns a video.
 - `--watermark-name NAME` uses a saved watermark.
+- `--flatten "#RRGGBB"` is *Flatten over a colour* (#1283). It also works for videos and slideshows. Some themes have
+  see-through colours, and `--interior-alpha` below 255 makes the inside see-through. A PNG keeps that transparency
+  unless the view's 2D background covers it, and some print shops and viewers show it wrongly. Flattening gives them
+  a plain opaque file. The bars of *Fit with bars* are flattened too. The Command panel writes this flag when the
+  view's 2D background is a solid colour, and warns when it is a gradient, an image or transparent.
 
 ### Remote poster
 
@@ -749,6 +757,12 @@ The user-code types (User Equation, Sandbox, User Bulb) need their equation:
 
 - A `--region` of that type also carries its equation.
 
+An equation that does not compile stops the render: the reason goes to the error output, no picture or
+video is written and the exit code is 2 (#2388). User Potential, User Hamiltonian and User System texts are
+checked the same way. A z₀ seed, bailout condition, DE body or distance body that does not compile is left out
+of the render, with a message. A slideshow leaves out regions that do not compile. A scene with such a shot is
+not rendered (exit code 4); the message names the shot.
+
 The settings that differ from the defaults go in `--param`: `UserEquationSeed`,
 `UserEquationEscapeRadius`, `UserEquationBailoutCondition`,
 `UserEquationBailoutReplacesModulus`, `UserEquationColorInterior`, `UserEquationSmoothing`,
@@ -808,20 +822,44 @@ FracturingFog.exe --batch --x "-0.24905543435932342|-6.604062758348074e-18" ^
 
 ### Kalles Fraktaler locations (#1615)
 
-`--kfr FILE` takes the centre, zoom and iteration count from a Kalles Fraktaler
+`--kfr FILE` takes the formula, centre, zoom, turn and iteration count from a Kalles Fraktaler
 location (`.kfr`, the format of Karl Runmo's Kalles Fraktaler and Claude
 Heiland-Allen's KF 2+). The centre is split from the file's full decimal into limbs,
-so a deep location renders exactly. `--x`, `--y`, `--zoom` and `--iter` override the
-file's values. In the app, **Explore > Coordinates > Import .kfr…** does the same for
-the live view.
+so a deep location renders exactly. `--x`, `--y`, `--zoom`, `--iter`, `--view-turn` and
+`--param` override the file's values. In the app, **Control Center > Navigate > Location >
+Import .kfr…** does the same for the live view.
 
 ```
 FracturingFog.exe --batch --kfr C:\kf\mini-p128.kfr --width 3840 --height 2160 --out C:\out\mini.png
 ```
 
-Only Mandelbrot locations (KF `FractalType: 0`, `Power: 2`) import. A rotated or
-stretched view (`RotateAngle`, `StretchAmount`, …) is refused, because FF has no
-view rotation. Colouring keys are ignored.
+**Formulas (#1649).** The file sets the fractal type, so leave `--fractal` out. The log line
+says what it became:
+
+| KF formula | In Fracturing Fog |
+|------------|-------------------|
+| Mandelbrot, power 2 | Mandelbrot |
+| Mandelbrot, powers 3 to 12 | Multibrot with that exponent |
+| Burning Ship, power 2; Mandelbar, power 2 | Burning Ship; Tricorn |
+| Nova, Newton Nova | Nova |
+| every other built-in formula, and hybrid formulas | a User Equation, for example `fold(z)^3 + c` for Burning Ship power 3 |
+
+A User Equation keeps KF's *Factor A*, start value (`SeedR` / `SeedI`) and, for the exponential,
+sine, cosine and similar maps, its bailout radius. In the app you can go on editing it in the
+**User Equation** editor, and save it there.
+
+These are refused, with a message that names the formula or the key:
+
+- Omnibrot and Mandelbrot Variation 5 with a start value of 0, because they divide by z.
+- A hybrid that alternates between several formulas.
+- A view past zoom 1e13 of a formula FF renders in double precision only: Polarbrot, the
+  Halley, Schroder and Householder Novas, Omnibrot, Mandelbrot Variation 5, and any formula
+  but Nova with a start value other than 0. All the others go as deep as the Mandelbrot set.
+- A stretched or skewed view (`StretchAmount`, or `Ratio` / `Rotate` in old files).
+
+**Turned views.** `RotateAngle` becomes the view's **Turn**, or `--view-turn` with the opposite sign:
+KF counts the other way. Only a still image can be turned, so a video from such a file is refused.
+Colouring keys are ignored.
 
 To convert a location by hand, two conventions differ:
 
@@ -830,7 +868,9 @@ To convert a location by hand, two conventions differ:
   × 0.4921875 at 3840×2160, × 0.875 for a square or portrait frame.
 - **Imaginary axis.** By default both programs draw the imaginary axis growing
   *down* the image, so `Im` carries over as it is. A file saved with KF's
-  "imaginary axis points up" option (`ImagPointsUp: 1`) needs `−Im`. A renderer
+  "imaginary axis points up" option (`ImagPointsUp: 1`) needs `−Im`. A formula that is not
+  symmetric about the real axis, such as the Burning Ship, must be mirrored as well; the import
+  does that by writing it as a User Equation. A renderer
   that follows the maths convention (imaginary axis up) draws the same file
   mirrored top to bottom. The Mandelbrot set is symmetric about the real axis,
   so `−Im` gives the mirrored view there.
@@ -1107,7 +1147,7 @@ Exit codes:
 |---|---|
 | 0 | success |
 | 1 | unhandled runtime error |
-| 2 | bad command-line argument |
+| 2 | bad command-line argument, or an equation that does not compile |
 | 3 | --lossless selected but ffmpeg.exe not found |
 | 4 | ffmpeg encode pass failed |
 | 5 | remote: render preset or connection not found |
@@ -1140,6 +1180,31 @@ Headless renders follow the same rule but the other way round: the watermark is
 **on by default** for every `--batch` mode, and you pass `--no-watermark` to drop
 it. See [Watermark (on by default)](#watermark-on-by-default) under the Batch CLI
 section.
+
+### Picture data in a custom watermark
+
+A watermark made in the Watermark Editor can carry facts about the picture. Type a field in
+**Top text**, or click one under **Insert picture data** to put it at the cursor. For example,
+`{region}, zoom {zoom}, {date}` is drawn as `Seahorse Valley, zoom 1500, 2026-12-26`.
+
+| Field | What is drawn |
+|---|---|
+| `{type}` | the fractal type |
+| `{region}` | the region's name; nothing when the view is not a saved region |
+| `{theme}` | the colour theme |
+| `{x}`, `{y}` | the centre of the picture, to 28 decimals at most |
+| `{zoom}` | the zoom, to 6 digits |
+| `{iterations}` | the iteration limit the picture was made with |
+| `{quality}` | the quality tier |
+| `{size}` | the picture's size in pixels, such as `3840 x 2160` |
+| `{date}` | the day the picture was made, such as `2026-12-26` |
+
+The saved watermark keeps the fields, so each picture shows its own values: on screen, in saved
+images, posters, wallpaper and text art, and in `--batch` stills with `--watermark-name`. A name in
+braces that is not in the table is drawn as typed. The program and version line stays as it is.
+
+The Command panel carries a saved watermark as `--watermark-name`. It reports one that is not in
+the library: an unsaved draft, or a region's own watermark.
 
 ---
 

@@ -94,7 +94,8 @@ namespace FracturingFog.Rendering
             WatermarkDef? activeWatermark,
             (int X, int Y, int W, int H)? selectionRect = null,
             double exportGuideAspect = 0.0,
-            GridLabelSettings? gridLabels = null)
+            GridLabelSettings? gridLabels = null,
+            Func<WatermarkFields>? watermarkFields = null)   // #1546
         {
             if (bgra == null || bgra.Length < width * height) return;
             if (width <= 1 || height <= 1) return;
@@ -116,7 +117,7 @@ namespace FracturingFog.Rendering
                 if (showWatermark)
                     DrawWatermark(canvas, width, height,
                         regionName, themeName, programName, programVersion,
-                        activeWatermark, ink, halo);
+                        activeWatermark, ink, halo, watermarkFields);
 
                 if (selectionRect is { } r && r.W > 0 && r.H > 0)
                     DrawSelectionRect(canvas, width, height, r.X, r.Y, r.W, r.H, ink, halo);
@@ -368,7 +369,7 @@ namespace FracturingFog.Rendering
             string? region, string? theme,
             string? programName, string? programVersion,
             WatermarkDef? activeWatermark,
-            Color ink, Color halo)
+            Color ink, Color halo, Func<WatermarkFields>? fields)
         {
             // Resolve through the shared chain. The shell has already applied
             // precedence and handed us either a fully-realised activeWatermark
@@ -384,7 +385,8 @@ namespace FracturingFog.Rendering
                 themeName: theme ?? string.Empty,
                 programName: programName ?? "Fracturing Fog",
                 programVersion: programVersion ?? string.Empty,
-                defaultTextColor: defaultText);
+                defaultTextColor: defaultText,
+                fields: fields);
 
             // scale 1.0: the live overlay keeps fixed on-screen metrics rather
             // than growing with the window. Export surfaces scale with the

@@ -58,11 +58,22 @@ internal static class Program
             return 2;
         }
 
+        // #1210 — where the pictures and report.txt go (default out/visual-regression).
+        // --no-build checks the Release build that is there: a running program cannot be rebuilt.
+        string? outDir = null;
+        bool build = true;
+        for (int i = 1; i < args.Length; i++)
+        {
+            if (args[i] == "--no-build") build = false;
+            else if (args[i] == "--out" && i + 1 < args.Length) outDir = Path.GetFullPath(args[++i]);
+            else { PrintUsage(); return 2; }
+        }
+
         string verb = args[0].ToLowerInvariant();
         return verb switch
         {
-            "record" => Run(record: true),
-            "verify" => Run(record: false),
+            "record" => Run(record: true, outDir, build),
+            "verify" => Run(record: false, outDir, build),
             "list"   => PrintCases(),
             _        => HelpExit(verb),
         };
@@ -78,8 +89,8 @@ internal static class Program
     private static void PrintUsage()
     {
         Console.WriteLine("Usage:");
-        Console.WriteLine("  dotnet run --project Tools/VisualRegression -- record");
-        Console.WriteLine("  dotnet run --project Tools/VisualRegression -- verify");
+        Console.WriteLine("  dotnet run --project Tools/VisualRegression -- record [--out FOLDER] [--no-build]");
+        Console.WriteLine("  dotnet run --project Tools/VisualRegression -- verify [--out FOLDER] [--no-build]");
         Console.WriteLine("  dotnet run --project Tools/VisualRegression -- list");
         Console.WriteLine();
         Console.WriteLine("Baseline file: " + BaselineFile);
@@ -92,18 +103,23 @@ internal static class Program
         return 0;
     }
 
-    private static int Run(bool record)
+    private static int Run(bool record, string? outDir, bool build)
     {
+        // The same lines on the console and in report.txt beside the pictures.
+        var report = new List<string>();
+        void Say(string line) { report.Add(line); Console.WriteLine(line); }
+        void Fail(string line) { report.Add(line); Console.Error.WriteLine(line); }
+
         string repoRoot = ResolveRepoRoot();
         string baselinePath = Path.Combine(repoRoot, BaselineFile);
-        string workDir = Path.Combine(repoRoot, "out", "visual-regression");
+        string workDir = outDir ?? Path.Combine(repoRoot, "out", "visual-regression");
         Directory.CreateDirectory(workDir);
 
         var cases = DefaultCases();
 
         // Build once, then run every case with --no-build (#1292). A per-case
         // `dotnet run` re-checks the build each time.
-        int buildRc = BuildApp(repoRoot);
+        int buildRc = build ? BuildApp(repoRoot) : 0;
         if (buildRc != 0)
         {
             Console.Error.WriteLine($"Build of {BatchProject} failed (exit {buildRc}).");
@@ -125,7 +141,7 @@ internal static class Program
             int rc = RunBatch(repoRoot, c.Args, pngPath);
             if (rc != 0 || !File.Exists(pngPath))
             {
-                Console.Error.WriteLine($"FAIL  {c.Name}  batch exit={rc}, png missing");
+                Fail($"FAIL  {c.Name}  batch exit={rc}, png missing");
                 failed++;
                 continue;
             }
@@ -135,24 +151,24 @@ internal static class Program
 
             if (record)
             {
-                Console.WriteLine($"REC   {c.Name}  {sha}");
+                Say($"REC   {c.Name}  {sha}");
                 continue;
             }
 
             string? expected = baseline.Cases.Find(r => r.Name == c.Name)?.Sha256;
             if (expected == null)
             {
-                Console.Error.WriteLine($"MISS  {c.Name}  no baseline entry");
+                Fail($"MISS  {c.Name}  no baseline entry");
                 failed++;
             }
             else if (!string.Equals(expected, sha, StringComparison.OrdinalIgnoreCase))
             {
-                Console.Error.WriteLine($"DIFF  {c.Name}  expected={expected[..12]}..  got={sha[..12]}..");
+                Fail($"DIFF  {c.Name}  expected={expected[..12]}..  got={sha[..12]}..");
                 failed++;
             }
             else
             {
-                Console.WriteLine($"OK    {c.Name}");
+                Say($"OK    {c.Name}");
             }
         }
 
@@ -172,7 +188,8 @@ internal static class Program
         }
 
         Console.WriteLine();
-        Console.WriteLine($"{results.Count - failed}/{cases.Count} passed.");
+        Say($"{cases.Count - failed}/{cases.Count} passed.");
+        File.WriteAllLines(Path.Combine(workDir, "report.txt"), report);
         return failed == 0 ? 0 : 1;
     }
 

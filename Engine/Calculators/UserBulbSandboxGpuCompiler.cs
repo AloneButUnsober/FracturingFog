@@ -307,7 +307,7 @@ public sealed class UserBulbSandboxGpuCompiler : IDisposable
         if (i < 0 || j < i) throw new InvalidOperationException("UserBulbShadeKernel template markers missing");
         var region = new StringBuilder();
         region.AppendLine(begin);
-        region.Append(stepFn);
+        region.Append(FracturingFog.Calculators.Gpu.GpuMath.Route(stepFn));   // #2397: the user's sines of anything must end
         // #115 — with the exact derivative the kernel has that distance only: the caller picks it.
         region.AppendLine(exact != null ? ExactDESource(exact) : quatMode ? QuatSandboxDESource : VecSandboxDESource);
         // Not inlined, as in the template: one DE function, ~16 call sites (JIT ~48 s → ~5 s).

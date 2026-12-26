@@ -415,7 +415,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
     /// <summary>Read the live configuration off the shell's MainViewModel as
     /// --batch arguments (plus the fidelity gaps it cannot express), at the
     /// requested output size.</summary>
-    private LiveCommandSeed BuildLiveSeed(int width, int height)
+    public LiveCommandSeed BuildLiveSeed(int width, int height)
     {
         var main = Shell.Main;
         var vs = main.ViewState;
@@ -450,6 +450,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             Iterations  = iter,
             ThemeName   = main.SelectedTheme ?? FracturingFog.Batch.BatchDefaults.ThemeName,
             QualityName = main.SelectedQuality?.Name ?? FracturingFog.Batch.BatchDefaults.QualityName,
+            AaSamples   = Shell.Main.RenderHost.AaSamplesOverride,   // #2027
             Width       = width,
             Height      = height,
             Brightness  = vs.Brightness,
@@ -459,6 +460,9 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             GpuCompute  = Shell.Main.RenderHost.UseGpuCompute,   // #1611 — Ctrl+G off → --gpu off
             GpuDeepZoomToggle = Shell.Main.RenderHost.GpuDeepZoomUserSetting,   // #1787 — a gap until #1788
             InteriorAlpha = fp?.InteriorAlpha ?? 255,   // #363 — now emitted as a flag
+            FlattenColor = fp?.Interior2DBackground == Interior2DBackgroundMode.SolidColor ? fp.Interior2DBgTop : null,   // #1283
+            WatermarkName    = main.WatermarkForCommand.Name,      // #1546
+            WatermarkUnsaved = main.WatermarkForCommand.Unsaved,
             ViewTransform  = vs.ViewTransform,           // S2 (#389) — output tonemap
             ViewExposureEv = vs.ViewExposureEv,
             Qr             = QrCode.Options,            // #1305 — fractal QR code
@@ -538,6 +542,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             Froxel3DQuality      = fp?.Lighting.Froxel3DQuality ?? FracturingFog.Models.FroxelQuality.Balanced,
             Froxel3DShadowSteps  = fp?.Lighting.Froxel3DShadowSteps ?? 0,
             Oidn                 = fp?.Lighting.OidnDenoise ?? false,   // #1338
+            OidnQuality          = fp?.Lighting.OidnQuality ?? FracturingFog.Models.OidnQuality.Default,   // #1470
             FogBackgroundDistance = fp?.Lighting.FogBackgroundDistance ?? FracturingFog.Rendering.Lighting.LightingFxData.DefaultFogBackgroundDistance,
             VolumePaletteStrength = fp?.Lighting.VolumePaletteStrength ?? 0.0,
             Transmission         = fp?.Lighting.Transmission ?? 0.0,        // S5 (#406)

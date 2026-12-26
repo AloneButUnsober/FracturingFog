@@ -310,6 +310,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             Main.RenderHost.GridLabels = s;
             Main.RenderHost.RepaintWithPostFx();
         };
+        // #2027 — anti-aliasing samples (persisted by the menu VM).
+        Main.RenderHost.AaSamplesOverride = FloatingMenu.AaSamples;
+        FloatingMenu.AaSamplesChanged += (_, n) =>
+        {
+            Main.RenderHost.AaSamplesOverride = n;
+            Main.RenderHost.Trigger();
+        };
         FloatingMenu.BypassAccelerationToggled += (_, v) =>
         {
             Main.RenderHost.MandelbrotDisableAcceleration = v;
@@ -2717,6 +2724,26 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         Main.RenderHost.Trigger();
         RegionApplied?.Invoke(this, EventArgs.Empty);
         return true;
+    }
+
+    /// <summary>#1649 — switch the live view to an imported .kfr's formula: its type, parameters or User
+    /// Equation, and a compatible toolbar entry. The caller sets the view and renders; open param editors
+    /// re-read when it calls <see cref="FinishFormulaImport"/>.</summary>
+    internal void ApplyKfrFormula(FracturingFog.ViewState.KfrFormula formula)
+    {
+        var vs = Main.ViewState;
+        if (vs.FractalType == FractalType.AcidWarp) { Main.PaletteCycleEnabled = false; Main.AcidFogAmbientEnabled = false; }
+        vs.FractalType = formula.Type;
+        formula.ApplyTo(vs.FractalParameters);
+        if (formula.Equation != null) Main.RenderHost.CompileUserEquation(formula.Equation);
+        Main.SetFractalTypeSilent(formula.Type);
+        AudioModulation?.Rebind();
+    }
+
+    internal void FinishFormulaImport()
+    {
+        Main.RenderHost.Trigger();
+        RegionApplied?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Raised after a successful region jump has mutated the live

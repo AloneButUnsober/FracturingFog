@@ -1222,6 +1222,9 @@ namespace FracturingFog.Rendering
             lines.Add($"       {_calculator.CenterY:G10}");
             lines.Add($"limbs  X:{lx}/8  Y:{ly}/8   px {_calculator.Width}x{_calculator.Height}");
             lines.Add($"zoom   {zoom:G4}   iter {_calculator.MaxIterations}");
+            if (_calculator.Quality is { } inUse && ViewState.Quality is { } tier   // #2027
+                && (inUse.AaSamples != tier.AaSamples || inUse.TaaMaxSamples != tier.TaaMaxSamples))
+                lines.Add($"aa     {inUse.AaSamples}/px + {inUse.TaaMaxSamples - 1} settling ({tier.Name}: {tier.AaSamples} + {tier.TaaMaxSamples - 1})");
             lines.Add(_lastGpuRoute.HudLine);   // #1173-M — GPU, or CPU and why
             // #1787 — the deep route and where each choice came from (measured / default /
             // env / toggle), on deep frames.
@@ -1716,7 +1719,7 @@ namespace FracturingFog.Rendering
                 // ApplyColorMap only ever assigns non-null); the ! silences the
                 // nullable-oblivious IColorMap read from MandelbrotCalculator.
                 ColorMap = _calculator.ColorMap!,
-                Quality = s.Quality,
+                Quality = EffectiveQuality,   // #2027: the live view's samples
                 // #1380 — an export is a still: run the quality's temporal AA so it
                 // equals the frame the live view settles to. Probes / previews that
                 // reuse this request turn it off.
@@ -1756,6 +1759,7 @@ namespace FracturingFog.Rendering
                 Watermark = watermark,
                 SubText = subText,
                 CustomWatermark = customWatermark,
+                RegionName = RegionName ?? "", ThemeName = ThemeName ?? "",   // #1546: watermark fields
                 // #1554 — a pinned math overlay is part of the picture (hover is not).
                 MathOverlay = MathOverlayEnabled && !ViewState.Is3D && MathOverlayPin is { } mop
                     ? mop with { Steps = MathOverlaySteps } : null,
@@ -1930,7 +1934,7 @@ namespace FracturingFog.Rendering
             _turnDeg = turnLog != 0.0 ? ViewTurn.Degrees(ViewState) : 0.0;
             _calculator.Zoom = calcZoom;
             _calculator.SetDepth(ViewState.CenterExact, zl);   // #1840: past OD
-            _calculator.Quality = ViewState.Quality;
+            _calculator.Quality = EffectiveQuality;
             // #2267 — a theme with categories of its own takes the region's colours for them.
             _calculator.ColorMap = CategoryThemes.With(_calculator.ColorMap, ViewState.FractalParameters);
             // Issue #96 — global interior alpha (Mandelbrot canonical path).
@@ -2003,12 +2007,18 @@ namespace FracturingFog.Rendering
                 SyncTearDropState();
         }
 
+        /// <inheritdoc/>
+        public int? AaSamplesOverride { get; set; }
+
+        // #2027 — the view's tier with the samples the user chose.
+        private QualityPreset EffectiveQuality => ViewState.Quality?.WithAaChoice(AaSamplesOverride)!;
+
         private void SyncEscapeTimeState()
         {
             _escapeCalculator.CenterX = ViewState.CenterX;
             _escapeCalculator.CenterY = ViewState.CenterY;
             _escapeCalculator.Zoom = _calculator.Zoom;   // #2223: a turned view's canvas zoom
-            _escapeCalculator.Quality = ViewState.Quality;
+            _escapeCalculator.Quality = EffectiveQuality;
             _escapeCalculator.MaxIterations = _calculator.MaxIterations;
             _escapeCalculator.FractalType = ViewState.FractalType;
             // FractalParameters is non-null (initialised = new()); the ?. at the
@@ -2029,7 +2039,7 @@ namespace FracturingFog.Rendering
             _tearDropCalculator.CenterY2 = ViewState.CenterY2;
             _tearDropCalculator.CenterY3 = ViewState.CenterY3;
             _tearDropCalculator.Zoom = _calculator.Zoom;   // #2223
-            _tearDropCalculator.Quality = ViewState.Quality;
+            _tearDropCalculator.Quality = EffectiveQuality;
             _tearDropCalculator.MaxIterations = _calculator.MaxIterations;
             _tearDropCalculator.FractalParameters = ViewState.FractalParameters!;
             _tearDropCalculator.ColorMap = _calculator.ColorMap;
@@ -4856,8 +4866,10 @@ namespace FracturingFog.Rendering
         /// <summary>#138 — expose the active 2D calculator's height field + flat
         /// albedo for heightfield mesh export. Returns false when the active
         /// fractal doesn't provide an <see cref="Interefaces.IHeightFieldSource"/>
-        /// (3D raymarchers, IFS, etc.). Buffers are the calculator's live arrays;
-        /// the caller must copy/consume on the same frame.</summary>
+        /// (3D raymarchers, IFS, etc.). Buffers can be the calculator's live arrays;
+        /// the caller must copy/consume on the same frame. #2390 — the height is the one
+        /// Height from asks for, encoded for Physical and raised disks (<see
+        /// cref="FracturingFog.Rendering.Lighting.PhysicalHeight.IsEncoded"/>).</summary>
         public bool TryGetHeightFieldExport(out uint[] albedo, out float[] height,
                                             out int w, out int h)
         {
@@ -4879,7 +4891,9 @@ namespace FracturingFog.Rendering
             var sm = hs.SmoothBuffer;
             int n = aw * ah;
             if (n <= 0 || sm.Length < n || colBuf.Length < n) return false;
-            albedo = colBuf; height = sm; w = aw; h = ah;
+            albedo = colBuf; w = aw; h = ah;
+            height = FracturingFog.Rendering.Lighting.ReliefHeightField.For(
+                hs, sm, (hs as Interefaces.ITrapFieldSource)?.TrapBuffer, n, aw, ah, ViewState.FractalParameters);
             return true;
         }
 
@@ -5180,7 +5194,7 @@ namespace FracturingFog.Rendering
             if (!srcAlreadyProcessed && LiveOidnApplies())
             {
                 using (_oidnAsync.Enter(_lastPresentedUploadSeq, FracturingFog.Imaging.OidnAsync.Replaying))
-                    UploadProcessedBufferCore(src, w, h, srcAlreadyProcessed, _oidnAsync.TryGetResult(src, w, h));
+                    UploadProcessedBufferCore(src, w, h, srcAlreadyProcessed, _oidnAsync.TryGetResult(src, w, h, ViewState.FractalParameters.Lighting.OidnQuality));
                 return;
             }
             UploadProcessedBufferCore(src, w, h, srcAlreadyProcessed, null);
@@ -5721,7 +5735,7 @@ namespace FracturingFog.Rendering
                         showGrid, ShowWatermark, OverlayContrastLuma,
                         RegionName, ThemeName, ProgramName, ProgramVersion,
                         ActiveWatermark,
-                        selectionBox, exportGuideAspect, GridLabels);
+                        selectionBox, exportGuideAspect, GridLabels, () => CurrentWatermarkFields(w, h));
                 }
                 catch (Exception ex)
                 {
@@ -6222,7 +6236,8 @@ namespace FracturingFog.Rendering
                 themeName: ThemeName ?? string.Empty,
                 programName: ProgramName ?? "Fracturing Fog",
                 programVersion: ProgramVersion ?? string.Empty,
-                defaultTextColor: defaultText);
+                defaultTextColor: defaultText,
+                fields: () => CurrentWatermarkFields(w, h));
 
             FracturingFog.Imaging.ImageExport.SavePixelsToFile(
                 buf, w, h, path, format,
@@ -6251,7 +6266,7 @@ namespace FracturingFog.Rendering
             // Stamp the same resolved watermark every other export surface uses.
             // Explicit export always carries it (parity with SaveLastFrameToPng /
             // video), independent of the live-terminal ShowWatermark toggle.
-            options.Watermark = BuildAsciiWatermark();
+            options.Watermark = BuildAsciiWatermark(w, h);
             options.WatermarkStyle = AsciiWatermarkStyle;
             FracturingFog.Imaging.AsciiArtRenderer.WriteToFile(buf, smooth, w, h, options, path);
         }
@@ -6335,7 +6350,7 @@ namespace FracturingFog.Rendering
         // rather than the per-pixel auto-contrast the raster path samples — a
         // Terminal watermark is monochrome ink over the character art, and the
         // grid has no stable "lower-right patch" to sample at cell resolution.
-        private FracturingFog.Imaging.WatermarkRender BuildAsciiWatermark()
+        private FracturingFog.Imaging.WatermarkRender BuildAsciiWatermark(int w, int h)
             => FracturingFog.Imaging.WatermarkResolver.Resolve(
                 activeCustom: ActiveWatermark,
                 regionEmbedded: null,
@@ -6345,7 +6360,13 @@ namespace FracturingFog.Rendering
                 themeName: ThemeName ?? string.Empty,
                 programName: ProgramName ?? "Fracturing Fog",
                 programVersion: ProgramVersion ?? string.Empty,
-                defaultTextColor: new FracturingFog.Models.RgbDef(230, 230, 230));
+                defaultTextColor: new FracturingFog.Models.RgbDef(230, 230, 230),
+                fields: () => CurrentWatermarkFields(w, h));
+
+        /// <summary>#1546 — the view's watermark field values for a picture of this size.</summary>
+        private FracturingFog.Imaging.WatermarkFields CurrentWatermarkFields(int w, int h)
+            => FracturingFog.Imaging.WatermarkFields.Of(ViewState, RegionName, ThemeName,
+                _calculator.MaxIterations > 0 ? _calculator.MaxIterations : ViewState.Quality.ComputeIterationsLog10(ViewState.ZoomLog10), w, h);
 
         public FracturingFog.Render.AsciiFrame? RenderLastFrameAscii(
             int columns, double cellAspect, bool color, bool invert, bool fineRamp,
@@ -6384,7 +6405,7 @@ namespace FracturingFog.Rendering
             // window; stamped before the recording capture so REC is WYSIWYG.
             if (ShowWatermark)
                 FracturingFog.Imaging.AsciiWatermark.Stamp(
-                    cells, cols, rows, BuildAsciiWatermark(), AsciiWatermarkStyle);
+                    cells, cols, rows, BuildAsciiWatermark(w, h), AsciiWatermarkStyle);
 
             // Live recording (#230): append this exact grid at wall-clock cadence.
             lock (_liveRecLock)
@@ -6439,7 +6460,7 @@ namespace FracturingFog.Rendering
             var rec = new FracturingFog.Imaging.AsciiAnimationRecorder();
             RecordAsciiInto(buf, smooth, w, h, opt, fx, frames, fps,
                 (cells, cols, rows, dt) => rec.AddFrame(cells, cols, rows, dt),
-                BuildAsciiWatermark(), AsciiWatermarkStyle);
+                BuildAsciiWatermark(w, h), AsciiWatermarkStyle);
 
             var fmt = format?.ToLowerInvariant() switch
             {
@@ -6475,7 +6496,7 @@ namespace FracturingFog.Rendering
                 }
                 list.Add(new FracturingFog.Render.AsciiFrame(cols, rows, glyphs, colors, true));
             },
-            BuildAsciiWatermark(), AsciiWatermarkStyle);
+            BuildAsciiWatermark(w, h), AsciiWatermarkStyle);
             return list;
         }
 

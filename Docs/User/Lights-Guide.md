@@ -223,6 +223,10 @@ FracturingFog --batch --fractal Mandelbulb --zoom 1 \
 - **Area** softness needs shadows on. It now renders on the GPU across relief and
   the 3D-fractal families (the per-light shadow hardness is capped by the emitter's
   angular size); a punctual light stays byte-identical. UserBulb included.
+- **Denoise** (Lighting & FX ▸ Denoise, `--oidn`) takes about a second for a 1080p frame on
+  the CPU. Set its **Quality** to **Fast** (`--oidn-quality Fast`) for about half that, which
+  helps live viewing and video; some views come out a little less accurate. **Default** is the
+  library's own setting, the same as **High**, and **Balanced** gives High's result on the CPU.
 
 ---
 

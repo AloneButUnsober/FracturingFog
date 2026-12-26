@@ -42,6 +42,9 @@ Exit codes:
     4   ffmpeg encode pass failed
 ```
 
+An equation that does not compile also gives exit code 2: the reason is printed and nothing is
+written (#2388).
+
 ## Region source (pick one)
 
 ```text
