@@ -138,11 +138,7 @@ public sealed class BlackHoleD3D11Kernel : IBlackHoleTraceKernel
                     _ctx.Dispatch((uint)((end - start + BlackHoleKernelSource.GroupSize - 1) / BlackHoleKernelSource.GroupSize), 1, 1);
                     _ctx.End(_done);
                     _ctx.Flush();
-                    while (_ctx.GetData(_done, IntPtr.Zero, 0, AsyncGetDataFlags.None).Code != 0)
-                    {
-                        if (ct.IsCancellationRequested) break;
-                        Thread.Yield();
-                    }
+                    _ctx.WaitFor(_done, ct);
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                     // Steer the next band toward the target time (bounded growth / shrink).
                     double scale = ms > 0.01 ? Math.Clamp(BandTargetMs / ms, 0.25, 4.0) : 4.0;
