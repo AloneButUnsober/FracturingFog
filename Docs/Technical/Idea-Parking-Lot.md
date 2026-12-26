@@ -401,6 +401,36 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Cost guess:** part of each issue's own estimate.
 - **Kill criterion:** drop a line if its issue is closed without it.
 
+### Fragmentarium import, second pass (more scripts, colours, graphics card)
+- **Added:** 2026-12-26 · **Last touched:** 2026-12-26 · **Session:** after batch 3K, at the user's request
+- **Hook:** the first version (#2230, #2231) takes a script's controls, presets, camera, light and distance function, and refuses
+  what it cannot express with the line and the reason. Come back to it with real scripts and widen it where the refusals are.
+- **Attaches to:** follow-up to #2230 and #2231 (batch 3K). The state language of the *Orbit reducer* card would lift the two
+  largest refusals. The graphics card part belongs to the non-escaping estimator (`Docs/Technical/NonEscaping-DE-DevPlan.md`).
+- **Smallest slice:** measure before building. Run the importer over a folder of real scripts the user has (kept out of the
+  repository) and count the results: translated, approximate, refused, and for which reason. That order decides the rest.
+- **Candidates, in no order yet:**
+  - **More state per pass:** a second point (dual-number derivatives, the point of the pass before) or a second number, and a step
+    that may read the number beside the point. This is what quaternion scripts with a running derivative need.
+  - **Two loops one after the other, and shapes without a loop.**
+  - **Colours:** what the code writes to `orbitTrap`, with `BaseColor`, `OrbitStrength`, `X`, `Y`, `Z`, `R` and `CycleColors`, as a
+    theme and a colour driver. Today these are listed as not imported.
+  - **The graphics card:** NonEscaping runs on the CPU only, and every translated script uses it. A kernel for the three texts
+    (step, dr body, distance body) would speed up all of them.
+  - **Loops left in the middle of a pass:** exact instead of approximate (boxes agree at about 90 % of the test points).
+  - **Included files:** read a file the user points at. Today a function from an included file must be copied into the script.
+  - **Arrays, `do`, `switch`, `Glow` and the floor.**
+  - **FragM's additions** to the format, as far as real scripts use them.
+- **Sources to read first:** already credited: [Fragmentarium's script format](../Resources-Bibliography.md#fragmentarium-frag-format)
+  (with FragM) and the [GLSL specification](../Resources-Bibliography.md#glsl-spec-4-60). Credit the author of any script whose
+  formula ends up in a preset or in a test. Check its licence before anything is bundled.
+- **Prior art:** Fragmentarium and FragM run these scripts directly. FF's translation is a convenience, not a new method. Whether
+  another program translates such scripts into its own formula language has not been checked.
+- **Cost guess:** the count, less than 1 batch · medium. After that 1 batch per candidate · high; more state per pass and the
+  graphics card · xhigh.
+- **Kill criterion:** most of the real scripts already import, or the refused ones are spread over so many reasons that no single
+  candidate helps more than a few.
+
 ## Promoted
 
 | Card | Promoted on | Issues |
