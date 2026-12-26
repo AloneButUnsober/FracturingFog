@@ -1393,6 +1393,7 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public int? UserBulbNonEscStabilityAxis { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserBulbNonEscStabilityLimit { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserBulbNonEscBailout { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public bool? UserBulbNonEscDistanceAtEnd { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? UserBulbColorDriver { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserBulbOrbitTrapX { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? UserBulbOrbitTrapY { get; set; }
@@ -1540,6 +1541,7 @@ namespace FracturingFog.Models
                 UserBulbNonEscStabilityAxis = Off(p.UserBulbNonEscStabilityAxis, D.UserBulbNonEscStabilityAxis, E.UserBulbNonEscStabilityAxis),
                 UserBulbNonEscStabilityLimit = Off(p.UserBulbNonEscStabilityLimit, D.UserBulbNonEscStabilityLimit, E.UserBulbNonEscStabilityLimit),
                 UserBulbNonEscBailout = Off(p.UserBulbNonEscBailout, D.UserBulbNonEscBailout, E.UserBulbNonEscBailout),
+                UserBulbNonEscDistanceAtEnd = Off(p.UserBulbNonEscDistanceAtEnd, D.UserBulbNonEscDistanceAtEnd, E.UserBulbNonEscDistanceAtEnd),
                 UserBulbColorDriver = p.UserBulbColorDriver != D.UserBulbColorDriver || p.UserBulbColorDriver != E.UserBulbColorDriver ? (int)p.UserBulbColorDriver : null,
                 UserBulbOrbitTrapX = Off(p.UserBulbOrbitTrapX, D.UserBulbOrbitTrapX, E.UserBulbOrbitTrapX),
                 UserBulbOrbitTrapY = Off(p.UserBulbOrbitTrapY, D.UserBulbOrbitTrapY, E.UserBulbOrbitTrapY),
@@ -3987,6 +3989,7 @@ namespace FracturingFog.Models
             if (UserBulbNonEscStabilityAxis.HasValue) p.UserBulbNonEscStabilityAxis = UserBulbNonEscStabilityAxis.Value;
             if (UserBulbNonEscStabilityLimit.HasValue) p.UserBulbNonEscStabilityLimit = UserBulbNonEscStabilityLimit.Value;
             if (UserBulbNonEscBailout.HasValue) p.UserBulbNonEscBailout = UserBulbNonEscBailout.Value;
+            if (UserBulbNonEscDistanceAtEnd.HasValue) p.UserBulbNonEscDistanceAtEnd = UserBulbNonEscDistanceAtEnd.Value;
             if (UserBulbColorDriver.HasValue) p.UserBulbColorDriver = (BulbColorDriver)UserBulbColorDriver.Value;
             if (UserBulbOrbitTrapX.HasValue) p.UserBulbOrbitTrapX = UserBulbOrbitTrapX.Value;
             if (UserBulbOrbitTrapY.HasValue) p.UserBulbOrbitTrapY = UserBulbOrbitTrapY.Value;

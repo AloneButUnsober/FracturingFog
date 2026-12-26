@@ -19,7 +19,7 @@ namespace FracturingFog.Models
         /// editor. Lower-case; calls are matched case-insensitively.</summary>
         public static readonly IReadOnlyList<string> FunctionNames = new[]
         {
-            "sin", "cos", "tan", "sinh", "cosh", "tanh", "exp", "log", "sqrt", "abs", "norm",
+            "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "exp", "log", "sqrt", "abs", "norm",
             "length", "normalize", "absx", "absy", "absz", "floor", "sign",
             "dot", "cross", "triplex", "boxfold", "mod", "pow", "min", "max",
             "vec", "rot", "spherefold", "smin", "clamp", "qvec",

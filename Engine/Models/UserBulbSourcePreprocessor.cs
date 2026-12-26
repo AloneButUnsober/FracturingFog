@@ -223,6 +223,7 @@ public static class UserBulbSourcePreprocessor
     private static readonly Dictionary<string, string> MathMap = new(StringComparer.Ordinal)
     {
         ["Sin"] = "sin", ["Cos"] = "cos", ["Tan"] = "tan",
+        ["Asin"] = "asin", ["Acos"] = "acos", ["Atan"] = "atan", ["Atan2"] = "atan2",
         ["Sinh"] = "sinh", ["Cosh"] = "cosh", ["Tanh"] = "tanh",
         ["Exp"] = "exp", ["Log"] = "log", ["Sqrt"] = "sqrt", ["Abs"] = "abs",
         ["Floor"] = "floor", ["Sign"] = "sign", ["Min"] = "min", ["Max"] = "max", ["Pow"] = "pow",

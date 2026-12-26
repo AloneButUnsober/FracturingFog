@@ -144,6 +144,9 @@ real.
                 qcsc qsec qcot qcsch qsech qcoth
 ```
 
+Also elementwise on reals and vectors: `asin acos atan`. `atan2(y, x)` is the
+angle of the point (x, y), from -pi to pi (#2231).
+
 ## Algebra Mode (Vec3 vs Quat)
 
 ```text
@@ -388,6 +391,21 @@ abs(length(z) - ShellRadius) / dr
 It measures how far the orbit is from a sphere of radius `ShellRadius`, so
 the surface is a copy of that shell wherever the map folds it. With
 `ShellRadius` at 0 it is the distance to the origin.
+
+### Distance at the end
+
+Tick **Distance at the end** (next to the distance body) and the distance body
+is worked out once, after the last step, instead of at every step (#2231). `z`,
+`zPre`, `dr` and `n` are those of the last step, also when **|z| max** ended the
+orbit early. This is how escape-time and kaleidoscopic IFS distances are
+written, for example a power bulb's:
+
+```bulb
+0.5 * log(length(z)) * length(z) / dr
+```
+
+Leave it off for a shell or any other distance of which the smallest over the
+orbit counts.
 
 ### Stopping the orbit
 
@@ -712,10 +730,12 @@ Saved bulbs persist to
 The store ships 10 default presets seeded on first run.  Delete,
 edit, and re-save freely — defaults are not protected.
 
-**Import .frag…** (#2230) in the same menu reads a Fragmentarium script: its sliders
-become parameters, and a preset's camera, light and quality become FF's settings. A
-report lists what was applied and what FF has no setting for. The equation is not
-translated. Details and the table of controls:
+**Import .frag…** (#2230, #2231) in the same menu reads a Fragmentarium script: its
+distance function becomes the equation, its sliders become parameters, and a preset's
+camera, light and quality become FF's settings. A report lists what was applied, what FF
+has no setting for, and how well the translated distance agrees with the script's.
+**Import .frag controls only…** leaves your equation alone. Details, what can be
+translated and the table of controls:
 [User Bulb guide, §15.1](../../../User/UserBulb-Guide.md#151-fragmentarium-scripts-frag).
 
 ## Mesh Export (OBJ)

@@ -138,7 +138,7 @@ public sealed class S2318BulbSettingsParamTests
                 IterComponentAxis = q.UserBulbIterComponentAxis, Iterations = q.UserBulbIterations, MaxSteps = q.UserBulbMaxSteps, Epsilon = q.UserBulbEpsilon,
                 Bailout = q.UserBulbBailout, JacobianH = q.UserBulbJacobianH, CullRadius = q.UserBulbCullRadius, KifsScale = q.UserBulbKifsScale,
                 NonEscDEMultiplier = q.UserBulbNonEscDEMultiplier, NonEscStabilityAxis = q.UserBulbNonEscStabilityAxis, NonEscStabilityLimit = q.UserBulbNonEscStabilityLimit,
-                NonEscBailout = q.UserBulbNonEscBailout, DeBody = q.UserBulbDeBody, DistanceBody = q.UserBulbDistanceBody,
+                NonEscBailout = q.UserBulbNonEscBailout, NonEscDistanceAtEnd = q.UserBulbNonEscDistanceAtEnd, DeBody = q.UserBulbDeBody, DistanceBody = q.UserBulbDistanceBody,
                 FovDegrees = q.UserBulbFovDegrees, ClipPlaneEnabled = q.UserBulbClipPlaneEnabled, SuperSample = q.UserBulbSuperSample, Time = q.UserBulbTime,
                 Params = q.UserBulbParams.ConvertAll(s => s.Clone()),
             },

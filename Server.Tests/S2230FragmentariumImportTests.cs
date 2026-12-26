@@ -91,7 +91,7 @@ public sealed class S2230FragmentariumImportTests
     private static (FractalParameters P, FragImportReport R) Import(string text, string? preset = null, FractalParameters? onto = null)
     {
         var p = onto ?? new FractalParameters();
-        Assert.True(FragmentariumImport.TryApply(Parse(text), preset, p, out var r, out string? err), err);
+        Assert.True(FragmentariumImport.TryApply(Parse(text), preset, p, out var r, out string? err, translate: false), err);   // the distance function: S2231
         return (p, r!);
     }
 
@@ -171,7 +171,7 @@ public sealed class S2230FragmentariumImportTests
             foreach (string? name in f!.Presets.Select(q => (string?)q.Name).Append(null))
             {
                 var p = new FractalParameters();
-                Assert.True(FragmentariumImport.TryApply(f, name, p, out _, out _));
+                Assert.True(FragmentariumImport.TryApply(f, name, p, out _, out _, translate: false));
                 foreach (double v in new[] { p.UserBulbCameraDistance, p.UserBulbCameraTheta, p.UserBulbCameraPhi, p.CameraRoll, p.UserBulbFovDegrees,
                                              p.UserBulbEpsilon, p.CameraDetailDistance, p.Lighting.FogDensity, p.Lighting.Roughness, p.Lighting.Light1.Theta })
                     Assert.True(double.IsFinite(v));
@@ -500,27 +500,27 @@ public sealed class S2230FragmentariumImportTests
         File.WriteAllText(path, Script);
         try
         {
-            Assert.True(ParseCli(out var o, out string? err, "--fractal", "UserBulb", "--frag-import", path), err);
+            Assert.True(ParseCli(out var o, out string? err, "--fractal", "UserBulb", "--equation-source", "z^2 + c", "--frag-import", path), err);
             Assert.True(BatchOptions.ResolveFrag(o, out var r, out err), err);
             Assert.Equal((0.0, 0.0, 1.0), (o.CenterX!.Value, o.CenterY!.Value, o.Zoom!.Value));
             Assert.Equal("default view", r!.PresetName);
             Assert.NotNull(o.FragFile);
 
-            Assert.True(ParseCli(out o, out err, "--fractal", "UserBulb", "--frag-import", path, "--frag-preset", "first", "--x", "0.5", "--y", "0", "--zoom", "2"), err);
+            Assert.True(ParseCli(out o, out err, "--fractal", "UserBulb", "--equation-source", "z^2 + c", "--frag-import", path, "--frag-preset", "first", "--x", "0.5", "--y", "0", "--zoom", "2"), err);
             Assert.True(BatchOptions.ResolveFrag(o, out r, out err), err);
             Assert.Equal((0.5, 2.0, "First"), (o.CenterX!.Value, o.Zoom!.Value, r!.PresetName));
 
-            Assert.True(ParseCli(out o, out err, "--fractal", "UserBulb", "--frag-import", path, "--frag-preset", "nope"), err);
+            Assert.True(ParseCli(out o, out err, "--fractal", "UserBulb", "--equation-source", "z^2 + c", "--frag-import", path, "--frag-preset", "nope"), err);
             Assert.False(BatchOptions.ResolveFrag(o, out _, out err));
             Assert.Contains("First, default view", err);
-            Assert.True(ParseCli(out o, out _, "--fractal", "UserBulb", "--frag-import", path + ".missing"));
+            Assert.True(ParseCli(out o, out _, "--fractal", "UserBulb", "--equation-source", "z^2 + c", "--frag-import", path + ".missing"));
             Assert.False(BatchOptions.ResolveFrag(o, out _, out err));
             Assert.Contains("can't read", err);
 
             Assert.True(ParseCli(out o, out err, "--frag-import", path), err);
             Assert.False(BatchOptions.ResolveFrag(o, out _, out err));
             Assert.Contains("--fractal UserBulb", err);
-            Assert.False(ParseCli(out _, out err, "--fractal", "UserBulb", "--frag-import", path, "--region", "x"));
+            Assert.False(ParseCli(out _, out err, "--fractal", "UserBulb", "--equation-source", "z^2 + c", "--frag-import", path, "--region", "x"));
             Assert.Contains("cannot be combined", err);
             Assert.True(ParseCli(out o, out err, "--fractal", "UserBulb", "--x", "0", "--y", "0", "--zoom", "1", "--frag-preset", "First"), err);
             Assert.False(BatchOptions.ResolveFrag(o, out _, out err));
@@ -558,7 +558,7 @@ public sealed class S2230FragmentariumImportTests
             Assert.Equal(-1.5, vm.ParamRows.Single(q => q.Name == "Scale").Value);
             Assert.Contains("Shape", vm.ParamRows.Single(q => q.Name == "Scale").RangeText);
             Assert.True(vm.FragReport[0].IsMissing);                        // what is missing comes first
-            Assert.Contains("3 not imported", vm.FragSummary);
+            Assert.Contains("4 not imported", vm.FragSummary);              // the three, and a DE without a loop
             Assert.Equal(source, vm.Source);                                // the equation stays
 
             vm.SelectedFragPreset = "First";

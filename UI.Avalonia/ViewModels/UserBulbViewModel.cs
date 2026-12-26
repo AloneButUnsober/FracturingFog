@@ -81,6 +81,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         _neStabilityAxis = _params.UserBulbNonEscStabilityAxis;
         _neStabilityLimit = _params.UserBulbNonEscStabilityLimit;
         _neBailout = _params.UserBulbNonEscBailout;
+        _neAtEnd = _params.UserBulbNonEscDistanceAtEnd;
         _backendIndex = (int)_params.UserBulbBackend;
         // #27 Phase 3 — the raw-C# Roslyn compiler is gone; the Sandbox DSL is
         // the only path. Pin the persisted selector to Sandbox so exports and
@@ -530,6 +531,10 @@ public sealed partial class UserBulbViewModel : ViewModelBase
     private double _neBailout;
     /// <summary>#2228 — NonEscaping: stop the orbit once |z| passes this (0 = off).</summary>
     public double NonEscBailout { get => _neBailout; set => SetRender(ref _neBailout, Math.Clamp(value, 0.0, 1e6), () => _params.UserBulbNonEscBailout = _neBailout); }
+
+    private bool _neAtEnd;
+    /// <summary>#2231 — NonEscaping: take the distance once, after the last step.</summary>
+    public bool NonEscDistanceAtEnd { get => _neAtEnd; set => SetRender(ref _neAtEnd, value, () => _params.UserBulbNonEscDistanceAtEnd = _neAtEnd); }
 
     private int _backendIndex;
     public int BackendIndex { get => _backendIndex; set => SetRender(ref _backendIndex, Math.Clamp(value, 0, 1), () => _params.UserBulbBackend = (UserBulbBackendKind)_backendIndex); }
@@ -1082,6 +1087,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         DeBody               = _params.UserBulbDeBody,
         DistanceBody         = _params.UserBulbDistanceBody,
         NonEscBailout        = _params.UserBulbNonEscBailout,
+        NonEscDistanceAtEnd  = _params.UserBulbNonEscDistanceAtEnd,
         FovDegrees       = _params.UserBulbFovDegrees,
         ClipPlaneEnabled = _params.UserBulbClipPlaneEnabled,
         SuperSample      = _params.UserBulbSuperSample,
@@ -1184,6 +1190,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
             _neStabilityAxis = _params.UserBulbNonEscStabilityAxis;
             _neStabilityLimit = _params.UserBulbNonEscStabilityLimit;
             _neBailout    = _params.UserBulbNonEscBailout;
+            _neAtEnd      = _params.UserBulbNonEscDistanceAtEnd;
             _deBody       = _params.UserBulbDeBody ?? string.Empty;
             _distanceBody = _params.UserBulbDistanceBody ?? string.Empty;
             _deModeIndex  = (int)_params.UserBulbDEMode;
@@ -1238,6 +1245,7 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(NonEscStabilityLimit));
         this.RaisePropertyChanged(nameof(NonEscapingEnabled));
         this.RaisePropertyChanged(nameof(NonEscBailout));
+        this.RaisePropertyChanged(nameof(NonEscDistanceAtEnd));
         this.RaisePropertyChanged(nameof(DeBody));
         this.RaisePropertyChanged(nameof(DistanceBody));
         this.RaisePropertyChanged(nameof(DEModeIndex));

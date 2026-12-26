@@ -2805,6 +2805,10 @@ namespace FracturingFog.Models
         /// distance candidate has been taken (the running-minimum estimators of the box-fold
         /// family do this). 0 = off, which is how the estimator worked before.</summary>
         public double UserBulbNonEscBailout { get; set; }
+        /// <summary>#2231 — NonEscaping: take the distance once, from the last step, instead of the
+        /// smallest over the orbit. Escape-time and KIFS estimators (0.5*log(r)*r/dr,
+        /// length(z)/dr) are of this kind. Off is how the estimator worked before.</summary>
+        public bool UserBulbNonEscDistanceAtEnd { get; set; }
         /// <summary>#281 — optional user-authored NonEscaping DE body. A Sandbox
         /// DSL scalar expression evaluated once per iteration that returns the
         /// new running derivative bound <c>dr</c>. In scope: the pre-step orbit
@@ -3753,6 +3757,7 @@ namespace FracturingFog.Models
                 UserBulbDeBody = UserBulbDeBody,
                 UserBulbDistanceBody = UserBulbDistanceBody,
                 UserBulbNonEscBailout = UserBulbNonEscBailout,
+                UserBulbNonEscDistanceAtEnd = UserBulbNonEscDistanceAtEnd,
                 UserBulbTemporalReuse = UserBulbTemporalReuse,
                 UserBulbBackend = UserBulbBackend,
                 UserBulbAxisMode = UserBulbAxisMode,

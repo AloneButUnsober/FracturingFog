@@ -149,6 +149,8 @@ namespace FracturingFog.Batch
         public string? FragPresetName { get; set; }
         /// <summary>#2230 — the script, read by <see cref="ResolveFrag"/>.</summary>
         public FracturingFog.Models.FragmentariumFile? FragFile { get; private set; }
+        /// <summary>#2231 — the script's distance function becomes the equation, unless one is given.</summary>
+        public bool TranslateFrag => EquationName == null && EquationSource == null;
 
         // Color theme by name. Default = HSV.
         public string ThemeName { get; set; } = BatchDefaults.ThemeName;
@@ -2857,8 +2859,9 @@ namespace FracturingFog.Batch
         /// <summary>#2230 — read the script of <see cref="FragImportPath"/> (run after
         /// <see cref="TryParse"/>, before any render) and check its preset. The script's camera is
         /// given for no pan and zoom 1, so those are the view unless --x / --y / --zoom say otherwise.
-        /// <paramref name="report"/> says what the import does with each value. No-op without
-        /// --frag-import.</summary>
+        /// <paramref name="report"/> says what the import does with each value. #2231 — without an
+        /// equation of its own the run needs the script's, so one that cannot be translated is an error.
+        /// No-op without --frag-import.</summary>
         public static bool ResolveFrag(BatchOptions opts, out FracturingFog.Models.FragImportReport? report, out string? error)
         {
             report = null;
@@ -2871,13 +2874,18 @@ namespace FracturingFog.Batch
             }
             if (opts.FractalType != FractalType.UserBulb)
             {
-                error = $"{BatchFlags.FragImport} sets up a User Bulb: add {BatchFlags.Fractal} UserBulb and its equation (got {BatchFlags.Fractal} {opts.FractalType}).";
+                error = $"{BatchFlags.FragImport} sets up a User Bulb: add {BatchFlags.Fractal} UserBulb (got {BatchFlags.Fractal} {opts.FractalType}).";
                 return false;
             }
             string where = $"{BatchFlags.FragImport} '{opts.FragImportPath}'";
             if (!FracturingFog.Models.FragmentariumFile.TryReadFile(opts.FragImportPath, out var file, out string? why)
-                || !FracturingFog.Models.FragmentariumImport.TryApply(file!, opts.FragPresetName, new FractalParameters(), out report, out why))
+                || !FracturingFog.Models.FragmentariumImport.TryApply(file!, opts.FragPresetName, new FractalParameters(), out report, out why, opts.TranslateFrag))
                 { error = $"{where}: {why}"; return false; }
+            if (report!.Refusal is { } refusal)
+            {
+                error = $"{where}: its distance function cannot be translated: {refusal} Give the equation with {BatchFlags.Equation} or {BatchFlags.EquationSource} to use the script's controls and preset only.";
+                return false;
+            }
             opts.FragFile = file;
             opts.CenterX ??= 0;
             opts.CenterY ??= 0;

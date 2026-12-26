@@ -75,7 +75,9 @@
                                 <MenuFlyout>
                                     <MenuItem Header="Import…" Command="{Binding ImportCommand}" />
                                     <MenuItem Header="Import .frag…" Command="{Binding ImportFragCommand}"
-                                              ToolTip.Tip="Take the controls and presets of a Fragmentarium script: its sliders as params, its camera, light and quality. The equation stays yours." />
+                                              ToolTip.Tip="Take over a Fragmentarium script: its distance function as the equation, its sliders as params, its camera, light and quality." />
+                                    <MenuItem Header="Import .frag controls only…" Command="{Binding ImportFragControlsCommand}"
+                                              ToolTip.Tip="The same without the distance function: your equation stays." />
                                     <MenuItem Header="Export…" Command="{Binding ExportCommand}" />
                                     <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
                                     <Separator />
@@ -368,6 +370,8 @@
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Classes="lbl" Text="|z| max" ToolTip.Tip="Stop the orbit once |z| passes this, after the step's distance has been taken (0 = off)" />
                     <NumericUpDown Classes="v" Value="{Binding NonEscBailout}" Minimum="0" Maximum="1000000" Increment="1" FormatString="0.##" />
+                    <CheckBox Content="Distance at the end" IsChecked="{Binding NonEscDistanceAtEnd}"
+                              ToolTip.Tip="Take the distance once, after the last step, instead of the smallest over all steps. Escape-time and KIFS distances need this." />
                   </StackPanel>
                 </StackPanel>
                 <TextBlock Grid.Row="4" Classes="lbl" Text="Supersample" />

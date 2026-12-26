@@ -6,7 +6,8 @@
 // #2230 — read a Fragmentarium script (.frag) as data: its controls ("uniform float Scale;
 // slider[-5,2,4]"), their groups, the #info lines and the saved presets. Nothing in the file is
 // run, and nothing it names is opened: #include, #define and the GLSL code are only listed.
-// FragmentariumImport puts the result onto a User Bulb.
+// FragmentariumImport puts the result onto a User Bulb; FragmentariumTranslator (#2231) turns the
+// script's distance function into a User Bulb's.
 //
 // Fragmentarium is by Mikael Hvidtfeldt Christensen (Syntopia), LGPL 2.1 / GPL 3; the maintained
 // fork FragM is by Richard Paquette (3Dickulus), GPL 3. Credited in
@@ -47,6 +48,10 @@ namespace FracturingFog.Models
         public const int MaxUniforms = 1000;
         public const int MaxPresets = 1000;
 
+        /// <summary>The whole text. FragmentariumTranslator (#2231) reads the distance function in it.</summary>
+        public string Code { get; private set; } = "";
+        /// <summary>The file it was read from, without its folder; empty for text.</summary>
+        public string FileName { get; private set; } = "";
         public List<FragUniform> Uniforms { get; } = new();
         public List<FragPreset> Presets { get; } = new();
         public List<string> Includes { get; } = new();
@@ -82,7 +87,9 @@ namespace FracturingFog.Models
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
                 { error = $"can't read it: {ex.Message}"; return false; }
-            return TryParse(text, out file, out error);
+            if (!TryParse(text, out file, out error)) return false;
+            file!.FileName = Path.GetFileName(path);
+            return true;
         }
 
         public static bool TryParse(string? text, out FragmentariumFile? file, out string? error)
@@ -90,7 +97,7 @@ namespace FracturingFog.Models
             file = null;
             text ??= "";
             if (text.Length > MaxBytes) { error = "the text is too long for a Fragmentarium script."; return false; }
-            var f = new FragmentariumFile();
+            var f = new FragmentariumFile { Code = text };
             string group = "Default";
             string? presetName = null;
             Dictionary<string, string>? preset = null;

@@ -377,8 +377,10 @@ namespace FracturingFog.Models
                     case SbxFuncId.Sign:   return R(Expression.Convert(Expression.Call(Math1("Sign"), Real(A(0))), typeof(double)));
                     case SbxFuncId.Min:    return R(Expression.Call(Math2("Min"), Real(A(0)), Real(A(1))));
                     case SbxFuncId.Max:    return R(Expression.Call(Math2("Max"), Real(A(0)), Real(A(1))));
+                    case SbxFuncId.Atan2:  return R(Expression.Call(Math2("Atan2"), Real(A(0)), Real(A(1))));
                     case SbxFuncId.Clamp:  return R(Expression.Call(MClamp, Real(A(0)), Real(A(1)), Real(A(2))));
                     case SbxFuncId.Sin: case SbxFuncId.Cos: case SbxFuncId.Tan:
+                    case SbxFuncId.Asin: case SbxFuncId.Acos: case SbxFuncId.Atan:
                     case SbxFuncId.Sinh: case SbxFuncId.Cosh: case SbxFuncId.Tanh:
                     case SbxFuncId.Exp: case SbxFuncId.Log: case SbxFuncId.Sqrt:
                         // The interpreter throws for these on a quat: Apply keeps that.
@@ -404,6 +406,7 @@ namespace FracturingFog.Models
             private static string ScalarName(SbxFuncId f) => f switch
             {
                 SbxFuncId.Sin => "Sin", SbxFuncId.Cos => "Cos", SbxFuncId.Tan => "Tan",
+                SbxFuncId.Asin => "Asin", SbxFuncId.Acos => "Acos", SbxFuncId.Atan => "Atan",
                 SbxFuncId.Sinh => "Sinh", SbxFuncId.Cosh => "Cosh", SbxFuncId.Tanh => "Tanh",
                 SbxFuncId.Exp => "Exp", SbxFuncId.Log => "Log", _ => "Sqrt",
             };

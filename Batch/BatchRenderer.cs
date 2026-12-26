@@ -62,9 +62,9 @@ namespace FracturingFog.Batch
                 if (!ok) throw new InvalidOperationException(eqError);
             }
             // #2230 — a Fragmentarium script's controls and preset, over the equation's own
-            // settings; the lighting preset, --param and the dedicated flags still win.
+            // settings, and #2231 its distance function when no equation is given; the lighting preset, --param and the dedicated flags still win.
             if (opts.FragFile != null
-                && !FragmentariumImport.TryApply(opts.FragFile, opts.FragPresetName, fp, out _, out string? fragError))
+                && !FragmentariumImport.TryApply(opts.FragFile, opts.FragPresetName, fp, out _, out string? fragError, opts.TranslateFrag))
                 throw new InvalidOperationException(fragError);
             // #998 — a saved Lighting & FX preset replaces the lighting block
             // (over the region's own lighting); the individual lighting flags

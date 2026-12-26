@@ -549,6 +549,7 @@ public static class UserBulbSandboxEmitter
                 case "sign":  return EmitMath1(call.Args[0], sb, "Sign");
                 case "min":   return EmitMath2(call.Args[0], call.Args[1], sb, "Min");
                 case "max":   return EmitMath2(call.Args[0], call.Args[1], sb, "Max");
+                case "atan2": return EmitMath2(call.Args[0], call.Args[1], sb, "Atan2");
                 case "clamp":
                     // GPU mirror skips Math.Clamp's Throw branch for lo>hi.
                     sb.Append(_gpu ? "Vec3GpuOps.Clamp(" : "Math.Clamp(");
@@ -605,6 +606,7 @@ public static class UserBulbSandboxEmitter
                     sb.Append(')');
                     return SbxEmitKind.Quat;
                 case "sin": case "cos": case "tan":
+                case "asin": case "acos": case "atan":
                 case "sinh": case "cosh": case "tanh":
                 case "exp": case "log": case "sqrt":
                     return EmitMathOrCompwise(call.Args[0], sb, ToProperCase(call.Name), allowQuat: false);

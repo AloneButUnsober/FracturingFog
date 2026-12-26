@@ -5,8 +5,9 @@
 //
 // #2230 — put a Fragmentarium script's preset (FragmentariumFile) onto a User Bulb: the script's
 // own controls become named parameters, the stock camera, raytracer and light controls set FF's
-// camera, march and Lighting & FX. The step itself is not translated (#2231): the User Bulb keeps
-// its equation. Every value the script or the preset gives ends up in the report, applied or not.
+// camera, march and Lighting & FX. The script's distance function becomes the bulb's equation when
+// FragmentariumTranslator can translate it (#2231); otherwise the User Bulb keeps the one it has,
+// and the report says why. Every value the script or the preset gives ends up in the report, applied or not.
 //
 // What the stock controls mean was read in Fragmentarium's Examples/Include/3D.frag and
 // DE-Raytracer.frag (Mikael Hvidtfeldt Christensen / Syntopia; credited in
@@ -65,6 +66,11 @@ namespace FracturingFog.Models
         public List<FragImportItem> Items { get; } = new();
         /// <summary>Script text and lines that are not controls: #info, includes, unread lines.</summary>
         public List<string> Notes { get; } = new();
+
+        /// <summary>#2231 — the script's distance function is the bulb's equation now.</summary>
+        public bool Translated { get; internal set; }
+        /// <summary>#2231 — why it is not, when a translation was asked for.</summary>
+        public string? Refusal { get; internal set; }
 
         public int Count(FragImportStatus status) => Items.Count(i => i.Status == status);
 
@@ -156,7 +162,7 @@ namespace FracturingFog.Models
 
         /// <summary>Names a parameter may not have in the bulb language.</summary>
         private static readonly HashSet<string> Reserved = new(StringComparer.Ordinal)
-            { "t", "z", "c", "n", "dr", "de", "offset", "pi", "e", "let", "in", "if", "then", "else", "return" };
+            { "t", "z", "c", "n", "dr", "de", "offset", "zPre", "pi", "e", "let", "in", "if", "then", "else", "return" };
 
         /// <summary>The name a control gets as a parameter: its own, or with <c>_</c> after it when
         /// the bulb language uses that name.</summary>
@@ -164,9 +170,11 @@ namespace FracturingFog.Models
 
         /// <summary>Apply <paramref name="presetName"/> (null = the script's default preset, or the
         /// controls' own defaults when it has none) to <paramref name="p"/>. A control the preset
-        /// leaves out takes its default. Parameters of the same name are replaced; others stay, as
-        /// the equation may use them.</summary>
-        public static bool TryApply(FragmentariumFile file, string? presetName, FractalParameters p, out FragImportReport? report, out string? error)
+        /// leaves out takes its default. With <paramref name="translate"/> the script's distance
+        /// function becomes the equation, and only the parameters it uses are kept. Without it, or when
+        /// it cannot be translated, parameters of the same name are replaced and others stay, as the
+        /// equation may use them.</summary>
+        public static bool TryApply(FragmentariumFile file, string? presetName, FractalParameters p, out FragImportReport? report, out string? error, bool translate = true)
         {
             report = null;
             error = null;
@@ -179,7 +187,7 @@ namespace FracturingFog.Models
                 return false;
             }
             report = new FragImportReport { PresetName = preset?.Name ?? "" };
-            new Run(file, preset, p, report).Apply();
+            new Run(file, preset, p, report).Apply(translate);
             return true;
         }
 
@@ -190,6 +198,9 @@ namespace FracturingFog.Models
             private readonly FractalParameters _p;
             private readonly FragImportReport _report;
             private readonly HashSet<string> _done = new(StringComparer.Ordinal);
+            // For the translation: the value of every control, and the parameters of those that have one.
+            private readonly Dictionary<string, double[]> _values = new(StringComparer.Ordinal);
+            private readonly Dictionary<string, string[]> _names = new(StringComparer.Ordinal);
 
             public Run(FragmentariumFile file, FragPreset? preset, FractalParameters p, FragImportReport report)
             {
@@ -199,12 +210,13 @@ namespace FracturingFog.Models
                 _report = report;
             }
 
-            public void Apply()
+            public void Apply(bool translate)
             {
                 double distance = Camera();
                 March(distance);
                 Lights(distance);
                 Parameters();
+                if (translate) Translate();
                 Rest();
                 foreach (string i in _file.Info) _report.Notes.Add("Script says: " + i);
                 if (_file.Includes.Count > 0) _report.Notes.Add("Includes (not opened): " + string.Join(", ", _file.Includes));
@@ -220,9 +232,9 @@ namespace FracturingFog.Models
                 var own = _file.Uniform(name);
                 var kind = own?.Kind ?? key.Kind;
                 bool given = _preset.TryGetValue(name, out string? s);
-                if (given && FragmentariumFile.ParseValue(kind, s!) is { } v) { text = s!; return Fit(v, key.Kind); }
+                if (given && FragmentariumFile.ParseValue(kind, s!) is { } v) { text = s!; if (own != null) _values[name] = v; return Fit(v, key.Kind); }
                 string why = given ? $", its default: the preset's '{s}' could not be read" : ", its default";
-                if (own != null) { text = Text(own.Default) + why; return Fit(own.Default, key.Kind); }
+                if (own != null) { text = Text(own.Default) + why; _values[name] = own.Default; return Fit(own.Default, key.Kind); }
                 if (given || stock) { text = key.Default + why; return FragmentariumFile.ParseValue(key.Kind, key.Default); }
                 text = "";
                 return null;
@@ -521,6 +533,7 @@ namespace FracturingFog.Models
                     string text = v != null ? s! : Text(u.Default) + ", its default";
                     string note = given && v == null ? $"the preset's '{s}' could not be read" : "";
                     v ??= u.Default;
+                    _values[u.Name] = v;
 
                     string[] parts = u.Kind switch
                     {
@@ -544,11 +557,99 @@ namespace FracturingFog.Models
                         if (at >= 0) bank[at] = param; else bank.Add(param);
                         names.Add(name);
                     }
+                    _names[u.Name] = names.ToArray();
                     if (names.Count == 1 && names[0] != u.Name) note = (note.Length > 0 ? note + "; " : "") + (ParamName(u.Name) != u.Name ? $"'{u.Name}' has a meaning of its own in the bulb language" : $"another control already gave '{u.Name}'");
                     if (u.Kind == FragUniformKind.Bool) note = (note.Length > 0 ? note + "; " : "") + "1 = on, 0 = off";
                     Add(u.Name, text, FragImportStatus.Parameter, string.Join(", ", names), $"group {u.Group}" + (note.Length > 0 ? "; " + note : ""));
                 }
                 _p.UserBulbParams = bank;
+            }
+
+            // ── the script's distance function (#2231) ────────────────────────
+
+            private void Translate()
+            {
+                if (!FragmentariumTranslator.TryTranslate(_file.Code, _names, _values, out var made, out string? refusal))
+                {
+                    _report.Refusal = refusal;
+                    Add("DE", "GLSL code", FragImportStatus.NotImported, "", $"{refusal} The equation is still the one from before");
+                    return;
+                }
+                _report.Translated = true;
+                var t = made!;
+                _p.UserBulbSource = Header() + t.Step;
+                _p.UserBulbName = null;
+                _p.UserCodeOrigin = FracturingFog.Security.UserCodeOrigin.ExternalFile;
+                _p.UserBulbChain = new List<UserBulbChainStep>();
+                _p.UserBulbAxisMode = UserBulbAxisModeKind.Vec3;
+                _p.UserBulbDEMode = UserBulbDEModeKind.NonEscaping;
+                _p.UserBulbKifsScale = 0;
+                _p.UserBulbDeBody = t.DrBody;
+                _p.UserBulbDistanceBody = t.DistanceBody;
+                _p.UserBulbNonEscDistanceAtEnd = t.AtEnd;
+                _p.UserBulbNonEscBailout = t.MaxZ;
+                _p.UserBulbNonEscStabilityLimit = 0;
+                _p.UserBulbIterations = t.Iterations;
+
+                string agrees = t.Same == t.Points ? $"the same distance as the script at all {t.Points} test points"
+                    : $"the same distance as the script at {t.Same} of {t.Points} test points, within 5 % at {t.Close}";
+                Add("DE", "GLSL code", t.Same == t.Points && t.Notes.Count == 0 ? FragImportStatus.Applied : FragImportStatus.Approximate,
+                    "the equation, dr body and distance body", string.Join("; ", new[] { agrees }.Concat(t.Notes)));
+
+                // The script's own margin belongs to its own distance, which is the one used now.
+                Change("FudgeFactor", i => i with { Status = i.Note.Contains("limited", StringComparison.Ordinal) ? i.Status : FragImportStatus.Applied, Note = "" });
+                if (!_done.Contains("FudgeFactor")) _p.UserBulbNonEscDEMultiplier = 1;
+                Change("Iterations", i => _values["Iterations"][0] == t.Iterations ? i : i with { Status = FragImportStatus.Approximate, Note = $"{t.Iterations} steps for the script's loop at this value" });
+
+                if (!_done.Contains("BoundingSphere") && t.Reach > 0)
+                {
+                    double needed = Math.Min(50, Math.Ceiling(t.Reach * 11.5) / 10);
+                    if (needed > _p.UserBulbCullRadius)
+                    {
+                        _p.UserBulbCullRadius = needed;
+                        _report.Notes.Add($"Cull radius {N(needed)}: " + (double.IsInfinity(t.Reach) ? "the shape goes on to the horizon." : $"the shape reaches {N(Math.Round(t.Reach, 2))} from the origin."));
+                    }
+                }
+
+                var keep = new HashSet<string>(t.Uses.SelectMany(u => _names[u]), StringComparer.Ordinal);
+                _p.UserBulbJuliaMode = false;
+                if (t.JuliaSwitch != null)
+                {
+                    _p.UserBulbJuliaMode = _values[t.JuliaSwitch][0] != 0;
+                    var c = _values[t.JuliaConstant!];
+                    (_p.UserBulbJuliaCX, _p.UserBulbJuliaCY, _p.UserBulbJuliaCZ, _p.UserBulbJuliaCW) = (c[0], c[1], c[2], 0);
+                    Change(t.JuliaSwitch, i => i with { Status = FragImportStatus.Applied, Target = "Julia mode", Note = "" });
+                    Change(t.JuliaConstant!, i => i with { Status = FragImportStatus.Applied, Target = "Julia c", Note = "" });
+                }
+                foreach (string name in _names.Keys)
+                {
+                    if (name == t.JuliaSwitch || name == t.JuliaConstant) continue;
+                    string? sets = t.SetsMaxZ.Contains(name) ? $"|z| max {N(t.MaxZ)}" : t.SetsIterations.Contains(name) ? $"iterations {t.Iterations}" : null;
+                    if (t.Uses.Contains(name))
+                        { if (sets != null) Change(name, i => i with { Note = $"{i.Note}; it also set {sets} at the import" }); }
+                    else if (sets != null)
+                        Change(name, i => i with { Status = FragImportStatus.Applied, Target = sets, Note = "" });
+                    else
+                        Change(name, i => i with { Status = FragImportStatus.NotImported, Target = "", Note = "the distance does not use it" });
+                }
+                _p.UserBulbParams.RemoveAll(q => !keep.Contains(q.Name));
+                if (t.WritesOrbitTrap)
+                    Add("orbitTrap", "GLSL code", FragImportStatus.NotImported, "", ColourNote);
+            }
+
+            private void Change(string name, Func<FragImportItem, FragImportItem> to)
+            {
+                int at = _report.Items.FindIndex(i => i.Name == name);
+                if (at >= 0) _report.Items[at] = to(_report.Items[at]);
+            }
+
+            /// <summary>Where the code comes from, kept with it: the script's own #info lines name its author.</summary>
+            private string Header()
+            {
+                string from = _file.FileName.Length > 0 ? $"the Fragmentarium script {_file.FileName}" : "a Fragmentarium script";
+                var lines = new List<string> { $"// Translated from {from}." };
+                lines.AddRange(_file.Info.Where(i => i.Trim().Length > 0).Take(8).Select(i => "// " + (i.Length > 200 ? i[..200] : i).Trim()));
+                return string.Join("\n", lines) + "\n";
             }
 
             /// <summary>What the preset gives and nothing above took.</summary>

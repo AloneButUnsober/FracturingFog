@@ -87,6 +87,8 @@ namespace FracturingFog.Models
         // #2228 — optional distance body (null = 1/dr) and |z| bailout (0 = off).
         public string? DistanceBody { get; set; }
         public double? NonEscBailout { get; set; }
+        // #2231 — the distance is taken after the last step, not as the smallest of all.
+        public bool? NonEscDistanceAtEnd { get; set; }
 
         // ── View ───────────────────────────────────────────────────────
         public double? FovDegrees { get; set; }
@@ -205,6 +207,7 @@ namespace FracturingFog.Models
             p.UserBulbNonEscStabilityAxis = NonEscStabilityAxis ?? d.UserBulbNonEscStabilityAxis;
             p.UserBulbNonEscStabilityLimit = NonEscStabilityLimit ?? d.UserBulbNonEscStabilityLimit;
             p.UserBulbNonEscBailout = NonEscBailout ?? d.UserBulbNonEscBailout;
+            p.UserBulbNonEscDistanceAtEnd = NonEscDistanceAtEnd ?? d.UserBulbNonEscDistanceAtEnd;
             // DeBody / DistanceBody: not here. A bulb with no body writes no field (nulls elided), so
             // the caller that loads a saved bulb force-sets them (UserBulbEntry.ApplyTo, #281).
             p.UserBulbFovDegrees = FovDegrees ?? d.UserBulbFovDegrees;

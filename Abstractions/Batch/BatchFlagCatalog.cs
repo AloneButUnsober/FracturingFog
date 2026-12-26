@@ -504,7 +504,7 @@ namespace FracturingFog.Batch
                 // #2230 — Fragmentarium script (format: Mikael Hvidtfeldt Christensen / Syntopia).
                 PathFlag(BatchFlags.FragImport, Source, ImgVid,
                     "Take the controls and a preset of a Fragmentarium script (.frag, --fractal UserBulb only): its sliders become the "
-                    + "User Bulb's parameters, its camera, light and quality FF's. The equation is not translated: give it with --equation or "
+                    + "User Bulb's parameters, its camera, light and quality FF's. Its distance function becomes the equation, unless you give one with --equation or "
                     + "--equation-source. The log lists what was applied and what FF has no setting for; --param and the lighting flags override.",
                     "IN.frag") with { PathIsInput = true, ConflictsWith = new[] { BatchFlags.Region } },
                 Txt(BatchFlags.FragPreset, Source, ImgVid,
