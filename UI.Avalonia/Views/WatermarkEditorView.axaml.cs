@@ -22,6 +22,17 @@ public sealed partial class WatermarkEditorView : UserControl
         AvaloniaXamlLoader.Load(this);
     }
 
+    // #1546: put the clicked data field into the top text at its cursor.
+    private void OnInsertFieldClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: string field } || DataContext is not ViewModels.WatermarkEditorViewModel vm) return;
+        var box = this.FindControl<TextBox>("TopTextBox");
+        int caret = vm.InsertField(field, box?.CaretIndex ?? vm.Text.Length);
+        if (box == null) return;
+        box.CaretIndex = caret;
+        box.Focus();
+    }
+
     private void OnHelpClick(object? sender, RoutedEventArgs e)
         => HelpViewerLauncher.Show(
             TopLevel.GetTopLevel(this) as Window,

@@ -1106,14 +1106,19 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var custom = ActiveCustomWatermark;
-        FracturingFog.Models.WatermarkDef? resolved =
-            (_overrideRegionWatermark && custom != null) ? custom :
-            _regionEmbeddedWatermark != null              ? _regionEmbeddedWatermark :
-            (_useCustomWatermark && custom != null)       ? custom :
-                                                            null;
-        _renderHost.ActiveWatermark = resolved;
+        _renderHost.ActiveWatermark = SavedWatermarkInUse ?? _regionEmbeddedWatermark;
     }
+
+    // The library watermark the chain picks, or null for the region's own / the default line.
+    private FracturingFog.Models.WatermarkDef? SavedWatermarkInUse
+        => _overrideRegionWatermark || (_useCustomWatermark && _regionEmbeddedWatermark == null) ? ActiveCustomWatermark : null;
+
+    /// <summary>#1546 — the watermark for the Command panel: its library name when a saved
+    /// one is drawn; Unsaved when the picture carries a draft or the region's own.</summary>
+    public (string? Name, bool Unsaved) WatermarkForCommand
+        => _draftWatermark != null ? (null, true)
+         : SavedWatermarkInUse is { } saved ? (saved.Name, false)
+         : (null, _regionEmbeddedWatermark != null);
 
     // ── Iter lock ─────────────────────────────────────────────────────────
 

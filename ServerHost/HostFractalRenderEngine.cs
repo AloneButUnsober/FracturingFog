@@ -407,6 +407,7 @@ public sealed class HostFractalRenderEngine : IFractalRenderEngine
             SubText = req.SuppressDecorations ? "" : WatermarkResolver.BuildDefaultSubText(),
             Dpi = dpiStamp,
             CustomWatermark = req.SuppressDecorations ? null : ResolveServerWatermark(req, region, log),
+            RegionName = region?.Name ?? "", ThemeName = req.ThemeName ?? "",   // #1546: watermark fields
             // D-6b — sub-rect geometry + seeded orbit forwarded to the
             // calculator. All zero / null for legacy single-server renders.
             ImageWidth     = req.ImageWidth,

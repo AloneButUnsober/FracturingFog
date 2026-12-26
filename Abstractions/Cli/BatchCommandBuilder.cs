@@ -102,6 +102,10 @@ namespace FracturingFog.Cli
         public int InteriorAlpha { get; init; } = 255;
         /// <summary>#1283: the view's solid 2D background, or null for any other.</summary>
         public uint? FlattenColor { get; init; }
+        /// <summary>#1546: the saved custom watermark on the view, by library name.</summary>
+        public string? WatermarkName { get; init; }
+        /// <summary>#1546: the view's watermark is a draft or the region's own, so it has no library name.</summary>
+        public bool WatermarkUnsaved { get; init; }
 
         /// <summary>#1611 — the live view computes on the GPU (Ctrl+G). True (the
         /// default) omits the flag, since --batch defaults to <c>--gpu auto</c>;
@@ -471,6 +475,7 @@ namespace FracturingFog.Cli
             if (snap.HistogramEq != 0) { parts.Add(BatchFlags.Adaptive);   parts.Add(snap.HistogramEq.ToString(CultureInfo.InvariantCulture)); }
             if (snap.InteriorAlpha < 255) { parts.Add(BatchFlags.InteriorAlpha); parts.Add(snap.InteriorAlpha.ToString(CultureInfo.InvariantCulture)); }
             if (snap.FlattenColor is { } flat) { parts.Add(BatchFlags.Flatten); parts.Add(HexColor(0xFF000000u | flat)); }   // #1283
+            if (!string.IsNullOrWhiteSpace(snap.WatermarkName)) { parts.Add(BatchFlags.WatermarkName); parts.Add(snap.WatermarkName); }   // #1546
             if (!snap.GpuCompute) { parts.Add(BatchFlags.Gpu); parts.Add("off"); }   // #1611
         // #1788 — the GPU deep zoom toggle, when set. With GPU compute off the live view has
         // no kernel, so its deep frames are on the CPU as --gpu off's are: nothing to emit.
@@ -903,6 +908,8 @@ namespace FracturingFog.Cli
             // #1283: --flatten carries a solid 2D background; the others have no flag.
             if (snap.Parameters?.Interior2DBackground is Interior2DBackgroundMode.Gradient or Interior2DBackgroundMode.Image or Interior2DBackgroundMode.Transparent)
                 gaps.Add($"2D background '{snap.Parameters.Interior2DBackground}' has no batch flag: see-through pixels show the checkerboard (use a solid background, which --flatten carries)");
+            if (snap.WatermarkUnsaved)   // #1546
+                gaps.Add("Watermark that is not in the library (a draft, or the region's own): the command draws the default region / theme line (save it in the Watermark Editor and choose it to carry it)");
             // #1249 — a user-code type with no equation renders blank.
             if (UserCodeSource.IsUserCode(snap.Fractal)
                 && string.IsNullOrWhiteSpace(snap.EquationName) && string.IsNullOrWhiteSpace(snap.EquationSource)

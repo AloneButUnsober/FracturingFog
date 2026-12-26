@@ -1155,6 +1155,31 @@ Headless renders follow the same rule but the other way round: the watermark is
 it. See [Watermark (on by default)](#watermark-on-by-default) under the Batch CLI
 section.
 
+### Picture data in a custom watermark
+
+A watermark made in the Watermark Editor can carry facts about the picture. Type a field in
+**Top text**, or click one under **Insert picture data** to put it at the cursor. For example,
+`{region}, zoom {zoom}, {date}` is drawn as `Seahorse Valley, zoom 1500, 2026-12-26`.
+
+| Field | What is drawn |
+|---|---|
+| `{type}` | the fractal type |
+| `{region}` | the region's name; nothing when the view is not a saved region |
+| `{theme}` | the colour theme |
+| `{x}`, `{y}` | the centre of the picture, to 28 decimals at most |
+| `{zoom}` | the zoom, to 6 digits |
+| `{iterations}` | the iteration limit the picture was made with |
+| `{quality}` | the quality tier |
+| `{size}` | the picture's size in pixels, such as `3840 x 2160` |
+| `{date}` | the day the picture was made, such as `2026-12-26` |
+
+The saved watermark keeps the fields, so each picture shows its own values: on screen, in saved
+images, posters, wallpaper and text art, and in `--batch` stills with `--watermark-name`. A name in
+braces that is not in the table is drawn as typed. The program and version line stays as it is.
+
+The Command panel carries a saved watermark as `--watermark-name`. It reports one that is not in
+the library: an unsaved draft, or a region's own watermark.
+
 ---
 
 ## 10. Tips

@@ -68,7 +68,8 @@ namespace FracturingFog.Imaging
             string themeName,
             string programName,
             string programVersion,
-            RgbDef defaultTextColor)
+            RgbDef defaultTextColor,
+            Func<WatermarkFields>? fields = null)   // #1546: values for {region}, {zoom}, ... in a custom line
         {
             string sub = BuildSubText(programName, programVersion);
 
@@ -82,7 +83,7 @@ namespace FracturingFog.Imaging
             {
                 return new WatermarkRender
                 {
-                    TopText = chosen.Text ?? string.Empty,
+                    TopText = WatermarkFields.Expand(chosen.Text ?? string.Empty, fields),
                     SubText = sub,
                     TextColor = chosen.TextColor ?? new RgbDef(255, 255, 255),
                     HighlightColor = chosen.HighlightColor,

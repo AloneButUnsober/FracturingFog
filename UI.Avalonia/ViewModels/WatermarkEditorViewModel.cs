@@ -83,6 +83,19 @@ public sealed class WatermarkEditorViewModel : ViewModelBase
         }
     }
 
+    /// <summary>#1546 — the data fields the top text can hold, without their braces.</summary>
+    public IReadOnlyList<string> DataFields => FracturingFog.Imaging.WatermarkFields.Names;
+
+    /// <summary>#1546 — puts a data field into the top text at <paramref name="caret"/>;
+    /// returns the caret after it.</summary>
+    public int InsertField(string field, int caret)
+    {
+        string token = "{" + field + "}";
+        int at = Math.Clamp(caret, 0, Text.Length);
+        Text = Text.Insert(at, token);
+        return at + token.Length;
+    }
+
     // ── Editable fields ─────────────────────────────────────────────────────
 
     private string _name = "My Watermark";

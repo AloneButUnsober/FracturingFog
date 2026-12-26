@@ -477,6 +477,7 @@ namespace FracturingFog.Batch
                 ViewTurnDeg = opts.ViewTurn ?? 0.0,   // #2223
                 Dpi = opts.Dpi ?? 0,    // #2085 — print size metadata
                 CustomWatermark = customWm,   // #2085
+                RegionName = regionDispName ?? "", ThemeName = opts.ThemeName ?? "",   // #1546: watermark fields
                 Path = outPath,
                 Format = format,
                 // Pre-composed exactly like the interactive poster path

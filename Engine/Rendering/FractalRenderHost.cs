@@ -1756,6 +1756,7 @@ namespace FracturingFog.Rendering
                 Watermark = watermark,
                 SubText = subText,
                 CustomWatermark = customWatermark,
+                RegionName = RegionName ?? "", ThemeName = ThemeName ?? "",   // #1546: watermark fields
                 // #1554 — a pinned math overlay is part of the picture (hover is not).
                 MathOverlay = MathOverlayEnabled && !ViewState.Is3D && MathOverlayPin is { } mop
                     ? mop with { Steps = MathOverlaySteps } : null,
@@ -5725,7 +5726,7 @@ namespace FracturingFog.Rendering
                         showGrid, ShowWatermark, OverlayContrastLuma,
                         RegionName, ThemeName, ProgramName, ProgramVersion,
                         ActiveWatermark,
-                        selectionBox, exportGuideAspect, GridLabels);
+                        selectionBox, exportGuideAspect, GridLabels, () => CurrentWatermarkFields(w, h));
                 }
                 catch (Exception ex)
                 {
@@ -6226,7 +6227,8 @@ namespace FracturingFog.Rendering
                 themeName: ThemeName ?? string.Empty,
                 programName: ProgramName ?? "Fracturing Fog",
                 programVersion: ProgramVersion ?? string.Empty,
-                defaultTextColor: defaultText);
+                defaultTextColor: defaultText,
+                fields: () => CurrentWatermarkFields(w, h));
 
             FracturingFog.Imaging.ImageExport.SavePixelsToFile(
                 buf, w, h, path, format,
@@ -6255,7 +6257,7 @@ namespace FracturingFog.Rendering
             // Stamp the same resolved watermark every other export surface uses.
             // Explicit export always carries it (parity with SaveLastFrameToPng /
             // video), independent of the live-terminal ShowWatermark toggle.
-            options.Watermark = BuildAsciiWatermark();
+            options.Watermark = BuildAsciiWatermark(w, h);
             options.WatermarkStyle = AsciiWatermarkStyle;
             FracturingFog.Imaging.AsciiArtRenderer.WriteToFile(buf, smooth, w, h, options, path);
         }
@@ -6339,7 +6341,7 @@ namespace FracturingFog.Rendering
         // rather than the per-pixel auto-contrast the raster path samples — a
         // Terminal watermark is monochrome ink over the character art, and the
         // grid has no stable "lower-right patch" to sample at cell resolution.
-        private FracturingFog.Imaging.WatermarkRender BuildAsciiWatermark()
+        private FracturingFog.Imaging.WatermarkRender BuildAsciiWatermark(int w, int h)
             => FracturingFog.Imaging.WatermarkResolver.Resolve(
                 activeCustom: ActiveWatermark,
                 regionEmbedded: null,
@@ -6349,7 +6351,13 @@ namespace FracturingFog.Rendering
                 themeName: ThemeName ?? string.Empty,
                 programName: ProgramName ?? "Fracturing Fog",
                 programVersion: ProgramVersion ?? string.Empty,
-                defaultTextColor: new FracturingFog.Models.RgbDef(230, 230, 230));
+                defaultTextColor: new FracturingFog.Models.RgbDef(230, 230, 230),
+                fields: () => CurrentWatermarkFields(w, h));
+
+        /// <summary>#1546 — the view's watermark field values for a picture of this size.</summary>
+        private FracturingFog.Imaging.WatermarkFields CurrentWatermarkFields(int w, int h)
+            => FracturingFog.Imaging.WatermarkFields.Of(ViewState, RegionName, ThemeName,
+                _calculator.MaxIterations > 0 ? _calculator.MaxIterations : ViewState.Quality.ComputeIterationsLog10(ViewState.ZoomLog10), w, h);
 
         public FracturingFog.Render.AsciiFrame? RenderLastFrameAscii(
             int columns, double cellAspect, bool color, bool invert, bool fineRamp,
@@ -6388,7 +6396,7 @@ namespace FracturingFog.Rendering
             // window; stamped before the recording capture so REC is WYSIWYG.
             if (ShowWatermark)
                 FracturingFog.Imaging.AsciiWatermark.Stamp(
-                    cells, cols, rows, BuildAsciiWatermark(), AsciiWatermarkStyle);
+                    cells, cols, rows, BuildAsciiWatermark(w, h), AsciiWatermarkStyle);
 
             // Live recording (#230): append this exact grid at wall-clock cadence.
             lock (_liveRecLock)
@@ -6443,7 +6451,7 @@ namespace FracturingFog.Rendering
             var rec = new FracturingFog.Imaging.AsciiAnimationRecorder();
             RecordAsciiInto(buf, smooth, w, h, opt, fx, frames, fps,
                 (cells, cols, rows, dt) => rec.AddFrame(cells, cols, rows, dt),
-                BuildAsciiWatermark(), AsciiWatermarkStyle);
+                BuildAsciiWatermark(w, h), AsciiWatermarkStyle);
 
             var fmt = format?.ToLowerInvariant() switch
             {
@@ -6479,7 +6487,7 @@ namespace FracturingFog.Rendering
                 }
                 list.Add(new FracturingFog.Render.AsciiFrame(cols, rows, glyphs, colors, true));
             },
-            BuildAsciiWatermark(), AsciiWatermarkStyle);
+            BuildAsciiWatermark(w, h), AsciiWatermarkStyle);
             return list;
         }
 
