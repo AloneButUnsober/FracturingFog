@@ -556,7 +556,8 @@ Source: inline in [`Program.cs`](../../Program.cs) (search `--gentestbench`). Ti
 | `deep-1e6` | `(-0.745, 0.113)`| `1e6` | 2048 |
 
 One warm-up call, then 3 timed frames; reports `ElapsedMilliseconds / frames` as
-`ms/frame`. Writes the same table to `gentestbench.out` next to the exe. Purpose: a fast, no-stats
+`ms/frame`. Writes the same table to `gentestbench.out` next to the exe, or in the `--out` folder
+(#1210; `--benchmark` takes it too). Purpose: a fast, no-stats
 sanity check on perf changes to the **CalcGen template**.
 
 ## `--benchmark` — arbitrary equation ladder

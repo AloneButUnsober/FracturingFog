@@ -1,3 +1,8 @@
+---
+# Help.Topic keys that open this guide (#2093, contexts: key or key#section)
+contexts: [command.tools#benchmarks-and-tests-in-the-command-panel-1210]
+---
+
 # Fracturing Fog — Benchmarks Guide
 
 This guide is for anyone who wants to **measure how fast Fracturing Fog renders on their own
@@ -55,6 +60,37 @@ Benchmark numbers are only trustworthy if the machine is calm and the app is bui
 4. **Let it warm up, then re-run.** The first run of the day includes one-time startup costs. If a
    number looks odd, run it again — the benchmark's own **StdDev** column tells you how noisy the
    machine was (see "Reading the results").
+
+---
+
+## Benchmarks and tests in the Command panel (#1210)
+
+You can do all of this without a terminal. Open Control Center ▸ **Automate** (Command) and unfold
+**Benchmarks and tests** below the batch command.
+
+1. Pick a run. The line under the list says what it does and roughly how long it takes.
+
+   | Run | What it is |
+   |-----|------------|
+   | **Benchmark: full** | `--bench`. **Only** takes a benchmark pattern such as `*GpuCalculatorBench*`; empty runs the 32 Mandelbrot combinations. |
+   | **Benchmark: quick** | `--gentestbench`, in seconds. |
+   | **Benchmark: my equation** | `--benchmark` with the equation you type. |
+   | **Tests: fast set / slow set / everything** | The program's own test suite. **Only** takes part of a test's name, or a full `dotnet test` filter. |
+   | **Tests: picture check** | Draws a fixed set of pictures and compares each with a recorded fingerprint (`Tools/VisualRegression`). The fingerprints belong to the machine that recorded them, so another machine can report differences that are not faults. |
+
+2. Choose the **Report folder**. The full benchmark puts its tables there, the quick ones their
+   `.out` file, the tests `tests.trx`, and the picture check its pictures and `report.txt`. A later
+   run of the same kind replaces those files. Leave the box empty to let each tool use its own place.
+3. For the tests, tick **Keep the files the tests write** to keep the settings, libraries and caches
+   they write. They go to `test-files` in the report folder, in a new subfolder for each run. Files
+   that a test removes itself are not kept.
+4. **Copy** the command for the shell chosen above it, or press **▶ Run**. The output appears below,
+   and **Cancel** stops the run.
+
+The tests need the source code and the .NET SDK, so they are offered only when the program runs from
+a source checkout; otherwise a yellow line says so. A yellow line also warns when the program is a
+debug build, because its times are several times too slow. Don't use the program while a benchmark
+runs: both share the same processor.
 
 ---
 
@@ -153,7 +189,8 @@ dotnet run -c Release --project FracturingFogCLD.csproj -- --gentestbench
 ```
 
 Renders the built-in test Mandelbrot at four zoom levels and prints a short `ms/frame` table in
-seconds. Also written to a file called `gentestbench.out` next to the program.
+seconds. Also written to a file called `gentestbench.out` next to the program, or in the folder you
+give with `--out FOLDER`.
 
 ### Your own equation (`--benchmark`)
 
@@ -170,6 +207,7 @@ dotnet run -c Release --project FracturingFogCLD.csproj -- --benchmark --equatio
 | `--width`     |       | `640`       | Picture width in pixels. |
 | `--height`    |       | `480`       | Picture height in pixels. |
 | `--frames`    |       | `3`         | How many times to render each step (more = steadier average). |
+| `--out`       |       | the program's folder | Folder for the saved table. |
 
 The result is printed and also saved to `benchmark.out` next to the program. (For which equations
 are valid, see the [User Equation & DSL Guide](CalcGen-UserGuide.md).)

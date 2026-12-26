@@ -354,6 +354,8 @@ by the real batch parser.
   unused in this mode. The yellow banner lists live effects the command can't express.
 - **Run** runs the command in the background. A progress bar shows the frame count and ETA, and the
   run log folds away. **Cancel** stops it.
+- **Benchmarks and tests** (#1210). Unfold it to time the program or run its test suite, with a report
+  folder of your choice. See the [Benchmarks Guide](Benchmarks-Guide.md#benchmarks-and-tests-in-the-command-panel-1210).
 
 ### Workspaces and compact panels
 

@@ -36,9 +36,10 @@ internal static class TestDataRootIsolation
     {
         // Unique per test run so parallel/successive runs don't collide and a
         // crashed run's leftovers never seed the next one.
+        // #1210 — FF_TEST_DATA_DIR keeps the run's files in a folder of the user's choice.
+        string? keep = Environment.GetEnvironmentVariable("FF_TEST_DATA_DIR");
         string temp = Path.Combine(
-            Path.GetTempPath(),
-            "FracturingFog.Tests",
+            string.IsNullOrWhiteSpace(keep) ? Path.Combine(Path.GetTempPath(), "FracturingFog.Tests") : keep,
             Guid.NewGuid().ToString("N"));
         AppDataPaths.SetProcessRootOverride(temp);
 

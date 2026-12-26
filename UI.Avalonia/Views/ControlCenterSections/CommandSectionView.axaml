@@ -408,6 +408,40 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+
+                        <!-- #1210: benchmarks and test suites, with commands of their own. -->
+                        <Expander Header="Benchmarks and tests" HorizontalAlignment="Stretch" ctl:Help.Topic="command.tools" ctl:Help.Label="Benchmarks and tests">
+                            <StackPanel DataContext="{Binding Tools}" x:DataType="vm:ToolRunViewModel" Spacing="6">
+                                <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch" />
+                                <TextBlock Text="{Binding About}" Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding ShowsEquation}">
+                                    <TextBlock Text="Equation" VerticalAlignment="Center" FontSize="11" />
+                                    <TextBox Grid.Column="1" Text="{Binding Equation}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding ShowsFilter}">
+                                    <TextBlock Text="Only" VerticalAlignment="Center" FontSize="11" />
+                                    <TextBox Grid.Column="1" Text="{Binding Filter}" PlaceholderText="{Binding FilterHint}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Report folder" VerticalAlignment="Center" FontSize="11" />
+                                    <TextBox Grid.Column="1" Text="{Binding Folder}" ToolTip.Tip="Where the report goes. A later run of the same kind replaces it. Empty: where each tool puts it by itself." />
+                                    <Button Grid.Column="2" Classes="action neutral" Content="Browse…" Command="{Binding BrowseCommand}" />
+                                </Grid>
+                                <CheckBox Content="Keep the files the tests write" IsChecked="{Binding KeepFiles}" IsVisible="{Binding ShowsKeepFiles}" FontSize="11"
+                                          ToolTip.Tip="Keeps the settings, libraries and caches the tests write in test-files in the report folder, a new subfolder for each run. Files a test removes itself are not kept." />
+                                <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}" Foreground="#FFCC00" FontSize="11" TextWrapping="Wrap" />
+                                <SelectableTextBlock Text="{Binding CommandText}" FontFamily="Consolas,Menlo,monospace" FontSize="11" Foreground="#E0C48A" TextWrapping="Wrap" />
+                                <WrapPanel ItemSpacing="6" LineSpacing="6">
+                                    <Button Classes="action neutral" Content="Copy" Command="{Binding CopyCommand}" ToolTip.Tip="Copy this command, quoted for the shell chosen above" />
+                                    <Button Classes="action go" Content="▶ Run" Command="{Binding RunCommand}" ToolTip.Tip="Run it now in a background process and show its output below" />
+                                    <Button Classes="action neutral" Content="Cancel" Command="{Binding CancelCommand}" ToolTip.Tip="Stop the run" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding Status}" IsVisible="{Binding HasStatus}" Foreground="#B4B4B4" FontSize="11" TextWrapping="Wrap" />
+                                <TextBox Text="{Binding Log, Mode=OneWay}" IsVisible="{Binding HasLog}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                         FontFamily="Consolas,Menlo,monospace" FontSize="10" MaxHeight="240" VerticalContentAlignment="Top"
+                                         CaretIndex="{Binding Log.Length, Mode=OneWay}" />
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>

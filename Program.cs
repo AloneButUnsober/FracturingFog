@@ -445,10 +445,9 @@ static class Program
                 for (int f = 0; f < frames; f++) calc.Calculate();
                 sw.Stop();
                 long avgMs = sw.ElapsedMilliseconds / frames;
-                sb.AppendLine($"  {c.name,-12} zoom={c.zoom:G3,-8} iter={c.iter,5} → {avgMs,5} ms/frame");
+                sb.AppendLine($"  {c.name,-12} zoom={c.zoom,-8:G3} iter={c.iter,5} → {avgMs,5} ms/frame");
             }
-            string benchPath = System.IO.Path.Combine(AppContext.BaseDirectory, "gentestbench.out");
-            System.IO.File.WriteAllText(benchPath, sb.ToString());
+            SaveBenchReport(args, "gentestbench.out", sb.ToString());
             Console.WriteLine(sb.ToString());
             return 0;
         }
@@ -1999,6 +1998,15 @@ static class Program
             FracturingFog.Hosting.AvaloniaShellBootstrap.OnSurfaceReady);
     }
 
+    // #1210 — a quick benchmark's table: in the --out folder, else beside the program.
+    private static void SaveBenchReport(string[] args, string file, string text)
+    {
+        int at = Array.IndexOf(args, "--out");
+        string dir = at >= 0 && at + 1 < args.Length ? args[at + 1] : AppContext.BaseDirectory;
+        System.IO.Directory.CreateDirectory(dir);
+        System.IO.File.WriteAllText(System.IO.Path.Combine(dir, file), text);
+    }
+
     private static int BenchmarkEquation(string[] args)
     {
         string? equation = null;
@@ -2085,8 +2093,7 @@ static class Program
             if (calc is IDisposable d) d.Dispose();
         }
 
-        string benchPath = System.IO.Path.Combine(AppContext.BaseDirectory, "benchmark.out");
-        System.IO.File.WriteAllText(benchPath, sb.ToString());
+        SaveBenchReport(args, "benchmark.out", sb.ToString());
         Console.WriteLine(sb.ToString());
         return 0;
     }

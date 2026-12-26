@@ -3068,6 +3068,7 @@ namespace FracturingFog.Hosting
                     AvaloniaDialogs.PickSaveFileAsync(
                         "Batch Output", def,
                         "PNG (*.png)|*.png|MP4 video (*.mp4)|*.mp4|OpenEXR (*.exr)|*.exr|All files (*.*)|*.*");
+                cc.CommandBuilder.Tools.FolderRequested = () => AvaloniaDialogs.PickFolderAsync("Report Folder");   // #1210
                 cc.CommandBuilder.OpenPathRequested = hint =>
                     hint.EndsWith(".kfr", StringComparison.OrdinalIgnoreCase)   // #1615
                         ? AvaloniaDialogs.PickOpenFileAsync(

@@ -59,6 +59,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         _copy = copy;
         _liveEnvironment = liveEnvironment ?? (() => EnvPrefix.Live());
         Composer = new CommandComposer();
+        Tools = new ToolRunViewModel(copy, () => _shell);   // #1210
 
         Groups = new ObservableCollection<CommandFlagGroupViewModel>(
             BatchFlagCatalog.All
@@ -90,6 +91,8 @@ public sealed class CommandBuilderViewModel : ViewModelBase
     }
 
     public CommandComposer Composer { get; }
+    /// <summary>#1210 — benchmarks and test suites.</summary>
+    public ToolRunViewModel Tools { get; }
     public ObservableCollection<CommandFlagGroupViewModel> Groups { get; }
 
     public ReactiveCommand<Unit, Unit> SeedFromLiveCommand { get; }
@@ -385,7 +388,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
     public CommandShell SelectedShell
     {
         get => _shell;
-        set { this.RaiseAndSetIfChanged(ref _shell, value); Refresh(); }
+        set { this.RaiseAndSetIfChanged(ref _shell, value); Refresh(); Tools.Refresh(); }
     }
 
     /// <summary>Host save-file picker for a script (suggested name, shell).</summary>
