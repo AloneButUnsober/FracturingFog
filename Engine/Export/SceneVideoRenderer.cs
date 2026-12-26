@@ -192,6 +192,15 @@ namespace FracturingFog.Export
                     Resolve(scene, s.OriginalIndex, resolved);
             }
 
+            // #2388 — a shot whose equation does not compile would be blank: say so and write nothing.
+            // The first-frame preview still draws, so the scene can be edited.
+            if (!options.PreviewFirstFrame)
+                foreach (var (index, shot) in resolved)
+                    if (UserCodeCheck.Error(shot.RenderType, shot.BaseParams) is { } why)
+                        return new SceneVideoResult(false, 0, null, null,
+                            $"Shot {index + 1} ({(string.IsNullOrEmpty(scene.Shots[index].RegionName) ? shot.RenderType.ToString() : scene.Shots[index].RegionName)}): "
+                            + $"its {shot.RenderType} does not compile: {why}");
+
             // Output target (#1257 — a first-frame preview writes no file).
             bool preview = options.PreviewFirstFrame;
             string? previewWarning = null;

@@ -749,6 +749,12 @@ The user-code types (User Equation, Sandbox, User Bulb) need their equation:
 
 - A `--region` of that type also carries its equation.
 
+An equation that does not compile stops the render: the reason goes to the error output, no picture or
+video is written and the exit code is 2 (#2388). User Potential, User Hamiltonian and User System texts are
+checked the same way. A z₀ seed, bailout condition, DE body or distance body that does not compile is left out
+of the render, with a message. A slideshow leaves out regions that do not compile. A scene with such a shot is
+not rendered (exit code 4); the message names the shot.
+
 The settings that differ from the defaults go in `--param`: `UserEquationSeed`,
 `UserEquationEscapeRadius`, `UserEquationBailoutCondition`,
 `UserEquationBailoutReplacesModulus`, `UserEquationColorInterior`, `UserEquationSmoothing`,
@@ -1107,7 +1113,7 @@ Exit codes:
 |---|---|
 | 0 | success |
 | 1 | unhandled runtime error |
-| 2 | bad command-line argument |
+| 2 | bad command-line argument, or an equation that does not compile |
 | 3 | --lossless selected but ffmpeg.exe not found |
 | 4 | ffmpeg encode pass failed |
 | 5 | remote: render preset or connection not found |

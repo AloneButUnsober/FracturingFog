@@ -313,26 +313,37 @@ namespace FracturingFog.Batch
         // their equation from --equation / --equation-source (#1249) or a saved
         // region (--region); without one they render the theme's flat in-set
         // colour. Say so instead of silently writing a blank image.
-        private static void WarnIfNoUserCodeSource(FractalType type, FractalParameters fp)
+        // #2388 — and refuse a text that does not compile: false = write nothing, exit 2.
+        private static bool CheckUserCode(FractalType type, FractalParameters fp)
         {
-            // #2284 — a User Equation in potential mode draws its Newton basins; the equation box is not used.
-            if (type == FractalType.UserEquation && !string.IsNullOrWhiteSpace(fp.UserEquationPotential))
+            if (UserCodeCheck.IsMissing(type, fp))
             {
-                string? why = RealNewtonModel.For(fp.UserEquationPotential.Trim()).Error;
-                if (why == null) RealNewtonModel.TryParseRoots(fp.UserEquationNewtonRoots, out _, out why);
-                if (why != null) Console.WriteLine($"  note    : {why}; this render will be blank.");
-                return;
-            }
-            string? src = type switch
-            {
-                FractalType.UserEquation => fp.UserEquationSource,
-                FractalType.Sandbox => fp.SandboxSource,
-                FractalType.UserBulb => fp.UserBulbSource,
-                _ => "n/a",
-            };
-            if (string.IsNullOrWhiteSpace(src))
                 Console.WriteLine($"  note    : {type} has no equation — pass --equation NAME (a saved equation), " +
                                   $"--equation-source TEXT, or --region NAME of a saved {type} region; this render will be blank.");
+                return true;
+            }
+            if (UserCodeCheck.Error(type, fp, out string? ignored) is { } why)
+            {
+                Console.Error.WriteLine($"batch: this {type} does not compile: {why}");
+                Console.Error.WriteLine("batch: nothing was rendered.");
+                return false;
+            }
+            if (ignored != null) Console.Error.WriteLine($"batch: {type}: this part does not compile and is left out: {ignored}");
+            return true;
+        }
+
+        // #2388 — a show leaves out the regions whose text does not compile, instead of showing blank legs.
+        private static void DropBrokenRegions(System.Collections.Generic.List<FractalRegion> pool)
+        {
+            int before = pool.Count;
+            pool.RemoveAll(r =>
+            {
+                if (UserCodeCheck.Error(r) is not { } why) return false;
+                Console.Error.WriteLine($"batch: region '{r.Name}' is left out, its {r.FractalType} does not compile: {why}");
+                return true;
+            });
+            if (pool.Count == 0 && before > 0)
+                throw new InvalidOperationException("No region of this slideshow compiles.");
         }
 
         public static int RenderImage(BatchOptions opts)
@@ -370,7 +381,7 @@ namespace FracturingFog.Batch
                 ? FractalRegionLibrary.Instance.FindByName(opts.RegionName!)
                 : null;
             var fp = BuildFractalParameters(opts, namedRegion);
-            WarnIfNoUserCodeSource(frType, fp);
+            if (!CheckUserCode(frType, fp)) return 2;
             WarnIfNoPhysicalField(frType, fp);   // #2282
 
             // #1233 — a --x/--y limb centre is carried in full (all 8 limbs);
@@ -1070,7 +1081,7 @@ namespace FracturingFog.Batch
             // #1012 — the frame parameters (and so the stereo plan, which fixes the
             // writer's frame size) are resolved before any writer is created.
             var fp = BuildFractalParameters(opts, namedRegion);
-            WarnIfNoUserCodeSource(frType, fp);
+            if (!CheckUserCode(frType, fp)) return 2;
             WarnIfNoPhysicalField(frType, fp);   // #2282
             var stereo = BatchStereo.For(frType, fp.Relief2DEnabled && fp.Relief2DRaymarch, fp.Lighting, outW, outH);
             int frameW = stereo?.FrameW ?? outW, frameH = stereo?.FrameH ?? outH;
@@ -2593,6 +2604,7 @@ namespace FracturingFog.Batch
                     cfg.RegionPick != FracturingFog.Models.SlideshowRegionPick.AllMatching && (cfg.IncludedRegions == null || cfg.IncludedRegions.Count == 0)
                         ? "The preset's region pick is empty (hand-picked / favourites with no regions)."
                         : "No regions match the preset's filters (included regions / fractal types / quality).");
+            DropBrokenRegions(regionPool);
             bool regionOwnThemes = FracturingFog.Slideshow.SlideshowPlaylist.UsesRegionThemes(cfg);   // #2082
 
             // 3. Build theme pool.
