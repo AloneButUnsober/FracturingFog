@@ -323,18 +323,27 @@ public sealed class S1377VulkanRaymarchGroupShapeTests : IDisposable
         // Which pass is which: sixteen times the pixels makes the per-pixel composite
         // pass slower, while the per-column integrate pass (same grid) is not.
         var s = s_scene.Value;
-        var big = new uint[W * H * 16];
-        var bigDepth = new float[big.Length];
-        for (int i = 0; i < big.Length; i++) { big[i] = s.Beauty[i % s.Beauty.Length]; bigDepth[i] = s.Depth[i % s.Depth.Length]; }
-        double small = double.MaxValue, smallI = double.MaxValue, large = double.MaxValue, largeI = double.MaxValue;
-        for (int rep = 0; rep < 5; rep++)
+        (double Composite, double Integrate) Best(int scale)
         {
-            k.Composite(s.Froxel, s.Beauty, s.Depth, W, H, new uint[W * H]);
-            small = Math.Min(small, k.LastPassTimes!.Value.CompositeMs); smallI = Math.Min(smallI, k.LastPassTimes!.Value.IntegrateMs);
-            k.Composite(s.Froxel, big, bigDepth, W * 4, H * 4, new uint[big.Length]);
-            large = Math.Min(large, k.LastPassTimes!.Value.CompositeMs); largeI = Math.Min(largeI, k.LastPassTimes!.Value.IntegrateMs);
+            var beauty = new uint[W * H * scale * scale];
+            var depth = new float[beauty.Length];
+            for (int i = 0; i < beauty.Length; i++) { beauty[i] = s.Beauty[i % s.Beauty.Length]; depth[i] = s.Depth[i % s.Depth.Length]; }
+            double c = double.MaxValue, g = double.MaxValue;
+            for (int rep = 0; rep < 5; rep++)
+            {
+                k.Composite(s.Froxel, beauty, depth, W * scale, H * scale, new uint[beauty.Length]);
+                c = Math.Min(c, k.LastPassTimes!.Value.CompositeMs); g = Math.Min(g, k.LastPassTimes!.Value.IntegrateMs);
+            }
+            return (c, g);
         }
-        Assert.True(large > 4 * small, $"composite {small:F3} ms at {W}x{H}, {large:F3} ms at 16x the pixels");
+        // On a fast card the small frame takes a few microseconds, mostly the fixed cost of a pass (an RTX 5080: 0.002 ms, and
+        // only 0.006 at sixteen times the pixels). There the comparison starts from the larger frame.
+        const double floorMs = 0.02;
+        int from = 1;
+        var (small, smallI) = Best(1);
+        if (small < floorMs) { from = 4; (small, smallI) = Best(4); }
+        var (large, largeI) = Best(4 * from);
+        Assert.True(large > 4 * small, $"composite {small:F3} ms at {W * from}x{H * from}, {large:F3} ms at 16x the pixels");
         Assert.True(largeI < 2 * smallI, $"integrate {smallI:F3} ms vs {largeI:F3} ms: the pass times are swapped");
 
         using var r = new ReliefRaymarchVulkanKernel(Ctx);
