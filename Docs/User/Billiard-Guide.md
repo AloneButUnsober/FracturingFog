@@ -98,6 +98,19 @@ In batch: `--param BilliardRaysMode=5 --param BilliardRaysEscapeRule=2` (0 = All
 
 Crossings, divergence and the colour values can also drive **Relief 3D** as height.
 
+**Raise disks in Relief 3D** (#1532) makes the mirrors solid shapes standing in the rays. **Disk shape** is `Dome`
+(a half sphere), `Cylinder` (flat top, straight walls) or `Rounded` (flat top, rounded rim). **Disk height** is a
+multiple of the highest ray terrain (default 3), so a larger value leaves the rays lower beside the disks. The
+relief's **Height scale** sets the size of the whole scene: lower it when the mirrors are small, or the domes stand
+up like fingers. The **Linear** height curve keeps a dome's true shape; `Log` and `Sqrt` flatten its top.
+
+- The mirrors keep their dark grey, so give the scene a strong light in **Lighting & FX**.
+- Relief 3D has one material for the whole surface: shiny mirrors mean a shiny floor. Reflections show the terrain,
+  not light bouncing between the mirrors.
+- Straight walls (`Cylinder`) look rougher than the other two shapes.
+- In batch: `--param BilliardRaysDiskRelief=true --param BilliardRaysDiskProfile=0 --relief-raymarch` (0 = Dome,
+  1 = Cylinder, 2 = Rounded).
+
 A ColorGen theme can mix all of these: density, mean bounces, dominant gate, crossings and more are the
 `ray…` inputs of [ColorGen §2.3](ColorGen-UserGuide.md#23-inputs-read-only-built-ins). It takes the place of **Colour by**.
 

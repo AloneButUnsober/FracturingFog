@@ -1053,6 +1053,10 @@ namespace FracturingFog.Models
         // #1522 — int cast of BilliardEscapeRule.
         [JsonIgnore(Condition = OmitNull)] public int? BilliardRaysEscapeRule { get; set; }
         [JsonIgnore(Condition = OmitNull)] public double? BilliardRaysEscapeDistance { get; set; }
+        // #1532 — disks in the height field (profile: int cast of BilliardDiskProfile).
+        [JsonIgnore(Condition = OmitNull)] public bool? BilliardRaysDiskRelief { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public double? BilliardRaysDiskHeight { get; set; }
+        [JsonIgnore(Condition = OmitNull)] public int? BilliardRaysDiskProfile { get; set; }
         // #1511 — fraction of the sweep emitted.
         [JsonIgnore(Condition = OmitNull)] public double? BilliardRaysProgress { get; set; }
         // Precision-sensitivity field (#628). Tiers/metric stored as int casts of
@@ -2111,6 +2115,9 @@ namespace FracturingFog.Models
                     BilliardRaysEscapedColour = (int)p.BilliardRaysEscapedColour,
                     BilliardRaysEscapeRule = (int)p.BilliardRaysEscapeRule,
                     BilliardRaysEscapeDistance = p.BilliardRaysEscapeDistance,
+                    BilliardRaysDiskRelief = p.BilliardRaysDiskRelief,
+                    BilliardRaysDiskHeight = p.BilliardRaysDiskHeight,
+                    BilliardRaysDiskProfile = (int)p.BilliardRaysDiskProfile,
                     BilliardRaysProgress = p.BilliardRaysProgress,
                 },
                 FractalType.PrecisionField => new RegionFractalParams
@@ -3635,6 +3642,9 @@ namespace FracturingFog.Models
             if (BilliardRaysEscapedColour.HasValue) p.BilliardRaysEscapedColour = (FracturingFog.BilliardEscapedColour)BilliardRaysEscapedColour.Value;
             if (BilliardRaysEscapeRule.HasValue) p.BilliardRaysEscapeRule = (FracturingFog.BilliardEscapeRule)BilliardRaysEscapeRule.Value;
             if (BilliardRaysEscapeDistance.HasValue) p.BilliardRaysEscapeDistance = BilliardRaysEscapeDistance.Value;
+            if (BilliardRaysDiskRelief.HasValue) p.BilliardRaysDiskRelief = BilliardRaysDiskRelief.Value;
+            if (BilliardRaysDiskHeight.HasValue) p.BilliardRaysDiskHeight = BilliardRaysDiskHeight.Value;
+            if (BilliardRaysDiskProfile.HasValue) p.BilliardRaysDiskProfile = (FracturingFog.BilliardDiskProfile)BilliardRaysDiskProfile.Value;
             if (BilliardRaysProgress.HasValue)   p.BilliardRaysProgress = BilliardRaysProgress.Value;
             // #1445 — a full pre-#1445 billiard snapshot (all seven #627 fields, none of
             // the new ones) keeps the look it was saved with: compass sectors, no muting.

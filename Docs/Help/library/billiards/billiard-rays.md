@@ -44,6 +44,13 @@ exit angle, gate distance, or self-intersection.
 A ColorGen theme that reads the `ray…` inputs or `fate` takes the place of the
 colour source ([ColorGen guide, section 2.3](../../../User/ColorGen-UserGuide.md#23-inputs-read-only-built-ins)).
 
+## Mirrors as solid shapes
+
+**Raise disks in Relief 3D** writes the mirrors into the height field, as domes,
+cylinders or rounded blocks standing in the ray terrain. **Disk height** is a multiple
+of the highest ray. The colours of the picture do not change. Details and limits are in
+the [Billiard guide](../../../User/Billiard-Guide.md#what-to-draw).
+
 ## Which rays made this spot?
 
 Open **Ray paths** (the button in the parameters, or Control Center -> Windows) and
@@ -63,6 +70,9 @@ pointer: how many, by exit gate, with up to 24 paths drawn and six listed.
   BilliardRaysCrossingWindow Rays compared per crossing.   Default 100.
   BilliardRaysEscapeRule     0 All, 1 AwayFromMirrors, 2 NonAdjacentLegs.
   BilliardRaysEscapeDistance In mirror radii, for rule 1.  Default 0.3.
+  BilliardRaysDiskRelief     Raise the disks in Relief 3D. Default off.
+  BilliardRaysDiskHeight     Times the highest ray.        Default 3.
+  BilliardRaysDiskProfile    0 Dome, 1 Cylinder, 2 Rounded.
   BilliardRaysProgress       Draw this fraction of the sweep (for animation).
   BilliardRaysShowDisks      Default on.
 ```

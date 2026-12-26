@@ -211,6 +211,12 @@ namespace FracturingFog
     /// Appended: the region snapshot stores the int value.</summary>
     public enum BilliardEscapeRule { All, AwayFromMirrors, NonAdjacentLegs }
 
+    /// <summary>The shape a Billiard Rays mirror gets in the relief height field (#1532):
+    /// <see cref="Dome"/> a half sphere, <see cref="Cylinder"/> a flat top with straight walls,
+    /// <see cref="Rounded"/> a flat top with a rounded rim.
+    /// Appended: the region snapshot stores the int value.</summary>
+    public enum BilliardDiskProfile { Dome, Cylinder, Rounded }
+
     /// <summary>What colours a divergence marker (#1509). Each ray is compared with the ray emitted
     /// just before it when their launches are neighbours (the same BSweep beam, or consecutive
     /// AngleSweep / PointSource rays); the marker sits on the last mirror point both rays bounced
@@ -1237,7 +1243,8 @@ namespace FracturingFog
         /// <c>BilliardRaysCrossingWindow</c>, <c>BilliardRaysCrossingValue</c>,
         /// <c>BilliardRaysSelfCrossings</c>; #1509 <c>BilliardRaysDivergenceValue</c>; #1510
         /// <c>BilliardRaysEscapedColour</c>, #1522 <c>BilliardRaysEscapeRule</c>,
-        /// <c>BilliardRaysEscapeDistance</c>; #1511 <c>BilliardRaysProgress</c>.</summary>
+        /// <c>BilliardRaysEscapeDistance</c>, #1532 <c>BilliardRaysDiskRelief</c>,
+        /// <c>BilliardRaysDiskHeight</c>, <c>BilliardRaysDiskProfile</c>; #1511 <c>BilliardRaysProgress</c>.</summary>
         BilliardRays,
         /// <summary>Math Plane (#1547 / #1548) — an interactive Cartesian plane: axes,
         /// grid, tick labels and plotted objects (points, vectors, segments, polylines),

@@ -130,14 +130,20 @@ public static class ReliefHeightField
                 limits = (lo, hi);
                 return built;
             }
-            return smooth;
+            return Raised(source, smooth, n, p);
         }
+        if (source is BilliardRaysCalculator) return Raised(source, smooth, n, p);   // it has no trap or distance field
         var d = source as FracturingFog.Interefaces.IDistanceFieldSource;
         var it = d as FracturingFog.Interefaces.IIterationFieldSource;
         return Build(smooth, trap, n, p.Relief2DHeightSource, p.Relief2DHeightBlend,
                      d?.DistanceBuffer, w, h, d?.DistancePixelScale ?? 0.0, p.Relief2DDistanceFalloff,
                      it?.IterationBuffer, it?.MaxIterations ?? 0, p.Relief2DTerraceRamp);
     }
+
+    // #1532 — Billiard Rays with raised disks: the ground is where no ray passes, not a measured level.
+    private static float[] Raised(object? source, float[] smooth, int n, FractalParameters p)
+        => p.BilliardRaysDiskRelief && p.Relief2DRaymarch && source is BilliardRaysCalculator && n > 0
+            ? PhysicalHeight.OnGround(smooth, n, p.Relief2DHeightCurve) : smooth;
 
     /// <inheritdoc cref="For(object?, float[], float[]?, int, int, int, FractalParameters, out ValueTuple{double, double}?)"/>
     public static float[] For(object? source, float[] smooth, float[]? trap, int n, int w, int h, FractalParameters p)

@@ -350,6 +350,9 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         _raysEscColour = _p.BilliardRaysEscapedColour;
         _raysEscRule = _p.BilliardRaysEscapeRule;
         _raysEscDist = _p.BilliardRaysEscapeDistance;
+        _raysDiskRelief = _p.BilliardRaysDiskRelief;
+        _raysDiskHeight = _p.BilliardRaysDiskHeight;
+        _raysDiskProfile = _p.BilliardRaysDiskProfile;
         _raysProgress = _p.BilliardRaysProgress;
         _precLowTier = _p.PrecisionLowTier;
         _precHighTier = _p.PrecisionHighTier;
@@ -2988,6 +2991,15 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     private double _raysEscDist;
     public double BilliardRaysEscapeDistance { get => _raysEscDist; set { Set(ref _raysEscDist, Clamp(value, 0.0, 10.0)); _p.BilliardRaysEscapeDistance = _raysEscDist; Fire(); } }
     public bool RaysShowsEscapeDistance => RaysShowsEscaped && _raysEscRule == BilliardEscapeRule.AwayFromMirrors;
+    // #1532 — the disks in the relief height field.
+    private bool _raysDiskRelief;
+    public bool BilliardRaysDiskRelief { get => _raysDiskRelief; set { Set(ref _raysDiskRelief, value); _p.BilliardRaysDiskRelief = value; Fire(); } }
+    private double _raysDiskHeight;
+    public double BilliardRaysDiskHeight { get => _raysDiskHeight; set { Set(ref _raysDiskHeight, Clamp(value, 0.0, 20.0)); _p.BilliardRaysDiskHeight = _raysDiskHeight; Fire(); } }
+    private BilliardDiskProfile _raysDiskProfile;
+    public BilliardDiskProfile BilliardRaysDiskProfile { get => _raysDiskProfile; set { Set(ref _raysDiskProfile, value); _p.BilliardRaysDiskProfile = value; Fire(); } }
+    public System.Array BilliardDiskProfiles => s_BilliardDiskProfiles;
+    private static readonly System.Array s_BilliardDiskProfiles = System.Enum.GetValues(typeof(BilliardDiskProfile));
     // #1511 — fraction of the sweep emitted.
     private double _raysProgress;
     public double BilliardRaysProgress { get => _raysProgress; set { Set(ref _raysProgress, Clamp(value, 0.0, 1.0)); _p.BilliardRaysProgress = _raysProgress; Fire(); } }
