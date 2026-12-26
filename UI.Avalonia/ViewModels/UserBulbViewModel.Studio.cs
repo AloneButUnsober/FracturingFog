@@ -72,8 +72,8 @@ public sealed class UserBulbParamRow : ReactiveObject
         set { if (Model.Max.Equals(value)) return; Model.Max = value; this.RaisePropertyChanged(); this.RaisePropertyChanged(nameof(RangeText)); }
     }
 
-    /// <summary>"min … max" under the slider.</summary>
-    public string RangeText => $"{Model.Min:0.###} … {Model.Max:0.###}";
+    /// <summary>"min … max" under the slider, with the group of an imported script's control (#2230).</summary>
+    public string RangeText => $"{Model.Min:0.###} … {Model.Max:0.###}" + (string.IsNullOrEmpty(Model.Group) ? "" : $"  ·  {Model.Group}");
 }
 
 public sealed partial class UserBulbViewModel
@@ -124,6 +124,7 @@ public sealed partial class UserBulbViewModel
     private void InitStudio()
     {
         ApplyNowCommand = ReactiveCommand.Create(ApplyNow);
+        InitFragmentarium();   // #2230
         RebuildParamRows();
         Params.CollectionChanged += (_, _) => RebuildParamRows();
         Chain.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(ChainSummary));

@@ -1771,6 +1771,10 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   Source for the PBR3D theme kind's microfacet shading.
 - **Brian Karis.** *Real Shading in Unreal Engine 4.* SIGGRAPH 2013 Physically Based Shading course.
   Split-sum prefiltered IBL, the light range window falloff (cited as "Karis 2014" in `HdriRegistry`).
+- **Brian Karis.** *Specular BRDF Reference*, blog post, 3 August 2013.
+  <https://graphicrants.blogspot.com/2013/08/specular-brdf-reference.html>. Blinn-Phong's exponent in terms of roughness,
+  2/α² − 2 with α = roughness² (the post cites Blinn 1977 for the model). Turns a Fragmentarium preset's `SpecularExp`
+  into FF's roughness (`FragmentariumImport.cs`, #2230).
 - **Eric Heitz.** *Sampling the GGX distribution of visible normals.* Journal of Computer Graphics
   Techniques 7(4), 2018. GGX VNDF reflection sampling.
 - **Jeppe Revall Frisvad.** *Building an orthonormal basis from a 3D unit vector without
@@ -2646,6 +2650,32 @@ Programs and galleries the project measured itself against, learned from, or pay
 - **Fragmentarium** — Mikael Hvidtfeldt Christensen (Syntopia).
   <https://github.com/Syntopia/Fragmentarium>. Reference KIFS / Kleinian shaders (Knighty's folds) and
   Fragmentarium-style colouring conventions.
+<a id="fragmentarium-frag-format"></a>
+
+- **Fragmentarium's script format (`.frag`) and stock raytracer** — Mikael Hvidtfeldt Christensen (Syntopia).
+  Read on 2026-12-25 at <https://github.com/Syntopia/Fragmentarium> (`Fragmentarium-Source`: `Fragmentarium/Parser/Preprocessor.cpp`,
+  `Fragmentarium/GUI/VariableEditor.cpp`, `VariableWidget.cpp`, `SyntopiaCore/Misc/MiniParser.cpp`; `Examples/Include/3D.frag`,
+  `DE-Raytracer.frag` and the other raytracer includes; `Examples/Tutorials/02 - User Variables and Presets.frag`).
+  Its `LICENSE.README` gives LGPL 2.1 or GPL 3. Its README points to the continuation **FragM** (GitHub user 3Dickulus; the README's
+  copyright line: "2010-2014 Mikael Hvidtfeldt Christensen : 2015-2020 Digilantism by Richard Paquette"),
+  <https://github.com/3Dickulus/FragM>, GPL-3.0, whose `Preprocessor.cpp` was read for its additions.
+  FF's import of a script's controls and presets (#2230, `FragmentariumFile.cs`, `FragmentariumImport.cs`) reads this format and
+  works out FF's settings from what the camera, march, light, fog and shadow formulas of those includes do. No code or script
+  of either project is used or shipped, and the test scripts are FF's own.
+  The translation of a script's distance function (#2231, `GlslSubset.cs`, `GlslRunner.cs`, `FragmentariumTranslator.cs`) also
+  takes from it the call `float DE(vec3 pos)`, the names `orbitTrap` and `init()`, and what the matrix helpers of
+  `Examples/Include/MathUtils.frag` mean (angles in degrees, which way they turn).
+- <a id="glsl-spec-4-60"></a>**The OpenGL Shading Language, Version 4.60.8** — Graeme Leese, Broadcom (editor); John Kessenich
+  (author); Dave Baldwin and Randi Rost (version 1.1 authors). The Khronos Group, 14 August 2023.
+  <https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.html>. The language of Fragmentarium's scripts. FF's parser and
+  evaluator for a subset of it (#2231, `GlslSubset.cs`, `GlslRunner.cs`) follow its grammar, operators, implicit conversions and
+  built-in functions.
+- <a id="cytron-1991-ssa"></a>**Ron Cytron, Jeanne Ferrante, Barry K. Rosen, Mark N. Wegman, F. Kenneth Zadeck.** *Efficiently
+  computing static single assignment form and the control dependence graph.* ACM Transactions on Programming Languages and
+  Systems 13(4), 1991, pp. 451-490. <https://doi.org/10.1145/115372.115320> (details from the Crossref record). The form FF
+  brings a script's distance function into before it looks for the step and the derivative (#2231,
+  `FragmentariumTranslator.Lower.cs`): each assignment gets a name of its own, and a condition picks between two of them. FF
+  uses the idea on one loop, not the paper's algorithm.
 - **Mikael Hvidtfeldt Christensen (Syntopia).** *Distance Estimated 3D Fractals (VII): Dual Numbers*, blog post,
   13 December 2011. <http://blog.hvidtfeldts.net/index.php/2011/12/distance-estimated-3d-fractals-vii-dual-numbers/>.
   Forward automatic differentiation for distance estimates: three derivatives, one per axis, are carried along

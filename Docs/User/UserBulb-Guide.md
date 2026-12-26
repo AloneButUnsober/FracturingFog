@@ -1,6 +1,6 @@
 ---
 # Help.Topic keys that open this guide (#2093, contexts: key or key#section)
-contexts: [form.user-bulb]
+contexts: [form.user-bulb, form.user-bulb.fragmentarium#151-fragmentarium-scripts-frag]
 ---
 
 # User Bulb 3D — Guide
@@ -91,6 +91,7 @@ absolute-value step makes the map non-smooth.
 14. [Chain Editor](#14-chain-editor)
     - 14.1 [Hybrid primitives (Mandelbulber-style)](#141-hybrid-primitives-mandelbulber-style)
 15. [Save / Load / Promote](#15-save--load--promote)
+    - 15.1 [Fragmentarium scripts (.frag)](#151-fragmentarium-scripts-frag)
 16. [Mesh Export (OBJ / STL)](#16-mesh-export-obj--stl)
     - 16.1 [Export knobs](#161-export-knobs)
     - 16.2 [Getting a detailed mesh (not a blob)](#162-getting-a-detailed-mesh-not-a-blob)
@@ -123,7 +124,7 @@ Modeless window (#2069, design boards 14 / 15):
 └────────────────────────────────┴──────────────────────────────┴──────────────────────────┘
 ```
 
-- **Header** — the saved-equation list, **Save** and **⋯** (*Import…*, *Export…*, *Delete*,
+- **Header** — the saved-equation list, **Save** and **⋯** (*Import…*, *Import .frag…* (§15.1), *Export…*, *Delete*,
   *Promote to fractal list*, *Promote to primitive list*, *Help*); **Algebra**, **DE** and
   **Backend** as segmented buttons; **Auto-apply** and **▶ Apply (Ctrl+Enter)**. With Auto-apply
   off, edits wait (a yellow dot on Apply) until you press Apply or turn Auto-apply back on.
@@ -175,7 +176,7 @@ that has something else. The keys are the setting's name with `UserBulb` in fron
 | Keys | Value |
 |---|---|
 | `UserBulbAxisMode`, `UserBulbDEMode`, `UserBulbColorDriver` | the name or its number, e.g. `UserBulbDEMode=NonEscaping` |
-| `UserBulbJuliaMode`, `UserBulbClipPlaneEnabled` | `true` / `false` |
+| `UserBulbJuliaMode`, `UserBulbClipPlaneEnabled`, `UserBulbNonEscDistanceAtEnd` | `true` / `false` |
 | `UserBulbJuliaCX` … `CW`, `UserBulbQuatSliceW`, `UserBulbKifsScale`, `UserBulbIterations`, `UserBulbMaxSteps`, `UserBulbEpsilon`, `UserBulbBailout`, `UserBulbCullRadius`, `UserBulbJacobianH`, `UserBulbOrbitTrapX` … `Z`, `UserBulbIterComponentAxis`, `UserBulbFovDegrees`, `UserBulbSuperSample`, `UserBulbClipPlaneNX` … `NZ`, `UserBulbClipPlaneD`, `UserBulbNonEscDEMultiplier`, `UserBulbNonEscStabilityAxis`, `UserBulbNonEscStabilityLimit`, `UserBulbNonEscBailout`, `UserBulbTime` | a number |
 | `UserBulbCameraDistance`, `UserBulbCameraTheta`, `UserBulbCameraPhi` | a number; angles in radians |
 | `UserBulbParams` | `Scale=1.2; Fold=0.56[0..2]`: value, and the slider's range if you want one. Set by name over the saved bulb's; `-Fold` removes one |
@@ -266,8 +267,8 @@ return v * 2.0 + c;
   (`let v = abs(z) in …`). The magnitude is `length(v)`, and `norm(v)` is the
   squared length `dot(v, v)` (on a real, `norm(x)` = `x²`).
 - Functions: `vec triplex length norm dot cross normalize rot boxfold spherefold
-  absx absy absz mod smin pow min max clamp floor sign sin cos tan sinh cosh tanh
-  exp log sqrt abs`, and in Quat mode `qvec qmul qpow qconj qinv qexp qlog qsqrt
+  absx absy absz mod smin pow min max clamp floor sign sin cos tan asin acos atan
+  atan2 sinh cosh tanh exp log sqrt abs`, and in Quat mode `qvec qmul qpow qconj qinv qexp qlog qsqrt
   qsin qcos qtan qsinh qcosh qtanh qasin qacos qatan qasinh qacosh qatanh qcsc
   qsec qcot qcsch qsech qcoth`.
 
@@ -300,10 +301,10 @@ Members: `.x .y .z` on a vec or quat, `.w` (the real part) on a quat. On a real,
 
 | Group | Functions |
 |---|---|
-| Elementwise (real or vec) | `sin cos tan sinh cosh tanh exp log sqrt` — rejected on a quat: use the `q*` versions |
+| Elementwise (real or vec) | `sin cos tan asin acos atan sinh cosh tanh exp log sqrt` — rejected on a quat: use the `q*` versions |
 | Magnitude | `abs(x)` — **componentwise** on vec and quat (the fold idiom), \|x\| on a real · `length(v)` — the magnitude · `norm(x)` — the squared length `dot(v, v)` (`x²` on a real) |
 | Vector | `vec(x, y, z)` `dot(a, b)` `cross(a, b)` `normalize(v)` `triplex(v, p)` (same as `v^p`) `rot(v, axis, angle)` (Rodrigues) `boxfold(v, limit)` `spherefold(v, rmin, rmax)` `absx(v)` `absy(v)` `absz(v)` (one-axis folds) `mod(v, period)` (tile space) |
-| Scalar | `pow(a, b)` `min(a, b)` `max(a, b)` `clamp(x, lo, hi)` `floor(s)` `sign(s)` `smin(a, b, k)` (smooth min) |
+| Scalar | `pow(a, b)` `min(a, b)` `max(a, b)` `clamp(x, lo, hi)` `floor(s)` `sign(s)` `smin(a, b, k)` (smooth min) `atan2(y, x)` (the angle of the point (x, y), from −π to π) |
 | Quaternion | `qvec(x, y, z, w)` (imaginary parts first, real `w` last) `qmul(a, b)` (= `a * b`) `qconj` `qinv` `qpow(q, s)` (= `q^s`) `qexp qlog qsqrt` `qsin qcos qtan qsinh qcosh qtanh` `qasin qacos qatan qasinh qacosh qatanh` `qcsc qsec qcot qcsch qsech qcoth` |
 
 ```bulb
@@ -390,6 +391,7 @@ What is in scope, the rules, four worked `dr` bodies and the one-click Amoser pr
 
 The DE body tab has a second box, **Distance body**: the distance taken at each step, of which the
 smallest counts (empty = `1/dr`). The **Shell** button writes `abs(length(z) - ShellRadius) / dr`.
+With **Distance at the end** ticked, only the distance after the last step counts (#2231).
 What is in scope, the `offset` variable, and the **Clamp** and **|z| max** settings:
 [User Bulb 3D → The distance body](../Help/library/authoring/user-bulb-3d.md#the-distance-body--what-is-measured-at-every-step).
 
@@ -618,10 +620,127 @@ Saved bulbs persist to `%APPDATA%\FracturingFog\userbulbs.json`.
 | Save | Stores the current editor text under the typed name. Overwrite confirmation if name exists (v0.6.2+). |
 | ⋯ ▸ Delete | Removes the selected saved entry. |
 | ⋯ ▸ Import… | Reads a single-entry `.fbulb` JSON file. Renames on name collision. |
+| ⋯ ▸ Import .frag… | Takes the fractal, the controls and a preset of a Fragmentarium script (§15.1). |
+| ⋯ ▸ Import .frag controls only… | The same without the script's code: your equation stays (§15.1). |
 | ⋯ ▸ Export… | Writes the selected entry to a `.fbulb` JSON. |
 | ⋯ ▸ Promote to fractal list | When ticked, the saved bulb appears in the toolbar Type picker (under **User code**) as a first-class option. |
 
 10 default presets ship pre-seeded on first run. Delete / edit / re-save freely.
+
+### 15.1 Fragmentarium scripts (.frag)
+
+[Fragmentarium](https://github.com/Syntopia/Fragmentarium) (Mikael Hvidtfeldt Christensen, Syntopia)
+and its continuation [FragM](https://github.com/3Dickulus/FragM) keep a fractal's controls and its
+saved views inside the script. **⋯ ▸ Import .frag…** (#2230, #2231) reads the script and sets up the
+User Bulb with it: the script's distance function becomes the equation, its sliders become parameters,
+and a preset's camera, light and quality become FF's own settings.
+
+1. **⋯ ▸ Import .frag…** and choose the script. The script's default preset (the one whose name
+   starts with *Default*, else the first) is applied at once, and the view goes back to no pan and
+   zoom 1, which is what the script's camera is given for.
+2. Pick another preset in the panel that opens under the header. Each choice starts again from
+   the script's own defaults. If you changed the equation after the import, your text stays and only
+   the preset's values come in.
+3. Read the report in the panel. Every value of the script and the preset has a line: **applied**,
+   **approximate** (with what differs), **parameter**, or in yellow **not imported** (with the
+   reason). **Close** hides the panel and keeps the settings.
+
+The file is only read. Nothing in it runs, and the files it includes are not opened; an `#include`
+of a stock raytracer only tells FF which standard controls the script has. A file over 4 MB is refused.
+
+**The distance function (#2231).** FF looks for `float DE(vec3 pos)`, finds its loop and writes it as
+the three texts of the User Bulb: the step (what one pass does to the point), the DE body (what it does
+to the derivative) and the distance body (what the function returns). These settings go with them:
+
+| In the script | In FF |
+|---|---|
+| Number of passes (`i < Iterations`) | **Iterations**. The control itself is not a parameter then: use FF's setting. |
+| `if (r > Bailout) break;` or the same test in the loop's condition | **\|z\| max**, for the values of the preset |
+| `Julia ? JuliaC : pos` | **Julia mode** and its constant |
+| `return ... /dr;` after the loop | **Distance at the end** on |
+| `d = min(d, ...)` in the loop, `return d;` | **Distance at the end** off: the smallest distance of all steps |
+| `FudgeFactor` | **DE multiplier**, with the same meaning |
+
+DE mode becomes **NonEscaping**, which uses exactly these texts and runs on the CPU. All sliders of
+the script that the distance uses go on working, because the texts use them by name. For a box or a
+kaleidoscopic IFS you can set DE mode to **Numerical** afterwards: the same step, on the graphics card if
+the backend allows it, with a softer surface. A bulb written with angles (`acos(z.z/r)`) needs
+NonEscaping, because the other modes start its orbit at 0, where it has no angle. The first lines
+of the step name the script and repeat its `#info` lines, so the author's name stays with the code
+when you save the bulb.
+
+FF then compares the two: it runs the script's function and the translation at 200 points around the
+fractal, and the report's **DE** line says at how many the distance is the same. *The same distance at
+all 200 test points* means that you see the script's own fractal. *Approximate* comes with the reason,
+usually a loop that is left in the middle of a pass, where FF tests the length after the step.
+
+**What can be translated.** `float`, `int`, `bool`, `vec2` to `vec4` and matrices; `if`, `? :`,
+`for` and `while`; the script's own functions, also with `inout` parameters; `#define` constants,
+globals and `init()`; swizzles; the usual GLSL functions; and `rotationMatrix3`, `rotationMatrix`,
+`rotationMatrixXYZ`, `scale4` and `translate` of Fragmentarium's `MathUtils.frag`. The loop may carry
+one point and one number from pass to pass, which covers escape-time bulbs, boxes and kaleidoscopic
+IFS. A `vec4` whose `w` is the derivative counts as that point and number.
+
+**What cannot.** The import then keeps the equation you had, takes the controls and the preset, and the
+**DE** line gives the script's line and the reason:
+
+| Message | Meaning |
+|---|---|
+| *DE has no loop* | One fixed shape. A User Bulb repeats a step. |
+| *the loop changes more than one point* | It carries a second point, for example a dual-number derivative or the point of the pass before. |
+| *the loop carries more than a point and one number* | For example a quaternion together with its derivative. |
+| *the next point depends on ...* | The step of a User Bulb sees the point, not the number beside it. A full quaternion ends here too: write its step yourself in Quat mode, where DE mode Analytic finds the derivative (§6). |
+| *a second loop* | Two loops one after the other. A loop with a fixed number of passes inside the main one is fine. |
+| *neither GLSL that can be translated nor a function of the script* | The function comes from an included file, which FF does not open. Copy it into the script. |
+| *a uniform without a control* | The program gives it a value, so FF has none. |
+| *the array ...*, *the type ...*, *the statement ...* | Arrays, structures, textures, `do`, `switch` and bit operators are left out. |
+| *within 5 % of the script's at only ... points* | The translation did not agree with the script, so it is not used. |
+
+To bring in only the sliders and the preset, use **⋯ ▸ Import .frag controls only…**. Your equation, DE
+mode and Julia settings stay. That is the way for a script that cannot be translated, or when you have
+a saved bulb of the same fractal.
+
+**The script's own controls** become parameters with their range, sorted by their group (shown
+beside the range, under the slider). A checkbox becomes 0 or 1. A vector `Offset` becomes `OffsetX`, `OffsetY`,
+`OffsetZ`; a colour `Tint` becomes `TintR`, `TintG`, `TintB`. A name the bulb language uses itself
+(`z`, `c`, `n`, `t`, `dr`, `de`, `offset`, `pi`, …) gets an underscore: `z_`. An existing parameter of
+the same name takes the script's value and range. With a translated script the list holds only what its
+distance uses; with *controls only* every control comes in and your other parameters stay. A
+whole-number control called `Iterations` sets **Iter**.
+
+**The stock controls** go to these settings:
+
+| Fragmentarium | FF | Notes |
+|---|---|---|
+| `Eye`, `Target`, `Up` | Camera orbit, look-at point, roll | The same view. Straight up or down is off by 0.0001 radian. |
+| `FOV` | Field of view | `2 atan(FOV)`: Fragmentarium's number is the tangent of half the angle. |
+| `FocalPlane`, `Aperture` | Depth of field: focus distance, aperture | FF blurs after the render, Fragmentarium moves the rays. |
+| `Detail` | Epsilon and **Adaptive detail** | `10^Detail` times the distance, as in the script. |
+| `MaxRaySteps` | Max steps | Up to 512. A lower number than FF's own 96 is not taken: a ray that runs out of steps shows the background. |
+| `FudgeFactor` | DE multiplier | Used by the NonEscaping estimator only. |
+| `BoundingSphere` | Cull radius | |
+| `SpotLight`, `SpotLightDir` | Light 1 | |
+| `CamLight` | Light 2 | Shines from the imported camera. It does not follow the camera when you move it. |
+| `CamLightMin` | Ambient light | |
+| `AO` | Ambient occlusion strength | FF's steps have another length, and the occlusion is black. |
+| `Specular`, `SpecularExp` | Specular strength, roughness | Roughness is `(2 / (n + 2))^(1/4)` for exponent `n`. FF's highlight has a softer edge. |
+| `HardShadow`, `ShadowSoft` | Shadow steps, softness | Softness is `ShadowSoft` squared. |
+| `Fog` | Fog density | Equal at the look-at point; FF's fog is stronger before it and weaker behind it. |
+| `Reflection` | Reflection strength | |
+| `BackgroundColor` | Both sky colours, shown behind the bulb | |
+
+**Not imported:** orbit-trap colours (`BaseColor`, `OrbitStrength`, `X`, `Y`, `Z`, `R`, `CycleColors`,
+`Cycles`, and what the code writes to `orbitTrap`; choose a theme and a colour driver, §13), `Glow`, the floor, the 360-degree camera, dithering,
+tone mapping and the other picture controls. They are listed in the report.
+
+**Keeping the result.** Save it as a **region** to keep the whole look. **Save** in this dialog keeps
+the equation, parameters, camera and quality, but not the light colours, fog and background, which
+belong to **Lighting & FX**.
+
+**Headless:** `--frag-import FILE` with `--frag-preset NAME` does the same; with `--equation` or
+`--equation-source` it takes the controls only (see
+[Capture Guide](Capture-Guide.md#fragmentarium-scripts-2230)); the report goes to the log. The Command
+builder does not need the script: after an import it writes the settings themselves.
 
 ---
 

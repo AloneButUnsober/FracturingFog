@@ -71,6 +71,9 @@ public sealed class S1112UserBulbGpuDeTests
         { "vec numerical (explicit)", "z^8 + c", false, UserBulbDEModeKind.Numerical, false, "z^8 + c", UserBulbDEModeKind.Analytic, false },
         // No analytic form exists; the sin term must reach the kernel's Step.
         { "vec transcendental", "z^4 + sin(z)*0.5 + c", false, UserBulbDEModeKind.Numerical, false, "z^4 + c", UserBulbDEModeKind.Numerical, false },
+        // #2231 — the same bulb as a script writes it.
+        { "vec polar", "var r = length(z) + 0.000000001; var th = acos(z.z/r)*8; var ph = atan2(z.y, z.x)*8; return pow(r, 8)*vec(sin(th)*cos(ph), sin(th)*sin(ph), cos(th)) + c",
+            false, UserBulbDEModeKind.Numerical, false, "z^4 + c", UserBulbDEModeKind.Numerical, false },
         { "vec Julia", "z^8 + c", false, UserBulbDEModeKind.Numerical, true, "z^8 + c", UserBulbDEModeKind.Numerical, false },
         // The exact q²+c DE vs the numerical Jacobian.
         { "quat exact", "qpow(z, 2) + c", true, UserBulbDEModeKind.Analytic, false, "qpow(z, 2) + c", UserBulbDEModeKind.Numerical, false },

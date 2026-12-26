@@ -19,6 +19,7 @@
 // pre-Wave-4.13 .fbulb files round-trip without breaking.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace FracturingFog.Models
 {
@@ -48,6 +49,12 @@ namespace FracturingFog.Models
         public double? CameraDistance { get; set; }
         public double? CameraTheta { get; set; }
         public double? CameraPhi { get; set; }
+        // #2230 — the rest of the view (FractalParameters.Camera*), written when it is not the
+        // plain orbit around the origin: an imported Fragmentarium camera needs all of it.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double[]? CameraTarget { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? CameraRoll { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? CameraFov { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? AdaptiveDetailDistance { get; set; }
         public double? LightTheta { get; set; }
         public double? LightPhi { get; set; }
         public double? Light1Intensity { get; set; }
@@ -80,6 +87,8 @@ namespace FracturingFog.Models
         // #2228 — optional distance body (null = 1/dr) and |z| bailout (0 = off).
         public string? DistanceBody { get; set; }
         public double? NonEscBailout { get; set; }
+        // #2231 — the distance is taken after the last step, not as the smallest of all.
+        public bool? NonEscDistanceAtEnd { get; set; }
 
         // ── View ───────────────────────────────────────────────────────
         public double? FovDegrees { get; set; }
@@ -128,6 +137,17 @@ namespace FracturingFog.Models
 
         private static readonly FractalParameters Defaults = new();   // read only
 
+        /// <summary>#2230 — take the look-at point, roll, own field of view and adaptive detail of
+        /// <paramref name="p"/>, each only when it is off its default.</summary>
+        public void TakeCameraPose(FractalParameters p)
+        {
+            CameraTarget = p.CameraTargetX != 0 || p.CameraTargetY != 0 || p.CameraTargetZ != 0
+                ? new[] { p.CameraTargetX, p.CameraTargetY, p.CameraTargetZ } : null;
+            CameraRoll = p.CameraRoll != 0 ? p.CameraRoll : null;
+            CameraFov = p.CameraFovDegrees != 0 ? p.CameraFovDegrees : null;
+            AdaptiveDetailDistance = p.CameraAdaptiveDetail ? p.CameraDetailDistance : null;
+        }
+
         /// <summary>
         /// Apply the render fields this snapshot carries to <paramref name="p"/> (the
         /// <see cref="FractalParameters"/> side; the editor's own animation / export knobs are
@@ -158,6 +178,12 @@ namespace FracturingFog.Models
             p.UserBulbCameraDistance = CameraDistance ?? d.UserBulbCameraDistance;
             p.UserBulbCameraTheta = CameraTheta ?? d.UserBulbCameraTheta;
             p.UserBulbCameraPhi = CameraPhi ?? d.UserBulbCameraPhi;
+            if (CameraTarget is { Length: 3 } at) (p.CameraTargetX, p.CameraTargetY, p.CameraTargetZ) = (at[0], at[1], at[2]);
+            else (p.CameraTargetX, p.CameraTargetY, p.CameraTargetZ) = (d.CameraTargetX, d.CameraTargetY, d.CameraTargetZ);
+            p.CameraRoll = CameraRoll ?? d.CameraRoll;
+            p.CameraFovDegrees = CameraFov ?? d.CameraFovDegrees;
+            p.CameraAdaptiveDetail = AdaptiveDetailDistance.HasValue || d.CameraAdaptiveDetail;
+            p.CameraDetailDistance = AdaptiveDetailDistance ?? d.CameraDetailDistance;
             if (LightTheta is { } lt) p.UserBulbLightTheta = lt;
             if (LightPhi is { } lp) p.UserBulbLightPhi = lp;
             if (Light1Intensity is { } l1) p.UserBulbLight1Intensity = l1;
@@ -181,6 +207,7 @@ namespace FracturingFog.Models
             p.UserBulbNonEscStabilityAxis = NonEscStabilityAxis ?? d.UserBulbNonEscStabilityAxis;
             p.UserBulbNonEscStabilityLimit = NonEscStabilityLimit ?? d.UserBulbNonEscStabilityLimit;
             p.UserBulbNonEscBailout = NonEscBailout ?? d.UserBulbNonEscBailout;
+            p.UserBulbNonEscDistanceAtEnd = NonEscDistanceAtEnd ?? d.UserBulbNonEscDistanceAtEnd;
             // DeBody / DistanceBody: not here. A bulb with no body writes no field (nulls elided), so
             // the caller that loads a saved bulb force-sets them (UserBulbEntry.ApplyTo, #281).
             p.UserBulbFovDegrees = FovDegrees ?? d.UserBulbFovDegrees;

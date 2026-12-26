@@ -142,6 +142,16 @@ namespace FracturingFog.Batch
         /// zoom and iteration count; explicit --x / --y / --zoom / --iter win.</summary>
         public string? KfrPath { get; set; }
 
+        /// <summary>#2230 — a Fragmentarium script (.frag) whose controls and preset set the User
+        /// Bulb's parameters, camera, light and quality (<see cref="ResolveFrag"/>).</summary>
+        public string? FragImportPath { get; set; }
+        /// <summary>#2230 — the script's preset; null = its default one.</summary>
+        public string? FragPresetName { get; set; }
+        /// <summary>#2230 — the script, read by <see cref="ResolveFrag"/>.</summary>
+        public FracturingFog.Models.FragmentariumFile? FragFile { get; private set; }
+        /// <summary>#2231 — the script's distance function becomes the equation, unless one is given.</summary>
+        public bool TranslateFrag => EquationName == null && EquationSource == null;
+
         // Color theme by name. Default = HSV.
         public string ThemeName { get; set; } = BatchDefaults.ThemeName;
 
@@ -814,6 +824,16 @@ namespace FracturingFog.Batch
                     case BatchFlags.Kfr:
                         if (!Next(args, ref i, a, out string kp, out error)) return false;
                         opts.KfrPath = kp;
+                        break;
+
+                    case BatchFlags.FragImport:   // #2230
+                        if (!Next(args, ref i, a, out string fragPath, out error)) return false;
+                        opts.FragImportPath = fragPath;
+                        break;
+
+                    case BatchFlags.FragPreset:   // #2230
+                        if (!Next(args, ref i, a, out string fragPreset, out error)) return false;
+                        opts.FragPresetName = fragPreset;
                         break;
 
                     case "--z":
@@ -2273,6 +2293,10 @@ namespace FracturingFog.Batch
                     { error = $"{BatchFlags.Kfr} imports Mandelbrot locations only (got {BatchFlags.Fractal} {opts.FractalType})."; return false; }
             }
 
+            // #2230 — the script itself is read, and the family checked, by ResolveFrag after the parse.
+            if (opts.FragImportPath != null && !string.IsNullOrWhiteSpace(opts.RegionName))
+                { error = $"{BatchFlags.FragImport} and {BatchFlags.Region} cannot be combined."; return false; }
+
             // Slideshow + scene modes pull their region/theme set from the named
             // config / scene shots — no region/coord requirement.
             if (opts.Mode != BatchMode.Slideshow && opts.Mode != BatchMode.Scene
@@ -2281,9 +2305,9 @@ namespace FracturingFog.Batch
                 // --explore may start from the family's home view (no coordinates).
                 bool noCoords = opts.CenterX == null && opts.CenterY == null && opts.Zoom == null;
                 if (opts.Explore != null && noCoords) { }
-                else if (opts.KfrPath == null && (opts.CenterX == null || opts.CenterY == null || opts.Zoom == null))
+                else if (opts.KfrPath == null && opts.FragImportPath == null && (opts.CenterX == null || opts.CenterY == null || opts.Zoom == null))
                 {
-                    error = "Must specify --region NAME, --kfr FILE, or all of --x --y --zoom (and optionally --iter), or --explore alone (starts at the family's home view).";
+                    error = "Must specify --region NAME, --kfr FILE, --frag-import FILE, or all of --x --y --zoom (and optionally --iter), or --explore alone (starts at the family's home view).";
                     return false;
                 }
             }
@@ -2829,6 +2853,43 @@ namespace FracturingFog.Batch
             opts.Iterations ??= kfr.Iterations;
             if (opts.Zoom > QualityPreset.Deepest.ZoomMax)   // #1860: none since #1861
                 { error = $"{flag} '{opts.KfrPath}': zoom {opts.Zoom:G4} at {opts.Width}x{opts.Height} is past the deepest zoom ({QualityPreset.Deepest.ZoomMax:G3})."; return false; }
+            return true;
+        }
+
+        /// <summary>#2230 — read the script of <see cref="FragImportPath"/> (run after
+        /// <see cref="TryParse"/>, before any render) and check its preset. The script's camera is
+        /// given for no pan and zoom 1, so those are the view unless --x / --y / --zoom say otherwise.
+        /// <paramref name="report"/> says what the import does with each value. #2231 — without an
+        /// equation of its own the run needs the script's, so one that cannot be translated is an error.
+        /// No-op without --frag-import.</summary>
+        public static bool ResolveFrag(BatchOptions opts, out FracturingFog.Models.FragImportReport? report, out string? error)
+        {
+            report = null;
+            error = null;
+            if (opts.FragImportPath == null)
+            {
+                if (opts.FragPresetName == null) return true;
+                error = $"{BatchFlags.FragPreset} needs {BatchFlags.FragImport} FILE.";
+                return false;
+            }
+            if (opts.FractalType != FractalType.UserBulb)
+            {
+                error = $"{BatchFlags.FragImport} sets up a User Bulb: add {BatchFlags.Fractal} UserBulb (got {BatchFlags.Fractal} {opts.FractalType}).";
+                return false;
+            }
+            string where = $"{BatchFlags.FragImport} '{opts.FragImportPath}'";
+            if (!FracturingFog.Models.FragmentariumFile.TryReadFile(opts.FragImportPath, out var file, out string? why)
+                || !FracturingFog.Models.FragmentariumImport.TryApply(file!, opts.FragPresetName, new FractalParameters(), out report, out why, opts.TranslateFrag))
+                { error = $"{where}: {why}"; return false; }
+            if (report!.Refusal is { } refusal)
+            {
+                error = $"{where}: its distance function cannot be translated: {refusal} Give the equation with {BatchFlags.Equation} or {BatchFlags.EquationSource} to use the script's controls and preset only.";
+                return false;
+            }
+            opts.FragFile = file;
+            opts.CenterX ??= 0;
+            opts.CenterY ??= 0;
+            opts.Zoom ??= 1;
             return true;
         }
 

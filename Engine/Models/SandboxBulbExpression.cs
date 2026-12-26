@@ -54,7 +54,8 @@
 //   vec ^ scalar                              triplex Mandelbulb power
 //   scalar ^ scalar                           real Math.Pow
 // Functions (overload by arg kind unless noted):
-//   sin cos tan sinh cosh tanh exp log sqrt abs        scalar OR componentwise
+//   sin cos tan asin acos atan                          scalar OR componentwise
+//   sinh cosh tanh exp log sqrt abs                     scalar OR componentwise
 //                                                       (abs is componentwise on
 //                                                       vec/quat — the fold idiom)
 //   length(vec)                                         vec3 -> real
@@ -71,6 +72,7 @@
 //   smin(a, b, k)                                       scalar smooth-min
 //   pow(a, b)                                           explicit pow alias
 //   floor(s) sign(s) min(a,b) max(a,b) clamp(x,lo,hi)   scalar utils
+//   atan2(y, x)                                         angle, scalar (#2231)
 //
 // Slots 0..2 reserved: z, c, n.
 
@@ -134,6 +136,8 @@ namespace FracturingFog.Models
         QCsc, QSec, QCot, QCsch, QSech, QCoth,
         // #1100 — appended so every existing id keeps its value.
         Norm,
+        // #2231 — polar Mandelbulbs are written with these.
+        Asin, Acos, Atan, Atan2,
     }
 
     /// <summary>Tagged value: scalar real, 3-vector, or quaternion. W is
@@ -418,6 +422,10 @@ namespace FracturingFog.Models
             "sqrt"       => SbxFuncId.Sqrt,
             "abs"        => SbxFuncId.Abs,
             "norm"       => SbxFuncId.Norm,
+            "asin"       => SbxFuncId.Asin,
+            "acos"       => SbxFuncId.Acos,
+            "atan"       => SbxFuncId.Atan,
+            "atan2"      => SbxFuncId.Atan2,
             _ => throw new InvalidOperationException("Unknown function " + name),
         };
 
@@ -502,6 +510,10 @@ namespace FracturingFog.Models
                 case SbxFuncId.Sin:  return ApplyScalar(a0, Math.Sin,  "sin");
                 case SbxFuncId.Cos:  return ApplyScalar(a0, Math.Cos,  "cos");
                 case SbxFuncId.Tan:  return ApplyScalar(a0, Math.Tan,  "tan");
+                case SbxFuncId.Asin: return ApplyScalar(a0, Math.Asin, "asin");
+                case SbxFuncId.Acos: return ApplyScalar(a0, Math.Acos, "acos");
+                case SbxFuncId.Atan: return ApplyScalar(a0, Math.Atan, "atan");
+                case SbxFuncId.Atan2: return SbxVal3.R(Math.Atan2(a0.AsReal(), a1.AsReal()));
                 case SbxFuncId.Sinh: return ApplyScalar(a0, Math.Sinh, "sinh");
                 case SbxFuncId.Cosh: return ApplyScalar(a0, Math.Cosh, "cosh");
                 case SbxFuncId.Tanh: return ApplyScalar(a0, Math.Tanh, "tanh");
@@ -892,7 +904,7 @@ namespace FracturingFog.Models
 
             private static int ArityOf(string name) => name switch
             {
-                "sin" or "cos" or "tan" or "sinh" or "cosh" or "tanh"
+                "sin" or "cos" or "tan" or "asin" or "acos" or "atan" or "sinh" or "cosh" or "tanh"
                     or "exp" or "log" or "sqrt" or "abs" or "norm"
                     or "length" or "normalize"
                     or "absx" or "absy" or "absz"
@@ -906,7 +918,7 @@ namespace FracturingFog.Models
                     or "qcsc" or "qsec" or "qcot"
                     or "qcsch" or "qsech" or "qcoth" => 1,
                 "dot" or "cross" or "triplex" or "boxfold" or "mod"
-                    or "pow" or "min" or "max"
+                    or "pow" or "min" or "max" or "atan2"
                     or "qmul" or "qpow" => 2,
                 "vec" or "rot" or "spherefold" or "smin" or "clamp" => 3,
                 "qvec" => 4,

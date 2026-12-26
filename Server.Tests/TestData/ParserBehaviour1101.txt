@@ -840,9 +840,9 @@
 3D  N |exp(z) + log(z) + sqrt(z) + sqr(z) + c| ERR SbxParseException @28+3 step-1: Unknown function 'sqr' at line 1, col 29. Did you mean 'sqrt'?
 2D  P |asin(z) + acos(z) + atan(z) + asinh(z) + acosh(z) + atanh(z) + c| (+ (+ (+ (+ (+ (+ (asin z) (acos z)) (atan z)) (asinh z)) (acosh z)) (atanh z)) c)
 2D  L |asin(z) + acos(z) + atan(z) + asinh(z) + acosh(z) + atanh(z) + c| (+ (+ (+ (+ (+ (+ (asin z) (acos z)) (atan z)) (asinh z)) (acosh z)) (atanh z)) c)
-3D  P |asin(z) + acos(z) + atan(z) + asinh(z) + acosh(z) + atanh(z) + c| ERR SbxParseException @0+4 step-1: Unknown function 'asin' at line 1, col 1. Did you mean 'sin'?
-3D  L |asin(z) + acos(z) + atan(z) + asinh(z) + acosh(z) + atanh(z) + c| ERR SbxParseException @0+4 step-1: Unknown function 'asin' at line 1, col 1. Did you mean 'sin'?
-3D  N |asin(z) + acos(z) + atan(z) + asinh(z) + acosh(z) + atanh(z) + c| ERR SbxParseException @0+4 step-1: Unknown function 'asin' at line 1, col 1. Did you mean 'sin'?
+3D  P |asin(z) + acos(z) + atan(z) + asinh(z) + acosh(z) + atanh(z) + c| ERR SbxParseException @30+5 step-1: Unknown function 'asinh' at line 1, col 31. Did you mean 'asin'?
+3D  L |asin(z) + acos(z) + atan(z) + asinh(z) + acosh(z) + atanh(z) + c| ERR SbxParseException @30+5 step-1: Unknown function 'asinh' at line 1, col 31. Did you mean 'asin'?
+3D  N |asin(z) + acos(z) + atan(z) + asinh(z) + acosh(z) + atanh(z) + c| ERR SbxParseException @30+5 step-1: Unknown function 'asinh' at line 1, col 31. Did you mean 'asin'?
 2D  P |floor(z) + round(z) + ceil(z) + trunc(z) + fract(z) + sign(z) + fold(z) + c| (+ (+ (+ (+ (+ (+ (+ (floor z) (round z)) (ceil z)) (trunc z)) (fract z)) (sign z)) (fold z)) c)
 2D  L |floor(z) + round(z) + ceil(z) + trunc(z) + fract(z) + sign(z) + fold(z) + c| (+ (+ (+ (+ (+ (+ (+ (floor z) (round z)) (ceil z)) (trunc z)) (fract z)) (sign z)) (fold z)) c)
 3D  P |floor(z) + round(z) + ceil(z) + trunc(z) + fract(z) + sign(z) + fold(z) + c| ERR SbxParseException @11+5 step-1: Unknown function 'round' at line 1, col 12.
@@ -1015,19 +1015,19 @@
 3D  N |z*z + c + (pow(z, -2.0) + pow(c, 0.5)) * 0.0| (+ (+ (* $0 $0) $1) (* (+ (pow $0 (neg 2)) (pow $1 0.5)) 0))
 2D  P |z*z + atan(c)| (+ (* z z) (atan c))
 2D  L |z*z + atan(c)| (+ (* z z) (atan c))
-3D  P |z*z + atan(c)| ERR SbxParseException @6+4 step-1: Unknown function 'atan' at line 1, col 7. Did you mean 'tan'?
-3D  L |z*z + atan(c)| ERR SbxParseException @6+4 step-1: Unknown function 'atan' at line 1, col 7. Did you mean 'tan'?
-3D  N |z*z + atan(c)| ERR SbxParseException @6+4 step-1: Unknown function 'atan' at line 1, col 7. Did you mean 'tan'?
+3D  P |z*z + atan(c)| (+ (* $0 $0) (atan $1))
+3D  L |z*z + atan(c)| (+ (* $0 $0) (atan $1))
+3D  N |z*z + atan(c)| (+ (* $0 $0) (atan $1))
 2D  P |z*z + asinh(c) * 0.3| (+ (* z z) (* (asinh c) 0.3))
 2D  L |z*z + asinh(c) * 0.3| (+ (* z z) (* (asinh c) 0.3))
-3D  P |z*z + asinh(c) * 0.3| ERR SbxParseException @6+5 step-1: Unknown function 'asinh' at line 1, col 7. Did you mean 'sinh'?
-3D  L |z*z + asinh(c) * 0.3| ERR SbxParseException @6+5 step-1: Unknown function 'asinh' at line 1, col 7. Did you mean 'sinh'?
-3D  N |z*z + asinh(c) * 0.3| ERR SbxParseException @6+5 step-1: Unknown function 'asinh' at line 1, col 7. Did you mean 'sinh'?
+3D  P |z*z + asinh(c) * 0.3| ERR SbxParseException @6+5 step-1: Unknown function 'asinh' at line 1, col 7. Did you mean 'asin'?
+3D  L |z*z + asinh(c) * 0.3| ERR SbxParseException @6+5 step-1: Unknown function 'asinh' at line 1, col 7. Did you mean 'asin'?
+3D  N |z*z + asinh(c) * 0.3| ERR SbxParseException @6+5 step-1: Unknown function 'asinh' at line 1, col 7. Did you mean 'asin'?
 2D  P |z*z + c + (asin(c) + acos(c) + atan(c) + asinh(c) + acosh(c) + atanh(c)) * 0.0| (+ (+ (* z z) c) (* (+ (+ (+ (+ (+ (asin c) (acos c)) (atan c)) (asinh c)) (acosh c)) (atanh c)) 0))
 2D  L |z*z + c + (asin(c) + acos(c) + atan(c) + asinh(c) + acosh(c) + atanh(c)) * 0.0| (+ (+ (* z z) c) (* (+ (+ (+ (+ (+ (asin c) (acos c)) (atan c)) (asinh c)) (acosh c)) (atanh c)) 0))
-3D  P |z*z + c + (asin(c) + acos(c) + atan(c) + asinh(c) + acosh(c) + atanh(c)) * 0.0| ERR SbxParseException @11+4 step-1: Unknown function 'asin' at line 1, col 12. Did you mean 'sin'?
-3D  L |z*z + c + (asin(c) + acos(c) + atan(c) + asinh(c) + acosh(c) + atanh(c)) * 0.0| ERR SbxParseException @11+4 step-1: Unknown function 'asin' at line 1, col 12. Did you mean 'sin'?
-3D  N |z*z + c + (asin(c) + acos(c) + atan(c) + asinh(c) + acosh(c) + atanh(c)) * 0.0| ERR SbxParseException @11+4 step-1: Unknown function 'asin' at line 1, col 12. Did you mean 'sin'?
+3D  P |z*z + c + (asin(c) + acos(c) + atan(c) + asinh(c) + acosh(c) + atanh(c)) * 0.0| ERR SbxParseException @41+5 step-1: Unknown function 'asinh' at line 1, col 42. Did you mean 'asin'?
+3D  L |z*z + c + (asin(c) + acos(c) + atan(c) + asinh(c) + acosh(c) + atanh(c)) * 0.0| ERR SbxParseException @41+5 step-1: Unknown function 'asinh' at line 1, col 42. Did you mean 'asin'?
+3D  N |z*z + c + (asin(c) + acos(c) + atan(c) + asinh(c) + acosh(c) + atanh(c)) * 0.0| ERR SbxParseException @41+5 step-1: Unknown function 'asinh' at line 1, col 42. Did you mean 'asin'?
 2D  P |z*z + fract(c)| (+ (* z z) (fract c))
 2D  L |z*z + fract(c)| (+ (* z z) (fract c))
 3D  P |z*z + fract(c)| ERR SbxParseException @6+5 step-1: Unknown function 'fract' at line 1, col 7.

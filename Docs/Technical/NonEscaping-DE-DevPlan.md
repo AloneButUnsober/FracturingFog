@@ -123,6 +123,26 @@ turns the clamp off. The compile check now also tries a step with the real param
 a parameter. Reference and preset: Pupukuusikko's *Amazing Octahedron* (fractalforums.org, topic 5705), checked against
 the formula written out by hand (`S2228DistanceBodyTests`). CPU only.
 
+**#2231 (built).** `UserBulbNonEscDistanceAtEnd` takes the candidate once, after the last step, instead of the
+smallest over the orbit. A step that overflows is not the last one; the step before it is. With it the runner holds
+the escape-time and KIFS estimators of Fragmentarium scripts as they are written, and the import of a script
+(`FragmentariumTranslator`) writes its `DE` as step, dr body and distance body for this mode. How it gets there:
+
+1. `GlslSubset.cs` parses the script's code into expressions and statements; anything outside the subset is refused
+   with its line.
+2. `FragmentariumTranslator.Lower.cs` runs `DE` once with symbols. Functions are put in place, loops of a fixed count
+   written out, every assignment becomes a definition of its own (static single assignment), and the main loop is run
+   as one pass with a name for each variable at its start and at its end.
+3. `FragmentariumTranslator.cs` works out which variables go from pass to pass. Counters and constant factors get a
+   closed form in `n`; a value of the point alone (`r = length(z)`) is worked out again; a running minimum is taken as
+   such. What is left must be one point (the step) and at most one number (`dr`). The way out of the loop is matched to
+   a limit on |z| by trying numbers, so it does not matter how the script writes it.
+4. `GlslRunner.cs` runs the script as it stands, and the translation is compared with it at 200 points. Less than half
+   of them within 5 % is a refusal; the counts are in the import report. The same runner finds how far out the shape
+   reaches, for the cull radius.
+
+`S2231FragTranslateTests` compares the rendered bulb's distance with each script's formula written out by hand.
+
 Later / not in parent scope: auto-analytic `dr` (AST diff); difference-DE (`ε·r/|z−z'|`) for other non-escaping maps; domain-inversion (`c/dot(c,c)+InvertC`) as a first-class pre-step.
 
 ## Open questions

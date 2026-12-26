@@ -79,6 +79,8 @@ public sealed class BulbEmitterParityTests
         "!(z.x > 0) ? z : c", "z > c ? z : c", "z ? z*z : c",
         "pow(z, 3) + c", "pow(z, 2.5) + c", "z^length(c) + c", "pow(z.x, 2) + c",
         "z / c + c", "1 / z.x + c", "2 / z + c", "z / 2.0 + c", "c / z + z",
+        // #2231
+        "vec(asin(z.x), acos(z.y), atan(z.z)) + c", "asin(z*0.4) + atan(c)*acos(z*0.3)", "atan2(z.y, z.x)*z + vec(atan2(1, c.x), 0, atan2(-z.z, 2))",
         // quaternion mode
         "qexp(z*0.1) + qlog(c + 2)", "qinv(z + 2) + qconj(c)", "z + 1", "2 - z",
         "z^2 + c", "z^2.5 + c", "pow(z, 3) + c", "qmul(z, z) / 2.0 + c", "z.w > 0 && z.x > 0 ? z*z + c : z",

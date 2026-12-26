@@ -539,6 +539,10 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, probeParams);
                 if (!double.IsFinite(probe.X + probe.Y + probe.Z))
                     probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, ParamValues(paramNames));
+                // #2231 — a non-escaping orbit starts at the sample point, never at 0, so a polar
+                // step (acos(z.z/length(z))) only has to work away from it.
+                if (!double.IsFinite(probe.X + probe.Y + probe.Z) && FractalParameters.UserBulbDEMode == UserBulbDEModeKind.NonEscaping)
+                    probe = fn(new Vec3(0.5, 0.4, 0.3), new Vec3(0.5, 0.4, 0.3), 0, ParamValues(paramNames));
             }
             catch (Exception probeEx)
             { LastError = $"Step function threw on probe: {probeEx.Message}"; _compiled = null; _compiledQuat = null; return; }
@@ -688,6 +692,10 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, probeParams);
                 if (!double.IsFinite(probe.X + probe.Y + probe.Z))
                     probe = fn(Vec3.Zero, new Vec3(0.5, 0.5, 0.5), 0, ParamValues(paramNames));
+                // #2231 — a non-escaping orbit starts at the sample point, never at 0, so a polar
+                // step (acos(z.z/length(z))) only has to work away from it.
+                if (!double.IsFinite(probe.X + probe.Y + probe.Z) && FractalParameters.UserBulbDEMode == UserBulbDEModeKind.NonEscaping)
+                    probe = fn(new Vec3(0.5, 0.4, 0.3), new Vec3(0.5, 0.4, 0.3), 0, ParamValues(paramNames));
             }
             catch (Exception probeEx)
             { LastError = $"Step function threw on probe: {probeEx.Message}"; _compiled = null; _compiledQuat = null; return; }
@@ -1566,6 +1574,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         h.Add(p.UserBulbCullRadius); h.Add((int)p.UserBulbDEMode);
         h.Add(p.UserBulbNonEscDEMultiplier); h.Add(p.UserBulbNonEscStabilityAxis); h.Add(p.UserBulbNonEscStabilityLimit);
         h.Add(p.UserBulbDeBody ?? ""); h.Add(p.UserBulbDistanceBody ?? ""); h.Add(p.UserBulbNonEscBailout);   // #2228
+        h.Add(p.UserBulbNonEscDistanceAtEnd);   // #2231
         h.Add((int)p.UserBulbAxisMode); h.Add(p.UserBulbQuatSliceW);
         h.Add(p.UserBulbTime);
         h.Add(p.UserBulbJuliaMode); h.Add(p.UserBulbJuliaCX); h.Add(p.UserBulbJuliaCY); h.Add(p.UserBulbJuliaCZ); h.Add(p.UserBulbJuliaCW);
@@ -1588,6 +1597,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             p.UserBulbCullRadius, (int)p.UserBulbDEMode,
             p.UserBulbNonEscDEMultiplier, p.UserBulbNonEscStabilityAxis, p.UserBulbNonEscStabilityLimit,
             p.UserBulbDeBody ?? "", p.UserBulbDistanceBody ?? "", p.UserBulbNonEscBailout,   // #2228
+            p.UserBulbNonEscDistanceAtEnd,   // #2231
             (int)p.UserBulbAxisMode, p.UserBulbQuatSliceW,
             // Animation time — required so playback invalidates cache each frame.
             p.UserBulbTime,
@@ -1817,9 +1827,10 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     /// optional user bodies, as delegates (null = the built-in rule).
     /// <paramref name="DrStep"/> (#281): pre-step z, c, n, previous dr / de → the new dr; null
     /// uses the numerical tangent. <paramref name="Distance"/> (#2228): post-step z, pre-step z,
-    /// c, n, this iteration's dr, de so far → the candidate; null uses 1/dr.</summary>
+    /// c, n, this iteration's dr, de so far → the candidate; null uses 1/dr.
+    /// <paramref name="AtEnd"/> (#2231): only the last step's candidate counts.</summary>
     private readonly record struct NonEscaping(
-        double Mult, int Axis, double Limit, double BailoutSq,
+        double Mult, int Axis, double Limit, double BailoutSq, bool AtEnd,
         Func<Vec3, Vec3, int, double, double, double>? DrStep,
         Func<Vec3, Vec3, Vec3, int, double, double, double>? Distance);
 
@@ -1859,14 +1870,32 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             };
         return new NonEscaping(p.UserBulbNonEscDEMultiplier, Math.Clamp(p.UserBulbNonEscStabilityAxis, 0, 2),
             limit > 0 ? Math.Max(1e-3, limit) : double.PositiveInfinity,   // #2228: 0 = no clamp
-            bail > 0 ? bail * bail : double.PositiveInfinity,
+            bail > 0 ? bail * bail : double.PositiveInfinity, p.UserBulbNonEscDistanceAtEnd,
             drStep, distance);
     }
 
     /// <summary>#2228 — take iteration <paramref name="n"/>'s candidate into the running minimum.
     /// False: the orbit passed the |z| bailout and stops here.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool TakeCandidate(in NonEscaping ne, Vec3 z, Vec3 zPre, Vec3 c, int n, double dr, ref double de)
+    private static bool TakeCandidate(in NonEscaping ne, Vec3 z, Vec3 zPre, Vec3 c, int n, double dr, ref double de, ref LastStep last)
+    {
+        if (ne.AtEnd)
+        {
+            // #2231 — a step that overflowed does not count; the one before it stays the last.
+            double r2 = z.X * z.X + z.Y * z.Y + z.Z * z.Z;
+            if (!double.IsFinite(r2)) return false;
+            last = new LastStep(true, z, zPre, n, dr);
+            return !(r2 > ne.BailoutSq);
+        }
+        Candidate(in ne, z, zPre, c, n, dr, ref de);
+        return !(z.X * z.X + z.Y * z.Y + z.Z * z.Z > ne.BailoutSq);
+    }
+
+    /// <summary>#2231 — the orbit's last step, kept for a distance taken at its end.</summary>
+    private readonly record struct LastStep(bool Taken, Vec3 Z, Vec3 ZPre, int N, double Dr);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Candidate(in NonEscaping ne, Vec3 z, Vec3 zPre, Vec3 c, int n, double dr, ref double de)
     {
         if (ne.Distance is { } distance)
         {
@@ -1878,7 +1907,6 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             double cand = 1.0 / dr;
             if (cand < de) de = cand;
         }
-        return !(z.X * z.X + z.Y * z.Y + z.Z * z.Z > ne.BailoutSq);
     }
 
     /// <summary>#280 — Non-escaping running-derivative DE. For maps whose
@@ -1901,6 +1929,9 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     /// recurrence (including any additive offset), so the runner only
     /// accumulates <c>de = min(de, 1/dr)</c>, or #2228 the user's distance body in
     /// place of <c>1/dr</c>.
+    ///
+    /// #2231 — with "distance at the end" only the last step's candidate counts, which is how
+    /// escape-time and KIFS estimators are written.
     ///
     /// There is no escape test unless the |z| bailout is set (#2228) — only a
     /// stability clamp on one component to bail
@@ -1932,6 +1963,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         {
             double drU = 1.0;
             double deU = 1e20;
+            LastStep lastU = default;
             for (int i = 0; i < iter; i++)
             {
                 double comp = stabAxis == 0 ? z.X : stabAxis == 2 ? z.Z : z.Y;
@@ -1941,8 +1973,9 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 z = fn(z, c, i, pArr);
                 drU = drStep(zPre, c, i, drU, deU);
                 if (!double.IsFinite(drU)) break;
-                if (!TakeCandidate(in ne, z, zPre, c, i, drU, ref deU)) break;
+                if (!TakeCandidate(in ne, z, zPre, c, i, drU, ref deU, ref lastU)) break;
             }
+            if (lastU.Taken) Candidate(in ne, lastU.Z, lastU.ZPre, c, lastU.N, lastU.Dr, ref deU);
             if (!double.IsFinite(deU)) return 1e20;
             return deMult * deU;
         }
@@ -1953,6 +1986,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         double invH = 1.0 / h;
         double dr = 1.0;
         double de = 1e20;   // sentinel: never-updated → far miss (matches ref frag)
+        LastStep last = default;
         for (int i = 0; i < iter; i++)
         {
             double clampComp = stabAxis == 0 ? z.X : stabAxis == 2 ? z.Z : z.Y;
@@ -1967,13 +2001,14 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
             if (!double.IsFinite(stretch)) break;
 
             dr = stretch * dr + offset;
-            if (!TakeCandidate(in ne, z, zPre, c, i, dr, ref de)) break;
+            if (!TakeCandidate(in ne, z, zPre, c, i, dr, ref de, ref last)) break;
 
             // Renormalise companion back to distance h along the current
             // separation direction (dominant-Lyapunov tangent method).
             if (sep > 1e-30) zc = z + (zc - z) * (h / sep);
             else             zc = new Vec3(z.X + h, z.Y, z.Z);
         }
+        if (last.Taken) Candidate(in ne, last.Z, last.ZPre, c, last.N, last.Dr, ref de);
         if (!double.IsFinite(de)) return 1e20;
         return deMult * de;
     }
