@@ -156,6 +156,32 @@ Three-Body order. Two simpler fields to try:
   x^3 - 3*x*y^2 - 0.5*x           a monkey-saddle family
 ```
 
+Six presets, 'User Equation - Manev Copenhagen, 5 / 7 / 9 / 11 / 13 Points' and '9 Points on the Axes' (#2284), add
+a Manev-type term eps/r² to the pull of each of two equal masses, after Suraj, Zotos, Kaur, Aggarwal and Mittal 2018
+([source](../../../Resources-Bibliography.md#suraj-2018)):
+
+```text
+  (1/r1 + eps/r1^2 + 1/r2 + eps/r2^2)/(2 + 4*eps) + 0.5*(x^2 + y^2)
+
+  eps                      points     eps                      points
+  0 and up                   5        -0.23334 .. -0.457853      9
+  -0.173395 .. 0            13        -0.457853 .. -0.46671     13
+  -0.19526 .. -0.173395     11        -0.46671 .. -0.5           9
+  -0.23334 .. -0.19526       7        -0.5 and below            not defined
+```
+
+The number of points follows from eps; there is no setting for it. To try another value, change eps in Newton Φ and
+clear Roots. The Manev term is a model, an approximate correction to Newton's gravity, not established physics. The
+colours are basins of Newton's method: they show which point the solver ends on, not where a body would fly.
+
+The status bar shows the number of equilibria. With a root list it says how many of them the view reaches, and it
+warns when starts end on points the list does not have, for example after you changed a constant. From the eighth root
+on, the root colours are paler versions of the first seven.
+
+In Relief 3D, set **Height from** to **Physical** (#2282) and the ground is your Φ(x, y). The
+roots are the places where it is level: hilltops, well bottoms and passes. **Time** makes the
+ground the Newton iterations. **Upside down** turns wells into hills. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ## Examples — Drop-in Snippets
 
 Each block below is a complete equation — paste it into the editor.

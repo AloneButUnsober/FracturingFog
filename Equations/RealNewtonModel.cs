@@ -31,12 +31,24 @@ public sealed class RealNewtonModel
 
     private RealNewtonModel(RealExpression phi)
     {
+        _phi = phi.Compile();
         var gx = phi.Derivative(0);
         var gy = phi.Derivative(1);
         Step = RealSystemFunction.Compile(new[] { gx, gy, gx.Derivative(0), gx.Derivative(1), gy.Derivative(1) });
     }
 
     private RealNewtonModel(string error) => Error = error;
+
+    private readonly Func<double[], double> _phi = null!;
+    [ThreadStatic] private static double[]? t_xy;
+
+    /// <summary>#2282 — Φ(x, y).</summary>
+    public double PotentialAt(double x, double y)
+    {
+        var a = t_xy ??= new double[2];
+        a[0] = x; a[1] = y;
+        return _phi(a);
+    }
 
     private static readonly ConcurrentDictionary<string, RealNewtonModel> s_cache = new();
 

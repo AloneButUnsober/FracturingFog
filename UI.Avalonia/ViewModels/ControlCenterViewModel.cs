@@ -519,6 +519,10 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             ReliefHeightBlend    = fp?.Relief2DHeightBlend ?? 0.5,
             ReliefDistanceFalloff = fp?.Relief2DDistanceFalloff ?? 0.02,
             ReliefTerraceRamp    = fp?.Relief2DTerraceRamp ?? 1.0,   // #1489
+            ReliefPhysicalField  = fp?.Relief2DPhysicalField ?? FracturingFog.PhysicalHeightField.Potential,   // #2282
+            ReliefPhysicalRange  = fp is { Relief2DPhysicalAutoLimits: false } ? (fp.Relief2DPhysicalMin, fp.Relief2DPhysicalMax) : null,
+            ReliefPhysicalInvert = fp?.Relief2DPhysicalInvert ?? false,
+            ReliefHeightCurve    = fp?.Relief2DHeightCurve ?? FracturingFog.HeightCurve2D.Log,
             ReliefDofAperture    = fp?.Relief2DDofApertureRadius ?? 0.0,   // S3 (#389)
             ReliefDofFocus       = fp?.Relief2DDofFocusDistance ?? 0.0,
             ReliefFroxel         = fp?.Relief2DFroxelVolumetrics ?? false,   // S6 (#408)

@@ -44,7 +44,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class HenonHeilesCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class HenonHeilesCalculator : IFractalCalculator, IPhysicalFieldSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -93,6 +93,26 @@ public sealed class HenonHeilesCalculator : IFractalCalculator, ITrustSource, Fr
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
+
+    /// <inheritdoc/>
+    public FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(PhysicalHeightField field)   // #2282
+    {
+        int width = Width, n = width * Height;
+        if (field == PhysicalHeightField.Time) return FracturingFog.Rendering.Lighting.PhysicalField.FromTime(SmoothBuffer, n, logTime: true);
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, Height);
+        double cx = CenterX, cy = CenterY, zoom = Zoom, energy = FractalParameters.HenonHeilesEnergy;
+        bool section = FractalParameters.HenonHeilesView == HenonHeilesView.Section;
+        const double pass = 1.0 / 6.0;   // the three saddles; the well's bottom is 0, the walls and channels have no end
+        return new FracturingFog.Rendering.Lighting.PhysicalField
+        {
+            Values = FracturingFog.Rendering.Lighting.PhysicalField.Fill(n, idx =>
+            {
+                var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
+                return section ? HenonHeilesSystem.Potential(0.0, a) + 0.5 * b * b : HenonHeilesSystem.Potential(a, b);
+            }),
+            Min = -pass, Max = Math.Max(2.0 * pass, double.IsFinite(energy) ? 1.5 * energy : 0.0), Reference = 0.0, Unit = 0.5 * pass,
+        };
+    }
 
     /// <summary>Per-pixel exit: channel 0..2, -1 undecided, <see cref="ForbiddenGate"/> where
     /// the point is not an allowed launch.</summary>

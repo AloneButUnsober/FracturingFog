@@ -72,6 +72,7 @@ Relief 3D applies to **2D fractal families**, each with a natural height source:
 | Buddhabrot family | **Orbit density** |
 | Apollonian gasket | **Synthesised dome** (sphere-cap height per disc) |
 | User Equation / DSL | **Escape potential** (smooth iteration count) |
+| Physics families (Three-Body, Henon-Heiles, User Potential and others) | **Time** to the outcome, or the family's own [potential](#physical-height-2282) |
 
 > User Equation relief renders a higher-resolution height twin like the
 > escape-time families, so terrain stays crisp in small windows, and it shows a
@@ -110,6 +111,9 @@ set edge. The **Height curve** tames that into terrain:
 | **Log** (default) | Compresses the spikes into rolling terrain. Best general choice. |
 | **Sqrt** | Gentler compression — more relief than Log, less spike than Linear. |
 | **Linear** | Raw, un-tamed height. Spiky needles at the boundary; use for sci-fi/crystal looks. |
+
+Batch: `--relief-height-curve log|sqrt|linear`. A [Physical height](#physical-height-2282) is curved about its own
+reference level, in the hillshade as well as the raymarch.
 
 ---
 
@@ -240,6 +244,41 @@ which gives gem-like creases. The set itself is a plateau one ramp above the top
 - **Supported fractals:** Mandelbrot and the escape-time family (they expose the integer escape count). Others fall
   back to Smooth.
 - **Batch:** `--relief-height-source primeterrace --relief-terrace-ramp 1 --relief-distance-falloff 0.02`.
+
+### Physical height (#2282)
+
+The physics families have a height of their own. **Physical** in **Height from** uses it. Pick it with
+**Physical field**; the line below says what it is in the current view, or why there is none (Relief 3D then uses the
+Smooth height).
+
+| Field | What the ground is |
+|---|---|
+| **Potential** | The energy a body at rest needs to be there. Hills are hard to reach, wells pull in, passes are the ways between them. |
+| **Time** | The time, orbits or Newton iterations to the outcome. The basin boundaries become ridges. |
+
+| Family | Potential | Time |
+|---|---|---|
+| Three-Body Basins | −Ω(x, y): L4 and L5 are the hilltops, L1 to L3 passes, the primaries wells | time to the fate, or Newton iterations |
+| Henon-Heiles Basins | V(x, y): a bowl with three passes at 1/6; V(0, y) + py²/2 in the Section view | escape time |
+| User Potential | your V(x, y); V(0, y) + py²/2 in the Section view | escape time |
+| User Equation with a Newton Φ | your Φ(x, y) | Newton iterations |
+| Magnetised Black Hole | U(R, z) in the Meridional view | time to the outcome |
+| User System, User Hamiltonian, Spinning Binaries, Mixmaster Universe, Black Hole + Ring (Fates), Black Hole Shadows (Fate or Delay) | none | time, orbits or light delay |
+
+- **Limits:** a potential runs to infinity at a mass or up a wall, so the ground and the full height are two values of
+  the field. **Automatic limits** uses the family's own, or the range of the values in view for your own formulas.
+  Switch it off to type them; they start at the limits of the frame on screen. Fixed limits keep a formula's terrain
+  the same while you pan.
+- **Height curve** works here too, but about the field's reference level (the top of the passes, the bottom of the
+  bowl) instead of zero. Log and Sqrt show more of the depth of a well and still draw the passes in their true shape.
+  Height is sign(u)·log(1 + |u|), Webber's two-sided logarithm (J. B. W. Webber 2013, *Meas. Sci. Technol.* 24,
+  027001).
+- **Upside down** turns wells into hills.
+- **Best with Real height.** The potential is smooth, so it needs no smoothing; **Edge fade** at 0 keeps the slopes
+  at the frame's edge.
+- **Mesh export** still uses the smooth height, whatever the source ([#2390](https://github.com/AloneButUnsober/FracturingFog/issues/2390)).
+- **Batch:** `--relief-height-source physical --relief-physical-field potential|time`, with
+  `--relief-physical-range MIN,MAX`, `--relief-physical-invert` and `--relief-height-curve log|sqrt|linear`.
 
 ### Toggles
 

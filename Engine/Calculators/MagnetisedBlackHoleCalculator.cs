@@ -35,7 +35,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, IPhysicalFieldSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -60,6 +60,28 @@ public sealed class MagnetisedBlackHoleCalculator : IFractalCalculator, ITrustSo
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
+
+    /// <inheritdoc/>
+    public FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(PhysicalHeightField field)   // #2282
+    {
+        int width = Width, n = width * Height;
+        if (ReliefPhysicalFields.Describe(FractalType.MagnetisedBlackHole, FractalParameters, field) == null) return null;
+        if (field == PhysicalHeightField.Time) return FracturingFog.Rendering.Lighting.PhysicalField.FromTime(SmoothBuffer, n, logTime: true);
+        var scene = MagnetisedBhScene.Build(FractalParameters);
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, Height);
+        double cx = CenterX, cy = CenterY, zoom = Zoom, l = scene.AngularMomentum, b = scene.Field;
+        return new FracturingFog.Rendering.Lighting.PhysicalField
+        {
+            Values = FracturingFog.Rendering.Lighting.PhysicalField.Fill(n, idx =>
+            {
+                var (a, c) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
+                double r = Math.Max(1e-9, Math.Abs(a)), rho = Math.Sqrt(r * r + c * c);
+                return rho > 1.0 ? MagnetisedBhSystem.EffectivePotential(l, b, rho, Math.Atan2(r, c)) : double.NaN;   // inside the horizon: ground
+            }),
+            // U is 0 at the horizon and 1 far away without a field; a launch reaches U up to the energy squared.
+            Min = 0.0, Max = Math.Max(2.0, 1.5 * scene.Energy * scene.Energy), Reference = 0.0, Unit = 0.5,
+        };
+    }
 
     /// <summary>Per-pixel gate (see file header), or <see cref="InvalidGate"/> where no launch exists.</summary>
     public sbyte[] GateBuffer { get; private set; } = Array.Empty<sbyte>();

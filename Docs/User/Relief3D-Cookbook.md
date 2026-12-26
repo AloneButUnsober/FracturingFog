@@ -407,6 +407,27 @@ depth on both faces; OBJ carries the themed vertex colors into a DCC app.
 
 ---
 
+## 15 · The landscape a body moves in
+
+The Three-Body basins painted on the potential that shapes them (#2282). L4 and L5 are the two
+hilltops, the primaries are pits, and the passes between them are L1, L2 and L3.
+
+1. Pick **Three-Body Basins**, view **Lagrange basins**, and switch on **Relief 3D** and **Oblique 3D raymarch**.
+2. **Height source** → **Height from**: **Physical**; **Physical field**: **Potential**.
+3. **Camera & quality**: **Real height** on, **Edge fade** 0, **Camera elevation** about 50.
+4. **Height curve**: Log shows the pits deeper, Linear shows the hills and passes in proportion.
+
+```text
+FracturingFog --batch --fractal ThreeBodyBasins --param ThreeBodyView=LagrangeBasins --x 0 --y 0 --zoom 1
+  --relief-raymarch --relief-true-height --relief-height-source physical --relief-height-curve linear
+  --relief-camera-elevation 50 --relief-light-elevation 55 --out potential.png
+```
+
+Try **Physical field**: **Time** next: the basin boundaries stand up as ridges, because a start near one takes longer
+to decide. Read more in the [guide](Relief3D-Guide.md#physical-height-2282).
+
+---
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

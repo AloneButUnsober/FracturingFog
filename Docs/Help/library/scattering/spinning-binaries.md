@@ -146,6 +146,11 @@ SpinBinSeparateRadius, SpinBinMaxOrbits, SpinBinTolerance.
 Built-in presets render headless with --region "name".
 ```
 
+### Relief 3D: time as terrain
+
+In Relief 3D, set **Height from** to **Physical** (#2282). Choose **Time** as the field: the ground is the number of orbits to the outcome. There
+is no potential field for this family, so **Potential** says so and the usual height is used. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ### Sources
 
 J. Levin, 'Gravity waves, chaos, and spinning compact

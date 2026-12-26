@@ -94,6 +94,12 @@ Sources: Henon & Heiles 1964 (the default V); see
 Docs/Resources-Bibliography.md.
 ```
 
+### Relief 3D: the potential as terrain
+
+In Relief 3D, set **Height from** to **Physical** (#2282). **Potential** makes the ground your
+V(x, y), or V(0, y) + py^2/2 in the Section view. Its limits come from the values in view; switch
+**Automatic limits** off to set them. **Time** makes the ground the escape time. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ## Sources
 
 The works this page draws on are credited in the bibliography:

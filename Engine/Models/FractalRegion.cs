@@ -4186,6 +4186,12 @@ namespace FracturingFog.Models
         public double HeightBlend { get; set; } = 0.5;
         public double DistanceFalloff { get; set; } = 0.02;   // #1029
         public double TerraceRamp { get; set; } = 1.0;        // #1489
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public PhysicalHeightField PhysicalField { get; set; } = PhysicalHeightField.Potential;   // #2282
+        public bool PhysicalAutoLimits { get; set; } = true;
+        public double PhysicalMin { get; set; } = 0.0;
+        public double PhysicalMax { get; set; } = 0.0;
+        public bool PhysicalInvert { get; set; } = false;
         public double DetailGain { get; set; } = 1.0;
         public int DetailRadius { get; set; } = 0;
         public double HeightGamma { get; set; } = 1.0;
@@ -4306,6 +4312,11 @@ namespace FracturingFog.Models
                 HeightBlend        = p.Relief2DHeightBlend,
                 DistanceFalloff    = p.Relief2DDistanceFalloff,
                 TerraceRamp        = p.Relief2DTerraceRamp,
+                PhysicalField      = p.Relief2DPhysicalField,
+                PhysicalAutoLimits = p.Relief2DPhysicalAutoLimits,
+                PhysicalMin        = p.Relief2DPhysicalMin,
+                PhysicalMax        = p.Relief2DPhysicalMax,
+                PhysicalInvert     = p.Relief2DPhysicalInvert,
                 DetailGain         = p.Relief2DDetailGain,
                 DetailRadius       = p.Relief2DDetailRadius,
                 HeightGamma        = p.Relief2DHeightGamma,
@@ -4392,6 +4403,11 @@ namespace FracturingFog.Models
             p.Relief2DHeightBlend            = HeightBlend;
             p.Relief2DDistanceFalloff        = DistanceFalloff;
             p.Relief2DTerraceRamp            = TerraceRamp;
+            p.Relief2DPhysicalField          = PhysicalField;
+            p.Relief2DPhysicalAutoLimits     = PhysicalAutoLimits;
+            p.Relief2DPhysicalMin            = PhysicalMin;
+            p.Relief2DPhysicalMax            = PhysicalMax;
+            p.Relief2DPhysicalInvert         = PhysicalInvert;
             p.Relief2DDetailGain             = DetailGain;
             p.Relief2DDetailRadius           = DetailRadius;
             p.Relief2DHeightGamma            = HeightGamma;
@@ -4477,6 +4493,17 @@ namespace FracturingFog.Models
             "let mu = 0.5 in 0.5*(x^2 + y^2) + (1 - mu)/sqrt((x + mu)^2 + y^2) + mu/sqrt((x - 1 + mu)^2 + y^2)";
         internal const string LagrangeBasinsRoots =
             "0, 0; 1.19840614455492, 0; -1.19840614455492, 0; 0, 0.8660254037844386; 0, -0.8660254037844386";
+
+        // #2284 — the Copenhagen problem with a Manev-type term e/r^2 added to each body's 1/r potential, after
+        // Suraj, Zotos, Kaur, Aggarwal & Mittal 2018 (Docs/Resources-Bibliography.md, suraj-2018), their eq. 1 with
+        // Delta = 2 + 4e; e > -0.5 (eps here: e is 2.718... in the formula language). The values of e are panels of their figures 3, 4, 7, 8 and 12. The roots were
+        // computed for FF, not copied (the paper prints none): centre, vertical axis, horizontal axis, off the axes.
+        internal static string ManevPotential(string e)
+            => $"let eps = {e} in let r1 = sqrt((x - 0.5)^2 + y^2) in let r2 = sqrt((x + 0.5)^2 + y^2) in "
+             + "(1/r1 + eps/r1^2 + 1/r2 + eps/r2^2)/(2 + 4*eps) + 0.5*(x^2 + y^2)";
+        private const string ManevIntro = "Two equal masses with a Manev-type term added to their gravity (after Suraj, Zotos, Kaur, Aggarwal and Mittal, 2018). ";
+        private const string ManevNote = " Colours are the basins of Newton's method: which point the solver ends on, not where a body would fly. "
+             + "The Manev term is a model, an approximate correction to Newton's gravity. The number of points follows from e; to try another e, change eps in Newton Phi and clear the root list.";
 
         private static readonly FractalRegion[] _builtIns =
         [
@@ -5557,6 +5584,109 @@ namespace FracturingFog.Models
                 {
                     UserEquationPotential = LagrangeBasinsPotential,
                     UserEquationNewtonRoots = LagrangeBasinsRoots,
+                },
+            },
+            // #2284 — Manev-type Copenhagen problem, Suraj et al. 2018.
+            new()
+            {
+                Name          = "User Equation - Manev Copenhagen, 5 Points",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.3,
+                Iterations    =  60,
+                Description   = ManevIntro + "e = 0.4: 5 equilibrium points. The added term pulls like gravity does here, and the picture keeps the five points of the classic problem: the centre, two on the vertical axis and two on the horizontal one." + ManevNote,
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserEquation,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserEquationPotential = ManevPotential("0.4"),
+                    UserEquationNewtonRoots = "0, 0; 0, 0.86602540378444; 0, -0.86602540378444; 1.22964289017923, 0; -1.22964289017923, 0",
+                },
+            },
+            new()
+            {
+                Name          = "User Equation - Manev Copenhagen, 7 Points",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.2,
+                Iterations    =  60,
+                Description   = ManevIntro + "e = -0.2129: 7 equilibrium points. The centre, two points on the vertical axis, and four off the axes that ring the two bodies. The outer and inner points of the horizontal axis are gone." + ManevNote,
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserEquation,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserEquationPotential = ManevPotential("-0.2129"),
+                    UserEquationNewtonRoots = "0, 0; 0, 0.86602540378444; 0, -0.86602540378444; 0.39912170729263, 0.43769870399075; -0.39912170729263, 0.43769870399075; 0.39912170729263, -0.43769870399075; -0.39912170729263, -0.43769870399075",
+                },
+            },
+            new()
+            {
+                Name          = "User Equation - Manev Copenhagen, 9 Points",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.14,
+                Iterations    =  60,
+                Description   = ManevIntro + "e = -0.275: 9 equilibrium points. The centre, four points on the vertical axis and four off the axes." + ManevNote,
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserEquation,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserEquationPotential = ManevPotential("-0.275"),
+                    UserEquationNewtonRoots = "0, 0; 0, 0.86602540378444; 0, -0.86602540378444; 0, 0.356237071567; 0, -0.356237071567; 0.31154757442068, 0.58428634628229; -0.31154757442068, 0.58428634628229; 0.31154757442068, -0.58428634628229; -0.31154757442068, -0.58428634628229",
+                },
+            },
+            new()
+            {
+                Name          = "User Equation - Manev Copenhagen, 9 Points on the Axes",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.06,
+                Iterations    =  60,
+                Description   = ManevIntro + "e = -0.4757: 9 equilibrium points. The centre, four points on the vertical axis and four on the horizontal one: a second way to have nine points, close to the end of the allowed range." + ManevNote,
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserEquation,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserEquationPotential = ManevPotential("-0.4757"),
+                    UserEquationNewtonRoots = "0, 0; 0, 2.2363361089963; 0, -2.2363361089963; 0, 0.86602540378444; 0, -0.86602540378444; 2.32892904221411, 0; -2.32892904221411, 0; 1.45812075170867, 0; -1.45812075170867, 0",
+                },
+            },
+            new()
+            {
+                Name          = "User Equation - Manev Copenhagen, 11 Points",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.18,
+                Iterations    =  60,
+                Description   = ManevIntro + "e = -0.1795: 11 equilibrium points. The centre, two points on the vertical axis, four on the horizontal one and four off the axes." + ManevNote,
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserEquation,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserEquationPotential = ManevPotential("-0.1795"),
+                    UserEquationNewtonRoots = "0, 0; 0, 0.86602540378444; 0, -0.86602540378444; 1.10331617278274, 0; -1.10331617278274, 0; 0.91761612565391, 0; -0.91761612565391, 0; 0.43111810408066, 0.36471780358687; -0.43111810408066, 0.36471780358687; 0.43111810408066, -0.36471780358687; -0.43111810408066, -0.36471780358687",
+                },
+            },
+            new()
+            {
+                Name          = "User Equation - Manev Copenhagen, 13 Points",
+                CenterX       =  0.0,
+                CenterY       =  0.0,
+                Zoom          =  0.25,
+                Iterations    =  60,
+                Description   = ManevIntro + "e = -0.1: 13 equilibrium points. The centre, two points on the vertical axis, six on the horizontal one and four off the axes, crowded round the two bodies." + ManevNote,
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.UserEquation,
+                QualityPreset = QualityPreset.Standard,
+                Params        = new RegionFractalParams
+                {
+                    UserEquationPotential = ManevPotential("-0.1"),
+                    UserEquationNewtonRoots = "0, 0; 0, 0.86602540378444; 0, -0.86602540378444; 1.17112411808445, 0; -1.17112411808445, 0; 0.70474641221997, 0; -0.70474641221997, 0; 0.2937005259841, 0; -0.2937005259841, 0; 0.47973634262203, 0.20029153488256; -0.47973634262203, 0.20029153488256; 0.47973634262203, -0.20029153488256; -0.47973634262203, -0.20029153488256",
                 },
             },
             // #1944 — magnetised black hole (Wald field; Kick view after Bautista & Vega 2021).

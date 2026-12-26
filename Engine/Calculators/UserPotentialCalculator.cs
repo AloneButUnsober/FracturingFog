@@ -27,7 +27,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class UserPotentialCalculator : IFractalCalculator, IPhysicalFieldSource, FracturingFog.Render.IFrameReadoutSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, ISolidBlockSource
 {
     /// <summary>#2049 — pixels the last frame filled from a traced ring (solid blocks), 0 when it traced all.</summary>
@@ -41,6 +41,26 @@ public sealed class UserPotentialCalculator : IFractalCalculator, FracturingFog.
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
+
+    /// <inheritdoc/>
+    public FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(PhysicalHeightField field)   // #2282
+    {
+        int width = Width, n = width * Height;
+        var scene = UserPotentialScene.Build(FractalParameters);
+        if (scene.Model.Error != null) return null;
+        if (field == PhysicalHeightField.Time) return FracturingFog.Rendering.Lighting.PhysicalField.FromTime(SmoothBuffer, n, logTime: true);
+        var (frameW, frameH, offX, offY) = Frame.Resolve(width, Height);
+        double cx = CenterX, cy = CenterY, zoom = Zoom;
+        bool section = scene.View == UserPotentialView.Section;
+        return new FracturingFog.Rendering.Lighting.PhysicalField   // any formula: limits and scale from the values in view
+        {
+            Values = FracturingFog.Rendering.Lighting.PhysicalField.Fill(n, idx =>
+            {
+                var (a, b) = PlaneAt(idx % width + offX + 0.5, idx / width + offY + 0.5, frameW, frameH, cx, cy, zoom);
+                return section ? scene.Model.PotentialAt(0.0, a) + 0.5 * b * b : scene.Model.PotentialAt(a, b);
+            }),
+        };
+    }
 
     /// <summary>Per-pixel gate: exit sector / exit-if gate, -1 undecided, <see cref="ForbiddenGate"/>
     /// where the point is not an allowed launch.</summary>

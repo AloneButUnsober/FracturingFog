@@ -3332,11 +3332,9 @@ namespace FracturingFog.Rendering
                 // the twin's hi-res orbit-trap field (Mandelbrot + orbit theme), else null
                 // → Build returns smooth unchanged (byte-identical smooth path).
                 // #1029 — the Distance source reads the twin's distance estimate.
-                var dsrc = fieldSrc as Interefaces.IDistanceFieldSource;
-                var eff = FracturingFog.Rendering.Lighting.ReliefHeightField.Build(
-                    field, trapField, hn, p.Relief2DHeightSource, p.Relief2DHeightBlend,
-                    dsrc?.DistanceBuffer, fw, fh, dsrc?.DistancePixelScale ?? 0.0, p.Relief2DDistanceFalloff,
-                    (dsrc as Interefaces.IIterationFieldSource)?.IterationBuffer, (dsrc as Interefaces.IIterationFieldSource)?.MaxIterations ?? 0, p.Relief2DTerraceRamp);   // #1489
+                var eff = FracturingFog.Rendering.Lighting.ReliefHeightField.For(
+                    fieldSrc, field, trapField, hn, fw, fh, p, out var limits);
+                PublishPhysicalLimits(type, p, limits);   // #2282
                 if (_reliefHeight == null || _reliefHeight.Length < hn)
                     _reliefHeight = new float[hn];
                 Array.Copy(eff, _reliefHeight, hn);
@@ -3344,6 +3342,12 @@ namespace FracturingFog.Rendering
                 return true;
             }
             catch (OperationCanceledException) { return false; }
+        }
+
+        // #2282 — the panel takes these over when the user switches the physical height's automatic limits off.
+        private static void PublishPhysicalLimits(FractalType type, FractalParameters p, (double Min, double Max)? limits)
+        {
+            if (limits is { } l) ReliefPhysicalFields.Live = new ReliefPhysicalFields.LiveLimits(type, p.Relief2DPhysicalField, l.Min, l.Max);
         }
 
         private void RunFrameJobUpload(FrameJob job, long ms, long startTicks = 0,
@@ -3383,13 +3387,13 @@ namespace FracturingFog.Rendering
                 uint[]? previewSrc; int pw, ph;
                 int previewPixels = 0; double previewMs = 0, previewFixedMs = 0;   // #1333: set when the stage reached the screen
                 float[]? previewSmooth; float[]? previewTrap;
-                Interefaces.IDistanceFieldSource? previewDist;   // #1029
+                object? previewField;   // #1029 / #2282: the calculator, for its other fields
                 int previewOwnPixels = -1;   // #1373: the pixels a 3D preview rendered, before its upscale
                 if (useAlt && altCalc is FracturingFog.Rendering.ILowResPreviewCalculator)
                 {
                     // #1373 — the 3D raymarcher's own frame, already upscaled to full size.
                     previewSrc = altCalc.ColorBuffer; pw = altCalc.Width; ph = altCalc.Height;
-                    previewSmooth = null; previewTrap = null; previewDist = null;
+                    previewSmooth = null; previewTrap = null; previewField = null;
                     var (lpw, lph) = DynamicResolution.PreviewDims(job.CalcW, job.CalcH, level);
                     previewOwnPixels = lpw * lph;
                 }
@@ -3400,14 +3404,14 @@ namespace FracturingFog.Rendering
                     previewSrc = ap.ColorBuffer; pw = ap.Width; ph = ap.Height;
                     previewSmooth = (ap as Interefaces.IHeightFieldSource)?.SmoothBuffer;
                     previewTrap = (ap as Interefaces.ITrapFieldSource)?.TrapBuffer;
-                    previewDist = ap as Interefaces.IDistanceFieldSource;
+                    previewField = ap;
                 }
                 else
                 {
                     MandelbrotCalculator preview = _previewCalcs[level]!;
                     previewSrc = preview.ColorBuffer; pw = preview.Width; ph = preview.Height;
                     previewSmooth = preview.SmoothBuffer; previewTrap = preview.TrapBuffer;
-                    previewDist = preview;
+                    previewField = preview;
                 }
                 lock (_uploadGate)
                 {
@@ -3446,14 +3450,8 @@ namespace FracturingFog.Rendering
                             // (settle). The preview calc ran the same theme, so its TrapBuffer
                             // is filled when an orbit-trap theme is active (#726 — any
                             // ITrapFieldSource: Mandelbrot or User Equation / DSL).
-                            phs = FracturingFog.Rendering.Lighting.ReliefHeightField.Build(
-                                phs, previewTrap, pn,
-                                rp.Relief2DHeightSource, rp.Relief2DHeightBlend,
-                                previewDist?.DistanceBuffer, pw, ph,
-                                previewDist?.DistancePixelScale ?? 0.0, rp.Relief2DDistanceFalloff,
-                                (previewDist as Interefaces.IIterationFieldSource)?.IterationBuffer,
-                                (previewDist as Interefaces.IIterationFieldSource)?.MaxIterations ?? 0,
-                                rp.Relief2DTerraceRamp);   // #1489
+                            phs = FracturingFog.Rendering.Lighting.ReliefHeightField.For(
+                                previewField, phs, previewTrap, pn, pw, ph, rp);
                             if (_reliefPreviewScratch == null || _reliefPreviewScratch.Length < pn)
                                 _reliefPreviewScratch = new uint[pn];
                             if (prp.Relief2DRaymarch)
@@ -3735,13 +3733,9 @@ namespace FracturingFog.Rendering
                             float[]? trap = useAlt
                                 ? (altCalc as Interefaces.ITrapFieldSource)?.TrapBuffer
                                 : (calc as Interefaces.ITrapFieldSource)?.TrapBuffer;
-                            var dsrc = useAlt ? altCalc as Interefaces.IDistanceFieldSource : calc as Interefaces.IDistanceFieldSource;   // #1029
-                            var eff = FracturingFog.Rendering.Lighting.ReliefHeightField.Build(
-                                srcH, trap, Math.Min(srcH.Length, hn),
-                                rp.Relief2DHeightSource, rp.Relief2DHeightBlend,
-                                dsrc?.DistanceBuffer, hw, hh, dsrc?.DistancePixelScale ?? 0.0,
-                                rp.Relief2DDistanceFalloff,
-                                (dsrc as Interefaces.IIterationFieldSource)?.IterationBuffer, (dsrc as Interefaces.IIterationFieldSource)?.MaxIterations ?? 0, rp.Relief2DTerraceRamp);   // #1489
+                            var eff = FracturingFog.Rendering.Lighting.ReliefHeightField.For(
+                                useAlt ? altCalc : calc, srcH, trap, Math.Min(srcH.Length, hn), hw, hh, rp, out var limits);
+                            PublishPhysicalLimits(ViewState.FractalType, rp, limits);   // #2282
                             Array.Copy(eff, _reliefHeight, Math.Min(eff.Length, hn));
                             _reliefW = hw; _reliefH = hh; _reliefValid = true;
                         }

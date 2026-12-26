@@ -173,6 +173,21 @@ ThreeBodyNewtonIterations.
 Built-in presets render headless with --region "name".
 ```
 
+### More points: a Manev-type term
+
+The Lagrange view always has five points. With an extra 1/r^2 term in each body's pull there can be 7, 9, 11 or 13:
+see the 'User Equation - Manev Copenhagen' presets (#2284) and
+[User Equation](../authoring/user-equation.md#real-2d-newton-basins-newton-φ). They run the same Newton solver on that
+potential. The term is a model, not established physics.
+
+### Relief 3D: the potential as terrain
+
+In Relief 3D, set **Height from** to **Physical** (#2282). **Potential** makes the
+ground -Omega(x, y), the energy a body at rest needs to be there: L4 and L5 are the two hilltops,
+L1, L2 and L3 are passes, the primaries are wells and the far field slopes away. The basins are
+painted on it, so you can see which passes a trajectory went through. **Time** makes the ground
+the time to the fate, or the Newton iterations in the Lagrange view. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ### Sources and prior art
 
 J. Nagler, 'Crash test for the Copenhagen problem', Physical

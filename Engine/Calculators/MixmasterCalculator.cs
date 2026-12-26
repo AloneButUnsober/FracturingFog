@@ -32,7 +32,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class MixmasterCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class MixmasterCalculator : IFractalCalculator, IPhysicalFieldSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -58,6 +58,11 @@ public sealed class MixmasterCalculator : IFractalCalculator, ITrustSource, Frac
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
+
+    /// <inheritdoc/>
+    public FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(PhysicalHeightField field)   // #2282
+        => field == PhysicalHeightField.Time && ReliefPhysicalFields.Describe(FractalType.MixmasterBasins, FractalParameters, field) != null
+            ? FracturingFog.Rendering.Lighting.PhysicalField.FromTime(SmoothBuffer, Width * Height, logTime: true) : null;
     /// <summary>Per-pixel collapsing axis (0 a, 1 b, 2 c), −1 none by the limit, <see cref="InvalidGate"/>.</summary>
     public sbyte[] GateBuffer { get; private set; } = Array.Empty<sbyte>();
     public const sbyte InvalidGate = -2;

@@ -160,6 +160,11 @@ public sealed partial class FractalParamsViewModel
         _p.Relief2DHeightBlend        = d.Relief2DHeightBlend;         // S11 #592
         _p.Relief2DDistanceFalloff    = d.Relief2DDistanceFalloff;     // #1029
         _p.Relief2DTerraceRamp        = d.Relief2DTerraceRamp;         // #1489
+        _p.Relief2DPhysicalField      = d.Relief2DPhysicalField;       // #2282
+        _p.Relief2DPhysicalAutoLimits = d.Relief2DPhysicalAutoLimits;
+        _p.Relief2DPhysicalMin        = d.Relief2DPhysicalMin;
+        _p.Relief2DPhysicalMax        = d.Relief2DPhysicalMax;
+        _p.Relief2DPhysicalInvert     = d.Relief2DPhysicalInvert;
         _p.Relief2DDetailGain         = d.Relief2DDetailGain;          // #518
         _p.Relief2DDetailRadius       = d.Relief2DDetailRadius;        // #518
         _p.Relief2DHeightGamma        = d.Relief2DHeightGamma;         // #518
@@ -280,6 +285,10 @@ public sealed partial class FractalParamsViewModel
         nameof(Relief2DHeightSource), nameof(Relief2DHeightBlend), nameof(Relief2DHeightBlendApplies),
         nameof(Relief2DDistanceFalloffApplies), nameof(Relief2DDistanceFalloffPercent),
         nameof(Relief2DTerraceRampApplies), nameof(Relief2DTerraceRamp),
+        nameof(Relief2DPhysicalField), nameof(Relief2DPhysicalAutoLimits), nameof(Relief2DPhysicalMin),
+        nameof(Relief2DPhysicalMax), nameof(Relief2DPhysicalInvert), nameof(Relief2DPhysicalApplies),
+        nameof(Relief2DPhysicalLimitsApply), nameof(Relief2DHeightCurveApplies), nameof(Relief2DPhysicalStatus),
+        nameof(Relief2DPhysicalWorks), nameof(Relief2DPhysicalRefused),
         nameof(Relief2DHeightCurve),
         nameof(Relief2DDofApertureRadius), nameof(Relief2DDofFocusDistance), nameof(DofEnabled),
         nameof(Relief2DDenoiseIterations), nameof(Relief2DDenoiseColorSigma),

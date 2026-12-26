@@ -1472,6 +1472,13 @@ public static class HeightfieldRaymarch2D
         // cells) the 60th percentile lands on the plateau itself, leaving only a
         // sliver above ground. Skip it for a field the Distance source actually built.
         if (fixedBaseline < 0.0 && IsDistanceField(height, hn, p)) fixedBaseline = 0.0;
+        // #2282 — a physical field comes with its curve applied and its lower limit at 0.
+        bool physical = PhysicalHeight.IsEncoded(height, p);
+        if (physical)
+        {
+            curve = HeightCurve2D.Linear;
+            if (fixedBaseline < 0.0) fixedBaseline = 0.0;
+        }
         // #1035 — terrain smoothing (Real height only) as a fraction of the traced
         // grid's short axis; Robust caps needles with a soft knee.
         double smoothFrac = p.Relief2DTrueHeight ? Math.Clamp(p.Relief2DTerrainSmoothing, 0.0, 0.05) : 0.0;
@@ -1494,7 +1501,7 @@ public static class HeightfieldRaymarch2D
         }
         if (pre is null)
         {
-            pre = BuildPrepass(height, hn, hw, hh, curve, edgeFade, detailGain, detailRadius, heightGamma,
+            pre = BuildPrepass(physical ? PhysicalHeight.Decode(height, hn) : height, hn, hw, hh, curve, edgeFade, detailGain, detailRadius, heightGamma,
                                fixedBaseline, gammaRef, targetW, targetH, smoothRadius, robustKnee,
                                !p.Relief2DTrueHeight, kneeRef);
             lock (s_prepassLock) { s_prepass = pre; s_prepassKey = key; }

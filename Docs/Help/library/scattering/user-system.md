@@ -325,6 +325,11 @@ basins); Guckenheimer & Holmes (Poincare and stroboscopic maps,
 attractors); see Docs/Resources-Bibliography.md.
 ```
 
+### Relief 3D: time as terrain
+
+In Relief 3D, set **Height from** to **Physical** (#2282). Choose **Time** as the field: the ground is the time to the outcome. There
+is no potential field for this family, so **Potential** says so and the usual height is used. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ## Sources
 
 The works this page draws on are credited in the bibliography:

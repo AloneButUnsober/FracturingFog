@@ -62,6 +62,8 @@ public static class HeightfieldRelief2D
             return;
         }
 
+        if (PhysicalHeight.IsEncoded(height, p)) height = PhysicalHeight.Decode(height, n);   // #2282
+
         // Normalise the height field to world units via the height-scale knob.
         float maxH = 0f;
         for (int i = 0; i < n; i++) { float hv = height[i]; if (hv > maxH) maxH = hv; }

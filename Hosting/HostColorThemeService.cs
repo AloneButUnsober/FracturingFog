@@ -1759,6 +1759,10 @@ namespace FracturingFog.Hosting
                     && calc is IHeightFieldSource hfs
                     && hfs.SmoothBuffer is { } field && field.Length >= width * height)
                 {
+                    // #2282 — through the region's height source: this fade frame used the smooth count for every
+                    // source, so a region on another one still popped when it was committed.
+                    field = FracturingFog.Rendering.Lighting.ReliefHeightField.For(
+                        calc, field, (calc as ITrapFieldSource)?.TrapBuffer, width * height, width, height, rp);
                     var reliefDst = new uint[copy.Length];
                     if (rp.Relief2DRaymarch)
                     {
