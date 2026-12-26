@@ -431,6 +431,30 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Kill criterion:** most of the real scripts already import, or the refused ones are spread over so many reasons that no single
   candidate helps more than a few.
 
+### User Equation: fill the Roots list from the roots Newton found
+- **Added:** 2026-12-26 · **Last touched:** 2026-12-26 · **Session:** after batch 3L (#2284), at the user's request
+- **Hook:** change a constant in Newton Φ, clear Roots, and FF finds the new roots from the view, but the list stays empty, so
+  the colours can change as you pan. Optionally write the found roots into the Roots field, so they keep their colours and are
+  saved with the region.
+- **Attaches to:** follow-up to #1989 (Newton Φ and Roots) and #2284 (the status bar's root count and its warning when the list
+  belongs to another potential). No open issue covers it.
+- **Smallest slice:** a **Use found roots** button beside Roots, enabled when the list is empty and the last frame found some
+  (`UserEquationCalculator.LastRealNewtonRoots`). It writes "x, y; x, y; ..." at full precision, in the order found, so the
+  picture does not change when it is pressed.
+- **Then, optional:** a switch, off by default, that does this by itself after Roots is cleared or Newton Φ is edited. It must
+  never overwrite a list the user typed, and it must wait for a finished frame, not a drag preview.
+- **To settle:**
+  - The search uses 48 x 27 starts over the view, so it misses roots with small basins and depends on the view. Say how many were
+    found, and consider a finer search for the button.
+  - Order: x then y as today, or matched to the old list so that a root which only moved keeps its colour. That would also let
+    an animation of a constant keep steady colours.
+  - Batch: the list already travels as `--param UserEquationNewtonRoots=...`; a switch would need the same treatment.
+- **Sources to read first:** none for the button. Finding *all* roots reliably (deflation, interval methods) is a studied problem:
+  read and credit a source before building that part.
+- **Prior art:** not checked.
+- **Cost guess:** under one batch for the button and the switch · medium. A more reliable search or matched colours: high.
+- **Kill criterion:** none for the button. Drop the switch if it can fill in a list that lacks roots without saying so.
+
 ## Promoted
 
 | Card | Promoted on | Issues |
