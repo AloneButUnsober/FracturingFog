@@ -74,6 +74,11 @@ value too). **Rays** is the total count. **Min bounces** hides rays with fewer r
 single glances). **Sweep progress** draws only the first part of the sweep. Animate it from 0 to 1 to watch the
 rays arrive in order.
 
+For a video of the rays arriving no animation is needed: pick **Sweep** as the motion in Video Zoom or in a video
+slideshow, or use `--mode video --video-motion sweep` in batch (#1524). Live, this is one render shown in parts
+over the video's length. If the video starts empty for a while, the first part of the sweep misses the mirrors or
+is hidden by **Min bounces**: narrow **Spread** or lower **Min bounces**. Batch renders each frame on its own, so many rays and many frames take time.
+
 ### What to draw
 
 | Draw | Picture |

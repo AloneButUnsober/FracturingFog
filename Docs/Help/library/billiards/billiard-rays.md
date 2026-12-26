@@ -51,6 +51,12 @@ cylinders or rounded blocks standing in the ray terrain. **Disk height** is a mu
 of the highest ray. The colours of the picture do not change. Details and limits are in
 the [Billiard guide](../../../User/Billiard-Guide.md#what-to-draw).
 
+## Watch the rays arrive
+
+Choose **Sweep** as the motion in Video Zoom or a video slideshow: the mirrors stand
+alone first, then the rays arrive in the order they are emitted. In batch:
+`--mode video --video-motion sweep`.
+
 ## Which rays made this spot?
 
 Open **Ray paths** (the button in the parameters, or Control Center -> Windows) and

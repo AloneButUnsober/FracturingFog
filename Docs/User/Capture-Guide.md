@@ -430,6 +430,10 @@ that doesn't fit the family is adapted (e.g. Sweep on Julia becomes Ken-Burns) a
 the status line says so. **3D orbit (°)** swings a raymarched camera around the
 object over the video — on top of the fly-in, or on a Hold. Both settings are
 remembered for the session and also apply to the **Slideshow** button (every leg).
+
+**Sweep** on **Billiard Rays** reveals the picture (#1524): the video starts with the mirrors alone and the
+rays arrive in the order they are emitted, at an even rate; the last frame is the normal picture. Batch
+video and batch slideshows do the same with `--video-motion sweep`. In a scene, animate **Sweep progress** from 0 to 1.
 **Record this run**, temporal smoothing, band dither and the adaptive iteration
 cap now come from the shared [Output profile](#3a-output-profile) shown in the
 dialog (#2081).

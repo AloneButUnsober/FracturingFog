@@ -248,7 +248,7 @@ public sealed class VideoZoomViewModel : ViewModelBase, IClosableDialog
     public static readonly IReadOnlyList<string> MotionLabels = new[]
     {
         "Auto (per fractal family)", "Zoom (3D: camera fly-in)", "Hold (static frame)",
-        "Ken-Burns (pan + zoom the frame)", "Sweep (Logistic / Acid Warp)",
+        "Ken-Burns (pan + zoom the frame)", "Sweep (Logistic / Acid Warp / Billiard Rays)",
     };
 
     private readonly Dictionary<string, VideoZoomRegion> _regions;

@@ -760,7 +760,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         "Zoom (3D: camera fly-in)",
         "Hold (static frame)",
         "Ken-Burns",
-        "Sweep (Logistic / Acid Warp)",
+        "Sweep (Logistic / Acid Warp / Billiard Rays)",
     };
 
     private static readonly string[] MotionTips =
@@ -769,7 +769,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         "Every leg zooms; 3D families fly the camera in. Non-spatial regions become Ken-Burns.",
         "Every leg holds a static frame.",
         "Every leg pans and gently zooms the frame in image space.",
-        "Logistic scrolls its r-window, Acid Warp morphs its flow; other regions become Ken-Burns.",
+        "Logistic scrolls its r-window, Acid Warp morphs its flow, Billiard Rays draws its rays one after another; other regions become Ken-Burns.",
     };
 
     private static readonly string[] MotionShort = { "Auto", "Zoom", "Hold", "Ken-Burns", "Sweep" };

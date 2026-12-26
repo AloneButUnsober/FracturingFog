@@ -38,7 +38,8 @@ namespace FracturingFog.Models
         /// <summary>Render once, slow image-space pan + zoom of the frame.</summary>
         KenBurns,
         /// <summary>Re-render with a swept family param (Logistic r-window,
-        /// AcidWarp flow). Other families fall back to Ken-Burns.</summary>
+        /// AcidWarp flow, #1524 Billiard Rays' rays arriving). Other families fall
+        /// back to Ken-Burns.</summary>
         Sweep,
         /// <summary>#1699 — play a Math Plane scene's script: frame k is drawn at script
         /// time k / fps, with the authored view (no zoom or drift).</summary>
@@ -119,8 +120,8 @@ namespace FracturingFog.Models
                 case VideoMotionMode.Hold: return VideoMotionKind.Hold;
                 case VideoMotionMode.KenBurns: return VideoMotionKind.KenBurns;
                 case VideoMotionMode.Sweep:
-                    if (sweepable) return VideoMotionKind.Sweep;
-                    note = $"{type} has no smooth param sweep (only Logistic / AcidWarp) — using Ken-Burns.";
+                    if (sweepable || FractalMotionCapabilities.SupportsVideoRayReveal(type)) return VideoMotionKind.Sweep;
+                    note = $"{type} has no smooth param sweep (only Logistic / AcidWarp / BilliardRays) — using Ken-Burns.";
                     return VideoMotionKind.KenBurns;
                 case VideoMotionMode.Zoom:
                     if (cls == FractalMotionClass.NonSpatial)
@@ -165,6 +166,15 @@ namespace FracturingFog.Models
         /// <summary>AcidWarp sweep: advance the flow position.</summary>
         public static double AcidWarpSweepFlow(double startFlow, double e)
             => startFlow + AcidWarpSweepLengths * e;
+
+        /// <summary>#1524 — Billiard Rays reveal: the sweep progress at time <paramref name="t"/> of the
+        /// leg (linear, so the rays arrive at an even rate), up to the view's own progress.</summary>
+        public static double RayRevealProgress(double authored, double t)
+            => System.Math.Clamp(authored, 0.0, 1.0) * System.Math.Clamp(t, 0.0, 1.0);
+
+        /// <summary>#1524 — batches a live reveal of <paramref name="seconds"/> is split into (12 a second).</summary>
+        public static int RayRevealBatches(double seconds)
+            => System.Math.Clamp((int)(seconds * 12.0), 16, 240);
 
         /// <summary>Orbit azimuth (radians) at eased progress e.</summary>
         public static double OrbitTheta(double theta0, double orbitDegrees, double e)
