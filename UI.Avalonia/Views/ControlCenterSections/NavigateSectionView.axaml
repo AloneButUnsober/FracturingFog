@@ -47,8 +47,14 @@
                                   Foreground="#C8C878" FontWeight="Bold" ToolTip.Tip="Lock iteration count — pan/zoom won't recalc" />
                     </Grid>
                     <TextBlock Classes="label" Grid.Row="4" Grid.Column="0" Text="Quality:" VerticalAlignment="Center" />
-                    <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Menu.QualityNames}" SelectedItem="{Binding Menu.SelectedQuality}"
-                              HorizontalAlignment="Stretch" />
+                    <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto,*" ColumnSpacing="8">
+                        <ComboBox ItemsSource="{Binding Menu.QualityNames}" SelectedItem="{Binding Menu.SelectedQuality}"
+                                  HorizontalAlignment="Stretch" />
+                        <TextBlock Classes="label" Grid.Column="1" Text="AA samples:" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="2" ItemsSource="{Binding Menu.AaSampleChoices}" SelectedItem="{Binding Menu.SelectedAaSamples}"
+                                  HorizontalAlignment="Stretch"
+                                  ToolTip.Tip="Anti-aliasing samples per pixel. Tier default: as the quality tier sets them. 1: no anti-aliasing, the fastest. 4, 9 or 16: smoother edges, about that many times the work." />
+                    </Grid>
                     <!-- #2223 — the live view's turn (2D views; a 2D camera track key's rotation) -->
                     <TextBlock Classes="label" Grid.Row="5" Grid.Column="0" Text="Turn (°):" VerticalAlignment="Center" />
                     <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">

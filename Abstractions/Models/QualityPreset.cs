@@ -183,6 +183,19 @@ namespace FracturingFog.Models
             return copy;
         }
 
+        /// <summary>#2027 — the live view's anti-aliasing choice over this preset: null = the
+        /// preset as it is; else <see cref="WithAaSamples"/>, and 1 also turns temporal
+        /// anti-aliasing off (one sample per pixel), as <c>--aa-samples</c> does.</summary>
+        public QualityPreset WithAaChoice(int? samples)
+        {
+            if (samples is not int n) return this;
+            var q = WithAaSamples(n);
+            if (n != 1 || q._taaMaxSamples <= 1) return q;
+            if (ReferenceEquals(q, this)) q = (QualityPreset)MemberwiseClone();
+            q._taaMaxSamples = 1;
+            return q;
+        }
+
         // ── Temporal accumulation (Wave 2.7 / D-5.21) ────────────────────────
         //
         // When the camera is still, the render host re-runs Calculate() with
@@ -198,7 +211,8 @@ namespace FracturingFog.Models
         // >1  = cap on total samples accumulated (including MSAA seed).
         //       Capped to keep CPU paths from looping forever; once reached,
         //       the host stops queueing continuation frames.
-        public int TaaMaxSamples { get; init; } = 1;
+        public int TaaMaxSamples { get => _taaMaxSamples; init => _taaMaxSamples = value; }
+        private int _taaMaxSamples = 1;
 
         /// <summary>Short label for the status bar: "SP" (single precision) or "DD" (double-double).</summary>
         public string GetPrecisionLabel(double zoom)

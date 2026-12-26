@@ -310,6 +310,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             Main.RenderHost.GridLabels = s;
             Main.RenderHost.RepaintWithPostFx();
         };
+        // #2027 — anti-aliasing samples (persisted by the menu VM).
+        Main.RenderHost.AaSamplesOverride = FloatingMenu.AaSamples;
+        FloatingMenu.AaSamplesChanged += (_, n) =>
+        {
+            Main.RenderHost.AaSamplesOverride = n;
+            Main.RenderHost.Trigger();
+        };
         FloatingMenu.BypassAccelerationToggled += (_, v) =>
         {
             Main.RenderHost.MandelbrotDisableAcceleration = v;

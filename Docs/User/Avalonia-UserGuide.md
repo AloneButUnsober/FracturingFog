@@ -1254,6 +1254,15 @@ See [ClientServer-UserGuide.md](ClientServer-UserGuide.md) for a full walkthroug
 | Ultra | 5×10²⁷ | 1024 – 65536 | ×1.08 | SP → DD @ 10¹² |
 | Extreme | 5×10⁵⁸ | 2048 – 131072 | ×1.06 | SP → DD → QD |
 
+**Anti-aliasing samples** (Navigate → **AA samples**, #2027). How many points are worked out inside each
+pixel and averaged, for smooth edges. **Tier default** keeps the tier's own: 1 on Draft and
+Standard, 4 on High and Unbounded, 16 on Ultra and Extreme, plus the extra samples a still view adds while it settles.
+**1** turns anti-aliasing off, the settling samples included: the fastest, and what a one-sample benchmark
+draws. **4**, **9** and **16** take about that many times the work of 1. The tier still sets the iterations and
+precision. The choice is kept between runs, not stored in regions, and used for posters, wallpaper and
+saved images too. The Command panel writes it as `--aa-samples`, and the perf HUD shows an `aa` line when it
+differs from the tier. While it differs, live cluster mode renders on this machine only.
+
 Auto-promotion is transparent — status bar shows the live label (SP / DD / QD / AVX2 / PT / BLA / QD-PT; a trailing `LA` — e.g. `QD-PT LA` — when the LA stages rendered the frame).
 
 **BLA accuracy (Mandelbrot, Fractal Params → Deep zoom).** At deep zoom the renderer skips blocks of iterations with a bilinear approximation (BLA). The default, **Fast (1e-6)**, can leave some pixels near deep minibrots a few iterations off an un-skipped render, at high iteration counts. That's invisible on busy palettes, but can show on smooth ones. **Balanced (1e-8)**, **Accurate (1e-10)** and **Exact (1e-12)** trade speed for accuracy: on a period-998 minibrot at 1.6×10¹⁵ with 30 000 iterations, Exact took ~5× as long as Fast. Most views look identical at every setting. The choice is saved with regions and carried by `--batch` as `--param BlaTolerance=1e-10`.

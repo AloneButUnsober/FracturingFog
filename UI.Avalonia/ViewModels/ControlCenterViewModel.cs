@@ -450,6 +450,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             Iterations  = iter,
             ThemeName   = main.SelectedTheme ?? FracturingFog.Batch.BatchDefaults.ThemeName,
             QualityName = main.SelectedQuality?.Name ?? FracturingFog.Batch.BatchDefaults.QualityName,
+            AaSamples   = Shell.Main.RenderHost.AaSamplesOverride,   // #2027
             Width       = width,
             Height      = height,
             Brightness  = vs.Brightness,

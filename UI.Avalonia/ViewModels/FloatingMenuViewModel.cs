@@ -22,6 +22,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Reactive;
 using Avalonia.Threading;
@@ -388,6 +389,28 @@ public sealed class FloatingMenuViewModel : ViewModelBase
         _suppressQualityChange = true;
         try { SelectedQuality = name; }
         finally { _suppressQualityChange = false; }
+    }
+
+    // #2027 — anti-aliasing samples over the quality tier's. Persisted (AaSamplesPrefsStore);
+    // the shell hands it to the render host.
+    private const string AaFromTier = "Tier default";
+    private int? _aaSamples = AaSamplesPrefsStore.Load();
+    public int? AaSamples => _aaSamples;
+    public IReadOnlyList<string> AaSampleChoices { get; } =
+        AaSamplesPrefsStore.Choices.Select(n => n.ToString(CultureInfo.InvariantCulture)).Prepend(AaFromTier).ToArray();
+    public string SelectedAaSamples
+    {
+        get => _aaSamples?.ToString(CultureInfo.InvariantCulture) ?? AaFromTier;
+        set
+        {
+            if (value == null) return;   // the combo clearing itself
+            int? n = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int v) ? v : null;
+            if (n == _aaSamples) return;
+            _aaSamples = n;
+            this.RaisePropertyChanged(nameof(SelectedAaSamples));
+            AaSamplesPrefsStore.Save(n);
+            AaSamplesChanged?.Invoke(this, n);
+        }
     }
 
     // ── Custom watermark dropdown + override toggle ─────────────────────────
@@ -1465,6 +1488,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     public event EventHandler<bool>? StatusBarToggled;
     public event EventHandler<bool>? GridToggled;
     public event EventHandler<GridLabelSettings>? GridLabelsChanged;
+    public event EventHandler<int?>? AaSamplesChanged;   // #2027
     public event EventHandler<bool>? BypassAccelerationToggled;
     public event EventHandler<bool>? BypassSeriesApproximationToggled;
     public event EventHandler<bool>? BypassDdBlaToggled;

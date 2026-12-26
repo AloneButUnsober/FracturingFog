@@ -95,6 +95,8 @@ namespace FracturingFog.Rendering
             var state = ViewState;
             int w = frameCalc.Width, h = frameCalc.Height;
             if (state == null || w <= 0 || h <= 0) return false;
+            // #2027 — the request names the tier only, so chosen samples render here.
+            if (state.Quality is { } tier && frameCalc.Quality is { } inUse && inUse.AaSamples != tier.AaSamples) return false;
             var (estMs, onGpu) = LocalFrameCost(state.FractalType, w, h, frameCalc.MaxIterations);
             var query = new LiveClusterQuery(job.Seq, state, w, h, estMs, onGpu);
             if (!cluster.Wants(in query)) return false;

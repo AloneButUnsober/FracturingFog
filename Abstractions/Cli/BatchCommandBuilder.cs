@@ -87,6 +87,8 @@ namespace FracturingFog.Cli
 
         public string ThemeName { get; init; } = BatchDefaults.ThemeName;
         public string QualityName { get; init; } = BatchDefaults.QualityName;
+        /// <summary>#2027: the live view's anti-aliasing samples, or null for the tier's own.</summary>
+        public int? AaSamples { get; init; }
 
         public int Width { get; init; } = BatchDefaults.Width;
         public int Height { get; init; } = BatchDefaults.Height;
@@ -463,6 +465,8 @@ namespace FracturingFog.Cli
                 parts.Add(BatchFlags.Quality);
                 parts.Add(snap.QualityName);
             }
+
+            if (snap.AaSamples is int aa) { parts.Add(BatchFlags.AaSamples); parts.Add(aa.ToString(CultureInfo.InvariantCulture)); }   // #2027
 
             // Output size — always explicit (deterministic poster dimensions).
             parts.Add(BatchFlags.Width);  parts.Add(snap.Width.ToString(CultureInfo.InvariantCulture));
