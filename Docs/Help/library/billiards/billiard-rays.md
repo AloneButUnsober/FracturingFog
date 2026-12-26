@@ -44,6 +44,13 @@ exit angle, gate distance, or self-intersection.
 A ColorGen theme that reads the `ray…` inputs or `fate` takes the place of the
 colour source ([ColorGen guide, section 2.3](../../../User/ColorGen-UserGuide.md#23-inputs-read-only-built-ins)).
 
+## Which rays made this spot?
+
+Open **Ray paths** (the button in the parameters, or Control Center -> Windows) and
+hover the picture. The window shows the rays that pass through the pixel under the
+pointer: how many, by exit gate, with up to 24 paths drawn and six listed.
+**Ctrl+click** pins the set, so you can compare two spots.
+
 ## Parameters
 
 ```text

@@ -98,7 +98,7 @@
                           ToolTip.Tip="FarField: rays come in from outside (x = impact offset, y = incoming angle). PhaseSpace: rays leave the surface of disk 0 (x = position around the disk, y = sine of the outgoing angle) — the chaotic set fills the view." />
                 <Button Grid.Row="2" Grid.Column="1" Content="Ray paths..."
                         Command="{Binding ShowBilliardRayInsetCommand}" Margin="0,4,0,2"
-                        ToolTip.Tip="Open the ray-path inset: hover the render to see that pixel's ray in real space; Ctrl+click to pin rays and compare neighbours across a basin boundary. Live only, never part of an export." />
+                        ToolTip.Tip="Open the ray-path inset. Chaotic Billiard: hover the render to see that pixel's ray in real space. Billiard Rays: hover to see the rays that pass through that pixel. Ctrl+click pins them to compare. Live only, never part of an export." />
             </Grid>
 
             <!-- Billiard Rays (#1506): the sweep that emits the rays -->

@@ -828,8 +828,8 @@ public sealed class BilliardRaysCalculator : IFractalCalculator, FracturingFog.R
     public static int BandCount(int h) => Math.Clamp(h / 16, 1, 128);
 
     // Pixel coordinates (continuous; pixel i spans [i, i + 1)) of a world point.
-    private static double ToPixelX(double wx, double cx, double pitch, int w) => (wx - cx) / pitch + w * 0.5 + 0.5;
-    private static double ToPixelY(double wy, double cy, double pitch, int h) => (-wy - cy) / pitch + h * 0.5 + 0.5;
+    internal static double ToPixelX(double wx, double cx, double pitch, int w) => (wx - cx) / pitch + w * 0.5 + 0.5;
+    internal static double ToPixelY(double wy, double cy, double pitch, int h) => (-wy - cy) / pitch + h * 0.5 + 0.5;
 
     /// <summary>Trace one launch with its path recorded into <paramref name="path"/>.</summary>
     public static BilliardOutcome Launch(BilliardScene scene, BilliardRayLaunch l, List<BilliardPoint>? path)

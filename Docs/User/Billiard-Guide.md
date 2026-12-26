@@ -40,6 +40,12 @@ from above.
 
 - In **Chaotic Billiard**, hover the render to see that pixel's ray; **Ctrl+click** pins up to four rays, so
   you can compare neighbours on either side of a colour boundary.
+- In **Billiard Rays** (#1523), hover the render to see the rays that pass through that pixel. The text gives how many
+  there are and which gates they leave through. The window draws up to 24 of them, spread evenly over the sweep, with
+  a ring on the pixel, and lists six: launch, gate and bounces. **Ctrl+click** pins the set, up to four sets. A pinned
+  set keeps its rays while you pan and zoom; if you change the mirrors, the same launches are traced again. All rays of
+  the sweep that **Min bounces** and **Sweep progress** let through are found, also those that `Escaped` or `Crossings`
+  does not draw. With **Relief 3D** on, the look-up is off.
 - In either type, **edit the layout**:
   - **drag** a disk to move it;
   - **mouse wheel** over a disk resizes it;

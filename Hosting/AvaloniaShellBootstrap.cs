@@ -1068,6 +1068,24 @@ namespace FracturingFog.Hosting
                         x, y, w, h, vs.CenterX, vs.CenterY, vs.Zoom)
                     : null;
                 inset.CanTracePointer = IsLaunchMap;
+                // #1523 — a Billiard Rays pixel is a square of real space: find the drawn rays
+                // through it. The view and a copy of the parameters are taken here, on the UI
+                // thread; the search then runs on its own.
+                inset.PrepareRays = (x, y, w, h) =>
+                {
+                    if (vs.FractalType != FracturingFog.FractalType.BilliardRays || vs.FractalParameters.Relief2DEnabled) return null;
+                    var calc = s_renderHost?.ActiveAltCalculator as FracturingFog.BilliardRaysCalculator;
+                    int fw = calc?.Width ?? (int)w, fh = calc?.Height ?? (int)h;
+                    if (fw < 1 || fh < 1) return null;
+                    var fp = vs.FractalParameters.Clone();
+                    var map = InsetMap();
+                    double cx = vs.CenterX, cy = vs.CenterY, zoom = vs.Zoom;
+                    var (px, py) = FracturingFog.BilliardRayPicker.FramePixel(x, y, w, h, fw, fh, FracturingFog.ViewState.ViewTurn.Degrees(vs));
+                    return () => FracturingFog.BilliardRayPicker.Find(fp, map, px, py, fw, fh, cx, cy, zoom);
+                };
+                inset.RetraceRays = set => vs.FractalType == FracturingFog.FractalType.BilliardRays
+                    ? FracturingFog.BilliardRayPicker.Retrace(vs.FractalParameters, InsetMap(), set)
+                    : null;
                 // #1504 — layout editing writes the Custom geometry. A drag in progress
                 // only updates the parameters (the inset re-traces itself); the commit
                 // re-renders and refreshes an open params panel.

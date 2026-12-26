@@ -14,6 +14,11 @@
 // #1504 — layout editing. Drag a disk to move it, wheel over a disk to resize it,
 // double-click empty space to add one, right-click a disk to remove it. The first
 // edit turns the layout into the Custom geometry seeded from the current disks.
+// #1523 — Billiard Rays: a pixel is a point in real space, so a hover asks the host for
+// every drawn ray through it (PrepareRays). That traces the whole sweep again, so it runs
+// off the UI thread, one look-up at a time: while one runs, only the newest pointer
+// position is kept. Ctrl+click pins the set; a pin keeps its launches.
+//
 // While dragging, ApplyLayout(commit: false) updates the parameters and the inset
 // re-traces at once (cheap); the render follows on release (commit: true), since a
 // full render cannot keep up with the pointer. Every edit obeys BilliardLayout.CanPlace.
@@ -21,8 +26,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using FracturingFog.Input;
 using FracturingFog.Models;
+using global::Avalonia.Threading;
 using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
@@ -53,6 +60,88 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     /// <summary>Host (#1506): false when the render's pixels are not launches (Billiard
     /// Rays), so hover and pins do not apply; the inset still shows and edits the scene.</summary>
     public Func<bool>? CanTracePointer { get; set; }
+
+    /// <summary>Host (#1523), Billiard Rays: the look-up of the rays through the pixel under pointer
+    /// (x, y) of a client (w, h), ready to run on any thread; null when the view shows no flat frame.</summary>
+    public Func<double, double, double, double, Func<BilliardPixelRays?>?>? PrepareRays { get; set; }
+
+    /// <summary>Host (#1523): trace a pinned set's launches again (mirrors or theme changed).</summary>
+    public Func<BilliardPixelRays, BilliardPixelRays?>? RetraceRays { get; set; }
+
+    /// <summary>#1523 — runs a look-up and hands its result back on the UI thread. Tests replace it.</summary>
+    public Action<Func<BilliardPixelRays?>, Action<BilliardPixelRays?>> RunLookup { get; set; } = static (work, done) =>
+        Task.Run(() => { var r = Safe(work); Dispatcher.UIThread.Post(() => done(r)); });
+
+    // A look-up that fails (a layout changed under it) shows nothing.
+    private static BilliardPixelRays? Safe(Func<BilliardPixelRays?> work)
+    {
+        try { return work(); }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>Rays listed as text under the drawing (#1523).</summary>
+    public const int MaxListed = 6;
+
+    public const string RaysHintText = "Hover to see the rays through a pixel. Ctrl+click pins.";
+    public const string RaysNoneText = "no ray passes through this pixel";
+    public const string RaysNotFlatText = "Turn Relief 3D off to look up rays by hovering.";
+
+    private readonly List<BilliardPixelRays> _rayPins = new();
+    private bool _lookupRunning, _lookupAgain, _raysNotFlat;
+
+    /// <summary>#1523 — true on Billiard Rays, where a pixel shows rays instead of a launch.</summary>
+    public bool ShowsRays => PrepareRays != null && CanTracePointer?.Invoke() == false;
+
+    /// <summary>#1523 — the rays through the pixel under the pointer.</summary>
+    public BilliardPixelRays? HoverRays { get; private set; }
+
+    /// <summary>#1523 — the pinned sets, oldest first.</summary>
+    public IReadOnlyList<BilliardPixelRays> RayPins => _rayPins;
+
+    private void LookUpRays()
+    {
+        if (_lastHover is not { } e) return;
+        if (_lookupRunning) { _lookupAgain = true; return; }
+        var work = PrepareRays!(e.X, e.Y, e.ClientWidth, e.ClientHeight);
+        _raysNotFlat = work == null;
+        if (work == null) { HoverRays = null; Publish(); return; }
+        _lookupRunning = true;
+        RunLookup(work, r =>
+        {
+            _lookupRunning = false;
+            HoverRays = ShowsRays ? r : null;
+            Publish();
+            if (!_lookupAgain) return;
+            _lookupAgain = false;
+            if (ShowsRays) LookUpRays();
+        });
+    }
+
+    private bool PinRays(PointerInput e)
+    {
+        var work = PrepareRays!(e.X, e.Y, e.ClientWidth, e.ClientHeight);
+        if (work == null || Safe(work) is not { Count: > 0 } set) return false;
+        if (_rayPins.Count >= MaxPins) _rayPins.RemoveAt(0);
+        _rayPins.Add(set);
+        Publish();
+        return true;
+    }
+
+    private static string CountText(BilliardPixelRays set)
+        => set.Count + (set.Count == 1 ? " ray" : " rays") + (set.Paths.Count < set.Count ? " (" + set.Paths.Count + " drawn)" : "");
+
+    // The hovered set: count, gates, then MaxListed rays. Always as many lines, so the drawing
+    // above keeps its size while the pointer moves.
+    private void AddRayLines(List<string> lines)
+    {
+        lines.Add(_raysNotFlat ? RaysNotFlatText
+                : HoverRays == null ? RaysHintText
+                : HoverRays.Count == 0 ? "Hover  " + RaysNoneText : "Hover  " + CountText(HoverRays));
+        lines.Add(HoverRays is { Gates.Length: > 0 } ? "  " + HoverRays.Gates : " ");
+        int n = HoverRays?.Paths.Count ?? 0, shown = Math.Min(n, MaxListed);
+        for (int i = 0; i < MaxListed; i++)
+            lines.Add(i < shown ? "  " + HoverRays!.Paths[shown == 1 ? 0 : i * (n - 1) / (shown - 1)].Summary : " ");
+    }
 
     public const string LayoutOnlyText = "Billiard Rays draws every ray in the render; edit the disks here.";
 
@@ -100,6 +189,7 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     public void OnHover(PointerInput e)
     {
         _lastHover = e;
+        if (ShowsRays) { LookUpRays(); return; }
         Hover = TraceAtPointer?.Invoke(e.X, e.Y, e.ClientWidth, e.ClientHeight);
         Publish();
     }
@@ -108,6 +198,7 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     /// pinned (the press is consumed, so it does not start a pan).</summary>
     public bool Pin(PointerInput e)
     {
+        if (ShowsRays) return PinRays(e);
         var path = TraceAtPointer?.Invoke(e.X, e.Y, e.ClientWidth, e.ClientHeight);
         if (path == null) return false;
         if (_pins.Count >= MaxPins)
@@ -125,6 +216,7 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     {
         _pins.Clear();
         _pinPlanes.Clear();
+        _rayPins.Clear();
         Publish();
     }
 
@@ -137,9 +229,20 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
         if (Scene == null)
         {
             Hover = null;
+            HoverRays = null;
+        }
+        else if (ShowsRays)
+        {
+            Hover = null;
+            for (int i = 0; i < _rayPins.Count; i++)
+                if (RetraceRays?.Invoke(_rayPins[i]) is { } again) _rayPins[i] = again;
+            Publish();
+            LookUpRays();
+            return;
         }
         else
         {
+            HoverRays = null;
             for (int i = 0; i < _pins.Count; i++)
             {
                 var p = TraceAtPlane?.Invoke(_pinPlanes[i].X, _pinPlanes[i].Y);
@@ -258,6 +361,13 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
         if (Scene == null)
         {
             Status = WrongTypeText;
+        }
+        else if (ShowsRays)
+        {
+            var lines = new List<string>(_rayPins.Count + MaxListed + 1);
+            for (int i = 0; i < _rayPins.Count; i++) lines.Add(PinLabel(i) + "  " + CountText(_rayPins[i]) + ": " + _rayPins[i].Gates);
+            AddRayLines(lines);
+            Status = string.Join(Environment.NewLine, lines);
         }
         else
         {

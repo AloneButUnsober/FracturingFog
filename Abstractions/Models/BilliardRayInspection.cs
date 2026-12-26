@@ -46,6 +46,8 @@ namespace FracturingFog.Models
     /// <param name="Points">Start, every bounce point, then the end point.</param>
     /// <param name="Color">Packed ARGB for the path (the gate's colour).</param>
     /// <param name="Summary">One line of text: launch values, gate, bounces.</param>
+    /// <param name="Launch">#1523: the launch of a Billiard Rays path, to trace it again; null
+    /// for a Chaotic Billiard path, whose plane point is its launch.</param>
     public sealed record BilliardRayPath(
         double PlaneX,
         double PlaneY,
@@ -54,5 +56,23 @@ namespace FracturingFog.Models
         int Bounces,
         IReadOnlyList<BilliardPoint> Points,
         uint Color,
-        string Summary);
+        string Summary,
+        BilliardLaunchKey? Launch = null);
+
+    /// <summary>#1523: a Billiard Rays launch as plain values (BilliardRayLaunch's kind and A to D),
+    /// so a pinned ray stays the same ray through pans, zooms and parameter changes.</summary>
+    public readonly record struct BilliardLaunchKey(int Kind, double A, double B, double C, double D);
+
+    /// <summary>#1523: the rays of a Billiard Rays frame that pass through one pixel.</summary>
+    /// <param name="X">World x of the pixel's centre.</param>
+    /// <param name="Y">World y of the pixel's centre (y up).</param>
+    /// <param name="Count">How many of the frame's rays pass through the pixel.</param>
+    /// <param name="Paths">The paths to draw: all of them, or an even sample over the sweep.</param>
+    /// <param name="Gates">How many leave through each gate, most first.</param>
+    public sealed record BilliardPixelRays(
+        double X,
+        double Y,
+        int Count,
+        IReadOnlyList<BilliardRayPath> Paths,
+        string Gates);
 }

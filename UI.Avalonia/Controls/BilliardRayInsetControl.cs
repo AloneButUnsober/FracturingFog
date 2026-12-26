@@ -185,11 +185,32 @@ public sealed class BilliardRayInsetControl : Control
         foreach (var d in scene.Disks)
             g.DrawEllipse(DiskFill, DiskPen, P(d.X, d.Y), d.R * s, d.R * s);
 
-        if (_vm!.Hover is { Valid: true } hover)
+        if (_vm!.ShowsRays)   // #1523
+        {
+            if (_vm.HoverRays is { } under) DrawRays(g, under, P, dashed: true, label: null);
+            for (int i = 0; i < _vm.RayPins.Count; i++)
+                DrawRays(g, _vm.RayPins[i], P, dashed: false, label: BilliardRayInsetViewModel.PinLabel(i));
+            return;
+        }
+        if (_vm.Hover is { Valid: true } hover)
             DrawPath(g, hover, P, dashed: true, label: null);
         for (int i = 0; i < _vm.Pins.Count; i++)
             if (_vm.Pins[i].Valid)
                 DrawPath(g, _vm.Pins[i], P, dashed: false, label: BilliardRayInsetViewModel.PinLabel(i));
+    }
+
+    private static readonly IPen MarkPen = new Pen(TextBrush, 1.5);
+
+    // #1523 — a set of rays and a small ring on the pixel they all pass through.
+    private static void DrawRays(DrawingContext g, BilliardPixelRays set, Func<double, double, Point> P, bool dashed, string? label)
+    {
+        foreach (var path in set.Paths)
+            if (path.Valid) DrawPath(g, path, P, dashed, label: null);
+        var at = P(set.X, set.Y);
+        g.DrawEllipse(null, MarkPen, at, 5, 5);
+        if (label == null) return;
+        g.DrawText(new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                                     Typeface.Default, 12, TextBrush), new Point(at.X + 6, at.Y - 16));
     }
 
     private static void DrawPath(DrawingContext g, BilliardRayPath path, Func<double, double, Point> P,

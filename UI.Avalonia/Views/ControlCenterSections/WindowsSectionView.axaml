@@ -49,7 +49,7 @@
                                   ToolTip.Tip="A floating, drag-to-move / resize copy of the toolbar" />
                     <ToggleButton Grid.Row="2" Grid.Column="1" Classes="win" Content="Ray Paths"
                                   IsChecked="{Binding Shell.IsBilliardRayInsetVisible, Mode=TwoWay}"
-                                  ToolTip.Tip="Chaotic Billiard: the ray-path inset (hover the render to trace that pixel's ray; Ctrl+click pins it)" />
+                                  ToolTip.Tip="Chaotic Billiard and Billiard Rays: the ray-path inset (hover the render to see that pixel's ray, or the rays through it; Ctrl+click pins them)" />
                     <Button Grid.Row="3" Grid.Column="0" Classes="action neutral" Content="Lighting &amp; FX…"
                             Command="{Binding Shell.ShowLightingFxCommand}" HorizontalAlignment="Stretch" Margin="0,0,6,6"
                             ToolTip.Tip="Open the Lighting &amp; FX inspector" />
