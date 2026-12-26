@@ -631,7 +631,8 @@ void {{Entry}}(uint3 dt : SV_DispatchThreadID)
         precise REAL dt = h + lost;
         precise REAL sum = t + dt;
         precise REAL kept = sum - t;
-        lost = dt - kept;
+        precise REAL rest = dt - kept;   // #2398: precise too, or a driver may simplify it to 0 and leave a plain sum
+        lost = rest;
         t = sum;
         steps++;
         FamObserve(y, h, ch);
