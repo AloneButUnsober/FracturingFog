@@ -2188,6 +2188,14 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   Editor's *Prime Bands* kind (#1634, `DataDrivenPrimeBands`) uses the same test, with mod 4 / mod 6 / single classes. Prior-art
   check (2026-10-31): a web search for colouring escape-time fractals by prime iteration counts found no
   source, so no prior method is credited and no novelty is claimed.
+- <a id="webber-2013"></a>**J. Beau W. Webber.** *A bi-symmetric log transformation for wide-range data.*
+  Measurement Science and Technology 24 (2), 027001, 2013 (online 2012-12-21). DOI
+  [10.1088/0957-0233/24/2/027001](https://doi.org/10.1088/0957-0233/24/2/027001), record checked on Crossref
+  2026-12-26; the article itself was not read. The *Physical* relief height source (#2282,
+  `Engine/Rendering/Lighting/PhysicalHeight.cs`) compresses a potential on both sides of its reference level with
+  this transform, sign(u)·log(1 + |u|); the Sqrt curve beside it is the same idea with a square root (FF's own
+  choice). The potentials are the ones the physics families already use and credit
+  ([Nagler 2004](#nagler-2004) and the entries near it).
 - **Prime-counting function π(n)** — classical, not credited to a single source. The *PrimeTerrace* relief height
   source (#1489, `ReliefHeightField.BuildPrimeTerrace`) uses π of each pixel's escape count as terrace height, so
   treads are as wide as prime gaps, plus a ramp from FF's existing distance-estimate height source (#1029).
@@ -2912,6 +2920,14 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- <a id="suraj-2018"></a>**Md Sanam Suraj, Euaggelos E. Zotos, Charanpreet Kaur, Rajiv Aggarwal, Amit Mittal.** *Fractal
+  basins of convergence of libration points in the planar Copenhagen problem with a repulsive
+  quasi-homogeneous Manev-type potential.* International Journal of Non-Linear Mechanics 103, 113-127, July 2018.
+  DOI [10.1016/j.ijnonlinmec.2018.04.012](https://doi.org/10.1016/j.ijnonlinmec.2018.04.012), record checked on
+  Crossref 2026-12-26 (preprint number arXiv:1807.00175 as given in #2284, not checked). Named as the source for the
+  planned Manev-potential presets (#2284, batch 3L in `Docs/Technical/Open-Issue-Development-Sequence.md`); **not read
+  yet**, and nothing in FF uses it so far. Added 2026-12-26 (#2282).
 
 - **Pupukuusikko, *Amazing Octahedron*** — fractalforums.org, topic 5705 (#2228, see
   [the entry](#pupukuusikko-amazing-octahedron)): the page answered 503 on 2026-12-25, so the script itself, its

@@ -1156,7 +1156,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     public FracturingFog.ReliefHeightSource Relief2DHeightSource
     {
         get => _p.Relief2DHeightSource;
-        set { if (_p.Relief2DHeightSource == value) return; _p.Relief2DHeightSource = value; this.RaisePropertyChanged(); this.RaisePropertyChanged(nameof(Relief2DHeightBlendApplies)); this.RaisePropertyChanged(nameof(Relief2DDistanceFalloffApplies)); this.RaisePropertyChanged(nameof(Relief2DTerraceRampApplies)); Fire(); }
+        set { if (_p.Relief2DHeightSource == value) return; _p.Relief2DHeightSource = value; this.RaisePropertyChanged(); this.RaisePropertyChanged(nameof(Relief2DHeightBlendApplies)); this.RaisePropertyChanged(nameof(Relief2DDistanceFalloffApplies)); this.RaisePropertyChanged(nameof(Relief2DTerraceRampApplies)); RaisePhysicalHeight(); Fire(); }
     }
     public System.Array Relief2DHeightSources => s_Relief2DHeightSources;   // cached: a new array per read resets the ComboBox selection on Refresh()
     private static readonly System.Array s_Relief2DHeightSources = System.Enum.GetValues(typeof(FracturingFog.ReliefHeightSource));
@@ -1188,6 +1188,70 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     {
         get => _p.Relief2DTerraceRamp;
         set { double v = Clamp(value, 0.0, 8.0); if (_p.Relief2DTerraceRamp == v) return; _p.Relief2DTerraceRamp = v; this.RaisePropertyChanged(); Fire(); }
+    }
+
+    // #2282 — Physical source: which field of the physics family is the height, and between which of its values.
+    public bool Relief2DPhysicalApplies => _p.Relief2DHeightSource == FracturingFog.ReliefHeightSource.Physical;
+    public bool Relief2DPhysicalLimitsApply => Relief2DPhysicalApplies && !_p.Relief2DPhysicalAutoLimits;
+    /// <summary>The curve shapes the raymarched height, and a physical height in the hillshade too.</summary>
+    public bool Relief2DHeightCurveApplies => _p.Relief2DRaymarch || Relief2DPhysicalApplies;
+    public System.Array Relief2DPhysicalFields => s_Relief2DPhysicalFields;
+    private static readonly System.Array s_Relief2DPhysicalFields = System.Enum.GetValues(typeof(FracturingFog.PhysicalHeightField));
+    public FracturingFog.PhysicalHeightField Relief2DPhysicalField
+    {
+        get => _p.Relief2DPhysicalField;
+        set { if (_p.Relief2DPhysicalField == value) return; _p.Relief2DPhysicalField = value; this.RaisePropertyChanged(); RaisePhysicalHeight(); Fire(); }
+    }
+    /// <summary>Off takes over the limits of the frame on screen, so the terrain keeps its shape until a limit is moved.</summary>
+    public bool Relief2DPhysicalAutoLimits
+    {
+        get => _p.Relief2DPhysicalAutoLimits;
+        set
+        {
+            if (_p.Relief2DPhysicalAutoLimits == value) return;
+            _p.Relief2DPhysicalAutoLimits = value;
+            if (!value && FracturingFog.Models.ReliefPhysicalFields.Live is { } live
+                && live.Type == FractalType && live.Field == _p.Relief2DPhysicalField)
+            {
+                _p.Relief2DPhysicalMin = live.Min;
+                _p.Relief2DPhysicalMax = live.Max;
+                this.RaisePropertyChanged(nameof(Relief2DPhysicalMin));
+                this.RaisePropertyChanged(nameof(Relief2DPhysicalMax));
+            }
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(Relief2DPhysicalLimitsApply));
+            Fire();
+        }
+    }
+    public double Relief2DPhysicalMin
+    {
+        get => _p.Relief2DPhysicalMin;
+        set { if (!double.IsFinite(value) || _p.Relief2DPhysicalMin == value) return; _p.Relief2DPhysicalMin = value; this.RaisePropertyChanged(); Fire(); }
+    }
+    public double Relief2DPhysicalMax
+    {
+        get => _p.Relief2DPhysicalMax;
+        set { if (!double.IsFinite(value) || _p.Relief2DPhysicalMax == value) return; _p.Relief2DPhysicalMax = value; this.RaisePropertyChanged(); Fire(); }
+    }
+    public bool Relief2DPhysicalInvert
+    {
+        get => _p.Relief2DPhysicalInvert;
+        set { if (_p.Relief2DPhysicalInvert == value) return; _p.Relief2DPhysicalInvert = value; this.RaisePropertyChanged(); Fire(); }
+    }
+    /// <summary>What the height is in this view, or why it has no such field.</summary>
+    public string Relief2DPhysicalStatus
+        => FracturingFog.Models.ReliefPhysicalFields.Describe(FractalType, _p, _p.Relief2DPhysicalField)
+           ?? "No physical height: " + FracturingFog.Models.ReliefPhysicalFields.Refusal(FractalType, _p, _p.Relief2DPhysicalField) + ". Smooth is used.";
+    public bool Relief2DPhysicalWorks => Relief2DPhysicalApplies && FracturingFog.Models.ReliefPhysicalFields.Describe(FractalType, _p, _p.Relief2DPhysicalField) != null;
+    public bool Relief2DPhysicalRefused => Relief2DPhysicalApplies && !Relief2DPhysicalWorks;
+    private void RaisePhysicalHeight()
+    {
+        this.RaisePropertyChanged(nameof(Relief2DPhysicalApplies));
+        this.RaisePropertyChanged(nameof(Relief2DPhysicalLimitsApply));
+        this.RaisePropertyChanged(nameof(Relief2DHeightCurveApplies));
+        this.RaisePropertyChanged(nameof(Relief2DPhysicalStatus));
+        this.RaisePropertyChanged(nameof(Relief2DPhysicalWorks));
+        this.RaisePropertyChanged(nameof(Relief2DPhysicalRefused));
     }
 
     // #520 — far-detail (tighter distance cone → distant filaments stay tall).

@@ -171,6 +171,11 @@ Every setting is a --param key, e.g.
 and --animation "Black hole: closing pair" animates a video.
 ```
 
+### Relief 3D: time as terrain
+
+In Relief 3D, set **Height from** to **Physical** (#2282). Choose **Time** as the field: the ground is the delay of the escaping light (colouring Fate or Delay). There
+is no potential field for this family, so **Potential** says so and the usual height is used. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ## Sources and prior art
 
 FF follows Shipley & Dolan (2016) for the physics, the camera and

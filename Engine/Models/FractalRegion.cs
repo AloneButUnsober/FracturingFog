@@ -4186,6 +4186,12 @@ namespace FracturingFog.Models
         public double HeightBlend { get; set; } = 0.5;
         public double DistanceFalloff { get; set; } = 0.02;   // #1029
         public double TerraceRamp { get; set; } = 1.0;        // #1489
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public PhysicalHeightField PhysicalField { get; set; } = PhysicalHeightField.Potential;   // #2282
+        public bool PhysicalAutoLimits { get; set; } = true;
+        public double PhysicalMin { get; set; } = 0.0;
+        public double PhysicalMax { get; set; } = 0.0;
+        public bool PhysicalInvert { get; set; } = false;
         public double DetailGain { get; set; } = 1.0;
         public int DetailRadius { get; set; } = 0;
         public double HeightGamma { get; set; } = 1.0;
@@ -4306,6 +4312,11 @@ namespace FracturingFog.Models
                 HeightBlend        = p.Relief2DHeightBlend,
                 DistanceFalloff    = p.Relief2DDistanceFalloff,
                 TerraceRamp        = p.Relief2DTerraceRamp,
+                PhysicalField      = p.Relief2DPhysicalField,
+                PhysicalAutoLimits = p.Relief2DPhysicalAutoLimits,
+                PhysicalMin        = p.Relief2DPhysicalMin,
+                PhysicalMax        = p.Relief2DPhysicalMax,
+                PhysicalInvert     = p.Relief2DPhysicalInvert,
                 DetailGain         = p.Relief2DDetailGain,
                 DetailRadius       = p.Relief2DDetailRadius,
                 HeightGamma        = p.Relief2DHeightGamma,
@@ -4392,6 +4403,11 @@ namespace FracturingFog.Models
             p.Relief2DHeightBlend            = HeightBlend;
             p.Relief2DDistanceFalloff        = DistanceFalloff;
             p.Relief2DTerraceRamp            = TerraceRamp;
+            p.Relief2DPhysicalField          = PhysicalField;
+            p.Relief2DPhysicalAutoLimits     = PhysicalAutoLimits;
+            p.Relief2DPhysicalMin            = PhysicalMin;
+            p.Relief2DPhysicalMax            = PhysicalMax;
+            p.Relief2DPhysicalInvert         = PhysicalInvert;
             p.Relief2DDetailGain             = DetailGain;
             p.Relief2DDetailRadius           = DetailRadius;
             p.Relief2DHeightGamma            = HeightGamma;

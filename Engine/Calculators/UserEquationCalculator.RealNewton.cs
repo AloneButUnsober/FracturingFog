@@ -58,6 +58,27 @@ public sealed partial class UserEquationCalculator
         return (centerX + rx, -(centerY + ry));
     }
 
+    /// <inheritdoc/>
+    public FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(PhysicalHeightField field)   // #2282
+    {
+        string? src = FractalParameters.UserEquationPotential?.Trim();
+        if (string.IsNullOrEmpty(src)) return null;
+        var model = RealNewtonModel.For(src);
+        if (model.Error != null) return null;
+        int width = Width, height = Height, n = width * height;
+        if (field == PhysicalHeightField.Time) return FracturingFog.Rendering.Lighting.PhysicalField.FromTime(SmoothBuffer, n, logTime: false);
+        double cx = CenterX, cy = CenterY, zoom = Zoom, rot = FractalParameters.UserEquationRotationDegrees * Math.PI / 180.0;
+        double cosA = Math.Cos(rot), sinA = Math.Sin(rot);
+        return new FracturingFog.Rendering.Lighting.PhysicalField   // any formula: limits and scale from the values in view
+        {
+            Values = FracturingFog.Rendering.Lighting.PhysicalField.Fill(n, idx =>
+            {
+                var (x, y) = RealNewtonPlaneAt(idx % width + 0.5, idx / width + 0.5, width, height, cx, cy, zoom, cosA, sinA);
+                return model.PotentialAt(x, y);
+            }),
+        };
+    }
+
     private bool TryCalculateRealNewton(CancellationToken ct)
     {
         string? src = FractalParameters.UserEquationPotential?.Trim();

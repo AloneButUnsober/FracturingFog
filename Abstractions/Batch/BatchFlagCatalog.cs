@@ -922,7 +922,7 @@ namespace FracturingFog.Batch
                     with { Implies = ReliefOn },
                 Pick(BatchFlags.ReliefHeightSource, Relief, FR,
                     "What the relief height is built from: smooth = iteration count; trap = orbit-trap distance (needs an orbit-trap theme); blend = a mix; distance = distance to the set (the set becomes a raised plateau, filaments ridges); primeterrace = terraces stepping up at each prime escape count, each tilted toward the set.",
-                    new[] { "smooth", "trap", "blend", "distance", "primeterrace" }, def: "smooth", hint: "SOURCE")
+                    new[] { "smooth", "trap", "blend", "distance", "primeterrace", "physical" }, def: "smooth", hint: "SOURCE")
                     with { Implies = ReliefOn },
                 Dbl(BatchFlags.ReliefHeightBlend, Relief, FR, "Blend source: 0 = all smooth, 1 = all trap.", 0, 1, enforced: true, def: "0.5")
                     with { Implies = ReliefOn, RequiresChoice = new BatchChoiceRequirement(BatchFlags.ReliefHeightSource, new[] { "blend" }) },
@@ -930,6 +930,19 @@ namespace FracturingFog.Batch
                     with { Implies = ReliefOn, RequiresChoice = new BatchChoiceRequirement(BatchFlags.ReliefHeightSource, new[] { "distance", "primeterrace" }) },
                 Dbl(BatchFlags.ReliefTerraceRamp, Relief, FR, "Primeterrace source: ramp that tilts each tread toward the set, in terrace steps (0 = flat staircase).", 0, 8, enforced: true, def: "1")
                     with { Implies = ReliefOn, RequiresChoice = new BatchChoiceRequirement(BatchFlags.ReliefHeightSource, new[] { "primeterrace" }) },
+                Pick(BatchFlags.ReliefPhysicalField, Relief, FR,   // #2282
+                    "Physical source: potential = the (effective) potential the bodies move in; time = the time, orbits or Newton iterations to the outcome.",
+                    new[] { "potential", "time" }, def: "potential", hint: "FIELD")
+                    with { Implies = ReliefOn, RequiresChoice = new BatchChoiceRequirement(BatchFlags.ReliefHeightSource, new[] { "physical" }) },
+                Txt(BatchFlags.ReliefPhysicalRange, Relief, FR,
+                    "Physical source: the field values drawn at the ground and at full height, in the field's own units (default: the family's own limits, or the values in view).",
+                    hint: "MIN,MAX") with { Example = "-3,-1.5", Implies = ReliefOn, RequiresChoice = new BatchChoiceRequirement(BatchFlags.ReliefHeightSource, new[] { "physical" }) },
+                Sw(BatchFlags.ReliefPhysicalInvert, Relief, FR, "Physical source: turn the terrain upside down (wells become hills).")
+                    with { Implies = ReliefOn, RequiresChoice = new BatchChoiceRequirement(BatchFlags.ReliefHeightSource, new[] { "physical" }) },
+                Pick(BatchFlags.ReliefHeightCurve, Relief, FR,
+                    "Tone curve on the relief height: log tames spikes most, sqrt less, linear not at all. Raymarch, and the physical source.",
+                    new[] { "log", "sqrt", "linear" }, def: "log", hint: "CURVE")
+                    with { Implies = ReliefOn },
                 Dbl(BatchFlags.ReliefHeightGamma, Relief, FR, "Top-end height contrast, h^gamma (1 = off).", 0.05, 8, enforced: true, def: "1")
                     with { Implies = ReliefOn },
                 Dbl(BatchFlags.ReliefStrength, Relief, FR, "Blend of relief vs flat colour.", 0, 1, enforced: true, def: "1")

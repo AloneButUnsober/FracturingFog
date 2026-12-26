@@ -148,6 +148,13 @@ Single).
 Built-in presets render headless with --region "name".
 ```
 
+### Relief 3D: the potential as terrain
+
+In Relief 3D, set **Height from** to **Physical** (#2282). In the Meridional view,
+**Potential** makes the ground the effective potential U(R, z) at the launch angular momentum: 0 at
+the horizon, with walls at the axis and where the field turns the charge back. The Kick view has no
+potential of its own pixels. **Time** makes the ground the time to the outcome, in both views. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ### Sources and prior art
 
 R. M. Wald, 'Black hole in a uniform magnetic field', Physical

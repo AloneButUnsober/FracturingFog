@@ -173,6 +173,14 @@ ThreeBodyNewtonIterations.
 Built-in presets render headless with --region "name".
 ```
 
+### Relief 3D: the potential as terrain
+
+In Relief 3D, set **Height from** to **Physical** (#2282). **Potential** makes the
+ground -Omega(x, y), the energy a body at rest needs to be there: L4 and L5 are the two hilltops,
+L1, L2 and L3 are passes, the primaries are wells and the far field slopes away. The basins are
+painted on it, so you can see which passes a trajectory went through. **Time** makes the ground
+the time to the fate, or the Newton iterations in the Lagrange view. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ### Sources and prior art
 
 J. Nagler, 'Crash test for the Copenhagen problem', Physical

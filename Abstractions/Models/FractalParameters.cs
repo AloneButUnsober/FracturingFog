@@ -1063,6 +1063,20 @@ namespace FracturingFog.Models
         /// Distance source (<see cref="Relief2DDistanceFalloff"/>). Clamped 0..8.</summary>
         public double Relief2DTerraceRamp { get; set; } = 1.0;
 
+        /// <summary>#2282 — Physical height source: which field of the physics family is the height.</summary>
+        public PhysicalHeightField Relief2DPhysicalField { get; set; } = PhysicalHeightField.Potential;
+
+        /// <summary>#2282 — Physical height source: true (default) = the family's own limits, or the range of the
+        /// values in view where it has none. False = <see cref="Relief2DPhysicalMin"/> to
+        /// <see cref="Relief2DPhysicalMax"/>, in the field's own units; equal values mean automatic.</summary>
+        public bool Relief2DPhysicalAutoLimits { get; set; } = true;
+        /// <summary>#2282 — field value drawn at the ground (everything lower is cut off there).</summary>
+        public double Relief2DPhysicalMin { get; set; } = 0.0;
+        /// <summary>#2282 — field value drawn at full height (everything higher is cut off there).</summary>
+        public double Relief2DPhysicalMax { get; set; } = 0.0;
+        /// <summary>#2282 — turn the terrain upside down: wells become hills.</summary>
+        public bool Relief2DPhysicalInvert { get; set; } = false;
+
         /// <summary>#518 — local filament detail gain (unsharp high-pass on the
         /// height field). Raises/sharpens the fractal structure RELATIVE to the base
         /// "slab" it sits on, which the global <see cref="Relief2DHeightScale"/>
@@ -3222,6 +3236,11 @@ namespace FracturingFog.Models
                 Relief2DHeightBlend = Relief2DHeightBlend,
                 Relief2DDistanceFalloff = Relief2DDistanceFalloff,
                 Relief2DTerraceRamp = Relief2DTerraceRamp,
+                Relief2DPhysicalField = Relief2DPhysicalField,
+                Relief2DPhysicalAutoLimits = Relief2DPhysicalAutoLimits,
+                Relief2DPhysicalMin = Relief2DPhysicalMin,
+                Relief2DPhysicalMax = Relief2DPhysicalMax,
+                Relief2DPhysicalInvert = Relief2DPhysicalInvert,
                 Relief2DDetailGain = Relief2DDetailGain,
                 Relief2DDetailRadius = Relief2DDetailRadius,
                 Relief2DHeightGamma = Relief2DHeightGamma,

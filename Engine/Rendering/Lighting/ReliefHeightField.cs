@@ -21,6 +21,8 @@
 
 using System;
 
+using FracturingFog.Models;
+
 namespace FracturingFog.Rendering.Lighting;
 
 /// <summary>Selects / blends the per-pixel scalar field that drives the 2D relief
@@ -109,6 +111,37 @@ public static class ReliefHeightField
         }
         return outp;
     }
+
+    /// <summary>The relief height for a calculator's frame under the settings of <paramref name="p"/>, from
+    /// whatever fields <paramref name="source"/> exposes: the one call behind the live frame, its preview, the
+    /// hi-res field and the exports, so they cannot differ in which source they honour.
+    /// <paramref name="trap"/> is passed in because some callers must leave it out.
+    /// <paramref name="limits"/> are the field values at the ground and at full height for the Physical source
+    /// (#2282), null for the others and when the view has no such field (the smooth height is returned).</summary>
+    public static float[] For(object? source, float[] smooth, float[]? trap, int n, int w, int h, FractalParameters p,
+                              out (double Min, double Max)? limits)
+    {
+        limits = null;
+        if (p.Relief2DHeightSource == ReliefHeightSource.Physical)
+        {
+            if (n > 0 && (source as FracturingFog.Interefaces.IPhysicalFieldSource)?.PhysicalFieldOf(p.Relief2DPhysicalField) is { } f
+                && f.Values.Length >= n && PhysicalHeight.Build(f, n, p, out double lo, out double hi) is { } built)
+            {
+                limits = (lo, hi);
+                return built;
+            }
+            return smooth;
+        }
+        var d = source as FracturingFog.Interefaces.IDistanceFieldSource;
+        var it = d as FracturingFog.Interefaces.IIterationFieldSource;
+        return Build(smooth, trap, n, p.Relief2DHeightSource, p.Relief2DHeightBlend,
+                     d?.DistanceBuffer, w, h, d?.DistancePixelScale ?? 0.0, p.Relief2DDistanceFalloff,
+                     it?.IterationBuffer, it?.MaxIterations ?? 0, p.Relief2DTerraceRamp);
+    }
+
+    /// <inheritdoc cref="For(object?, float[], float[]?, int, int, int, FractalParameters, out ValueTuple{double, double}?)"/>
+    public static float[] For(object? source, float[] smooth, float[]? trap, int n, int w, int h, FractalParameters p)
+        => For(source, smooth, trap, n, w, h, p, out _);
 
     /// <summary>#1489 — default weight of the PrimeTerrace distance ramp, in steps.</summary>
     public const double DefaultTerraceRamp = 1.0;

@@ -65,7 +65,15 @@ namespace FracturingFog
     /// the set, so each tread tilts toward the set; the distance ramp's direction gives
     /// creases where two boundary points are equally near. Needs the integer escape count
     /// (Mandelbrot, escape-time family); others fall back to Smooth.
-    public enum ReliefHeightSource { Smooth, Trap, Blend, Distance, PrimeTerrace }
+    /// <see cref="Physical"/> (#2282) = a physical field of a physics family
+    /// (<c>Relief2DPhysicalField</c>): the potential its bodies move in, or the time to the outcome.
+    /// Views without that field fall back to Smooth (<c>ReliefPhysicalFields.Refusal</c>).
+    public enum ReliefHeightSource { Smooth, Trap, Blend, Distance, PrimeTerrace, Physical }
+
+    /// <summary>#2282 — which physical field the <see cref="ReliefHeightSource.Physical"/> height is.
+    /// <see cref="Potential"/>: the family's (effective) potential, high where the energy needed is high.
+    /// <see cref="Time"/>: the time, orbits or Newton iterations to the outcome.</summary>
+    public enum PhysicalHeightField { Potential, Time }
 
     /// <summary>How the Relief 3D raymarch turns the processed height field into
     /// world height (#1026). <see cref="Peak"/> (default, the original) scales the

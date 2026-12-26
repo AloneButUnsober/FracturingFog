@@ -20,7 +20,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFog.Render.IFrameReadoutSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class UserHamiltonianCalculator : IFractalCalculator, IPhysicalFieldSource, FracturingFog.Render.IFrameReadoutSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, ISolidBlockSource
 {
     /// <summary>#2049 — pixels the last frame filled from a traced ring (solid blocks), 0 when it traced all.</summary>
@@ -34,6 +34,11 @@ public sealed class UserHamiltonianCalculator : IFractalCalculator, FracturingFo
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
+
+    /// <inheritdoc/>
+    public FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(PhysicalHeightField field)   // #2282
+        => field == PhysicalHeightField.Time && ReliefPhysicalFields.Describe(FractalType.UserHamiltonianBasins, FractalParameters, field) != null
+            ? FracturingFog.Rendering.Lighting.PhysicalField.FromTime(SmoothBuffer, Width * Height, logTime: true) : null;
 
     /// <summary>Per-pixel gate: exit sector / exit-if gate, -1 undecided, <see cref="ForbiddenGate"/>
     /// where the point is not an allowed launch.</summary>

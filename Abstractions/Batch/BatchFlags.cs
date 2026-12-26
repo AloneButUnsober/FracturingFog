@@ -261,6 +261,11 @@ namespace FracturingFog.Batch
         public const string ReliefHeightBlend      = "--relief-height-blend";
         public const string ReliefDistanceFalloff  = "--relief-distance-falloff";
         public const string ReliefTerraceRamp      = "--relief-terrace-ramp";   // #1489
+        // #2282 — the physical height source, and the curve every source is drawn with.
+        public const string ReliefPhysicalField    = "--relief-physical-field";
+        public const string ReliefPhysicalRange    = "--relief-physical-range";
+        public const string ReliefPhysicalInvert   = "--relief-physical-invert";
+        public const string ReliefHeightCurve      = "--relief-height-curve";
 
         // Depth of field on the relief raymarch camera (roadmap S3, #389). Any
         // DOF flag implies --relief-raymarch (DOF is perspective-camera only).

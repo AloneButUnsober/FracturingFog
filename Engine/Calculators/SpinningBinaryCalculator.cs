@@ -29,7 +29,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class SpinningBinaryCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class SpinningBinaryCalculator : IFractalCalculator, IPhysicalFieldSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -62,6 +62,11 @@ public sealed class SpinningBinaryCalculator : IFractalCalculator, ITrustSource,
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
+
+    /// <inheritdoc/>
+    public FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(PhysicalHeightField field)   // #2282
+        => field == PhysicalHeightField.Time && ReliefPhysicalFields.Describe(FractalType.SpinningBinaryBasins, FractalParameters, field) != null
+            ? FracturingFog.Rendering.Lighting.PhysicalField.FromTime(SmoothBuffer, Width * Height, logTime: false) : null;
     /// <summary>Per-pixel gate (see <see cref="SpinningBinaryScene.GateCount"/>), −1 none.</summary>
     public sbyte[] GateBuffer { get; private set; } = Array.Empty<sbyte>();
 

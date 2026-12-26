@@ -167,6 +167,15 @@ namespace FracturingFog.Batch
             if (opts.ReliefHeightBlend.HasValue)  fp.Relief2DHeightBlend   = opts.ReliefHeightBlend.Value;
             if (opts.ReliefDistanceFalloff.HasValue) fp.Relief2DDistanceFalloff = opts.ReliefDistanceFalloff.Value;
             if (opts.ReliefTerraceRamp.HasValue) fp.Relief2DTerraceRamp = opts.ReliefTerraceRamp.Value;   // #1489
+            if (opts.ReliefPhysicalField is { } rpf) fp.Relief2DPhysicalField = rpf;   // #2282
+            if (opts.ReliefPhysicalRange is { } rpr)
+            {
+                fp.Relief2DPhysicalAutoLimits = false;
+                fp.Relief2DPhysicalMin = rpr.Min;
+                fp.Relief2DPhysicalMax = rpr.Max;
+            }
+            if (opts.ReliefPhysicalInvert)        fp.Relief2DPhysicalInvert = true;
+            if (opts.ReliefHeightCurve is { } rhc) fp.Relief2DHeightCurve = rhc;
             if (opts.ReliefDofAperture.HasValue)  fp.Relief2DDofApertureRadius = opts.ReliefDofAperture.Value;
             if (opts.ReliefDofFocus.HasValue)     fp.Relief2DDofFocusDistance  = opts.ReliefDofFocus.Value;
             if (opts.ReliefFroxel)                fp.Relief2DFroxelVolumetrics = true;   // S6 (#408)
@@ -292,6 +301,14 @@ namespace FracturingFog.Batch
                 Console.WriteLine($"  note     : stereo has no effect on flat {type} (no depth / second camera): use a 3D type, or --relief-raymarch.");
         }
 
+        // #2282 — a physical height was asked for but this view has none: say so, the smooth height is drawn.
+        private static void WarnIfNoPhysicalField(FractalType type, FractalParameters p)
+        {
+            if (p.Relief2DEnabled && p.Relief2DHeightSource == ReliefHeightSource.Physical
+                && ReliefPhysicalFields.Refusal(type, p, p.Relief2DPhysicalField) is { } why)
+                Console.Error.WriteLine($"batch: {BatchFlags.ReliefHeightSource} physical: {why}; the smooth height is used ({type}).");
+        }
+
         // #949 — the user-code types (UserEquation / Sandbox / UserBulb) get
         // their equation from --equation / --equation-source (#1249) or a saved
         // region (--region); without one they render the theme's flat in-set
@@ -346,6 +363,7 @@ namespace FracturingFog.Batch
                 : null;
             var fp = BuildFractalParameters(opts, namedRegion);
             WarnIfNoUserCodeSource(frType, fp);
+            WarnIfNoPhysicalField(frType, fp);   // #2282
 
             // #1233 — a --x/--y limb centre is carried in full (all 8 limbs);
             // #1190 — --explore replaces the target with the best view found.
@@ -1045,6 +1063,7 @@ namespace FracturingFog.Batch
             // writer's frame size) are resolved before any writer is created.
             var fp = BuildFractalParameters(opts, namedRegion);
             WarnIfNoUserCodeSource(frType, fp);
+            WarnIfNoPhysicalField(frType, fp);   // #2282
             var stereo = BatchStereo.For(frType, fp.Relief2DEnabled && fp.Relief2DRaymarch, fp.Lighting, outW, outH);
             int frameW = stereo?.FrameW ?? outW, frameH = stereo?.FrameH ?? outH;
             NoteIfStereoInert(frType, fp, stereo != null);

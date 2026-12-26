@@ -156,6 +156,10 @@ Three-Body order. Two simpler fields to try:
   x^3 - 3*x*y^2 - 0.5*x           a monkey-saddle family
 ```
 
+In Relief 3D, set **Height from** to **Physical** (#2282) and the ground is your Φ(x, y). The
+roots are the places where it is level: hilltops, well bottoms and passes. **Time** makes the
+ground the Newton iterations. **Upside down** turns wells into hills. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ## Examples — Drop-in Snippets
 
 Each block below is a complete equation — paste it into the editor.

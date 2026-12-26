@@ -170,6 +170,12 @@ HenonHeilesChannelScale, HenonHeilesMaxTime, HenonHeilesTolerance.
 Built-in presets render headless with --region "name".
 ```
 
+### Relief 3D: the potential as terrain
+
+In Relief 3D, set **Height from** to **Physical** (#2282). **Potential** makes the ground
+V(x, y): a bowl with three passes, all at 1/6, and an exit channel behind each. In the Section view
+it is V(0, y) + py^2/2. **Time** makes the ground the escape time. More: [Relief 3D guide, Physical height](../../../User/Relief3D-Guide.md#physical-height-2282).
+
 ### Sources and prior art
 
 M. Henon & C. Heiles, 'The applicability of the third integral

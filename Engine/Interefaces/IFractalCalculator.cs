@@ -81,6 +81,16 @@ namespace FracturingFog.Interefaces
         double DistancePixelScale { get; }
     }
 
+    /// <summary>#2282 — implemented by the physics families that have a physical field over their
+    /// view (a potential, or the time to the outcome): the Physical relief height source.</summary>
+    public interface IPhysicalFieldSource
+    {
+        /// <summary>The field over the calculator's own <c>Width</c> x <c>Height</c> grid for its current view and
+        /// parameters, or null when it has none (<c>ReliefPhysicalFields.Refusal</c>, or a formula that does not
+        /// parse). A potential is computed here, from the view alone; a time comes from the last calculation.</summary>
+        FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(FracturingFog.PhysicalHeightField field);
+    }
+
     /// <summary>Implemented by the 3D raymarch calculators, which can render one
     /// eye of a true (two-render) stereo pair (#107 / #1008). The camera origin is
     /// shifted by <see cref="StereoEyeOffset"/> world units along the camera's

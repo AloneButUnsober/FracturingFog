@@ -33,7 +33,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class BlackHoleRingCalculator : IFractalCalculator, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class BlackHoleRingCalculator : IFractalCalculator, IPhysicalFieldSource, ITrustSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -53,6 +53,11 @@ public sealed class BlackHoleRingCalculator : IFractalCalculator, ITrustSource, 
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
+
+    /// <inheritdoc/>
+    public FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(PhysicalHeightField field)   // #2282
+        => field == PhysicalHeightField.Time && ReliefPhysicalFields.Describe(FractalType.BlackHoleRingOrbits, FractalParameters, field) != null
+            ? FracturingFog.Rendering.Lighting.PhysicalField.FromTime(SmoothBuffer, Width * Height, logTime: true) : null;
     /// <summary>Section: crossings per pixel. Fates: gate per pixel (see <see cref="BhRingSystem"/>), −1
     /// bound, <see cref="OutsideGate"/> outside the accessible region.</summary>
     public int[] CountBuffer { get; private set; } = Array.Empty<int>();

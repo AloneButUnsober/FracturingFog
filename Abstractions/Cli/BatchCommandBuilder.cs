@@ -238,6 +238,11 @@ namespace FracturingFog.Cli
         public double ReliefHeightBlend { get; init; } = 0.5;
         public double ReliefDistanceFalloff { get; init; } = 0.02;
         public double ReliefTerraceRamp { get; init; } = 1.0;   // #1489
+        // #2282 — the Physical height source; range null = automatic limits.
+        public PhysicalHeightField ReliefPhysicalField { get; init; } = PhysicalHeightField.Potential;
+        public (double Min, double Max)? ReliefPhysicalRange { get; init; }
+        public bool ReliefPhysicalInvert { get; init; }
+        public HeightCurve2D ReliefHeightCurve { get; init; } = HeightCurve2D.Log;   // #2282 (had no flag)
 
         // Depth of field on the relief raymarch camera (roadmap S3, #389).
         // Aperture 0 = pinhole (omit both flags). Emitted only on the raymarch path.
@@ -563,7 +568,20 @@ namespace FracturingFog.Cli
                     { parts.Add(BatchFlags.ReliefDistanceFalloff); parts.Add(Num(snap.ReliefDistanceFalloff)); }
                     if (snap.ReliefHeightSource == ReliefHeightSource.PrimeTerrace && snap.ReliefTerraceRamp != 1.0)   // #1489
                     { parts.Add(BatchFlags.ReliefTerraceRamp); parts.Add(Num(snap.ReliefTerraceRamp)); }
+                    if (snap.ReliefHeightSource == ReliefHeightSource.Physical)   // #2282
+                    {
+                        if (snap.ReliefPhysicalField != PhysicalHeightField.Potential)
+                        { parts.Add(BatchFlags.ReliefPhysicalField); parts.Add(snap.ReliefPhysicalField.ToString().ToLowerInvariant()); }
+                        if (snap.ReliefPhysicalRange is { } range && range.Min != range.Max)
+                        {
+                            parts.Add(BatchFlags.ReliefPhysicalRange);
+                            parts.Add(Num(Math.Min(range.Min, range.Max)) + "," + Num(Math.Max(range.Min, range.Max)));
+                        }
+                        if (snap.ReliefPhysicalInvert) parts.Add(BatchFlags.ReliefPhysicalInvert);
+                    }
                 }
+                if (snap.ReliefHeightCurve != HeightCurve2D.Log)
+                { parts.Add(BatchFlags.ReliefHeightCurve); parts.Add(snap.ReliefHeightCurve.ToString().ToLowerInvariant()); }
                 if (snap.ReliefStrength != 1.0)        { parts.Add(BatchFlags.ReliefStrength);       parts.Add(Num(snap.ReliefStrength)); }
                 if (snap.ReliefLightAzimuth != 135.0)  { parts.Add(BatchFlags.ReliefLightAzimuth);   parts.Add(Num(snap.ReliefLightAzimuth)); }
                 if (snap.ReliefLightElevation != 30.0) { parts.Add(BatchFlags.ReliefLightElevation); parts.Add(Num(snap.ReliefLightElevation)); }

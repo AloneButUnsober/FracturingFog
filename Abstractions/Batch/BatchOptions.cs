@@ -601,6 +601,10 @@ namespace FracturingFog.Batch
         public double? ReliefHeightBlend { get; set; }      // #1029 — 0..1 (Blend source)
         public double? ReliefDistanceFalloff { get; set; }  // #1029 — 0.002..0.2 (Distance / PrimeTerrace)
         public double? ReliefTerraceRamp { get; set; }      // #1489 — 0..8 (PrimeTerrace source)
+        public global::FracturingFog.PhysicalHeightField? ReliefPhysicalField { get; set; }   // #2282 (Physical source)
+        public (double Min, double Max)? ReliefPhysicalRange { get; set; }   // #2282 — field values at the ground and at full height
+        public bool ReliefPhysicalInvert { get; set; }      // #2282
+        public global::FracturingFog.HeightCurve2D? ReliefHeightCurve { get; set; }   // #2282
 
         // Depth of field on the relief raymarch camera (roadmap S3, #389). Any
         // DOF flag implies relief + raymarch (perspective camera only).
@@ -1821,8 +1825,9 @@ namespace FracturingFog.Batch
                             case "blend":    opts.ReliefHeightSource = global::FracturingFog.ReliefHeightSource.Blend; break;
                             case "distance": opts.ReliefHeightSource = global::FracturingFog.ReliefHeightSource.Distance; break;
                             case "primeterrace": opts.ReliefHeightSource = global::FracturingFog.ReliefHeightSource.PrimeTerrace; break;   // #1489
+                            case "physical": opts.ReliefHeightSource = global::FracturingFog.ReliefHeightSource.Physical; break;   // #2282
                             default:
-                                error = $"Unknown --relief-height-source '{rhs}'. Use smooth|trap|blend|distance|primeterrace.";
+                                error = $"Unknown --relief-height-source '{rhs}'. Use smooth|trap|blend|distance|primeterrace|physical.";
                                 return false;
                         }
                         opts.Relief = true;
@@ -1843,6 +1848,48 @@ namespace FracturingFog.Batch
                     case BatchFlags.ReliefTerraceRamp:   // #1489
                         if (!NextDouble(args, ref i, a, out double rtr, out error)) return false;
                         opts.ReliefTerraceRamp = rtr;
+                        opts.Relief = true;
+                        break;
+
+                    case BatchFlags.ReliefPhysicalField:   // #2282
+                        if (!Next(args, ref i, a, out string rpf, out error)) return false;
+                        switch (rpf.ToLowerInvariant())
+                        {
+                            case "potential": opts.ReliefPhysicalField = global::FracturingFog.PhysicalHeightField.Potential; break;
+                            case "time":      opts.ReliefPhysicalField = global::FracturingFog.PhysicalHeightField.Time; break;
+                            default: error = $"Unknown {a} '{rpf}'. Use potential|time."; return false;
+                        }
+                        opts.Relief = true;
+                        break;
+
+                    case BatchFlags.ReliefPhysicalRange:   // #2282
+                    {
+                        if (!Next(args, ref i, a, out string rpr, out error)) return false;
+                        var ends = rpr.Split(',');
+                        if (ends.Length != 2
+                            || !double.TryParse(ends[0].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double rlo)
+                            || !double.TryParse(ends[1].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double rhi)
+                            || !double.IsFinite(rlo) || !double.IsFinite(rhi) || !(rlo < rhi))
+                        { error = $"{a}: expects MIN,MAX with MIN < MAX (field values at the ground and at full height), got '{rpr}'."; return false; }
+                        opts.ReliefPhysicalRange = (rlo, rhi);
+                        opts.Relief = true;
+                        break;
+                    }
+
+                    case BatchFlags.ReliefPhysicalInvert:   // #2282
+                        opts.ReliefPhysicalInvert = true;
+                        opts.Relief = true;
+                        break;
+
+                    case BatchFlags.ReliefHeightCurve:   // #2282
+                        if (!Next(args, ref i, a, out string rhc, out error)) return false;
+                        switch (rhc.ToLowerInvariant())
+                        {
+                            case "log":    opts.ReliefHeightCurve = global::FracturingFog.HeightCurve2D.Log; break;
+                            case "sqrt":   opts.ReliefHeightCurve = global::FracturingFog.HeightCurve2D.Sqrt; break;
+                            case "linear": opts.ReliefHeightCurve = global::FracturingFog.HeightCurve2D.Linear; break;
+                            default: error = $"Unknown {a} '{rhc}'. Use log|sqrt|linear."; return false;
+                        }
                         opts.Relief = true;
                         break;
 

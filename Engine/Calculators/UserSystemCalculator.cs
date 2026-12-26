@@ -34,7 +34,7 @@ using FracturingFog.Scattering;
 
 namespace FracturingFog;
 
-public sealed class UserSystemCalculator : IFractalCalculator, ITrustSource, FracturingFog.Render.IFrameReadoutSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
+public sealed class UserSystemCalculator : IFractalCalculator, IPhysicalFieldSource, ITrustSource, FracturingFog.Render.IFrameReadoutSource, FracturingFog.Rendering.ISubRectRender, IHeightFieldSource,
     FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator,
     IGpuRouteSource, FracturingFog.Rendering.ILiveFrameCalculator, ISolidBlockSource
 {
@@ -74,6 +74,11 @@ public sealed class UserSystemCalculator : IFractalCalculator, ITrustSource, Fra
     public int Height { get; private set; }
     public uint[] ColorBuffer { get; private set; } = Array.Empty<uint>();
     public float[] SmoothBuffer { get; private set; } = Array.Empty<float>();
+
+    /// <inheritdoc/>
+    public FracturingFog.Rendering.Lighting.PhysicalField? PhysicalFieldOf(PhysicalHeightField field)   // #2282
+        => field == PhysicalHeightField.Time && ReliefPhysicalFields.Describe(FractalType.UserSystemBasins, FractalParameters, field) != null
+            ? FracturingFog.Rendering.Lighting.PhysicalField.FromTime(SmoothBuffer, Width * Height, logTime: true) : null;
 
     /// <summary>Per-pixel fate: 0..15, -1 undecided, <see cref="ForbiddenGate"/> where the point is
     /// not a launch.</summary>

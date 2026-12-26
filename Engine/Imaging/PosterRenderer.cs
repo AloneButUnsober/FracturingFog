@@ -1249,12 +1249,9 @@ namespace FracturingFog.Imaging
                     // Equation / DSL; null for a non-trap source or a non-orbit theme →
                     // Build returns smooth unchanged). #592 / #726.
                     float[]? trap = trapSource ? (heightSource as ITrapFieldSource)?.TrapBuffer : null;
-                    // #1029 — Distance reads the calculator's distance estimate.
-                    var dsrc = heightSource as FracturingFog.Interefaces.IDistanceFieldSource;
-                    field = FracturingFog.Rendering.Lighting.ReliefHeightField.Build(
-                        smooth, trap, fw * fh, p.Relief2DHeightSource, p.Relief2DHeightBlend,
-                        dsrc?.DistanceBuffer, fw, fh, dsrc?.DistancePixelScale ?? 0.0, p.Relief2DDistanceFalloff,
-                        (dsrc as FracturingFog.Interefaces.IIterationFieldSource)?.IterationBuffer, (dsrc as FracturingFog.Interefaces.IIterationFieldSource)?.MaxIterations ?? 0, p.Relief2DTerraceRamp);   // #1489
+                    // #1029 / #1489 / #2282 — the other sources read the calculator's own fields.
+                    field = FracturingFog.Rendering.Lighting.ReliefHeightField.For(
+                        heightSource, smooth, trap, fw * fh, fw, fh, p);
                 }
 
                 // #185 (slice D) — bake the active theme ramp so the export's
@@ -1347,10 +1344,13 @@ namespace FracturingFog.Imaging
             else
             {
                 // Phase-1 hillshade (emboss) is screen-space: the field must match the
-                // output grid, so it always uses the calc's SmoothBuffer (the hi-res
-                // field is a raymarch-only concern).
+                // output grid, so it always starts from the calc's own buffers (the hi-res
+                // field is a raymarch-only concern). #2282 — through the chosen height
+                // source, as the live emboss does; the export used the smooth count for all.
                 var field = heightSource?.SmoothBuffer;
                 if (field == null || field.Length < n) return buffer;
+                field = FracturingFog.Rendering.Lighting.ReliefHeightField.For(
+                    heightSource, field, (heightSource as ITrapFieldSource)?.TrapBuffer, n, w, h, p);
                 FracturingFog.Rendering.Lighting.HeightfieldRelief2D.Apply(
                     buffer, dst, field, w, h, p);
             }
@@ -1421,15 +1421,8 @@ namespace FracturingFog.Imaging
             // #1029 — the Distance source is built from the field calc's own distance
             // estimate at this grid (the hi-res field is used as-is downstream). Smooth
             // returns the smooth buffer itself; trap / blend never take this field.
-            // #1489 — PrimeTerrace likewise, from the field calc's own escape counts.
-            if (p.Relief2DHeightSource is ReliefHeightSource.Distance or ReliefHeightSource.PrimeTerrace)
-            {
-                var dsrc = fieldSrc as FracturingFog.Interefaces.IDistanceFieldSource;
-                sb = FracturingFog.Rendering.Lighting.ReliefHeightField.Build(
-                    sb, null, nfw * nfh, p.Relief2DHeightSource, p.Relief2DHeightBlend,
-                    dsrc?.DistanceBuffer, nfw, nfh, dsrc?.DistancePixelScale ?? 0.0, p.Relief2DDistanceFalloff,
-                    (dsrc as FracturingFog.Interefaces.IIterationFieldSource)?.IterationBuffer, (dsrc as FracturingFog.Interefaces.IIterationFieldSource)?.MaxIterations ?? 0, p.Relief2DTerraceRamp);
-            }
+            // #1489 / #2282 — PrimeTerrace and Physical likewise, from the field calc's own fields.
+            sb = FracturingFog.Rendering.Lighting.ReliefHeightField.For(fieldSrc, sb, null, nfw * nfh, nfw, nfh, p);
 
             // Copy — own the field independent of the transient field calc.
             var outF = new float[nfw * nfh];
