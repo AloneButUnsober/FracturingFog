@@ -901,8 +901,13 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
     private bool _gpuInitFailed;
     public string LastGpuError { get; private set; } = string.Empty;
 
+    // #2397 — false with a complex power: .NET's Complex.Pow takes sin and exp itself, which GpuMath cannot
+    // bound, and a kernel that does not end cannot be stopped.
+    private static readonly bool s_gpuKernelEnds = {{GPU_KERNEL_ENDS}};
+
     private bool TryInitGpu()
     {
+        if (!s_gpuKernelEnds) { LastGpuError = "a complex power stays on the CPU"; return false; }
         if (_gpuKernel != null) return true;
         if (_gpuInitFailed) return false;
         try
@@ -981,8 +986,9 @@ public sealed class {{CLASS_NAME}} : IGeneratedCalculator, FracturingFog.Render.
         {
             double r2 = zr * zr + zi * zi;
             if ({{ESCAPED_R2_GPU}}) break;
-{{ITER_DECL_SCALAR}}{{STOP_SCALAR}}{{SCALAR_D_BODY}}
-{{SCALAR_Z_BODY}}
+            // #2397: the bodies of the scalar loop, their sin, exp ... from GpuMath, which ends for any argument.
+{{ITER_DECL_SCALAR}}{{STOP_SCALAR_GPU}}{{SCALAR_D_BODY_GPU}}
+{{SCALAR_Z_BODY_GPU}}
 {{PREV_UPDATE_SCALAR}}            zr = zr_new; zi = zi_new;
             dr = dr_new; di = di_new;
         }

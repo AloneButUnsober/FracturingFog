@@ -14,6 +14,7 @@
 // is what makes Stage 3A GPU output parity-checkable against the CPU path.
 
 using System;
+using FracturingFog.Calculators.Gpu;
 using System.Runtime.CompilerServices;
 
 namespace FracturingFog.Models
@@ -45,16 +46,16 @@ namespace FracturingFog.Models
             if (zr > 1.0) zr = 1.0;
             if (zr < -1.0) zr = -1.0;
             double phi = Math.Asin(zr) * n;
-            double rn = Math.Pow(r, n);
-            double cosp = Math.Cos(phi);
-            return new Vec3(rn * cosp * Math.Cos(theta), rn * cosp * Math.Sin(theta), rn * Math.Sin(phi));
+            double rn = GpuMath.Pow(r, n);
+            double cosp = GpuMath.Cos(phi);
+            return new Vec3(rn * cosp * GpuMath.Cos(theta), rn * cosp * GpuMath.Sin(theta), rn * GpuMath.Sin(phi));
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vec3 Rot(Vec3 v, Vec3 axis, double angle)
         {
             var k = Normalized(axis);
-            double c = Math.Cos(angle), s = Math.Sin(angle);
+            double c = GpuMath.Cos(angle), s = GpuMath.Sin(angle);
             double dotKV = k.X * v.X + k.Y * v.Y + k.Z * v.Z;
             double crossX = k.Y * v.Z - k.Z * v.Y;
             double crossY = k.Z * v.X - k.X * v.Z;
@@ -112,6 +113,6 @@ namespace FracturingFog.Models
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double SMin(double a, double b, double k) =>
-            -Math.Log(Math.Exp(-k * a) + Math.Exp(-k * b)) / k;
+            -Math.Log(GpuMath.Exp(-k * a) + GpuMath.Exp(-k * b)) / k;
     }
 }

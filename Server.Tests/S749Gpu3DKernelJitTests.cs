@@ -126,6 +126,8 @@ public sealed class S749Gpu3DKernelJitTests
     [InlineData("z^8 + c", false, false)]
     [InlineData("z^8 + c", false, true)]
     [InlineData("qpow(z, 2) + c", true, true)]
+    [InlineData("sin(z) + exp(z) + c", false, false)]   // #2397 — GpuMath
+    [InlineData("qsin(z) + qexp(z) + c", true, false)]
     [InlineData("z^3 - 0.5*z + qmul(qconj(z), c)*z.w + c", true, true, true)]   // #115 — with the exact derivative
     public void User_Bulb_Kernel_Compiles_For_Cuda_And_OpenCL_Without_A_Card(string? source, bool quat, bool orbit, bool exact = false)
     {

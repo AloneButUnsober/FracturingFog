@@ -26,6 +26,7 @@
 //   match. Do not reintroduce `throw` in this file.
 
 using System;
+using FracturingFog.Calculators.Gpu;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
@@ -136,13 +137,13 @@ namespace FracturingFog.Models
             Vec3 v = q.ToVec3();
             double r = v.Length;
 
-            if (r < 1e-8) return new(Math.Exp(a), 0.0, 0.0, 0.0);
+            if (r < 1e-8) return new(GpuMath.Exp(a), 0.0, 0.0, 0.0);
 
             Vec3 vNorm = v / r;
-            double ea = Math.Exp(a);
-            double scalar = ea * Math.Sin(r);
+            double ea = GpuMath.Exp(a);
+            double scalar = ea * GpuMath.Sin(r);
             Vec3 scaledV = vNorm * scalar;
-            double w = ea * Math.Cos(r);
+            double w = ea * GpuMath.Cos(r);
             return Quat.FromVec3(scaledV, w);
         }
 
@@ -188,13 +189,13 @@ namespace FracturingFog.Models
 
             if (r < 1e-8)
             {
-                return new(Math.Sin(a), 0.0, 0.0, 0.0);
+                return new(GpuMath.Sin(a), 0.0, 0.0, 0.0);
             }
 
             Vec3 vNorm = v / r;
-            double scalar = Math.Cos(a) * Math.Sinh(r);
+            double scalar = GpuMath.Cos(a) * GpuMath.Sinh(r);
             Vec3 scaledV = vNorm * scalar;
-            double w = Math.Sin(a) * Math.Cosh(r);
+            double w = GpuMath.Sin(a) * GpuMath.Cosh(r);
 
             return Quat.FromVec3(scaledV, w);
         }
@@ -209,13 +210,13 @@ namespace FracturingFog.Models
 
             if (r < 1e-8)
             {
-                return new(Math.Cos(a), 0.0, 0.0, 0.0);
+                return new(GpuMath.Cos(a), 0.0, 0.0, 0.0);
             }
 
             Vec3 vNorm = v / r;
-            double scalar = -Math.Sin(a) * Math.Sinh(r);   // note the sign flip vs Sin
+            double scalar = -GpuMath.Sin(a) * GpuMath.Sinh(r);   // note the sign flip vs Sin
             Vec3 scaledV = vNorm * scalar;
-            double w = Math.Cos(a) * Math.Cosh(r);
+            double w = GpuMath.Cos(a) * GpuMath.Cosh(r);
 
             return Quat.FromVec3(scaledV, w);
         }
@@ -262,13 +263,13 @@ namespace FracturingFog.Models
 
             if (r < 1e-8)
             {
-                return new(Math.Sinh(a), 0.0, 0.0, 0.0);
+                return new(GpuMath.Sinh(a), 0.0, 0.0, 0.0);
             }
 
             Vec3 vNorm = v / r;
-            double scalar = Math.Cosh(a) * Math.Sin(r);
+            double scalar = GpuMath.Cosh(a) * GpuMath.Sin(r);
             Vec3 scaledV = vNorm * scalar;
-            double w = Math.Sinh(a) * Math.Cos(r);
+            double w = GpuMath.Sinh(a) * GpuMath.Cos(r);
 
             return Quat.FromVec3(scaledV, w);
         }
@@ -283,13 +284,13 @@ namespace FracturingFog.Models
 
             if (r < 1e-8)
             {
-                return new(Math.Cosh(a), 0.0, 0.0, 0.0);
+                return new(GpuMath.Cosh(a), 0.0, 0.0, 0.0);
             }
 
             Vec3 vNorm = v / r;
-            double scalar = Math.Sinh(a) * Math.Sin(r);
+            double scalar = GpuMath.Sinh(a) * GpuMath.Sin(r);
             Vec3 scaledV = vNorm * scalar;
-            double w = Math.Cosh(a) * Math.Cos(r);
+            double w = GpuMath.Cosh(a) * GpuMath.Cos(r);
 
             return Quat.FromVec3(scaledV, w);
         }
