@@ -137,6 +137,7 @@ namespace FracturingFog.Batch
         public const string Adaptive       = "--adaptive";
         public const string Gamma          = "--gamma";   // #2290 — the live image Gamma slider
         public const string InteriorAlpha  = "--interior-alpha";
+        public const string Flatten        = "--flatten";   // #1283
 
         // Output-stage view transform / tonemap (roadmap S2, #389).
         public const string ViewTransform  = "--view-transform";

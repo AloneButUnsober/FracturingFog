@@ -23,9 +23,11 @@ namespace FracturingFog.Imaging
     /// <param name="WatermarkName">A saved custom watermark, or null for the default.</param>
     /// <param name="Format">png, tiff or bmp.</param>
     /// <param name="Dpi">Pixels per inch stamped into the file (0 = encoder default).</param>
+    /// <param name="Flatten">#1283: flatten see-through pixels over this colour (0xFFRRGGBB), or null.</param>
     public sealed record PosterJob(
         int Width, int Height, bool Rotate, PosterAspectMode Fit,
-        int FrameW, int FrameH, string? WatermarkName, string Format, int Dpi = 0)
+        int FrameW, int FrameH, string? WatermarkName, string Format, int Dpi = 0,
+        uint? Flatten = null)
     {
         public static readonly string[] Formats = { "png", "tiff", "bmp" };
 
@@ -44,6 +46,7 @@ namespace FracturingFog.Imaging
             };
             if (Rotate) a.Add(BatchFlags.Rotate);
             if (Dpi > 0) { a.Add(BatchFlags.Dpi); a.Add(Dpi.ToString(ci)); }
+            if (Flatten is { } f) { a.Add(BatchFlags.Flatten); a.Add("#" + (f & 0xFFFFFF).ToString("X6", ci)); }
             if (Fit != PosterAspectMode.Aspect && FrameW > 0 && FrameH > 0)
             {
                 a.Add(BatchFlags.Fit); a.Add(PosterFraming.Token(Fit));
@@ -63,6 +66,7 @@ namespace FracturingFog.Imaging
                 BatchFlags.Width, "-w", BatchFlags.Height, "-h", BatchFlags.Out, "-o",
                 BatchFlags.Fit, BatchFlags.FitFrame, BatchFlags.WatermarkName, BatchFlags.Dpi,
             };
+            if (Flatten != null) replaced.Add(BatchFlags.Flatten);   // else the live view's own stays
             var outArgs = new List<string>();
             var list = new List<string>(liveArgs);
             for (int i = 0; i < list.Count; i++)

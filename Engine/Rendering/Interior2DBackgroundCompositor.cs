@@ -68,6 +68,23 @@ namespace FracturingFog.Rendering
             return p.Interior2DBackground is Interior2DBackgroundMode.SolidColor or Interior2DBackgroundMode.Transparent;
         }
 
+        /// <summary>#1283: flatten an export over one colour. Every see-through pixel (interior,
+        /// colour stops, a transparent sky) then comes out opaque over <paramref name="rgb"/>,
+        /// whatever backdrop the view uses. The alpha byte of the colour is ignored.</summary>
+        public static void FlattenOver(FractalParameters p, uint rgb)
+        {
+            p.Interior2DBackground = Interior2DBackgroundMode.SolidColor;
+            p.Interior2DBgTop = 0xFF000000u | rgb;
+        }
+
+        /// <summary>#1283: one ARGB colour over an opaque one, with <see cref="Composite"/>'s rounding.</summary>
+        public static uint Over(uint argb, uint rgb)
+        {
+            uint a = argb >> 24, inv = 255 - a;
+            uint Ch(int s) => (((argb >> s) & 0xFF) * a + ((rgb >> s) & 0xFF) * inv) / 255;
+            return 0xFF000000u | (Ch(16) << 16) | (Ch(8) << 8) | Ch(0);
+        }
+
         private static bool TryResolveBackdrop(
             FractalParameters p, uint inSetArgb, bool alphaPreview, out Backdrop bd)
         {

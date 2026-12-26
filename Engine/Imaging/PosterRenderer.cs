@@ -734,6 +734,21 @@ namespace FracturingFog.Imaging
             if (report != null) report.Reason = why;
         }
 
+        /// <summary>#1283: <paramref name="req"/> with its image flattened over
+        /// <paramref name="rgb"/> (null = unchanged): the see-through pixels and, with Fit with
+        /// bars, the bars. The request's own parameters are not touched.</summary>
+        public static PosterRequest Flattened(PosterRequest req, uint? rgb)
+        {
+            if (rgb is not { } c) return req;
+            var fp = (req.FractalParameters ?? new FractalParameters()).Clone();
+            FracturingFog.Rendering.Interior2DBackgroundCompositor.FlattenOver(fp, c);
+            return req with
+            {
+                FractalParameters = fp,
+                SurroundColor = FracturingFog.Rendering.Interior2DBackgroundCompositor.Over(req.SurroundColor, c),
+            };
+        }
+
         /// <summary>#610 — centre a <paramref name="sw"/>×<paramref name="sh"/> source
         /// buffer in a fresh <paramref name="dw"/>×<paramref name="dh"/> canvas, filling
         /// the surround with <paramref name="fill"/> (ARGB). Used to letterbox a

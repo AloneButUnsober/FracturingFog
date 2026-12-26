@@ -459,6 +459,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             GpuCompute  = Shell.Main.RenderHost.UseGpuCompute,   // #1611 — Ctrl+G off → --gpu off
             GpuDeepZoomToggle = Shell.Main.RenderHost.GpuDeepZoomUserSetting,   // #1787 — a gap until #1788
             InteriorAlpha = fp?.InteriorAlpha ?? 255,   // #363 — now emitted as a flag
+            FlattenColor = fp?.Interior2DBackground == Interior2DBackgroundMode.SolidColor ? fp.Interior2DBgTop : null,   // #1283
             ViewTransform  = vs.ViewTransform,           // S2 (#389) — output tonemap
             ViewExposureEv = vs.ViewExposureEv,
             Qr             = QrCode.Options,            // #1305 — fractal QR code

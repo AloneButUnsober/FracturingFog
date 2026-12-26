@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:conv="using:FracturingFog.UI.Avalonia.Converters"
              x:Class="FracturingFog.UI.Avalonia.Views.PosterView"
              c:Help.Topic="form.poster"
              x:DataType="vm:PosterViewModel">
@@ -9,6 +10,10 @@
     <!-- #2085 — the Poster form (UI redesign board 30): Poster Print and Poster
          Preview (Ctrl+Shift+P) in one form with one Save path. Window chrome lives
          on the PanelHostWindow (AvaloniaShellBootstrap.ShowPosterForm). -->
+
+    <UserControl.Resources>
+        <conv:HexColorConverter x:Key="Hex" />
+    </UserControl.Resources>
 
     <UserControl.Styles>
         <Style Selector="Border.card">
@@ -205,6 +210,17 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                        </StackPanel>
+
+                        <!-- See-through colours (#1283) -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="section" Text="SEE-THROUGH COLOURS" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <CheckBox Content="Flatten over a colour" IsChecked="{Binding Flatten}" VerticalAlignment="Center"
+                                          ToolTip.Tip="Paint one colour behind every see-through pixel, so the file is fully opaque. Use it when a theme has see-through colours and a print shop or viewer shows them wrongly. Off = the view's own 2D background (Params ▸ Interior). Batch: --flatten." />
+                                <ColorPicker Color="{Binding FlattenHex, Mode=TwoWay, Converter={StaticResource Hex}, ConverterParameter=FFFFFF}"
+                                             IsEnabled="{Binding Flatten}" ToolTip.Tip="The colour behind the see-through pixels" />
+                            </StackPanel>
                         </StackPanel>
 
                         <!-- Read-out -->

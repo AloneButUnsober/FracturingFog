@@ -4869,8 +4869,8 @@ namespace FracturingFog.Hosting
             if (s_renderHost == null) return null;
             var (rw, rh) = job.RenderSize;
             var customWm = job.WatermarkName != null ? UserWatermarkStore.Instance.GetByName(job.WatermarkName) : null;
-            var req = s_renderHost.CreatePosterRequest(rw, rh, rotate: job.Rotate, string.Empty,
-                FracturingFog.Imaging.ImageFileFormat.Png, customWm, job.Fit);
+            var req = PosterRenderer.Flattened(s_renderHost.CreatePosterRequest(rw, rh, rotate: job.Rotate, string.Empty,
+                FracturingFog.Imaging.ImageFileFormat.Png, customWm, job.Fit), job.Flatten);   // #1283
             var busy = shell.BeginRenderBusy("Rendering poster preview…");
             try
             {
@@ -4939,9 +4939,9 @@ namespace FracturingFog.Hosting
                     var customWm = job.WatermarkName != null
                         ? UserWatermarkStore.Instance.GetByName(job.WatermarkName)
                         : null;
-                    var req = WithRunReport(s_renderHost.CreatePosterRequest(
+                    var req = WithRunReport(PosterRenderer.Flattened(s_renderHost.CreatePosterRequest(
                         renderW, renderH, rotate: job.Rotate,
-                        path, format, customWm, job.Fit) with { Dpi = job.Dpi });   // #2085: print size in the file
+                        path, format, customWm, job.Fit), job.Flatten) with { Dpi = job.Dpi });   // #2085: print size in the file
 
                     // #189 feature 5 — memory pre-flight. A print-resolution
                     // poster can need gigabytes; warn (and let the user back out)

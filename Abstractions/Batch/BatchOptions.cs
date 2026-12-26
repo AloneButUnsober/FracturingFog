@@ -464,6 +464,10 @@ namespace FracturingFog.Batch
         /// FractalParameters default. Mandelbrot 2D only.</summary>
         public int? InteriorAlpha { get; set; }
 
+        /// <summary>#1283: flatten every see-through pixel over this colour (0xFFRRGGBB), so the
+        /// output is opaque. Null = the default checkerboard rule.</summary>
+        public uint? Flatten { get; set; }
+
         // Optional fractal-parameter overrides plumbed into FractalParameters.
         // Default null means "leave the FractalParameters default in place".
         public double? BulbPower { get; set; }
@@ -1219,6 +1223,13 @@ namespace FracturingFog.Batch
                     case BatchFlags.InteriorAlpha:
                         if (!NextInt(args, ref i, a, out int iav, out error)) return false;
                         opts.InteriorAlpha = iav;
+                        break;
+
+                    case BatchFlags.Flatten:   // #1283
+                        if (!Next(args, ref i, a, out string flv, out error)) return false;
+                        if (!TryParseHexColor(flv, out uint flu))
+                        { error = $"{a} expected a hex colour like \"#RRGGBB\", got '{flv}'."; return false; }
+                        opts.Flatten = 0xFF000000u | flu;
                         break;
 
                     case BatchFlags.ViewTransform:

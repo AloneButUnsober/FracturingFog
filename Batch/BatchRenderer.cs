@@ -128,6 +128,7 @@ namespace FracturingFog.Batch
             if (opts.FlameGamma.HasValue)         fp.FlameGamma         = opts.FlameGamma.Value;
             if (opts.FlameVibrancy.HasValue)      fp.FlameVibrancy      = opts.FlameVibrancy.Value;
             if (opts.InteriorAlpha.HasValue)      fp.InteriorAlpha      = opts.InteriorAlpha.Value;
+            if (opts.Flatten is { } flat) Interior2DBackgroundCompositor.FlattenOver(fp, flat);   // #1283
             if (opts.AcidPattern.HasValue)        fp.AcidWarpPattern      = opts.AcidPattern.Value;
             if (opts.AcidFrequency.HasValue)      fp.AcidWarpFrequency    = opts.AcidFrequency.Value;
             if (opts.AcidWarpStrength.HasValue)   fp.AcidWarpWarpStrength = opts.AcidWarpStrength.Value;
@@ -557,6 +558,7 @@ namespace FracturingFog.Batch
                 req = PosterRenderer.WithFraming(req, fitFrame.W, fitFrame.H, opts.Fit);
             else if (opts.Fit != PosterAspectMode.Aspect)
                 Console.WriteLine($"  note    : {BatchFlags.Fit} {FracturingFog.Imaging.PosterFraming.Token(opts.Fit)} has no effect without {BatchFlags.FitFrame} W,H");
+            req = PosterRenderer.Flattened(req, opts.Flatten);   // #1283: the bars too
 
             // #1401 — fractal-native QR: move to the framing (and mask) whose own
             // pattern best matches the code. The iteration count stays the one the
@@ -1776,6 +1778,7 @@ namespace FracturingFog.Batch
                 SolidRegionSkip = fp.SolidRegionSkip,   // #1343
                 SolidRegionAuto = fp.SolidRegionAuto,   // #1394
                 LaMode = fp.DeepLa,                     // #1629
+                InteriorAlpha = fp.InteriorAlpha,       // #1283: --interior-alpha reaches video frames too
             };
             FracturingFog.Rendering.HeadlessGpu.Attach(calc);   // #1611 — batch on the GPU
             calc.Calculate(CancellationToken.None);
@@ -1785,7 +1788,7 @@ namespace FracturingFog.Batch
             FracturingFog.Rendering.Supersampling.FinishHistogramEq(calc, in ss, adaptive);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, fp);   // #1448
             var buf = CopyBuffer(calc.ColorBuffer, w, h);
-            CompositeInteriorAlpha(buf, w, h, theme);
+            CompositeInteriorAlpha(buf, w, h, theme, fp);
             ApplyMoire(buf, w, h, fp, cx, cy, zoom);   // #1488
             return buf;
         }
@@ -2075,6 +2078,7 @@ namespace FracturingFog.Batch
                 SolidRegionSkip = solidRegionSkip,   // #1343
                 SolidRegionAuto = solidRegionAuto,   // #1394
                 LaMode = moireFp?.DeepLa ?? DeepLaMode.Auto,   // #1629
+                InteriorAlpha = moireFp?.InteriorAlpha ?? 255,   // #1283
                 CenterX = region.CenterX, CenterXLo = region.CenterXLo,
                 CenterX2 = region.CenterX2, CenterX3 = region.CenterX3,
                 CenterY = region.CenterY, CenterYLo = region.CenterYLo,
@@ -2095,7 +2099,7 @@ namespace FracturingFog.Batch
             FracturingFog.Rendering.Supersampling.FinishHistogramEq(calc, in ss, adaptive);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, moireFp);   // #1448
             var buf = CopyBuffer(calc.ColorBuffer, w, h);
-            CompositeInteriorAlpha(buf, w, h, theme);
+            CompositeInteriorAlpha(buf, w, h, theme, moireFp);
             ApplyMoire(buf, w, h, moireFp, region.CenterX, region.CenterY, zoom);   // #1488
             return buf;
         }
@@ -3266,6 +3270,7 @@ namespace FracturingFog.Batch
                 SolidRegionSkip = solidRegionSkip,   // #1343
                 SolidRegionAuto = solidRegionAuto,   // #1394
                 LaMode = moireFp?.DeepLa ?? DeepLaMode.Auto,   // #1629
+                InteriorAlpha = moireFp?.InteriorAlpha ?? 255,   // #1283
                 CenterX = c.Re.X0, CenterXLo = c.Re.X1, CenterX2 = c.Re.X2, CenterX3 = c.Re.X3,
                 CenterX4 = c.Re.X4, CenterX5 = c.Re.X5, CenterX6 = c.Re.X6, CenterX7 = c.Re.X7,
                 CenterY = c.Im.X0, CenterYLo = c.Im.X1, CenterY2 = c.Im.X2, CenterY3 = c.Im.X3,
@@ -3284,7 +3289,7 @@ namespace FracturingFog.Batch
             FracturingFog.Rendering.Supersampling.FinishHistogramEq(calc, in ss, adaptive);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, moireFp);   // #1448
             var buf = CopyBuffer(calc.ColorBuffer, w, h);
-            CompositeInteriorAlpha(buf, w, h, theme);
+            CompositeInteriorAlpha(buf, w, h, theme, moireFp);
             ApplyMoire(buf, w, h, moireFp, c.Re.X0, c.Im.X0, zoom);   // #1488
             return buf;
         }

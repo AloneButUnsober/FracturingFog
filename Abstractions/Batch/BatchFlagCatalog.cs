@@ -748,6 +748,8 @@ namespace FracturingFog.Batch
                 Int(BatchFlags.InteriorAlpha, PostFx, FR,
                     "Interior (in-set) opacity; below 255 the interior turns translucent over the theme background.",
                     0, 255, enforced: true, def: "255"),
+                Col(BatchFlags.Flatten, PostFx, FR,
+                    "Flatten see-through pixels over this colour, so the file is opaque. For themes with see-through colours, --interior-alpha below 255 and a transparent sky.", "none"),
                 Pick(BatchFlags.ViewTransform, PostFx, FR | BatchModes.Regrade, "Output view transform / tonemap.",
                     new[] { "none", "reinhard", "aces", "agx", "filmic" }, "none") with { Aliases = new[] { "--tonemap" } },
                 Dbl(BatchFlags.Exposure, PostFx, FR | BatchModes.Regrade, "Exposure in stops before the view transform.",

@@ -155,6 +155,9 @@ with the output resolution.
 The Gamma slider applies too, and a poster or wallpaper takes the live view's whole grade exactly as the screen
 shows it. Until #2290 interactive exports dropped the Adaptive slider.
 
+**Flatten over a colour** (#1283, off to start with) paints one colour, white unless you pick another, behind every
+see-through pixel, so the file is fully opaque.
+
 24 × 36 in at 300 DPI is 7200 × 10800 px, 77.8 MP. The read-out shows the pixels, the estimated memory and,
 after a preview, the estimated time. A yellow warning appears if the poster may need more than half the free
 memory.
@@ -184,6 +187,11 @@ FracturingFog.exe --batch --region "Seahorse Valley" --width 7200 --height 10800
 - `--view-turn DEG` turns the view by any angle, clockwise, as the live view's **Turn (°)**
   (Control Center → Navigate, #2223). It is a still's flag; a scene's 2D camera track turns a video.
 - `--watermark-name NAME` uses a saved watermark.
+- `--flatten "#RRGGBB"` is *Flatten over a colour* (#1283). It also works for videos and slideshows. Some themes have
+  see-through colours, and `--interior-alpha` below 255 makes the inside see-through. A PNG keeps that transparency
+  unless the view's 2D background covers it, and some print shops and viewers show it wrongly. Flattening gives them
+  a plain opaque file. The bars of *Fit with bars* are flattened too. The Command panel writes this flag when the
+  view's 2D background is a solid colour, and warns when it is a gradient, an image or transparent.
 
 ### Remote poster
 

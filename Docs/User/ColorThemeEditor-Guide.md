@@ -384,7 +384,8 @@ compact). When the **Override** checkbox is ticked, the picker sets the colour f
 never escape (the cardioid + bulbs) and **In-set alpha** its opacity. **Surround colour** (with
 its own Override) colours the flat disc seen when zoomed out past the escape radius. The 2D
 **Background** (Checkerboard / SolidColor / Gradient / Image / Transparent, two colour pickers
-and an image path) is the view's background, shared with Params ▸ Interior.
+and an image path) is the view's background, shared with Params ▸ Interior. To save a file with one plain colour
+behind every see-through pixel, use **Flatten over a colour** in the Poster form or `--flatten` in a batch command.
 
 Default behavior (override off) draws the in-set with opaque black. Useful overrides:
 - Dark navy `(8, 12, 32)` to keep contrast without harshness.
