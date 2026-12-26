@@ -18,6 +18,7 @@ namespace FracturingFog.Server.Tests;
 
 // #2390 — the relief mesh is built from the height chosen in Height from. The physical case is held
 // against the Hénon-Heiles potential written out here (Hénon & Heiles 1964), not against FF's own field.
+[Collection(LiveRenderHostCollection.Name)]   // #2174
 public class S2390MeshHeightSourceTests
 {
     private const int W = 96, H = 64;
