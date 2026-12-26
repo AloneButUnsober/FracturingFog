@@ -276,7 +276,7 @@ Smooth height).
 - **Upside down** turns wells into hills.
 - **Best with Real height.** The potential is smooth, so it needs no smoothing; **Edge fade** at 0 keeps the slopes
   at the frame's edge.
-- **Mesh export** still uses the smooth height, whatever the source ([#2390](https://github.com/AloneButUnsober/FracturingFog/issues/2390)).
+- **Mesh export** builds the same terrain (section 8).
 - **Batch:** `--relief-height-source physical --relief-physical-field potential|time`, with
   `--relief-physical-range MIN,MAX`, `--relief-physical-invert` and `--relief-height-curve log|sqrt|linear`.
 
@@ -386,6 +386,10 @@ The oblique 3D object exports as a **watertight mesh**:
 
 - **OBJ** — with per-vertex color and smooth normals (for rendering / DCC apps).
 - **STL** — binary (for slicers / 3D printing).
+
+The mesh is built from the height chosen in **Height from** (#2390): smooth count, trap, blend, distance,
+prime terraces or a physical field, and raised billiard disks. **Upside down** and typed limits count too.
+It uses the frame at the size of the window, so a larger window gives the mesh more detail to work with.
 
 Export honours the isolation cull and these knobs:
 

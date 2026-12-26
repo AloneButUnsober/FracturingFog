@@ -4410,7 +4410,7 @@ namespace FracturingFog.Hosting
                         "This fractal has no height field to export. Enable Relief 3D on a supported 2D type first.", true);
                     return;
                 }
-                var pex = host2.ViewState.FractalParameters;
+                var pex = host2.ViewState.FractalParameters.Clone();   // #2390: the settings the height was built with
                 string? path = await PickSaveAsync("Export Relief Mesh",
                     "OBJ (*.obj)|*.obj|glTF binary (colour + PBR, *.glb)|*.glb|glTF (*.gltf)|*.gltf|PLY (vertex colour, *.ply)|*.ply|3MF (colour + print units, *.3mf)|*.3mf|STL (*.stl)|*.stl|All files (*.*)|*.*",
                     host2.ViewState.FractalType + "-relief");

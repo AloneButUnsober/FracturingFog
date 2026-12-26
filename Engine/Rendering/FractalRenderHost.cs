@@ -4856,8 +4856,10 @@ namespace FracturingFog.Rendering
         /// <summary>#138 — expose the active 2D calculator's height field + flat
         /// albedo for heightfield mesh export. Returns false when the active
         /// fractal doesn't provide an <see cref="Interefaces.IHeightFieldSource"/>
-        /// (3D raymarchers, IFS, etc.). Buffers are the calculator's live arrays;
-        /// the caller must copy/consume on the same frame.</summary>
+        /// (3D raymarchers, IFS, etc.). Buffers can be the calculator's live arrays;
+        /// the caller must copy/consume on the same frame. #2390 — the height is the one
+        /// Height from asks for, encoded for Physical and raised disks (<see
+        /// cref="FracturingFog.Rendering.Lighting.PhysicalHeight.IsEncoded"/>).</summary>
         public bool TryGetHeightFieldExport(out uint[] albedo, out float[] height,
                                             out int w, out int h)
         {
@@ -4879,7 +4881,9 @@ namespace FracturingFog.Rendering
             var sm = hs.SmoothBuffer;
             int n = aw * ah;
             if (n <= 0 || sm.Length < n || colBuf.Length < n) return false;
-            albedo = colBuf; height = sm; w = aw; h = ah;
+            albedo = colBuf; w = aw; h = ah;
+            height = FracturingFog.Rendering.Lighting.ReliefHeightField.For(
+                hs, sm, (hs as Interefaces.ITrapFieldSource)?.TrapBuffer, n, aw, ah, ViewState.FractalParameters);
             return true;
         }
 
