@@ -63,13 +63,13 @@ want to *do* with it, and the rest follows:
 > animated GIF and PNG sequence only.
 
 > [!NOTE]
-> **Audio in exports (#435).** When Audio settings are **Enabled** with **Source = File**, the
-> chosen audio file is muxed into the exported video after encoding — Video Zoom, the image
+> **Audio in exports (#435).** With **Source = File** and **Add this file's audio to exported videos**
+> ticked in Fractured Waves, the chosen audio file is muxed into the exported video after encoding — Video Zoom, the image
 > Slideshow's *Convert*, and the lossless *encode* paths all attach it (AAC, trimmed to the shorter
 > of video/audio). Because the audio-reactive analysis and the mux both start from the file at
-> `t = 0` at a constant frame rate, the result is frame-accurate. Streamed sources (System Loopback /
-> Microphone) are not muxed yet — capturing a live stream to a file for later render is tracked
-> separately (#773). The status line shows "(with audio)" when a track was attached; a mux failure
+> `t = 0` at a constant frame rate, the result is frame-accurate. A streamed source (System Loopback /
+> Microphone) is recorded to a file first and that file used as the source (#773):
+> [Recording live audio](Slideshow-AudioReactive-Guide.md#recording-live-audio). The status line shows "(with audio)" when a track was attached; a mux failure
 > is non-fatal and keeps the silent video.
 
 ---

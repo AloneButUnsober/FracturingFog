@@ -351,6 +351,8 @@ The form is modeless: leave it open while you start the slideshow, browse the vi
 
 The **Fractured Waves Reactive Audio** checkbox is the master switch. OFF = fixed-duration timing. ON = beat-driven, even if the dialog is closed.
 
+That was the old dialog. Now there is no single switch: each user of the music has its own. A slideshow follows the beat with **Follow the music** in the Slideshow form, a parameter with its audio binding, and the exported video carries a file's sound with **Add this file's audio to exported videos** (under the File source, below).
+
 State persists between launches via `%APPDATA%\FracturingFog\audio-settings.json`.
 
 ### Source
@@ -361,6 +363,25 @@ State persists between launches via `%APPDATA%\FracturingFog\audio-settings.json
 | Audio File | MP3 / WAV / FLAC / OGG / AIFF / WMA (**Browse…** picks it). Plays through speakers AND drives the detector — you hear what's being analyzed. Playback ends silently when the file finishes: restart with a new file or switch source. |
 | Microphone | Default capture device. Good for live shows / external speakers. Raise Sensitivity if the mic level is low. |
 | Fractal Synth | Internally generated audio derived from the fractal itself (closed-loop showcase). |
+
+**Add this file's audio to exported videos** (File source only) puts the file under recorded Video Zooms and slideshows, from its start and cut to the shorter of the two. It needs ffmpeg.
+
+### Recording live audio
+
+An export is rendered frame by frame, not in real time, so it can follow a file but not a live stream. To use music that only exists as a stream, or a microphone, record it first (#773):
+
+1. Pick **System audio**, **Microphone** or **Fractal synth** and press **● Record**. The line beside the button shows the length. The recording starts with the first sound, so press Record before you press play.
+2. The form can be closed meanwhile: the recording goes on, and you can start a slideshow or fly around to the music. Reopen the form to stop it.
+3. Press **■ Stop recording**. The line shows where the file is: a WAV in your Music folder under `FracturingFog`, named after the date and time.
+4. Press **Use this recording** to make it the File source with its sound added to exports, then **OK**. The same file works as a scene's audio file and with `--audio` in batch, where the render follows it frame by frame.
+
+Good to know:
+
+- A pause in the playback is kept as silence of the same length, so later beats stay where they were.
+- Picking another source ends the recording and keeps the file. So does **Cancel** if you had switched the source in the form. Changing the sensitivity or the band weights does not.
+- The file is 16-bit WAV, about 11 MB a minute, and ends by itself after roughly three hours.
+- A recording starts at its own first sound, so it does not line up by itself with a video you recorded from the screen in the same session.
+- Recording something does not give you the right to publish it. Check the licence of the music before you share a video.
 
 ### Sensitivity
 

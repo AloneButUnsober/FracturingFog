@@ -248,6 +248,9 @@ Each frame reads the file at its own time, with the same attack, release, Rate a
 live, and the music is muxed into the video. A still (not a video) renders the settings' own
 values.
 
+Music that is only a stream, or a microphone, can be saved to such a WAV first:
+[Recording live audio](Slideshow-AudioReactive-Guide.md#recording-live-audio) (#773).
+
 A slideshow plays the same way (#1688): `--batch --slideshow "<preset>" --audio music.wav`
 drives each leg's region bindings from the music at the show's time (the track runs on across
 legs), with `--audio-preset` and `--audio-bind` laid over each leg's bindings, and muxes the

@@ -27,6 +27,9 @@ namespace FracturingFog.Audio
         private readonly AudioModulationSource _modulation;
         private AudioSettings _settings;
         private bool _disposed;
+        // #773 — the running recording. The capture thread reads it without _lock:
+        // Stop holds _lock while the backend waits for that thread to end.
+        private volatile AudioRecorder? _recorder;
 
         public IBeatSource BeatSource => _analyzer;
 
@@ -50,6 +53,47 @@ namespace FracturingFog.Audio
 
         /// <summary>Raised when the backend reports a non-recoverable error.</summary>
         public event EventHandler<Exception>? Failed;
+
+        // ── #773: record the live audio to a file ──
+
+        public bool IsRecording => _recorder != null;
+
+        /// <summary>Length of the running recording (zero when there is none).</summary>
+        public TimeSpan RecordedTime => _recorder?.Elapsed ?? TimeSpan.Zero;
+
+        /// <summary>The last recording that ended, or null.</summary>
+        public AudioRecordingResult? LastRecording { get; private set; }
+
+        /// <summary>A recording ended. Raised on whichever thread ended it.</summary>
+        public event EventHandler<AudioRecordingResult>? RecordingFinished;
+
+        /// <summary>
+        /// Write what is captured from now on to a new WAVE file at <paramref name="path"/>,
+        /// until <see cref="StopRecording"/>, the end of capture or a change of source.
+        /// Throws <see cref="InvalidOperationException"/> when there is no live audio to record.
+        /// </summary>
+        public void StartRecording(string path)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            lock (_lock)
+            {
+                if (_disposed) throw new ObjectDisposedException(nameof(AudioCaptureDriver));
+                if (_recorder != null) throw new InvalidOperationException("A recording is already running.");
+                if (!IsRunning) throw new InvalidOperationException("Audio capture is not running.");
+                if (_settings.Source == AudioSourceKind.File)
+                    throw new InvalidOperationException("The source is already a file; there is nothing to record.");
+                var rec = new AudioRecorder(path, fillGaps: _settings.Source == AudioSourceKind.SystemLoopback);
+                rec.Finished += r =>
+                {
+                    LastRecording = r;
+                    _recorder = null;
+                    RecordingFinished?.Invoke(this, r);
+                };
+                _recorder = rec;
+            }
+        }
+
+        public void StopRecording() => _recorder?.Finish(AudioRecordingEnd.Stopped);
 
         public AudioCaptureDriver(IAudioCaptureBackend? backend, AudioSettings? settings = null)
         {
@@ -92,11 +136,15 @@ namespace FracturingFog.Audio
                 IsRunning = false;
                 fire = true;
             }
+            StopRecording();
             if (fire) Stopped?.Invoke(this, EventArgs.Empty);
         }
 
         public void Reconfigure(AudioSettings newSettings)
         {
+            // #773 — one recording holds one source; a change of sensitivity or band
+            // weights only restarts the capture, and the recording goes on.
+            if (newSettings.Source != _settings.Source) _recorder?.Finish(AudioRecordingEnd.SourceChanged);
             lock (_lock)
             {
                 bool wasRunning = IsRunning;
@@ -164,6 +212,7 @@ namespace FracturingFog.Audio
         private void OnBackendData(ReadOnlyMemory<float> samples, AudioFormat format)
         {
             if (!format.IsValid) return;
+            _recorder?.Write(samples.Span, format);
             _analyzer.EnsureFormat(format.SampleRate, format.Channels);
             _analyzer.ProcessSamples(samples.Span);
         }
@@ -177,6 +226,7 @@ namespace FracturingFog.Audio
                 IsRunning = false;
                 fire = true;
             }
+            StopRecording();
             if (fire) Stopped?.Invoke(this, EventArgs.Empty);
         }
 
@@ -191,6 +241,7 @@ namespace FracturingFog.Audio
                     fire = true;
                 }
             }
+            _recorder?.Finish(AudioRecordingEnd.Failed, ex.Message);
             Failed?.Invoke(this, ex);
             if (fire) Stopped?.Invoke(this, EventArgs.Empty);
         }

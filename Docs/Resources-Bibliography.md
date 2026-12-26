@@ -1997,7 +1997,8 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
 - **Brian C. J. Moore.** *An Introduction to the Psychology of Hearing.* Brill, 6th ed., 2012.
   Source for the band-weighted detector EQ (bass / lo-mid / mid / hi-mid / high) bands.
 - <a id="wave-file-format"></a>**WAVE (RIFF) audio file format** — read in-process by `Audio/WavPcm.cs` so
-  `--batch --audio x.wav` needs no ffmpeg (#1432). Layout, field order and format codes from:
+  `--batch --audio x.wav` needs no ffmpeg (#1432), and written by `Audio/WavWriter.cs` when live audio is
+  recorded (#773). Layout, field order and format codes from:
   - **Microsoft.** *WAVEFORMATEX structure (mmreg.h)* and *WAVEFORMATEXTENSIBLE structure (mmreg.h)*.
     Microsoft Learn, Win32 API reference.
     <https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatex>,

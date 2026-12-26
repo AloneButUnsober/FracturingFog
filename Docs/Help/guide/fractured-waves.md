@@ -38,6 +38,11 @@ The Recipes chips (Apply, Undo, Save) and which recipe gives which look:
 
 System Loopback, Audio File, Microphone and Fractal Synth: [Source](../../User/Slideshow-AudioReactive-Guide.md#source).
 
+## Recording live audio
+
+Save what is playing, or the microphone, to a WAV file and let an export follow it:
+[Recording live audio](../../User/Slideshow-AudioReactive-Guide.md#recording-live-audio).
+
 ## Sensitivity
 
 The threshold and the live flux graph: [Sensitivity](../../User/Slideshow-AudioReactive-Guide.md#sensitivity).

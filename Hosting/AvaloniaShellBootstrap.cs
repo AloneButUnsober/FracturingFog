@@ -214,6 +214,8 @@ namespace FracturingFog.Hosting
         // (analyzer-only) on Linux/macOS.
         private static IAudioCaptureBackend? s_audioBackend;
         private static AudioCaptureDriver? s_audioDriver;
+        // #773 — records the driver's live audio (Fractured Waves form ▸ Record).
+        private static readonly AudioRecordingControl s_audioRecording = new(() => s_audioDriver);
         // #277 — audio-reactive slideshow demand flag, one input to the capture
         // reconcile predicate (the toggle consumers are read live off the VMs).
         private static bool s_slideshowAudioDemand;
@@ -4664,7 +4666,7 @@ namespace FracturingFog.Hosting
         /// same path the Scene Engine export uses — and syncs for free because the
         /// offline analysis and the mux both start from the file at t=0 at constant
         /// fps. Non-fatal: on any failure the (silent) video is kept. Streamed
-        /// sources (loopback / mic) are out of scope here — see #773. Returns true
+        /// sources (loopback / mic) are recorded to a file first (#773). Returns true
         /// when the container was replaced with an audio-muxed copy.</summary>
         private static async Task<bool> TryMuxAudioIntoVideoAsync(string videoPath)
         {
@@ -5494,6 +5496,11 @@ namespace FracturingFog.Hosting
                 {
                     s_audioBackend = CreateAudioBackend();
                     s_audioDriver = new AudioCaptureDriver(s_audioBackend, AudioSettingsStore.Load());
+                    s_audioDriver.RecordingFinished += (_, r) => Dispatcher.UIThread.Post(() =>
+                    {
+                        SetStatus(FracturingFog.UI.Avalonia.ViewModels.AudioSettingsViewModel.DescribeRecording(r));
+                        ReconcileAudioCapture();   // the recording may have been the last thing listening
+                    });
                 }
                 // #277 — only (re)load settings + start when not already running.
                 // Reconfiguring a live driver here restarts a File source from the
@@ -5586,7 +5593,8 @@ namespace FracturingFog.Hosting
                     owner: null, liveSource: s_audioDriver?.BeatSource, bindingRows: rows, audioRecipes: recipes,
                     liveSourceProvider: () => s_audioDriver?.BeatSource,
                     previewCapture: PreviewAudioCapture,
-                    isCapturing: () => s_audioDriver is { IsRunning: true });
+                    isCapturing: () => s_audioDriver is { IsRunning: true },
+                    recording: s_audioRecording);
             }
             finally
             {
@@ -5619,6 +5627,7 @@ namespace FracturingFog.Hosting
                 || s_shell.SceneAudioActive
                 || s_slideshowAudioDemand
                 || s_audioFormDemand
+                || s_audioDriver is { IsRecording: true }   // #773 — goes on when the form closes
                 || s_slideshowFormDemand);
 
         /// <summary>#277 — start or stop shared audio capture to match current
