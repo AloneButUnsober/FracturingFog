@@ -57,6 +57,13 @@ Choose **Sweep** as the motion in Video Zoom or a video slideshow: the mirrors s
 alone first, then the rays arrive in the order they are emitted. In batch:
 `--mode video --video-motion sweep`.
 
+## Edit the mirrors
+
+Drag, resize, add and remove disks in the diagram on the **Table** page or in **Ray
+paths**. **Undo** / **Redo** (Ctrl+Z / Ctrl+Y after a click on the drawing), **Snap to
+grid** and the typed **Disk positions** table are there too. Details are in the
+[Billiard guide](../../../User/Billiard-Guide.md).
+
 ## Which rays made this spot?
 
 Open **Ray paths** (the button in the parameters, or Control Center -> Windows) and

@@ -18,7 +18,7 @@
          the MiniMap) because Avalonia content can't draw over the native GPU HWND.
          Not composited into the frame, so it never lands in exports or recordings. -->
     <Border BorderBrush="#404040" BorderThickness="1">
-        <Grid RowDefinitions="18,*,Auto,Auto">
+        <Grid RowDefinitions="18,*,Auto,Auto,Auto">
             <Border x:Name="DragHandle" Grid.Row="0" Background="#202020" Cursor="SizeAll">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="Ray paths  (drag; double-click to re-dock)"
@@ -36,8 +36,17 @@
                        FontFamily="Consolas, Menlo, monospace"
                        FontSize="10"
                        TextWrapping="Wrap" />
+            <!-- #1528 — undo / redo and the snap grid. -->
+            <WrapPanel x:Name="EditBar" Grid.Row="3" Margin="6,0,6,2" x:DataType="vm:BilliardRayInsetViewModel">
+                <Button Content="Undo" Command="{Binding Undo}" IsEnabled="{Binding CanUndo}" FontSize="10" Padding="6,1" Margin="0,0,4,0"
+                        ToolTip.Tip="Undo the last change to the disks (Ctrl+Z)." />
+                <Button Content="Redo" Command="{Binding Redo}" IsEnabled="{Binding CanRedo}" FontSize="10" Padding="6,1" Margin="0,0,8,0"
+                        ToolTip.Tip="Redo the change undone last (Ctrl+Y)." />
+                <CheckBox Content="Snap to grid" IsChecked="{Binding SnapToGrid, Mode=TwoWay}" FontSize="10" MinHeight="0" Margin="0,0,6,0"
+                          ToolTip.Tip="Dragged and added disks go to the nearest grid point. The grid step is on the Table page of the billiard parameters." />
+            </WrapPanel>
             <!-- #1504 — layout editing gestures (BilliardRayInsetControl). -->
-            <TextBlock Grid.Row="3" Margin="6,0,6,4"
+            <TextBlock Grid.Row="4" Margin="6,0,6,4"
                        Text="{x:Static vm:BilliardRayInsetViewModel.EditHintText}"
                        Foreground="#8C8C8C" FontSize="10" TextWrapping="Wrap" />
         </Grid>

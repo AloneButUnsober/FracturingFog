@@ -19,6 +19,9 @@
 // off the UI thread, one look-up at a time: while one runs, only the newest pointer
 // position is kept. Ctrl+click pins the set; a pin keeps its launches.
 //
+// #1528 — undo / redo (Ctrl+Z / Ctrl+Y while the inset has focus), an optional snap grid for
+// drags and added disks, and ReplaceDisk for typed positions. A drag is one step.
+//
 // While dragging, ApplyLayout(commit: false) updates the parameters and the inset
 // re-traces at once (cheap); the render follows on release (commit: true), since a
 // full render cannot keep up with the pointer. Every edit obeys BilliardLayout.CanPlace.
@@ -53,6 +56,103 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     /// drag is in progress (parameters only), true when the edit is done (re-render and
     /// refresh the params panel).</summary>
     public Action<IReadOnlyList<BilliardDisk>, bool>? ApplyLayout { get; set; }
+
+    /// <summary>Host (#1528): the layout as stored, for undo; null = this editor has no undo.</summary>
+    public Func<BilliardLayoutState>? GetLayout { get; set; }
+
+    /// <summary>Host (#1528): put a stored layout back (re-render, refresh the params panel).</summary>
+    public Action<BilliardLayoutState>? SetLayout { get; set; }
+
+    /// <summary>Host (#1528): the edited parameter set's history.</summary>
+    public Func<BilliardLayoutHistory>? History { get; set; }
+
+    private readonly BilliardSnapGrid _snap;
+
+    public BilliardRayInsetViewModel() : this(BilliardSnapGrid.Shared) { }
+
+    public BilliardRayInsetViewModel(BilliardSnapGrid snap)
+    {
+        _snap = snap;
+        // Weak: the shared grid outlives the Params forms.
+        var me = new WeakReference<BilliardRayInsetViewModel>(this);
+        void OnSnap(object? sender, EventArgs e)
+        {
+            if (me.TryGetTarget(out var vm)) vm.SnapChanged();
+            else snap.Changed -= OnSnap;
+        }
+        snap.Changed += OnSnap;
+    }
+
+    private void SnapChanged()
+    {
+        this.RaisePropertyChanged(nameof(SnapToGrid));
+        this.RaisePropertyChanged(nameof(GridStep));
+        InsetChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>#1528 — dragged and added disks go to multiples of <see cref="GridStep"/>.</summary>
+    public bool SnapToGrid { get => _snap.Enabled; set => _snap.Enabled = value; }
+    public double GridStep { get => _snap.Step; set => _snap.Step = value; }
+
+    public bool CanUndo => !IsDragging && GetLayout != null && History?.Invoke().CanUndo(GetLayout()) == true;
+    public bool CanRedo => !IsDragging && GetLayout != null && History?.Invoke().CanRedo(GetLayout()) == true;
+
+    // Methods, not commands: the buttons bind to them and follow CanUndo / CanRedo.
+    public bool Undo() => Step(undo: true);
+    public bool Redo() => Step(undo: false);
+
+    private bool Step(bool undo)
+    {
+        if (IsDragging || GetLayout == null || SetLayout == null || History?.Invoke() is not { } h) return false;
+        if ((undo ? h.Undo(GetLayout()) : h.Redo(GetLayout())) is not { } to) return false;
+        SetLayout(to);
+        Refresh();
+        return true;
+    }
+
+    // Run an edit and note it.
+    private void Recorded(BilliardLayoutState? before, string? mergeKey = null)
+    {
+        if (before is { } b && GetLayout != null) History?.Invoke().Record(b, GetLayout(), mergeKey);
+    }
+
+    /// <summary>#1528 — the disks in the order they are stored. (The scene sorts them by angle, so there
+    /// a disk's number changes as it moves.) A layout that is not Custom yet: the scene's order.</summary>
+    public IReadOnlyList<BilliardDisk> LayoutDisks
+    {
+        get
+        {
+            if (Scene == null) return Array.Empty<BilliardDisk>();
+            if (GetLayout?.Invoke() is { Geometry: BilliardGeometry.Custom } s)
+            {
+                var stored = BilliardLayout.ParseCustomDisks(s.Disks);
+                if (stored.Count == Scene.Disks.Count) return stored;
+            }
+            return Scene.Disks;
+        }
+    }
+
+    // The stored disks to edit, and the place in them of a disk of the scene.
+    private List<BilliardDisk> ForEdit(ref int sceneIndex)
+    {
+        var disks = LayoutDisks.ToList();
+        int i = disks.IndexOf(Scene!.Disks[sceneIndex]);
+        if (i < 0) return Scene.Disks.ToList();
+        sceneIndex = i;
+        return disks;
+    }
+
+    /// <summary>#1528 — set disk <paramref name="index"/> of <see cref="LayoutDisks"/> to typed values. Null when done, else the
+    /// layout rule they break (nothing is changed then).</summary>
+    public string? ReplaceDisk(int index, BilliardDisk disk)
+    {
+        var disks = LayoutDisks.ToList();
+        if (index < 0 || index >= disks.Count) return "This disk is gone.";
+        if (disks[index] == disk) return null;
+        if (BilliardLayout.WhyNot(disks, index, disk) is { } why) return why;
+        disks[index] = disk;
+        return Commit(disks) ? null : "The layout can't be edited here.";
+    }
 
     /// <summary>Host (#1504): radius for a newly added disk (the panel's disk radius).</summary>
     public Func<double>? NewDiskRadius { get; set; }
@@ -149,12 +249,13 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     public const double WheelRadiusStep = 1.05;
 
     /// <summary>Shown in the inset under the drawing.</summary>
-    public const string EditHintText = "Drag a disk to move it, wheel to resize, double-click to add, right-click to remove.";
+    public const string EditHintText = "Drag a disk to move it, wheel to resize, double-click to add, right-click to remove. Ctrl+Z undoes, Ctrl+Y redoes.";
 
     private List<BilliardDisk>? _layout;   // working copy during a drag
     private int _dragIndex = -1;
     private double _dragDx, _dragDy;
     private bool _dragMoved;
+    private BilliardLayoutState? _dragBefore;
 
     /// <summary>True while a disk is being dragged.</summary>
     public bool IsDragging => _dragIndex >= 0;
@@ -276,11 +377,12 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     {
         int i = HitDisk(x, y);
         if (i < 0) return false;
-        _layout = Scene!.Disks.ToList();
+        _layout = ForEdit(ref i);
         _dragIndex = i;
         _dragDx = _layout[i].X - x;
         _dragDy = _layout[i].Y - y;
         _dragMoved = false;
+        _dragBefore = GetLayout?.Invoke();
         return true;
     }
 
@@ -290,7 +392,8 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     {
         if (_layout == null || _dragIndex < 0) return;
         var d = _layout[_dragIndex];
-        var moved = new BilliardDisk(x + _dragDx, y + _dragDy, d.R);
+        var moved = new BilliardDisk(_snap.Snap(x + _dragDx), _snap.Snap(y + _dragDy), d.R);
+        if (_snap.Enabled && moved == d) return;
         if (!BilliardLayout.CanPlace(_layout, _dragIndex, moved)) return;
         _layout[_dragIndex] = moved;
         _dragMoved = true;
@@ -304,11 +407,14 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
         if (_layout != null && _dragMoved)
         {
             ApplyLayout?.Invoke(_layout, true);
-            Refresh();
+            Recorded(_dragBefore);
         }
+        bool moved = _dragMoved;
         _layout = null;
         _dragIndex = -1;
         _dragMoved = false;
+        _dragBefore = null;
+        if (moved) Refresh();
     }
 
     /// <summary>Wheel over world point (x, y): scale the disk there by
@@ -317,12 +423,12 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     {
         int i = HitDisk(x, y);
         if (i < 0 || notches == 0) return false;
-        var disks = Scene!.Disks.ToList();
+        var disks = ForEdit(ref i);
         double r = Math.Clamp(disks[i].R * Math.Pow(WheelRadiusStep, notches), BilliardLayout.MinRadius, BilliardLayout.MaxRadius);
         var resized = disks[i] with { R = r };
         if (r == disks[i].R || !BilliardLayout.CanPlace(disks, i, resized)) return false;
         disks[i] = resized;
-        return Commit(disks);
+        return Commit(disks, "resize " + i);
     }
 
     /// <summary>Double-click at world point (x, y) on empty space: add a disk there.</summary>
@@ -330,9 +436,9 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     {
         var scene = Scene;
         if (scene == null || HitDisk(x, y) >= 0 || scene.Disks.Count >= BilliardLayout.MaxDisks) return false;
-        var disks = scene.Disks.ToList();
+        var disks = LayoutDisks.ToList();
         double r = Math.Clamp(NewDiskRadius?.Invoke() ?? 0.5, BilliardLayout.MinRadius, BilliardLayout.MaxRadius);
-        var added = new BilliardDisk(x, y, r);
+        var added = new BilliardDisk(_snap.Snap(x), _snap.Snap(y), r);
         if (!BilliardLayout.CanPlace(disks, disks.Count, added)) return false;
         disks.Add(added);
         return Commit(disks);
@@ -343,15 +449,17 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
     {
         int i = HitDisk(x, y);
         if (i < 0 || Scene!.Disks.Count <= 1) return false;
-        var disks = Scene.Disks.ToList();
+        var disks = ForEdit(ref i);
         disks.RemoveAt(i);
         return Commit(disks);
     }
 
-    private bool Commit(List<BilliardDisk> disks)
+    private bool Commit(List<BilliardDisk> disks, string? mergeKey = null)
     {
         if (ApplyLayout == null) return false;
+        var before = GetLayout?.Invoke();
         ApplyLayout(disks, true);
+        Recorded(before, mergeKey);
         Refresh();
         return true;
     }
@@ -377,6 +485,8 @@ public sealed class BilliardRayInsetViewModel : ViewModelBase
                       : CanTracePointer?.Invoke() == false ? LayoutOnlyText : HintText);
             Status = string.Join(Environment.NewLine, lines);
         }
+        this.RaisePropertyChanged(nameof(CanUndo));
+        this.RaisePropertyChanged(nameof(CanRedo));
         InsetChanged?.Invoke(this, EventArgs.Empty);
     }
 }

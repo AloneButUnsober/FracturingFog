@@ -55,6 +55,16 @@ from above.
   The first edit switches the geometry to `Custom`. The window updates as you drag, and the render follows when
   you let go. Disks always keep a small gap between them.
 
+  More editing help (#1528), in the window and under the diagram on the panel's **Table** page:
+  - **Undo** and **Redo** step through moves, resizes, added, removed and typed disks. After a click on the drawing
+    **Ctrl+Z** and **Ctrl+Y** do the same. Undoing the first edit brings the old geometry back. The window and the
+    panel share one history. If you pick another geometry or load a region, the earlier steps no longer apply.
+  - **Snap to grid** puts dragged and added disks on multiples of the grid step (0.01 to 1 world units, set on the
+    panel). The grid is drawn when its lines are not too dense. A point too close to another disk is skipped.
+  - **Disk positions** on the panel is a table of each disk's x, y and radius for exact layouts. Press Enter or leave
+    the box to apply. Values that break a rule (radius 0.05 to 1.5, inside 10 units, a gap to every other disk) stay in
+    the box with the reason, and the layout does not change until the whole row fits.
+
 The window is never part of a render or an export.
 
 ## 3. Billiard Rays

@@ -17,7 +17,7 @@
 
             <!-- Chaotic Billiard (#627); the scene rows are shared with Billiard Rays (#1506) -->
             <Grid IsVisible="{Binding IsBilliardScene}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <c:BilliardRayInsetControl Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Height="240" Margin="0,2,0,2"
                                             Inset="{Binding BilliardTable}"
                                             ToolTip.Tip="The table in real space: the mirror disks, the play circle (dashed) and the exit gates as a coloured ring in their render colours. Drag a disk to move it, wheel over it to resize, double-click empty space to add one, right-click to remove one. The first edit makes the layout Custom, starting from the disks shown." />
@@ -77,6 +77,50 @@
                 <TextBlock Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2"
                            IsVisible="{Binding IsBilliardCustom}" TextWrapping="Wrap" Margin="0,4,0,2"
                            Text="Custom layout: drag disks in the diagram above (or in Ray paths) to move them, wheel to resize, double-click to add, right-click to remove. Disk count, separation and seed don't apply; disk radius sets the size of added disks. Pick another geometry to go back (the custom layout is kept)." />
+                <!-- #1528: undo / redo, snap grid, typed positions. -->
+                <WrapPanel Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                    <Button Content="Undo" Command="{Binding BilliardTable.Undo}" IsEnabled="{Binding BilliardTable.CanUndo}" Margin="0,2,4,2"
+                            ToolTip.Tip="Undo the last change to the disks. Ctrl+Z does the same after a click on the diagram." />
+                    <Button Content="Redo" Command="{Binding BilliardTable.Redo}" IsEnabled="{Binding BilliardTable.CanRedo}" Margin="0,2,12,2"
+                            ToolTip.Tip="Redo the change undone last. Ctrl+Y does the same after a click on the diagram." />
+                    <CheckBox Content="Snap to grid" IsChecked="{Binding BilliardTable.SnapToGrid, Mode=TwoWay}" Margin="0,0,8,0"
+                              ToolTip.Tip="Dragged and added disks go to the nearest grid point. A point too close to another disk is skipped." />
+                    <NumericUpDown Width="140" Minimum="0.01" Maximum="1" Increment="0.05" FormatString="0.0##"
+                                   IsEnabled="{Binding BilliardTable.SnapToGrid}"
+                                   Value="{Binding BilliardTable.GridStep, Mode=TwoWay}" Margin="0,2"
+                                   ToolTip.Tip="Grid step in world units (0.01 to 1)." />
+                </WrapPanel>
+                <Expander Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Header="Disk positions" Margin="0,4,0,2"
+                          HorizontalAlignment="Stretch" IsExpanded="{Binding BilliardDisksShown, Mode=TwoWay}"
+                          ToolTip.Tip="Type the centre (x, y) and radius of each disk, in world units. Enter or leaving the box applies it and makes the layout Custom. Values that break a layout rule are not applied.">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="28,*,*,*" Margin="0,0,14,2">
+                            <TextBlock Grid.Column="1" Text="x" Margin="4,0" />
+                            <TextBlock Grid.Column="2" Text="y" Margin="4,0" />
+                            <TextBlock Grid.Column="3" Text="radius" Margin="4,0" />
+                        </Grid>
+                        <ListBox x:Name="DiskList" ItemsSource="{Binding BilliardDiskRows}" MaxHeight="230" Background="Transparent" Padding="0">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="IsTabStop" Value="False" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BilliardDiskRow">
+                                    <Grid ColumnDefinitions="28,*,*,*" RowDefinitions="Auto,Auto" Margin="0,1,14,1">
+                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Opacity="0.7" />
+                                        <TextBox Grid.Column="1" MinWidth="0" Margin="2,0" Text="{Binding X, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBox Grid.Column="2" MinWidth="0" Margin="2,0" Text="{Binding Y, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBox Grid.Column="3" MinWidth="0" Margin="2,0" Text="{Binding R, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Message}" IsVisible="{Binding HasMessage}"
+                                                   Foreground="#FFCC00" FontSize="11" TextWrapping="Wrap" Margin="4,1" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Expander>
             </Grid>
         </StackPanel>
 

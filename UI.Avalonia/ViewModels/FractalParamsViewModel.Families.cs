@@ -274,11 +274,46 @@ public sealed partial class FractalParamsViewModel
             {
                 GetScene = () => BilliardSceneProvider?.Invoke(_p),
                 ApplyLayout = ApplyTableLayout,
+                GetLayout = () => BilliardLayoutState.Of(_p),
+                SetLayout = SetTableLayout,
+                History = () => BilliardLayoutHistory.For(_p),
                 NewDiskRadius = () => BilliardDiskRadius,
             };
+            _billiardTable = t;
+            t.InsetChanged += (_, _) => SyncDiskRows();
             t.Refresh();
-            return _billiardTable = t;
+            return t;
         }
+    }
+
+    // ── Typed disk positions (#1528) ────────────────────────────────────────
+
+    private bool _billiardDisksShown;
+
+    /// <summary>The typed table is open (its rows exist only then: a layout has up to 256 disks).</summary>
+    public bool BilliardDisksShown
+    {
+        get => _billiardDisksShown;
+        set { this.RaiseAndSetIfChanged(ref _billiardDisksShown, value); SyncDiskRows(); }
+    }
+
+    /// <summary>One row per disk of the layout shown, in the layout's order.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<BilliardDiskRow> BilliardDiskRows { get; } = new();
+
+    private void SyncDiskRows()
+    {
+        var disks = _billiardDisksShown ? BilliardTable?.LayoutDisks : null;
+        int n = disks?.Count ?? 0;
+        while (BilliardDiskRows.Count > n) BilliardDiskRows.RemoveAt(BilliardDiskRows.Count - 1);
+        for (int i = 0; i < n; i++)
+            if (i < BilliardDiskRows.Count) BilliardDiskRows[i].Sync(disks![i]);
+            else BilliardDiskRows.Add(new BilliardDiskRow(i, disks![i], (k, d) => BilliardTable?.ReplaceDisk(k, d)));
+    }
+
+    private void SetTableLayout(BilliardLayoutState s)
+    {
+        _p.BilliardCustomDisks = s.Disks;
+        BilliardGeometry = s.Geometry;   // also re-renders and updates the warning
     }
 
     private void ApplyTableLayout(IReadOnlyList<BilliardDisk> disks, bool commit)

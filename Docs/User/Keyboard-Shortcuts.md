@@ -158,6 +158,9 @@ a suffix such as `[ACCEL OFF]` or `[SA OFF]` so you never forget it is engaged.
 In **Billiard Rays** (#1523) the same inset shows the rays that pass through the hovered pixel, and `Ctrl` + click pins
 them as a set, up to four sets.
 
+In the billiard layout editor (the diagram on the parameters' **Table** page, or the Ray Paths window), `Ctrl` + `Z`
+undoes the last change to the disks and `Ctrl` + `Y` redoes it (#1528). Click the drawing first.
+
 ---
 
 ## Mouse — 3-D

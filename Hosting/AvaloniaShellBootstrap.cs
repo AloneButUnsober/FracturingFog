@@ -1100,6 +1100,17 @@ namespace FracturingFog.Hosting
                     s_renderHost?.Trigger();
                 };
                 inset.NewDiskRadius = () => vs.FractalParameters.BilliardDiskRadius;
+                // #1528 — undo / redo; the Params form's diagram shares this history.
+                inset.GetLayout = () => FracturingFog.Models.BilliardLayoutState.Of(vs.FractalParameters);
+                inset.History = () => FracturingFog.Models.BilliardLayoutHistory.For(vs.FractalParameters);
+                inset.SetLayout = s =>
+                {
+                    if (!IsBilliard()) return;
+                    vs.FractalParameters.BilliardCustomDisks = s.Disks;
+                    vs.FractalParameters.BilliardGeometry = s.Geometry;
+                    RefreshOpenParamEditor(s_paramsWin);
+                    s_renderHost?.Trigger();
+                };
             }
 
             // Palette samplers for MiniDepth (#11 — theme-styled gradient).
