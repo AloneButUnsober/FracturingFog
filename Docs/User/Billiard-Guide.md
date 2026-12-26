@@ -77,6 +77,19 @@ rays arrive in order.
 | `Divergence` / `DivergenceOverPaths` | Where each ray parts from the ray launched next to it. With **Divergence colour** = `GateChange` the lines are the boundary between exit basins, in real space. Random sweeps have no neighbours. |
 | `Escaped` | Rays that leave without crossing any earlier ray in the window are drawn (**Escaped colour**); the rest show only their crossings. The status bar counts escaped / crossing / trapped rays. Few rays escape a mirror array: a reflected ray nearly always crosses its neighbour's incoming path. |
 
+**Counts as crossing** (#1522) sets which crossings stop a ray from counting as escaped. It changes the classes
+only: every crossing is still drawn.
+
+| Counts as crossing | Effect |
+|---|---|
+| `All` (default) | Every crossing counts. Rays that hit a mirror side by side cross just off its surface, one going in and one coming out, so almost none escape: 1 of 1,705 in the default view. |
+| `AwayFromMirrors` | Crossings close to a mirror do not count. **Mirror distance** is in radii of that mirror (default 0.3). The closer the rays are packed, the closer to the mirror these crossings lie, so more rays or a larger distance let more escape. |
+| `NonAdjacentLegs` | A crossing does not count when one ray is on its way to a mirror and the other on its way from the same mirror, however far from the mirror they meet. |
+
+To see it, set **Draw** = `Escaped`, **Counts as crossing** = `NonAdjacentLegs` and **Escaped colour** = `GateDistance`.
+In batch: `--param BilliardRaysMode=5 --param BilliardRaysEscapeRule=2` (0 = All, 1 = AwayFromMirrors with
+`BilliardRaysEscapeDistance`, 2 = NonAdjacentLegs).
+
 Crossings, divergence and the colour values can also drive **Relief 3D** as height.
 
 A ColorGen theme can mix all of these: density, mean bounces, dominant gate, crossings and more are the

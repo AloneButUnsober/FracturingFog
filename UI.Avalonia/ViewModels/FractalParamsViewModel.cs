@@ -348,6 +348,8 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         _raysSelfCross = _p.BilliardRaysSelfCrossings;
         _raysDivValue = _p.BilliardRaysDivergenceValue;
         _raysEscColour = _p.BilliardRaysEscapedColour;
+        _raysEscRule = _p.BilliardRaysEscapeRule;
+        _raysEscDist = _p.BilliardRaysEscapeDistance;
         _raysProgress = _p.BilliardRaysProgress;
         _precLowTier = _p.PrecisionLowTier;
         _precHighTier = _p.PrecisionHighTier;
@@ -2969,7 +2971,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     private static readonly System.Array s_BilliardRayColorSources = System.Enum.GetValues(typeof(BilliardRayColorSource));
     // #1508 — crossings.
     private BilliardRayMode _raysMode;
-    public BilliardRayMode BilliardRaysMode { get => _raysMode; set { Set(ref _raysMode, value); _p.BilliardRaysMode = value; this.RaisePropertyChanged(nameof(RaysShowsCrossings)); this.RaisePropertyChanged(nameof(RaysShowsDivergence)); this.RaisePropertyChanged(nameof(RaysShowsEscaped)); Fire(); } }
+    public BilliardRayMode BilliardRaysMode { get => _raysMode; set { Set(ref _raysMode, value); _p.BilliardRaysMode = value; this.RaisePropertyChanged(nameof(RaysShowsCrossings)); this.RaisePropertyChanged(nameof(RaysShowsDivergence)); this.RaisePropertyChanged(nameof(RaysShowsEscaped)); this.RaisePropertyChanged(nameof(RaysShowsEscapeDistance)); Fire(); } }
     public System.Array BilliardRayModes => s_BilliardRayModes;   // cached (see BilliardGeometries)
     private static readonly System.Array s_BilliardRayModes = System.Enum.GetValues(typeof(BilliardRayMode));
     /// <summary>The crossing controls apply (Crossings / Both).</summary>
@@ -2978,6 +2980,14 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     public bool RaysShowsEscaped => _raysMode == BilliardRayMode.Escaped;
     private BilliardEscapedColour _raysEscColour;
     public BilliardEscapedColour BilliardRaysEscapedColour { get => _raysEscColour; set { Set(ref _raysEscColour, value); _p.BilliardRaysEscapedColour = value; Fire(); } }
+    // #1522 — which crossings count for the class.
+    private BilliardEscapeRule _raysEscRule;
+    public BilliardEscapeRule BilliardRaysEscapeRule { get => _raysEscRule; set { Set(ref _raysEscRule, value); _p.BilliardRaysEscapeRule = value; this.RaisePropertyChanged(nameof(RaysShowsEscapeDistance)); Fire(); } }
+    public System.Array BilliardEscapeRules => s_BilliardEscapeRules;
+    private static readonly System.Array s_BilliardEscapeRules = System.Enum.GetValues(typeof(BilliardEscapeRule));
+    private double _raysEscDist;
+    public double BilliardRaysEscapeDistance { get => _raysEscDist; set { Set(ref _raysEscDist, Clamp(value, 0.0, 10.0)); _p.BilliardRaysEscapeDistance = _raysEscDist; Fire(); } }
+    public bool RaysShowsEscapeDistance => RaysShowsEscaped && _raysEscRule == BilliardEscapeRule.AwayFromMirrors;
     // #1511 — fraction of the sweep emitted.
     private double _raysProgress;
     public double BilliardRaysProgress { get => _raysProgress; set { Set(ref _raysProgress, Clamp(value, 0.0, 1.0)); _p.BilliardRaysProgress = _raysProgress; Fire(); } }

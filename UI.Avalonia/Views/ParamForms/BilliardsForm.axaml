@@ -185,7 +185,7 @@
 
             <!-- Billiard Rays (#1506): the sweep that emits the rays -->
             <Grid IsVisible="{Binding IsBilliardRays}" ColumnDefinitions="160,*"
-                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <CheckBox Grid.Row="0" Grid.Column="1" Content="Show disks"
                           IsChecked="{Binding BilliardRaysShowDisks, Mode=TwoWay}" Margin="0,2"
                           ToolTip.Tip="Draw the mirror disks over the ray density." />
@@ -231,7 +231,19 @@
                           SelectedItem="{Binding BilliardRaysEscapedColour, Mode=TwoWay}"
                           Margin="0,2"
                           ToolTip.Tip="How the escaped rays (no crossing with an earlier ray in the window) are drawn: by the gates between entry and exit, path length or bounces; plain grey; or Hidden to show only the crossings. A ray's class is worked out over the whole play circle, not just the view." />
-                <TextBlock Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" TextWrapping="Wrap" Margin="0,4,0,2"
+                <!-- #1522: what counts as a crossing for the class. -->
+                <TextBlock Grid.Row="8" Grid.Column="0" Text="Counts as crossing:" VerticalAlignment="Center" IsVisible="{Binding RaysShowsEscaped}" />
+                <ComboBox Grid.Row="8" Grid.Column="1" IsVisible="{Binding RaysShowsEscaped}"
+                          ItemsSource="{Binding BilliardEscapeRules}"
+                          SelectedItem="{Binding BilliardRaysEscapeRule, Mode=TwoWay}"
+                          Margin="0,2"
+                          ToolTip.Tip="Which crossings stop a ray from counting as escaped. All: every one; rays that hit a mirror side by side cross right at its surface, so few escape. AwayFromMirrors: only crossings farther from every mirror than the distance below. NonAdjacentLegs: not the ones where one ray on its way to a mirror crosses another on its way from the same mirror. All crossings are still drawn." />
+                <TextBlock Grid.Row="9" Grid.Column="0" Text="Mirror distance:" VerticalAlignment="Center" IsVisible="{Binding RaysShowsEscapeDistance}" />
+                <NumericUpDown Grid.Row="9" Grid.Column="1" IsVisible="{Binding RaysShowsEscapeDistance}"
+                               Minimum="0" Maximum="10" Increment="0.05" FormatString="0.00##"
+                               Value="{Binding BilliardRaysEscapeDistance, Mode=TwoWay}" Margin="0,2"
+                               ToolTip.Tip="Crossings closer than this to a mirror's surface do not count, in radii of that mirror (0.1 = a tenth of its radius)." />
+                <TextBlock Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" TextWrapping="Wrap" Margin="0,4,0,2"
                            Text="Each pixel shows how much ray path crosses it (log scale). Emission order does not change the paths, since rays do not interact; it does decide which rays count as previous for crossings." />
             </Grid>
         </StackPanel>
