@@ -2245,6 +2245,30 @@ The physics is established; FF builds on it (see that doc's §9 novelty table).
   catches a cycle only when its period divides a power of two; they now compare on every iteration
   as Brent's method does (the scalar rows always had).
 
+<a id="reference-orbit-accuracy"></a>
+
+**Accuracy of reference orbits (#1271)**
+
+Used by [OD-Orbit-Accuracy.md](Technical/OD-Orbit-Accuracy.md), `Probes/OdOrbit.cs`, `Probes/OdOrbitProbe.cs` and
+`Server.Tests/S1271ReferenceOrbitAccuracyTests.cs`: a reference orbit's rounding counted as one shift of the centre. Journal and book records are from
+Crossref, 2026-12-27; what was read is said in each entry. The bench-kit minibrot is from [the bench-kit](#fractadyne-bench-kit).
+
+- <a id="munafo-roundoff"></a>**Robert P. Munafo.** *Roundoff Error*, Mu-Ency, 1996-12-03. <https://www.mrob.com/pub/muency/roundofferror.html> (read
+  2026-12-27). The error bound that doubles per step is far too large in practice: the iteration shrinks the errors of earlier steps, and the total is about
+  twice one step's round-off unless an iterate comes near a critical point. FF use: the same statement, with a number per centre.
+- <a id="hammel-yorke-grebogi"></a>**Stephen M. Hammel, James A. Yorke, Celso Grebogi.** *Do numerical orbits of chaotic dynamical processes represent true
+  orbits?* Journal of Complexity 3 (2), 136–145, 1987. DOI [10.1016/0885-064X(87)90024-0](https://doi.org/10.1016/0885-064x(87)90024-0). And *Numerical
+  orbits of chaotic processes represent true orbits*, Bulletin of the American Mathematical Society 19 (2), 465–469, 1988. DOI
+  [10.1090/S0273-0979-1988-15701-1](https://doi.org/10.1090/s0273-0979-1988-15701-1). Only the abstract of the second was read: a rigorous numerical procedure
+  that shows a true orbit staying near a noisy one for a long time. FF use: the idea, no formula.
+- <a id="coven-kan-yorke-1988"></a>**Ethan M. Coven, Ittai Kan, James A. Yorke.** *Pseudo-orbit shadowing in the family of tent maps.* Transactions of the
+  American Mathematical Society 308 (1), 227–241, 1988. DOI [10.1090/S0002-9947-1988-0946440-2](https://doi.org/10.1090/s0002-9947-1988-0946440-2). Abstract
+  read: every noisy orbit of a tent map is close to a true orbit of a tent map with a perhaps slightly larger slope. FF use: the precedent for stating an
+  orbit's error as a change of the parameter.
+- <a id="wilkinson-rounding"></a>**James Hardy Wilkinson.** *Rounding Errors in Algebraic Processes.* SIAM, 2023 (a reissue; the original was reviewed in
+  Mathematics of Computation 18 (88), 675, 1964). DOI [10.1137/1.9781611977523](https://doi.org/10.1137/1.9781611977523). Not read; named as the origin of
+  backward error analysis, for which his Wikipedia article (read 2026-12-27) credits him. FF use: the name and the point of view.
+
 ### Distance estimation, normals, shading
 
 <a id="distance-bound-koebe"></a>
@@ -3439,6 +3463,12 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- <a id="heiland-allen-perturbation-error"></a>**Claude Heiland-Allen, *mandelbrot-perturbation-error*** — a C program in the `fractal-bits`
+  repository on code.mathr.co.uk, named by the Wikibooks page *Fractals/perturbation*
+  (<https://en.wikibooks.org/wiki/Fractals/perturbation>, read 2026-12-27) next to the rule prec = 53 − log2(view radius) bits. The repository
+  refused the automated request (403), so what the program measures is not known here. Possible prior art for
+  [Accuracy of reference orbits](#reference-orbit-accuracy). Added 2026-12-27 (#1271).
 
 - <a id="heggie-1985"></a>**Douglas C. Heggie, *Bifurcation at complex instability*** — Celestial Mechanics 35 (4), 357–382,
   1985, DOI [10.1007/BF01227832](https://doi.org/10.1007/BF01227832). Record checked on Crossref 2026-12-27; the text was not

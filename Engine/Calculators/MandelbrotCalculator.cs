@@ -160,7 +160,8 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     /// <summary>#1840 — log10 zoom past which the reference orbit is built in BigFloat
     /// (tier 3, "AP-PT"). 110 = past Extreme's 1e100 (every view the Extreme tier reaches
     /// keeps the OD orbit, byte-identical; the Unbounded tier, #1861, goes past it); within OD's measured
-    /// clean floor (~1e120, --qdfloorsweep).</summary>
+    /// clean floor: coordinates separate to 1e132 (--qdfloorsweep), and the orbit's rounding is
+    /// 2.3e-16 pixels at 1e110, with the first wrong pixels at about 1e121 (--odorbitprobe, #1271).</summary>
     public double ApReferenceZoomLog10 { get; set; } = DefaultApReferenceZoomLog10;   // #1884: the cluster mirrors it
 
     private DeepComplex CurrentCentreLimbs() => DeepComplex.FromLimbs(
@@ -359,7 +360,8 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
     /// <summary>Zoom threshold above which OD ref orbit is used (else QD).
     /// Wave 2.11 — 8-limb octuple-double centre + reference orbit.
     /// QD ceiling is ~1×10⁶⁴ (coordinate-separation floor, --qdfloorsweep:
-    /// 128/128 distinct at 1e64, collapses at 1e66); OD pushes to ~10¹¹⁶.
+    /// 128/128 distinct at 1e64, collapses at 1e66); OD's is 1e132, and its orbit is
+    /// right to 1e-14 pixels past 1e110 (#1271, Docs/Technical/OD-Orbit-Accuracy.md).
     /// Engaged just below QD's wall so a single zoom step doesn't bounce
     /// off the precision floor.
     /// Verified by `OctupleDoubleTests.RefOrbit_ModerateZoom_OdMatchesQd`:

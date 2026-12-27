@@ -46,6 +46,12 @@ Memory: `project_detail_depth_limit`, `project_viewcamera_input`,
   DD, QD, OD and the GPU's QD against exact arithmetic. With it, a quad-double reference on a small minibrot
   comes back to its nucleus: the p448 view (5.2e33) now stops at its period (448) instead of running to the cap. The square's order of summation is the QD library's
   (`sqr` in `qd_inline.h`; bibliography: Hida, Li and Bailey).
+- **The reference orbits are right to far below a pixel, measured in #1271** (`--odorbitprobe`,
+  [OD-Orbit-Accuracy.md](Technical/OD-Orbit-Accuracy.md)). The distance from the true orbit is the wrong measure: a chaotic
+  orbit leaves the true one after a few hundred steps in any precision, and the picture stays right. All rounding of an orbit
+  acts as one shift of the centre, and that shift is what counts. Over 100,000 steps and more it is at most 1.2e-3 pixels
+  for DD at 1e25, 1.9e-11 for QD at 1e50, 2.3e-26 for OD at 1e100 (2.3e-16 at 1e110), and 1.3e-16 for BigFloat at any depth.
+  Every rounding error is taken exactly, so an error all routes share would show. `S1271ReferenceOrbitAccuracyTests` keeps it so.
 - **The four-lane double-double (`DD4`) multiplied in plain double until #2359:** its product's rounding error
   had the wrong sign. Only a generated calculator's direct frame ("DD-HP4", when the engine and the
   perturbation are off or refuse) uses it: at 1e20 none of 176 sampled counts was right, now all are.
@@ -453,6 +459,7 @@ Run `dotnet FracturingFog.dll <flag>`; each writes a `.out` next to the exe.
 | `--panjitter [step]` | Artefact-free render-consistency test: simulate a horizontal drag at a deep centre, compare consecutive OFF-centre frames beyond the pure pan (inter-frame Δiter/px), FRESH vs RECYCLE. Low = render is stable during navigation. |
 | `--qdfloorsweep` | QD/OD coordinate-separation floor (distinct per-pixel coords vs zoom). Since #1864 in `Probes/QdFloorSweepProbe.cs`, to 1e1000 with the AP and floatexp columns (§10). |
 | `--rebaseprobe` | Rebasing vs QD parity + speedup. |
+| `--odorbitprobe [part...]` | How far the DD / QD / OD / BigFloat reference orbits shift the picture, in pixels; frames against an exact orbit; whether minibrot frames find their period (#1271, #2422). Prints to the console. |
 
 **To capture a repro from a user:** overlay `px WxH`, menu full-limb CX/CY,
 zoom, and roughly where they clicked → `Docs/Nav-Repro-Template.txt` →
@@ -669,7 +676,8 @@ Design, slice by slice: `Docs/Technical/Arbitrary-Precision-DeepZoom.md` (C1–C
   - On a sparse centre (4 QD limbs) OD never collapses: its limbs' independent
     exponents hold centre + offset exactly.
   - On a dense centre (340 digits) OD is clean to 1e132 and collapses at 1e134, so the
-    BigFloat reference at 1e110 has 22 decades of margin.
+    BigFloat reference at 1e110 has 22 decades of margin. The OD orbit is right there too:
+    2.3e-16 pixels off at 1e110, first wrong pixels at about 1e121 (`--odorbitprobe`, #1271).
   - The past-OD coordinates (exact centre at `PrecisionForZoom` + offset, and the
     floatexp deltas) stay 128 / 128 to 1e1000.
 - **End-to-end check against theory** (`S1864DeepMinibrotMaskTests`, #1864).
