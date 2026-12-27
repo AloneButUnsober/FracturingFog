@@ -281,7 +281,7 @@ slices, the bicomplex quadratic); the relational colourings are what FF adds (no
 `Docs/Technical/DualOrbit-Coloring-RnD.md` §8). It sits in the chaotic-scattering / fractal-basin-boundary /
 finite-size-Lyapunov literature, which these entries anchor.
 
-- **Edward Ott, Tamás Tél.** *Chaotic scattering: an introduction.* Chaos 3(4), 1993. Scattering
+- <a id="ott-tel-1993"></a>**Edward Ott, Tamás Tél.** *Chaotic scattering: an introduction.* Chaos 3(4), 417–426, 1993, DOI [10.1063/1.165949](https://doi.org/10.1063/1.165949). Scattering
   functions, escape time, exit basins, angular observables — the vocabulary §3.6's derived scalars
   (`dualOrbitAngle`, `scatteringAngle`, `Δn`) borrow.
 - **Celso Grebogi, Edward Ott, James A. Yorke.** *Fractal basin boundaries, long-lived chaotic
@@ -346,8 +346,39 @@ finite-size-Lyapunov literature, which these entries anchor.
 
 - **Sebastian Müller.** *Classical basis for quantum spectral fluctuations in hyperbolic systems.* European
   Physical Journal B 34, 305 (2003), arXiv:nlin/0303050, <https://arxiv.org/abs/nlin/0303050>. Details checked
-  against the arXiv record. Pairs of periodic orbits with self-crossings, backed by numerics in two billiards
-  (the abstract does not name them; not confirmed here). Same prior-art role as Braun et al. 2002 above (#1512).
+  against the arXiv record. Pairs of periodic orbits with self-crossings, backed by numerics in two billiards:
+  the desymmetrized diamond billiard and the cardioid billiard (confirmed in the arXiv text, 2026-12-27). Same
+  prior-art role as Braun et al. 2002 above (#1512). Its crossing density with the factor sin ε (16) is prior art
+  for the crossing-angle colour (#1527).
+
+<a id="billiard-crossings"></a>
+
+**Crossings of trajectories (Billiard Rays prior-art pass, #1527)**
+
+Used for the prior-art table in [Theoretical-Fractal-RnD.md](Technical/Theoretical-Fractal-RnD.md) §2.5. FF uses no formula or code from these works. Journal records
+are from Crossref, 2026-12-27; "read in part" means passages of the arXiv text.
+
+- <a id="phalempin-2024"></a>**Maxence Phalempin.** *Limit Theorems for Self-Intersecting Trajectories in Z-Extensions.* Communications in Mathematical Physics 405 (5), 128,
+  2024. DOI [10.1007/s00220-024-04972-1](https://doi.org/10.1007/s00220-024-04972-1); arXiv:2201.01980. Read in part. The limit constant is the mean number of
+  crossings of two independent trajectories: the prior art for counting crossings between different rays.
+- <a id="pene-2014"></a>**Françoise Pène.** *Self-intersections of trajectories of the Lorentz process.* Discrete and Continuous Dynamical Systems 34 (11), 4781–4806, 2014.
+  DOI [10.3934/dcds.2014.34.4781](https://doi.org/10.3934/dcds.2014.34.4781); arXiv:1304.0884. Read in part, through a summary. Self-crossings grow as t log t.
+- <a id="jung-sardari-2023"></a>**Junehyuk Jung, Naser Talebizadeh Sardari.** *Intersecting geodesics on the modular surface.* Algebra & Number Theory 17 (7), 1325–1357, 2023.
+  DOI [10.2140/ant.2023.17.1325](https://doi.org/10.2140/ant.2023.17.1325); arXiv:2101.08768. Read in part, through a summary. Crossing angles between two families
+  of closed geodesics follow sin θ.
+- <a id="muller-2007"></a>**Sebastian Müller, Stefan Heusler, Petr Braun, Fritz Haake.** *Semiclassical approach to chaotic quantum transport.* New Journal of Physics 9 (1), 12, 2007.
+  DOI [10.1088/1367-2630/9/1/012](https://doi.org/10.1088/1367-2630/9/1/012); arXiv:cond-mat/0610560. Read in part. Encounters between two different trajectories
+  through an open cavity.
+- <a id="albers-2024"></a>**Thijs Albers, Stijn Delnoij, Nico Schramma, Maziyar Jalaal.** *Billiards with Spatial Memory.* Physical Review Letters 132 (15), 157101, 2024. DOI
+  [10.1103/PhysRevLett.132.157101](https://doi.org/10.1103/PhysRevLett.132.157101); arXiv:2307.01734. Read through a summary. A ball that reflects off its own past path.
+- <a id="dong-2026"></a>**Anji Dong, Colin Edsey, Shuta Iwai, Alexandru Zaharescu.** *Self-intersection Points of Billiard Trajectories in a Square with Small Pockets.* arXiv:2609.29659,
+  <https://arxiv.org/abs/2609.29659>. Preprint of August 2026, read in part, through a summary. Exact number of self-crossings before the ball enters a pocket.
+- <a id="kaplan-2002"></a>**Lev Kaplan.** *Statistics of Branched Flow in a Weak Correlated Random Potential.* Physical Review Letters 89 (18), 184103, 2002. DOI
+  [10.1103/PhysRevLett.89.184103](https://doi.org/10.1103/PhysRevLett.89.184103); arXiv:nlin/0206040. Record and search summary only. Densities of ray flow.
+- <a id="joyce-1975"></a>**W. B. Joyce.** *Sabine's reverberation time and ergodic auditoriums.* Journal of the Acoustical Society of America 58 (3), 643–655, 1975. DOI
+  [10.1121/1.380711](https://doi.org/10.1121/1.380711). Record and search summary only. Rooms as billiards, path lengths of single rays.
+- <a id="seoane-sanjuan-2013"></a>**Jesús M. Seoane, Miguel A. F. Sanjuán.** *New developments in classical chaotic scattering.* Reports on Progress in Physics 76 (1), 016001 (online December
+  2012). DOI [10.1088/0034-4885/76/1/016001](https://doi.org/10.1088/0034-4885/76/1/016001). Record and search summary only. Review.
 
 <a id="glasser-2007-mpipks"></a>
 

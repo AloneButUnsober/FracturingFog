@@ -255,7 +255,7 @@ log density is coloured like the Buddhabrot composite, disks drawn on top. Rays 
 order does not change a still; it matters only for the crossing slices (#1508, #1510). Rasterising by row
 band in fixed ray order keeps the image identical across core counts and between live, batch and export.
 Every sweep parameter rides the region snapshot / `--param`. Density plots of billiard trajectories are
-standard; the crossing statistics planned in S3–S5 still need a prior-art check (#1512).
+standard; for the crossing statistics of S3–S5 see the prior-art pass (#1527) at the end of this section.
 S2 (#1507) adds `BilliardRaysColorSource`: brightness stays the log density, the hue comes from either the
 length-weighted mix of the rays' exit-gate colours (`Gate`: each exit basin's flow in its own colour, trapped
 rays grey) or the length-weighted mean of one per-ray value (bounces, path length, entry / exit angle,
@@ -304,11 +304,28 @@ Drawing billiard rays in real space is long established: ray tracing of reflecti
 MPI-PKS interactive tracer of the Sweet-Ott-Yorke spheres (Glasser 2007), and the density of many rays is ordinary
 accumulation rendering. Statistics of trajectory **self-crossings** are an established subject in periodic-orbit
 theory (Braun, Heusler, Müller and Haake 2002; Müller 2003). Neighbour divergence is the real-space reading of
-the launch map's sensitivity to initial conditions (the uncertainty exponent above). A limited search (web,
-arXiv) found no prior treatment of crossings *between different rays* in sweep order, coloured by their
-bounce-count difference, or of the escaped-without-crossing class. That is a note on what was searched, not a
-claim of originality: FF calls them visualisation choices built on the work above, and the check can be
-redone with a fuller literature search.
+the launch map's sensitivity to initial conditions (the uncertainty exponent above). The limited search done
+then found nothing on crossings between different rays. The fuller pass below corrects that.
+
+**Prior-art pass (#1527, 2026-12-27).** Crossings between *different* trajectories are an established subject. The S7 note missed it.
+
+| What Billiard Rays shows | Closest published work found | What we did not find |
+|---|---|---|
+| How often two rays cross | [Phalempin 2024](../Resources-Bibliography.md#phalempin-2024): the growth of self-crossings in a Lorentz gas (particles among fixed disks) is set by the mean number of crossings of two *independent* trajectories. [Pène 2014](../Resources-Bibliography.md#pene-2014) proves t log t growth for the gas on a plane lattice | Counts limited to a window of the rays fired just before |
+| At what angle they cross | [Müller 2003](../Resources-Bibliography.md#muller-2003): crossing density of a trajectory with itself, with the factor sin ε. [Jung & Sardari 2023](../Resources-Bibliography.md#jung-sardari-2023): sin θ for crossings between two families of closed geodesics on a curved surface | The angle as a pixel colour |
+| Two rays that nearly meet | [Müller, Heusler, Braun & Haake 2007](../Resources-Bibliography.md#muller-2007): encounters between two different trajectories through an open chaotic cavity set its conductance variance | - |
+| Difference in bounce count at a crossing | - | Any treatment. Bounce counts in room acoustics ([Joyce 1975](../Resources-Bibliography.md#joyce-1975)) and chaotic scattering belong to one ray |
+| Escaped: leaves without crossing an earlier ray | [Albers et al. 2024](../Resources-Bibliography.md#albers-2024): a billiard ball that bounces off its *own* past path until it is trapped. [Dong et al. 2026](../Resources-Bibliography.md#dong-2026): self-crossings counted until the ball leaves through a pocket | A class of rays defined by not crossing *other* rays |
+| Many rays drawn as a density | Usual practice; [Kaplan 2002](../Resources-Bibliography.md#kaplan-2002) studies the bright branches of ray flow in a random potential | - |
+
+*Searched:* web and arXiv, in English, for ray crossings in billiards and open scattering, the Lorentz gas, geodesics on curved surfaces, semiclassical transport, caustics
+and branched flow, multiple scattering at high frequency, room acoustics, sequential rays that stop at earlier rays, and art or software that draws billiard rays.
+*Not searched:* MathSciNet, theses, printed books, patents, other languages. The reviews by [Ott & Tél 1993](../Resources-Bibliography.md#ott-tel-1993) and
+[Seoane & Sanjuán 2013](../Resources-Bibliography.md#seoane-sanjuan-2013) were checked by record or abstract, not read through.
+
+*Reading:* crossings between rays, their number and their angles are not FF's idea. Colouring them by the bounce difference and the escaped class are FF's choices
+for a picture. They depend on the firing order and on the window, so they are not properties of the billiard. No paper with them turned up. That is a report
+on this search, not a claim that they are new.
 
 **Status:** S1–S5 shipped (#1440–#1444); epic #1439 complete.
 
@@ -1636,3 +1653,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-27** — §5: spike #2183 done, go ([Parabolic-Beyond-Quadratic-Spike.md](Parabolic-Beyond-Quadratic-Spike.md)); #930 rescoped. Buff & Epstein, Lanford & Yampolsky, Dudko & Sauzin, Milnor's lecture notes and OEIS A340844 credited; Shishikura 2000, McMullen 2000 and Oudkerk 1999 listed, not read.
 - **2026-12-27** — §2.13 added: spike #2190 done, go ([Early-Universe-Spike.md](Early-Universe-Spike.md)); slice #2416. Sources under *Early universe* in the bibliography; the values the issue marked as recalled were read from the papers.
 - **2026-12-27** — §2.14 added: spike #2191 done, go ([EOW-Branes-Spike.md](EOW-Branes-Spike.md)); slice #2419, bug #2418. The issue's note that no paper links limit set, dimension and holography is corrected: Dong, Maguire, Maloney & Maxfield 2018 do, for closed surfaces.
+- **2026-12-27** — §2.5: Billiard Rays prior-art pass (#1527). The S7 note is corrected: crossings between different trajectories, and their angles, have been studied. Nothing found on the bounce difference at a crossing or on the escaped class.
