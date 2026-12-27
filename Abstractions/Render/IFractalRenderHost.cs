@@ -559,6 +559,11 @@ namespace FracturingFog.Render
         /// preview stays smooth during the drag.</summary>
         void SetSelectionBox(int? x, int? y, int? w, int? h);
 
+        /// <summary>#1438 — mark something found in the shown view with a rectangle in render
+        /// pixels (Explore's Detect period), or clear it with null. Drawn like the drag rectangle;
+        /// it goes away by itself when the view changes.</summary>
+        void SetMarkerBox((int X, int Y, int W, int H)? box) { }
+
         /// <summary>Compile the Roslyn-backed UserEquation source. Returns
         /// (true, null) on success; (false, error) when the compiler rejects
         /// it. Used by promoted registered-equation pickers in the shell.</summary>

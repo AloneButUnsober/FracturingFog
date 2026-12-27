@@ -327,6 +327,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
                 this.RaisePropertyChanged(nameof(IsCategorical));
                 this.RaisePropertyChanged(nameof(IsPrimeBands));   // #1634
                 this.RaisePropertyChanged(nameof(IsBivariate));    // #2266
+                RaiseCanRandomize();                               // #872
                 FieldChanged();
             }
         }
@@ -738,10 +739,10 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
 
     // ── Randomize (Phase C / F12; Kind-aware extras #83) ──────────────────
     //
-    // One-click random theme. The palette is always a golden-ratio hue walk
+    // One-click random theme. The palette (optional since #872) is a golden-ratio hue walk
     // (maximally-spaced hues, no two stops close on the wheel) with jittered
     // saturation/value. On top of that, the extras randomized depend on the
-    // current Kind and the three toggles below:
+    // current Kind and the switches below:
     //   • Cycle settings   — all Kinds except Gradient.
     //   • 3D light rig      — Phong3D / Pbr3D.
     //   • Phong extras      — Phong3D only.
@@ -764,13 +765,67 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _randomExperimental, value);
     }
 
+    // #872 — each part of the theme is its own choice; all on is the whole theme. The seed gives a part the same
+    // values whichever other parts are on, except that light and in-set colours follow the stops in use.
+
+    private bool _randomIncludeStops = true;
+    /// <summary>Off: the colour stops stay, and light and in-set colours are picked from them (#872).</summary>
+    public bool RandomIncludeStops
+    {
+        get => _randomIncludeStops;
+        set { this.RaiseAndSetIfChanged(ref _randomIncludeStops, value); RaiseCanRandomize(); }
+    }
+
+    private bool _randomIncludeCycle = true;
+    /// <summary>Offset, density, speed, wrap and effects; every Kind but Gradient (#872).</summary>
+    public bool RandomIncludeCycle
+    {
+        get => _randomIncludeCycle;
+        set { this.RaiseAndSetIfChanged(ref _randomIncludeCycle, value); RaiseCanRandomize(); }
+    }
+
+    private bool _randomIncludeLights = true;
+    /// <summary>Phong / PBR light directions, shininess, strengths, steepness and ambient; the colours have their own switch (#872).</summary>
+    public bool RandomIncludeLights
+    {
+        get => _randomIncludeLights;
+        set { this.RaiseAndSetIfChanged(ref _randomIncludeLights, value); RaiseCanRandomize(); }
+    }
+
+    private bool _randomIncludeMaterial = true;
+    /// <summary>PBR lighting mode, glow and material bands (#872).</summary>
+    public bool RandomIncludeMaterial
+    {
+        get => _randomIncludeMaterial;
+        set { this.RaiseAndSetIfChanged(ref _randomIncludeMaterial, value); RaiseCanRandomize(); }
+    }
+
+    private bool _randomIncludeTrap = true;
+    /// <summary>Orbit trap shape, scale, power and interior (#872).</summary>
+    public bool RandomIncludeTrap
+    {
+        get => _randomIncludeTrap;
+        set { this.RaiseAndSetIfChanged(ref _randomIncludeTrap, value); RaiseCanRandomize(); }
+    }
+
+    /// <summary>#872 — some part that this Kind has is switched on.</summary>
+    public bool CanRandomize =>
+        RandomIncludeStops || RandomIncludeInterpolation || RandomIncludePostFx || RandomIncludeInSet
+        || (RandomIncludeCycle && !IsGradient)
+        || (Show3D && (RandomIncludeLights || RandomInclude3DLightColor))
+        || (RandomIncludeMaterial && IsPbr)
+        || (RandomIncludeTrap && IsOrbitTrap)
+        || (RandomIncludeSceneLightColor && _viewParams != null);
+
+    private void RaiseCanRandomize() => this.RaisePropertyChanged(nameof(CanRandomize));
+
     private bool _randomIncludeInSet = true;
     /// <summary>On (default): Randomize includes an In-set (interior) colour.
     /// Off: the In-set section is left untouched by Randomize (#83).</summary>
     public bool RandomIncludeInSet
     {
         get => _randomIncludeInSet;
-        set => this.RaiseAndSetIfChanged(ref _randomIncludeInSet, value);
+        set { this.RaiseAndSetIfChanged(ref _randomIncludeInSet, value); RaiseCanRandomize(); }
     }
 
     private bool _randomIncludePostFx;
@@ -784,6 +839,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _randomIncludePostFx, value);
+            RaiseCanRandomize();
             UseBrightness = value;
             UseContrast = value;
             UseAdaptive = value;
@@ -797,7 +853,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
     public bool RandomIncludeInterpolation
     {
         get => _randomIncludeInterpolation;
-        set => this.RaiseAndSetIfChanged(ref _randomIncludeInterpolation, value);
+        set { this.RaiseAndSetIfChanged(ref _randomIncludeInterpolation, value); RaiseCanRandomize(); }
     }
 
     private bool _randomInclude3DLightColor = true;
@@ -808,7 +864,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
     public bool RandomInclude3DLightColor
     {
         get => _randomInclude3DLightColor;
-        set => this.RaiseAndSetIfChanged(ref _randomInclude3DLightColor, value);
+        set { this.RaiseAndSetIfChanged(ref _randomInclude3DLightColor, value); RaiseCanRandomize(); }
     }
 
     private bool _randomIncludeSceneLightColor = true;
@@ -820,7 +876,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
     public bool RandomIncludeSceneLightColor
     {
         get => _randomIncludeSceneLightColor;
-        set => this.RaiseAndSetIfChanged(ref _randomIncludeSceneLightColor, value);
+        set { this.RaiseAndSetIfChanged(ref _randomIncludeSceneLightColor, value); RaiseCanRandomize(); }
     }
 
     private string _randomSeedText = "";
@@ -846,6 +902,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
 
     private void RandomizePalette()
     {
+        if (!CanRandomize) return;
         int seed = (UseRandomSeed
                     && int.TryParse((RandomSeedText ?? "").Trim(), out int userSeed)
                     && userSeed > 0)
@@ -859,21 +916,22 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
         // its extras — Post-FX and the live SCENE lights (#524) — which the core
         // does not touch; those draw from a separate rng seeded off the same seed
         // so the whole result stays reproducible.
-        var def = FracturingFog.Imaging.RandomThemeGenerator.Generate(Kind, seed, wild);
+        var def = FracturingFog.Imaging.RandomThemeGenerator.Generate(Kind, seed, wild,
+            palette: RandomIncludeStops ? null : Stops.Select(s => (s.R, s.G, s.B)).ToList());
         var extrasRng = new Random(seed);
 
         _suppressChange = true;
         try
         {
-            // Stops always. Build a palette list for the scene-light extra below.
-            var pal = new List<(byte R, byte G, byte B)>(def.Stops.Count);
-            Stops.Clear();
-            foreach (var s in def.Stops)
+            if (RandomIncludeStops)
             {
-                Stops.Add(new ColorStopRowVm(
-                    new ColorStopDef { Position = s.Position, R = s.R, G = s.G, B = s.B }, this));
-                pal.Add((s.R, s.G, s.B));
+                Stops.Clear();
+                foreach (var s in def.Stops)
+                    Stops.Add(new ColorStopRowVm(
+                        new ColorStopDef { Position = s.Position, R = s.R, G = s.G, B = s.B }, this));
             }
+            // For the scene lights below.
+            var pal = Stops.Select(s => (s.R, s.G, s.B)).ToList();
 
             if (RandomIncludeInterpolation)
             {
@@ -884,7 +942,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
                 PaletteGamma = def.PaletteGamma;
             }
 
-            if (Kind != ColorThemeKindDef.Gradient)
+            if (RandomIncludeCycle && Kind != ColorThemeKindDef.Gradient)
             {
                 ColorOffset = (decimal)def.ColorOffset;
                 ColorDensity = (decimal)def.ColorDensity;
@@ -900,18 +958,23 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
 
             if (Kind == ColorThemeKindDef.Phong3D || Kind == ColorThemeKindDef.Pbr3D)
             {
-                Steepness = (decimal)def.Steepness;
-                Ambient = (decimal)def.Ambient;
+                bool place = RandomIncludeLights;   // #872
+                if (place)
+                {
+                    Steepness = (decimal)def.Steepness;
+                    Ambient = (decimal)def.Ambient;
+                    UseRim = def.RimLight != null;
+                }
                 // #524 — light COLOUR is an opt-out scope; when off keep the current
                 // colours but still take the generated placement + shininess.
                 bool colour = RandomInclude3DLightColor;
-                if (def.KeyLight != null) ApplyLightFromDef(KeyLight, def.KeyLight, colour);
-                if (def.FillLight != null) ApplyLightFromDef(FillLight, def.FillLight, colour);
-                UseRim = def.RimLight != null;
-                if (UseRim) ApplyLightFromDef(RimLight, def.RimLight!, colour);
+                if (def.KeyLight != null) ApplyLightFromDef(KeyLight, def.KeyLight, place, colour);
+                if (def.FillLight != null) ApplyLightFromDef(FillLight, def.FillLight, place, colour);
+                // A kept rim light takes the fill light's new colour when the seed has no rim of its own.
+                if (UseRim && (def.RimLight ?? def.FillLight) is { } rim) ApplyLightFromDef(RimLight, rim, place, colour);
             }
 
-            if (Kind == ColorThemeKindDef.Phong3D)
+            if (RandomIncludeLights && Kind == ColorThemeKindDef.Phong3D)
             {
                 KeySpec = (decimal)def.KeySpecScale;
                 FillSpec = (decimal)def.FillSpecScale;
@@ -920,7 +983,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
                 RimDiff = (decimal)def.RimDiffScale;
             }
 
-            if (Kind == ColorThemeKindDef.Pbr3D)
+            if (RandomIncludeMaterial && Kind == ColorThemeKindDef.Pbr3D)
             {
                 PbrLightingMode = def.PbrLightingMode;
                 GlowExponent = (decimal)def.GlowBoostExponent;
@@ -931,7 +994,7 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
                         new PbrMaterialBandDef { UpperT = b.UpperT, Metal = b.Metal, Roughness = b.Roughness }, this));
             }
 
-            if (Kind == ColorThemeKindDef.OrbitTrap)
+            if (RandomIncludeTrap && Kind == ColorThemeKindDef.OrbitTrap)
             {
                 TrapShape = def.TrapShape;
                 TrapScale = def.TrapScale;
@@ -959,7 +1022,9 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
         }
         finally { _suppressChange = false; }
 
-        Description = $"Random theme (seed {seed}, {(wild ? "experimental" : "artful")})";
+        // #872 — a theme that keeps its stops keeps its description; the seed is in its field.
+        if (RandomIncludeStops)
+            Description = $"Random theme (seed {seed}, {(wild ? "experimental" : "artful")})";
         RandomSeedText = seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
         FieldChanged();
         RaiseLightsChanged();
@@ -978,19 +1043,17 @@ public sealed partial class ColorThemeEditorViewModel : ViewModelBase
     private static byte RandByte(Random r) => (byte)r.Next(0, 256);
 
     // #777 — copy one generated light (LightSourceDef, 0..1 float colours) onto a
-    // VM light row. Placement + shininess always; colours only when includeColour
+    // VM light row. Placement + shininess when place (#872); colours only when includeColour
     // (the #524 opt-out keeps hand-picked light colours while re-rolling the rig).
-    private static void ApplyLightFromDef(LightSourceRowVm light, LightSourceDef d, bool includeColour)
+    private static void ApplyLightFromDef(LightSourceRowVm light, LightSourceDef d, bool place, bool includeColour)
     {
-        light.Lx = d.Lx;
-        light.Ly = d.Ly;
-        light.Lz = d.Lz;
+        if (place) { light.Lx = d.Lx; light.Ly = d.Ly; light.Lz = d.Lz; }
         if (includeColour)
         {
             light.DiffR = ToByte(d.DiffR); light.DiffG = ToByte(d.DiffG); light.DiffB = ToByte(d.DiffB);
             light.SpecR = ToByte(d.SpecR); light.SpecG = ToByte(d.SpecG); light.SpecB = ToByte(d.SpecB);
         }
-        light.Shininess = (int)Math.Clamp(d.Shininess, 1f, 512f);
+        if (place) light.Shininess = (int)Math.Clamp(d.Shininess, 1f, 512f);
     }
 
     private static byte ToByte(float unit01) => (byte)Math.Clamp((int)Math.Round(unit01 * 255f), 0, 255);
@@ -2700,7 +2763,16 @@ public sealed class LightSourceRowVm : ReactiveObject
 
 public enum MessageSeverity { Info, Warning, Error, Question }
 
-public sealed class ThemeMessageEventArgs : EventArgs
+/// <summary>#1438 — a save-region request: the Finder's morph path (null when there is none for
+/// this view's type) and whether the dialog offers it ticked.</summary>
+public sealed class SaveRegionEventArgs : ThemeMessageEventArgs
+{
+    public SaveRegionEventArgs(string title, string body, MessageSeverity severity) : base(title, body, severity) { }
+    public System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Explore.MorphPathStep>? MorphPath { get; init; }
+    public bool IncludeMorphPath { get; init; }
+}
+
+public class ThemeMessageEventArgs : EventArgs
 {
     public ThemeMessageEventArgs(string title, string body, MessageSeverity severity)
     {

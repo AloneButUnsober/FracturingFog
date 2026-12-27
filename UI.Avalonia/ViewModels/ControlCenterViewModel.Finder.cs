@@ -18,6 +18,9 @@
 //              its embedded Julia set doubles the pattern; clicks stack layers.
 //              The morph path is plain navigation, so the existing Video zoom /
 //              --video-motion zoom into the final view renders it.
+//              #1438: the path is a list of views (MorphPathStep). Clicking one goes
+//              back to it, Clear empties it, Save keeps it with a region, and the
+//              Julia morph video motion flies through it (MorphFlight).
 //   S7 (#1191) Multibrot, Burning Ship, Tricorn and User Equation get Zoom to
 //              minibrot / Snap to spiral / Julia morph through the R² Newton
 //              engine — see ControlCenterViewModel.General.cs.
@@ -71,12 +74,13 @@ public sealed partial class ControlCenterViewModel
     /// <summary>Morph target reach around the click, in screen pixels.</summary>
     public const int MorphPickRadiusPx = 48;
 
-    // One entry per morph layer: its path line and the first-render iteration
-    // hint it was applied with (restored when Undo returns to that layer —
-    // Back itself clears the hint).
-    private readonly System.Collections.Generic.List<(string Line, int Iterations)> _morphSteps = new();
+    // #1438 — the path: the view before the first step, then each layer with the first-render
+    // iteration hint it was applied with. _morphAt is the one last gone to; a new step from an
+    // earlier layer replaces the ones after it. _morphType is the family the path belongs to.
+    private readonly System.Collections.Generic.List<MorphPathStep> _morphSteps = new();
+    private int _morphAt;
+    private FractalType _morphType;
     private bool _isMorphing;
-    private string _morphPathText = "";
 
     /// <summary>True while Julia morph keeps re-arming the click after each step.</summary>
     public bool IsMorphing
@@ -85,25 +89,38 @@ public sealed partial class ControlCenterViewModel
         private set => this.RaiseAndSetIfChanged(ref _isMorphing, value);
     }
 
-    /// <summary>The morph path so far, one line per step.</summary>
-    public string MorphPathText
+    /// <summary>#1438 — the morph path so far, one clickable entry per view (the start view first).</summary>
+    public System.Collections.ObjectModel.ObservableCollection<MorphPathEntry> MorphPathEntries { get; } = new();
+
+    public bool HasMorphSteps => _morphSteps.Count > 1;
+
+    public ReactiveCommand<Unit, Unit> ClearMorphPathCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> SaveMorphPathCommand { get; private set; } = null!;
+    public ReactiveCommand<int, Unit> GoToMorphStepCommand { get; private set; } = null!;
+
+    private bool _showDetectedPeriod = true;
+
+    /// <summary>#1438 — Detect period also marks the minibrot it finds with a box on the picture.</summary>
+    public bool ShowDetectedPeriod
     {
-        get => _morphPathText;
-        private set => this.RaiseAndSetIfChanged(ref _morphPathText, value);
+        get => _showDetectedPeriod;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _showDetectedPeriod, value);
+            if (!value) Shell.Main.RenderHost.SetMarkerBox(null);
+        }
     }
-
-    public bool HasMorphSteps => _morphSteps.Count > 0;
-
-    // #2193 — the morph path as views (the view before the first step, then each layer),
-    // for the camera path editor's Julia morph import.
-    private readonly System.Collections.Generic.List<FracturingFog.Abstractions.Animation.View2DKey> _morphKeys = new();
 
     /// <summary>#2193 — the session's morph path as 2D camera keys: the view before the
     /// first step, then each layer (empty when there are no steps).</summary>
     public System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Animation.View2DKey> MorphPathKeys
-        => _morphSteps.Count > 0 && _morphKeys.Count == _morphSteps.Count + 1
-            ? _morphKeys.ConvertAll(k => k.Clone())
+        => HasMorphSteps ? MorphPath.Keys(_morphSteps)
             : System.Array.Empty<FracturingFog.Abstractions.Animation.View2DKey>();
+
+    /// <summary>#1438 — a copy of the path to save with a region of the live view, or null when
+    /// there is none for the live fractal type.</summary>
+    public System.Collections.Generic.List<MorphPathStep>? MorphPathForSaving()
+        => HasMorphSteps && _morphType == Shell.Main.ViewState.FractalType ? MorphPath.Clone(_morphSteps) : null;
 
     private string _angleText = "";
     private string _angleInfo = "e.g. .(001)  .0(01)  .01(10)  1/7";
@@ -177,6 +194,10 @@ public sealed partial class ControlCenterViewModel
         GoToAngleCommand      = ReactiveCommand.CreateFromTask(GoToAngleAsync, idle);
         JuliaMorphCommand     = ReactiveCommand.Create(ArmJuliaMorph, idle);
         UndoMorphStepCommand  = ReactiveCommand.Create(UndoMorphStep, idle);
+        ClearMorphPathCommand = ReactiveCommand.Create(ClearMorphPath, idle);   // #1438
+        SaveMorphPathCommand  = ReactiveCommand.Create(() => Shell.SaveMorphPathAsRegion(), idle);
+        GoToMorphStepCommand  = ReactiveCommand.Create<int>(GoToMorphStep, idle);
+        if (Shell.RecalledMorphPath is { } recalled) LoadMorphPath(recalled.Path, recalled.Type);
         InitExplore();
         InitLoop();
         InitLocationCopy();
@@ -259,6 +280,8 @@ public sealed partial class ControlCenterViewModel
     {
         if (!TryFinderView(out var v)) return Task.CompletedTask;
         FinderStatus = "Scanning…";
+        bool show = ShowDetectedPeriod;
+        Shell.Main.RenderHost.SetMarkerBox(null);
         return RunFinderAsync(async ct =>
         {
             var d = await Task.Run(() => v.Deep
@@ -272,7 +295,42 @@ public sealed partial class ControlCenterViewModel
                 PeriodStop.BallTooLarge => $"No period found within {d.Iterations} iterations (zoom {z}). Zoom in and retry.",
                 _                       => $"No period up to {PeriodDetector.DefaultMaxPeriod:N0} (zoom {z}).",
             };
+            if (show && d.Stop == PeriodStop.Found) await ShowDetectedAsync(v, d.Period, ct);   // #1438
         });
+    }
+
+    // #1438 — Detect period's box. The scan's number is a bound for the whole view and has no place
+    // in it, so the box marks the first minibrot whose nucleus is really there (Zoom to minibrot's
+    // search), and the readout says so when its period is another one.
+    private async Task ShowDetectedAsync(FinderView v, int candidate, CancellationToken ct)
+    {
+        string scan = FinderStatus;
+        FinderStatus = $"Lowest period candidate in view: {candidate}. Looking for the minibrot to mark…";
+        var vs = Shell.Main.ViewState;
+        var (w, h) = Shell.Main.RenderHost.LastPresentedSize;
+        int period = 0;
+        (int X, int Y, int W, int H)? box = null;
+        if (v.Deep)
+        {
+            var deep = await Task.Run(() => DeepNucleusFinder.FindMinibrot(v.Exact, v.RadiusLog10, ct: ct), ct);
+            if (deep.Found) { period = deep.Period; box = MinibrotBox.For(deep, vs, w, h); }
+        }
+        else
+        {
+            var found = await Task.Run(() => NucleusFinder.FindMinibrot(v.Centre, v.Radius, ct: ct), ct);
+            if (found.Found) { period = found.Period; box = MinibrotBox.For(found, vs, w, h); }
+        }
+        // The view moved while the search ran: its box would mark the wrong place.
+        bool sameView = vs.ZoomLog10.Equals(v.Deep ? v.ZoomLog10 : Math.Log10(v.Zoom)) && vs.GetCenter().Equals(v.Centre);
+        if (box is not { } b || !sameView)
+        {
+            FinderStatus = sameView ? scan + " None could be confirmed here, so nothing is marked." : scan;
+            return;
+        }
+        Shell.Main.RenderHost.SetMarkerBox(b);
+        FinderStatus = period == candidate
+            ? $"Period {period} (zoom {v.ZoomText}): the box marks its minibrot."
+            : $"Lowest period candidate in view: {candidate} (zoom {v.ZoomText}). The box marks the first minibrot really here: period {period}.";
     }
 
     private Task ZoomToMinibrotAsync()
@@ -841,18 +899,27 @@ public sealed partial class ControlCenterViewModel
             FinderStatus = $"The period-{period} minibrot there is not deeper than this view — click further out in the pattern.";
             return;
         }
+        var vs = Shell.Main.ViewState;
+        if (_morphSteps.Count > 0 && _morphType != vs.FractalType) _morphSteps.Clear();   // another family's path
+        int dropped = 0;
         if (_morphSteps.Count == 0)
         {
-            _morphKeys.Clear();
-            _morphKeys.Add(FracturingFog.Abstractions.Animation.View2DTrack.KeyFromView(Shell.Main.ViewState, 0.0));   // #2193
+            _morphType = vs.FractalType;
+            _morphSteps.Add(MorphPathStep.FromView(vs, 0, vs.IterLocked ? 0 : vs.PreferredIterations));
+        }
+        else if (_morphAt < _morphSteps.Count - 1)
+        {
+            // #1438 — a step taken from an earlier layer: the path branches there.
+            dropped = _morphSteps.Count - 1 - _morphAt;
+            _morphSteps.RemoveRange(_morphAt + 1, dropped);
         }
         string note = ApplyPlan(step.Plan);
-        _morphKeys.Add(FracturingFog.Abstractions.Animation.View2DTrack.KeyFromView(Shell.Main.ViewState, 0.0));   // #2193
+        if (dropped > 0) note = $" It replaces the {(dropped == 1 ? "layer" : $"{dropped} layers")} after layer {_morphAt}.{note}";
         string z = FracturingFog.ViewState.ZoomLog.Format(step.Plan.Zoom, step.Plan.ZoomLog10, 4);
-        _morphSteps.Add(($"{_morphSteps.Count + 1}. period {period} → zoom {z}", step.Plan.PreferredIterations));
-        MorphPathText = MorphPathLines();
-        this.RaisePropertyChanged(nameof(HasMorphSteps));
-        _morphLayerStatus = $"Morph layer {_morphSteps.Count}: toward the period-{period} minibrot, zoom {z} ({step.Plan.Quality.Name}).";
+        _morphSteps.Add(MorphPathStep.FromView(vs, period, step.Plan.PreferredIterations));
+        _morphAt = _morphSteps.Count - 1;
+        RefreshMorphEntries();
+        _morphLayerStatus = $"Morph layer {_morphAt}: toward the period-{period} minibrot, zoom {z} ({step.Plan.Quality.Name}).";
         _morphLayerNote = note;
         // #1827 — the next click waits for this layer's frame (OnMorphFrameCompleted re-arms).
         HookMorphFrames();
@@ -880,35 +947,98 @@ public sealed partial class ControlCenterViewModel
         });
     }
 
+    // Drop the last layer and show the one before it. #1438: by its own view, not by Back, so it
+    // is right after the user has gone somewhere else in between.
     private void UndoMorphStep()
     {
-        if (_morphSteps.Count == 0) return;
-        if (!Shell.GoBack()) return;
-        // #1827 — Back re-renders the previous layer; until its frame is on screen the window
-        // may still show the undone one, so the pick waits for it as after a step.
+        if (!HasMorphSteps || !MorphTypeMatches()) return;
+        int undone = _morphSteps.Count - 1;
+        _morphSteps.RemoveAt(undone);
+        ShowMorphStep(undone - 1);
+        if (_morphSteps.Count == 1) _morphSteps.Clear();   // only the start view is left: no path
+        RefreshMorphEntries();
+        FinderStatus = undone > 1 ? $"Undid layer {undone}." : "Undid the first layer.";
+    }
+
+    private void ClearMorphPath()
+    {
+        _morphSteps.Clear();
+        _morphAt = 0;
+        RefreshMorphEntries();
+        Shell.RecalledMorphPath = null;
+        FinderStatus = IsMorphing ? "Morph path cleared: the next click starts a new one from this view." : "Morph path cleared.";
+    }
+
+    private void GoToMorphStep(int index)
+    {
+        if (index < 0 || index >= _morphSteps.Count || !MorphTypeMatches()) return;
+        ShowMorphStep(index);
+        RefreshMorphEntries();
+        string z = FracturingFog.ViewState.ZoomLog.Format(
+            FracturingFog.ViewState.ZoomLog.FromLog10(_morphSteps[index].ZoomLog10), _morphSteps[index].ZoomLog10, 4);
+        FinderStatus = (index == 0 ? $"The view the morph started from, zoom {z}." : $"Morph layer {index}, zoom {z}.")
+            + (index < _morphSteps.Count - 1 ? " A morph step from here replaces the layers after it." : "");
+    }
+
+    private bool MorphTypeMatches()
+    {
+        if (Shell.Main.ViewState.FractalType == _morphType) return true;
+        FinderStatus = $"This morph path belongs to {_morphType}: switch to it first.";
+        return false;
+    }
+
+    // Show one of the path's views: exact centre, zoom, tier and its own iteration count.
+    private void ShowMorphStep(int index)
+    {
+        var s = _morphSteps[index];
+        var key = s.ToKey();
+        if (!FracturingFog.Abstractions.Animation.View2DTrack.TryCentre(key, out var centre)) return;
+        var main = Shell.Main;
+        var vs = main.ViewState;
+        Shell.RecordNavChange();
+        new FracturingFog.Abstractions.Animation.View2DPose(centre, s.ZoomLog10, s.RotationDeg).ApplyTo(vs);
+        var q = MinibrotJump.QualityFor(vs.Quality, vs.Zoom);
+        if (!ReferenceEquals(q, vs.Quality))
+        {
+            vs.Quality = q;
+            main.SetQualitySilent(q);
+            Menu.SetQualitySilent(q.Name);
+        }
+        vs.PreferredIterations = vs.IterLocked ? 0 : s.Iterations;
+        // #1827 — until this view's frame is on screen the window may still show the one left,
+        // so an armed morph click waits for it as after a step.
         if (IsMorphing)
         {
             HookMorphFrames();
             DisarmPick();
             _morphGate.StepApplied();
+            _morphLayerStatus = index == 0 ? "Back at the morph's start view." : $"Back at morph layer {index}.";
+            _morphLayerNote = "";
         }
-        _morphSteps.RemoveAt(_morphSteps.Count - 1);
-        if (_morphKeys.Count > 1) _morphKeys.RemoveAt(_morphKeys.Count - 1);   // #2193
-        MorphPathText = MorphPathLines();
-        // Back cleared the first-render hint; the layer we returned to needs
-        // its own iteration count to stay resolved.
-        var vs = Shell.Main.ViewState;
-        if (_morphSteps.Count > 0 && !vs.IterLocked && _morphSteps[^1].Iterations > 0)
-        {
-            vs.PreferredIterations = _morphSteps[^1].Iterations;
-            Shell.Main.RenderHost.Trigger();
-        }
-        this.RaisePropertyChanged(nameof(HasMorphSteps));
-        FinderStatus = _morphSteps.Count > 0 ? $"Undid layer {_morphSteps.Count + 1}." : "Undid the first layer.";
+        main.RenderHost.Trigger();
+        _morphAt = index;
     }
 
-    private string MorphPathLines()
-        => string.Join("\n", System.Linq.Enumerable.Select(_morphSteps, m => m.Line));
+    /// <summary>#1438 — show the path saved with a region that was just opened.</summary>
+    internal void LoadMorphPath(System.Collections.Generic.IReadOnlyList<MorphPathStep> path, FractalType type)
+    {
+        if (!MorphPath.IsUsable(path)) return;
+        _morphSteps.Clear();
+        _morphSteps.AddRange(MorphPath.Clone(path)!);
+        _morphType = type;
+        int at = MorphPath.IndexOfView(_morphSteps, Shell.Main.ViewState);
+        _morphAt = at >= 0 ? at : _morphSteps.Count - 1;
+        RefreshMorphEntries();
+    }
+
+    private void RefreshMorphEntries()
+    {
+        MorphPathEntries.Clear();
+        if (HasMorphSteps)
+            for (int i = 0; i < _morphSteps.Count; i++)
+                MorphPathEntries.Add(new MorphPathEntry(i, _morphSteps[i].Describe(i), i == _morphAt, GoToMorphStepCommand));
+        this.RaisePropertyChanged(nameof(HasMorphSteps));
+    }
 
     // ── #1237: location → angles ───────────────────────────────────────
 
@@ -1035,4 +1165,11 @@ public sealed partial class ControlCenterViewModel
     }
 
     private static string Fmt(double v) => v.ToString("G4", CultureInfo.InvariantCulture);
+}
+
+/// <summary>#1438 — one view of the morph path in the Find list; <see cref="Go"/> goes there.</summary>
+public sealed record MorphPathEntry(int Index, string Text, bool IsCurrent, ReactiveCommand<int, Unit> Go)
+{
+    public global::Avalonia.Media.FontWeight Weight => IsCurrent ? global::Avalonia.Media.FontWeight.SemiBold : global::Avalonia.Media.FontWeight.Normal;
+    public string Marker => IsCurrent ? "▸" : "";
 }

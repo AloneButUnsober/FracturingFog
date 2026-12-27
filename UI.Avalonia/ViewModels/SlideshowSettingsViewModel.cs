@@ -753,7 +753,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
 
     // ── Motion (Video) ──────────────────────────────────────────────────
 
-    /// <summary>Motion override choices, in <see cref="VideoMotionMode"/> order.</summary>
+    /// <summary>Motion override choices, in <see cref="VideoMotionPlan.FormModes"/> order.</summary>
     public IReadOnlyList<string> VideoMotionChoices { get; } = new[]
     {
         "Auto (per fractal family)",
@@ -761,6 +761,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         "Hold (static frame)",
         "Ken-Burns",
         "Sweep (Logistic / Acid Warp / Billiard Rays)",
+        "Julia morph (saved paths)",   // #1438
     };
 
     private static readonly string[] MotionTips =
@@ -770,9 +771,10 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         "Every leg holds a static frame.",
         "Every leg pans and gently zooms the frame in image space.",
         "Logistic scrolls its r-window, Acid Warp morphs its flow, Billiard Rays draws its rays one after another; other regions become Ken-Burns.",
+        "Each leg flies through the layers of a region's saved Julia morph path and slows down at every one. Plays only regions saved with a path (Discover ▸ Julia morph ▸ Save).",
     };
 
-    private static readonly string[] MotionShort = { "Auto", "Zoom", "Hold", "Ken-Burns", "Sweep" };
+    private static readonly string[] MotionShort = { "Auto", "Zoom", "Hold", "Ken-Burns", "Sweep", "Julia morph" };
 
     public IReadOnlyList<SlideshowChoice> MotionChips { get; }
     public IReadOnlyList<SlideshowChoice> SpeedChips { get; }
@@ -780,8 +782,16 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     public int VideoMotionIndex
     {
         get => _videoMotionIndex;
-        set { this.RaiseAndSetIfChanged(ref _videoMotionIndex, Math.Clamp(value, 0, VideoMotionChoices.Count - 1)); MarkDirty(); }
+        set
+        {
+            bool wasMorph = IsMorphMotion;
+            this.RaiseAndSetIfChanged(ref _videoMotionIndex, Math.Clamp(value, 0, VideoMotionChoices.Count - 1));
+            if (!_initializing && wasMorph != IsMorphMotion) RebuildUniverse();   // #1438 — its own region pool
+            MarkDirty();
+        }
     }
+
+    private bool IsMorphMotion => VideoMotionPlan.FormModes[_videoMotionIndex] == VideoMotionMode.JuliaMorph;
 
     /// <summary>3D camera legs: swing the camera azimuth this many degrees (0 = off).</summary>
     public decimal VideoOrbitDegrees
@@ -1005,6 +1015,9 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     /// form previews the region names it was given, unfiltered by type.</summary>
     public Func<SlideshowType, IReadOnlyList<SlideshowRegionInfo>>? RegionUniverse { get; set; }
 
+    /// <summary>#1438 — the regions a Julia morph video slideshow can play (host-supplied).</summary>
+    public Func<IReadOnlyList<SlideshowRegionInfo>>? MorphUniverse { get; set; }
+
     /// <summary>A region's cached thumbnail PNG (host-supplied, may be slow).</summary>
     public Func<string, byte[]?>? RegionThumbnail { get; set; }
 
@@ -1223,7 +1236,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         _working.VaryConstantSpeed = _varyConstantSpeed;
         _working.KenBurnsOnHold = _kenBurnsOnHold;
         _working.SweepParamsOnHold = _sweepParamsOnHold;
-        _working.VideoMotion = (VideoMotionMode)_videoMotionIndex;
+        _working.VideoMotion = VideoMotionPlan.FormModes[_videoMotionIndex];
         _working.VideoOrbitDegrees = (double)_videoOrbitDegrees;
 
         _working.AdaptiveSweep.Enabled = _sweepEnabled;
@@ -1286,7 +1299,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         _varyConstantSpeed = _working.VaryConstantSpeed;
         _kenBurnsOnHold = _working.KenBurnsOnHold;
         _sweepParamsOnHold = _working.SweepParamsOnHold;
-        _videoMotionIndex = Math.Clamp((int)_working.VideoMotion, 0, VideoMotionChoices.Count - 1);
+        _videoMotionIndex = VideoMotionPlan.FormIndex(_working.VideoMotion);
         _videoOrbitDegrees = (decimal)_working.VideoOrbitDegrees;
 
         // #2082: speeds are now 15 / 8 / 4 s. A stored leg length that is not one
@@ -1358,7 +1371,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     {
         if (RegionUniverse != null)
         {
-            try { _universe = RegionUniverse(_type) ?? Array.Empty<SlideshowRegionInfo>(); _universeKnown = true; }
+            try { _universe = (IsVideo && IsMorphMotion && MorphUniverse != null ? MorphUniverse() : RegionUniverse(_type)) ?? Array.Empty<SlideshowRegionInfo>(); _universeKnown = true; }
             catch { _universe = Array.Empty<SlideshowRegionInfo>(); _universeKnown = false; }
         }
         else
@@ -1530,6 +1543,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
                     => "No regions picked. Tick some regions, or choose All matching.",
                 SlideshowRegionPick.Favourites when FavouriteNamesNow().Count == 0
                     => "No favourite regions. Star some in the Library, or choose All matching.",
+                _ when IsVideo && IsMorphMotion && _universe.Count == 0 => "No region has a saved Julia morph path yet. Make one in Discover ▸ Julia morph and press Save there.",
                 _ => "No regions match these settings. Loosen the fractal-type or quality filters.",
             };
         if (!_universeKnown && _regionPick != SlideshowRegionPick.AllMatching && RegionListForPick().Count == 0)

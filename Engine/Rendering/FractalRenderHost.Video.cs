@@ -241,6 +241,7 @@ namespace FracturingFog.Rendering
             public static OdCoord ViewX(FractalViewState v) => new(v.CenterX, v.CenterXLo, v.CenterX2, v.CenterX3, v.CenterX4, v.CenterX5, v.CenterX6, v.CenterX7);
             public static OdCoord ViewY(FractalViewState v) => new(v.CenterY, v.CenterYLo, v.CenterY2, v.CenterY3, v.CenterY4, v.CenterY5, v.CenterY6, v.CenterY7);
             public OD ToOD() => new(Hi, Lo, X2, X3, X4, X5, X6, X7);
+            public static OdCoord From(OD v) => new(v.X0, v.X1, v.X2, v.X3, v.X4, v.X5, v.X6, v.X7);
         }
 
         // ──────────────────────────────────────────────────────────────────
@@ -380,7 +381,10 @@ namespace FracturingFog.Rendering
             // constant drift here: at a deep single-shot target even a tiny
             // Julia-constant drift changes the picture completely.
             var videoType = ViewState.FractalType;
-            var motion = VideoMotionPlan.Resolve(videoType, request.Motion, out string? motionNote);
+            // #1438 — the target region's saved Julia morph path, as far as the video depth reaches.
+            var morph = request.Motion == VideoMotionMode.JuliaMorph && !string.IsNullOrEmpty(request.TargetRegionName)
+                ? FractalRegionLibrary.Instance.FindByName(request.TargetRegionName)?.BuildMorphFlight(ultraMax) : null;
+            var motion = VideoMotionPlan.Resolve(videoType, request.Motion, out string? motionNote, hasMorphPath: morph != null);
             bool holdMotion = motion is VideoMotionKind.Hold or VideoMotionKind.KenBurns or VideoMotionKind.Sweep;
             if (motion == VideoMotionKind.Dolly && !customStart)
             {
@@ -399,6 +403,8 @@ namespace FracturingFog.Rendering
             var orbit = OrbitLegAnimator.TryBuild(videoType, ViewState.FractalParameters,
                                                   request.OrbitDegrees, request.Seconds);
             if (orbit != null) _videoLegAnimators.Add(orbit);
+
+            if (morph != null) PrepareMorphLeg(morph, request.IsReverse);
 
             _videoRunning = true;
             // Uncap Present pacing for the duration of the video run — the
@@ -423,6 +429,8 @@ namespace FracturingFog.Rendering
             _calculator!.PerRowMaxIter = null;
             RaiseStatus(holdMotion
                 ? $"Video {motion} of {videoType} over {request.Seconds:F1}s"
+                : morph != null
+                ? $"Video through {MorphLayersText(morph)} over {request.Seconds:F1}s"
                 : request.IsReverse
                     ? $"Video reverse zoom → classic from zoom={startZoom:G4} over {request.Seconds:F1}s"
                     : $"Video zoom → zoom={targetZoom:G4} over {request.Seconds:F1}s");
@@ -470,7 +478,9 @@ namespace FracturingFog.Rendering
                 _videoAnimLastTicks = Stopwatch.GetTimestamp();
                 // A hold with an orbit must re-render every frame, so it runs
                 // through VideoLoop at a fixed zoom (start == target) instead.
-                if (holdMotion && orbit == null)
+                if (morph != null)
+                    MorphLoop(morph, seconds, cts.Token, reverse);
+                else if (holdMotion && orbit == null)
                     RunSingleShotHold(motion, videoType, tCX, tCY, tz, seconds, cts.Token);
                 else
                     VideoLoop(startCX, startCY, startZoom, targetCX, targetCY, targetZoom, seconds, cts.Token, reverse);
@@ -855,6 +865,59 @@ namespace FracturingFog.Rendering
                         if (last) break;
                     }
                 }
+            }
+        }
+
+        // ── #1438: Julia morph legs ───────────────────────────────────────
+
+        // "4 morph layers" / "4 morph layers (2 deeper ones are past 5E+27)".
+        private static string MorphLayersText(FracturingFog.Abstractions.Explore.MorphFlight flight)
+            => $"{flight.Layers} morph layer{(flight.Layers == 1 ? "" : "s")}"
+             + (flight.SkippedLayers == 0 ? ""
+                : $" ({flight.SkippedLayers} deeper one{(flight.SkippedLayers == 1 ? " is" : "s are")} past the video depth {QualityPreset.Ultra.ZoomMax:G2})");
+
+        // The leg's iteration floor (the layers were first rendered with their own counts) and its
+        // starting tier; ApplyVideoFrameState promotes the tier as a forward flight deepens.
+        private void PrepareMorphLeg(FracturingFog.Abstractions.Explore.MorphFlight flight, bool reverse)
+        {
+            if (flight.Iterations > _videoTargetIterations) _videoTargetIterations = flight.Iterations;
+            double startZoom = Math.Pow(10, reverse ? flight.EndZoomLog10 : flight.StartZoomLog10);
+            QualityPreset natural = QualityPreset.Standard;
+            foreach (var p in QualityPreset.All)
+            {
+                if (p.Tier >= QualityTier.Extreme) continue;   // #1861: and Unbounded
+                if (p.ZoomMax >= startZoom) { natural = p; break; }
+            }
+            if (natural.Tier < QualityTier.Standard) natural = QualityPreset.Standard;
+            // Reverse starts deep, so a richer authored tier (already seeded) wins, as a reverse zoom's.
+            if (!reverse || natural.Tier > _videoQuality.Tier) _videoQuality = natural;
+        }
+
+        /// <summary>#1438 — fly through a Julia morph path's layers over <paramref name="seconds"/>
+        /// (backwards when <paramref name="reverse"/>), resting at each. The flight is a pure function
+        /// of the progress (MorphFlight), so --batch draws the same views.</summary>
+        private void MorphLoop(FracturingFog.Abstractions.Explore.MorphFlight flight, double seconds, CancellationToken ct, bool reverse)
+        {
+            lock (_calcLock) _calcCts?.Cancel();
+            BeginVideoLeg();
+            _videoLegThemeIdx = 0;
+            _videoLegSw = Stopwatch.StartNew();
+            if (_videoActiveFade != null && _videoActiveFadeTo != null) ColorMap = _videoActiveFadeTo;
+            _videoActiveFade = null;
+            _videoActiveFadeTo = null;
+
+            var sw = Stopwatch.StartNew();
+            while (!ct.IsCancellationRequested)
+            {
+                double t = seconds > 0 ? sw.Elapsed.TotalSeconds / seconds : 1.0;
+                bool last = t >= 1.0;
+                double e = VideoMotionPlan.SmoothStep(t);
+                var pose = flight.PoseAt(reverse ? 1.0 - e : e);
+                TryRunScheduledThemeFade(seconds, ct);
+                if (ct.IsCancellationRequested) break;
+                var c = pose.Centre.ToDeep();
+                RenderVideoFrame(OdCoord.From(c.Re), OdCoord.From(c.Im), pose.Zoom, ct);
+                if (last) break;
             }
         }
 
@@ -1921,9 +1984,17 @@ namespace FracturingFog.Rendering
         /// don't zoom the plane). #2082: public so the Slideshow form's Up next
         /// strip previews exactly this pool.
         /// </summary>
-        public static bool IsVideoSlideshowEligible(FractalRegion r)
+        public static bool IsVideoSlideshowEligible(FractalRegion r) => IsVideoSlideshowEligible(r, VideoMotionMode.Auto);
+
+        /// <summary>#1438 — the pool for a given motion: Julia morph plays only regions with a saved
+        /// morph path that has a layer within the video depth (deeper layers are left out, so an
+        /// Extreme region with one still plays).</summary>
+        public static bool IsVideoSlideshowEligible(FractalRegion r, VideoMotionMode motion)
         {
             ArgumentNullException.ThrowIfNull(r);
+            if (motion == VideoMotionMode.JuliaMorph)
+                return FractalMotionCapabilities.SupportsVideoZoomLeg(r.FractalType)
+                    && r.BuildMorphFlight(QualityPreset.Ultra.ZoomMax) != null;
             bool zoom2D = FractalMotionCapabilities.SupportsVideoZoomLeg(r.FractalType);
             bool camera3D = FractalMotionCapabilities.SupportsVideoCameraLeg(r.FractalType);
             bool hold = FractalMotionCapabilities.SupportsVideoHoldLeg(r.FractalType);
@@ -1962,14 +2033,20 @@ namespace FracturingFog.Rendering
                 FilterQualityPresets = _videoFilterQualityPresets != null ? new List<string>(_videoFilterQualityPresets) : new List<string>(),
             };
             var eligible = new List<FractalRegion>();
-            foreach (var r in FractalRegionLibrary.Instance.AllSlideshowRegions)
-                if (IsVideoSlideshowEligible(r)) eligible.Add(r);
+            foreach (var r in FractalRegionLibrary.Instance.SlideshowRegionsFor(_videoMotion))
+                if (IsVideoSlideshowEligible(r, _videoMotion)) eligible.Add(r);
             var keep = new HashSet<string>(
                 FracturingFog.Slideshow.SlideshowPlaylist.FilterRegions(VideoSlideshowRows(eligible), filterCfg),
                 StringComparer.Ordinal);
             var regions = eligible.FindAll(r => keep.Contains(r.Name));
             var regionNames = regions.ConvertAll(r => r.Name);
             var regionBag = new ShuffleBag<string>(n => _videoRegionRng.Next(n), StringComparer.Ordinal);
+
+            if (regions.Count == 0 && _videoMotion == VideoMotionMode.JuliaMorph)
+            {
+                RaiseStatus("Julia morph slideshow: no region in the pool has a saved morph path. Save one from Discover (Julia morph, Save).");
+                return;
+            }
 
             var themes = ApplyVideoThemeFilter(svc.EnumerateThemeNames(), incThemes);
             if (regions.Count == 0 || themes == null || themes.Count == 0)
@@ -2044,6 +2121,10 @@ namespace FracturingFog.Rendering
                 // (Flame, DLA, Buddhabrot).
                 bool isHoldLeg = FractalMotionCapabilities.SupportsVideoHoldLeg(region.FractalType);
 
+                // #1438 — Julia morph leg: the flight through the region's saved path.
+                var morphLeg = _videoMotion == VideoMotionMode.JuliaMorph ? region.BuildMorphFlight(ultraMax) : null;
+                if (morphLeg != null) tz = Math.Pow(10, morphLeg.EndZoomLog10);
+
                 // #954 — explicit motion override (Auto keeps the routing above and
                 // the Ken-Burns / animate-hold toggles). Resolved per family, so e.g.
                 // Zoom on a non-spatial region becomes Ken-Burns; Zoom on 2D / 3D is
@@ -2052,7 +2133,7 @@ namespace FracturingFog.Rendering
                 bool legSweep = _videoSweepParamsOnHold;
                 if (_videoMotion != VideoMotionMode.Auto)
                 {
-                    switch (VideoMotionPlan.Resolve(region.FractalType, _videoMotion, out _))
+                    switch (VideoMotionPlan.Resolve(region.FractalType, _videoMotion, out _, hasMorphPath: morphLeg != null))
                     {
                         case VideoMotionKind.Hold:
                             isHoldLeg = true; isCameraLeg = false; legKenBurns = false; legSweep = false; break;
@@ -2150,6 +2231,14 @@ namespace FracturingFog.Rendering
                     QualityPreset authored = region.QualityPreset ?? natural;
                     if (authored.Tier >= QualityTier.Extreme) authored = natural;
                     _videoQuality = authored.Tier > natural.Tier ? authored : natural;
+                }
+                else if (morphLeg != null)
+                {
+                    // #1438 — the leg's first view; a reverse leg starts at the deepest layer.
+                    _videoQuality = QualityPreset.Standard;
+                    if (reverse && region.QualityPreset is { Tier: < QualityTier.Extreme } rq) _videoQuality = rq;
+                    PrepareMorphLeg(morphLeg, reverse);
+                    morphLeg.PoseAt(reverse ? 1.0 : 0.0).ApplyTo(ViewState);
                 }
                 else if (reverse)
                 {
@@ -2256,7 +2345,8 @@ namespace FracturingFog.Rendering
                     _videoLegThemeSchedule = schedule;
                 }
 
-                RaiseStatus($"Video {(reverse ? "reverse " : "")}slideshow: {region.Name}  •  {theme}  ({legSeconds:F1}s)");
+                RaiseStatus($"Video {(reverse ? "reverse " : "")}slideshow: {region.Name}  •  {theme}  ({legSeconds:F1}s"
+                    + (morphLeg != null ? $", {MorphLayersText(morphLeg)})" : ")"));
 
                 if (ct.IsCancellationRequested) break;
                 if (legCt.IsCancellationRequested) continue;
@@ -2350,6 +2440,12 @@ namespace FracturingFog.Rendering
                         RunVideoRayReveal(region.FractalType, legSeconds, legCt);
                     else
                         RunVideoHold(newLegBuf, _calculator.Width, _calculator.Height, legSeconds, legCt, legKenBurns);
+                }
+                else if (morphLeg != null)
+                {
+                    using var morphSweepCts = StartVideoLegSweep(legSeconds, legCt);
+                    MorphLoop(morphLeg, legSeconds, legCt, reverse);
+                    morphSweepCts.Cancel();
                 }
                 else
                 {

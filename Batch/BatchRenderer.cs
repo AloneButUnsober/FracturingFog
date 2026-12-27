@@ -920,7 +920,18 @@ namespace FracturingFog.Batch
                 hasScript = FracturingFog.Abstractions.Animation.SceneShotScript.HasScript(frType, scriptParams);
                 if (hasScript) scriptSeconds = FracturingFog.Abstractions.Animation.SceneShotScript.ScriptSeconds(frType, scriptParams);
             }
-            var motion = VideoMotionPlan.Resolve(frType, opts.VideoMotion, out string? motionNote, hasScript);
+            // #1438 — the region's saved Julia morph path: every frame takes its view from the flight.
+            var morph = opts.VideoMotion == VideoMotionMode.JuliaMorph && opts.Explore == null
+                        && opts.CenterX == null && opts.CenterY == null
+                ? namedRegion?.BuildMorphFlight(openingZoom: opts.VideoStartZoom) : null;
+            var motion = VideoMotionPlan.Resolve(frType, opts.VideoMotion, out string? motionNote, hasScript, morph != null);
+            if (morph != null)
+            {
+                if (opts.Iterations == null) iter = Math.Max(iter, morph.Iterations);
+                quality = FracturingFog.Abstractions.Explore.MinibrotJump.QualityFor(
+                    quality, FracturingFog.ViewState.ZoomLog.FromLog10(morph.EndZoomLog10));
+                Console.WriteLine($"  morph    : {morph.Layers} layer(s), zoom 1e{morph.StartZoomLog10:F1} -> 1e{morph.EndZoomLog10:F1}");
+            }
             if (motion == VideoMotionKind.Script)
                 Console.WriteLine($"  script   : {scriptSeconds:0.###} s (frame k at script time k / {opts.VideoFps})");
             if (motion == VideoMotionKind.Script && !opts.VideoSecondsSet)
@@ -975,6 +986,10 @@ namespace FracturingFog.Batch
                 case VideoMotionKind.Zoom:
                     startZoom = Math.Max(opts.VideoStartZoom, QualityPreset.DefaultZoomMin);
                     endZoom = Math.Max(targetZoom, QualityPreset.DefaultZoomMin);
+                    break;
+                case VideoMotionKind.JuliaMorph:
+                    startZoom = FracturingFog.ViewState.ZoomLog.FromLog10(morph!.StartZoomLog10);
+                    endZoom = FracturingFog.ViewState.ZoomLog.FromLog10(morph.EndZoomLog10);
                     break;
                 case VideoMotionKind.Dolly:
                     var (wideZ, authoredZ) = VideoMotionPlan.CameraDolly(targetZoom);
@@ -1267,7 +1282,7 @@ namespace FracturingFog.Batch
             // controls (--motion-blur / --shutter). 1 sub-frame = the single-frame path
             // below (byte-identical). N× render cost.
             bool motionBlur = opts.MotionBlurSubframes > 1 && opts.ShutterFraction > 0.0
-                && motion is VideoMotionKind.Zoom or VideoMotionKind.Dolly;
+                && motion is VideoMotionKind.Zoom or VideoMotionKind.Dolly or VideoMotionKind.JuliaMorph;
             int mbSamples = Math.Max(2, opts.MotionBlurSubframes);
             double frameStep = totalFrames > 1 ? 1.0 / (totalFrames - 1) : 0.0;
             // True stereo renders the side-by-side pair per sub-frame, so it averages
@@ -1291,6 +1306,19 @@ namespace FracturingFog.Batch
             {
                 if (loop != null) return RenderLoopFrame(teLocal);
                 var (fz, fzl) = ZoomFromLn(logZ0 + (logZ1 - logZ0) * teLocal);   // #1860
+                if (morph != null)
+                {
+                    // #1438 — this frame's own centre and depth, through the deep-centre route.
+                    var pose = MorphPose(teLocal);
+                    var dcm = pose.Centre.ToDeep();
+                    (fz, fzl) = (pose.Zoom, PastDouble(pose.ZoomLog10));
+                    deepCentre = dcm;
+                    deepExact = pose.NeedsExactCentre ? pose.Centre : null;
+                    limbRegion = null;
+                    limbSource = LimbRegion(dcm, frType);
+                    cx = frameCx = dcm.Re.X0;
+                    cy = dcm.Im.X0;
+                }
                 if (reliefFp != null)
                 {
                     var rreq = new PosterRequest
@@ -1332,6 +1360,9 @@ namespace FracturingFog.Batch
                     : RenderOneFrame(frType, outW, outH, frameCx, cy, fz, iter, theme, quality, pfAdaptive,
                                      fp, limbSource, stereo, frameDepth, mathOverlay);
             }
+
+            // #1438 — the flight's view at eased progress te; --reverse flies back up from the last layer.
+            FracturingFog.Abstractions.Animation.View2DPose MorphPose(double te) => morph!.PoseAt(opts.VideoReverse ? 1.0 - te : te);
 
             // #1235 — one Misiurewicz-loop frame: the loop's first frame (centre on
             // the point, start zoom) turned and zoomed to loop time te.
@@ -1375,6 +1406,7 @@ namespace FracturingFog.Batch
                              : totalFrames == 1 ? 1.0 : (double)f / (totalFrames - 1);
                     double te = loop != null ? t : VideoMotionPlan.SmoothStep(t);
                     var (frameZoom, frameZoomL10) = ZoomFromLn(logZ0 + (logZ1 - logZ0) * te);   // nominal (progress); #1860 log past double
+                    if (morph != null) (frameZoom, frameZoomL10) = (MorphPose(te).Zoom, PastDouble(MorphPose(te).ZoomLog10));   // #1438
                     double eHold = VideoMotionPlan.SmootherStep(t);              // sweep / orbit / Ken-Burns
 
                     uint[] buffer;
@@ -2260,6 +2292,9 @@ namespace FracturingFog.Batch
             int n = outW * outH;
             var motionRng = new Random(opts.VideoSeed);
             bool driftAllowed = cfg.AutoConstantDrift && !opts.VideoNoDrift;
+            // #1438 — the preset's own motion and orbit, as live, unless the command line sets them.
+            var showMotion = opts.VideoMotionSet ? opts.VideoMotion : cfg.VideoMotion;
+            double orbitDegrees = opts.VideoOrbitSet ? opts.VideoOrbitDegrees : cfg.VideoOrbitDegrees;
             double legSeconds = legFrames / (double)Math.Max(1, opts.VideoFps);
 
             while (framesWritten < totalFrames)
@@ -2276,16 +2311,24 @@ namespace FracturingFog.Batch
                 // Fresh params per leg — drift / sweep / orbit mutate them.
                 var type = region.FractalType;
                 var fp = BuildFractalParameters(opts, region);
-                var motion = VideoMotionPlan.Resolve(type, opts.VideoMotion, out _);
+                // #1438 — a Julia morph leg looks at a new view every frame (viewRegion).
+                var morph = showMotion == VideoMotionMode.JuliaMorph ? region.BuildMorphFlight(openingZoom: startZoom) : null;
+                var viewRegion = region;
+                var motion = VideoMotionPlan.Resolve(type, showMotion, out _, hasMorphPath: morph != null);
                 bool relief = reliefOn && FractalMotionCapabilities.MotionClass(type) == FractalMotionClass.Zoomable2D;
 
                 int iter = region.Iterations > 0 ? region.Iterations : 1000;
+                if (morph != null) iter = Math.Max(iter, morph.Iterations);
                 double target = Math.Max(region.Zoom, QualityPreset.DefaultZoomMin);
                 double z0, z1;
                 switch (motion)
                 {
                     case VideoMotionKind.Zoom:
                         z0 = startZoom; z1 = target; break;
+                    case VideoMotionKind.JuliaMorph:
+                        z0 = FracturingFog.ViewState.ZoomLog.FromLog10(morph!.StartZoomLog10);
+                        z1 = FracturingFog.ViewState.ZoomLog.FromLog10(morph.EndZoomLog10);
+                        break;
                     case VideoMotionKind.Dolly:
                         (z0, z1) = VideoMotionPlan.CameraDolly(region.Zoom);
                         if (opts.VideoStartZoomSet) z0 = startZoom;
@@ -2296,7 +2339,7 @@ namespace FracturingFog.Batch
                 }
                 // A full-view 2D region has nothing to zoom into — Ken-Burns it
                 // (unless its constant drifts), as batch video does.
-                if (motion == VideoMotionKind.Zoom && opts.VideoMotion == VideoMotionMode.Auto
+                if (motion == VideoMotionKind.Zoom && showMotion == VideoMotionMode.Auto
                     && !opts.VideoStartZoomSet && Math.Abs(Math.Log(z1 / z0)) < 0.05
                     && (!driftAllowed
                         || FracturingFog.Abstractions.Animation.ConstantDriftResolver.ConstantParamName(type) == null))
@@ -2319,7 +2362,7 @@ namespace FracturingFog.Batch
                 if (motion == VideoMotionKind.Sweep && type == FractalType.AcidWarp) fp.AcidWarpMorph = true;
                 RegionFractalParams? orbitSnap = null;
                 double orbitTheta0 = 0.0;
-                if (opts.VideoOrbitDegrees != 0.0
+                if (orbitDegrees != 0.0
                     && FractalMotionCapabilities.MotionClass(type) == FractalMotionClass.Raymarch3D)
                 {
                     orbitSnap = RegionFractalParams.CameraSnapshot(type, fp);
@@ -2351,8 +2394,8 @@ namespace FracturingFog.Batch
                 {
                     hdr = null;
                     if (relief && frameCx == null)
-                        return RenderReliefRegionFrame(region, outW, outH, zoom, iter, map, frameAdaptive, fp, hist, wantHdr, out hdr);
-                    return RenderRegionFrame(region, fp, outW, outH, zoom, iter, map, frameAdaptive, frameCx, frameZoomLog10);
+                        return RenderReliefRegionFrame(viewRegion, outW, outH, zoom, iter, map, frameAdaptive, fp, hist, wantHdr, out hdr);
+                    return RenderRegionFrame(viewRegion, fp, outW, outH, zoom, iter, map, frameAdaptive, frameCx, frameZoomLog10);
                 }
 
                 // Pick up to themesPerLeg distinct non-black themes for this leg,
@@ -2434,6 +2477,12 @@ namespace FracturingFog.Batch
                     double eHold = VideoMotionPlan.SmootherStep(t);
                     double frameZoom;
                     (frameZoom, frameZoomLog10) = ZoomFromLn(logZ0 + (logZ1 - logZ0) * te);   // #1860
+                    if (morph != null)
+                    {
+                        var pose = morph.PoseAt(reverse ? 1.0 - te : te);   // #1438
+                        viewRegion = region.LookingAt(pose);
+                        (frameZoom, frameZoomLog10) = (pose.Zoom, PastDouble(pose.ZoomLog10));
+                    }
                     int seg = Math.Min(legThemes - 1, f / segLen);
                     frameAdaptive = FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, f, legFrames, pfAdaptive);   // #1311
 
@@ -2451,7 +2500,7 @@ namespace FracturingFog.Batch
                             fp.BilliardRaysProgress = VideoMotionPlan.RayRevealProgress(rayProgress0, t);   // #1524
                         if (orbitSnap != null)
                         {
-                            orbitSnap.Cam3DTheta = VideoMotionPlan.OrbitTheta(orbitTheta0, opts.VideoOrbitDegrees, eHold);
+                            orbitSnap.Cam3DTheta = VideoMotionPlan.OrbitTheta(orbitTheta0, orbitDegrees, eHold);
                             orbitSnap.ApplyTo(fp);
                         }
                     }
@@ -2597,7 +2646,16 @@ namespace FracturingFog.Batch
             // the shared playlist filter (#2082). A filter that matches nothing
             // (or an empty hand-pick) is authoritative: no fallback to the full
             // pool, matching the interactive SlideshowEngine.
-            var allRegions = new System.Collections.Generic.List<FractalRegion>(FractalRegionLibrary.Instance.AllSlideshowRegions);
+            // #1438 — a Julia morph video slideshow draws from the regions with a saved morph path, as live.
+            var poolMotion = cfg.Type != FracturingFog.Models.SlideshowType.Video ? VideoMotionMode.Auto
+                : opts.VideoMotionSet ? opts.VideoMotion : cfg.VideoMotion;
+            var allRegions = new System.Collections.Generic.List<FractalRegion>(FractalRegionLibrary.Instance.SlideshowRegionsFor(poolMotion));
+            if (poolMotion == VideoMotionMode.JuliaMorph)
+            {
+                allRegions.RemoveAll(r => r.BuildMorphFlight() == null);
+                if (allRegions.Count == 0)
+                    throw new InvalidOperationException("Julia morph motion: no region has a saved morph path (Discover, Julia morph, Save).");
+            }
             var keepRegions = new System.Collections.Generic.HashSet<string>(
                 FracturingFog.Slideshow.SlideshowPlaylist.FilterRegions(
                     allRegions.ConvertAll(r => new FracturingFog.Slideshow.SlideshowRegionInfo(

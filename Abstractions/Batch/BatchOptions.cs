@@ -184,9 +184,13 @@ namespace FracturingFog.Batch
 
         // #947 — per-family motion. See VideoMotionMode.
         public VideoMotionMode VideoMotion { get; set; } = VideoMotionMode.Auto;
+        /// <summary>#1438 — --video-motion was given: a slideshow then ignores its preset's own motion.</summary>
+        public bool VideoMotionSet { get; set; }
         // Raymarched 3D only: sweep the camera azimuth this many degrees over the
         // video (on top of the dolly / hold). 0 = no orbit.
         public double VideoOrbitDegrees { get; set; }
+        /// <summary>#1438 — --orbit was given (as <see cref="VideoMotionSet"/>).</summary>
+        public bool VideoOrbitSet { get; set; }
         // Disable the default constant drift on Julia / Phoenix / Glynn zooms.
         public bool VideoNoDrift { get; set; }
         // Seed for the randomised motion bits (Ken-Burns target, drift path) so a
@@ -923,6 +927,7 @@ namespace FracturingFog.Batch
 
                     case BatchFlags.VideoMotion:
                         if (!Next(args, ref i, a, out string vmv, out error)) return false;
+                        opts.VideoMotionSet = true;
                         switch (vmv.ToLowerInvariant())
                         {
                             case "auto":     opts.VideoMotion = VideoMotionMode.Auto; break;
@@ -932,10 +937,12 @@ namespace FracturingFog.Batch
                             case "sweep":    opts.VideoMotion = VideoMotionMode.Sweep; break;
                             // #1699 — play the Math Plane scene's script (frame k at s = k / fps).
                             case "script":   opts.VideoMotion = VideoMotionMode.Script; break;
+                            // #1438 — fly through the region's saved Julia morph path.
+                            case "juliamorph": opts.VideoMotion = VideoMotionMode.JuliaMorph; break;
                             // #1235 — a zoom with the loop's endpoints, turn and palette shift.
                             case "loop":     opts.VideoMotion = VideoMotionMode.Zoom; opts.VideoLoop = true; break;
                             default:
-                                error = $"--video-motion must be auto|zoom|hold|kenburns|sweep|loop|script (got '{vmv}').";
+                                error = $"--video-motion must be auto|zoom|hold|kenburns|sweep|loop|script|juliamorph (got '{vmv}').";
                                 return false;
                         }
                         break;
@@ -943,6 +950,7 @@ namespace FracturingFog.Batch
                     case BatchFlags.Orbit:
                         if (!NextDouble(args, ref i, a, out double orv, out error)) return false;
                         opts.VideoOrbitDegrees = orv;
+                        opts.VideoOrbitSet = true;
                         break;
 
                     case BatchFlags.NoDrift:

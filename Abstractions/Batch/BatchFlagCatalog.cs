@@ -677,8 +677,10 @@ namespace FracturingFog.Batch
                     + "a Math Plane or Math Plane 3D scene with a script plays it). "
                     + "sweep on BilliardRays = the rays arrive one after another. "
                     + "loop = seamless Misiurewicz loop at --x/--y (needs --loop-multiplier; video mode). "
-                    + "script = play the Math Plane or Math Plane 3D script, frame k at script time k / fps (--seconds defaults to the script's length).",
-                    new[] { "auto", "zoom", "hold", "kenburns", "sweep", "loop", "script" }, "auto", "MODE"),
+                    + "script = play the Math Plane or Math Plane 3D script, frame k at script time k / fps (--seconds defaults to the script's length). "
+                    + "juliamorph = fly through the layers of the --region's saved Julia morph path (a slideshow plays only regions with one). "
+                    + "A slideshow uses its preset's motion unless this is given.",
+                    new[] { "auto", "zoom", "hold", "kenburns", "sweep", "loop", "script", "juliamorph" }, "auto", "MODE"),
                 Txt(BatchFlags.LoopMultiplier, Video, BatchModes.Video,
                     "Loop multiplier λ of the Misiurewicz point as MAG,DEG (|λ| > 1, arg λ in degrees; "
                     + "Explore > Find > Snap to spiral reports it). One loop zooms x|λ|^n and turns -n*arg λ.",

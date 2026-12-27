@@ -255,6 +255,15 @@ On the Mandelbrot set, **Detect period** and **Zoom to minibrot** also work past
 - **Import .kfr** accepts locations past 1e100 and past 1e308 (#1876), with the file's full centre digits; `--batch --kfr` does the same.
 - **Import .kfr** also sets the fractal type, its parameters and the view's turn (#1649), so there is no need to switch to Mandelbrot first. A Kalles Fraktaler formula that is not one of FF's types opens as a User Equation. The status line says what the file became, or why it was refused. See [Kalles Fraktaler locations](Capture-Guide.md#kalles-fraktaler-locations-1615).
 
+**The morph path (#1438).** The start view and every layer of a **Julia morph** are listed under its button; the marked one is where you are.
+- **Click an entry** to go to that view, with its own zoom and iterations. Nothing is removed: click a deeper entry to go back down. A new morph step from an earlier layer replaces the layers after it. An armed **Julia morph** stays armed.
+- **Undo step** removes the last layer and shows the one before it. **Clear** removes every step and leaves the view where it is.
+- **Save…** opens the save-region dialog with **Save the Julia morph path with this region** ticked. The same box is in the ordinary save dialog (`V`), where it can be ticked whenever there is a path for the current fractal type; it starts ticked when you save one of the path's own views.
+- Opening a region that has a path puts the path back in this list. A region without one leaves the list alone. The built-in *Seahorse Julia Morph* region has four layers to try it with.
+- **Fly through a saved path:** the **Julia morph** motion of Capture ▸ Video, the Slideshow form and `--batch` moves through a region's saved layers and slows down at each one, instead of heading straight for the last. See the [Capture guide](Capture-Guide.md#julia-morph-motion-1438).
+
+**The box from Detect period (#1438).** With **Show** ticked (the default), **Detect period** also looks for the minibrot itself and draws a box around it on the picture. The scan's number is only a bound and has no place in the view, so the box marks the first minibrot that is really there, and the status line gives that one's period when it differs. A very small minibrot gets a small box around its centre. The box goes away when the view changes, or when you untick **Show**.
+
 **Other families by a spiral point (#1954).** On Multibrot, Burning Ship and Tricorn, the minibrots right next to a spiral or branch point can be too fine for double precision, even in a shallow view. Double precision then can't tell a minibrot from a near miss. In that case:
 - **Zoom to minibrot** searches the view again in arbitrary precision, which takes a few seconds. It jumps only to a real minibrot, or says there is none. It no longer jumps to a point that only looks like one.
 - **Snap to spiral** does the same.

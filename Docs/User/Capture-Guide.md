@@ -421,6 +421,25 @@ session. A *Zoom path* hand-off to the Scene Editor is planned in #2079.
 
 Both phases smoothstep-eased.
 
+#### Julia morph motion (#1438)
+
+**Julia morph** in the **Motion** list flies through the layers of a morph path that was saved with a
+region ([Discover ▸ Julia morph ▸ Save](Avalonia-UserGuide.md#finding-minibrots-and-spirals-control-center--discover)).
+The video opens on the full view, zooms to the view the morph started from, then goes to each layer in
+turn and slows to rest there, so every doubling of the pattern is seen. A zoom video into the last view
+passes the same layers without stopping, and off to one side of the earlier ones.
+
+- **To** must be a region with a saved path; a yellow note says so when it is not, and the video is then
+  a plain zoom. **From** is not used. *Seahorse Julia Morph* is built in.
+- Time is shared by depth: a layer twice as deep (in zoom digits) gets twice the time.
+- If you zoomed on after the last layer before saving, the flight ends on that saved view.
+- Live videos stop at zoom 5e27. Layers past that are left out, and the status line says how many.
+  Batch videos have no such limit.
+- In a slideshow, only regions with a saved path play.
+
+Batch: `--mode video --region "Seahorse Julia Morph" --video-motion juliamorph --seconds 30`. The console
+prints the layers it flies through.
+
 #### Motion type and 3D orbit (#954)
 
 The dialog's **Motion** list picks how the video moves. **Auto** follows the
@@ -589,9 +608,11 @@ Stops independently from the single-shot Video feature. Esc or the Slideshow but
 
 Each leg moves the way its region's family moves (2D zoom, 3D camera fly-in,
 non-spatial hold — with the *Ken-Burns* / *Animate hold legs* toggles). A video
-preset's **Motion** list overrides that for every leg (Hold / Ken-Burns / Sweep,
+preset's **Motion** list overrides that for every leg (Hold / Ken-Burns / Sweep / Julia morph,
 adapted per family; Auto keeps the per-family routing), and **3D orbit °** swings
-the camera on 3D legs (#954). Both are saved with the preset.
+the camera on 3D legs (#954). Both are saved with the preset. **Julia morph** plays only
+the regions saved with a morph path, Extreme ones included (#1438). Batch slideshows use the
+preset's motion and orbit too, unless `--video-motion` / `--orbit` are given.
 
 The Video button label flips to **Stop** while running.
 
@@ -796,7 +817,7 @@ family, the same way the interactive video slideshow moves it:
 | Logistic, AcidWarp | Param sweep (Logistic pans its r-window, AcidWarp morphs its flow). |
 | Other non-spatial (Flame, Plasma, DLA, Buddhabrot, IFS, …) | Rendered once, then a slow Ken-Burns pan + zoom. |
 
-Force a motion with `--video-motion zoom|hold|kenburns|sweep`, and make the
+Force a motion with `--video-motion zoom|hold|kenburns|sweep|juliamorph`, and make the
 random parts reproducible with `--video-seed N`. A `--region` also brings its
 saved per-type settings (Julia constant, 3D camera, seeds, lighting) into every
 frame.

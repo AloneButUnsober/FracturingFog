@@ -149,6 +149,12 @@ Auto-captured fields:
 - Theme name (if a non-default theme is active)
 - Bound Sandbox / User Equation / User Bulb entry name (if applicable)
 
+Optional: **Save the Julia morph path with this region** (#1438). The box is enabled when Discover has a
+morph path for the current fractal type. It starts ticked when you press **Save…** beside the path, or when
+the view you save is one of the path's layers. A region saved this way is a *Julia morph region*: opening it
+lists its layers in Discover again, the **Julia morph** video and slideshow motion flies through them, and a
+scene shot of the region can import them as camera keys.
+
 ---
 
 ## 4. Apply Workflow
@@ -282,6 +288,8 @@ Field rules:
 
 JSON is indented (System.Text.Json) — easy to diff and share. Field omission follows `WhenWritingNull` so `null` values disappear from the file entirely.
 
+A region saved with its Julia morph path (#1438) also has `MorphPath`: the start view, then each layer, with `CenterX` / `CenterY` (decimal text), `ZoomLog10`, `Period` and `Iterations`. It is left out when the region has none.
+
 ---
 
 ## 8. Coordinate Notation (single-value vs pipe limbs)
@@ -330,6 +338,7 @@ The Slideshow form (#2082) decides which regions play and for how long:
 | What plays ▸ Regions | **All matching** (every region the filters allow), **Hand-picked** (only the ticked ones; none ticked plays nothing) or **Favourites** (regions starred ★ in the Library, copied into the preset on Save / Start). |
 | What plays ▸ Fractal types / Quality | Only regions of the ticked types / quality presets. Tick **Extreme** under Quality to include extreme regions (this replaced the old *Include extreme regions* box). |
 | What plays ▸ Colour themes ▸ Region's own | Each region plays its curated themes (Region editor); a region with none uses any theme. |
+| Motion ▸ Julia morph (Video) | Only regions saved with a Julia morph path play, at any quality (#1438). |
 | Pacing ▸ Time per region / Beats per Region | How many seconds / beats before the next region. Set Beats per Region to 0 to lock the active region. |
 
 Shift+click the Slideshow button is a shortcut for ""lock the current region"" — equivalent to setting Beats per Region = 0 for the current session.

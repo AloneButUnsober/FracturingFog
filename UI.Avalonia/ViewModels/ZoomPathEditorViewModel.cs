@@ -605,7 +605,7 @@ public sealed class ZoomPathEditorViewModel : ReactiveObject
 
     private void ImportMorphPath()
     {
-        if (_ctx.MorphPath is not { Count: >= 2 } steps) { SetStatus("No Julia morph path this session: run Explore ▸ Julia morph first.", true); return; }
+        if (_ctx.MorphPath is not { Count: >= 2 } steps) { SetStatus("No Julia morph path: the shot's region has none saved, and none was made this session (Discover ▸ Julia morph).", true); return; }
         _closedLoop = false;
         this.RaisePropertyChanged(nameof(ClosedLoop));
         SetTrack(ZoomPathEditing.FromMorphPath(steps, _duration));

@@ -841,13 +841,26 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Bubble a "save current view as a named region" request up to
     /// the host (which pops the name-prompt modal). Shared by the FloatingMenu
     /// Save-View button and the V keyboard shortcut.</summary>
-    private void TriggerSaveView()
+    private void TriggerSaveView() => RequestSaveRegion(fromMorph: false);
+
+    /// <summary>#1438 — Discover's Save: the save dialog with the morph path ticked.</summary>
+    internal void SaveMorphPathAsRegion() => RequestSaveRegion(fromMorph: true);
+
+    private void RequestSaveRegion(bool fromMorph)
     {
-        var args = new ThemeMessageEventArgs(
+        // #1438 — the Finder's path can go with the region; ticked from the start when the Finder
+        // asked, or when the view being saved is one of the path's own.
+        var path = ControlCenter?.MorphPathForSaving();
+        var args = new SaveRegionEventArgs(
             "Save View as Region",
             "Enter a name for this region (cancel to abort).",
             MessageSeverity.Question)
-        { ExpectsConfirmation = true };
+        {
+            ExpectsConfirmation = true,
+            MorphPath = path,
+            IncludeMorphPath = path != null
+                && (fromMorph || FracturingFog.Abstractions.Explore.MorphPath.IndexOfView(path, Main.ViewState) >= 0),
+        };
         SaveRegionRequested?.Invoke(this, args);
     }
 
@@ -2701,6 +2714,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             // #263 — re-resolve audio→param animators against the region's params
             // instance + fractal type (drops params the new type can't animate).
             AudioModulation?.Rebind();
+            // #1438 — a region saved with its Julia morph path: back in Discover.
+            if (_themeService.GetRegionMorphPath(name) is { } morphPath)
+            {
+                RecalledMorphPath = (morphPath, Main.ViewState.FractalType);
+                ControlCenter?.LoadMorphPath(morphPath, Main.ViewState.FractalType);
+            }
             Main.RenderHost.Trigger();
 
             // Region jump mutated FractalParameters in place — tell any open
@@ -3055,6 +3074,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             };
             // #2193 — the Zoom path editor imports the session's Julia morph path.
             vm.MorphPathKeys = () => ControlCenter?.MorphPathKeys;
+            // #1438 — or the path saved with the shot's region, which comes first.
+            vm.RegionMorphPathKeys = name => _themeService.GetRegionMorphPath(name) is { } p
+                ? FracturingFog.Abstractions.Explore.MorphPath.Keys(p) : null;
             // #2188 — "Capture view as key" on a 2D shot: the live centre (exact) and zoom.
             vm.CaptureLiveView2D = type =>
                 Main.ViewState.FractalType == type
@@ -4201,7 +4223,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// the user for a name (via the message dialog), then asks
     /// <see cref="IColorThemeService"/> to persist. Args carry the
     /// confirmation TCS pattern.</summary>
-    public event EventHandler<ThemeMessageEventArgs>? SaveRegionRequested;
+    public event EventHandler<SaveRegionEventArgs>? SaveRegionRequested;
+
+    /// <summary>#1438 — the morph path of the region opened last (a region without one leaves it),
+    /// for a Control Center made later.</summary>
+    internal (System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Explore.MorphPathStep> Path, FractalType Type)? RecalledMorphPath { get; set; }
 
     /// <summary>Delete an existing user region. Args carry the confirmation
     /// prompt + the region name to delete.</summary>

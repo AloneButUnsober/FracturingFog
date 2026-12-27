@@ -250,7 +250,12 @@ namespace FracturingFog.Models
         /// host's region library (built-in regions are never overwritten —
         /// the host should pop a friendly error and bail in that case).
         /// </summary>
-        bool SaveCurrentAsRegion(string regionName, FractalViewState state, WatermarkDef? embeddedWatermark = null, string? animationName = null, System.Collections.Generic.IReadOnlyList<FracturingFog.Audio.AudioParamBinding>? audioBindings = null);
+        /// <param name="morphPath">#1438 — the Julia morph path to keep with the region, or null.</param>
+        bool SaveCurrentAsRegion(string regionName, FractalViewState state, WatermarkDef? embeddedWatermark = null, string? animationName = null, System.Collections.Generic.IReadOnlyList<FracturingFog.Audio.AudioParamBinding>? audioBindings = null,
+            System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Explore.MorphPathStep>? morphPath = null);
+
+        /// <summary>#1438 — the Julia morph path saved with a region, or null without a usable one.</summary>
+        System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Explore.MorphPathStep>? GetRegionMorphPath(string regionName) => null;
 
         /// <summary>#268 — the named region's saved audio→param modulation
         /// bindings, or null when the region doesn't exist or carries none. Looked

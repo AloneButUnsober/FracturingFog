@@ -511,6 +511,50 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<FracturingFog.Audio.AudioParamBinding>? AudioBindings { get; set; }
 
+        /// <summary>#1438 — the Julia morph path that led to this view (the view before the first
+        /// step, then each layer), when the user saved it with the region. Having one is what makes
+        /// a region a Julia morph (<see cref="IsJuliaMorph"/>): the Finder shows it again on recall,
+        /// and the Julia morph video motion flies through it. Omitted from JSON when null.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<FracturingFog.Abstractions.Explore.MorphPathStep>? MorphPath { get; set; }
+
+        /// <summary>#1438 — the region carries a usable Julia morph path.</summary>
+        [JsonIgnore]
+        public bool IsJuliaMorph => FracturingFog.Abstractions.Explore.MorphPath.IsUsable(MorphPath);
+
+        /// <summary>#1438 — the flight through the saved path, opening on the full view (or
+        /// <paramref name="openingZoom"/>) and ending on the region's own view where that is deeper;
+        /// null without a path that has a layer within <paramref name="maxZoom"/>.</summary>
+        public FracturingFog.Abstractions.Explore.MorphFlight? BuildMorphFlight(
+            double maxZoom = double.PositiveInfinity, double openingZoom = FracturingFog.ViewState.FractalViewState.DefaultZoom)
+        {
+            if (MorphPath == null) return null;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var opening = new FracturingFog.Abstractions.Animation.View2DKey
+            {
+                CenterX = FracturingFog.ViewState.FractalViewState.DefaultCenterX.ToString("R", inv),
+                CenterY = FracturingFog.ViewState.FractalViewState.DefaultCenterY.ToString("R", inv),
+                ZoomLog10 = Math.Log10(Math.Max(openingZoom, QualityPreset.DefaultZoomMin)),
+            };
+            double zoomLog = ZoomLog10Value;
+            var (x, y) = (CentreExact ?? ExactCentre.FromDeep(Centre, BigFloat.PrecisionForZoom(zoomLog))).ToStrings();
+            var closing = new FracturingFog.Abstractions.Animation.View2DKey { CenterX = x, CenterY = y, ZoomLog10 = zoomLog };
+            return FracturingFog.Abstractions.Explore.MorphFlight.Build(MorphPath, opening, closing, Math.Log10(maxZoom));
+        }
+
+        /// <summary>#1438 — this region looking at another view (a frame of a morph flight).</summary>
+        public FractalRegion LookingAt(FracturingFog.Abstractions.Animation.View2DPose pose)
+        {
+            var r = (FractalRegion)MemberwiseClone();
+            r.Zoom = pose.Zoom;
+            r.ZoomLog10 = FracturingFog.ViewState.ZoomLog.BeyondDouble(pose.ZoomLog10) ? pose.ZoomLog10 : null;
+            if (pose.NeedsExactCentre) r.SetCentreExact(pose.Centre);
+            else { r.ClearCentreExact(); r.Centre = pose.Centre.ToDeep(); }
+            // A path can go deeper than the view the region was saved in.
+            r.QualityPreset = FracturingFog.Abstractions.Explore.MinibrotJump.QualityFor(QualityPreset ?? QualityPreset.Standard, r.Zoom);
+            return r;
+        }
+
         /// <summary>
         /// Optional snapshot of the Relief 3D (2D heightfield / Oblique raymarch)
         /// settings active when the region was saved. Null = the region captured
@@ -7339,6 +7383,31 @@ namespace FracturingFog.Models
                     FaithfulImplosionApproach = 0.14,
                 },
             },
+            new()
+            {
+                // #1438 - four Julia morph steps (JuliaMorph.cs, #1189) from the seahorse valley, each
+                // aimed off-centre at the minibrot whose period the step carries: the region the Julia
+                // morph video motion plays before the user has saved one.
+                Name          = "Seahorse Julia Morph",
+                CenterX       = -0.7431851096263359,
+                CenterXLo     = -4.912774180351108e-17,
+                CenterY       = 0.11413317178741661,
+                CenterYLo     = 6.755397522995829e-18,
+                Zoom          = 2541172523334.303,
+                Iterations    = 38300,
+                Description   = "A seahorse-valley spiral doubled four times. The region carries its Julia morph path, so Discover lists the layers and the Julia morph video motion flies through them.",
+                RegionType    = RegionType.BuiltIn,
+                FractalType   = FractalType.Mandelbrot,
+                QualityPreset = QualityPreset.High,
+                MorphPath     = new()
+                {
+                    new() { ZoomLog10 = 2.4771212547196626, CenterX = "-0.7453", CenterY = "0.1127", Iterations = 3000 },
+                    new() { Period = 56, ZoomLog10 = 3.760904844230609, CenterX = "-7.432994281026412517591313e-1", CenterY = "1.141685882803805939006837e-1", Iterations = 5600 },
+                    new() { Period = 121, ZoomLog10 = 6.297120055219322, CenterX = "-7.43184872697641026901981370e-1", CenterY = "1.14132878025649132293027905e-1", Iterations = 12100 },
+                    new() { Period = 262, ZoomLog10 = 9.365429851294635, CenterX = "-7.43185109861692024268911912723e-1", CenterY = "1.14133171497340777800539761120e-1", Iterations = 26200 },
+                    new() { Period = 383, ZoomLog10 = 12.405034150838887, CenterX = "-7.43185109626335931587810463804552e-1", CenterY = "1.14133171787416616376999060578876e-1", Iterations = 38300 },
+                },
+            },
         ];
 
         // ── Interesting random-zoom regions for the slideshow ────────────────────
@@ -7448,6 +7517,12 @@ namespace FracturingFog.Models
                 foreach (var r in _randomPool) yield return r;
             }
         }
+
+        /// <summary>#1438 — the regions a video slideshow with this motion draws from. Julia morph:
+        /// every region with a saved path, Extreme ones too (a morph soon gets that deep, and the
+        /// flight's upper layers play at any depth limit); otherwise <see cref="AllSlideshowRegions"/>.</summary>
+        public IEnumerable<FractalRegion> SlideshowRegionsFor(VideoMotionMode motion)
+            => motion == VideoMotionMode.JuliaMorph ? All.Where(r => r.IsJuliaMorph) : AllSlideshowRegions;
 
         public int MaxRegionNameLength
         {
