@@ -215,6 +215,12 @@ namespace FracturingFog.Assets
         private static string Dir => Path.Combine(AppDataPaths.Root, "thumbnails", "regions");
         private static readonly System.Threading.SemaphoreSlim Gate = new(2, 2);
 
+        // #2111 — regions whose picture was given up after a long render, by content: not tried again this session.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> s_tooSlow = new();
+
+        /// <summary>#2111 — a failed render at least this long is not tried again this session.</summary>
+        public static TimeSpan SlowFailure { get; set; } = TimeSpan.FromSeconds(5);
+
         /// <summary>Cache key for a region (its content).</summary>
         public static string KeyOf(FractalRegion region)
             => AssetStamps.HashOf(new { region, ThemeName, Width, Height })[..24];
@@ -222,14 +228,18 @@ namespace FracturingFog.Assets
         /// <summary>The PNG for <paramref name="region"/>: from the cache, else rendered and cached. Null when it cannot be rendered.</summary>
         public static byte[]? Get(FractalRegion region, Func<FractalRegion, int, int, uint[]?> render)
         {
-            string path = Path.Combine(Dir, KeyOf(region) + ".png");
+            string key = KeyOf(region);
+            if (s_tooSlow.ContainsKey(key)) return null;
+            string path = Path.Combine(Dir, key + ".png");
             try { if (File.Exists(path)) return File.ReadAllBytes(path); } catch { }
             uint[]? px;
             Gate.Wait();   // at most two renders at once (a list scrolls many into view)
             try
             {
                 try { if (File.Exists(path)) return File.ReadAllBytes(path); } catch { }
+                var clock = System.Diagnostics.Stopwatch.StartNew();
                 try { px = render(region, Width, Height); } catch { px = null; }
+                if (px == null && clock.Elapsed >= SlowFailure) s_tooSlow[key] = true;
             }
             finally { Gate.Release(); }
             if (px == null || px.Length < Width * Height) return null;

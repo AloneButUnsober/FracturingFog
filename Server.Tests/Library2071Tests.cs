@@ -98,6 +98,24 @@ public sealed class Library2071Tests
     }
 
     [Fact]
+    public void Json_import_goes_to_the_kind_shown_in_the_detail_pane()   // #780
+    {
+        var (lib, _, bulbs, _) = Make();
+        AssetJsonImportEventArgs? asked = null;
+        lib.Core.JsonImportRequested += (_, e) => asked = e;
+        Assert.Equal("Import .json into Regions…", lib.ImportJsonText);
+        lib.SelectedKind = lib.Kinds.Single(k => k.Kind == AssetKind.ColorTheme);
+        lib.ImportJson();
+        Assert.Equal((AssetKind.ColorTheme, "Import into Colour themes"), (asked!.Kind, asked.Title));
+        // A search shows every kind: the selected item's kind counts, not the rail's.
+        lib.Search = bulbs.Items.Keys.Single();
+        lib.Click(lib.Items.Single(), false, false);
+        Assert.Equal("Import .json into User bulbs…", lib.ImportJsonText);
+        lib.ImportJson();
+        Assert.Equal(AssetKind.UserBulb, asked.Kind);
+    }
+
+    [Fact]
     public void Grid_rows_follow_the_column_count()
     {
         var (lib, regions, _, _) = Make();

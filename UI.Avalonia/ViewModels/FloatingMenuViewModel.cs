@@ -20,6 +20,7 @@
 // re-enter the change handler.
 
 using System;
+using FracturingFog.UI.Avalonia.ViewModels.Animation;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -91,6 +92,10 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     // ── Combo data ────────────────────────────────────────────────────────
 
     public ObservableCollection<string> RegionNames { get; } = new();
+
+    /// <summary>#2111 — raised once after <see cref="RegionNames"/> was filled again (a region was saved, edited,
+    /// deleted or imported, or the type filter changed), when the collection itself raises one event per name.</summary>
+    public event EventHandler? RegionsRefreshed;
     public ObservableCollection<string> ThemeNames { get; } = new();
     public ObservableCollection<string> ResolutionNames { get; } = new();
     public ObservableCollection<string> QualityNames { get; } = new();
@@ -126,6 +131,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
         _suppressRegionChange = true;
         try { RegionNames.Clear(); foreach (var n in names) RegionNames.Add(n); }
         finally { _suppressRegionChange = false; }
+        RegionsRefreshed?.Invoke(this, EventArgs.Empty);
     }
     public void SetThemes(IEnumerable<string> names)
     {
@@ -942,7 +948,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     {
         if (IsAdaptiveSweeping) return;
         _adaptiveSweepDurationMsSnapshot = Math.Max(250.0, AdaptiveSweepDurationSeconds * 1000.0);
-        _adaptiveSweepStartedUtc = DateTime.UtcNow;
+        _adaptiveSweepStartedUtc = AnimationClock.UtcNow;
         _adaptiveSweepActiveMode = AdaptiveSweepMode switch
         {
             AdaptiveSweepMode.Reverse  => FracturingFog.Models.AdaptiveSweepMode.Reverse,
@@ -966,10 +972,12 @@ public sealed class FloatingMenuViewModel : ViewModelBase
             DispatcherPriority.Render,
             OnAdaptiveSweepTick);
         _adaptiveSweepTimer.Start();
+        AnimationClock.Started(this, "adaptive", StopAdaptiveSweep);   // #1245
     }
 
     private void StopAdaptiveSweep()
     {
+        AnimationClock.Ended(this, "adaptive");
         _adaptiveSweepTimer?.Stop();
         _adaptiveSweepTimer = null;
         IsAdaptiveSweeping = false;
@@ -977,7 +985,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
 
     private void OnAdaptiveSweepTick(object? sender, EventArgs e)
     {
-        double elapsedMs = (DateTime.UtcNow - _adaptiveSweepStartedUtc).TotalMilliseconds;
+        double elapsedMs = (AnimationClock.UtcNow - _adaptiveSweepStartedUtc).TotalMilliseconds;
         double t = elapsedMs / _adaptiveSweepDurationMsSnapshot;
 
         if (t >= 1.0)
@@ -986,7 +994,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
             {
                 // Restart the cycle; don't stop. Re-anchor start so phase
                 // stays smooth across the wrap.
-                _adaptiveSweepStartedUtc = DateTime.UtcNow;
+                _adaptiveSweepStartedUtc = AnimationClock.UtcNow;
                 Adaptive = AdaptiveSweepMath.Initial(_adaptiveSweepActiveStart, _adaptiveSweepActiveEnd, _adaptiveSweepActiveMode);
                 return;
             }

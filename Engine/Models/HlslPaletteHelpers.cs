@@ -42,6 +42,19 @@ float3 cg_hsv_to_rgb(float h, float s, float v)
 }
 ";
 
+        /// <summary>#2361 — <see cref="Fractals.HsvToRgb"/> including its packing: a channel above
+        /// 255 wraps round, and the carry sets the lowest bit of the channel above it. That wrap is
+        /// the look of the Painted themes, so their HLSL must not saturate. Needs <see cref="HsvAndMods"/>.</summary>
+        public const string HsvWrapped = @"
+float3 cg_hsv_to_rgb_wrapped(float h, float s, float v)
+{
+    float3 c = max(cg_hsv_to_rgb(h, s, v), 0.0) * 255.0;
+    uint r = (uint)c.r, g = (uint)c.g, b = (uint)c.b;
+    uint packed = (r << 16) | (g << 8) | b;
+    return float3((float)((packed >> 16) & 255u), (float)((packed >> 8) & 255u), (float)(packed & 255u)) / 255.0;
+}
+";
+
         /// <summary>Just <c>cg_mods</c> on its own for themes that don't need HSV.</summary>
         public const string ModsOnly = @"
 float cg_mods(float x, float y)

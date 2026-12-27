@@ -157,7 +157,7 @@ public sealed class S2028GpuDeepShadeTests : IDisposable
         return string.Join(", ", bad);
     }
 
-    private static void AssertFrame(MandelbrotCalculator gpu, MandelbrotCalculator cpu, string what)
+    private static void AssertFrame(MandelbrotCalculator gpu, MandelbrotCalculator cpu, string what, int minColours = 20)
     {
         Assert.True(gpu.LastFrameUsedGpuDeepShade, $"{what}: not coloured on the GPU");
         Assert.False(cpu.LastFrameUsedGpuDeepShade);
@@ -165,7 +165,7 @@ public sealed class S2028GpuDeepShadeTests : IDisposable
         Assert.Equal(0, cpu.GpuAuxPending);
         var (max, share) = ColourDiff(gpu.ColorBuffer, cpu.ColorBuffer);
         Assert.True(share <= GpuDeepShade.MaxFarShare, $"{what}: {share:P2} of the colours past {GpuDeepShade.ColourTolerance}, at most {max}");
-        Assert.True(cpu.ColorBuffer.Distinct().Count() > 20, $"{what}: precondition: a picture ({cpu.ColorBuffer.Distinct().Count()} colours)");
+        Assert.True(cpu.ColorBuffer.Distinct().Count() > minColours, $"{what}: precondition: a picture ({cpu.ColorBuffer.Distinct().Count()} colours)");
         Assert.Equal(cpu.LastGpuWarpWaste, gpu.LastGpuWarpWaste);
         int cap = gpu.MaxIterations, inSet = cpu.IterationBuffer.Count(i => i >= cap), late = cpu.IterationBuffer.Count(i => i < cap && i >= cap / 2);
         Assert.Equal((inSet, late), gpu.GpuFrameCounts);
@@ -190,10 +190,11 @@ public sealed class S2028GpuDeepShadeTests : IDisposable
         {
             string id = ((IGpuHlslPalette)map).PaletteId;
             var gpu = Frame(zoom, map, k, true);
-            if (map is IGpuHlslPalette { MatchesCpuMap: false } || (map is Pastelly && zoom is Mini or 1e47)) { Assert.False(gpu.LastFrameUsedGpuDeepShade, id); continue; }
+            if (map is IGpuHlslPalette { MatchesCpuMap: false }) { Assert.False(gpu.LastFrameUsedGpuDeepShade, id); continue; }
             var cpu = Frame(zoom, map, k, false);
             shaded++;
-            AssertFrame(gpu, cpu, id);
+            // Solar Wind MOD's corona is full at a deep frame's tiny distances and whitens most colours.
+            AssertFrame(gpu, cpu, id, map is SolarWindMapMOD ? 8 : 20);
         }
         Assert.True(shaded >= 18, $"{shaded} themes");
         _out.WriteLine($"{shaded} themes");

@@ -123,6 +123,12 @@ namespace FracturingFog.UI.Avalonia.Services
         // shared across callers is correct.
         private static PanelHostWindow? s_lightingFx;
 
+        /// <summary>#2111 — the Lighting &amp; FX window is open.</summary>
+        public static bool IsLightingFxOpen => s_lightingFx != null;
+
+        /// <summary>#2111 — raised (UI thread) when it opens or closes.</summary>
+        public static event Action? LightingFxOpenChanged;
+
         private static PanelHostOptions LightingFxOptions(string title) =>
             new PanelHostOptions(
                 title,
@@ -154,6 +160,7 @@ namespace FracturingFog.UI.Avalonia.Services
             win.Closed += (_, _) =>
             {
                 if (ReferenceEquals(s_lightingFx, win)) s_lightingFx = null;
+                LightingFxOpenChanged?.Invoke();
             };
             s_lightingFx = win;
             WindowSizeMemory.Attach(win, "lighting-fx");
@@ -166,6 +173,7 @@ namespace FracturingFog.UI.Avalonia.Services
             Prepare(win, owner);
             if (owner != null) win.Show(owner);
             else win.Show();
+            LightingFxOpenChanged?.Invoke();
             return win;
         }
 
@@ -181,6 +189,7 @@ namespace FracturingFog.UI.Avalonia.Services
             {
                 try { s_lightingFx.Close(); } catch { }
                 s_lightingFx = null;
+                LightingFxOpenChanged?.Invoke();
                 return;
             }
             ShowLightingFx(dataContextFactory(), title);
@@ -322,8 +331,17 @@ namespace FracturingFog.UI.Avalonia.Services
             win.AddHandler(InputElement.KeyDownEvent, OnUiScaleKey,
                 RoutingStrategies.Bubble, handledEventsToo: true);
 
+        /// <summary>#1245 — F8 (false: pause / resume) and Shift+F8 (true: stop) in any window; set by the shell.</summary>
+        public static Action<bool>? AnimationKey { get; set; }
+
         private static void OnUiScaleKey(object? sender, KeyEventArgs e)
         {
+            if (e.Key == Key.F8 && e.KeyModifiers is (KeyModifiers.None or KeyModifiers.Shift) && AnimationKey != null)
+            {
+                AnimationKey(e.KeyModifiers == KeyModifiers.Shift);
+                e.Handled = true;
+                return;
+            }
             if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
             switch (e.Key)
             {
@@ -470,6 +488,7 @@ namespace FracturingFog.UI.Avalonia.Services
 
         private static readonly Dictionary<WindowRole, WeakReference<Window>> s_registry = new();
         private static readonly Dictionary<WindowRole, Action> s_openers = new();
+        private static readonly Dictionary<string, WeakReference<Window>> s_cards = new(StringComparer.Ordinal);   // #2111
         private static readonly object s_regGate = new();
 
         /// <summary>Register (or replace) the live window for a role. Idempotent:
@@ -490,6 +509,32 @@ namespace FracturingFog.UI.Avalonia.Services
                 Input.UnitDragBehavior.Attach(win);
         }
 
+        /// <summary>#2111 — register the window of one detached Control Center card. Like
+        /// <see cref="RegisterWindow"/>, but keyed by the card, since they all have the role
+        /// <see cref="WindowRole.DetachedCard"/>.</summary>
+        public static void RegisterCard(string key, Window win)
+        {
+            if (win == null || string.IsNullOrEmpty(key)) return;
+            lock (s_regGate) s_cards[key] = new WeakReference<Window>(win);
+            win.Closed += OnRegisteredWindowClosed;
+            Input.UnitDragBehavior.Attach(win);
+        }
+
+        /// <summary>#2111 — the open window of a card, or null.</summary>
+        public static Window? FindCard(string key)
+        {
+            lock (s_regGate) return s_cards.TryGetValue(key, out var wr) && wr.TryGetTarget(out var w) ? w : null;
+        }
+
+        /// <summary>#2111 — the card a window shows, or null when it is not a card window.</summary>
+        public static string? CardKeyOf(Window win)
+        {
+            lock (s_regGate)
+                foreach (var kv in s_cards)
+                    if (kv.Value.TryGetTarget(out var w) && ReferenceEquals(w, win)) return kv.Key;
+            return null;
+        }
+
         private static void OnRegisteredWindowClosed(object? sender, EventArgs e)
         {
             if (sender is Window w)
@@ -505,6 +550,14 @@ namespace FracturingFog.UI.Avalonia.Services
                         if (kv.Value.TryGetTarget(out var target) && ReferenceEquals(target, w))
                         {
                             s_registry.Remove(kv.Key);
+                            break;
+                        }
+                    }
+                    foreach (var kv in s_cards)
+                    {
+                        if (kv.Value.TryGetTarget(out var target) && ReferenceEquals(target, w))
+                        {
+                            s_cards.Remove(kv.Key);
                             break;
                         }
                     }
@@ -535,7 +588,8 @@ namespace FracturingFog.UI.Avalonia.Services
         /// <summary>Every currently-live registered window with its role, pruning
         /// collected entries. Includes hidden windows — the caller decides what
         /// "open" means (typically <c>Window.IsVisible</c>). Snapshot, safe to
-        /// enumerate while windows open/close.</summary>
+        /// enumerate while windows open/close. Detached cards (#2111) come last, all
+        /// with the role <see cref="WindowRole.DetachedCard"/>.</summary>
         public static IReadOnlyList<(WindowRole Role, Window Window)> RegisteredWindows()
         {
             var live = new List<(WindowRole, Window)>();
@@ -548,6 +602,14 @@ namespace FracturingFog.UI.Avalonia.Services
                     else dead.Add(kv.Key);
                 }
                 foreach (var role in dead) s_registry.Remove(role);
+
+                var deadCards = new List<string>();
+                foreach (var kv in s_cards)
+                {
+                    if (kv.Value.TryGetTarget(out var w)) live.Add((WindowRole.DetachedCard, w));
+                    else deadCards.Add(kv.Key);
+                }
+                foreach (var key in deadCards) s_cards.Remove(key);
             }
             return live;
         }

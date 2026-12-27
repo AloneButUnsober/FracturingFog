@@ -39,7 +39,7 @@
                     <Border BorderBrush="#4A4A4A" BorderThickness="1" CornerRadius="4" Padding="10,5" VerticalAlignment="Center">
                         <TextBlock Text="Drop .zip bundles here to import" FontSize="11" Foreground="#8C8C8C" />
                     </Border>
-                    <Button Classes="action neutral" Content="Import…" Click="OnImport" ToolTip.Tip="Import an asset bundle (.zip)" />
+                    <Button Classes="action neutral" Content="Import…" Click="OnImport" ToolTip.Tip="Import an asset bundle (.zip). For one .json file use the button in the detail pane." />
                     <Button Classes="action neutral" Content="Back up library…" Click="OnBackUp" ToolTip.Tip="Save every asset you've saved into one bundle" />
                     <Button Classes="action neutral" Content="⋯" ToolTip.Tip="Export this kind, export everything">
                         <Button.Flyout>
@@ -233,6 +233,8 @@
                             </UniformGrid>
                             <TextBlock Classes="lbl" TextWrapping="Wrap" Text="Delete removes it at once and offers Undo; built-in items can't be deleted or renamed." />
                         </StackPanel>
+                        <Button Classes="action neutral" Content="{Binding ImportJsonText}" Click="OnImportJson" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                ToolTip.Tip="Add the items of one .json file (one item or a list) to this kind" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>

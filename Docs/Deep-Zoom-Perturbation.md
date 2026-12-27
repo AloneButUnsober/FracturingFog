@@ -251,8 +251,7 @@ limbs per iteration (`_refZr/_refZrLo/..X7`). Each pixel iterates only its
     summed in the same pass, as integers. They equal the host's.
   - **Colours** are within 2 per channel of the CPU pass, with at most 0.1 % of the pixels past that
     (`GpuDeepShade.ColourTolerance`, `MaxFarShare`): the two round and evaluate `sin`, `exp` and `log` differently.
-  - **Still coloured on the CPU:** gradient, orbit and interior-aware themes (no HLSL); Painted, Painted Reversed and
-    Solar Wind MOD, whose HLSL gives other colours than their CPU map (#2361); past zoom ~3e32, a theme that reads
+  - **Still coloured on the CPU:** gradient, orbit and interior-aware themes (no HLSL); past zoom ~3e32, a theme that reads
     the raw distance, which a float no longer holds; frames of solid-region passes; and `--batch`, which reads
     everything back at once, so its output is unchanged. `FF_GPU_DEEP_SHADE=0` switches the pass off.
   - **Measured** on a GT 710, 4K, c = i at 1e15 (every pixel escapes early), median of 7 (`--deephostprobe 3840 2160`):

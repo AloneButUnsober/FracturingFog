@@ -87,6 +87,9 @@ public sealed class ParameterAnimationBus
     /// stale params.</summary>
     public void ClearDynamic() => _dynamic.Clear();
 
+    /// <summary>#1245 — whether a region / shot animation is loaded.</summary>
+    public bool HasDynamic => _dynamic.Count > 0;
+
     /// <summary>#2078 — advance every enabled dynamic animator by
     /// <paramref name="seconds"/> in one step, outside the timer (no ceiling, no
     /// render). Starts a scene shot part-way through: its camera, param animation
@@ -122,7 +125,7 @@ public sealed class ParameterAnimationBus
 
         if (anyEnabled && !_timer.IsEnabled)
         {
-            _lastTick = DateTime.UtcNow;
+            _lastTick = AnimationClock.UtcNow;
             _renderInFlight = false;
             _timer.Start();
         }
@@ -160,7 +163,7 @@ public sealed class ParameterAnimationBus
     {
         if (_renderInFlight) return;
 
-        var now = DateTime.UtcNow;
+        var now = AnimationClock.UtcNow;   // #1245 — no step while paused
         double dt = (now - _lastTick).TotalSeconds;
         _lastTick = now;
         if (dt <= 0) return;

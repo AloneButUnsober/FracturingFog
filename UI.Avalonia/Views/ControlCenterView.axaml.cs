@@ -92,6 +92,7 @@ public sealed partial class ControlCenterView : UserControl
         {
             view = ControlCenterDetachService.NewSectionView(section);
             view.Margin = new Thickness(24, 18);
+            ControlCenterCards.AddDetachButtons(view, section);   // #2111
             view.Loaded += (_, _) => FracturingFog.UI.Avalonia.Themes.RedesignTheme.CapsSectionHeaders(view);
             _views[section] = view;
         }

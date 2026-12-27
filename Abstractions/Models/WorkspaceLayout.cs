@@ -101,6 +101,10 @@ namespace FracturingFog.Models
 
         // #2256 — the Physics Lab window (user-system text with the render docked).
         PhysicsLab = 39,
+
+        // #2111 — one detached Control Center card. Several can be open, so each
+        // is told apart by SatelliteWindowState.CardKey instead of by its role.
+        DetachedCard = 40,
     }
 
     /// <summary>Render-window mode. Mirrors the Standard/Mini/Toy/Span shapes the
@@ -205,6 +209,10 @@ namespace FracturingFog.Models
     {
         public WindowRole Role { get; set; }
 
+        /// <summary>#2111: which Control Center card a <see cref="WindowRole.DetachedCard"/> window shows
+        /// ("Section/Title"); null for every other window.</summary>
+        public string? CardKey { get; set; }
+
         /// <summary>Whether the window was open at capture time. A restore reopens
         /// it (via the slice-2 role→open map) when true and it is currently
         /// closed.</summary>
@@ -228,6 +236,7 @@ namespace FracturingFog.Models
         public SatelliteWindowState Clone() => new()
         {
             Role = Role,
+            CardKey = CardKey,
             Visible = Visible,
             DisplayState = DisplayState,
             X = X, Y = Y, Width = Width, Height = Height,

@@ -23,6 +23,29 @@
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="FontSize" Value="12" />
         </Style>
+        <Style Selector="Button.region">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="#1C1C1C" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.region:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262626" />
+            <Setter Property="BorderBrush" Value="#7A7A7A" />
+        </Style>
+        <Style Selector="Button.region.sel">
+            <Setter Property="BorderBrush" Value="#C8C864" />
+        </Style>
+        <Style Selector="Button.region.sel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="#C8C864" />
+        </Style>
+        <Style Selector="ListBox.rows"><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" /></Style>
+        <Style Selector="ListBox.rows ListBoxItem"><Setter Property="Padding" Value="0" /><Setter Property="Focusable" Value="False" /></Style>
+        <Style Selector="ListBox.rows ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
+        <Style Selector="ListBox.rows ListBoxItem:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
         <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#C8C864" />
             <Setter Property="Foreground" Value="Black" />
@@ -80,12 +103,18 @@
 
         <Border Classes="group" ctl:Help.Topic="cc.navigate#regions" ctl:Help.Label="Regions">
             <DockPanel LastChildFill="True">
-                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,6">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,6">
                     <TextBlock Classes="section" Text="Regions" VerticalAlignment="Center" />
+                    <ToggleButton Grid.Column="2" Classes="chip" Content="★ Favourites"
+                                  IsChecked="{Binding RegionsFavouritesOnly, Mode=TwoWay}"
+                                  ToolTip.Tip="Only the regions you starred, here, in the Library or in Quick Switch" />
+                    <ToggleButton Grid.Column="3" Classes="chip" Content="Mine"
+                                  IsChecked="{Binding RegionsMineOnly, Mode=TwoWay}"
+                                  ToolTip.Tip="Only the regions you saved or imported, not the built-in ones" />
                     <ToggleButton Grid.Column="1" Classes="chip" Content="All types"
                                   IsChecked="{Binding Menu.RegionsAllTypes, Mode=TwoWay}"
                                   ToolTip.Tip="Off: only the current fractal type's regions. On: every region." />
-                    <Button Grid.Column="2" Content="⋯" ToolTip.Tip="Edit, export, import or delete regions">
+                    <Button Grid.Column="4" Content="⋯" ToolTip.Tip="Edit, export, import or delete regions">
                         <Button.Flyout>
                             <MenuFlyout>
                                 <MenuItem Header="Edit region metadata…" Command="{Binding Shell.ShowRegionEditorCommand}" />
@@ -100,12 +129,56 @@
                 <Button DockPanel.Dock="Bottom" Classes="action go" Content="+ Save this view as a region"
                         Command="{Binding Menu.SaveViewCommand}" HorizontalAlignment="Stretch" Margin="0,6,0,0"
                         ToolTip.Tip="Save the current view as a region" />
-                <!-- Click a region to go there. Right-click: edit / filter (same
-                     menu as the toolbar Region combo, wired in code-behind). -->
-                <ListBox x:Name="RegionList" Height="300"
-                         ItemsSource="{Binding Menu.RegionNames}"
-                         SelectedItem="{Binding Menu.SelectedRegion}"
-                         Background="#161616" />
+                <!-- #2111 — click a card to go there; its star and right-click menu act on
+                     that region. A virtualised list of rows, so only the pictures of
+                     cards on screen are made. -->
+                <Panel Height="430">
+                    <TextBlock Text="{Binding NoRegionsText}" IsVisible="{Binding HasNoRegions}" Foreground="#9B9B9B" FontSize="12"
+                               TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="24" />
+                    <ListBox x:Name="RegionList" Classes="rows" ItemsSource="{Binding RegionRows}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vm:RegionCardRow">
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:RegionCard">
+                                            <Panel Width="202">
+                                                <Button Classes="region" Classes.sel="{Binding IsSelected}" HorizontalAlignment="Stretch"
+                                                        Click="OnOpenRegion" ToolTip.Tip="{Binding Name}">
+                                                    <Button.ContextFlyout>
+                                                        <MenuFlyout>
+                                                            <MenuItem Header="{Binding FavouriteMenuText}" Click="OnStarRegion" />
+                                                            <Separator />
+                                                            <MenuItem Header="Edit metadata…" Click="OnEditRegion" />
+                                                            <MenuItem Header="Export…" Click="OnExportRegion" IsEnabled="{Binding IsMine}" />
+                                                            <MenuItem Header="Delete…" Click="OnDeleteRegion" IsEnabled="{Binding IsMine}" />
+                                                        </MenuFlyout>
+                                                    </Button.ContextFlyout>
+                                                    <StackPanel>
+                                                        <Panel Height="110" Background="#101010">
+                                                            <TextBlock Text="{Binding Placeholder}" Foreground="#6A6A6A" FontSize="11"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                                        </Panel>
+                                                        <StackPanel Margin="8,5,30,6">
+                                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding Subtitle}" FontSize="10" Foreground="#8C8C8C" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Content="{Binding StarText}" Foreground="{Binding StarBrush}" Click="OnStarRegion"
+                                                        Background="Transparent" BorderThickness="0" Padding="6,2" Margin="0,0,2,8" FontSize="15"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom" ToolTip.Tip="{Binding FavouriteMenuText}" />
+                                            </Panel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Panel>
             </DockPanel>
         </Border>
     </WrapPanel>

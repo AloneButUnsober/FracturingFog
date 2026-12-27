@@ -789,8 +789,8 @@ To use one:
 
 1. Open the **Scene Editor** (Library → Scenes, or Control Center ▸ Library ▸ *Scene Editor…*).
 2. Use its **Import…** and pick the example `.json` file, **or** hand-merge its
-   contents into your `scenes.json` (see below). (The Library's own Import… takes `.zip`
-   asset bundles.)
+   contents into your `scenes.json` (see below). (In the Library, use **Import .json
+   into Scenes…** at the foot of the detail pane; its **Import…** button takes `.zip` bundles.)
 3. The Scene now appears in the editor's **Load** list. Load it, **Play** it,
    and read its shots and keys to learn the pattern.
 

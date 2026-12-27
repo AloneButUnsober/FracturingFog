@@ -251,6 +251,18 @@ namespace FracturingFog.Hosting
             return result;
         }
 
+        /// <inheritdoc/>
+        public IReadOnlyList<RegionInfo> EnumerateRegionInfos()
+            => FractalRegionLibrary.Instance.All.Select(r => new RegionInfo(r.Name, r.FractalType, r.IsBuiltIn)).ToList();
+
+        /// <inheritdoc/>
+        public byte[]? GetRegionThumbnailPng(string regionName)
+        {
+            var render = FracturingFog.Assets.RegionAssetSource.ThumbnailRenderer;
+            var region = string.IsNullOrEmpty(regionName) || render == null ? null : ResolveRegion(regionName);
+            return region == null ? null : FracturingFog.Assets.RegionThumbnails.Get(region, render!);
+        }
+
         /// <summary>True when a theme round-trips through
         /// <see cref="DataDrivenColorThemes.Export"/> (i.e. it can be opened in
         /// the Color Theme Editor). Mirrors Controls.IsThemeEditable.</summary>
@@ -1076,6 +1088,21 @@ namespace FracturingFog.Hosting
 
         /// <inheritdoc/>
         public RegionExportResult ExportUserRegionsToFile(string path)
+            => ExportRegions(FractalRegionLibrary.Instance.UserRegions, path);
+
+        /// <inheritdoc/>
+        public RegionExportResult ExportRegionToFile(string regionName, string path)
+        {
+            var region = FractalRegionLibrary.Instance.UserRegions
+                .FirstOrDefault(r => string.Equals(r.Name, regionName, StringComparison.Ordinal));
+            if (region == null) return new RegionExportResult(0, 0, "Only regions you saved can be exported.");
+            if (region.FractalType is FractalType.UserEquation or FractalType.UserBulb)
+                return new RegionExportResult(0, 0, "A regions file does not carry the text of a User Equation or User Bulb. " +
+                    "Export the region and its formula together from the Library instead.");
+            return ExportRegions(new[] { region }, path);
+        }
+
+        private static RegionExportResult ExportRegions(IEnumerable<FractalRegion> source, string path)
         {
             if (string.IsNullOrWhiteSpace(path))
                 return new RegionExportResult(0, 0, "Empty path.");
@@ -1086,7 +1113,7 @@ namespace FracturingFog.Hosting
                 // via a plain regions JSON (UserEquation references by name
                 // only, UserBulb embeds source useless without the surrounding
                 // compile pipeline). Matches legacy MainForm.OnExportRegionsClick.
-                var userRegions = FractalRegionLibrary.Instance.UserRegions
+                var userRegions = source
                     .Where(r => r.FractalType != FractalType.UserEquation
                              && r.FractalType != FractalType.UserBulb)
                     .ToList();
@@ -1407,6 +1434,12 @@ namespace FracturingFog.Hosting
 
         /// <inheritdoc/>
         public uint[]? RenderRegionThumbnail(string regionName, string? themeName, ColorThemeDef? def, int width, int height)
+            => RenderRegionThumbnail(regionName, themeName, def, width, height, System.Threading.CancellationToken.None);
+
+        /// <summary>#2111 — the same, given up (null) when <paramref name="ct"/> is cancelled: a list of pictures
+        /// must not wait minutes for one deep region.</summary>
+        public uint[]? RenderRegionThumbnail(string regionName, string? themeName, ColorThemeDef? def, int width, int height,
+                                             System.Threading.CancellationToken ct)
         {
             var region = ResolveRegion(regionName);
             if (region == null || width <= 0 || height <= 0) return null;
@@ -1414,16 +1447,17 @@ namespace FracturingFog.Hosting
                     : themeName != null ? ColorPalette.GetPaletteByName(themeName)
                     : null;
             if (map == null) return null;
-            return RenderRegionWithMap(regionName, region, map, width, height);
+            return RenderRegionWithMap(regionName, region, map, width, height, ct);
         }
 
         // Region off-screen render with a given colour map (region thumbnails,
         // Video Zoom From / To cards #2083).
-        private uint[]? RenderRegionWithMap(string regionName, FractalRegion region, IColorMap map, int width, int height)
+        private uint[]? RenderRegionWithMap(string regionName, FractalRegion region, IColorMap map, int width, int height,
+                                            System.Threading.CancellationToken ct = default)
         {
             // Mandelbrot already renders on a private MandelbrotCalculator.
             if (region.FractalType == FractalType.Mandelbrot)
-                return RenderRegionOffscreenWithMap(regionName, region, map, width, height);
+                return RenderRegionOffscreenWithMap(regionName, region, map, width, height, ct);
 
             // Source-compiled types compile on the LIVE host (LoadRegionFractalParams)
             // — can't be done in isolation; the caller skips the check.
@@ -1461,7 +1495,8 @@ namespace FracturingFog.Hosting
                 // instance, so no cancel / resize / state race with the live view.
                 var calc = FracturingFog.Imaging.PosterRenderer.BuildCaptureCalculator(req, width, height);
                 if (calc == null) return null;
-                calc.Calculate(System.Threading.CancellationToken.None);
+                calc.Calculate(ct);
+                if (ct.IsCancellationRequested) return null;
                 var src = calc.ColorBuffer;
                 int n = width * height;
                 if (src == null || src.Length < n) return null;
@@ -1703,7 +1738,8 @@ namespace FracturingFog.Hosting
         }
 
         // #434 — the map-based core shared by the name and def region-render paths.
-        private uint[]? RenderRegionOffscreenWithMap(string regionName, FractalRegion region, IColorMap map, int width, int height)
+        private uint[]? RenderRegionOffscreenWithMap(string regionName, FractalRegion region, IColorMap map, int width, int height,
+                                                     System.Threading.CancellationToken ct = default)
         {
             if (region == null || map == null || width <= 0 || height <= 0) return null;
 
@@ -1739,7 +1775,8 @@ namespace FracturingFog.Hosting
                     ColorMap = CategoryThemes.With(map, themeParams),   // #2267
                     Quality = quality,
                 };
-                calc.Calculate(System.Threading.CancellationToken.None);
+                calc.Calculate(ct);
+                if (ct.IsCancellationRequested) return null;
                 var src = calc.ColorBuffer;
                 var copy = new uint[src.Length];
                 System.Array.Copy(src, copy, src.Length);

@@ -1784,6 +1784,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         _juliaAnimator!.IsEnabled = true;
         _animationBus!.Refresh();
         JuliaAnimating = true;
+        AnimationClock.Started(this, "julia", () => StopJuliaAnimate());   // #1245
     }
 
     /// <summary>Stop the Julia c orbit. <paramref name="restore"/> (explicit Stop / Close)
@@ -1791,6 +1792,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     /// is authoritative) just stops.</summary>
     private void StopJuliaAnimate(bool restore = true)
     {
+        AnimationClock.Ended(this, "julia");
         if (_juliaAnimator != null) _juliaAnimator.IsEnabled = false;
         _animationBus?.Refresh();
         JuliaAnimating = false;
@@ -1980,7 +1982,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
     {
         if (IsLSystemSweeping) return;
         _lsystemSweepDurationMsSnapshot = Math.Max(250.0, LSystemSweepDurationSeconds * 1000.0);
-        _lsystemSweepStartedUtc = DateTime.UtcNow;
+        _lsystemSweepStartedUtc = AnimationClock.UtcNow;
         _lsystemSweepActiveMode = LSystemSweepMode;
         _lsystemSweepActiveLoop = LSystemSweepLoop;
         LSystemDepth = _lsystemSweepActiveMode == AdaptiveSweepMode.Reverse ? LSystemDepthMax : LSystemDepthMin;
@@ -1991,10 +1993,12 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
             DispatcherPriority.Render,
             OnLSystemSweepTick);
         _lsystemSweepTimer.Start();
+        AnimationClock.Started(this, "l-system", StopLSystemSweep);   // #1245
     }
 
     private void StopLSystemSweep()
     {
+        AnimationClock.Ended(this, "l-system");
         _lsystemSweepTimer?.Stop();
         _lsystemSweepTimer = null;
         IsLSystemSweeping = false;
@@ -2002,7 +2006,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
 
     private void OnLSystemSweepTick(object? sender, EventArgs e)
     {
-        double elapsedMs = (DateTime.UtcNow - _lsystemSweepStartedUtc).TotalMilliseconds;
+        double elapsedMs = (AnimationClock.UtcNow - _lsystemSweepStartedUtc).TotalMilliseconds;
         double t = elapsedMs / _lsystemSweepDurationMsSnapshot;
         int span = LSystemDepthMax - LSystemDepthMin;
 
@@ -2010,7 +2014,7 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         {
             if (_lsystemSweepActiveLoop)
             {
-                _lsystemSweepStartedUtc = DateTime.UtcNow;
+                _lsystemSweepStartedUtc = AnimationClock.UtcNow;
                 LSystemDepth = _lsystemSweepActiveMode == AdaptiveSweepMode.Reverse ? LSystemDepthMax : LSystemDepthMin;
                 return;
             }

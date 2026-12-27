@@ -9,7 +9,8 @@
     <!-- ═══ Home ═══ (#2063), laid out like design board 9 (#2112): Now showing
          (type / region / theme with Change… into the pickers) beside Workspace,
          then Quick actions as tiles and Recent places as cards. Every action
-         reuses an existing command. Render thumbnails are #2111. -->
+         reuses an existing command. Pictures (#2111): the current view, and each recent
+         region from the region picture cache. -->
     <UserControl.Styles>
         <Style Selector="TextBlock.k">
             <Setter Property="Foreground" Value="#9B9B9B" />
@@ -40,7 +41,13 @@
             <Border Classes="group" ctl:Help.Topic="cc.home#now-showing" ctl:Help.Label="Now showing">
                 <StackPanel Spacing="10">
                     <TextBlock Classes="section" Text="Now showing" />
-                    <Grid ColumnDefinitions="82,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+                    <Grid x:Name="NowGrid" ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Border x:Name="ViewPicture" Width="192" Height="120" CornerRadius="4" ClipToBounds="True" Background="#101010"
+                            BorderBrush="#3A3A3A" BorderThickness="1" VerticalAlignment="Top" HorizontalAlignment="Left"
+                            ToolTip.Tip="The current view, as the render window shows it">
+                        <Image Source="{Binding ViewPicture}" Stretch="UniformToFill" />
+                    </Border>
+                    <Grid x:Name="NowRows" Grid.Column="1" ColumnDefinitions="60,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
                         <TextBlock Classes="k" Text="Type" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Shell.Main.TypePicker.CurrentTitle}" FontWeight="SemiBold" Foreground="#FFFFFF" />
@@ -67,6 +74,7 @@
                         </StackPanel>
                         <Button Grid.Row="2" Grid.Column="2" Classes="ffbtn" Content="Change…" Command="{Binding BrowseThemesCommand}"
                                 ToolTip.Tip="Search colour themes (Quick Switch, th:). The toolbar Theme button opens the gallery." />
+                    </Grid>
                     </Grid>
                     <WrapPanel Orientation="Horizontal">
                         <TextBlock Classes="meta" Text="zoom " />
@@ -138,12 +146,19 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="vm:RecentPlace">
-                    <Button Classes="tile" Margin="0,0,10,10" MinHeight="58"
+                    <Button Classes="tile" Margin="0,0,10,10" MinHeight="58" Padding="0" ClipToBounds="True"
                             Command="{Binding $parent[UserControl].((vm:ControlCenterViewModel)DataContext).GoToPlaceCommand}"
                             CommandParameter="{Binding Name}" ToolTip.Tip="{Binding Name}">
                         <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Classes="tileHint" Text="{Binding TypeLabel}" TextTrimming="CharacterEllipsis" />
+                            <Panel Height="84" Background="#101010">
+                                <TextBlock Text="{Binding Card.Placeholder}" Foreground="#6A6A6A" FontSize="11"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image Source="{Binding Card.Thumbnail}" Stretch="UniformToFill" />
+                            </Panel>
+                            <StackPanel Margin="10,6,10,8">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="tileHint" Text="{Binding TypeLabel}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
                         </StackPanel>
                     </Button>
                 </DataTemplate>

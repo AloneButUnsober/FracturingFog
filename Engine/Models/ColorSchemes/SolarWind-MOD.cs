@@ -68,13 +68,12 @@ namespace FracturingFog.Models
     float sat = clamp(0.88 + 0.20 * sin(in_smooth * 0.08), 0.0, 2.0);
     float t17 = t * 1.7;
     float val = saturate(0.25 + 0.75 * (t17 - floor(t17)));
-    float3 base_rgb = cg_hsv_to_rgb(hue, sat, val);
+    float3 base_rgb = saturate(cg_hsv_to_rgb(hue, sat, val));   // sat > 1 gives a negative channel; Map clamps it before the corona
     float corona = exp(-in_dist * 0.22);
     return saturate(base_rgb + corona * float3(0.70, 0.80, 1.00));
 ";
 
-        public string PaletteId => "SolarWindMapMOD/v1";
+        public string PaletteId => "SolarWindMapMOD/v2";
         public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
-        public bool MatchesCpuMap => false;   // #2361
     }
 }

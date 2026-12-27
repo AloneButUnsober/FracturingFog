@@ -60,19 +60,18 @@ namespace FracturingFog.Models
 
         public int MaxIterations { get; set; } = 1000;
 
-        public string HlslPrelude => HlslPaletteHelpers.HsvAndMods;
+        public string HlslPrelude => HlslPaletteHelpers.HsvAndMods + HlslPaletteHelpers.HsvWrapped;
 
         public string HlslPaletteBody => @"
     float h0 = in_smooth * 0.05;
     float hue = h0 - floor(h0);
     float baseV = (in_isInSet > 0.5) ? -0.01 : 1.0;
     float lightness = 1.35 - min(in_dist * 0.04, 1.0);
-    return cg_hsv_to_rgb(hue, 0.9, baseV * lightness);
+    return cg_hsv_to_rgb_wrapped(hue, 0.9, baseV * lightness);
 ";
 
-        public string PaletteId => "PaintedReversed/v1";
+        public string PaletteId => "PaintedReversed/v2";
         public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
-        public bool MatchesCpuMap => false;   // #2361
 
         public int Map(float smooth, float distance, int iterations)
         {
@@ -101,6 +100,8 @@ namespace FracturingFog.Models
             float baseValue = smooth < iterations ? 1.0f : -0.01f;
             float lightness = 1.35f - MathF.Min(distance * 0.04f, 1.0f);
             //float value = MathF.Min(baseValue * lightness, 1.0f);
+            // Up to 1.35 on purpose: HsvToRgb packs without a clamp, so bright channels wrap round.
+            // Those dark bands are this theme (#2361). Clamped, it is plain HSV.
             float value = baseValue * lightness;
 
             return Fractals.HsvToRgb(hue, saturation, value);

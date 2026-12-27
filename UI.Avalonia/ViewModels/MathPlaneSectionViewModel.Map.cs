@@ -10,6 +10,7 @@
 // edit in this section.
 
 using System;
+using FracturingFog.UI.Avalonia.ViewModels.Animation;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -48,7 +49,7 @@ public sealed partial class MathPlaneSectionViewModel
     public ReactiveCommand<Unit, Unit> PlayCommand { get; private set; } = null!;
 
     private DispatcherTimer? _playTimer;
-    private readonly Stopwatch _playClock = new();
+    private readonly AnimationStopwatch _playClock = new();
 
     /// <summary>Seconds for one t = 0 -> 1 run of Play.</summary>
     public const double PlaySeconds = 2.0;
@@ -168,6 +169,7 @@ public sealed partial class MathPlaneSectionViewModel
         _playClock.Restart();
         _playTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Background, (_, _) => PlayTick());
         _playTimer.Start();
+        AnimationClock.Started(this, "map", StopPlay);   // #1245
         this.RaisePropertyChanged(nameof(IsPlaying));
         this.RaisePropertyChanged(nameof(PlayLabel));
     }
@@ -183,6 +185,7 @@ public sealed partial class MathPlaneSectionViewModel
 
     private void StopPlay()
     {
+        AnimationClock.Ended(this, "map");
         _playTimer?.Stop();
         this.RaisePropertyChanged(nameof(IsPlaying));
         this.RaisePropertyChanged(nameof(PlayLabel));

@@ -18,9 +18,7 @@ namespace FracturingFog.Models
 
         public string HlslPrelude => HlslPaletteHelpers.HsvAndMods;
 
-        // Mirrors Map() — saturation expression `c * (t / c) % 1.0` algebraically
-        // simplifies to `t % 1.0` (same as hue). NaN when distance == 0 on CPU
-        // and on GPU — cg_pack_bgra saturates the eventual write.
+        // Mirrors Map().
         public string HlslPaletteBody => @"
     float t = in_smooth * 0.05;
     float hue = t - floor(t);
@@ -32,7 +30,7 @@ namespace FracturingFog.Models
 ";
 
         public string PaletteId => "Pastelly/v1";
-        public bool ToleratesVanishingDistance => false;   // #2028: Map divides by the distance (NaN at 0, #2361)
+        public bool ToleratesVanishingDistance => true;   // #2028: a bounded falloff
 
         //public int Map(float smooth, float distance, int iterations)
         //{
@@ -51,7 +49,6 @@ namespace FracturingFog.Models
         public int Map(float smooth, float distance, int iterations)
         {
             float t = smooth * 0.05f;
-            float c = distance % iterations * t; 
             // Hue — unchanged. Cycles cleanly once every ~67 smooth-units.
             float hue = t % 1.0f;
             // Removed: hue += MathF.Floor(hue);
@@ -70,7 +67,9 @@ namespace FracturingFog.Models
             //   Same artistic shape: vivid for fast-escaping, muted for slow-escaping.
             //   Tuning: increase 0.9f denomininator offset to preserve saturation longer;
             //   decrease it to accelerate the drop-off.
-            float saturation = c * (t / c) % 1.0f; // 0.6f; // / (t + 0.999999f);
+            // #2361 — now the hue's own fraction. It was c * (t / c) % 1 with c a multiple of the
+            // distance: the same number, but NaN at distance 0.
+            float saturation = t % 1.0f;
 
             // Value — logic UNCHANGED, clamp ADDED.
             // Old: value could reach 1.65 at distance = 0 (lightness 1.35 + glow 0.3).

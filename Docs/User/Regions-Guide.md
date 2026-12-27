@@ -169,7 +169,15 @@ The Slideshow engine uses the same Apply path under the hood — there is no sep
 
 The toolbar Region list **follows the current fractal type** by default: it shows only that type's
 regions and refilters when you switch type. Turn on the **All types** chip next to it to list every
-region. (The Control Center's region list shares the same setting.)
+region. (The Control Center's region gallery shares the same setting.)
+
+The Control Center's gallery (**Navigate ▸ Regions**, #2111) has two more chips, which work together
+with **All types**:
+
+| Chip | Shows |
+|---|---|
+| ★ Favourites | Regions with a star. Click the star on a card to add or remove one. The Library and Quick Switch (`Ctrl + K`) use the same stars. |
+| Mine | Regions you saved or imported, without the built-in ones. |
 
 Right-click any Region combo (toolbar OR menu) for the sort menu; an explicit pick there replaces
 the follow-the-type default until **All types** is toggled again:
@@ -187,6 +195,8 @@ A non-selectable `— select region —` header is injected at the top of the fi
 
 ### Export
 
+To export one region, right-click its card in Control Center → Navigate → Regions and pick **Export…** (#2111). The same menu has **Edit metadata…** and **Delete…**. **Import regions…** reads the file back.
+
 Control Center → Navigate → Regions ⋯ → **Export regions…** opens a Save File dialog. The exported JSON contains your entire user region library (built-ins are not exported — they're already in the recipient's EXE).
 
 ### Import
@@ -201,6 +211,9 @@ Control Center → Navigate → Regions ⋯ → **Import regions…** opens an O
 | Overwrite | Replace your entry with the imported version |
 | Rename | Append a numeric suffix to the imported entry's name |
 | Skip All / Overwrite All | Apply the choice to remaining collisions silently |
+
+The Library reads the same file: **Library → Regions → Import .json into Regions…** at the foot of the
+detail pane (#780). It asks once whether to replace or skip regions with a name you already have.
 
 ### Bundles (regions alongside your other assets)
 

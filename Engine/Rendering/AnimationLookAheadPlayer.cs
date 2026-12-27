@@ -167,6 +167,10 @@ namespace FracturingFog.Rendering
         /// <summary>Why playback is paused (the source could not be built), or null.</summary>
         public string? PausedReason => _paused;
 
+        /// <summary>#1245 — the user's pause: the clock stands still, the frame stays.</summary>
+        public bool Held { get => _held; set => _held = value; }
+        private volatile bool _held;
+
         /// <summary>The last render error, if the cache stopped on one.</summary>
         public Exception? LastError => _cache.LastError;
 
@@ -236,7 +240,7 @@ namespace FracturingFog.Rendering
                     }
                 }
 
-                if (ready || realTime)
+                if (!_held && (ready || realTime))
                 {
                     double tn = t + Math.Min(dt, 0.25);    // a stall does not jump the clock far
                     // Wait: a late tick (the renders keep every core busy) must not carry the

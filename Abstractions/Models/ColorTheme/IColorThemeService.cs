@@ -137,6 +137,16 @@ namespace FracturingFog.Models
         /// </summary>
         IReadOnlyList<string> EnumerateRegionNames(RegionSortMode mode, FractalType typeFilter);
 
+        /// <summary>#2111 — every region with its fractal type and whether it ships with the app, for the
+        /// Control Center's region cards. Default: none (hosts without a library).</summary>
+        IReadOnlyList<RegionInfo> EnumerateRegionInfos() => System.Array.Empty<RegionInfo>();
+
+        /// <summary>#2111 — a small picture of the named region as PNG bytes, from the cache beside the region
+        /// library or rendered now (call it off the UI thread). The cache is keyed by the region's content, so an
+        /// edited or re-saved region gets a new picture. Null when the region cannot be rendered on its own (the
+        /// types compiled from your source text) or takes too long.</summary>
+        byte[]? GetRegionThumbnailPng(string regionName) => null;
+
         /// <summary>
         /// Load a theme by name and return its UI-neutral definition.
         /// Returns null when the theme is a hand-coded class that exposes
@@ -362,6 +372,11 @@ namespace FracturingFog.Models
         /// </summary>
         RegionExportResult ExportUserRegionsToFile(string path);
 
+        /// <summary>#2111 — the same bundle with one user region in it (a region card's right-click menu);
+        /// <see cref="ImportRegionsFromFile"/> reads it back.</summary>
+        RegionExportResult ExportRegionToFile(string regionName, string path)
+            => new RegionExportResult(0, 0, "This host cannot export a single region.");
+
         /// <summary>
         /// Read a regions-bundle JSON file (new bundle format or legacy bare
         /// array) and merge its contents into the user library. Duplicates by
@@ -570,6 +585,12 @@ namespace FracturingFog.Models
         RegionUpdateResult UpdateRegionMetadata(RegionEditModel edits, FractalViewState? recaptureGeometryFrom)
             => UpdateRegionMetadata(edits);
     }
+
+    /// <summary>#2111 — a region as a list needs it.</summary>
+    /// <param name="Name">Library name.</param>
+    /// <param name="Type">The fractal type it opens.</param>
+    /// <param name="IsBuiltIn">Ships with the app: cannot be deleted or exported.</param>
+    public sealed record RegionInfo(string Name, FractalType Type, bool IsBuiltIn);
 
     /// <summary>
     /// Region Editor (Animation Roadmap Sub-goal B) — UI-neutral snapshot of a

@@ -152,6 +152,8 @@ public sealed partial class ShellViewModel
         yield return ("split", "Split view (render + ASCII)", "Command · mode switch", new QuickCommand(() => IsSplitViewMode = true));
         yield return ("warp", "Warp (palette cycling) on / off", "Command · toolbar Warp", new QuickCommand(() => Main.PaletteCycleEnabled = !Main.PaletteCycleEnabled));
         yield return ("pulse", "Pulse (audio view-breathe) on / off", "Command · toolbar Pulse", new QuickCommand(() => Main.AudioViewBreathe = !Main.AudioViewBreathe));
+        yield return ("pause-animations", "Pause / resume all animations", "Command · F8", new QuickCommand(ToggleAnimationsPaused, () => Animation.AnimationClock.IsPaused || AnyAnimationRunning));   // #1245
+        yield return ("stop-animations", "Stop all animations", "Command · Shift+F8", new QuickCommand(StopAnimations));
         yield return ("params", "Fractal parameters…", "Command · P", Cmd(ShowFractalParamsCommand));
         yield return ("region-editor", "Region editor…", "Command · toolbar Edit (region)", Cmd(ShowRegionEditorCommand));
         yield return ("theme-editor", "Color Theme Editor…", "Command · toolbar Edit (theme)", Cmd(ShowColorThemeEditorCommand));

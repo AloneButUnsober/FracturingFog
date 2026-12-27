@@ -105,6 +105,29 @@ public sealed class S2198AnimationLookAheadPlaybackTests
         Assert.Equal(new[] { 0, 1, 2, 3, 4 }, shown.Take(5).ToArray());
     }
 
+    // #1245 — the user's pause: the frame on screen stays, and playback goes on with the next one.
+    [Fact]
+    public void Held_Playback_Shows_Nothing_New_And_Goes_On_From_There()
+    {
+        const int w = 4, h = 4;
+        var shown = new ConcurrentQueue<int>();
+        using var player = new AnimationLookAheadPlayer(
+            () => new AnimationLookAheadPlayer.Source(w, h, "x", (k, _) => Marked(w, h, 0, k)),
+            (px, _, _) => shown.Enqueue((int)(px[0] & 0xFFFFF)), Straight(), Settings(20));
+        Assert.True(WaitUntil(() => shown.Count >= 3));
+        player.Held = true;
+        Thread.Sleep(200);                     // a frame due when it was set may still land
+        int held = shown.Count;
+        Thread.Sleep(500);                     // ten frame periods
+        Assert.Equal(held, shown.Count);
+        player.Held = false;
+        Assert.True(WaitUntil(() => shown.Count >= held + 3));
+        // From the held frame, not from where the clock would have been (14 frames on). A late
+        // tick may pass a frame, as in normal playback.
+        var seq = shown.ToArray();
+        Assert.InRange(seq[held] - seq[held - 1], 1, 4);
+    }
+
     [Fact]
     public void Drop_Mode_Keeps_Real_Time_And_Skips_Frames_Not_Ready()
     {

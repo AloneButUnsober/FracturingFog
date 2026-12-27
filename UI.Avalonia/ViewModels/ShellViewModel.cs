@@ -410,16 +410,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         // to persist. Host signals back via the args.Completion TCS pattern
         // so the editor never blocks the dispatcher.
         FloatingMenu.SaveViewClick     += (_, _) => TriggerSaveView();
-        FloatingMenu.DeleteRegionClick += (_, _) =>
-        {
-            if (string.IsNullOrEmpty(Main.SelectedRegion)) return;
-            var args = new ThemeMessageEventArgs(
-                "Delete Region",
-                $"Delete user region \"{Main.SelectedRegion}\"? This cannot be undone.",
-                MessageSeverity.Question)
-            { ExpectsConfirmation = true };
-            DeleteRegionRequested?.Invoke(this, (args, Main.SelectedRegion!));
-        };
+        FloatingMenu.DeleteRegionClick += (_, _) => RequestDeleteRegion(Main.SelectedRegion);
 
         // Reload themes — pull current names back from the service in case
         // the user edited the JSON file underneath us.
@@ -570,6 +561,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             if (_video is { IsSlideshowRunning: true }) return;
             _slideshow?.TogglePause();
             SlideshowVcr.SetPaused(_slideshow?.IsPaused ?? false);
+            if (_slideshow is { IsPaused: false }) AnimationClock.Resume();   // #1245 — paused with F8
         };
         SlideshowVcr.StopClicked += (_, _) =>
         {
@@ -673,6 +665,17 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             () => AsciiFxPanelRequested?.Invoke(this, EventArgs.Empty));
         ShowLightingFxCommand     = ReactiveCommand.Create(
             () => LightingFxRequested?.Invoke(this, EventArgs.Empty));
+        // #2111 — the open state for Windows ▸ Tool windows. The event is static: hold this shell weakly.
+        var self = new WeakReference<ShellViewModel>(this);
+        FracturingFog.UI.Avalonia.Services.WindowService.LightingFxOpenChanged += () =>
+        {
+            if (self.TryGetTarget(out var shell)) shell.RaisePropertyChanged(nameof(IsLightingFxVisible));
+        };
+        // #1245 — the slideshow and the cached player have a pause of their own that follows the clock's.
+        AnimationClock.PausedChanged += () =>
+        {
+            if (self.TryGetTarget(out var shell)) shell.OnAnimationsPausedChanged();
+        };
         ShowRelief3DCommand       = ReactiveCommand.Create(
             () => Relief3DRequested?.Invoke(this, EventArgs.Empty));
         ShowBigButtonsCommand     = ReactiveCommand.Create(ShowBigButtons);
@@ -1104,6 +1107,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         SlideshowVcr.SetPaused(false);
         IsSlideshowVcrVisible = true;
         FloatingMenu.SlideshowButtonText = "Stop";
+        AnimationClock.Resume();   // #1245
         _slideshow.Start();
         this.RaisePropertyChanged(nameof(IsSlideshowRunning));
     }
@@ -1758,6 +1762,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     private string BuildDiagnosticSuffix()
     {
         var sb = new System.Text.StringBuilder();
+        if (AnimationClock.IsPaused) sb.Append("  [PAUSED]");   // #1245
         if (Main.RenderHost.MandelbrotDisableAcceleration) sb.Append("  [ACCEL OFF]");
         if (Main.RenderHost.MandelbrotDisableSeriesApproximation) sb.Append("  [SA OFF]");
         if (Main.RenderHost.MandelbrotDisableDdBla) sb.Append("  [DD-BLA OFF]");
@@ -1994,6 +1999,16 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>S2 — opens the standalone Volumetric Lighting &amp; FX panel
     /// (the Lighting/FX block on its own, not buried inside Fractal Params).</summary>
     public ReactiveCommand<Unit, Unit> ShowLightingFxCommand { get; }
+
+    /// <summary>#2111 — the Lighting &amp; FX window is open; setting it opens or closes the window.</summary>
+    public bool IsLightingFxVisible
+    {
+        get => FracturingFog.UI.Avalonia.Services.WindowService.IsLightingFxOpen;
+        set
+        {
+            if (value != IsLightingFxVisible) LightingFxRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>#147 — opens the standalone Relief 3D panel from the shell
     /// (Control Center), independent of the Fractal Params dialog so closing
@@ -2639,6 +2654,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             var attachedAnim = string.IsNullOrEmpty(attachedAnimName)
                 ? null
                 : _themeService.GetAnimation(attachedAnimName);
+            if (attachedAnim != null) AnimationClock.Resume();   // #1245 — a new animation starts moving
             AnimationBusHost.LoadRegionAnimation(
                 attachedAnim,
                 Main.ViewState.FractalParameters,
@@ -3132,6 +3148,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         var anim = string.IsNullOrEmpty(shot.AnimationName)
             ? null
             : _themeService.GetAnimation(shot.AnimationName!);
+        if (anim != null) AnimationClock.Resume();   // #1245
         // #962 — JumpToRegion above began a new session; the shot's animation continues it.
         AnimationBusHost.LoadRegionAnimation(anim, Main.ViewState.FractalParameters,
             AnimationSessionMode.Continue);
@@ -3267,7 +3284,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         _sceneClock = Math.Clamp(double.IsFinite(startAt) ? startAt : 0, _sceneLoopStart, _sceneLoopEnd);
         if (_sceneClock >= _sceneLoopEnd) _sceneClock = _sceneLoopStart;
         _sceneCurrentEntry = -1;
-        _sceneLastTick = DateTime.UtcNow;
+        _sceneLastTick = AnimationClock.UtcNow;
+        AnimationClock.Resume();   // #1245
         Main.RenderHost.DraftPlayback = draft;
 
         // Apply the opening shot immediately so playback starts on-frame; a start
@@ -3344,7 +3362,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         var tl = _sceneTimeline;
         if (tl == null || tl.IsEmpty) { StopScene(); return; }
 
-        var now = DateTime.UtcNow;
+        var now = AnimationClock.UtcNow;
         double dt = (now - _sceneLastTick).TotalSeconds;
         _sceneLastTick = now;
         if (dt <= 0) return;
@@ -3586,8 +3604,15 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         // Live-view provider powers the editor's "Capture current view" (R3):
         // re-snap the region's stored geometry from the current camera on save.
         var vm = new RegionEditorViewModel(_themeService, model, () => Main.ViewState);
+        string editedName = name;
         vm.RegionSavedToLibrary += (_, savedName) =>
         {
+            // #2111 — a renamed region keeps its star (a built-in is saved as a copy, not renamed).
+            if (!model.IsBuiltIn && savedName != editedName)
+            {
+                RegionFavourites.Renamed(editedName, savedName);
+                editedName = savedName;
+            }
             // Refresh the region combo (honours the active sort + type filter)
             // and select the saved name so the toolbar reflects the edit /
             // rename / clone immediately.
@@ -3620,6 +3645,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             vm.OpenRequested   += (_, e) => EditAsset(e.Kind, e.Name);
             vm.ExportRequested += (_, e) => AssetBundleExportRequested?.Invoke(this, e);
             vm.ImportRequested += (_, _) => AssetBundleImportRequested?.Invoke(this, EventArgs.Empty);
+            vm.JsonImportRequested += (_, e) => AssetJsonImportRequested?.Invoke(this, e);   // #780
             AssetManager = vm;
             var lib = new LibraryViewModel(vm, _assetSources);
             WireLibrary(lib);
@@ -3775,7 +3801,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         }
 
         foreach (var k in touched) RefreshEditorListFor(k);
-        RefreshAssetManagerIfVisible();
+        AssetManager?.RefreshAssets();   // #780 — also for a Library panel open without the Library
         return summary;
     }
 
@@ -3835,6 +3861,17 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             return summary;
         }
 
+        // #780 — a regions file holds the regions and the sandbox equations they use. The equations are
+        // not counted, and one you already have stays as it is (like Import regions…).
+        if (kind == FracturingFog.Abstractions.Assets.AssetKind.Region
+            && FracturingFog.Abstractions.Assets.AssetJsonFile.TrySplitRegionsFile(json, out var regions, out var equations, summary.Repairs))
+        {
+            foreach (var s in _assetSources)
+                if (s.Kind == FracturingFog.Abstractions.Assets.AssetKind.SandboxEquation)
+                    foreach (var q in equations) s.ImportJson(q, overwrite: false);
+            json = "[" + string.Join(",", regions) + "]";
+        }
+
         var entries = FracturingFog.Abstractions.Assets.AssetJsonFile.SplitEntries(json, summary.Repairs);
         if (entries.Count == 0)
         {
@@ -3848,7 +3885,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             summary.Tally(source.ImportJson(entry, overwrite).Status);
 
         RefreshEditorListFor(kind);
-        RefreshAssetManagerIfVisible();
+        AssetManager?.RefreshAssets();   // #780 — also for a Library panel open without the Library
         return summary;
     }
 
@@ -4169,6 +4206,27 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Delete an existing user region. Args carry the confirmation
     /// prompt + the region name to delete.</summary>
     public event EventHandler<(ThemeMessageEventArgs Confirm, string Name)>? DeleteRegionRequested;
+
+    /// <summary>#2111 — ask to delete the named user region (confirmed by the host first).</summary>
+    public void RequestDeleteRegion(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return;
+        var args = new ThemeMessageEventArgs(
+            "Delete Region",
+            $"Delete user region \"{name}\"? This cannot be undone.",
+            MessageSeverity.Question)
+        { ExpectsConfirmation = true };
+        DeleteRegionRequested?.Invoke(this, (args, name));
+    }
+
+    /// <summary>#2111 — export one region; the host picks the file and writes it.</summary>
+    public event EventHandler<string>? ExportRegionRequested;
+
+    /// <summary>Raises <see cref="ExportRegionRequested"/>.</summary>
+    public void RequestExportRegion(string? name)
+    {
+        if (!string.IsNullOrEmpty(name)) ExportRegionRequested?.Invoke(this, name);
+    }
 
     /// <summary>Save the most-recent rendered frame to a PNG. Host pops a
     /// SaveFilePicker and writes the BGRA buffer.</summary>

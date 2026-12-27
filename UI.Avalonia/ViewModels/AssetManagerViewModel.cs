@@ -270,6 +270,14 @@ public sealed class AssetManagerViewModel : ViewModelBase
     /// VM never touches file dialogs (same split as export).</summary>
     public void RequestImport() => ImportRequested?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>#780 — ask the host to pick a .json file and import it into one kind.</summary>
+    public void RequestJsonImport(AssetKind kind, string title)
+        => JsonImportRequested?.Invoke(this, new AssetJsonImportEventArgs(kind, title));
+
+    /// <summary>#780 — raised by <see cref="RequestJsonImport"/>; the shell passes it on to the
+    /// importer the editors use.</summary>
+    public event EventHandler<AssetJsonImportEventArgs>? JsonImportRequested;
+
     /// <summary>Bulk import (A3 import) — read a zip bundle produced by
     /// <see cref="ExportBundle"/> and route each <c>&lt;Kind&gt;/&lt;name&gt;.json</c>
     /// entry back to its source. The folder segment picks the source; the entry's
