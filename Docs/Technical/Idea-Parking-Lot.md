@@ -307,7 +307,7 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 ### Buddhabrot of two formulas, coloured by which one made the hit
 - **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** fractal art and colour deep research
 - **Hook:** alternate Mandelbrot and Burning Ship steps and keep one histogram per formula, blue and gold.
-- **Attaches to:** plan beside #2132 (also needs richer histograms); after #2376 (Metropolis bias).
+- **Attaches to:** plan beside #2413 (from spike #2132; also needs richer histograms); after #2376 (Metropolis bias).
 - **Smallest slice:** that one fixed pair. Check: with two equal maps the histograms add up to the ordinary Buddhabrot exactly.
 - **Sources to read first:** Danca, Romera & Pastor 2009; Danca, Bourke & Romera.
 - **Prior art:** alternated Julia sets are published; flames colour by transform. No hybrid Buddhabrot found in one search.

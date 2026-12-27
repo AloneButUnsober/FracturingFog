@@ -1142,7 +1142,7 @@ fractal). Report, pictures and prior-art notes: [Mandelbrot-Lens-Spike.md](Mande
 **Fit.** Generalises the #1948 inverse ray-shooting and magnification-map renderer; the sky view reuses the #1922 backdrops and
 the stored normal, distance and smooth count.
 
-### 3.8 Spectral (coherent) Buddhabrot — Fourier over iteration time — **spike #2132**
+### 3.8 Spectral (coherent) Buddhabrot — Fourier over iteration time — **spike #2132 done: go, simpler**
 
 **Idea.** Each orbit visit adds `e^{iωn}` (n = iteration index) to a complex histogram `H_ω` instead of
 a count of 1. Show `|H_ω|²`, or `arg H_ω` with domain colouring (#1592).
@@ -1157,13 +1157,18 @@ spike finds a meaning for it.
 **Checks.** At ω = 0 the result must match the plain Buddhabrot bit-for-bit (same seed). At ω = 2π/p,
 bright regions should match period-p detection (Munafo's box method).
 
+**Spike done (2026-12-27): go, in a simpler form.** Counting visits by n mod p gives every frequency k/p with one whole-number add per
+visit, so no complex accumulator is needed. The phase at the cycle points of independently computed component centres is the predicted one
+at 75 to 100 % of them (chance 25 %). A free sweep of ω is empty away from simple fractions unless c is kept near one boundary point; there the phase follows the
+Siegel curve. The action-like phase (log of the stretching) shows nothing and is dropped. Slice: #2413. Report:
+[Spectral-Buddhabrot-Spike.md](Spectral-Buddhabrot-Spike.md).
+
 **Toolchain reach (Rule A).**
 - *CalcGen/DSL:* none needed. Any authored map already feeds the sampler; the change is the accumulator.
-- *ColorGen/Theme:* complex-valued accumulation buffer. Magnitude feeds every density theme; phase feeds
+- *ColorGen/Theme:* p count layers, combined into one complex value per pixel. Magnitude feeds every density theme; phase feeds
   the domain-colouring scale mode.
 
-**Fit.** Shared GPU/CPU sampler (#1218) with a complex (2× float) accumulator; a small DFT bank of
-several ω per pass is a spike question.
+**Fit.** Shared GPU/CPU sampler (#1218) with the visits counted by n mod p instead of by orbit length.
 
 ### 3.9 Perturbation deep zoom for ODE basin boundaries — **spike #2133 done: go**
 
@@ -1593,3 +1598,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-02** — §2.10: added A0 #2156 (GPU FFT + large-buffer infrastructure), which A2, A6, A8 and A9 now depend on; .NET is adequate as host, the risk is FFT speed, grid memory and consumer-GPU fp64.
 - **2026-12-27** — §3.9: spike #2133 done, go ([ODE-Deep-Zoom-Spike.md](ODE-Deep-Zoom-Spike.md)); slice 1 is #2408. The "#1993 MP integrator" note corrected; the Wagemakers remark read and placed.
 - **2026-12-27** — §3.7: spike #2131 done, go ([Mandelbrot-Lens-Spike.md](Mandelbrot-Lens-Spike.md)); slices #2410 and #2411. The factor in Φ′ corrected from 2ⁿ to 2ⁿ⁻¹; Bourassa & Kantowski, Witt, Levin, Ewing & Schober, Jungreis, Khavinson & Neumann and Rhie credited.
+- **2026-12-27** — §3.8: spike #2132 done, go in a simpler form ([Spectral-Buddhabrot-Spike.md](Spectral-Buddhabrot-Spike.md)); slice #2413. Levnajić & Mezić and Vinck et al. credited; one 2010 forum post noted as unread.

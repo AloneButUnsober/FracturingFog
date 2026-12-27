@@ -60,7 +60,7 @@ language adds nothing).
 | Percolation #2052 | Lattice algorithm. | no |
 | Kerr #2050 | Fixed geodesic equations; a user metric is research, not a slice. | no (for now) |
 | Spike #2131 Mandelbrot lens | Complex-plane potential; a **user thin lens ψ(x, y)** generalises it: deflection = ∇ψ, magnification from the Hessian. | partial — Hessian (§3.3) |
-| Spike #2132 spectral Buddhabrot | A user **phase weight** expression (ω·n default, action sums). | partial — 2D language |
+| Spike #2132 spectral Buddhabrot | A user **phase weight** expression (ω·n default, action sums). **Not needed** (spike, 2026-12-27): ω·n is done by counting n mod p (#2413), and an action sum showed nothing. | partial — 2D language |
 | Spike #2133 ODE deep zoom | Offset form f(X + δ) − f(X) without cancellation: an AST transform like the deep-zoom AST plans (#1253). | partial — later R&D |
 | A6 #2140 web lensing | Fixed pipeline; a user ψ for test lenses is a bonus. | partial |
 | A7 #2141, A10 #2144, A11 #2145 test particles | A **user host potential Φ(x, y, z)**, gradient symbolic (the User Lens pattern). The engine owns particles and rendering. | partial |
