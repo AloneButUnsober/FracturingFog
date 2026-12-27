@@ -546,7 +546,7 @@ only if it changes engine code. Order by how much open work each one unblocks:
 
 | Order | Spike | Unblocks |
 |---|---|---|
-| 1 | #2286 solar-system particle fates | F-G: A7, A10, A11, B2, B3 share its engine. |
+| 1 (done, PR #2407) | #2286 solar-system particle fates | F-G: A7, A10, A11, B2, B3 share its engine. |
 | 2 | #2133 perturbation deep zoom for ODE basins | #2048 follow-up "deep zoom for basins". |
 | 3 | #2131 Mandelbrot gravitational lens | F-F, with A6. |
 | 4 | #2132 spectral Buddhabrot | F-H (complex weights). |
@@ -738,7 +738,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 3O | **done** (2026-12-26) | #2400 | `feat/control-center-theme-3o`, one commit per issue. Built: #2111, #780 (the Library already exported one item; added: a .json file into one kind), #1245 (F8 pause / resume, Shift+F8 stop, one clock for every live animation), #2361 (the GPU draws the Painted themes' channel overflow, which is their look; Solar Wind MOD matches the CPU; Pastelly no longer divides by the distance). Full suite 14,345 passed, 0 failed; RTX 5080 smoke test green. |
 | 3P | **done** (2026-12-27) | #2401 | `feat/forms-3p`, one commit per issue. Built: #872 (every part of a random theme has its own switch, not just the stops), #1438 (the Julia morph path is a clickable list that can be cleared and saved with a region; a Julia morph video, slideshow and batch motion flies through it; Detect period can box the minibrot). Full suite 14,424 passed, 0 failed; RTX 5080 smoke test green. |
 | 3Q | **done** (2026-12-27) | #2404 | `feat/docs-3q`, one commit per issue. Built: #533 (audio docs checked against the code), #1474 (expansion prompts brought up to date), and two bugs found on the way and added by the user: #2402 (the Fractal synth plays again, with a drum on the beat), #2403 (the beats alone pace a slideshow that follows the music). Full suite 14,448 passed, 0 failed; RTX 5080 smoke test green. |
-| 4 | **active** | - | Spikes in the order of §8.1. #2286 built on `feat/solar-fates-spike-2286` (2026-12-27): go; three prototype system texts, F-G specified, follow-ups #2405 and #2406 filed. Next: #2133. |
+| 4 | **active** | - | Spikes in the order of §8.1. #2286 **done** (2026-12-27, PR #2407): go; three prototype system texts, F-G specified, follow-ups #2405 and #2406 filed. Next: #2133 (xhigh) on `feat/ode-deep-zoom-spike-2133`. |
 | 4U-A..4U-H | confirmed (2026-12-24); after Phase 4 | - | Phase 4U, §8.1a. On "File issues": the epic, U-S1, U-S2, U1, U7; the 3O / 3P moves in the issues (labels or comments) and #1276 closed as superseded. |
 | 3R | waiting: after Phase 4U, before Phase 5; needs a cluster (hardware being bought) | - | Test and refine the live tile cluster (#2200). See §8.1b. |
 | HW | - | - | Next session on the RTX 5080 box. |
@@ -873,6 +873,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-26 | 3O | PR #2396 (3N) merged. #2111, #780, #1245 at medium, then #2361: the user confirmed that the Painted themes' channel overflow is their look (clamped, they are plain HSV), so the GPU now draws it. A new live animation takes its time from `AnimationClock`, else F8 misses it. | Full suite: 14,345 passed, 0 failed. RTX 5080 smoke test green. PR #2400 merged. |
 | 2026-12-27 | 3P | PR #2400 (3O) merged. #872 at medium: a switch for each part of a random theme, same theme per seed with all on. #1438 at high: the Julia morph path is data that a region can carry, and one flight (`MorphFlight`) serves live video, slideshow and batch. Found on the way and fixed: a batch slideshow ignored the preset's motion and 3D orbit; a Region Editor edit dropped the audio drive. Idea card added: a delay at each Julia morph layer. | Full suite: 14,424 passed, 0 failed. RTX 5080 smoke test green. PR #2401 merged. |
 | 2026-12-27 | 3Q | PR #2401 (3P) merged. #533 and #1474 at medium. Checking the audio docs found two features orphaned since #116: the synth was never attached (#2402) and Fade x beat was never read (#2403); both fixed. The user moved 3R to after Phase 4U (§8.1b): the cluster hardware is still being bought. | PR #2404 merged: full suite 14,448 passed, 0 failed; RTX 5080 smoke test green. Phase 3 is done apart from 3R. Next: Phase 4, #2286 at high. |
+| 2026-12-27 | 4: #2286 | PR #2404 (3Q) merged. #2286 at high: User System already is the test-particle fate engine; dust and Sun-Earth-Moon prototypes checked against published constants, closed formulas and a separate integration. Single precision is the fast GPU route (RTX 5080: 77x the CPU), double is slower than the CPU on both cards. | PR #2407 merged: targeted tests, help checks and guard; no full suite (no engine change). RTX 5080 GPU checks green. Next: #2133 at xhigh. |
 
 ### 9.4 Active feature epics and WIP overrides
 
