@@ -26,8 +26,8 @@ bindings (and any setting it needs, e.g. Acid Fog Morph), **Undo** puts back wha
 and **Save** stores the bindings that are on now as your own recipe. Only recipes that fit the
 current fractal are listed, and built-ins can't be overwritten.
 
-Fractal synth gives no signal at present ([#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402)); pick one of
-the other three. Only single-number knobs can be driven: complex constants (Julia's c, Phoenix p, Glynn c, Nova's
+With no music at hand, pick **Fractal synth**: a drum on every beat at a tempo you set, which makes the beat signals
+easy to try. Only single-number knobs can be driven: complex constants (Julia's c, Phoenix p, Glynn c, Nova's
 z0 and c, the secant offset) have no card.
 
 **Contents**

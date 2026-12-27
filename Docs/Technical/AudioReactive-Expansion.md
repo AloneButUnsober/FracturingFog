@@ -270,12 +270,12 @@ every type with, say, an angle knob.
 | Recipes | #1434 | §5.1 |
 | Live analyzer, one shared binding card | #2084 | `AudioBindingEditor`, `IBeatDetectorTuning` |
 | Recording live audio to a file | #773 | `AudioRecorder`, `AudioRecordingControl` |
+| The Fractal synth source plays again, with a drum on the beat | #2402 | `FractalSynth`, `IFractalSynthPlayer`, `AudioCaptureDriver.Synth` |
 
 A new consumer must be added to `AnyAudioConsumerActive`, or capture stops while it is still listening.
 
 ### 5.3 Still open
 
-- The Fractal synth source is never attached, so it is silent (#2402).
 - Slideshow music pacing: Fade × beat is unused, Video slideshows ignore the beats, and the themes per region
   end a region before its beat count (#2403).
 - System sound on macOS needs a virtual audio device.

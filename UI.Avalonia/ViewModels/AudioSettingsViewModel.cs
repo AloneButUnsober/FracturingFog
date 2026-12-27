@@ -54,7 +54,8 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
             AudioBackendCapabilities.SystemLoopback |
             AudioBackendCapabilities.Microphone |
             AudioBackendCapabilities.FilePlayback |
-            AudioBackendCapabilities.SynthPlayback,
+            AudioBackendCapabilities.SynthPlayback |
+            AudioBackendCapabilities.SynthSpeakers,
         IReadOnlyList<AudioBindingRowViewModel>? bindingRows = null,
         AudioRecipePickerViewModel? audioRecipes = null,
         Func<IBeatSource?>? liveSourceProvider = null,
@@ -300,6 +301,9 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
         {
             _band0Percent / 100f, _band1Percent / 100f, _band2Percent / 100f, _band3Percent / 100f, _band4Percent / 100f,
         };
+        preview.SynthBpm = _synthBpm;
+        preview.RouteSynthThroughAnalyzer = _routeSynth;
+        preview.PlaySynthOutput = _playSynth;
         try { CapturePreviewRequested?.Invoke(this, preview); } catch { }
     }
 
@@ -413,13 +417,31 @@ public sealed class AudioSettingsViewModel : ViewModelBase, IClosableDialog
     public int BeatsPerRegion { get => _beatsPerRegion; set => this.RaiseAndSetIfChanged(ref _beatsPerRegion, Math.Clamp(value, 1, 512)); }
 
     private int _synthBpm;
-    public int SynthBpm { get => _synthBpm; set => this.RaiseAndSetIfChanged(ref _synthBpm, Math.Clamp(value, 30, 240)); }
+    public int SynthBpm { get => _synthBpm; set { if (this.RaiseAndSetIfChangedReturnsChanged(ref _synthBpm, Math.Clamp(value, 30, 240))) SynthChanged(); } }
 
     private bool _routeSynth;
-    public bool RouteSynth { get => _routeSynth; set => this.RaiseAndSetIfChanged(ref _routeSynth, value); }
+    public bool RouteSynth { get => _routeSynth; set { if (this.RaiseAndSetIfChangedReturnsChanged(ref _routeSynth, value)) SynthChanged(); } }
 
     private bool _playSynth;
-    public bool PlaySynth { get => _playSynth; set => this.RaiseAndSetIfChanged(ref _playSynth, value); }
+    public bool PlaySynth { get => _playSynth; set { if (this.RaiseAndSetIfChangedReturnsChanged(ref _playSynth, value)) SynthChanged(); } }
+
+    /// <summary>#2402 — the synth can be heard here (Windows); elsewhere it only gives beats.</summary>
+    public bool CanPlaySynth => (_capabilities & AudioBackendCapabilities.SynthSpeakers) != 0;
+
+    /// <summary>#2402 — says so when the synth boxes leave the slideshow without beats.</summary>
+    public string SynthHint
+        => !_routeSynth ? "The analyzer does not hear the synth: it gives no beats. Tick the first box to follow it."
+            : CanPlaySynth && !_playSynth ? "Silent, but it still gives beats."
+            : !CanPlaySynth ? "Gives beats only: the synth cannot be heard on this system." : string.Empty;
+    public bool HasSynthHint => SynthHint.Length > 0;
+
+    // #2402 — the form listens while it is open, so the synth follows its own settings too.
+    private void SynthChanged()
+    {
+        this.RaisePropertyChanged(nameof(SynthHint));
+        this.RaisePropertyChanged(nameof(HasSynthHint));
+        if (_source == AudioSourceKind.FractalSynth) RequestPreview();
+    }
 
     private int _fadeFracPercent;
     public int FadeFracPercent

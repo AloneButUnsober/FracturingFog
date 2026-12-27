@@ -49,12 +49,9 @@ The next theme change will land on the next strong beat the detector hears. If t
 quiet, raise sensitivity; if every cymbal triggers a change, lower it.
 
 > [!TIP]
-> *No music playing?* Pick **File** as the source and choose any song: it plays through the speakers
-> and drives the beat detector at the same time.
-
-> [!WARNING]
-> **Fractal synth** is meant for the same job (a generated arpeggio based on the current view), but at
-> present it gives no sound and no beats: [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402). Use a file instead.
+> *No music playing?* Pick **Fractal synth** as the source: the app plays its own arpeggio, made from the
+> current view, with a drum on every beat, at the tempo you set. Or pick **File** and choose any song: it
+> plays through the speakers and drives the beat detector at the same time.
 
 ### Worked example — "Record a 5-minute audio-reactive video"
 
@@ -403,8 +400,8 @@ State persists between launches via `%APPDATA%\FracturingFog\audio-settings.json
 
 ### Source
 
-The cards in the form are named **System audio**, **File**, **Microphone** and **Fractal synth**. Fractal synth
-is silent at present ([#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402)). On Linux and macOS some sources are missing: see the
+The cards in the form are named **System audio**, **File**, **Microphone** and **Fractal synth**.
+On Linux and macOS some sources are missing: see the
 [audio capability matrix](CrossPlatform-UserGuide.md#3-audio-capability-matrix).
 
 | Source | Description |
@@ -420,7 +417,7 @@ is silent at present ([#2402](https://github.com/AloneButUnsober/FracturingFog/i
 
 An export is rendered frame by frame, not in real time, so it can follow a file but not a live stream. To use music that only exists as a stream, or a microphone, record it first (#773):
 
-1. Pick **System audio** or **Microphone** (Fractal synth too, once [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402) is fixed) and press **● Record**. The line beside the button shows the length. The recording starts with the first sound, so press Record before you press play.
+1. Pick **System audio**, **Microphone** or **Fractal synth** and press **● Record**. The line beside the button shows the length. The recording starts with the first sound, so press Record before you press play.
 2. The form can be closed meanwhile: the recording goes on, and you can start a slideshow or fly around to the music. Reopen the form to stop it.
 3. Press **■ Stop recording**. The line shows where the file is: a WAV in your Music folder under `FracturingFog`, named after the date and time.
 4. Press **Use this recording** to make it the File source with its sound added to exports, then **OK**. The same file works as a scene's audio file and with `--audio` in batch, where the render follows it frame by frame.
@@ -459,8 +456,14 @@ detected beat counts as the start of a bar.
 
 ### Synth BPM / routing (Fractal Synth only)
 
-These are saved, but have no effect until [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402) is fixed. **Route through analyzer** is off in a new
-install, not on as the table says, and the synth can only give beats when it is ticked.
+The synth reads the Mandelbrot iteration counts along a line through the middle of the current view and turns
+them into notes, four to a beat, with a drum on every beat. Pan or zoom and the tune changes; the tempo is always
+**Synth BPM**, and that is what the detector finds. From about 170 BPM up it misses a beat now and then.
+
+- **Route through analyzer** is what makes the slideshow follow it. If it is off, the form says so in yellow.
+  Settings saved before [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402) may still have it off.
+- **Play to speakers** off: silent, but the beats go on.
+- On Linux and macOS the synth cannot be heard. It still gives beats and can be recorded.
 
 | Setting | Range | Default |
 |---|---:|---:|
@@ -527,7 +530,8 @@ Result: theme flips every bar, region every 8 bars, all snapped to the kick.
 A slideshow works too: `--batch --slideshow "<preset>" --audio music.wav`. There the music drives the regions'
 parameters, not the transitions, which stay on the preset's timer.
 
-(This scenario used the Fractal synth before; that source is silent at present, [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402).)
+No music at hand? Pick **Fractal synth** (Synth BPM 110), press **● Record** in Fractured Waves for as long as the
+video, and use that file.
 
 ### Scenario 4 — Live VJ set, audio file
 
@@ -568,7 +572,10 @@ parameters, not the transitions, which stay on the preset's timer.
   meant to do this from the tempo, but is not used yet ([#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403)).
 
 **The Fractal synth makes no sound.**
-- That is a known fault, not a setting: [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402). Use a file.
+- Tick **Play fractal synth audio to speakers**. On Linux and macOS it cannot be heard, only followed.
+
+**The Fractal synth plays, but nothing follows it.**
+- Tick **Route fractal synth output through analyzer**.
 
 **Slideshow advances on every loopback noise (notification ping, system sound).**
 - Lower Sensitivity. The detector is too eager.

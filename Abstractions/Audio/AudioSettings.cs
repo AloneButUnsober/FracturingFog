@@ -36,8 +36,9 @@ namespace FracturingFog.Audio
         /// <summary>Number of beats per region change. Default 32 (~8 bars).</summary>
         public int BeatsPerRegion { get; set; } = 32;
 
-        /// <summary>If true, route synth output through the analyzer for closed-loop sync.</summary>
-        public bool RouteSynthThroughAnalyzer { get; set; }
+        /// <summary>If true, route synth output through the analyzer for closed-loop sync.
+        /// On by default (#2402): without it the synth gives no beats.</summary>
+        public bool RouteSynthThroughAnalyzer { get; set; } = true;
 
         /// <summary>Render the generated fractal audio to the speakers.</summary>
         public bool PlaySynthOutput { get; set; } = true;

@@ -59,5 +59,8 @@ namespace FracturingFog.Audio
         Microphone = 1 << 1,
         FilePlayback = 1 << 2,
         SynthPlayback = 1 << 3,
+
+        /// <summary>#2402 — the synth can also be heard, not only analysed (Windows).</summary>
+        SynthSpeakers = 1 << 4,
     }
 }

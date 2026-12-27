@@ -5536,6 +5536,10 @@ namespace FracturingFog.Hosting
                 {
                     s_audioBackend = CreateAudioBackend();
                     s_audioDriver = new AudioCaptureDriver(s_audioBackend, AudioSettingsStore.Load());
+                    // #2402 — the fractal synth plays the live view (lost with the WinForms shell, #116).
+                    var synth = FractalSynth.ForMandelbrot();
+                    synth.ViewSource = () => s_renderHost?.ViewState is { } v ? (v.CenterX, v.CenterY, v.Zoom) : (-0.5, 0.0, 1.0);
+                    s_audioDriver.Synth = synth;
                     s_audioDriver.RecordingFinished += (_, r) => Dispatcher.UIThread.Post(() =>
                     {
                         SetStatus(FracturingFog.UI.Avalonia.ViewModels.AudioSettingsViewModel.DescribeRecording(r));

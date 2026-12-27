@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 using System;
-using System.Runtime.Versioning;
 using NAudio.Wave;
 
 namespace FracturingFog.Audio
@@ -10,11 +9,14 @@ namespace FracturingFog.Audio
     /// <summary>
     /// Generates fractal-derived audio: a scale-quantized arpeggio whose notes
     /// come from a horizontal scan of iteration counts at the current viewport,
-    /// plus a granular drone bed derived from the same data via IFFT.
+    /// a drum on every beat, and a two-oscillator drone.
     /// Implements <see cref="ISampleProvider"/> so it can drive an NAudio output
     /// device and/or be tapped into the analyzer for closed-loop sync.
+    ///
+    /// The drum is what the beat detector hears (#2402): the arpeggio plays four
+    /// notes a beat, and with every note equally loud the detector reported most of
+    /// them, 230 to 300 "beats" a minute at 120 BPM.
     /// </summary>
-    [SupportedOSPlatform("windows")]
     public sealed class FractalSynth : ISampleProvider
     {
         private readonly WaveFormat _format = WaveFormat.CreateIeeeFloatWaveFormat(44100, 2);
@@ -43,8 +45,14 @@ namespace FracturingFog.Audio
         private float _voicePhase;
         private float _voiceFreq;
         private float _voiceEnv;
-        private float _voiceEnvTarget;
+        private float _voiceAttack = 1f;          // 0..1 over the first 20 ms of a note
+        private const float VoiceLevel = 0.35f;   // under the drum, so notes are not beats
         private float _voiceEnvCoef = 0.005f;
+
+        // Drum on the beat (every fourth step): a falling sine.
+        private const int StepsPerBeat = ArpStepsPerBar / 4;
+        private float _drumPhase;
+        private int _drumSample = int.MaxValue;   // samples since the hit; MaxValue = silent
 
         // Drone bed via low-frequency oscillator pair
         private float _dronePhaseA;
@@ -65,6 +73,36 @@ namespace FracturingFog.Audio
         {
             _probe = iterationProbe ?? throw new ArgumentNullException(nameof(iterationProbe));
             UpdateArpStepSamples();
+        }
+
+        /// <summary>The live view (centre x, centre y, zoom). Asked on the audio thread
+        /// before each scan, so the notes follow the picture without a timer; null keeps
+        /// the last <see cref="UpdateViewport"/>.</summary>
+        public Func<(double CenterX, double CenterY, double Zoom)>? ViewSource { get; set; }
+
+        /// <summary>A synth over Mandelbrot iteration counts.</summary>
+        public static FractalSynth ForMandelbrot() => new(MandelbrotIterations);
+
+        /// <summary>Iterations worth scanning at a zoom: deeper views escape later.</summary>
+        internal static int ScanIterations(double zoom)
+            => (int)System.Math.Clamp(256 + 150 * System.Math.Log10(System.Math.Max(1.0, zoom)), 256, 4000);
+
+        internal static int MandelbrotIterations(double cx, double cy, int maxIter)
+        {
+            // Main cardioid and period-2 disc: inside, no need to iterate.
+            double q = (cx - 0.25) * (cx - 0.25) + cy * cy;
+            if (q * (q + (cx - 0.25)) < 0.25 * cy * cy) return maxIter;
+            if ((cx + 1) * (cx + 1) + cy * cy < 0.0625) return maxIter;
+            double x = 0, y = 0;
+            int i = 0;
+            while (i < maxIter && x * x + y * y < 4.0)
+            {
+                double xn = x * x - y * y + cx;
+                y = 2 * x * y + cy;
+                x = xn;
+                i++;
+            }
+            return i;
         }
 
         public void UpdateViewport(double centerX, double centerY, double zoom, int maxIter)
@@ -97,6 +135,21 @@ namespace FracturingFog.Audio
 
         private void RefreshScan()
         {
+            if (ViewSource is { } view)
+            {
+                try
+                {
+                    var (x, y, z) = view();
+                    if (double.IsFinite(x) && double.IsFinite(y))
+                        lock (_viewLock)
+                        {
+                            _centerX = x; _centerY = y;
+                            _zoom = double.IsFinite(z) && z > 0 ? z : 1.0;
+                            _maxIter = ScanIterations(_zoom);
+                        }
+                }
+                catch { /* keep the last view */ }
+            }
             double cx, cy, zoom;
             int maxIter;
             lock (_viewLock)
@@ -117,6 +170,8 @@ namespace FracturingFog.Audio
 
         private void TriggerArpStep()
         {
+            bool onBeat = _arpStepIndex % StepsPerBeat == 0;
+            if (onBeat) { _drumSample = 0; _drumPhase = 0f; }
             int idx = _arpStepIndex % _scanCache.Length;
             int iter = _scanCache[idx];
             // Quantize to pentatonic minor across OctaveRange octaves.
@@ -128,10 +183,10 @@ namespace FracturingFog.Audio
             int midi = BaseMidi + octave * 12 + PentatonicMinor[degree];
             _voiceFreq = MidiToFreq(midi);
             // Velocity from iter density.
-            float vel = System.Math.Clamp(iter / 96f, 0.15f, 1.0f);
-            _voiceEnvTarget = vel;
-            // Strong attack: snap env up; decay back to 0 over the step.
+            float vel = System.Math.Clamp(iter / 96f, 0.15f, 1.0f) * VoiceLevel;
+            // Decays to ~5% over the step; the attack is ramped in Read.
             _voiceEnv = vel;
+            _voiceAttack = 0f;
             // Decay coefficient: drops to ~5% over step.
             _voiceEnvCoef = (float)(3.0 / _arpStepSamples);
             _arpStepIndex++;
@@ -174,7 +229,8 @@ namespace FracturingFog.Audio
                 _voicePhase += _voiceFreq / sampleRate;
                 if (_voicePhase >= 1f) _voicePhase -= 1f;
                 float saw = 2f * _voicePhase - 1f;
-                float voice = saw * _voiceEnv;
+                float voice = saw * _voiceEnv * _voiceAttack;
+                if (_voiceAttack < 1f) _voiceAttack = System.Math.Min(1f, _voiceAttack + 1f / (0.02f * sampleRate));
                 // Exponential env decay.
                 _voiceEnv -= _voiceEnv * _voiceEnvCoef;
 
@@ -190,8 +246,18 @@ namespace FracturingFog.Audio
                 _droneLpf += (droneRaw - _droneLpf) * 0.15f;
                 float drone = _droneLpf * _droneAmp;
 
-                float mixL = (voice * 0.7f + drone) * _masterGain;
-                float mixR = (voice * 0.7f + drone) * _masterGain;
+                // Drum: 150 Hz falling to 50 Hz, gone after 0.4 s.
+                float drum = 0f;
+                if (_drumSample < 0.4f * sampleRate)
+                {
+                    float td = _drumSample++ / sampleRate;
+                    _drumPhase += (50f + 100f * (float)System.Math.Exp(-td / 0.03f)) / sampleRate;
+                    drum = (float)System.Math.Cos(_drumPhase * 2 * System.Math.PI) * (float)System.Math.Exp(-td / 0.07f);
+                }
+
+                float mix = voice * 0.7f + drone + drum;
+                float mixL = mix * _masterGain;
+                float mixR = mixL;
                 // Soft clip.
                 mixL = System.Math.Clamp(mixL, -1f, 1f);
                 mixR = System.Math.Clamp(mixR, -1f, 1f);

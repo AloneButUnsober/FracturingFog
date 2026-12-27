@@ -967,7 +967,7 @@ Open the **Fractured Waves** form from Control Center → Capture → Slideshow 
 | System audio | Captures the default audio output. Play Spotify / browser / game; the engine listens. |
 | File | MP3 / WAV / FLAC / OGG / AIFF / WMA. Plays through speakers AND drives the detector. A file box and **Browse…** appear under the cards. |
 | Microphone | Default capture device. Raise Sensitivity if the signal is low. |
-| Fractal synth | Closed-loop showcase: fractal-derived audio drives the slideshow. Synth BPM and the two routing boxes appear under the cards. Silent at present: [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402). |
+| Fractal synth | Closed-loop showcase: fractal-derived audio drives the slideshow. Synth BPM and the two routing boxes appear under the cards. On Linux and macOS it gives beats but cannot be heard. |
 
 A source this OS can't capture is dimmed ("Not available here"); it can still be picked and saved.
 

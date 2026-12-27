@@ -796,7 +796,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2397 | 2026-12-26 batch 3N, fast test set on the RTX 5080: sin / cos / tan of a huge number never ends in ILGPU kernels on NVIDIA cards (User Bulb equations, generated calculators) | 3N (xhigh kind of work), built; confirmed on the RTX 5080 |
 | #2398 | 2026-12-26 batch 3N, fast test set on the RTX 5080: the single-precision clock of fixed-step physics runs drifts on that card's Vulkan driver (one unprotected line of the compensated sum) | 3N, done; confirmed on the RTX 5080 |
 | #2399 | 2026-12-26 batch 3N, fast test set on the RTX 5080: four tests assume a slower card (S1329, S1330, S1377, S2149) | 3N, done; confirmed on the RTX 5080 |
-| #2402 | 2026-12-27 batch 3Q (#533): the Fractal synth source is silent, nothing attaches the synth since #116 | proposed: next to 3Q (medium); order set by the user |
+| #2402 | 2026-12-27 batch 3Q (#533): the Fractal synth source is silent, nothing attaches the synth since #116 | **built in 3Q** (user, 2026-12-27) |
 | #2403 | 2026-12-27 batch 3Q (#533): Slideshow, Follow the music: Fade x beat unused, Video type ignores beats, Beats per region capped | proposed: next to 3Q (medium); order set by the user |
 | #2385 | 2026-12-25 batch 3J (#275): the User Bulb Orbit trap driver is one flat colour at its default offset | 3J, with #1202 |
 
