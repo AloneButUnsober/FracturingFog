@@ -1,0 +1,20 @@
+// Hybrid inflation (Linde 1994): which starting fields inflate? (#2190)
+// Set-up of Clesse, Ringeval & Rocher, Phys. Rev. D 80, 123534 (2009), Eqs. 2, 5 and 6: a flat universe, starts at rest.
+// Fields in Planck masses m_pl (not reduced), time in m_pl/Lambda^2, potential in Lambda^4. M, mu and nu are free choices.
+state p s vp vs N                  // inflaton, second field, their speeds, e-folds
+param M  = 0.03    [0.005, 0.2]    // the two vacua are at s = +-M
+param mu = 636     [0.3, 1000]
+param n2 = 6.36e-4 [1e-5, 1e-2]    // nu^2; the valley s = 0 is unstable for |p| < sqrt(2)*n2/M
+param Ne = 60      [1, 100]        // e-folds that count as "inflates"
+let V   = (1 - s^2/M^2)^2 + p^2/mu^2 + p^2*s^2/n2^2
+let rho = (vp^2 + vs^2)/2 + V
+let H   = sqrt(8*pi/3*rho)
+p' = vp
+s' = vs
+vp' = -3*H*vp - d(V, p)
+vs' = -3*H*vs - d(V, s)
+N' = H
+launch p s
+exit 0 if N > Ne                   // inflates
+exit 1 if rho < 1 && s > 0         // trapped in the vacuum s = +M: less energy than the hill between them
+exit 2 if rho < 1                  // trapped in the vacuum s = -M

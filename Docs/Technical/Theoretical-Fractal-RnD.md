@@ -851,6 +851,24 @@ none are cited here).
 
 ---
 
+### 2.13 Early universe: inflation starts, preheating, primordial field — **spike #2190 done: go**
+
+Report: [Early-Universe-Spike.md](Early-Universe-Spike.md) (issue #2190, epic #2134). Slice: #2416.
+
+- **Fractal:** maps of starting fields. Hybrid inflation (Clesse, Ringeval & Rocher 2009), a closed universe (Cornish & Levin 1996) and the preheating
+  billiard (Bond et al. 2009) run as User System texts without engine work and match the papers.
+- **How deep:** the border for hybrid inflation is smooth below about 10⁻⁷ of the picture, because expansion only takes energy away (Motter et al. 2013). The
+  closed universe stays folded to the end of double precision.
+- **Structured, not fractal:** the growth charts of Mathieu's and Lamé's equations, checked against DLMF chapter 28 and Greene et al. 1997. With expansion
+  the tongues break into stripes (Kofman, Linde & Starobinsky 1997).
+- **Models against data:** a figure in Math Plane with dated data boxes, not a pixel view.
+- **Primordial field:** Planck's A_s and n_s with Eisenstein & Hu 1998 give σ₈ = 0.829. It goes into A2 #2136 or A8 #2142 for real units.
+- **Preheating on a grid:** a leapfrog prototype agrees with the chart to 0.1 %. Later slice, on the GPU, not filed.
+
+**Honesty.** Starting values and couplings are free choices and every view says so. A potential is "consistent with" or "disfavoured by" a named data set and year.
+
+---
+
 ## 3. Bucket II — Theoretical (thin reference imagery, validation is the risk)
 
 Real published theory, near-zero faithful renders. Implementation risk is *correctness* — few images
@@ -1602,3 +1620,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-27** — §3.7: spike #2131 done, go ([Mandelbrot-Lens-Spike.md](Mandelbrot-Lens-Spike.md)); slices #2410 and #2411. The factor in Φ′ corrected from 2ⁿ to 2ⁿ⁻¹; Bourassa & Kantowski, Witt, Levin, Ewing & Schober, Jungreis, Khavinson & Neumann and Rhie credited.
 - **2026-12-27** — §3.8: spike #2132 done, go in a simpler form ([Spectral-Buddhabrot-Spike.md](Spectral-Buddhabrot-Spike.md)); slice #2413. Levnajić & Mezić and Vinck et al. credited; one 2010 forum post noted as unread.
 - **2026-12-27** — §5: spike #2183 done, go ([Parabolic-Beyond-Quadratic-Spike.md](Parabolic-Beyond-Quadratic-Spike.md)); #930 rescoped. Buff & Epstein, Lanford & Yampolsky, Dudko & Sauzin, Milnor's lecture notes and OEIS A340844 credited; Shishikura 2000, McMullen 2000 and Oudkerk 1999 listed, not read.
+- **2026-12-27** — §2.13 added: spike #2190 done, go ([Early-Universe-Spike.md](Early-Universe-Spike.md)); slice #2416. Sources under *Early universe* in the bibliography; the values the issue marked as recalled were read from the papers.

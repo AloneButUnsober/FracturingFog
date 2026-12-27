@@ -1,0 +1,24 @@
+// Preheating billiard (#2190): the two uniform fields after inflation in V = l/4 x^4 + g/2 x^2 y^2, l = 1.
+// Conformal time and fields, so the expansion drops out (Greene, Kofman, Linde & Starobinsky 1997).
+// Bond, Frolov, Huang & Kofman 2009: y grows from y0 as exp(m*t), then the ball enters one arm of the billiard.
+// Uniform fields only: in the full theory the growing waves close the arms soon after. y0 and g are free choices.
+state x y vx vy L G                // L = ln(y0) and G carry the pixel, both at rate 0
+param g0 = 2    [0, 10]            // g at the middle of the picture
+param kg = 0.2  [0.01, 2]          // change of g per unit of height
+param R  = 2    [1.5, 50]          // arm length that counts; a longer one leaves more launches undecided
+let g = g0 + kg*G
+x' = vx
+y' = vy
+vx' = -x^3 - g*x*y^2
+vy' = -g*x^2*y
+L' = 0
+G' = 0
+energy = (vx^2 + vy^2)/2 + x^4/4 + g*x^2*y^2/2
+launch L G
+init x = 1
+init y = exp(L)
+init vx = 0
+init vy = 0
+forbid if g <= 0
+exit 0 if y > R                    // enters the arm y > 0
+exit 1 if y < -R                   // enters the arm y < 0

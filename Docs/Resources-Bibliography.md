@@ -1499,6 +1499,119 @@ forum post with a related proposal is listed under *Citations awaiting verificat
   text was not read. FF use: the squared length of a sum of N unit phases is too large by N on average, and pairs of different visits give the
   unbiased measure ("coherence squared" in the report).
 
+<a id="early-universe"></a>
+
+**Early universe: inflation, preheating, primordial field (#2190)**
+
+Used by the spike [Early-Universe-Spike.md](Technical/Early-Universe-Spike.md), its prototype `Probes/EarlyUniverse.cs`,
+`Probes/EarlyUniverseProbe.cs`, `Probes/EarlyUniverseProbe.Images.cs` and the texts in `Docs/Technical/EarlyUniverse/`; slice #2416. Journal
+records are from Crossref; where an arXiv number is given, that version was read on 2026-12-27 unless the entry says otherwise. No figure, text or data file
+of these papers is in the repository.
+
+*Data*
+
+- <a id="planck-2018-x"></a>**Planck Collaboration.** *Planck 2018 results. X. Constraints on inflation.* Astronomy & Astrophysics 641, A10, 2020. DOI
+  [10.1051/0004-6361/201833887](https://doi.org/10.1051/0004-6361/201833887). FF use: n_s (Eq. 13), A_s (Table 2), the energy scale (Eq. 32), the
+  large-N limits of R² inflation (Eq. 48), the T-model potential (Table 5).
+- <a id="planck-2018-vi"></a>**Planck Collaboration.** *Planck 2018 results. VI. Cosmological parameters.* Astronomy & Astrophysics 641, A6, 2020. DOI
+  [10.1051/0004-6361/201833910](https://doi.org/10.1051/0004-6361/201833910). The abstract was read; the values of Table 2 (ω_b, ω_c, H₀, σ₈) come from a
+  summary of the page. FF use: the cosmology of the matter spectrum, and σ₈ as its check.
+- <a id="bicep-keck-2021"></a>**BICEP/Keck Collaboration.** *Improved Constraints on Primordial Gravitational Waves using Planck, WMAP, and BICEP/Keck
+  Observations through the 2018 Observing Season.* Physical Review Letters 127, 151301, 2021. DOI
+  [10.1103/PhysRevLett.127.151301](https://doi.org/10.1103/PhysRevLett.127.151301); arXiv:2110.00483. FF use: r < 0.036.
+- <a id="act-dr6-2025"></a>**Thibaut Louis et al. (Atacama Cosmology Telescope).** *The Atacama Cosmology Telescope: DR6 Power Spectra, Likelihoods and ΛCDM
+  Parameters.* arXiv:2503.14452, 2025. FF use: n_s with lensing and DESI, quoted in the report.
+- <a id="balkenhol-2025"></a>**L. Balkenhol et al.** *Inflation at the End of 2025: Constraints on r and n_s Using the Latest CMB and BAO Data.*
+  arXiv:2512.10613 (Open Journal of Astrophysics 9, 2026, by the arXiv record). FF use: the two data boxes of the n_s–r plane. Their plotting data
+  (<https://github.com/Lbalkenhol/r_ns_2025>) are not used; the licence was not checked.
+- <a id="de-salas-2015"></a>**P. F. de Salas, M. Lattanzi, G. Mangano, G. Miele, S. Pastor, O. Pisanti.** *Bounds on very low reheating scenarios after
+  Planck.* Physical Review D 92, 123534, 2015. DOI [10.1103/PhysRevD.92.123534](https://doi.org/10.1103/PhysRevD.92.123534); arXiv:1511.00672. FF
+  use: the lower limit on the reheating temperature.
+- <a id="bezerra-sobrinho-medeiros-2025"></a>**J. Bezerra-Sobrinho, L. G. Medeiros.** *Starobinsky Inflation and the Latest CMB Data: A Subtle Tension?*
+  arXiv:2511.06640 (European Physical Journal C 86, 416, 2026, by the arXiv record), and <a id="del-grosso-2026"></a>**L. Del Grosso, A. Urbano, M.
+  Ziccolella.** *Reconciling Starobinsky inflation with ACT data.* Physical Review D 114, 083522, 2026. DOI
+  [10.1103/1znv-zjgd](https://doi.org/10.1103/1znv-zjgd). Context named in the issue; only the records were checked.
+
+*Inflation models*
+
+- <a id="starobinsky-1980"></a>**A. A. Starobinsky.** *A new type of isotropic cosmological models without singularity.* Physics Letters B 91, 99–102, 1980.
+  DOI [10.1016/0370-2693(80)90670-X](https://doi.org/10.1016/0370-2693%2880%2990670-X). Record only; the potential is taken from Planck 2018 X. FF use: the R² model.
+- <a id="liddle-parsons-barrow-1994"></a>**Andrew R. Liddle, Paul Parsons, John D. Barrow.** *Formalizing the slow-roll approximation in inflation.*
+  Physical Review D 50, 7222–7232, 1994. DOI [10.1103/PhysRevD.50.7222](https://doi.org/10.1103/PhysRevD.50.7222); arXiv:astro-ph/9408015. FF use:
+  slow-roll parameters, n_s and r.
+- <a id="kallosh-linde-roest-2013"></a>**Renata Kallosh, Andrei Linde, Diederik Roest.** *Superconformal inflationary α-attractors.* Journal of High Energy
+  Physics 11 (2013) 198. DOI [10.1007/JHEP11(2013)198](https://doi.org/10.1007/JHEP11%282013%29198); arXiv:1311.0472. FF use: the α lines of the plane.
+- <a id="linde-1994-hybrid"></a>**Andrei Linde.** *Hybrid inflation.* Physical Review D 49, 748–754, 1994. DOI
+  [10.1103/PhysRevD.49.748](https://doi.org/10.1103/PhysRevD.49.748). Record only; the potential is taken from Clesse, Ringeval & Rocher.
+
+*Fractal and chaotic starts*
+
+- <a id="cornish-levin-1996"></a>**Neil J. Cornish, Janna J. Levin.** *Chaos, fractals, and inflation.* Physical Review D 53, 3022–3032, 1996. DOI
+  [10.1103/PhysRevD.53.3022](https://doi.org/10.1103/PhysRevD.53.3022); arXiv:astro-ph/9510010 (the copy has no figures). FF use: the closed universe with
+  two coupled fields, its equations and its three neighbouring starts.
+- <a id="clesse-ringeval-rocher-2009"></a>**Sébastien Clesse, Christophe Ringeval, Jonathan Rocher.** *Fractal initial conditions and natural parameter values
+  in hybrid inflation.* Physical Review D 80, 123534, 2009. DOI [10.1103/PhysRevD.80.123534](https://doi.org/10.1103/PhysRevD.80.123534);
+  arXiv:0909.0402. FF use: hybrid inflation starts, parameters, the dimension 1.20, and the figure FF's picture was compared with.
+- <a id="clesse-rocher-2009"></a>**Sébastien Clesse, Jonathan Rocher.** *Avoiding the blue spectrum and the fine-tuning of initial conditions in hybrid
+  inflation.* Physical Review D 79, 103507, 2009. DOI [10.1103/PhysRevD.79.103507](https://doi.org/10.1103/PhysRevD.79.103507); arXiv:0809.4355
+  (abstract read). The earlier paper on the same starts.
+- <a id="motter-2013"></a>**Adilson E. Motter, Márton Gruiz, György Károlyi, Tamás Tél.** *Doubly Transient Chaos: Generic Form of Chaos in Autonomous
+  Dissipative Systems.* Physical Review Letters 111, 194101, 2013. DOI [10.1103/PhysRevLett.111.194101](https://doi.org/10.1103/PhysRevLett.111.194101);
+  arXiv:1310.4209. FF use: why the borders of a system that only loses energy look fractal and turn smooth at small scales.
+- <a id="easther-maeda-1999"></a>**Richard Easther, Kei-ichi Maeda.** *Chaotic dynamics and two-field inflation.* Classical and Quantum Gravity 16,
+  1637–1652, 1999. DOI [10.1088/0264-9381/16/5/313](https://doi.org/10.1088/0264-9381/16/5/313); arXiv:gr-qc/9711035 (abstract and introduction read). Prior
+  art, named in the report.
+- <a id="jin-tsujikawa-2006"></a>**Yoshida Jin, Shinji Tsujikawa.** *Chaotic dynamics in preheating after inflation.* Classical and Quantum Gravity 23,
+  353–371, 2006. DOI [10.1088/0264-9381/23/2/006](https://doi.org/10.1088/0264-9381/23/2/006); arXiv:hep-ph/0411164 (abstract and introduction read). Prior
+  art, named in the report.
+- <a id="ramos-2001"></a>**Rudnei O. Ramos.** *Fine-tuning solution for hybrid inflation in dissipative chaotic dynamics.* Physical Review D 64, 123510,
+  2001. DOI [10.1103/PhysRevD.64.123510](https://doi.org/10.1103/PhysRevD.64.123510). Prior art; only the record was checked.
+
+*Preheating*
+
+- <a id="kofman-linde-starobinsky-1994"></a>**Lev Kofman, Andrei Linde, Alexei A. Starobinsky.** *Reheating after Inflation.* Physical Review Letters 73,
+  3195–3198, 1994. DOI [10.1103/PhysRevLett.73.3195](https://doi.org/10.1103/PhysRevLett.73.3195). Record only.
+- <a id="kofman-linde-starobinsky-1997"></a>**Lev Kofman, Andrei Linde, Alexei A. Starobinsky.** *Towards the theory of reheating after inflation.* Physical Review
+  D 56, 3258–3295, 1997. DOI [10.1103/PhysRevD.56.3258](https://doi.org/10.1103/PhysRevD.56.3258); arXiv:hep-ph/9704452. FF use: Mathieu's equation for
+  preheating, the equations with expansion (37–40) and the table of eleven couplings in Sec. VI.
+- <a id="greene-1997"></a>**Patrick B. Greene, Lev Kofman, Andrei Linde, Alexei A. Starobinsky.** *Structure of resonance in preheating after inflation.*
+  Physical Review D 56, 6175–6192, 1997. DOI [10.1103/PhysRevD.56.6175](https://doi.org/10.1103/PhysRevD.56.6175); arXiv:hep-ph/9705347. FF use: Lamé's
+  equation for the quartic model, 18 printed growth rates, the closed form (34–35), the bands and the bound.
+- <a id="bond-2009"></a>**J. Richard Bond, Andrei V. Frolov, Zhiqi Huang, Lev Kofman.** *Non-Gaussian Curvature Spikes from Chaotic Billiards in Inflation
+  Preheating.* Physical Review Letters 103, 071301, 2009. DOI [10.1103/PhysRevLett.103.071301](https://doi.org/10.1103/PhysRevLett.103.071301);
+  arXiv:0903.3407. FF use: the preheating billiard and its repetition in the logarithm of the starting value.
+- <a id="dlmf-mathieu"></a>**NIST Digital Library of Mathematical Functions**, chapter 28 (Mathieu Functions and Hill's Equation), release 1.2.9:
+  <https://dlmf.nist.gov/28>. FF use: equation 28.2.1, edges and symmetries 28.2.21–28.2.22, recurrences 28.4.5–28.4.8, series 28.6.1 and widths 28.6.15.
+- <a id="latticeeasy"></a>**Gary Felder, Igor Tkachev.** *LATTICEEASY: A program for lattice simulations of scalar fields in an expanding universe.* Computer Physics
+  Communications 178, 929–932, 2008. DOI [10.1016/j.cpc.2008.02.009](https://doi.org/10.1016/j.cpc.2008.02.009); arXiv:hep-ph/0011159. Prior art for
+  lattice preheating: a leapfrog scheme on a grid. No code of it was used.
+- <a id="cosmolattice"></a>**Daniel G. Figueroa, Adrien Florio, Francisco Torrenti, Wessel Valkenburg.** *CosmoLattice: A modern code for lattice simulations of scalar
+  and gauge field dynamics in an expanding universe.* Computer Physics Communications 283, 108586, 2023. DOI
+  [10.1016/j.cpc.2022.108586](https://doi.org/10.1016/j.cpc.2022.108586); arXiv:2102.01031. Prior art; only the record was checked, no code of it was used.
+
+*Matter spectrum*
+
+- <a id="eisenstein-hu-1998"></a>**Daniel J. Eisenstein, Wayne Hu.** *Baryonic Features in the Matter Transfer Function.* The Astrophysical Journal 496, 605–614,
+  1998. DOI [10.1086/305424](https://doi.org/10.1086/305424); arXiv:astro-ph/9709112. FF use: the transfer function, full and short form.
+- <a id="heath-1977"></a>**D. J. Heath.** *The growth of density perturbations in zero pressure Friedmann-Lemaître universes.* Monthly Notices of the Royal
+  Astronomical Society 179, 351–358, 1977. DOI [10.1093/mnras/179.3.351](https://doi.org/10.1093/mnras/179.3.351). Record only. FF use: the
+  growth integral of matter with a cosmological constant.
+
+*Methods; for these four the records were checked and the texts not read*
+
+- <a id="sasaki-1986"></a>**M. Sasaki.** *Large Scale Quantum Fluctuations in the Inflationary Universe.* Progress of Theoretical Physics 76, 1036–1046, 1986. DOI
+  [10.1143/PTP.76.1036](https://doi.org/10.1143/PTP.76.1036). FF use: the wave equation of the scalar ripple, usually named after V. F. Mukhanov and
+  Sasaki (Mukhanov's own paper has no record we could check, so it is not listed).
+- <a id="lucchin-matarrese-1985"></a>**F. Lucchin, S. Matarrese.** *Power-law inflation.* Physical Review D 32, 1316–1322, 1985. DOI
+  [10.1103/PhysRevD.32.1316](https://doi.org/10.1103/PhysRevD.32.1316). FF use: the exponential potential, whose spectra are known exactly, as a
+  check.
+- <a id="stewart-lyth-1993"></a>**Ewan D. Stewart, David H. Lyth.** *A more accurate analytic calculation of the spectrum of cosmological perturbations produced
+  during inflation.* Physics Letters B 302, 171–175, 1993. DOI [10.1016/0370-2693(93)90379-V](https://doi.org/10.1016/0370-2693%2893%2990379-V). FF
+  use: the same exact case.
+- <a id="blanes-2009"></a>**S. Blanes, F. Casas, J. A. Oteo, J. Ros.** *The Magnus expansion and some of its applications.* Physics Reports 470, 151–238,
+  2009. DOI [10.1016/j.physrep.2008.11.001](https://doi.org/10.1016/j.physrep.2008.11.001). FF use: the fourth-order Magnus step for waves in a
+  changing background.
+
 ### Dynamical systems platform
 
 <a id="dynamical-systems-platform"></a>
