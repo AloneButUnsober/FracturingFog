@@ -471,7 +471,7 @@ dialog (#2081).
 
 ### Live TAA tuning
 
-While a video zoom is rendering, three extra sliders appear in the Floating Menu:
+The old shell showed three extra sliders while a video zoom was rendering:
 
 | Slider | Range | Purpose |
 |---|---|---|
@@ -479,7 +479,8 @@ While a video zoom is rendering, three extra sliders appear in the Floating Menu
 | Fade Start | 1e0 – 1e60 zoom | Where the deep-zoom artifact fade begins |
 | Fade End | 1e0 – 1e60 zoom | Where the fade reaches full strength |
 
-Use TAA Alpha around 0.3 – 0.6 for cinematic smoothing without ghost trails.
+Today the first is **Temporal smoothing** (0 to 100 %) in the [Output profile](#3a-output-profile), set before
+the run; 30 to 60 % gives cinematic smoothing without ghost trails. The two fade settings have no control any more.
 
 ### Per-region iter override
 

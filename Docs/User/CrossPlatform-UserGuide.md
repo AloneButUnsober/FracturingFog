@@ -168,10 +168,13 @@ itself when all of these hold, and the window title says which way it went:
 | System loopback   | ✓       | ✓ ¹   | —     |
 | Microphone        | ✓       | ✓     | ✓     |
 | File playback     | ✓       | ✓     | ✓     |
-| Synthesised beat  | ✓       | ✓     | ✓     |
+| Synthesised beat  | — ²     | — ²   | — ²   |
 
 ¹ Needs a PulseAudio / PipeWire monitor source (`<sink>.monitor`), which
 PulseAudio and PipeWire-Pulse provide by default.
+
+² The form offers Fractal synth everywhere, but it gives no sound and no beats at present
+([#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402)).
 
 On Windows, loopback and microphone capture use WASAPI through the
 `FracturingFog.Audio.Win` (NAudio) backend. On Linux and macOS, live
@@ -182,7 +185,7 @@ monitor source, so system loopback needs a virtual audio device and is
 not offered. If OpenAL cannot load, or no monitor device exists at
 start, the audio settings dialog greys the unavailable rows with a
 yellow banner (`#FFCC00`) and the audio-reactive slideshow falls back to
-the file or synth source. Source selection persists across hosts, so a
+the file source. Source selection persists across hosts, so a
 setting saved on Windows still loads on Linux and vice versa — the
 dialog just dims the unsupported options.
 

@@ -949,13 +949,10 @@ MP4 and PNG can record simultaneously. ffmpeg.exe is discovered in the app folde
 
 ### Live TAA tuning during video
 
-While a video zoom is rendering, three extra sliders appear in the Floating Menu:
-
-- **TAA Alpha** — temporal blend strength.
-- **Fade Start** — zoom where the deep-zoom artifact fade begins.
-- **Fade End** — zoom where the fade reaches full strength.
-
-See [Slideshow-AudioReactive-Guide.md](Slideshow-AudioReactive-Guide.md).
+The old shell showed three extra sliders while a video zoom was rendering: **TAA Alpha** (temporal blend
+strength), **Fade Start** and **Fade End** (the zoom range of the deep-zoom artifact fade). The first is now
+**Temporal smoothing** in the Output profile, set before the run; the fade settings have no control any more.
+See [Capture-Guide.md § 3a](Capture-Guide.md#3a-output-profile).
 
 ---
 
@@ -970,7 +967,7 @@ Open the **Fractured Waves** form from Control Center → Capture → Slideshow 
 | System audio | Captures the default audio output. Play Spotify / browser / game; the engine listens. |
 | File | MP3 / WAV / FLAC / OGG / AIFF / WMA. Plays through speakers AND drives the detector. A file box and **Browse…** appear under the cards. |
 | Microphone | Default capture device. Raise Sensitivity if the signal is low. |
-| Fractal synth | Closed-loop showcase: fractal-derived audio drives the slideshow. Synth BPM and the two routing boxes appear under the cards. |
+| Fractal synth | Closed-loop showcase: fractal-derived audio drives the slideshow. Synth BPM and the two routing boxes appear under the cards. Silent at present: [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402). |
 
 A source this OS can't capture is dimmed ("Not available here"); it can still be picked and saved.
 
@@ -984,13 +981,15 @@ A source this OS can't capture is dimmed ("Not available here"); it can still be
 - **BPM**: the estimated tempo, large ("…" while detecting, "—" with no audio). **Level** is the overall loudness.
 - **Flux graph**: the music's spectral change over the last few seconds; white ticks mark the frames that fired a beat. The yellow line is the beat threshold: drag it **down for more beats**, **up for fewer**. That sets **Sensitivity** (0–100 %, shown beside the graph). With no live audio the graph is replaced by a plain Sensitivity slider.
 - While audio is running, dragging a band handle or the threshold changes the live detector at once. **Cancel** puts the detector's previous values back; **OK** saves the new ones.
-- **Beats per theme / region** (default 8 / 32) and **Fade × beat** (cross-fade as a fraction of a beat, default 0.75) sit under the analyzer.
+- **Beats per theme / region** (default 8 / 32) and **Fade × beat** (cross-fade as a fraction of a beat, default 0.75) sit under the analyzer. Fade × beat is saved but not used yet, and the timer and themes per region can end a region first ([#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403)): see [Pacing](Slideshow-AudioReactive-Guide.md#pacing).
+
+Parameters are not the only thing that can follow the music: [What can follow the music](Slideshow-AudioReactive-Guide.md#what-can-follow-the-music) lists every switch (slideshow, Pulse, Acid Fog Beat, ASCII Beat, scenes, batch).
 
 Settings persist to `%APPDATA%\FracturingFog\audio-settings.json`.
 
 ### Driving parameters from audio
 
-**Drive parameters** in the Fractured Waves form and the **Audio** tab of the Fractal Params panel list every animatable knob of the current fractal, one **card** per knob. Both places edit the same binding. The Scene Editor's audio tracks use the same card (#2084).
+**Drive parameters** in the Fractured Waves form and the **Audio** tab of the Fractal Params panel list every single-number animatable knob of the current fractal, one **card** per knob (complex constants such as Julia's c are not offered). Both places edit the same binding. The Scene Editor's audio tracks use the same card (#2084).
 
 Each card shows, left to right: **▸** (open or close its settings), the on/off box, the knob's name with a one-line summary, a **sparkline** of the source signal over the last few seconds, the **response curve** (signal across, drive up, after curve / invert / gain, with a dot at the signal now), and the **output range** bar with Min, Max and the value the binding asks for now ("/s" in Rate mode). The live parts move only while audio is running. Tick the box to let the music drive the knob; this also opens its settings:
 

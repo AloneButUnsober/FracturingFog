@@ -327,9 +327,10 @@ Models/
 ## Audio / Slideshow / Video / Capture
 
 ```
-Audio/                          NAudio capture + spectral-flux beat detector
-AudioReactive.cs                Audio-reactive coordinator
-Slideshow.cs                    Slideshow engine (WinForms-era residual; Avalonia has its own)
+Audio/                          Capture driver, spectral-flux beat detector, modulation source, OpenAL backend, recorder
+Audio.Win/                      Windows capture backend (NAudio / WASAPI)
+Hosting/AvaloniaShellBootstrap  Starts and stops capture for whoever needs it
+UI.Avalonia/Slideshow/          Slideshow engine
 SlideshowConfig.cs              Settings POCO
 VideoZoom.cs                    Single-shot video animator (IVideoZoomController impl)
 Imaging/                        BMP / PNG / TIFF writers + watermark + multi-tile compositor
@@ -404,7 +405,8 @@ Phase 2 (this branch) cuts WinForms in favor of Avalonia. The architecture now s
 | Rendering (D3D11/12) | Windows only |
 | Rendering.Skia | Cross-platform stub (pure-managed; no GPU yet) |
 | Rendering.Silk | Cross-platform stub (Vulkan / OpenGL placeholder) |
-| Audio (NAudio) | Windows only |
+| Audio | Cross-platform (OpenAL on Linux / macOS) |
+| Audio.Win (NAudio) | Windows only |
 | Server / Client | Cross-platform (uses System.Net.Security mTLS) |
 | Calculators | Cross-platform (except AVX2 paths, which fall back to scalar) |
 

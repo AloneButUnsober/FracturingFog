@@ -28,11 +28,11 @@ with a video to share.
 ### The simplest way to start it
 
 1. Have at least two regions in your **Region** dropdown (the built-ins are enough).
-2. Floating Menu → click **Slideshow**.
+2. Open the Control Center (**`M`**) and click **Slideshow** on the Home page (also Capture ▸ Slideshow).
 3. Watch.
 
-The app cycles themes every ~10 seconds and regions every ~30 seconds by default. To stop, press
-**`Esc`** or click the **Stop** button (the Slideshow button changes label while it is running).
+The app changes the theme about every 12 seconds and the region every 36 seconds by default. To stop,
+press **`Esc`** or click the button again (it reads **Stop** on the Capture page while the slideshow runs).
 
 ### Worked example — "Sync the slideshow to music I play in Spotify"
 
@@ -49,18 +49,25 @@ The next theme change will land on the next strong beat the detector hears. If t
 quiet, raise sensitivity; if every cymbal triggers a change, lower it.
 
 > [!TIP]
-> *No music?* Set **Source = Fractal Synth**. Fracturing Fog will synthesise a generative arpeggio
-> based on the current view. Tempo is configurable; it sounds nothing like Spotify but it lands
-> transitions perfectly because the synth is the detector.
+> *No music playing?* Pick **File** as the source and choose any song: it plays through the speakers
+> and drives the beat detector at the same time.
+
+> [!WARNING]
+> **Fractal synth** is meant for the same job (a generated arpeggio based on the current view), but at
+> present it gives no sound and no beats: [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402). Use a file instead.
 
 ### Worked example — "Record a 5-minute audio-reactive video"
 
-1. Set up the slideshow exactly as above.
-2. Floating Menu → **Video Slideshow**.
-3. Pick an output `.mp4` filename.
-4. Duration → `5` minutes, framerate → `30`.
-5. Click **Render**. The app starts a slideshow internally, runs it for 5 minutes, encodes every
-   frame, and writes the video.
+1. Set up the slideshow as above, but with a **File** source: pick the song in Fractured Waves and tick
+   **Add this file's audio to exported videos** (needs ffmpeg), then **OK**.
+2. Slideshow form → **Output** step → tick **Record this run**. **Edit…** on the same line sets the format,
+   frame rate and folder.
+3. Click **▶ Start slideshow**. What is on screen is recorded as it plays.
+4. After 5 minutes press **`Esc`**. The recording ends and is saved, or you are asked where to save it.
+
+For music from a stream or a microphone, record the sound first: [Recording live audio](#recording-live-audio).
+To render every frame exactly instead of recording the screen, use a batch run:
+[Cookbook § 6](Fractured-Audio-Cookbook.md#6-headless-batch-video).
 
 > [!IMPORTANT]
 > Fractured Waves timing of *recorded* slideshows uses the live timing from when the recording
@@ -87,15 +94,15 @@ quiet, raise sensitivity; if every cymbal triggers a change, lower it.
 
 ## 1. Basic Slideshow
 
-Click **Slideshow** (Floating Menu) to start an auto-cycle of regions + themes.
+Click **Slideshow** (Control Center → Home, or Capture ▸ Slideshow) to start an auto-cycle of regions + themes.
 
 Default timing (no audio):
 
 | Event | Default | Configurable in |
 |---|---:|---|
-| Theme change | 10 s | Slideshow form → Pacing (timer: theme fade; music: Beats per theme) |
-| Region change | 30 s | Slideshow form → Pacing (timer: Time per region; music: Beats per region) |
-| Cross-fade duration | 3 s | Slideshow form → Pacing (Region fade / Fade length) |
+| Region change | 36 s | Slideshow form → Pacing (timer: Time per region; music: Beats per region) |
+| Theme change | 12 s | A third of the region time (three themes per region; an eighth with **More Colors**); music: Beats per theme |
+| Cross-fade duration | 2 s | Slideshow form → Pacing (Theme fade / Region fade) |
 | Watermark visible | Yes | Toolbar Watermark toggle |
 
 Modifiers:
@@ -107,6 +114,10 @@ Modifiers:
 | Click ▶▶ / ◀◀ | Skip to next / previous region |
 
 The Slideshow button label flips to **Stop** while running.
+
+The region lock is now a button of its own: **Lock Region** in Control Center → Capture ▸ Slideshow, or
+*Slideshow: Lock Region* in the picture's right-click menu, while the slideshow runs. **More Colors**
+beside it switches between three and eight themes per region.
 
 **Single-region slideshows (#436).** When the slideshow has only one region to show — the region is locked (Shift+click), the region filter matches just one region, or a travel course visits only one — it stays on that region and keeps cycling themes. There's no region cross-fade, and the region's view and animation aren't restarted. ▶▶ (next region) moves to the next theme instead. Add a region to the pool or unlock, and normal region changes resume at the next theme.
 
@@ -177,6 +188,20 @@ Pick **On a timer** or **Follow the music**; only the chosen one's settings show
 With **Follow the music** a small live analyzer (BPM, level, five bands) shows what the beat
 detector hears, and **Open Fractured Waves…** gets you to the source, sensitivity and band
 weights. The music pacing is saved with the Fractured Waves settings when you Save or Start.
+
+How the beats and the timer work together:
+
+- The timer stays on as an upper limit, so a silent or beatless source still moves on. A theme changes
+  at its beat count or after its share of the region time, whichever comes first. For slow counts, raise
+  **Time per region** as well (switch to On a timer to see it).
+- A region also ends after three themes (eight with **More Colors**). With 8 beats per theme that is 24
+  beats, so 32 beats per region is not reached. Lower *Beats per region*, raise *Beats per theme* or use
+  More Colors to choose which one decides.
+- The beats drive **Image** and **Animation** slideshows. A **Video** slideshow keeps its leg length and
+  does not follow the beats yet.
+- *Fade length* is saved, but fades keep the timer lengths (Theme fade / Region fade) for now.
+
+The last three are tracked in [#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403).
 
 **Seed** (both modes): 0 = a fresh order every run; any other number plays the same region order
 (and the same random themes) every time, live, video and `--batch` alike.
@@ -275,7 +300,7 @@ stops at the destination.
 
 ## 4. Single-Shot Video Zoom
 
-The **Video** button in the Floating Menu animates a smooth zoom from the current view to the currently-selected region. Independent from the slideshow.
+The **Video** button (Control Center → Capture ▸ Still) animates a smooth zoom from the current view to the currently-selected region. Independent from the slideshow.
 
 Two-phase motion:
 
@@ -286,13 +311,16 @@ Both phases smoothstep-ease.
 
 Frame rate is **calculation-bound**, not wall-clock. The loop advances by elapsed wall-clock time so total duration is honored even when individual frames are slow.
 
-While running, the Video button label reads **Stop** and three extra Live TAA sliders appear in the Floating Menu:
+While running, the Video button label reads **Stop**. The old shell showed three extra Live TAA sliders at that point:
 
 | Slider | Purpose |
 |---|---|
 | TAA Alpha | Temporal blend strength between frames. Higher = more smoothing, more ghosting. |
 | Fade Start | Zoom at which deep-zoom artifact fade begins. |
 | Fade End | Zoom at which fade reaches full strength. |
+
+They are gone. The blend strength is now **Temporal smoothing** in the Output profile (**Edit…** on the
+profile line, #2081), set before the run; the two fade settings have no control any more.
 
 ---
 
@@ -343,6 +371,24 @@ Two-phase workflow when ffmpeg is engaged:
 
 ## 7. Fractured Waves Reactive Audio
 
+### What can follow the music
+
+| What | Where to switch it on |
+|---|---|
+| Slideshow transitions | Slideshow form → Pacing → **Follow the music** |
+| The Adaptive sweep of a slideshow, timed to the beat | Slideshow form → Look → **Adaptive sweep**, with Follow the music on |
+| Any drivable parameter of the current fractal | Params ▸ **Audio** tab, or *Drive parameters* in Fractured Waves; one-click recipes in the [Cookbook](Fractured-Audio-Cookbook.md) |
+| The view, zooming in and out with the kick | Toolbar → **Pulse** (shallow zoom only) |
+| Acid Fog patterns, one per bar | Toolbar or This fractal → Acid Fog → **Beat**, with **Auto-VJ** on |
+| ASCII / terminal effects (breathe, bloom, hue, glitch) | Toolbar in Terminal or Split mode → **Beat** |
+| Exposure, bloom, vignette and more in a scene | Scene Editor → audio tracks: [Scene guide](SceneEngine-UserGuide.md#audio-tracks-fractured-waves) |
+| A batch video or slideshow, from a file | `--audio`: [Cookbook § 6](Fractured-Audio-Cookbook.md#6-headless-batch-video) |
+
+They all listen to the one source picked in Fractured Waves. Capture starts when the first of them needs it
+and stops when none does. **F8** holds Pulse and audio-driven parameters; it does not stop the music.
+
+### How it works
+
 The audio-reactive engine replaces fixed-duration timers with a **beat counter** driven by spectral-flux onset detection: every N detected beats change the theme, every M beats the region, and the cross-fade scales with the detected BPM. Open Fractured Waves from Control Center, or from the Slideshow form → Pacing → **Open Fractured Waves…**
 
 The form is modeless: leave it open while you start the slideshow, browse the view or change regions. **OK** applies the settings and **Cancel** discards the changes. Driving parameters from the music, audio recipes and headless audio video are in the [Fractured Audio Cookbook](Fractured-Audio-Cookbook.md).
@@ -357,6 +403,10 @@ State persists between launches via `%APPDATA%\FracturingFog\audio-settings.json
 
 ### Source
 
+The cards in the form are named **System audio**, **File**, **Microphone** and **Fractal synth**. Fractal synth
+is silent at present ([#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402)). On Linux and macOS some sources are missing: see the
+[audio capability matrix](CrossPlatform-UserGuide.md#3-audio-capability-matrix).
+
 | Source | Description |
 |---|---|
 | System Loopback | Captures whatever is currently playing on the default audio output (Spotify, browser, video player, game). Nothing else to configure. |
@@ -370,7 +420,7 @@ State persists between launches via `%APPDATA%\FracturingFog\audio-settings.json
 
 An export is rendered frame by frame, not in real time, so it can follow a file but not a live stream. To use music that only exists as a stream, or a microphone, record it first (#773):
 
-1. Pick **System audio**, **Microphone** or **Fractal synth** and press **● Record**. The line beside the button shows the length. The recording starts with the first sound, so press Record before you press play.
+1. Pick **System audio** or **Microphone** (Fractal synth too, once [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402) is fixed) and press **● Record**. The line beside the button shows the length. The recording starts with the first sound, so press Record before you press play.
 2. The form can be closed meanwhile: the recording goes on, and you can start a slideshow or fly around to the music. Reopen the form to stop it.
 3. Press **■ Stop recording**. The line shows where the file is: a WAV in your Music folder under `FracturingFog`, named after the date and time.
 4. Press **Use this recording** to make it the File source with its sound added to exports, then **OK**. The same file works as a scene's audio file and with `--audio` in batch, where the render follows it frame by frame.
@@ -398,7 +448,19 @@ The Fractured Waves form listens while it is open and shows the detector's **flu
 
 A region change resets the theme counter so both events never fire on the same beat.
 
+The timer and the number of themes per region can end a theme or region earlier: see [Pacing](#pacing).
+
+### BPM
+
+The tempo is estimated from the gaps between detected beats (the middle value, smoothed), after at least
+eight of them, and folded into 60 to 200. So it takes a few seconds to settle, and it can show half or double
+the real tempo on music with strong off-beats. A higher or lower sensitivity often fixes that. Every fourth
+detected beat counts as the start of a bar.
+
 ### Synth BPM / routing (Fractal Synth only)
+
+These are saved, but have no effect until [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402) is fixed. **Route through analyzer** is off in a new
+install, not on as the table says, and the synth can only give beats when it is ticked.
 
 | Setting | Range | Default |
 |---|---:|---:|
@@ -424,6 +486,9 @@ Steer which instruments drive the beat detector. Boost Bass to lock onto kick dr
 
 Range 0.10 – 2.00, default 0.75. Cross-fade duration as a fraction of one detected beat. Hard minimum of 120 ms even at high BPM.
 
+At present the value is saved but not used: fades keep the timer lengths, Theme fade and Region fade
+([#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403)).
+
 ---
 
 ## 8. Worked Audio Scenarios
@@ -434,8 +499,9 @@ Range 0.10 – 2.00, default 0.75. Cross-fade duration as a fraction of one dete
 - Sensitivity: 60
 - Beats per Theme: 4 (≈ 1 bar)
 - Beats per Region: 32 (≈ 8 bars)
-- EQ: Bass 150, others 100
-- Fade × beat: 0.5
+- Band weights: Bass 150, others 100
+- Theme fade / Region fade: 300 ms (set under On a timer)
+- **More Colors** on (up to eight themes per region, so the 32 beats are reached)
 - Start Spotify, hit Slideshow.
 
 Result: theme flips every bar, region every 8 bars, all snapped to the kick.
@@ -446,20 +512,22 @@ Result: theme flips every bar, region every 8 bars, all snapped to the kick.
 - Sensitivity: 80 (drones are subtle)
 - Beats per Theme: 16
 - Beats per Region: 64
-- EQ: Bass 80, Low-Mid 120, Mid 120, High-Mid 100, High 80
-- Fade × beat: 1.25 (long cross-fades match the mood)
+- Band weights: Bass 80, Low-Mid 120, Mid 120, High-Mid 100, High 80
+- Time per region: 120 s or more, so the timer does not cut in first
+- Theme fade / Region fade: 4000 ms (long cross-fades match the mood)
 
-### Scenario 3 — Showcase video, fractal synth
+### Scenario 3 — Showcase video that can be repeated
 
-- Source: Fractal Synth
-- Synth BPM: 110
-- Route to speakers: ON (you hear the closed-loop audio)
-- Route through analyzer: ON
-- Beats per Theme: 8
-- Beats per Region: 32
-- EQ: defaults
+- Pick a region whose parameters follow the music, or apply a recipe and save the region.
+- Render it from the file, not from the screen:
+  `--batch --mode video --region "<name>" --audio music.wav --seconds 60 --out show.mp4`
+- Every frame reads the music at its own time, so the same file gives the same video every run, however slow
+  the machine is.
 
-Use this when recording a video — the synth deterministically produces the same audio every time, so two renders match frame-for-frame.
+A slideshow works too: `--batch --slideshow "<preset>" --audio music.wav`. There the music drives the regions'
+parameters, not the transitions, which stay on the preset's timer.
+
+(This scenario used the Fractal synth before; that source is silent at present, [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402).)
 
 ### Scenario 4 — Live VJ set, audio file
 
@@ -484,16 +552,23 @@ Use this when recording a video — the synth deterministically produces the sam
 - Reduce Bass / Low-Mid band weights.
 - The detector reports onsets, not just downbeats — for pure 4/4 downbeat sync, set Beats per Theme to 4 (≈ 1 bar) rather than 1.
 
+**The region changes before its beat count is reached.**
+- It has shown its three themes, or the timer ran out. See [Pacing](#pacing).
+
+**The music has no effect on a Video slideshow.**
+- Only Image and Animation slideshows follow the beats ([#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403)). Parameters bound to the music still move.
+
 **Audio cuts out mid-slideshow.**
 - File mode: end-of-file ends silently. Switch source or pick another file.
 - Loopback: the source app stopped playing. Restart it.
-- Mic: input device changed (e.g., headset unplugged). Reopen Audio Settings.
+- Mic: input device changed (e.g., headset unplugged). Reopen Fractured Waves.
 
 **Cross-fades feel wrong tempo.**
-- Adjust Fade × beat. At 0.5 the fade ends in half a beat (snappy). At 1.5 it sprawls (cinematic).
+- Set Theme fade and Region fade under **On a timer**: 300 ms is snappy, 3000 ms cinematic. *Fade × beat* is
+  meant to do this from the tempo, but is not used yet ([#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403)).
 
-**Synth doesn't make sound.**
-- Tick **Route to speakers**. Without it, the synth is analyzer-only.
+**The Fractal synth makes no sound.**
+- That is a known fault, not a setting: [#2402](https://github.com/AloneButUnsober/FracturingFog/issues/2402). Use a file.
 
 **Slideshow advances on every loopback noise (notification ping, system sound).**
 - Lower Sensitivity. The detector is too eager.

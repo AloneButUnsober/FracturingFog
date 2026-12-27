@@ -19,6 +19,11 @@ the [Slideshow + Fractured Waves guide](../../User/Slideshow-AudioReactive-Guide
 What it does, how to open it, and OK / Cancel:
 [7. Fractured Waves Reactive Audio](../../User/Slideshow-AudioReactive-Guide.md#7-fractured-waves-reactive-audio).
 
+## What can follow the music
+
+Slideshow, parameters, Pulse, Acid Fog, ASCII effects, scenes and batch, and where each is switched on:
+[What can follow the music](../../User/Slideshow-AudioReactive-Guide.md#what-can-follow-the-music).
+
 ## Headless (batch)
 
 `--audio`, `--audio-preset` and `--audio-bind` for batch video and slideshows:
@@ -49,7 +54,12 @@ The threshold and the live flux graph: [Sensitivity](../../User/Slideshow-AudioR
 
 ## Beats per Theme / Beats per Region
 
-[Beat counters](../../User/Slideshow-AudioReactive-Guide.md#beat-counters).
+[Beat counters](../../User/Slideshow-AudioReactive-Guide.md#beat-counters), and how they work together with the timer:
+[Pacing](../../User/Slideshow-AudioReactive-Guide.md#pacing).
+
+## BPM
+
+How the tempo is estimated: [BPM](../../User/Slideshow-AudioReactive-Guide.md#bpm).
 
 ## Synth BPM / Routing (Fractal Synth source only)
 
