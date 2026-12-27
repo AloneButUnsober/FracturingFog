@@ -28,9 +28,13 @@ namespace FracturingFog.Imaging
         /// <paramref name="seed"/>. <paramref name="experimental"/> off = "artful"
         /// (clamped, palette-coherent ranges); on = full-range "wild". The same
         /// seed + kind + mode reproduces the same theme. Post-FX defaults are left
-        /// neutral (null) — a slideshow theme should not hijack global grading.</summary>
+        /// neutral (null) — a slideshow theme should not hijack global grading.
+        /// <paramref name="palette"/> (#872): colours the lights and the in-set colour are
+        /// taken from instead of the new stops, for a theme that keeps its own. Everything
+        /// else is the same as without it.</summary>
         public static ColorThemeDef Generate(
-            ColorThemeKindDef kind, int seed, bool experimental = false, string? name = null)
+            ColorThemeKindDef kind, int seed, bool experimental = false, string? name = null,
+            IReadOnlyList<(byte R, byte G, byte B)>? palette = null)
         {
             var rng = new Random(seed);
             bool wild = experimental;
@@ -46,6 +50,7 @@ namespace FracturingFog.Imaging
             };
 
             var pal = BuildStops(def, rng, wild);
+            if (palette is { Count: > 0 }) pal = new List<(byte R, byte G, byte B)>(palette);
             BuildInterpolation(def, rng, wild);
 
             if (kind != ColorThemeKindDef.Gradient)

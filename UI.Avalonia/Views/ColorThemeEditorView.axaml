@@ -537,8 +537,8 @@
                 <StackPanel Spacing="8">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="Random theme" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Classes="action neutral" Content="Randomise" Command="{Binding RandomizeCommand}"
-                                ToolTip.Tip="A random palette (golden-ratio hues) plus kind-aware extras; the seed is written into the description" />
+                        <Button Grid.Column="1" Classes="action neutral" Content="Randomise" Command="{Binding RandomizeCommand}" IsEnabled="{Binding CanRandomize}"
+                                ToolTip.Tip="New random values for the parts switched on below; the seed is written into the Seed field" />
                     </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock Classes="lbl" Text="Seed" />
@@ -548,13 +548,18 @@
                     </StackPanel>
                     <TextBlock Classes="hint" Text="Randomise these parts:" />
                     <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
-                        <ToggleButton Classes="chip" Content="Experimental" IsChecked="{Binding RandomExperimental}" ToolTip.Tip="Off: artful ranges. On: no caps." />
+                        <ToggleButton Classes="chip" Content="Colour stops" IsChecked="{Binding RandomIncludeStops}" ToolTip.Tip="Off: keep the stops; light and in-set colours are picked from them" />
+                        <ToggleButton Classes="chip" Content="Cycle" IsChecked="{Binding RandomIncludeCycle}" IsVisible="{Binding !IsGradient}" ToolTip.Tip="Offset, density, speed, wrap mode and effects" />
+                        <ToggleButton Classes="chip" Content="Light setup" IsChecked="{Binding RandomIncludeLights}" IsVisible="{Binding Show3D}" ToolTip.Tip="Phong / PBR: light directions, shininess, strengths, steepness and ambient" />
+                        <ToggleButton Classes="chip" Content="Material" IsChecked="{Binding RandomIncludeMaterial}" IsVisible="{Binding IsPbr}" ToolTip.Tip="PBR: lighting mode, glow and material bands" />
+                        <ToggleButton Classes="chip" Content="Orbit trap" IsChecked="{Binding RandomIncludeTrap}" IsVisible="{Binding IsOrbitTrap}" ToolTip.Tip="Trap shape, scale, power and interior" />
                         <ToggleButton Classes="chip" Content="Interpolation" IsChecked="{Binding RandomIncludeInterpolation}" />
                         <ToggleButton Classes="chip" Content="Post-FX" IsChecked="{Binding RandomIncludePostFx}" />
-                        <ToggleButton Classes="chip" Content="Theme light colour" IsChecked="{Binding RandomInclude3DLightColor}" ToolTip.Tip="Phong / PBR: random diffuse + specular for Key / Fill / Rim" />
+                        <ToggleButton Classes="chip" Content="Theme light colour" IsChecked="{Binding RandomInclude3DLightColor}" IsVisible="{Binding Show3D}" ToolTip.Tip="Phong / PBR: random diffuse + specular for Key / Fill / Rim" />
                         <ToggleButton Classes="chip" Content="In-set" IsChecked="{Binding RandomIncludeInSet}" />
                         <ToggleButton Classes="chip" Content="Scene light colour" IsChecked="{Binding RandomIncludeSceneLightColor}" IsVisible="{Binding HasViewParams}"
                                       ToolTip.Tip="Also randomise the scene's Lighting &amp; FX light colours" />
+                        <ToggleButton Classes="chip" Content="Experimental" IsChecked="{Binding RandomExperimental}" ToolTip.Tip="Off: artful ranges. On: no caps." />
                     </WrapPanel>
                 </StackPanel>
             </Border>

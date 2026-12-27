@@ -282,6 +282,8 @@ The **Randomise** button (the *Random theme* panel: under the library when docke
 | In-set (interior) colour | When **In-set** is ticked (default on). |
 | Post-FX defaults (Brightness / Contrast / Adaptive-HE) | When **Post-FX** is ticked (default off). |
 
+Every part can also be left out (#872): the rows without a named switch above follow the switches **Colour stops**, **Cycle**, **Light setup**, **Material** and **Orbit trap** described below, all on by default. To randomise just the lights of a theme you like, leave only **Light setup** and **Theme light colour** on; to randomise just the colours, leave only **Colour stops** on.
+
 ### The toggle row
 
 | Control | Default | Effect |
@@ -292,6 +294,18 @@ The **Randomise** button (the *Random theme* panel: under the library when docke
 | **Interpolation** | on | Include random Space / Curve / Transfer / Transfer-strength / Palette-gamma. Artful keeps strength and gamma near neutral; experimental spans their full ranges. |
 | **Theme light colour** | on | Phong3D / Pbr3D only. Include random diffuse + specular colours for the theme's Key/Fill/Rim light rig. Off keeps each light's current colour while still re-placing the rig and re-rolling intensity/shininess — so you can re-roll the lighting without losing hand-picked light colours. No effect on non-3D Kinds. |
 | **Scene light colour** | on | Also randomize the **scene** 3D lighting colours — the live Lighting-FX directional lights (Relief3D / Volumetric), independent of the theme Kind. Off leaves the scene lights' current colours untouched. Only shown when the editor is opened over a live view. |
+
+These switches choose the remaining parts (#872). All are on by default, and a switch shows only for the Kinds that have the part:
+
+| Switch | Kinds | What it randomises |
+|---|---|---|
+| **Colour stops** | all | The gradient. Off keeps your stops: the artful light, scene-light and in-set colours are then picked from them, and the Description stays as it is. |
+| **Cycle** | all but Gradient | Offset, density, speed, wrap mode, scale mode, seamless, sparkle and XOR. |
+| **Light setup** | Phong3D, Pbr3D | Light directions and shininess, the rim light on or off, Steepness, Ambient, and Phong3D's specular / diffuse strengths. The light colours have their own switch, *Theme light colour*. |
+| **Material** | Pbr3D | Lighting mode, glow and the material bands. |
+| **Orbit trap** | OrbitTrap | Shape, scale, power and interior colouring. |
+
+With every part of the current Kind switched off, **Randomise** is disabled.
 
 ### Seed and reproducibility
 
