@@ -28,6 +28,10 @@ implosion animation ships (S1)**; the faithful animation now ships too (a
 `CardioidApproach` animation mode + a high-iteration "faithful" region/animation, #920).
 Higher-`q` petals (other bulb boundaries) are the one untested math extension.
 
+**2026-12-27: go beyond the quadratic family (#2183).** One engine covers every cusp of `z^d + c`, needs no tables and
+changes the plan for #930; see §9 "Beyond quadratic" and
+[Parabolic-Beyond-Quadratic-Spike.md](Parabolic-Beyond-Quadratic-Spike.md).
+
 **Why a design doc first.** The faithful render depends on the Écalle–Voronin /
 Lavaurs renormalization machinery — steep analytic math with near-zero prior
 rendering art. The cost is the *math*, not the plumbing; scoping it wrong wastes
@@ -691,10 +695,32 @@ changes: S1 and #920 iterate `f_c` directly; the `g_α` engine had no production
 Open, unchanged: the engine covers only the `c = 1/4` cusp (higher-`q` roots need the
 `q`-petal extension).
 
+### Beyond quadratic — `z^d + c` (#2183, 2026-12-27) — verdict **GO: one engine for every `d`, and no tables**
+
+Full report with pictures: [Parabolic-Beyond-Quadratic-Spike.md](Parabolic-Beyond-Quadratic-Spike.md). Prototype:
+`Probes/ParabolicGate.cs` (`--parabolicgateprobe`). What it changes here:
+
+- **Germ.** With `W = (d−1)/2 · (z/z* − 1)` all `d − 1` cusps have the same germ `W + W² + (1 − β)W³ + …` with
+  `β = (d+1)/(3(d−1))`, the résidu itératif (definition read in Buff & Epstein 2002, pages 2-3).
+- **Fatou coordinates.** `Z − β log(±Z) + Σ c_k Z^−k` with 16 terms from `|Z| = 8` to 10 on replaces the 1500-step orbit (method:
+  Lanford & Yampolsky, arXiv:1108.2801). One `g_α` takes 0.8 µs at about 1e-14, so §4's constraint 6 (tabulate the
+  coordinates) and `LavaursCoordinateTable` are no longer needed. For `d = 2` the coefficients equal OEIS A340844.
+- **Correction to S3 and SG1.** The Abel residual of 4e-11 is the error of one step, not of `Φ`. The shipped `Φ_att` and `Φ_rep` are
+  off by `1/(3n²)`, 1.5e-7 at `n = 1500`; in `g_α` most of it cancels (8e-9).
+- **Phase.** `α = k − P − 1` with `P = iπ(1/log λ₊ − 1/log λ₋)` from the multipliers of the two fixed points next to `z*`. The
+  error against plain iteration is then `O(ε²)`; with `π/√(c − 1/4)` it is `O(ε)`. On the main component's boundary `Im α = πβ`.
+- **Render.** One escape loop that jumps through the gate. Escape step counts equal those of plain iteration in 99.86 % or
+  more of the pixels at `ε = 0.002`, `d = 2, 3, 4`.
+- **Plane of `α`.** The critical orbit for every `α` gives the limit of the Multibrot set at its cusp, a map for choosing the phase.
+- **Issues.** #930 is built on this engine, with the degree as a parameter; #931 follows; #918 closes with them.
+
 ---
 
 ## 10. Change log
 
+- **2026-12-27** — **#2183 — beyond the quadratic family (§9).** Go. Germ, `β`, series and phase for the cusps of `z^d + c`, checked
+  against contour integrals, the other fixed points, two OEIS entries, plain iteration and FF's own User Equation renderer. The coordinate
+  tables are superseded, the accuracy claim of S3 / SG1 is corrected, #930 is rescoped.
 - **2026-09-26** — **#934 re-diagnosed + render rethink (§9 "Rethink").** The pre-fix
   engine's `g_α` equals the principal-branch engine's `g_{α+iπ}` to 1.2e-11 on identical
   domains: a phase-convention shift, not a wrong sheet; the entry below overstates it as a

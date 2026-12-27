@@ -1284,6 +1284,8 @@ spike-gated S0–S6; **S1 = the achievable first increment** (naïve implosion
 animation on the existing Julia calculator, ships without the deep core). Still not
 scheduled to build — the design doc is the north star; any code starts from S0
 (feasibility spike), never direct implementation.
+**2026-12-27:** S0–S6 are done and the spike #2183 is a go: one table-free engine for every cusp of `z^d + c`
+([Parabolic-Beyond-Quadratic-Spike.md](Parabolic-Beyond-Quadratic-Spike.md)). The calculator is #930, presets and animation #931.
 
 ### 5.4 Kleinian 3D generalization (near-term epic item) — **design doc required**
 
@@ -1599,3 +1601,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-27** — §3.9: spike #2133 done, go ([ODE-Deep-Zoom-Spike.md](ODE-Deep-Zoom-Spike.md)); slice 1 is #2408. The "#1993 MP integrator" note corrected; the Wagemakers remark read and placed.
 - **2026-12-27** — §3.7: spike #2131 done, go ([Mandelbrot-Lens-Spike.md](Mandelbrot-Lens-Spike.md)); slices #2410 and #2411. The factor in Φ′ corrected from 2ⁿ to 2ⁿ⁻¹; Bourassa & Kantowski, Witt, Levin, Ewing & Schober, Jungreis, Khavinson & Neumann and Rhie credited.
 - **2026-12-27** — §3.8: spike #2132 done, go in a simpler form ([Spectral-Buddhabrot-Spike.md](Spectral-Buddhabrot-Spike.md)); slice #2413. Levnajić & Mezić and Vinck et al. credited; one 2010 forum post noted as unread.
+- **2026-12-27** — §5: spike #2183 done, go ([Parabolic-Beyond-Quadratic-Spike.md](Parabolic-Beyond-Quadratic-Spike.md)); #930 rescoped. Buff & Epstein, Lanford & Yampolsky, Dudko & Sauzin, Milnor's lecture notes and OEIS A340844 credited; Shishikura 2000, McMullen 2000 and Oudkerk 1999 listed, not read.

@@ -257,7 +257,8 @@ because frontier claims cannot be sanity-checked against existing renders.
 
 - **Adrien Douady.** *Does a Julia set depend continuously on the polynomial?* (parabolic implosion),
   Proc. Symp. Applied Math. 49, 1994. The discontinuity of Julia sets at parabolic parameters — the
-  flagship far-future R&D target.
+  flagship far-future R&D target. Pages 91–138, DOI [10.1090/psapm/049/1315535](https://doi.org/10.1090/psapm/049/1315535)
+  from the Crossref record (2026-12-27), which gives the year as 1995. Text not read.
 - **Pierre Lavaurs.** *Systèmes dynamiques holomorphes: explosion de points périodiques paraboliques.*
   Thèse, Université Paris-Sud, 1989. Lavaurs maps / the limit of the imploding family.
 - **Mitsuhiro Shishikura.** *The Hausdorff dimension of the boundary of the Mandelbrot set and Julia
@@ -1435,6 +1436,45 @@ rebasing and bilinear steps.
 - <a id="beneteau-hudson-2018"></a>**Catherine Bénéteau, Nicole Hudson.** *A Survey on the Maximal Number of Solutions of Equations Related to
   Gravitational Lensing.* Trends in Mathematics, 23–38, 2018. DOI
   [10.1007/978-3-319-70154-7_2](https://doi.org/10.1007/978-3-319-70154-7_2). Named in the prior-art notes of the spike.
+
+<a id="parabolic-beyond-quadratic"></a>
+
+**Parabolic implosion beyond the quadratic family (#2183)**
+
+Used by the spike [Parabolic-Beyond-Quadratic-Spike.md](Technical/Parabolic-Beyond-Quadratic-Spike.md) and its prototype
+`Probes/ParabolicGate.cs`, `Probes/ParabolicGateProbe.cs`, and by the calculator planned in #930. The older entries are under
+[parabolic implosion](#parabolic-implosion).
+
+- <a id="buff-epstein-2002"></a>**Xavier Buff, Adam L. Epstein.** *A parabolic Pommerenke–Levin–Yoccoz inequality.* Fundamenta Mathematicae 172 (3),
+  249–289, 2002. DOI [10.4064/fm172-3-3](https://doi.org/10.4064/fm172-3-3); preprint
+  <https://www.math.univ-toulouse.fr/~buff/Preprints/ParaYoccoz/ParaYoccoz.pdf>, pages 2–3 and §2.4 read on 2026-12-27. FF use: the definition of
+  the résidu itératif, (N + 1)/2 minus the formal invariant, and the normal form that makes it 1 − b/a² for w + a w² + b w³. They credit
+  the term to Écalle.
+- <a id="milnor-lectures-1990"></a>**John W. Milnor.** *Dynamics in one complex variable: introductory lectures.* Stony Brook IMS preprint 1990/5,
+  [arXiv:math/9201272](https://arxiv.org/abs/math/9201272); §9 read on 2026-12-27. The lecture notes behind [the book](#milnor-dynamics-one-variable). FF
+  use: the holomorphic index of a fixed point and Theorem 9.2, all indices of a rational map add up to 1. The probe gets β from the
+  other fixed points this way.
+- <a id="lanford-yampolsky"></a>**Oscar E. Lanford III, Michael Yampolsky.** *The fixed point of the parabolic renormalization operator.*
+  [arXiv:1108.2801](https://arxiv.org/abs/1108.2801), 2011; Proposition 2.14, Theorem 2.15 and §5.2 read on 2026-12-27. Published as *Fixed Point of
+  the Parabolic Renormalization Operator*, SpringerBriefs in Mathematics, 2014, DOI
+  [10.1007/978-3-319-11707-2](https://doi.org/10.1007/978-3-319-11707-2) (Crossref record). FF use: the formal Fatou coordinate solved term by term, and
+  the numerical scheme that starts the series at a fixed radius. This replaces the long orbits of `LavaursEngine`.
+- <a id="dudko-sauzin-2014"></a>**Artem Dudko, David Sauzin.** *The resurgent character of the Fatou coordinates of a simple parabolic germ.* Comptes Rendus
+  Mathématique 352 (3), 255–261, 2014. DOI [10.1016/j.crma.2013.12.005](https://doi.org/10.1016/j.crma.2013.12.005);
+  [arXiv:1307.8093](https://arxiv.org/abs/1307.8093). Only the abstract was read. Why the same divergent series serves both petals.
+- <a id="oeis-a340844"></a>**Jon E. Schoenfield.** OEIS [A340844](https://oeis.org/A340844), January 2021, with
+  [A340845](https://oeis.org/A340845) (denominators), [A340825](https://oeis.org/A340825) and [A340875](https://oeis.org/A340875) (the constant). Entry A340844
+  read on 2026-12-27; the authors of the other three were not looked up. FF use: the first 16 coefficients of the series for w + w² and the value −1.32912232216454… of
+  the repelling coordinate at w = 1, as independent checks.
+- <a id="shishikura-2000"></a>**Mitsuhiro Shishikura.** *Bifurcation of parabolic fixed points.* In Tan Lei (ed.), *The Mandelbrot Set, Theme and Variations*,
+  London Mathematical Society Lecture Note Series 274, 325–364, Cambridge University Press, 2000. DOI
+  [10.1017/CBO9780511569159.018](https://doi.org/10.1017/CBO9780511569159.018). Pages and DOI from Crossref; the series number is from memory. Not read. The standard account of the passage
+  through the gate in terms of the multipliers.
+- <a id="mcmullen-2000"></a>**Curtis T. McMullen.** *The Mandelbrot set is universal.* Same volume, 1–18. DOI
+  [10.1017/CBO9780511569159.003](https://doi.org/10.1017/CBO9780511569159.003). Record from Crossref, not read. Named in the issue as background: Multibrot sets are the
+  general case.
+- <a id="oudkerk-1999"></a>**Richard Oudkerk.** *The parabolic implosion for f₀(z) = z + z^(ν+1) + O(z^(ν+2)).* PhD thesis, University of Warwick, 1999.
+  <https://wrap.warwick.ac.uk/56137>. Only a summary of the abstract was seen. Several petals; to be read before bulb roots p/q are tried.
 
 <a id="spectral-buddhabrot"></a>
 
@@ -3310,6 +3350,11 @@ entry above completed or corrected.
   978-0-321-48681-3), §6.1.1 "Directed Acyclic Graphs for Expressions". Checked 2026-12-04: the §6.1.1 title in the publisher's table of contents of the updated
   2nd edition. Not checked: the first printing's year (2006 or 2007), page numbers and the text of the
   section. FF claims nothing new here.
+
+- **Slides by (John H.?) Hubbard on parabolic implosion**, <https://www.math.stonybrook.edu/koreadyn/Talks/Hubbard.pdf> — a search summary says they show
+  pictures of Julia sets for c near 1/4 and thank Papadantonakis and Wada for them. The file was too large for the reader on 2026-12-27, so title, date, the
+  author's first name and what the pictures show are not known. Look at it before calling FF's pictures of Lavaurs sets or of the plane of α new. Added
+  2026-12-27 (#2183).
 
 - **FractalForums thread *Buddhabrot on GPU*** (programming board,
   <http://www.fractalforums.com/programming/buddhabrot-on-gpu/60/>), **author not known, post not read** — a search summary says that a post of 2010 proposes
