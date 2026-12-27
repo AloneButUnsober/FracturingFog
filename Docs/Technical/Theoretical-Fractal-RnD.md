@@ -1163,12 +1163,18 @@ bright regions should match period-p detection (Munafo's box method).
 **Fit.** Shared GPU/CPU sampler (#1218) with a complex (2× float) accumulator; a small DFT bank of
 several ω per pass is a spike question.
 
-### 3.9 Perturbation deep zoom for ODE basin boundaries — **spike #2133**
+### 3.9 Perturbation deep zoom for ODE basin boundaries — **spike #2133 done: go**
+
+**Result (2026-12-27).** [ODE-Deep-Zoom-Spike.md](ODE-Deep-Zoom-Spike.md). It works for Hénon–Heiles at 1e-20 and
+1e-30 with one reference, one matrix for the whole picture and no rebasing. The boundary stays fractal: its dimension is
+constant from 1e-2 to 1e-31. Deep pictures of flows with two degrees of freedom are parallel stripes. The text below is the
+idea as it was before the spike; two of its notes are corrected there and marked here.
 
 **Idea.** Bring the escape-time deep-zoom method (one high-precision reference, low-precision per-pixel
 offsets, rebasing; mathr 2021, Zhuoran) to ODE basin renders: Hénon–Heiles, three-body, Mixmaster and
 the other §2.6 basins.
-- Reference trajectory integrated in multiple precision (the #1993 MP integrator).
+- Reference trajectory integrated in multiple precision (the #1993 MP integrator). *Correction: "MP" in #1993 stands for
+  Majumdar–Papapetrou. FF had no multi-precision integrator; the spike's prototype adds one.*
 - Per pixel: integrate the exact offset `δ′ = f(X + δ) − f(X)` in double or float-exp, and rebase when
   δ is no longer small next to X.
 
@@ -1181,7 +1187,7 @@ the other §2.6 basins.
 - Saving is only vs per-pixel MP; each pixel still integrates the full flow.
 - A web search summary of Wagemakers 2025 suggested some basins look fractal but are smooth below
   ~10⁻¹⁶. **Not checked against the paper.** The spike must read it. A smooth floor would itself be a
-  result.
+  result. *Read since: the remark is about systems with friction and no drive, not about Hénon–Heiles.*
 
 **Toolchain reach (Rule A).**
 - *CalcGen/DSL:* user Hamiltonians / potentials (#1994–#1997) need an offset form `f(X+δ) − f(X)`
@@ -1189,7 +1195,7 @@ the other §2.6 basins.
   reuse that machinery.
 - *ColorGen/Theme:* unchanged; same exit-basin inputs as §2.6.
 
-**Fit.** MP trajectory (#1993), §2.6 basin calculators, #1127 measurement tools, rebasing from the
+**Fit.** High-precision trajectory (new, see the spike), §2.6 basin calculators, #1127 measurement tools, rebasing from the
 deep-zoom engine.
 
 ---
@@ -1384,7 +1390,9 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
   Bartelmann 2010 (lensing review; §3.7); Wagemakers 2025 (*Basins of Attraction: A Dynamical Zoo*;
   §3.9); Ransford (potential theory, under *Citations awaiting verification*; §3.7). Reused existing
   entries: Douady & Hubbard, Schneider, Ehlers & Falco 1992, Paczyński 1986, Green (Buddhabrot), Munafo,
-  mathr 2021, Zhuoran, Grebogi, McDonald, Ott & Yorke 1983.
+  mathr 2021, Zhuoran, Grebogi, McDonald, Ott & Yorke 1983. The #2133 spike adds its own group, *Deep zoom into the
+  fate boundaries of a flow*: Chen, Nishikawa & Motter 2017; Motter et al. 2013; Hernandez & Holman 2021; Bartram & Wittig
+  2021; Biscani & Izzo 2021; Altmann, Portela & Tél 2013 and others.
 
 - **Universe zoom and orbital dynamics (§2.10–§2.11)** — full entries under *Universe zoom & orbital
   dynamics* in the bibliography (checked against Crossref 2026-12-02): Blaizot et al. 2005; Hahn & Abel
@@ -1581,3 +1589,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-02** — §3.7-§3.9 novel-combination concepts added as R&D spikes: Mandelbrot gravitational lens #2131, spectral Buddhabrot #2132, perturbation deep zoom for ODE basins #2133 (no prior art found in a web check; novelty not claimed). Bibliography: Berteloot & Dinh 2019, Bartelmann 2010, Wagemakers 2025 (checked on arXiv); Ransford awaiting verification.
 - **2026-12-02** — §2.10 Cosmic Web II / universe zoom (epic #2134, slices #2135-#2147), §2.11 orbital dynamics and chaos maps (epic #2148, slices #2149-#2154), §2.12 fluid dynamics parked as a design note. 23 sources checked against Crossref; Sérsic 1963 and Contopoulos & Papayannopoulos 1980 awaiting verification.
 - **2026-12-02** — §2.10: added A0 #2156 (GPU FFT + large-buffer infrastructure), which A2, A6, A8 and A9 now depend on; .NET is adequate as host, the risk is FFT speed, grid memory and consumer-GPU fp64.
+- **2026-12-27** — §3.9: spike #2133 done, go ([ODE-Deep-Zoom-Spike.md](ODE-Deep-Zoom-Spike.md)); slice 1 is #2408. The "#1993 MP integrator" note corrected; the Wagemakers remark read and placed.

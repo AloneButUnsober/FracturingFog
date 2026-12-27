@@ -100,6 +100,9 @@ static class Program
         if (args.Length > 0 && args[0] == "--deephostprobe")
             return DeepHostProbe.Run(args);   // #2206
 
+        if (args.Length > 0 && args[0] == "--odedeepzoomprobe")
+            return OdeDeepZoomProbe.Run(args);   // #2133
+
         if (args.Length > 0 && args[0] == "--gpudeepperiodprobe")
             return GpuDeepPeriodProbe.Run();   // #1805
 

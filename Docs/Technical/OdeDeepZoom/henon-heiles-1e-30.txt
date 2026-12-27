@@ -1,0 +1,17 @@
+// Henon-Heiles at E = 0.25: a view 2e-30 wide round (y, py) = (-1.936838621948347748345748755772152e-1, 0.1), x = 0 (#2133).
+// The centre was traced with 44 digits to t = 141.490. This is the view as it is then, 2.3e-6 high.
+state x y px py a b
+x'  = px
+y'  = py
+px' = -x - 2*x*y
+py' = -y - x^2 + y^2
+a'  = 0
+b'  = 0
+launch a b
+init x  = -0.9225514504528323 + (-5.77224797872211E-07)*a + (1.1656966709583071E-06)*b
+init y  = -0.267793806697789 + (-3.818222769131103E-07)*a + (7.710842616880602E-07)*b
+init px = -0.0177587226213945 + (-5.078243956036559E-07)*a + (1.0255436176143794E-06)*b
+init py = 0.14108939369902654 + (-4.322725413120336E-07)*a + (8.729678007798974E-07)*b
+exit if x^2 + y^2 > 4 && y > 0.5*sqrt(x^2 + y^2)
+exit if x^2 + y^2 > 4 && x < 0
+exit if x^2 + y^2 > 4
