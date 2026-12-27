@@ -223,7 +223,8 @@ because frontier claims cannot be sanity-checked against existing renders.
   (`Docs/Technical/Indras-Pearls-2D-DesignPlan.md` §3.5).
 - **Curtis T. McMullen.** *Hausdorff dimension and conformal dynamics III: Computation of dimension.*
   American J. Mathematics 120, 1998. Dimension of Kleinian limit sets / the Maskit-slice boundary —
-  context for the 2D Indra's-Pearls limit-curve renders.
+  context for the 2D Indra's-Pearls limit-curve renders. Its algorithm and tables are used by the brane spike
+  ([full entry](#mcmullen-1998)).
 - **Michael F. Barnsley.** *Superfractals.* Cambridge University Press, 2006. V-variable IFS
   (condensation / code-tree selection among a finite fractal set) and fractal tops (address-map
   colouring of an IFS attractor).
@@ -1611,6 +1612,74 @@ of these papers is in the repository.
 - <a id="blanes-2009"></a>**S. Blanes, F. Casas, J. A. Oteo, J. Ros.** *The Magnus expansion and some of its applications.* Physics Reports 470, 151–238,
   2009. DOI [10.1016/j.physrep.2008.11.001](https://doi.org/10.1016/j.physrep.2008.11.001). FF use: the fourth-order Magnus step for waves in a
   changing background.
+
+<a id="eow-branes"></a>
+
+**End-of-the-world branes as reflection groups (#2191)**
+
+Used by the spike [EOW-Branes-Spike.md](Technical/EOW-Branes-Spike.md), its prototype `Probes/EowBranes.cs`, `Probes/EowBranesProbe.cs`,
+`Probes/EowBranesProbe.Images.cs` and the texts in `Docs/Technical/EowBranes/`; slice #2419. Journal records are from Crossref; where an arXiv number is
+given, that version was read on 2026-12-27 unless the entry says otherwise. No figure, text or data file of these papers is in the repository, except McMullen's
+119 table values, which the probe compares with. The model is a theoretical construct without observational data.
+
+*Branes and boundaries*
+
+- <a id="takayanagi-2011"></a>**Tadashi Takayanagi.** *Holographic Dual of a Boundary Conformal Field Theory.* Physical Review Letters 107, 101602, 2011. DOI
+  [10.1103/PhysRevLett.107.101602](https://doi.org/10.1103/PhysRevLett.107.101602); arXiv:1105.5165. FF use: the model, a space that ends on a brane with
+  K_ab = (K − T) h_ab.
+- <a id="fujita-takayanagi-tonni-2011"></a>**Mitsutoshi Fujita, Tadashi Takayanagi, Erik Tonni.** *Aspects of AdS/BCFT.* Journal of High Energy Physics
+  2011(11), 43. DOI [10.1007/JHEP11(2011)043](https://doi.org/10.1007/JHEP11%282011%29043); arXiv:1108.5152. FF use: the brane over a disc for any tension (3.6), and the
+  transition for two boundaries (4.20), which the probe reproduces.
+- <a id="lap-2024"></a>**Joseph Dominicus Lap, Berndt Müller, Andreas Schäfer, Clemens Seidl.** *Holography for BCFTs with multiple boundaries: multi-splitting quenches.*
+  Journal of High Energy Physics 2025(8), 67. DOI [10.1007/JHEP08(2025)067](https://doi.org/10.1007/JHEP08%282025%29067); arXiv:2412.01808. And
+  *Two Splits, Three Ways: Advances in Double Splitting Quenches.* Journal of High Energy Physics 2024(5), 205. DOI
+  [10.1007/JHEP05(2024)205](https://doi.org/10.1007/JHEP05%282024%29205); arXiv:2403.02165. FF use: the Schottky group of a surface with several boundaries (A.1), the prime function (2.1) and the
+  map to slits (2.2), checked by the probe.
+- <a id="wang-wang-wei-2025"></a>**Diandian Wang, Zhencheng Wang, Zixia Wei.** *Wormholes with ends of the world.* Journal of High Energy Physics 2025(9), 166. DOI
+  [10.1007/JHEP09(2025)166](https://doi.org/10.1007/JHEP09%282025%29166); arXiv:2504.12278. Read in part, through a summary of the page. FF use: a tensionless brane is
+  the mirror of the doubled space, and tension adds a term that only counts the brane's Euler number.
+- <a id="muntz-padilla-saffin-2025"></a>**Benjamin Muntz, Antonio Padilla, Paul M. Saffin.** *Do we live on the End of the World?* Journal of High Energy Physics
+  2025(5), 6. DOI [10.1007/JHEP05(2025)006](https://doi.org/10.1007/JHEP05%282025%29006); arXiv:2411.05912. Context named in the issue (our universe as such a brane, speculative);
+  record only.
+- <a id="miyaji-murdia-2022"></a>**Masamichi Miyaji, Chitraang Murdia.** *Holographic BCFT with a Defect on the End-of-the-World Brane.* Journal of High Energy Physics
+  2022(11), 123. DOI [10.1007/JHEP11(2022)123](https://doi.org/10.1007/JHEP11%282022%29123); arXiv:2208.13783. Context; record only.
+- <a id="angius-2024"></a>**Roberta Angius, Andriana Makridou, Angel M. Uranga.** *Intersecting end of the world branes.* Journal of High Energy Physics 2024(3), 110. DOI
+  [10.1007/JHEP03(2024)110](https://doi.org/10.1007/JHEP03%282024%29110), and **W. Harvey, K. Jensen, T. Uzu.** *Smeared end-of-the-world branes.*
+  arXiv:2311.13643. Context named in the issue; records only.
+- <a id="witten-1982"></a>**Edward Witten.** *Instability of the Kaluza-Klein vacuum.* Nuclear Physics B 195, 481–492, 1982. DOI
+  [10.1016/0550-3213(82)90007-4](https://doi.org/10.1016/0550-3213%2882%2990007-4). Context named in the issue, for #2146; record only.
+
+*Limit sets in gravity*
+
+- <a id="dong-2018"></a>**Xi Dong, Shaun Maguire, Alexander Maloney, Henry Maxfield.** *Phase transitions in 3D gravity and fractal dimension.* Journal of High Energy
+  Physics 2018(5), 80. DOI [10.1007/JHEP05(2018)080](https://doi.org/10.1007/JHEP05%282018%29080); arXiv:1802.07275. **The prior art for this idea**: for closed surfaces the
+  dimension of the limit set is the critical weight of a scalar field, with pictures of limit sets and a map of the dimension. FF use: the meaning of δ, the sum over
+  images (4.8), the family yⁿ = z(z − 1)/(z − x) with its differential equation (2.7), and 0.189124003 as a check.
+- <a id="faulkner-2013"></a>**T. Faulkner.** *The Entanglement Renyi Entropies of Disjoint Intervals in AdS/CFT.* arXiv:1303.7221, 2013. Not read; used through Dong et al.,
+  who cite it for the derivative of the action being the accessory parameter. FF use: the action difference between separate and joined branes.
+- <a id="krasnov-2000"></a>**K. Krasnov.** *Holography and Riemann Surfaces.* Advances in Theoretical and Mathematical Physics 4, 929–979, 2000; arXiv:hep-th/0005106.
+  Handlebody geometries of three-dimensional gravity. Context; record only.
+
+*Dimension of limit sets*
+
+- <a id="mcmullen-1998"></a>**Curtis T. McMullen.** *Hausdorff dimension and conformal dynamics, III: Computation of dimension.* American Journal of Mathematics 120 (4),
+  691–721, 1998. DOI [10.1353/ajm.1998.0031](https://doi.org/10.1353/ajm.1998.0031); the author's preprint was read. FF use: the eigenvalue algorithm, the
+  family of three equal circles, Table 12 (119 values as the probe's check) and 1.305688 for the Apollonian gasket.
+- <a id="vytnova-wormell-2025"></a>**Polina L. Vytnova, Caroline L. Wormell.** *Hausdorff dimension of the Apollonian gasket.* Inventiones Mathematicae 239 (3), 909–946, 2025. DOI
+  [10.1007/s00222-024-01311-y](https://doi.org/10.1007/s00222-024-01311-y); arXiv:2406.04922. Read in part. FF use: 1.30568672804987…, and holomorphic extension of the
+  transfer operator as the reason a polynomial basis converges fast.
+- <a id="patterson-1976"></a>**S. J. Patterson.** *The limit set of a Fuchsian group.* Acta Mathematica 136, 241–273, 1976. DOI
+  [10.1007/BF02392046](https://doi.org/10.1007/BF02392046); <a id="sullivan-1979"></a>**Dennis Sullivan.** *The density at infinity of a discrete group of hyperbolic motions.*
+  Publications Mathématiques de l'IHÉS 50, 171–202, 1979. DOI [10.1007/BF02684773](https://doi.org/10.1007/BF02684773); and <a id="bishop-jones-1997"></a>**Christopher J. Bishop,
+  Peter W. Jones.** *Hausdorff dimension and Kleinian groups.* Acta Mathematica 179 (1), 1–39, 1997. DOI [10.1007/BF02392718](https://doi.org/10.1007/BF02392718). Records only; the
+  theorem (dimension = growth rate of the images) is used as Dong et al. and McMullen state it.
+- <a id="bowen-1979"></a>**Rufus Bowen.** *Hausdorff dimension of quasi-circles.* Publications Mathématiques de l'IHÉS 50, 11–25, 1979. DOI
+  [10.1007/BF02684767](https://doi.org/10.1007/BF02684767); and <a id="jenkinson-pollicott-2002"></a>**Oliver Jenkinson, Mark Pollicott.** *Calculating Hausdorff dimension of Julia
+  sets and Kleinian limit sets.* American Journal of Mathematics 124 (3), 495–545, 2002. DOI [10.1353/ajm.2002.0015](https://doi.org/10.1353/ajm.2002.0015). Records only. The
+  equation "leading eigenvalue 1" goes back to Bowen.
+- <a id="hou-2010"></a>**Yong Hou.** *Kleinian groups of small Hausdorff dimension are classical Schottky groups. I.* Geometry & Topology 14 (1), 473–519, 2010. DOI
+  [10.2140/gt.2010.14.473](https://doi.org/10.2140/gt.2010.14.473); and *The classification of Kleinian groups of Hausdorff dimensions at most one*,
+  arXiv:1610.03046. Context: groups with dimension below 1 come from round circles. Abstracts only.
 
 ### Dynamical systems platform
 
@@ -3726,7 +3795,8 @@ entry above completed or corrected.
   - Dimension from an operator:
     **Curtis T. McMullen.** *Hausdorff dimension and conformal dynamics, III: Computation of dimension.* Amer. J. Math. 120 (4), 691–721, 1998,
     <https://doi.org/10.1353/ajm.1998.0031>. Algorithm and tables, from the author's preprint.
-    **Polina Vytnova, Caroline Wormell.** *Hausdorff dimension of the Apollonian gasket.* <https://arxiv.org/abs/2406.04922>. Part.
+    **Polina Vytnova, Caroline Wormell.** *Hausdorff dimension of the Apollonian gasket.* <https://arxiv.org/abs/2406.04922>. Part. Journal record in
+    the [brane section](#vytnova-wormell-2025).
   - Hofstadter butterfly:
     **Douglas R. Hofstadter.** *Energy levels and wave functions of Bloch electrons in rational and irrational magnetic fields.* Phys.
     Rev. B 14 (6), 2239–2249, 1976, <https://doi.org/10.1103/PhysRevB.14.2239>. Record only.

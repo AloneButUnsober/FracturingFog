@@ -198,10 +198,13 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Kill criterion:** noisy external angles near the set. Disconnected Julia sets have no single map: refuse them.
 
 ### Hausdorff dimension from an operator, not box counting
-- **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
+- **Added:** 2026-12-25 · **Last touched:** 2026-12-27 · **Session:** physics + fractals deep research
 - **Hook:** split the set into pieces, record how strongly the map stretches each, and find the exponent where the matrix has
   leading eigenvalue 1. That exponent is the dimension. The matching density is an even coating of the limit set.
 - **Attaches to:** validation (#2238); supplies the measured dimension spike #2191 needs; Indra's Pearls and Julia.
+- **Progress (2026-12-27, spike #2191):** the smallest slice exists as a prototype for reflections in disjoint circles
+  (`DimensionOperator` in `Probes/EowBranes.cs`, [report](EOW-Branes-Spike.md) §3): McMullen's 119 table values to 8 digits, 5 ms per arrangement.
+  Touching circles (the gasket itself) and Julia sets are still open.
 - **Smallest slice:** Schottky groups with disjoint circles. Checks: Apollonian gasket 1.30568672804987; basilica 1.26835;
   rabbit 1.3934.
 - **Sources to read first:** McMullen 1998; Vytnova & Wormell (gasket digits).

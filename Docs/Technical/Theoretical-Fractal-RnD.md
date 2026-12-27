@@ -867,6 +867,20 @@ Report: [Early-Universe-Spike.md](Early-Universe-Spike.md) (issue #2190, epic #2
 
 **Honesty.** Starting values and couplings are free choices and every view says so. A potential is "consistent with" or "disfavoured by" a named data set and year.
 
+### 2.14 End-of-the-world branes as reflection groups — **spike #2191 done: go**
+
+Report: [EOW-Branes-Spike.md](EOW-Branes-Spike.md) (issue #2191). Slice: #2419.
+
+- **Fractal:** a boundary theory on the plane with n round holes has a brane, a hemisphere, over each hole (Takayanagi 2011; Fujita, Takayanagi & Tonni 2011).
+  Mirror images in three or more hemispheres pile up on a limit set. Taken in pairs the reflections are the Schottky group of Lap et al. 2024.
+- **Drawn today:** one reflection per iteration is a User Equation; the hemispheres are a custom sphere list of the Kleinian type.
+- **Dimension δ:** from the transfer operator, checked against McMullen 1998 (119 values) and Dong et al. 2018 (0.189124003 for genus 2).
+- **Meaning of δ:** the weight below which the sum over images stops converging. Known for closed surfaces (Dong, Maguire, Maloney & Maxfield 2018); we found no paper
+  that states it for branes.
+- **Tension** moves the branes and decides which geometry wins. It does not change the limit set.
+
+**Honesty.** Theoretical construct (AdS/BCFT); no observational data. Where the picture is richest, the geometry it belongs to is not the winning one.
+
 ---
 
 ## 3. Bucket II — Theoretical (thin reference imagery, validation is the risk)
@@ -1621,3 +1635,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-27** — §3.8: spike #2132 done, go in a simpler form ([Spectral-Buddhabrot-Spike.md](Spectral-Buddhabrot-Spike.md)); slice #2413. Levnajić & Mezić and Vinck et al. credited; one 2010 forum post noted as unread.
 - **2026-12-27** — §5: spike #2183 done, go ([Parabolic-Beyond-Quadratic-Spike.md](Parabolic-Beyond-Quadratic-Spike.md)); #930 rescoped. Buff & Epstein, Lanford & Yampolsky, Dudko & Sauzin, Milnor's lecture notes and OEIS A340844 credited; Shishikura 2000, McMullen 2000 and Oudkerk 1999 listed, not read.
 - **2026-12-27** — §2.13 added: spike #2190 done, go ([Early-Universe-Spike.md](Early-Universe-Spike.md)); slice #2416. Sources under *Early universe* in the bibliography; the values the issue marked as recalled were read from the papers.
+- **2026-12-27** — §2.14 added: spike #2191 done, go ([EOW-Branes-Spike.md](EOW-Branes-Spike.md)); slice #2419, bug #2418. The issue's note that no paper links limit set, dimension and holography is corrected: Dong, Maguire, Maloney & Maxfield 2018 do, for closed surfaces.
