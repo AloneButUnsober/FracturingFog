@@ -36,6 +36,8 @@
   <ItemGroup>
     <!-- #271 — SampleProviderPump is internal; unit tests exercise it directly. -->
     <InternalsVisibleTo Include="FracturingFog.Server.Tests" />
+    <!-- #2402 — the Windows backend runs a muted synth on the same pump. -->
+    <InternalsVisibleTo Include="FracturingFog.Audio.Win" />
   </ItemGroup>
 
   <ItemGroup>

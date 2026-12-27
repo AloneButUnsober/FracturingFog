@@ -146,6 +146,11 @@ Brightness, Contrast and Adaptive, the per-slider Lock and the Adaptive Sweep:
                   forward, or scrub through queued regions.
 ```
 
+The defaults are now 36 s per region, 12 s per theme and 2 s for a fade, set in the Slideshow form; a region is
+held with **Lock Region**. The timings, and what the music changes:
+[1. Basic Slideshow](../../User/Slideshow-AudioReactive-Guide.md#1-basic-slideshow) and
+[What can follow the music](../../User/Slideshow-AudioReactive-Guide.md#what-can-follow-the-music).
+
 ## Multi-Monitor & Window Modes
 
 ```text

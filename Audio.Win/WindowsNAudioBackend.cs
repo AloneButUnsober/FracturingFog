@@ -21,7 +21,7 @@ namespace FracturingFog.Audio.Win
     /// switch. Surface unchanged from the host's perspective — only the seam moves.
     /// </summary>
     [SupportedOSPlatform("windows")]
-    public sealed class WindowsNAudioBackend : IAudioCaptureBackend
+    public sealed class WindowsNAudioBackend : IAudioCaptureBackend, IFractalSynthPlayer
     {
         private readonly object _lock = new();
         private IWaveIn? _waveIn;
@@ -29,9 +29,8 @@ namespace FracturingFog.Audio.Win
         private WaveOutEvent? _filePlayer;
         private AudioFileReader? _fileReader;
         private WaveOutEvent? _synthPlayer;
-        private SilentSynthPump? _silentPump;
+        private SampleProviderPump? _silentPump;
         private ISampleProvider? _synthSource;
-        private bool _routeSynthThroughAnalyzer = true;
         private bool _playSynthOutput = true;
         private bool _disposed;
 
@@ -39,7 +38,8 @@ namespace FracturingFog.Audio.Win
             AudioBackendCapabilities.SystemLoopback |
             AudioBackendCapabilities.Microphone |
             AudioBackendCapabilities.FilePlayback |
-            AudioBackendCapabilities.SynthPlayback;
+            AudioBackendCapabilities.SynthPlayback |
+            AudioBackendCapabilities.SynthSpeakers;
 
         public bool IsRunning { get; private set; }
 
@@ -50,20 +50,13 @@ namespace FracturingFog.Audio.Win
         /// <summary>
         /// Attach a fractal-synth sample source. Must be called before
         /// <see cref="Start"/>(<see cref="AudioSourceKind.FractalSynth"/>, …).
-        /// Re-attaching while the synth source is running restarts the player.
         /// </summary>
-        public void AttachSynthSource(ISampleProvider source, bool routeThroughAnalyzer, bool playOutput)
+        public void AttachSynthSource(ISampleProvider source, bool playOutput)
         {
             lock (_lock)
             {
                 _synthSource = source;
-                _routeSynthThroughAnalyzer = routeThroughAnalyzer;
                 _playSynthOutput = playOutput;
-                if (IsRunning && _synthPlayer != null)
-                {
-                    StopSynthCore();
-                    StartFractalSynth();
-                }
             }
         }
 
@@ -149,21 +142,21 @@ namespace FracturingFog.Audio.Win
 
         private void StartFractalSynth()
         {
-            if (_synthSource == null) return; // caller will AttachSynthSource later
-
-            ISampleProvider provider = _routeSynthThroughAnalyzer
-                ? new EmitTapSampleProvider(_synthSource, EmitSamples)
-                : _synthSource;
+            if (_synthSource == null) return; // nothing attached: silent
 
             if (_playSynthOutput)
             {
                 _synthPlayer = new WaveOutEvent { DesiredLatency = 80 };
-                _synthPlayer.Init(provider);
+                _synthPlayer.Init(new EmitTapSampleProvider(_synthSource, EmitSamples));
                 _synthPlayer.Play();
             }
-            else if (_routeSynthThroughAnalyzer)
+            else
             {
-                _silentPump = new SilentSynthPump(provider);
+                // Muted: pulled at real speed, for the analyzer and the recorder only.
+                _silentPump = new SampleProviderPump(
+                    _synthSource, fireEndOfStream: false,
+                    onData: (mem, fmt) => DataAvailable?.Invoke(mem, fmt),
+                    onEndOfStream: null, onFailed: null);
                 _silentPump.Start();
             }
         }
@@ -315,43 +308,6 @@ namespace FracturingFog.Audio.Win
                 int read = _source.Read(buffer, offset, count);
                 if (read > 0) _emit(buffer.AsSpan(offset, read), _source.WaveFormat);
                 return read;
-            }
-        }
-
-        /// <summary>
-        /// Pulls samples from an ISampleProvider on a timer and discards them.
-        /// Used when the synth feeds the analyzer but the user has muted speakers.
-        /// </summary>
-        private sealed class SilentSynthPump
-        {
-            private readonly ISampleProvider _source;
-            private readonly System.Threading.Timer _timer;
-            private readonly float[] _buf;
-            private const int ChunkFrames = 1024;
-
-            public SilentSynthPump(ISampleProvider source)
-            {
-                _source = source;
-                _buf = new float[ChunkFrames * source.WaveFormat.Channels];
-                _timer = new System.Threading.Timer(_ => Drain(), null,
-                    System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
-            }
-
-            public void Start()
-            {
-                int periodMs = (int)Math.Max(10, ChunkFrames * 1000L / _source.WaveFormat.SampleRate);
-                _timer.Change(0, periodMs);
-            }
-
-            public void Stop()
-            {
-                _timer.Change(System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
-                _timer.Dispose();
-            }
-
-            private void Drain()
-            {
-                try { _source.Read(_buf, 0, _buf.Length); } catch { }
             }
         }
     }

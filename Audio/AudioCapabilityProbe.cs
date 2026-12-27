@@ -33,7 +33,8 @@ namespace FracturingFog.Audio
                 return AudioBackendCapabilities.SystemLoopback
                      | AudioBackendCapabilities.Microphone
                      | AudioBackendCapabilities.FilePlayback
-                     | AudioBackendCapabilities.SynthPlayback;
+                     | AudioBackendCapabilities.SynthPlayback
+                     | AudioBackendCapabilities.SynthSpeakers;
             }
 
             var caps = AudioBackendCapabilities.FilePlayback

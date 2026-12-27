@@ -510,7 +510,8 @@ export loop:
 - **IBL-sky-rotation global track** — no field exists yet (the HDRI sampler
   reads the surface normal with no yaw offset). The `SceneGlobalTarget` enum +
   binding are built so it slots in for free once the Lighting-FX field lands.
-- **Rack-focus preset** and **audio-reactive scenes** (Animation-roadmap D.4).
+- **Rack-focus preset** (Animation-roadmap D.4). Audio-reactive scenes, once listed here too, shipped as
+  `SceneData.AudioTracks` (#265, #266).
 
 ---
 

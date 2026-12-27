@@ -26,6 +26,10 @@ bindings (and any setting it needs, e.g. Acid Fog Morph), **Undo** puts back wha
 and **Save** stores the bindings that are on now as your own recipe. Only recipes that fit the
 current fractal are listed, and built-ins can't be overwritten.
 
+With no music at hand, pick **Fractal synth**: a drum on every beat at a tempo you set, which makes the beat signals
+easy to try. Only single-number knobs can be driven: complex constants (Julia's c, Phoenix p, Glynn c, Nova's
+z0 and c, the secant offset) have no card.
+
 **Contents**
 
 1. [Signal character](#1-signal-character)
@@ -180,9 +184,10 @@ knob the app rates expensive (see [Pitfalls](#5-pitfalls)).
 | Plasma | `PlasmaRoughness` | Position, HighMid, 0.3..0.8 |
 | Acid Fog | `AcidWarpFlow` *E*, `AcidWarpFrequency` | §3.1-3.3; or Frequency, Rate, PingPong, Rms, 0.1..1/s |
 | Flame | `FlameVibrancy` | Position, Rms, 0.3..1.0, release 0.4 |
+| Flame with equations | `FlameCRe`, `FlameCIm` | Position, Bass, the preset value ± 0.05, release 0.5: the arms bend |
 | Apollonian | `ApollonianMinPixelRadius` | Position, Invert, High, 0.5..2: more circles when it's bright |
 | Billiards | `BilliardDiskRadius` | Position, Bass, 0.4..0.6, Smoothstep |
-| Billiard rays | `BilliardRaysAngle` | §3.7 |
+| Billiard rays | `BilliardRaysAngle` | §3.7; or `BilliardRaysProgress`, Position, Rms, 0.2..1: more rays arrive as it gets louder |
 | Math Plane | `MathPlaneT` | Position, BpmPhaseSine, 0..1: morphs the map once per beat |
 | Precision field | `PrecisionLowTier` *E* | Not a good audio target (discrete tiers) |
 | DLA | `DlaParticles` *E* | Position, Rms, 5,000..20,000 (slow) |
@@ -199,9 +204,28 @@ knob the app rates expensive (see [Pitfalls](#5-pitfalls)).
 | Mirror spheres | `MirrorSpheresReflectance` | Position, Rms, 0.5..1.0 |
 | Dual-orbit volume | `DualOrbitVolumeSY` *E* | Position, BpmPhaseSine, −0.2..0.2 |
 | User equation | `UserEquationRotationDegrees` | §3.7 |
+| Math Plane 3D | `MathPlane3DCameraTheta`, `MathPlane3DT` | Camera: Rate, Wrap, Rms, 0.05..0.6 rad/s; Map: Position, BpmPhaseSine, 0..1 |
+| Black hole shadow | `BlackHoleSkyRotation`, `BlackHoleInclination` | Sky: Rate, Wrap, Rms, 2..30 degrees/s; Inclination: Position, BpmPhaseSine, 80..90 |
+| Hénon-Heiles basins | `HenonHeilesEnergy` | Position, Bass, 0.2..0.3, Smoothstep, release 0.6 |
+| Three-body basins | `ThreeBodyLaunchAngle`, `ThreeBodyJacobi` | Angle: Rate, Wrap, Rms, 1..15 degrees/s; Jacobi: Position, Bass, 2.9..3.1, release 0.6 |
+| Magnetised black hole | `MagBhField` | Position, Bass, 0.25..0.35, Smoothstep, release 0.6 |
+| Spinning binary | `SpinBinPhi1` | Rate, Wrap, Rms, 1..15 degrees/s |
+| Mixmaster | `MixAlphaDot` | Position, Bass, 9..11, release 0.6 |
+| Black hole with a ring | `BhRingMass` | Position, Rms, 0.4..0.6, release 0.8 |
+| User potential / Hamiltonian | `UserPotentialEnergy`, `UserHamEnergy` | Position, Bass, the preset value ± 10 %, release 0.6 |
+| User system | `UserSysP0`..`UserSysP7` | Position, Bass, the preset value ± 10 %: P0 is the first `param` in the system's text |
+| User system volume | `UserSysVolumeCameraTheta` | Rate, Wrap, Rms, 0.05..0.5 rad/s (the params re-trace the whole grid, the camera does not) |
+| Microlensing map | `MicroShear` | Position, Bass, 0.25..0.35, release 0.6 |
+| Cosmic web | `CosmicWebGrowth`, `CosmicWebCameraTheta` | Growth: Position, Rms, 0.5..1.2, release 0.8: the web tightens as it gets louder; Camera: Rate, Wrap, Rms, 0.05..0.5 rad/s |
 
 The 3D families (Mandelbulb onwards) re-render slower than the 2D ones, so
 favour slow signals (Bass, Rms, Downbeat) and longer release there.
+
+The physics families (Hénon-Heiles to User system) trace every pixel again on each change. Live they follow the
+music only in a small window or on a fast graphics card; a batch video (§6) keeps the timing exact. With a
+channel colouring, the family's channel-scale knob (`PhysicsChannelScale`, `HenonHeilesChannelScale` or
+`UserSysChannelScale`; Position, Bass, 0.8..1.5) moves the stripes instead of the basins.
+On angle knobs the card's Edge may start at Clamp: set **Wrap** for a full turn.
 
 ## 5. Pitfalls
 
@@ -254,4 +278,4 @@ Music that is only a stream, or a microphone, can be saved to such a WAV first:
 A slideshow plays the same way (#1688): `--batch --slideshow "<preset>" --audio music.wav`
 drives each leg's region bindings from the music at the show's time (the track runs on across
 legs), with `--audio-preset` and `--audio-bind` laid over each leg's bindings, and muxes the
-music into the video.
+music into the video. The preset's own **Follow the music** is not used there: the transitions stay on its timer.

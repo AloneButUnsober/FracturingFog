@@ -455,6 +455,32 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Cost guess:** under one batch for the button and the switch · medium. A more reliable search or matched colours: high.
 - **Kill criterion:** none for the button. Drop the switch if it can fill in a list that lacks roots without saying so.
 
+### Julia morph video: a delay at each layer
+- **Added:** 2026-12-27 · **Last touched:** 2026-12-27 · **Session:** after batch 3P (#1438), at the user's request
+- **Hook:** the Julia morph motion slows down at every saved layer but never stops there, and every layer gets the same treatment.
+  Let the user set a delay in seconds for each step of the path, so the video waits on the layers worth looking at.
+- **Attaches to:** follow-up to #1438. No open issue covers it.
+- **Smallest slice:** a hold time per step (`MorphPathStep`, left out of the file when 0), a seconds box on each line of the Julia
+  morph list in Discover, and `MorphFlight` resting there. It is saved with the region, so the Video Zoom form, the slideshow and
+  `--video-motion juliamorph` all use it. A path without delays must play exactly as it does today.
+- **Then, optional:** one "delay at every layer" value in the Video Zoom and Slideshow forms, with a batch flag, for a path whose
+  steps have no delay of their own.
+- **To settle:**
+  - Does the delay add to the video's length, or come out of it? Adding keeps the zoom speed and gives a true delay in seconds,
+    but the forms, slideshow timing and batch frame count must then show and use the longer time. If it comes out of the length,
+    delays longer than the video need a rule.
+  - The live loop and batch both ease the whole flight (`VideoMotionPlan.SmoothStep`) before asking `MorphFlight` for the view.
+    A delay put inside the flight would be stretched near the ends and shortened in the middle, so that easing must change.
+  - Which stops can have one: the start view, the last layer and the closing view as well as the layers between?
+  - The view stands still during a delay. Reuse the finished frame unless the theme is fading or something is animating, and
+    consider letting the picture sharpen (anti-aliasing samples) while it waits.
+  - Playing in reverse, layers left out for depth, and importing the path as camera keys should keep each delay with its layer.
+  - Editing a saved region's delays: opening it lists the path in Discover, but saving again must update the same region.
+- **Sources to read first:** none needed.
+- **Prior art:** not checked. A pause at a key point is ordinary in animation tools, so nothing here is new.
+- **Cost guess:** under one batch · medium.
+- **Kill criterion:** none for the smallest slice. Drop the form-wide value if the per-step delays turn out to be enough.
+
 ## Promoted
 
 | Card | Promoted on | Issues |

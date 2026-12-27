@@ -168,10 +168,13 @@ itself when all of these hold, and the window title says which way it went:
 | System loopback   | ✓       | ✓ ¹   | —     |
 | Microphone        | ✓       | ✓     | ✓     |
 | File playback     | ✓       | ✓     | ✓     |
-| Synthesised beat  | ✓       | ✓     | ✓     |
+| Synthesised beat  | ✓       | ✓ ²   | ✓ ²   |
 
 ¹ Needs a PulseAudio / PipeWire monitor source (`<sink>.monitor`), which
 PulseAudio and PipeWire-Pulse provide by default.
+
+² Beats only: the Fractal synth drives the picture but cannot be heard there. A file source is silent
+there too.
 
 On Windows, loopback and microphone capture use WASAPI through the
 `FracturingFog.Audio.Win` (NAudio) backend. On Linux and macOS, live

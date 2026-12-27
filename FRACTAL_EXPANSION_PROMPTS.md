@@ -1,6 +1,6 @@
 # Fractal Expansion — Self-Contained Prompt Series
 
-> **Status (2026-10-26, #1476): historical record. All nine prompts have shipped.**
+> **Status (2026-12-27, #1474; first rewritten in #1476): historical record. All nine prompts have shipped.**
 >
 > This was the May-2026 prompt series that took Fracturing Fog from one fractal to many.
 > Each prompt below now opens with an **As built** note giving the real file paths and
@@ -10,11 +10,13 @@
 >
 > The live plans are elsewhere:
 >
-> - `Docs/Fractal-Expansion-Roadmap.md`: phases A–D (all 19 slices shipped) plus deferred
->   follow-ups.
-> - Theoretical fractal R&D epic #850 (Lyapunov, transcendental Julia, Magnet,
->   Kleinian / Indra's Pearls, dual-orbit / Julibrot, parabolic implosion, …).
+> - `Docs/Technical/Open-Issue-Development-Sequence.md`: the work order and status board.
+> - `Docs/Technical/Idea-Parking-Lot.md`: ideas that are not promoted to issues yet.
+> - Open feature epics: #850 (frontier fractals), #2048 (physics), #2159 (physics in the
+>   equation language), #2134 (Cosmic Web II), #2148 (orbital dynamics and chaos maps).
 > - GitHub issues: the canonical task list (`AloneButUnsober/FracturingFog`).
+> - `Docs/Fractal-Expansion-Roadmap.md`: phases A–D, the first follow-up to this file.
+>   All 19 slices shipped, so it is history too.
 
 Decisions in the original series, and how they turned out:
 
@@ -22,7 +24,7 @@ Decisions in the original series, and how they turned out:
 |---|---|
 | Existing colour themes keep working on new types; interior-cycle themes gated to Mandelbrot | Held. Theme gating per `FractalType` / colour-map features. |
 | User equations via **Roslyn scripting** (full C#), deferred | Shipped, then replaced by the Sandbox DSL / equation language (#937). Raw C# removed. |
-| 3D fractals deferred | Shipped. Ten raymarched 3D families, CPU + GPU. |
+| 3D fractals deferred | Shipped. Ten built-in raymarched 3D families plus User Bulb, CPU + GPU. |
 
 ---
 
@@ -33,13 +35,14 @@ Decisions in the original series, and how they turned out:
 **Status: shipped.** Paths moved when the solution was split into projects.
 
 - `FractalType` lives in `Abstractions/Models/Enums.cs` and has grown from the 13 members
-  listed below to 56 (see *Current FractalType inventory*).
+  listed below to 74 (see *Current FractalType inventory*).
 - `FractalParameters` is a class (not a record) in `Abstractions/Models/FractalParameters.cs`
   and now carries every family's tunables. `JuliaC`, `MultibrotExponent`, `PhoenixP`,
   `IFSMaps`, `UserEquationSource` exist as specified. `AffineMap` is a
   `readonly record struct` in the same file.
 - `NewtonPolyCoeffs` is declared but **no calculator reads it**. The Newton family
-  uses `NewtonExponent` (f(z) = z^d − 1).
+  uses `NewtonExponent` (f(z) = z^d − 1). A free polynomial goes through the equation
+  language (see Prompt 7).
 - `IFractalKernel` is in `Engine/Interefaces/IFractalKernel.cs` and gained `InitState(...)`
   (per-kernel z0/derivative seeding). A sibling `ISimdFractalKernel` adds
   `InitStateSimd` / `StepSimd` for `Vector<double>` lanes.
@@ -99,16 +102,17 @@ Extend the fractal engine to support multiple escape-time formulas without rewri
   Multibrot, Phoenix, Magnet1/2, Glynn and Spider. `MandelbrotCalculator` stays the
   deep-zoom path for Mandelbrot.
 - Dispatch is in `Engine/Rendering/FractalRenderHost.cs` (`FractalType` → calculator
-  switch), not `MainForm`.
+  switch), not `MainForm`. The switch now builds most calculators only when first used.
 - **`MainForm` no longer exists.** WinForms was removed in #116. The fractal-type picker
-  is in the Control Center *Explore* section
-  (`UI.Avalonia/Views/ControlCenterSections/ExploreSectionView.axaml`). Per-family
-  parameters are Control Center controls bound through `FloatingMenuViewModel`.
+  is the type button on the toolbar, grouped and searchable
+  from one list, `Abstractions/Models/FractalTypeCatalog.cs`. Per-family parameters are
+  forms in `UI.Avalonia/Views/ParamForms/`, chosen by
+  `UI.Avalonia/ViewModels/ParamsFormRegistry.cs` (#2072).
   Do not revive the toolbar combo or the FloatingMenu view.
 - Deep zoom for these families: CalculatorGen-emitted variants (`GeneratedMandelbrotZ2..Z5`,
   `GeneratedTricorn`, `GeneratedBurningShip`) carry scalar / AVX2 / GPU / perturbation /
-  BLA. Perturbation past ~1e13 for the hand-written Multibrot / Burning Ship / Tricorn
-  paths is still open: #1253.
+  BLA. The hand-written kernels, the root finders, transcendental Julia and user equations
+  zoom deep through `Engine/Perturbation/PerturbationEngine.cs` (#1253, closed).
 
 <details>
 <summary>Original prompt (May 2026, superseded)</summary>
@@ -174,7 +178,8 @@ Build a new calculator for the non-Mandelbrot escape-time fractals added in phas
   `SecantInitialOffset`.
 - The arbitrary-polynomial entry (`NewtonPolyCoeffs`, "z^3 − 1" parser) was not wired.
   Root-finding on a user formula is reachable through the equation language instead
-  (see Prompt 7).
+  (see Prompt 7), with a **Roots** field that fixes the colour order.
+- Rotation-domain colouring (Siegel discs, Herman rings) came later (#1981).
 
 <details>
 <summary>Original prompt (May 2026, superseded)</summary>
@@ -351,6 +356,9 @@ Add L-System fractals. String rewriting + turtle graphics.
   z-buffer.
 - Selected by `AttractorPresetName`. Related histogram renderers that came later:
   `Logistic` (`LogisticCalculator.cs`) and `Lyapunov` (#851, `LyapunovCalculator.cs`).
+- Continuous-time systems are now a branch of their own: the physics families trace an
+  orbit per pixel (`Engine/Scattering/`), and a user's own differential equations run as
+  `UserSystemBasins` and `UserSystemVolume` (#2159).
 
 <details>
 <summary>Original prompt (May 2026, superseded)</summary>
@@ -397,9 +405,11 @@ Add strange attractor visualization (Lorenz, Clifford, De Jong, Hopalong).
   sources migrate via `UserEquationDslMigration.cs`.
 - The shared equation language lives in the `Equations/` project (parser, formatter,
   completion, signatures). Spec: `Docs/Technical/Equation-Language.md` (epic #937).
-  Editor formatting: epic #1360.
+  Editor formatting: epic #1360. Seeded random (`hash`, `rand`), measured degree and
+  random-map flames came in batch 3I (#2127 to #2130).
 - 3D user formulas are the `UserBulb` family: typed expression-tree compile (#1110 /
-  #1111) plus a GPU dispatch (`Engine/Calculators/Gpu/UserBulbGpuDispatch.cs`).
+  #1111) plus a GPU dispatch (`Engine/Calculators/Gpu/UserBulbGpuDispatch.cs`). It can
+  import part of a Fragmentarium script (#2230, #2231).
 - `RoslynRefs.cs` still exists for the hot-load path. It is not a user-equation compiler.
 
 <details>
@@ -445,10 +455,11 @@ Add user-defined equation rendering. Real-time edit + compile.
 - CPU: `Engine/Calculators/MandelbulbCalculator.cs`. GPU: ILGPU kernels in
   `Engine/Calculators/Gpu/` (`MandelbulbGpuCalculator.cs` and siblings), not a
   hand-written `Shaders/Mandelbulb.hlsl`.
-- The 3D family grew to Mandelbox, KIFS, Menger / Sierpinski folds, Quaternion Julia /
-  Mandelbrot, Bicomplex, Coquaternion, Kleinian, Julibrot and UserBulb. Shared camera,
+- The 3D family grew to Mandelbox, Amazing Octahedron (#2229), KIFS, Menger / Sierpinski
+  folds, Quaternion Julia / Mandelbrot, Bicomplex, Coquaternion, Kleinian, Julibrot and
+  UserBulb. Shared camera,
   lighting, Relief 3D, AO, DoF and adaptive-AA infrastructure now sit on top. See the
-  3D rendering roadmap (#389) and the GPU parity tracker (#1173).
+  3D rendering roadmap (#389) and the GPU parity tracker (#1173), both closed.
 
 <details>
 <summary>Original prompt (May 2026, superseded)</summary>
@@ -477,10 +488,12 @@ NOTE: this is the largest single phase. Consider as v2 milestone.
 
 ---
 
-## Current FractalType inventory (56 members)
+## Current FractalType inventory (74 members)
 
 Grouped by engine. The enum's XML docs in `Abstractions/Models/Enums.cs` have the
-per-family formula and tunables. The sources behind each family are listed in
+per-family formula and tunables; labels and picker groups are in
+`Abstractions/Models/FractalTypeCatalog.cs`; each family has a page under
+`Docs/Help/library/`. The sources behind each family are listed in
 `Docs/Resources-Bibliography.md`.
 
 | Engine | Types |
@@ -492,10 +505,16 @@ per-family formula and tunables. The sources behind each family are listed in
 | Root-finding basins | `Newton`, `Nova`, `Halley`, `Secant` |
 | Orbit histograms | `BuddhaBrot`, `Nebulabrot`, `AntiBuddhabrot`, `AntiNebulabrot`, `DualBuddhabrot` |
 | Dynamical-system histograms | `StrangeAttractor`, `Logistic`, `Lyapunov`, `ChaoticBilliard` |
+| Billiards and mirrors | `BilliardRays`, `MirrorSpheres` (ray-traced Wada four-ball) |
+| Gravity and optics | `BlackHoleShadow`, `MicrolensingMap`, `CosmicWeb` |
+| Physics basins (one orbit per pixel) | `HenonHeilesBasins`, `ThreeBodyBasins`, `MagnetisedBlackHole`, `SpinningBinaryBasins`, `MixmasterBasins`, `BlackHoleRingOrbits` |
+| User physics | `UserPotentialBasins`, `UserHamiltonianBasins`, `UserSystemBasins`, `UserSystemVolume` (3D) |
+| Waves and interference | `SlitCascade`, `TalbotCarpet` |
+| Plotters | `MathPlane`, `MathPlane3D` |
 | Geometric / IFS / grammar | `IFS`, `Flame`, `LSystem`, `Apollonian`, `IndrasPearls`, `RandomTile` |
 | Stochastic / procedural | `Dla`, `Plasma`, `AcidWarp` |
 | User formulas | `UserEquation`, `Sandbox` (2D DSL), `UserBulb` (3D) |
-| 3D raymarched | `Mandelbulb`, `Mandelbox`, `Kifs`, `QuaternionJulia`, `QuaternionMandelbrot`, `BicomplexMandelbrot`, `Coquaternion`, `Kleinian`, `Julibrot` |
+| 3D raymarched | `Mandelbulb`, `Mandelbox`, `AmazingOctahedron`, `Kifs`, `QuaternionJulia`, `QuaternionMandelbrot`, `BicomplexMandelbrot`, `Coquaternion`, `Kleinian`, `Julibrot` |
 | Dual-orbit 2D | `JulibrotPair` |
 
 ---
@@ -508,6 +527,14 @@ per-family formula and tunables. The sources behind each family are listed in
   `--batch` and the Control Center **Command** builder (#64). Per-family params ride
   `RegionFractalParams` (→ `--param Key=Value`). See `CLAUDE.md` → *Keep batch processing in
   step with every feature*.
+- **Help:** a new or changed family updates its page in `Docs/Help/library/` in the same
+  change. See `CLAUDE.md` → *Keep help in step with every change*.
+- **Animation, audio and camera:** a tunable listed in
+  `Abstractions/Animation/FractalAnimatableParamsMap.cs` can be animated, driven by music
+  and keyed on a scene track. One entry covers all of them.
+- **Precision:** a family that maps pixels to the plane should use
+  `ViewCamera.PixelPitch` for its scale, and take its anti-aliasing offset through
+  `ISubPixelJitter`, or deep views lose their smoothing.
 - **Theme compatibility:** smooth-iteration + distance themes work on any escape-time
   family. Interior / orbit-trap themes need per-family validation. Histogram and
   procedural families push their scalar through the active `IColorMap`.
@@ -520,15 +547,32 @@ per-family formula and tunables. The sources behind each family are listed in
 
 ## Writing a new prompt in this style
 
-If you add a family, file a GitHub issue first and write the prompt against today's
-layout:
+A new family starts as a card in `Docs/Technical/Idea-Parking-Lot.md`, not as an issue. It
+becomes a time-boxed spike issue when the user promotes it (`CLAUDE.md` → *Brainstorm and
+design sessions*). Write the prompt against today's layout. The last built-in family,
+Amazing Octahedron (#2229), shows every place in one commit: `git show a0388ba4 --stat`.
 
-1. `FractalType` member + XML doc → `Abstractions/Models/Enums.cs` (ASCII name only).
-2. Tunables → `FractalParameters` + `RegionFractalParams` (batch / region round-trip).
-3. Calculator → `Engine/Calculators/`, dispatched in `Engine/Rendering/FractalRenderHost.cs`
-   and `PosterRenderer`.
-4. Control Center controls + help text (`Abstractions/Help/HelpTextBundle.cs`).
-5. Command-builder seed + parse round-trip test, and bibliography entry.
+1. **Type:** `FractalType` member + XML doc at the end of the enum in
+   `Abstractions/Models/Enums.cs` (ASCII name only); label, group and search words in
+   `Abstractions/Models/FractalTypeCatalog.cs`; what it can do (video legs, mesh export,
+   adaptive AA, relief) in `Abstractions/Models/FractalCapabilities.cs`; a start view in
+   `Abstractions/ViewState/FractalViewState.cs` and `Abstractions/Models/MiniMapDefaults.cs`.
+2. **Tunables:** `Abstractions/Models/FractalParameters.cs`, including its copy method, and
+   `RegionFractalParams` in `Engine/Models/FractalRegion.cs`. That one entry gives regions
+   and batch `--param Key=Value`. Animatable ones also go in
+   `Abstractions/Animation/FractalAnimatableParamsMap.cs`.
+3. **Calculator:** `Engine/Calculators/`, dispatched in
+   `Engine/Rendering/FractalRenderHost.cs` and `Engine/Imaging/PosterRenderer.cs`. A GPU
+   kernel goes in `Engine/Calculators/Gpu/`; the CPU path stays the reference, with a
+   parity test.
+4. **Form:** a page in `UI.Avalonia/Views/ParamForms/`, registered in
+   `UI.Avalonia/ViewModels/ParamsFormRegistry.cs`, with a `Help.Topic` key.
+5. **Help:** a page in `Docs/Help/library/`, listed in `Docs/Help/_Index.md`, plus the user
+   guides that list families (Capture, Lights, Fractured Audio Cookbook).
+6. **Batch:** command-builder seed and parse round-trip test when `--param` is not enough.
+7. **Checks:** its own test class, a case in `Tools/VisualRegression`, a bibliography entry,
+   the citation guard, and the help checks
+   (`dotnet run --project Tools/DocSiteGen -- --check`).
 
 <details>
 <summary>Original cross-cutting notes (May 2026, superseded)</summary>

@@ -273,7 +273,7 @@ namespace FracturingFog.Hosting
 
                 // Mini analyzer: listen while Follow the music is picked; ~20 Hz meters.
                 vm.ListeningChanged += (_, on) => services?.Listen?.Invoke(on);
-                services?.Listen?.Invoke(vm.IsMusic);
+                services?.Listen?.Invoke(vm.UsesMusic);
                 var meter = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) => vm.TickMeters());
                 meter.Start();
                 void OnProfileChanged() => Dispatcher.UIThread.Post(vm.RefreshOutputSummary);

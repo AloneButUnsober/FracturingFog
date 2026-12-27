@@ -83,7 +83,9 @@
                 <CheckBox Content="Route fractal synth output through analyzer (closed-loop sync)"
                           IsChecked="{Binding RouteSynth, Mode=TwoWay}" />
                 <CheckBox Content="Play fractal synth audio to speakers"
-                          IsChecked="{Binding PlaySynth, Mode=TwoWay}" />
+                          IsChecked="{Binding PlaySynth, Mode=TwoWay}" IsVisible="{Binding CanPlaySynth}" />
+                <TextBlock Text="{Binding SynthHint}" IsVisible="{Binding HasSynthHint}" Foreground="#FFCC00" FontSize="11"
+                           TextWrapping="Wrap" />
             </StackPanel>
 
             <!-- Live analyzer -->

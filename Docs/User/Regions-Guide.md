@@ -339,9 +339,9 @@ The Slideshow form (#2082) decides which regions play and for how long:
 | What plays ▸ Fractal types / Quality | Only regions of the ticked types / quality presets. Tick **Extreme** under Quality to include extreme regions (this replaced the old *Include extreme regions* box). |
 | What plays ▸ Colour themes ▸ Region's own | Each region plays its curated themes (Region editor); a region with none uses any theme. |
 | Motion ▸ Julia morph (Video) | Only regions saved with a Julia morph path play, at any quality (#1438). |
-| Pacing ▸ Time per region / Beats per Region | How many seconds / beats before the next region. Set Beats per Region to 0 to lock the active region. |
+| Pacing ▸ Time per region / Beats per Region | How many seconds / beats before the next region. |
 
-Shift+click the Slideshow button is a shortcut for ""lock the current region"" — equivalent to setting Beats per Region = 0 for the current session.
+To hold the current region while the themes go on changing, use **Lock Region** (Control Center → Capture ▸ Slideshow, or the right-click menu) while the slideshow runs.
 
 ---
 

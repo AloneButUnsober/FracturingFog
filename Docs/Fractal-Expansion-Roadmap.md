@@ -1,5 +1,9 @@
 # Fractal Expansion Roadmap
 
+> **Status (2026-12-27, #1474): historical record. All 19 slices of phases A to D have shipped.**
+> The text below is the plan as written. For today's families, files and steps see
+> [`FRACTAL_EXPANSION_PROMPTS.md`](../FRACTAL_EXPANSION_PROMPTS.md).
+
 Future work plan. Each family below is **not yet rendered** by Fracturing Fog as of v0.6.x. Grouped by engine reuse — items in same phase share infrastructure.
 
 Existing extension points to reuse:

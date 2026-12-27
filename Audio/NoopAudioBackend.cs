@@ -22,7 +22,7 @@ namespace FracturingFog.Audio
     /// Phase X.B / Slice B.3. #271 — drain loop factored into
     /// <see cref="SampleProviderPump"/>, shared with OpenAlAudioBackend.
     /// </summary>
-    public sealed class NoopAudioBackend : IAudioCaptureBackend
+    public sealed class NoopAudioBackend : IAudioCaptureBackend, IFractalSynthPlayer
     {
         private readonly object _lock = new();
         private SampleProviderPump? _pump;
@@ -44,7 +44,7 @@ namespace FracturingFog.Audio
         /// Attach a fractal-synth sample source. Must be called before
         /// <see cref="Start"/>(<see cref="AudioSourceKind.FractalSynth"/>, …).
         /// </summary>
-        public void AttachSynthSource(ISampleProvider source)
+        public void AttachSynthSource(ISampleProvider source, bool playOutput)
         {
             lock (_lock) { _synthSource = source; }
         }

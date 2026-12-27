@@ -48,6 +48,22 @@ namespace FracturingFog.Audio
         public AudioBackendCapabilities Capabilities
             => _backend?.Capabilities ?? AudioBackendCapabilities.None;
 
+        /// <summary>#2402 — the synth behind <see cref="AudioSourceKind.FractalSynth"/>. The
+        /// host sets it once; every start with that source attaches it to the backend.</summary>
+        public FractalSynth? Synth { get; set; }
+
+        private void StartBackend()
+        {
+            EnsureCapability(_settings.Source);
+            if (_settings.Source == AudioSourceKind.FractalSynth && Synth is { } synth
+                && _backend is IFractalSynthPlayer player)
+            {
+                synth.SetBpm(_settings.SynthBpm);
+                player.AttachSynthSource(synth, _settings.PlaySynthOutput);
+            }
+            _backend!.Start(_settings.Source, AudioFormat.Default, _settings.FilePath);
+        }
+
         /// <summary>Raised when the engine stops on its own (EndOfStream or Failed).</summary>
         public event EventHandler? Stopped;
 
@@ -120,8 +136,7 @@ namespace FracturingFog.Audio
                 if (_disposed) throw new ObjectDisposedException(nameof(AudioCaptureDriver));
                 if (IsRunning) return;
                 if (_backend == null) return; // no platform support — pure analyzer-pull mode
-                EnsureCapability(_settings.Source);
-                _backend.Start(_settings.Source, AudioFormat.Default, _settings.FilePath);
+                StartBackend();
                 IsRunning = true;
             }
         }
@@ -155,8 +170,7 @@ namespace FracturingFog.Audio
                     _analyzer.SetBandWeights(newSettings.BandWeights);
                 if (wasRunning && _backend != null)
                 {
-                    EnsureCapability(_settings.Source);
-                    _backend.Start(_settings.Source, AudioFormat.Default, _settings.FilePath);
+                    StartBackend();
                 }
                 else if (!wasRunning)
                 {
@@ -214,6 +228,14 @@ namespace FracturingFog.Audio
             if (!format.IsValid) return;
             _recorder?.Write(samples.Span, format);
             _analyzer.EnsureFormat(format.SampleRate, format.Channels);
+            var settings = _settings;
+            if (settings.Source == AudioSourceKind.FractalSynth && !settings.RouteSynthThroughAnalyzer)
+            {
+                // #2402 — heard and recorded, but not analysed: the analyzer gets silence, so
+                // its levels fall to zero instead of freezing.
+                _analyzer.ProcessSamples(new float[samples.Length]);
+                return;
+            }
             _analyzer.ProcessSamples(samples.Span);
         }
 

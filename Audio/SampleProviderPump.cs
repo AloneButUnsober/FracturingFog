@@ -91,7 +91,12 @@ namespace FracturingFog.Audio
         {
             int sampleCount = ChunkFrames * Math.Max(1, _format.Channels);
             var buf = new float[sampleCount];
-            int msPerChunk = Math.Max(1, ChunkFrames * 1000 / Math.Max(1, _format.SampleRate));
+            int channels = Math.Max(1, _format.Channels);
+            double msPerFrame = 1000.0 / Math.Max(1, _format.SampleRate);
+            // #2402 — pace against a clock, not by a fixed wait per chunk: the system timer
+            // rounds a 23 ms wait up to about 31 ms, which played 120 BPM at 90.
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            long frames = 0;
 
             try
             {
@@ -104,8 +109,19 @@ namespace FracturingFog.Audio
                         return;
                     }
                     _onData(buf.AsMemory(0, read), _format);
-                    // Signalled on cancel; times out to pace the next chunk.
-                    if (ct.WaitHandle.WaitOne(msPerChunk)) return;
+                    frames += read / channels;
+                    double due = frames * msPerFrame - clock.Elapsed.TotalMilliseconds;
+                    // Signalled on cancel; times out when the next chunk is due.
+                    if (due >= 1.0)
+                    {
+                        if (ct.WaitHandle.WaitOne((int)due)) return;
+                    }
+                    else if (due < -500.0)
+                    {
+                        // Far behind (the machine slept): go on from now, do not rush.
+                        clock.Restart();
+                        frames = 0;
+                    }
                 }
             }
             catch (OperationCanceledException) { }

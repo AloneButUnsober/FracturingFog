@@ -36,7 +36,7 @@ using Silk.NET.OpenAL.Extensions.EXT;
 
 namespace FracturingFog.Audio
 {
-    public sealed unsafe class OpenAlAudioBackend : IAudioCaptureBackend
+    public sealed unsafe class OpenAlAudioBackend : IAudioCaptureBackend, IFractalSynthPlayer
     {
         // Capture request format. OpenAL Soft resamples the hardware rate to this.
         private const int CaptureSampleRate = 44100;
@@ -118,7 +118,7 @@ namespace FracturingFog.Audio
         /// Attach a fractal-synth sample source. Must be called before
         /// <see cref="Start"/>(<see cref="AudioSourceKind.FractalSynth"/>, …).
         /// </summary>
-        public void AttachSynthSource(ISampleProvider source)
+        public void AttachSynthSource(ISampleProvider source, bool playOutput)
         {
             lock (_lock) { _synthSource = source; }
         }

@@ -923,7 +923,7 @@ namespace FracturingFog.Hosting
             s_shell.GetAudioBeatCadence = () =>
             {
                 var s = AudioSettingsStore.Load();
-                return (Math.Max(1, s.BeatsPerTheme), Math.Max(1, s.BeatsPerRegion));
+                return (Math.Max(1, s.BeatsPerTheme), Math.Max(1, s.BeatsPerRegion), Math.Clamp(s.FadeBeatFraction, 0.05, 8.0));
             };
             // #259 audio-reactive expansion — pure getter for the modulation
             // source (no side effects) plus an ensure-started hook the shell
@@ -5536,6 +5536,10 @@ namespace FracturingFog.Hosting
                 {
                     s_audioBackend = CreateAudioBackend();
                     s_audioDriver = new AudioCaptureDriver(s_audioBackend, AudioSettingsStore.Load());
+                    // #2402 — the fractal synth plays the live view (lost with the WinForms shell, #116).
+                    var synth = FractalSynth.ForMandelbrot();
+                    synth.ViewSource = () => s_renderHost?.ViewState is { } v ? (v.CenterX, v.CenterY, v.Zoom) : (-0.5, 0.0, 1.0);
+                    s_audioDriver.Synth = synth;
                     s_audioDriver.RecordingFinished += (_, r) => Dispatcher.UIThread.Post(() =>
                     {
                         SetStatus(FracturingFog.UI.Avalonia.ViewModels.AudioSettingsViewModel.DescribeRecording(r));

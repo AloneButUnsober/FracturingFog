@@ -1,7 +1,8 @@
 # Audio-Reactive Expansion — Design & Dev Plan
 
-Status: **in progress** (foundation phase). Owner: Bradley Brown.
-Tracking issue: **#259** (parent). Child slices: **#260–#266**.
+Status: **shipped** (all seven phases; #259 and #260 to #266 are closed). Owner: Bradley Brown.
+Sections 1 to 5 are the design as written, with notes where the code went another way. What was added
+later is in §5.2, and what is still open in §5.3.
 
 This is the delivery of the deferred roadmap bullet
 [`Animation-Roadmap.md` → D.4 "Audio-reactive animations"](../Animation-Roadmap.md),
@@ -11,6 +12,9 @@ modulation layer every visual subsystem can subscribe to.
 ---
 
 ## 1. Problem — the signal exists, almost nothing consumes it
+
+*(The state before #259. Today's consumers are listed in the user guide:
+[What can follow the music](../User/Slideshow-AudioReactive-Guide.md#what-can-follow-the-music).)*
 
 The analyzer is already strong. [`BeatAnalyzer`](../../Audio/BeatAnalyzer.cs)
 does FFT spectral-flux onset detection, adaptive threshold, BPM estimation, and
@@ -79,6 +83,10 @@ AudioResponseCurve Curve; // Linear | Exp | Log | Smoothstep
 bool  Invert;             // 1 - x
 double OutMin, OutMax;    // final map into the target parameter's range
 ```
+
+Added since (#1431, #1436): `Mode` (Position, or Rate: the drive sets a speed that is added up over time),
+`Edge` (Clamp, Wrap or PingPong at the ends of the range in Rate mode) and `AttackSeconds` / `ReleaseSeconds`.
+Those need state between ticks, so `AudioModulatorAnimator` (live) and `BatchAudioDrive` (batch) hold it.
 
 `double Evaluate(in AudioModulationFrame f)` → the target value. Targets reuse
 the `Min`/`Max` already declared in
@@ -216,6 +224,8 @@ pattern.
 
 ## 5. Delivery order (matches the recommended slicing)
 
+All phases are merged.
+
 | Phase | Slice | Issue | Depends | Effort |
 |-------|-------|-------|---------|--------|
 | **1** | Foundation — `IAudioModulationSource`, `AudioModulationFrame`, `AudioModulationBinding`, driver wiring, tests | #260 | — | med |
@@ -224,7 +234,7 @@ pattern.
 | **4** | `AudioModulatorAnimator` + modulation-matrix UI → fractal params | #263 | #260 | med |
 | **5** | Fractal breathing — view-scale / zoom-pulse / camera-shake modulator | #264 | #260, #263 | med |
 | **6** | Scene Engine audio track | #265 | #260 | med |
-| **7** ✅ | Deterministic audio→MP4 / scene export (`SampleAt`) | #266 | #260, #264 | hard |
+| **7** | Deterministic audio→MP4 / scene export (`SampleAt`) | #266 | #260, #264 | hard |
 
 Phase 1 lands the foundation with zero UI and full unit coverage; phases 2–3 are
 quick wins on top; the fractal-param work and export determinism come last.
@@ -247,10 +257,34 @@ every type with, say, an angle knob.
   bindings, then the recipe, then `--audio-bind`. The Command builder needs no new
   flag: an applied recipe is ordinary bindings and is emitted as `--audio-bind`.
 
+### 5.2 Added after the plan
+
+| What | Issue | Where |
+|---|---|---|
+| Capture runs only while a consumer needs it | #277 | `AvaloniaShellBootstrap.AnyAudioConsumerActive`, `ReconcileAudioCapture` |
+| Bindings saved with a region | #268 | `FractalRegion.AudioBindings` |
+| Live capture on Linux and macOS (OpenAL) | #271 | `Audio/OpenAlAudioBackend.cs` |
+| A file's sound in exported videos | #435 | `FfmpegEncoder.MuxAudioAsync` |
+| Beats, downbeats and tempo never fired (overflow in the refractory check) | #1429 | `BeatAnalyzer` |
+| Batch video and slideshow from a file | #1432, #1688 | `BatchAudioDrive`, `AudioBindSpec` |
+| Recipes | #1434 | §5.1 |
+| Live analyzer, one shared binding card | #2084 | `AudioBindingEditor`, `IBeatDetectorTuning` |
+| Recording live audio to a file | #773 | `AudioRecorder`, `AudioRecordingControl` |
+| Beats alone pace the slideshow while they arrive; fades follow the tempo | #2403 | `MusicPacing`, `SlideshowEngine` |
+| The Fractal synth source plays again, with a drum on the beat | #2402 | `FractalSynth`, `IFractalSynthPlayer`, `AudioCaptureDriver.Synth` |
+
+A new consumer must be added to `AnyAudioConsumerActive`, or capture stops while it is still listening.
+
+### 5.3 Still open
+
+- A Video slideshow does not follow the beats: its legs have a set length (the form says so, #2403).
+- `--batch --slideshow --audio` keeps the preset's timer; the beats do not move the regions there.
+- System sound on macOS needs a virtual audio device.
+
 ## 6. Cross-references
 
-- [`Animation-Roadmap.md`](../Animation-Roadmap.md) — D.4 is the parked bullet
-  this plan delivers; D.5 (animation→MP4) overlaps Phase 7.
+- [`Animation-Roadmap.md`](../Animation-Roadmap.md) — D.4 is the bullet
+  this plan delivered; D.5 (animation→MP4) overlaps Phase 7.
 - [`SceneEngine-Architecture.md`](SceneEngine-Architecture.md) — audio track slot
   (Phase 6).
 - [`AcidWarp-Mode-Design.md`](AcidWarp-Mode-Design.md) — auto-VJ director reused
@@ -259,4 +293,4 @@ every type with, say, an angle knob.
   user-facing cookbook (#1433): signal character, shaping, recipes by outcome and
   per family, pitfalls. The §5.1 built-in recipes are its ★ entries.
 - [`Slideshow-AudioReactive-Guide.md`](../User/Slideshow-AudioReactive-Guide.md)
-  — the existing (only) audio consumer; unchanged by this work.
+  — the slideshow, the Fractured Waves form, and the list of everything that can follow the music.
