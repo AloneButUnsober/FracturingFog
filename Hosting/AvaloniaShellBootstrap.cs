@@ -1861,7 +1861,9 @@ namespace FracturingFog.Hosting
                     var prompt = await AvaloniaDialogs.PromptForSaveRegionAsync(
                         "Save Region", "Region name:", BuildRegionNameDefault(shell),
                         customWatermarkAvailable,
-                        animationNames);
+                        animationNames,
+                        morphLayers: args.MorphPath is { Count: > 1 } mp ? mp.Count - 1 : 0,   // #1438
+                        morphDefault: args.IncludeMorphPath);
 
                     if (prompt is { } picked && !string.IsNullOrWhiteSpace(picked.Name) && s_renderHost != null)
                     {
@@ -1870,7 +1872,8 @@ namespace FracturingFog.Hosting
                             : null;
                         bool ok = ((IColorThemeService)s_themeService!)
                             .SaveCurrentAsRegion(picked.Name, s_renderHost.ViewState, embedded, picked.AnimationName,
-                                shell.AudioModulation?.ExportBindings());
+                                shell.AudioModulation?.ExportBindings(),
+                                picked.IncludeMorphPath ? args.MorphPath : null);
                         if (ok)
                         {
                             // RefreshRegions honours the menu's active sort +
@@ -2530,11 +2533,15 @@ namespace FracturingFog.Hosting
                                     r.Name, r.FractalType.ToString(), r.QualityPreset?.Name ?? string.Empty))
                                 .ToList();
                         },
+                        MorphUniverse = () => FractalRenderHost.VideoSlideshowRows(   // #1438
+                            FractalRegionLibrary.Instance.SlideshowRegionsFor(VideoMotionMode.JuliaMorph)
+                                .Where(r => FractalRenderHost.IsVideoSlideshowEligible(r, VideoMotionMode.JuliaMorph))),
                         RegionThumbnail = name =>
                         {
                             var render = FracturingFog.Assets.RegionAssetSource.ThumbnailRenderer;
                             var region = FractalRegionLibrary.Instance.AllSlideshowRegions
-                                .FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.Ordinal));
+                                .FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.Ordinal))
+                                ?? FractalRegionLibrary.Instance.FindByName(name);   // #1438: an Extreme morph region
                             return region == null || render == null
                                 ? null
                                 : FracturingFog.Assets.RegionThumbnails.Get(region, render);

@@ -409,6 +409,13 @@ namespace FracturingFog.Rendering
         // on top of grid + watermark by FractalOverlayCompositor.
         private (int X, int Y, int W, int H)? _selectionBox;
 
+        // #1438 — a box marking something found in the shown view (Detect period), with the view it
+        // belongs to: drawn like the drag rectangle while the view is that one. Under _selBoxLock.
+        // Unlike a drag it holds nothing back (TAA keeps refining under it).
+        private (int X, int Y, int W, int H)? _markerBox;
+        private MarkerView _markerView;
+        private readonly record struct MarkerView(DeepComplex Centre, ExactCentre? Exact, double ZoomLog10, double Turn, FractalType Type, int W, int H);
+
         // #1269 (SM-4) — the outline repaint runs on its own thread, not on the
         // UI thread. The repaint presents, which needs _uploadGate and _d3dGate;
         // at deep zoom a GPU perturbation frame holds _d3dGate for its whole
@@ -4121,6 +4128,38 @@ namespace FracturingFog.Rendering
             if (resume) TryScheduleNextTaaSample(in held, out _);
         }
 
+        /// <summary>#1438 — draw a rectangle (render pixels) over the shown view, or clear it with
+        /// null. It belongs to that view: a pan, zoom, turn or type change drops it.</summary>
+        public void SetMarkerBox((int X, int Y, int W, int H)? box)
+        {
+            if (_disposed) return;
+            lock (_selBoxLock)
+            {
+                if (box == null && _markerBox == null) return;
+                _markerBox = box;
+                _markerView = MarkerViewNow();
+            }
+            RequestOverlayRepaint();
+        }
+
+        /// <summary>#1438 — the marker rectangle while it applies to the current view, else null.</summary>
+        public (int X, int Y, int W, int H)? MarkerBox
+        {
+            get
+            {
+                lock (_selBoxLock)
+                {
+                    if (_markerBox != null && _markerView != MarkerViewNow()) _markerBox = null;
+                    return _markerBox;
+                }
+            }
+        }
+
+        // Every limb (and the exact centre): a pan at a deep zoom moves only the low digits.
+        private MarkerView MarkerViewNow()
+            => new(ViewState.GetCenter(), ViewState.CenterExact, ViewState.ZoomLog10, ViewState.ViewRotationDeg, ViewState.FractalType,
+                   _displayWidth, _displayHeight);
+
         /// <summary>#1269 — true while a selection box is on screen.</summary>
         public bool SelectionBoxActive { get { lock (_selBoxLock) return _selectionBox.HasValue; } }
 
@@ -5723,7 +5762,7 @@ namespace FracturingFog.Rendering
             (int X, int Y, int W, int H)? selectionBox;
             lock (_selBoxLock)
             {
-                selectionBox = _selectionBox;
+                selectionBox = _selectionBox ?? MarkerBox;   // #1438 — the drag wins
                 Interlocked.Increment(ref _overlayUploads);
             }
             bool showGrid = ShowGrid && !turnedFrame;   // #2223

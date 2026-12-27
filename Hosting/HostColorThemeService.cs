@@ -792,7 +792,8 @@ namespace FracturingFog.Hosting
             return SceneLibrary.Instance.Remove(sceneName);
         }
 
-        public bool SaveCurrentAsRegion(string regionName, FractalViewState state, WatermarkDef? embeddedWatermark = null, string? animationName = null, System.Collections.Generic.IReadOnlyList<FracturingFog.Audio.AudioParamBinding>? audioBindings = null)
+        public bool SaveCurrentAsRegion(string regionName, FractalViewState state, WatermarkDef? embeddedWatermark = null, string? animationName = null, System.Collections.Generic.IReadOnlyList<FracturingFog.Audio.AudioParamBinding>? audioBindings = null,
+            System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Explore.MorphPathStep>? morphPath = null)
         {
             if (string.IsNullOrWhiteSpace(regionName) || state == null) return false;
 
@@ -813,10 +814,21 @@ namespace FracturingFog.Hosting
             region.AudioBindings = (audioBindings != null && audioBindings.Count > 0)
                 ? new System.Collections.Generic.List<FracturingFog.Audio.AudioParamBinding>(audioBindings)
                 : null;
+            // #1438 — the Julia morph path, when the user ticked it: makes the region a Julia morph.
+            region.MorphPath = FracturingFog.Abstractions.Explore.MorphPath.IsUsable(morphPath)
+                ? FracturingFog.Abstractions.Explore.MorphPath.Clone(morphPath) : null;
 
             FractalRegionLibrary.Instance.UserRegions.Add(region);
             FractalRegionLibrary.Instance.Save();
             return true;
+        }
+
+        /// <inheritdoc/>
+        public System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Explore.MorphPathStep>? GetRegionMorphPath(string regionName)
+        {
+            if (string.IsNullOrWhiteSpace(regionName)) return null;
+            var r = FractalRegionLibrary.Instance.FindByName(regionName);
+            return r is { IsJuliaMorph: true } ? r.MorphPath : null;
         }
 
         /// <inheritdoc/>
@@ -1031,6 +1043,15 @@ namespace FracturingFog.Hosting
             // source's override/watermark forward when kept.
             region.LightingOverride  = edits.KeepLightingOverride  ? source.LightingOverride : null;
             region.EmbeddedWatermark = edits.KeepEmbeddedWatermark ? source.EmbeddedWatermark?.Clone() : null;
+
+            // #1438 — the saved Julia morph path and the audio drive stay with the region too (the
+            // audio drive used to be lost on any edit). Both name things of the fractal type, so a
+            // re-capture in another type leaves them behind.
+            if (region.FractalType == source.FractalType)
+            {
+                region.MorphPath = FracturingFog.Abstractions.Explore.MorphPath.Clone(source.MorphPath);
+                region.AudioBindings = source.AudioBindings;
+            }
 
             // Replace-by-name for an in-place user edit; pure add for a clone
             // (the built-in stays put). When a user region is renamed the old

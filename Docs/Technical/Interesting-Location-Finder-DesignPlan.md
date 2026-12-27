@@ -415,6 +415,13 @@ Measured against all 158 built-in Mandelbrot regions (`Resources/regions.json`):
   Deep centres reproduce exactly since #1233 (`--x/--y` limb form).
 - **Undo** = nav Back plus restoring that layer's iteration hint (Back clears
   the hint; without it the restored layer smears).
+- **#1438 changed both.** The path is now a list of views (`MorphPathStep`) that
+  can be clicked, cleared and saved with a region (`FractalRegion.MorphPath`).
+  Undo shows the previous layer from that list, not nav Back. `MorphFlight`
+  flies through the saved layers and rests at each one: `--video-motion
+  juliamorph` and the forms' Julia morph motion. The plain zoom still works.
+  Detect period can box the minibrot it finds (`MinibrotBox`: the main set's
+  bounding box through the complex atom size).
 
 ### 9.5 Implementation notes (S6)
 

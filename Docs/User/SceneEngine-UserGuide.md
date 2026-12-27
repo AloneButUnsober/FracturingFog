@@ -479,8 +479,9 @@ The keys are views: an exact centre, a zoom at any depth and a turn.
   out). **Use live view** makes the live view the last key: frame a spot with a
   **Discover** tool in the Control Center (find a minibrot, a spiral, a
   Misiurewicz point…), then use it here. **Import Julia morph path** replaces
-  the keys with this session's *Discover ▸ Julia morph* path, from the view
-  before the first layer to the last layer.
+  the keys with a *Discover ▸ Julia morph* path, from the view before the first
+  layer to the last layer: the path saved with the shot's region when it has
+  one (#1438), otherwise this session's.
 
 **Shapes** replace the keys with a move from the first key to the destination
 (the last key, or the live view when the path doesn't move yet):
@@ -495,9 +496,9 @@ The inspector types a selected key's time, ease, zoom (`1e500` works), turn and
 centre digits. **Key at playhead** adds a key holding the view there.
 
 > [!NOTE]
-> Saving a Julia morph path with a region is
-> [#1438](https://github.com/AloneButUnsober/FracturingFog/issues/1438); until
-> then the import takes the current session's path.
+> A morph path is kept with a region by *Discover ▸ Julia morph ▸ Save*
+> ([#1438](https://github.com/AloneButUnsober/FracturingFog/issues/1438)), so
+> the import works in a later session too.
 
 ---
 

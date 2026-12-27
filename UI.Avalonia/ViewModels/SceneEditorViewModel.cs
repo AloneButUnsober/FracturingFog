@@ -1586,6 +1586,10 @@ public sealed partial class SceneEditorViewModel : ViewModelBase
     /// Control Center's Finder).</summary>
     public Func<IReadOnlyList<View2DKey>?>? MorphPathKeys { get; set; }
 
+    /// <summary>#1438 — the Julia morph path saved with a region, as keys (null without one).
+    /// A shot of such a region imports that path rather than the session's.</summary>
+    public Func<string, IReadOnlyList<View2DKey>?>? RegionMorphPathKeys { get; set; }
+
     /// <summary>#2193 — what the Zoom path editor needs for <paramref name="row"/>: its
     /// keys, the live view as a key (the destination), the morph path and the renderer.</summary>
     public ZoomPathEditorContext ZoomPathEditorContextFor(SceneShotRowViewModel row)
@@ -1599,7 +1603,7 @@ public sealed partial class SceneEditorViewModel : ViewModelBase
             DurationSeconds = row.DurationSeconds,
             Track = row.BuildView2DTrack(),
             LiveKey = CaptureLiveView2D?.Invoke(type),
-            MorphPath = MorphPathKeys?.Invoke(),
+            MorphPath = (row.SelectedRegion == SceneShotRowViewModel.RegionNone ? null : RegionMorphPathKeys?.Invoke(row.SelectedRegion)) ?? MorphPathKeys?.Invoke(),
             Render = render == null ? null : (pose, w, h) => render(type, pose, w, h),
         };
     }

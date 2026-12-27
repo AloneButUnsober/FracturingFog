@@ -2763,7 +2763,16 @@ public sealed class LightSourceRowVm : ReactiveObject
 
 public enum MessageSeverity { Info, Warning, Error, Question }
 
-public sealed class ThemeMessageEventArgs : EventArgs
+/// <summary>#1438 — a save-region request: the Finder's morph path (null when there is none for
+/// this view's type) and whether the dialog offers it ticked.</summary>
+public sealed class SaveRegionEventArgs : ThemeMessageEventArgs
+{
+    public SaveRegionEventArgs(string title, string body, MessageSeverity severity) : base(title, body, severity) { }
+    public System.Collections.Generic.IReadOnlyList<FracturingFog.Abstractions.Explore.MorphPathStep>? MorphPath { get; init; }
+    public bool IncludeMorphPath { get; init; }
+}
+
+public class ThemeMessageEventArgs : EventArgs
 {
     public ThemeMessageEventArgs(string title, string body, MessageSeverity severity)
     {

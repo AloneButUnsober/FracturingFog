@@ -79,6 +79,11 @@ Tools that find interesting places: zoom to a minibrot, snap to a spiral, Julia 
 period detection, external angles, critical points and Auto-explore. They are described
 in the [user guide](../../User/Avalonia-UserGuide.md#finding-minibrots-and-spirals-control-center--discover).
 
+The Julia morph path is a list under its button: click a layer to go to it, **Undo step**
+removes the last one, **Clear** removes them all, and **Save…** keeps the path with a region,
+for the **Julia morph** video motion and for a later session. **Show** beside **Detect
+period** draws a box around the minibrot it finds.
+
 ## This fractal
 
 Changes with the current type. **Fractal Params…** opens the type's own form and

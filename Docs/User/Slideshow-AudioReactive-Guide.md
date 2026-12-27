@@ -185,7 +185,7 @@ weights. The music pacing is saved with the Fractured Waves settings when you Sa
 
 | Setting | Meaning |
 |---|---|
-| Motion | **Auto** (each fractal family's natural leg), **Zoom** (3D: camera fly-in), **Hold**, **Ken-Burns** or **Sweep**. |
+| Motion | **Auto** (each fractal family's natural leg), **Zoom** (3D: camera fly-in), **Hold**, **Ken-Burns**, **Sweep** or **Julia morph** (each leg flies through a region's saved morph path and slows at every layer; only regions saved with a path play, and *Up next* shows them, #1438). |
 | Speed | **Slow 15 s**, **Medium 8 s**, **Fast 4 s** per leg, or **Custom**. The same speeds as the Video Zoom form. A preset saved with another length (the old Medium was 30 s) opens as Custom with that length, so it plays as before. |
 | 3D orbit | Degrees the camera orbits during a 3D leg. |
 | Constant rate / Reverse | Even zoom speed; zoom out instead of in. |

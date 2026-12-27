@@ -44,6 +44,10 @@ namespace FracturingFog.Models
         /// <summary>#1699 — play a Math Plane scene's script: frame k is drawn at script
         /// time k / fps, with the authored view (no zoom or drift).</summary>
         Script,
+        /// <summary>#1438 — fly through the layers of a region's saved Julia morph path
+        /// (<see cref="FracturingFog.Abstractions.Explore.MorphFlight"/>). A view without a
+        /// path falls back to Auto; a video slideshow in this mode plays only regions with one.</summary>
+        JuliaMorph,
     }
 
     /// <summary>A resolved per-video motion for one fractal family.</summary>
@@ -61,6 +65,8 @@ namespace FracturingFog.Models
         Sweep,
         /// <summary>#1699 — per-frame re-render at script time frame / fps.</summary>
         Script,
+        /// <summary>#1438 — flight through a saved Julia morph path's layers (2D).</summary>
+        JuliaMorph,
     }
 
     public static class VideoMotionPlan
@@ -73,6 +79,17 @@ namespace FracturingFog.Models
         public const double AcidWarpSweepLengths = 1.5;
         /// <summary>Logistic visible r-window width at Zoom 1 (LogisticCalculator, W ≥ H).</summary>
         public const double LogisticSpanAtZoom1 = 3.5;
+
+        /// <summary>#1438 — the modes the Video Zoom and Slideshow forms offer, in the order they
+        /// show them (Script is a --batch mode: live, Auto plays a script).</summary>
+        public static readonly VideoMotionMode[] FormModes =
+        {
+            VideoMotionMode.Auto, VideoMotionMode.Zoom, VideoMotionMode.Hold, VideoMotionMode.KenBurns,
+            VideoMotionMode.Sweep, VideoMotionMode.JuliaMorph,
+        };
+
+        /// <summary>The form position of <paramref name="mode"/> (Auto's when it is not offered).</summary>
+        public static int FormIndex(VideoMotionMode mode) => System.Math.Max(0, Array.IndexOf(FormModes, mode));
 
         /// <summary>Cubic smoothstep, the batch zoom easing.</summary>
         public static double SmoothStep(double t)
@@ -97,9 +114,18 @@ namespace FracturingFog.Models
         /// <param name="hasScript">#1699 — the view is a Math Plane scene with a script:
         /// Auto plays it; an explicit Script without one falls back to Auto. #2217: a Math
         /// Plane 3D scene's script plays the same way.</param>
-        public static VideoMotionKind Resolve(FractalType type, VideoMotionMode requested, out string? note, bool hasScript = false)
+        /// <param name="hasMorphPath">#1438 — the view's region carries a Julia morph path that can
+        /// be flown: an explicit JuliaMorph plays it (Auto keeps the plain zoom).</param>
+        public static VideoMotionKind Resolve(FractalType type, VideoMotionMode requested, out string? note, bool hasScript = false,
+                                              bool hasMorphPath = false)
         {
             note = null;
+            if (requested == VideoMotionMode.JuliaMorph)
+            {
+                if (hasMorphPath) return VideoMotionKind.JuliaMorph;
+                note = "Julia morph motion needs a region saved with its morph path (within the video's depth) — using auto.";
+                requested = VideoMotionMode.Auto;
+            }
             var cls = FractalMotionCapabilities.MotionClass(type);
             bool sweepable = FractalMotionCapabilities.SupportsVideoParamSweep(type);
             bool scriptFamily = type is FractalType.MathPlane or FractalType.MathPlane3D;

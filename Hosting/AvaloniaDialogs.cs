@@ -213,6 +213,8 @@ namespace FracturingFog.Hosting
         {
             /// <summary>The regions each slideshow type can play (the engines' pools).</summary>
             public Func<global::FracturingFog.Models.SlideshowType, IReadOnlyList<global::FracturingFog.Slideshow.SlideshowRegionInfo>>? RegionUniverse { get; init; }
+            /// <summary>#1438 — the video pool of the Julia morph motion: regions with a saved path.</summary>
+            public Func<IReadOnlyList<global::FracturingFog.Slideshow.SlideshowRegionInfo>>? MorphUniverse { get; init; }
             /// <summary>A region's cached thumbnail PNG.</summary>
             public Func<string, byte[]?>? RegionThumbnail { get; init; }
             /// <summary>Live beat source for the music mini analyzer.</summary>
@@ -245,6 +247,7 @@ namespace FracturingFog.Hosting
             void Run()
             {
                 var vm = new SlideshowSettingsViewModel(file, audioReactive, resume);
+                vm.MorphUniverse = services?.MorphUniverse;
                 vm.RegionUniverse = services?.RegionUniverse;
                 vm.RegionThumbnail = services?.RegionThumbnail;
                 vm.LiveSource = services?.LiveSource;
@@ -726,18 +729,21 @@ namespace FracturingFog.Hosting
         /// animation library. Returns (Name, IncludeWatermark, AnimationName)
         /// on OK, null on cancel. <paramref name="animationNames"/> may be
         /// empty — the dropdown is hidden in that case. AnimationName is null
-        /// when "(none)" is selected.
+        /// when "(none)" is selected. #1438 — IncludeMorphPath: the "Save the Julia morph path"
+        /// checkbox, enabled only when <paramref name="morphLayers"/> &gt; 0.
         /// </summary>
-        public static Task<(string Name, bool IncludeWatermark, string? AnimationName)?> PromptForSaveRegionAsync(
+        public static Task<(string Name, bool IncludeWatermark, string? AnimationName, bool IncludeMorphPath)?> PromptForSaveRegionAsync(
             string title,
             string prompt,
             string suggested,
             bool customWatermarkAvailable,
             System.Collections.Generic.IReadOnlyList<string>? animationNames = null,
-            string? animationDefault = null)
+            string? animationDefault = null,
+            int morphLayers = 0,
+            bool morphDefault = false)
         {
             var owner = ActiveMainWindow;
-            var tcs = new TaskCompletionSource<(string, bool, string?)?>();
+            var tcs = new TaskCompletionSource<(string, bool, string?, bool)?>();
 
             void Run()
             {
@@ -761,6 +767,21 @@ namespace FracturingFog.Hosting
                     global::Avalonia.Controls.ToolTip.SetTip(includeWatermark,
                         "Enable \"Use custom watermark\" + pick a saved watermark first.");
                 }
+
+                var includeMorph = new CheckBox
+                {
+                    Content = morphLayers > 0
+                        ? $"Save the Julia morph path with this region ({morphLayers} layer{(morphLayers == 1 ? "" : "s")})"
+                        : "Save the Julia morph path with this region",
+                    Foreground = Brushes.White,
+                    IsEnabled = morphLayers > 0,
+                    IsChecked = morphLayers > 0 && morphDefault,
+                    Margin = new Thickness(16, 0, 16, 8),
+                };
+                global::Avalonia.Controls.ToolTip.SetShowOnDisabled(includeMorph, true);
+                global::Avalonia.Controls.ToolTip.SetTip(includeMorph, morphLayers > 0
+                    ? "Keeps every layer: opening the region shows the path in Discover again, and the Julia morph video motion flies through it."
+                    : "Make a path first: Discover, Julia morph.");
 
                 // Animation dropdown — hidden when the library is empty.
                 bool hasAnimations = animationNames != null && animationNames.Count > 0;
@@ -809,8 +830,8 @@ namespace FracturingFog.Hosting
                 };
                 var ok = new Button { Content = "OK", MinWidth = 80, IsDefault = true };
                 var cancel = new Button { Content = "Cancel", MinWidth = 80, IsCancel = true };
-                (string, bool, string?)? pending = null;
-                void Close((string, bool, string?)? r) { pending = r; win.Close(); }
+                (string, bool, string?, bool)? pending = null;
+                void Close((string, bool, string?, bool)? r) { pending = r; win.Close(); }
                 ok.Click += (_, _) =>
                 {
                     if (string.IsNullOrWhiteSpace(box.Text)) { Close(null); return; }
@@ -821,7 +842,7 @@ namespace FracturingFog.Hosting
                     {
                         animName = s;
                     }
-                    Close((box.Text!, includeWatermark.IsChecked == true, animName));
+                    Close((box.Text!, includeWatermark.IsChecked == true, animName, includeMorph.IsChecked == true));
                 };
                 cancel.Click += (_, _) => Close(null);
 
@@ -835,16 +856,18 @@ namespace FracturingFog.Hosting
                 buttonRow.Children.Add(cancel);
                 buttonRow.Children.Add(ok);
 
-                var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto") };
+                var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto") };
                 Grid.SetRow(promptText, 0);
                 Grid.SetRow(box, 1);
                 Grid.SetRow(includeWatermark, 2);
-                Grid.SetRow(animLabel, 3);
-                Grid.SetRow(animCombo, 4);
-                Grid.SetRow(buttonRow, 5);
+                Grid.SetRow(includeMorph, 3);
+                Grid.SetRow(animLabel, 4);
+                Grid.SetRow(animCombo, 5);
+                Grid.SetRow(buttonRow, 6);
                 grid.Children.Add(promptText);
                 grid.Children.Add(box);
                 grid.Children.Add(includeWatermark);
+                grid.Children.Add(includeMorph);
                 grid.Children.Add(animLabel);
                 grid.Children.Add(animCombo);
                 grid.Children.Add(buttonRow);
@@ -893,7 +916,7 @@ namespace FracturingFog.Hosting
                         new VideoZoomPoint(r.CenterX, r.CenterXLo, r.CenterX2, r.CenterX3,
                                            r.CenterY, r.CenterYLo, r.CenterY2, r.CenterY3,
                                            r.Zoom, r.FractalType.ToString()),
-                        r.Iterations, r.QualityPreset?.Name));
+                        r.Iterations, r.QualityPreset?.Name, r.IsJuliaMorph));
                 var vm = new VideoZoomViewModel(current, classic, regions,
                     global::FracturingFog.Models.QualityPreset.Ultra.ZoomMax, choices, thumbnails);
                 var panel = new VideoZoomView { DataContext = vm };

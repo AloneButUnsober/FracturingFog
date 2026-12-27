@@ -26,7 +26,8 @@
 // Batch: a morph path is just navigation ending at one view, and a plain zoom
 // video into that final view passes through every stacked layer in turn — so
 // the live Video zoom and `--batch --video-motion zoom --x --y --zoom` already
-// render a morph-path video; no new flag.
+// render a morph-path video. #1438 adds a flight that rests at every layer of a
+// path saved with a region: MorphPath.cs, `--video-motion juliamorph`.
 
 using System;
 

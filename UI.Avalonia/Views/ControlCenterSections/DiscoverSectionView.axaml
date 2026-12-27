@@ -77,25 +77,53 @@
                         ToolTip.Tip="Then click a spiral centre or branch point in the render: the view recentres exactly on it (a Misiurewicz point). Backspace returns." />
                 <TextBlock Grid.Column="1" Classes="desc" Text="Then click a spiral centre or branch point; the view recentres exactly on it." />
             </Grid>
-            <Grid Classes="row" ColumnDefinitions="Auto,*,Auto">
+            <Grid Classes="row" ColumnDefinitions="Auto,*">
                 <Button Classes="action go" Content="Julia morph" Command="{Binding JuliaMorphCommand}"
                         ToolTip.Tip="Then click points in the pattern: each click steps halfway (in zoom) toward a minibrot near that point, where its embedded Julia set doubles the pattern. Keep clicking to stack layers; Cancel to stop." />
                 <TextBlock Grid.Column="1" Classes="desc" Text="Then click points: each click stacks a Julia-doubling layer." />
-                <Button Grid.Column="2" Classes="action neutral" Content="Undo step" Width="100"
-                        Command="{Binding UndoMorphStepCommand}" IsVisible="{Binding HasMorphSteps}"
-                        ToolTip.Tip="Go back one morph layer." />
             </Grid>
-            <TextBlock Text="{Binding MorphPathText}" Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap"
-                       Margin="170,0,0,0" IsVisible="{Binding HasMorphSteps}" />
+            <!-- #1438 — the path: click a view to go back to it. -->
+            <StackPanel Margin="170,0,0,4" Spacing="4" IsVisible="{Binding HasMorphSteps}">
+                <ItemsControl ItemsSource="{Binding MorphPathEntries}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MorphPathEntry">
+                            <Button Command="{Binding Go}" CommandParameter="{Binding Index}"
+                                    Background="Transparent" BorderThickness="0" Padding="2,1" Cursor="Hand"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    ToolTip.Tip="Go to this view of the morph path. Backspace returns.">
+                                <Grid ColumnDefinitions="14,*">
+                                    <TextBlock Text="{Binding Marker}" Foreground="#C8C864" FontSize="11" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Text}" FontWeight="{Binding Weight}"
+                                               Foreground="#B4B4B4" FontSize="11" TextWrapping="Wrap" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel Orientation="Horizontal">
+                    <Button Classes="action neutral" Content="Undo step" Width="92" Margin="0,0,6,0"
+                            Command="{Binding UndoMorphStepCommand}"
+                            ToolTip.Tip="Remove the last morph layer and show the one before it." />
+                    <Button Classes="action neutral" Content="Clear" Width="72" Margin="0,0,6,0"
+                            Command="{Binding ClearMorphPathCommand}"
+                            ToolTip.Tip="Remove every step of the morph path. The view stays where it is." />
+                    <Button Classes="action neutral" Content="Save…" Width="72"
+                            Command="{Binding SaveMorphPathCommand}"
+                            ToolTip.Tip="Save the view on screen as a region together with this morph path. The Julia morph video motion can then fly through it." />
+                </WrapPanel>
+            </StackPanel>
             <Grid Classes="row" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasLoop}">
                 <Button Classes="action go" Content="Loop video" Command="{Binding LoopVideoCommand}"
                         ToolTip.Tip="Load a seamless self-similar loop video of this point into the Automate (Command) section: each loop zooms by the multiplier and turns by its angle, so the last frame leads straight back into the first. Set --out and Run." />
                 <TextBlock Grid.Column="1" Classes="desc" Text="{Binding LoopInfo}" />
             </Grid>
-            <Grid Classes="row" ColumnDefinitions="Auto,*" IsEnabled="{Binding DetectPeriodApplies}">
+            <Grid Classes="row" ColumnDefinitions="Auto,Auto,*" IsEnabled="{Binding DetectPeriodApplies}">
                 <Button Classes="action neutral" Content="Detect period" Command="{Binding DetectPeriodCommand}"
                         ToolTip.Tip="Report the lowest period candidate in the current view (a lower bound from a fast ball scan; Mandelbrot z² + c only)." />
-                <TextBlock Grid.Column="1" Classes="desc" Text="Lowest period in view (Mandelbrot z² + c only)." />
+                <CheckBox Grid.Column="1" Content="Show" IsChecked="{Binding ShowDetectedPeriod}" Margin="10,0,0,0" MinWidth="0"
+                          VerticalAlignment="Center"
+                          ToolTip.Tip="Also find the minibrot and draw a box around it on the picture. The box goes away when the view changes." />
+                <TextBlock Grid.Column="2" Classes="desc" Text="Lowest period in view (Mandelbrot z² + c only)." />
             </Grid>
         </StackPanel>
 

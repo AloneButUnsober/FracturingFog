@@ -42,7 +42,7 @@ public sealed record VideoZoomPoint(
     double Zoom, string FractalType);
 
 /// <summary>A saved region the form can start or end at.</summary>
-public sealed record VideoZoomRegion(string Name, VideoZoomPoint Point, int Iterations, string? QualityPresetName);
+public sealed record VideoZoomRegion(string Name, VideoZoomPoint Point, int Iterations, string? QualityPresetName, bool HasMorphPath = false);
 
 /// <summary>What a thumbnail shows: a region (by name, rendered with its own type and
 /// parameters) or a point of the live fractal type.</summary>
@@ -249,6 +249,7 @@ public sealed class VideoZoomViewModel : ViewModelBase, IClosableDialog
     {
         "Auto (per fractal family)", "Zoom (3D: camera fly-in)", "Hold (static frame)",
         "Ken-Burns (pan + zoom the frame)", "Sweep (Logistic / Acid Warp / Billiard Rays)",
+        "Julia morph (fly through a region's saved path)",   // #1438
     };
 
     private readonly Dictionary<string, VideoZoomRegion> _regions;
@@ -305,7 +306,7 @@ public sealed class VideoZoomViewModel : ViewModelBase, IClosableDialog
         _speedIndex = Math.Clamp(_choices.SpeedIndex, 0, SpeedLabels.Count - 1);
         _customSecondsText = _choices.CustomSeconds.ToString("0.##", CultureInfo.InvariantCulture);
         _constantRate = _choices.ConstantRate;
-        _motionIndex = Math.Clamp((int)_choices.Motion, 0, MotionLabels.Count - 1);
+        _motionIndex = VideoMotionPlan.FormIndex(_choices.Motion);
         _orbit = (decimal)_choices.OrbitDegrees;
         _themeFade = _choices.ThemeFade;
         _themesPerZoom = Math.Clamp(_choices.ThemesPerZoom, 2, 12);
@@ -411,6 +412,10 @@ public sealed class VideoZoomViewModel : ViewModelBase, IClosableDialog
     {
         get
         {
+            if (Motion == VideoMotionMode.JuliaMorph)   // #1438
+                return Target.Resolve(out _)?.Region is { HasMorphPath: true }
+                    ? "Julia morph flies from the full view through the layers saved with the To region; From is not used."
+                    : "Julia morph needs a To region saved with its morph path (Discover ▸ Julia morph ▸ Save). Without one this is a plain zoom; the slideshow plays only regions that have one.";
             if (_swapped || Origin.Kind != VideoZoomEndpointViewModel.KindRegion) return "";
             var o = Origin.Resolve(out _);
             var t = Target.Resolve(out _);
@@ -458,8 +463,16 @@ public sealed class VideoZoomViewModel : ViewModelBase, IClosableDialog
     public int MotionIndex
     {
         get => _motionIndex;
-        set { if (value >= 0 && value < MotionLabels.Count) this.RaiseAndSetIfChanged(ref _motionIndex, value); }
+        set
+        {
+            if (value < 0 || value >= MotionLabels.Count) return;
+            this.RaiseAndSetIfChanged(ref _motionIndex, value);
+            this.RaisePropertyChanged(nameof(TypeNote));
+            this.RaisePropertyChanged(nameof(HasTypeNote));
+        }
     }
+
+    private VideoMotionMode Motion => VideoMotionPlan.FormModes[_motionIndex];
 
     public decimal OrbitDegrees { get => _orbit; set => this.RaiseAndSetIfChanged(ref _orbit, Math.Clamp(value, -720m, 720m)); }
 
@@ -508,7 +521,7 @@ public sealed class VideoZoomViewModel : ViewModelBase, IClosableDialog
             IsSlideshow = slideshow,
             IsReverse = _swapped,
             Record = prof.Record,
-            Motion = (VideoMotionMode)_motionIndex,
+            Motion = Motion,
             OrbitDegrees = (double)_orbit,
             TaaSmoothing = prof.TaaSmoothing,
             BandDither = prof.BandDither,
@@ -579,7 +592,7 @@ public sealed class VideoZoomViewModel : ViewModelBase, IClosableDialog
             && cs >= CustomSecondsMin && cs <= CustomSecondsMax)
             _choices.CustomSeconds = cs;
         _choices.ConstantRate = _constantRate;
-        _choices.Motion = (VideoMotionMode)_motionIndex;
+        _choices.Motion = Motion;
         _choices.OrbitDegrees = (double)_orbit;
         _choices.ThemeFade = _themeFade;
         _choices.ThemesPerZoom = (int)Math.Round(_themesPerZoom);
