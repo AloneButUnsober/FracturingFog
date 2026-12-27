@@ -212,6 +212,9 @@ Control Center → Navigate → Regions ⋯ → **Import regions…** opens an O
 | Rename | Append a numeric suffix to the imported entry's name |
 | Skip All / Overwrite All | Apply the choice to remaining collisions silently |
 
+The Library reads the same file: **Library → Regions → Import .json into Regions…** at the foot of the
+detail pane (#780). It asks once whether to replace or skip regions with a name you already have.
+
 ### Bundles (regions alongside your other assets)
 
 Regions are one of the asset kinds the **Library** (Control Center ▸ Library) can pack into a `.zip`

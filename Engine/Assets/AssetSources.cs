@@ -51,13 +51,52 @@ namespace FracturingFog.Assets
             catch { return null; }
         }
 
+        // #780 — the stores and the per-editor exports write enums as names and some of them
+        // camelCase keys; the Library's own export writes numbers and PascalCase. Read them all.
+        private static readonly JsonSerializerOptions Tolerant = BuildTolerant();
+
+        private static JsonSerializerOptions BuildTolerant()
+        {
+            var o = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver(),
+            };
+            o.Converters.Add(new FractalTypeJsonConverter());   // renamed type names
+            o.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+            return o;
+        }
+
         // Parse one entry back from standalone JSON (bundle import). Null on
-        // blank / malformed input rather than throwing.
+        // blank / malformed input, or another kind's entry, rather than throwing.
         public static T? Parse<T>(string json) where T : class
         {
             if (string.IsNullOrWhiteSpace(json)) return null;
-            try { return JsonSerializer.Deserialize<T>(json); }
+            try { return Fits<T>(json) ? JsonSerializer.Deserialize<T>(json, Tolerant) : null; }
             catch { return null; }
+        }
+
+        // Properties many kinds have: they say nothing about which kind an entry is.
+        private static readonly HashSet<string> Shared = new(System.StringComparer.OrdinalIgnoreCase)
+            { "Name", "Description", "Category", "Tags" };
+
+        /// <summary>#780 — whether the entry looks like a T: at least half of the properties that not every kind has are T's.
+        /// Every asset has a Name, so without this a colour theme picked for Regions became an empty
+        /// region. Half, not all: an older or newer version may have fields this one doesn't know.</summary>
+        public static bool Fits<T>(string json) where T : class
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return false;
+            var known = Tolerant.GetTypeInfo(typeof(T)).Properties.Select(p => p.Name)
+                .ToHashSet(System.StringComparer.OrdinalIgnoreCase);
+            int all = 0, mine = 0;
+            foreach (var p in doc.RootElement.EnumerateObject())
+            {
+                if (Shared.Contains(p.Name)) continue;
+                all++;
+                if (known.Contains(p.Name)) mine++;
+            }
+            return mine * 2 >= all;
         }
 
         // Insert-or-replace one entry into a list-backed store by case-insensitive
@@ -398,7 +437,7 @@ namespace FracturingFog.Assets
         {
             if (string.IsNullOrWhiteSpace(json)) return AssetImportResult.Fail;
             SceneData? s;
-            try { s = JsonSerializer.Deserialize<SceneData>(json, SceneLibrary.BuildJsonOptions()); }
+            try { s = AssetSizing.Fits<SceneData>(json) ? JsonSerializer.Deserialize<SceneData>(json, SceneLibrary.BuildJsonOptions()) : null; }
             catch { return AssetImportResult.Fail; }
             if (s == null || string.IsNullOrWhiteSpace(s.Name)) return AssetImportResult.Fail;
 
@@ -484,7 +523,9 @@ namespace FracturingFog.Assets
 
         public AssetImportResult ImportJson(string json, bool overwrite)
         {
-            var p = LightingFxPresetLibrary.ParseOne(json);
+            LightingFxPreset? p;
+            try { p = AssetSizing.Fits<LightingFxPreset>(json) ? LightingFxPresetLibrary.ParseOne(json) : null; }
+            catch (JsonException) { return AssetImportResult.Fail; }
             if (p == null || string.IsNullOrWhiteSpace(p.Name)) return AssetImportResult.Fail;
 
             var file = LightingFxPresetLibrary.Load();

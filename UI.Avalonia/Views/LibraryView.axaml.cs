@@ -124,6 +124,7 @@ public sealed partial class LibraryView : UserControl
     }
     private void OnPopOut(object? s, RoutedEventArgs e) => _vm?.PopOut();
     private void OnImport(object? s, RoutedEventArgs e) => _vm?.Import();
+    private void OnImportJson(object? s, RoutedEventArgs e) => _vm?.ImportJson();
     private void OnBackUp(object? s, RoutedEventArgs e) => _vm?.BackUp();
     private void OnExportKind(object? s, RoutedEventArgs e) => _vm?.ExportKind();
     private void OnExportAll(object? s, RoutedEventArgs e) => _vm?.ExportEverything();

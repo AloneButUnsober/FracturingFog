@@ -46,5 +46,34 @@ namespace FracturingFog.Abstractions.Assets
                 return Array.Empty<string>();
             }
         }
+
+        /// <summary>#780 — the raw entries of a regions file ("Export regions…":
+        /// <c>{ Version, Regions: […], SandboxEquations: […] }</c>). False for any other
+        /// JSON, which <see cref="SplitEntries"/> handles.</summary>
+        public static bool TrySplitRegionsFile(string json, out IReadOnlyList<string> regions,
+            out IReadOnlyList<string> sandboxEquations, ImportTextReport? report = null)
+        {
+            regions = sandboxEquations = Array.Empty<string>();
+            if (string.IsNullOrWhiteSpace(json)) return false;
+            try
+            {
+                using var doc = JsonDocument.Parse(ImportedJson.Sanitize(json, report));
+                if (doc.RootElement.ValueKind != JsonValueKind.Object
+                    || !doc.RootElement.TryGetProperty("Regions", out var r) || r.ValueKind != JsonValueKind.Array)
+                    return false;
+                regions = Raw(r);
+                if (doc.RootElement.TryGetProperty("SandboxEquations", out var q) && q.ValueKind == JsonValueKind.Array)
+                    sandboxEquations = Raw(q);
+                return true;
+            }
+            catch (JsonException) { return false; }
+
+            static IReadOnlyList<string> Raw(JsonElement array)
+            {
+                var list = new List<string>();
+                foreach (var e in array.EnumerateArray()) list.Add(e.GetRawText());
+                return list;
+            }
+        }
     }
 }

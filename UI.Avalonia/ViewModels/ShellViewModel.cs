@@ -3634,6 +3634,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             vm.OpenRequested   += (_, e) => EditAsset(e.Kind, e.Name);
             vm.ExportRequested += (_, e) => AssetBundleExportRequested?.Invoke(this, e);
             vm.ImportRequested += (_, _) => AssetBundleImportRequested?.Invoke(this, EventArgs.Empty);
+            vm.JsonImportRequested += (_, e) => AssetJsonImportRequested?.Invoke(this, e);   // #780
             AssetManager = vm;
             var lib = new LibraryViewModel(vm, _assetSources);
             WireLibrary(lib);
@@ -3789,7 +3790,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         }
 
         foreach (var k in touched) RefreshEditorListFor(k);
-        RefreshAssetManagerIfVisible();
+        AssetManager?.RefreshAssets();   // #780 — also for a Library panel open without the Library
         return summary;
     }
 
@@ -3849,6 +3850,17 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             return summary;
         }
 
+        // #780 — a regions file holds the regions and the sandbox equations they use. The equations are
+        // not counted, and one you already have stays as it is (like Import regions…).
+        if (kind == FracturingFog.Abstractions.Assets.AssetKind.Region
+            && FracturingFog.Abstractions.Assets.AssetJsonFile.TrySplitRegionsFile(json, out var regions, out var equations, summary.Repairs))
+        {
+            foreach (var s in _assetSources)
+                if (s.Kind == FracturingFog.Abstractions.Assets.AssetKind.SandboxEquation)
+                    foreach (var q in equations) s.ImportJson(q, overwrite: false);
+            json = "[" + string.Join(",", regions) + "]";
+        }
+
         var entries = FracturingFog.Abstractions.Assets.AssetJsonFile.SplitEntries(json, summary.Repairs);
         if (entries.Count == 0)
         {
@@ -3862,7 +3874,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             summary.Tally(source.ImportJson(entry, overwrite).Status);
 
         RefreshEditorListFor(kind);
-        RefreshAssetManagerIfVisible();
+        AssetManager?.RefreshAssets();   // #780 — also for a Library panel open without the Library
         return summary;
     }
 

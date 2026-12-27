@@ -168,6 +168,7 @@ public sealed class LibraryViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(IsCode));
             this.RaisePropertyChanged(nameof(KindTitle));
             this.RaisePropertyChanged(nameof(KindSubtitle));
+            this.RaisePropertyChanged(nameof(ImportJsonText));
             Reload();
         }
     }
@@ -311,7 +312,8 @@ public sealed class LibraryViewModel : ViewModelBase
             this.RaiseAndSetIfChanged(ref _selected, value);
             _usedBy = null;
             foreach (var n in new[] { nameof(HasSelected), nameof(DetailKind), nameof(DetailStoredIn), nameof(DetailCreated), nameof(DetailUpdated),
-                                      nameof(DetailUsedBy), nameof(PrimaryLabel), nameof(CanEdit), nameof(SelectionCount), nameof(HasMulti) })
+                                      nameof(DetailUsedBy), nameof(PrimaryLabel), nameof(CanEdit), nameof(SelectionCount), nameof(HasMulti),
+                                      nameof(ImportJsonText) })
                 this.RaisePropertyChanged(n);
         }
     }
@@ -531,6 +533,14 @@ public sealed class LibraryViewModel : ViewModelBase
 
     public void ExportEverything() => _core.ExportEverything();
     public void Import() => _core.RequestImport();
+
+    // #780 — one kind's .json file goes into the selected item's kind, or the one on the rail.
+    private LibraryKindItem? JsonKind => _selected?.KindItem ?? _selectedKind;
+    public string ImportJsonText => $"Import .json into {JsonKind?.Title ?? "Library"}…";
+    public void ImportJson()
+    {
+        if (JsonKind is { } k) _core.RequestJsonImport(k.Kind, "Import into " + k.Title);
+    }
 
     /// <summary>"Back up library": every saved asset in one bundle (the export path).</summary>
     public void BackUp() => _core.ExportEverything();

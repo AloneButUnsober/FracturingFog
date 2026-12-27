@@ -716,6 +716,10 @@ the system renders and the Lab opens on it), and **Duplicate** on an example mak
   **Undo** at the bottom. Built-in items can't be renamed or deleted.
 - **Import…**, **Back up library…** (every saved asset in one `.zip`), and **⋯** (*Export this
   kind…*, *Export everything…*). Drop `.zip` bundles anywhere on the Library to import them.
+- **Import .json into (kind)…** at the foot of the detail pane (#780) adds the items of one `.json`
+  file to the kind you are on: one item or a list, from an editor's own export, from **Export
+  regions…**, or taken out of a bundle. You choose whether items with a name you already have are
+  replaced or skipped. A file of another kind is counted as failed and adds nothing.
 - **⧉ Panel** opens the kind you are on as its own window, so a workspace can keep, say, the
   Regions browser next to the render.
 
