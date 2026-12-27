@@ -45,6 +45,28 @@ ignored while a text box has focus (see [Focus Behavior](#focus-behavior)).
 
 ---
 
+## Animations — pause, resume, stop
+
+These work from **any** window, also while a text box has focus (#1245).
+
+| Combo | Action |
+|---|---|
+| `F8` | **Pause** every running animation where it is; press again to **resume** all of them from there |
+| `Shift + F8` | **Stop** every running animation |
+
+They act on everything that moves the picture: region and shot animations, scenes, the slideshow, Warp
+(palette cycling), the Acid Fog auto-VJ, the Julia `c` orbit, the Adaptive and L-system sweeps, Math
+Plane 2D / 3D Play and scripts, User Bulb time, Pulse and audio-driven parameters. While paused the
+window title shows `[PAUSED]`, and you can pan, zoom, change settings and save images as usual.
+Starting any animation resumes the others too.
+
+Stopping a region, scene or Julia animation puts the values it moved back, as its own Stop button does.
+Pulse and audio-driven parameters follow the music, not a clock: `F8` holds them, `Shift + F8` leaves
+them on. A running video zoom can't be paused; `Shift + F8` ends it. The Terminal effects are not
+included. Both commands are also in Quick Switch (`Ctrl + K`, then *pause* or *stop*).
+
+---
+
 ## Accessibility — UI Scale
 
 Resize the whole interface — every dialog, menu, and companion window — up or

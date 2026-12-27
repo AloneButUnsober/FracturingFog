@@ -3348,6 +3348,10 @@ namespace FracturingFog.Hosting
                     : null;
             FracturingFog.UI.Avalonia.ViewModels.LibraryViewModel.RenameProvider = (src, oldName, newName) =>
                 FracturingFog.Assets.AssetLibraryOps.Rename(src, oldName, newName);
+            FracturingFog.UI.Avalonia.Services.WindowService.AnimationKey = stop =>   // #1245
+            {
+                if (stop) shell.StopAnimations(); else shell.ToggleAnimationsPaused();
+            };
             FracturingFog.UI.Avalonia.Views.LibraryView.BundlesDropped = paths => shell.RaiseAssetFilesDropped(paths);
 
             shell.AssetFilesDropped += (_, paths) =>
@@ -3882,11 +3886,12 @@ namespace FracturingFog.Hosting
             void OnFrameUploaded(object? _, EventArgs __) => vm.NotifyRenderDone();
             s_renderHost.AnimationFrameUploaded += OnFrameUploaded;
 
-            var lastTick = DateTime.UtcNow;
+            var lastTick = FracturingFog.UI.Avalonia.ViewModels.Animation.AnimationClock.UtcNow;
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
             timer.Tick += (_, _) =>
             {
-                var now = DateTime.UtcNow;
+                var now = FracturingFog.UI.Avalonia.ViewModels.Animation.AnimationClock.UtcNow;
+                if (now == lastTick) return;   // #1245 — paused
                 double dt = (now - lastTick).TotalSeconds;
                 lastTick = now;
                 vm.AnimationTick(dt);
@@ -3913,6 +3918,7 @@ namespace FracturingFog.Hosting
             win.Closed += (_, _) =>
             {
                 timer.Stop();
+                vm.StopPlaying();   // #1245
                 if (s_renderHost != null) s_renderHost.AnimationFrameUploaded -= OnFrameUploaded;
                 s_userBulbAnimTimer = null;
                 s_userBulbWin = null;

@@ -1518,6 +1518,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _acidIntroTimer = new DispatcherTimer(
             TimeSpan.FromSeconds(3.5), DispatcherPriority.Background, (_, _) =>
             {
+                if (AnimationClock.IsPaused) return;   // #1245 — the card stays until the next tick after a resume
                 _acidIntroTimer?.Stop();
                 _acidIntroTimer = null;
                 // Dissolve into the classic ring field; keep cycling.
@@ -1562,7 +1563,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     private void StartPaletteCycle()
     {
-        _paletteCycleLastTick = DateTime.UtcNow;
+        _paletteCycleLastTick = AnimationClock.UtcNow;
+        AnimationClock.Started(this, "palette", () => PaletteCycleEnabled = false);   // #1245
         _paletteCycleTimer ??= new DispatcherTimer(
             TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, OnPaletteCycleTick);
         _paletteCycleTimer.Start();
@@ -1570,6 +1572,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     private void StopPaletteCycle()
     {
+        AnimationClock.Ended(this, "palette");
         _paletteCycleTimer?.Stop();
         _paletteCyclePhase = 0;
         _renderHost.SetLivePaletteRotation(0f);   // clear + repaint at rest
@@ -1582,7 +1585,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         // the full-bright field and fight the fade.
         if (_acidAmbientFading) return;
 
-        var now = DateTime.UtcNow;
+        var now = AnimationClock.UtcNow;
         double dt = (now - _paletteCycleLastTick).TotalSeconds;
         _paletteCycleLastTick = now;
         if (dt <= 0) return;
@@ -1798,7 +1801,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             _lastAmbientDownbeatSeen = GetAudioModulationSource?.Invoke()?.DownbeatCount ?? 0;
         }
 
-        _acidAmbientLastTick = DateTime.UtcNow;
+        _acidAmbientLastTick = AnimationClock.UtcNow;
+        AnimationClock.Started(this, "auto-VJ", () => AcidFogAmbientEnabled = false);   // #1245
         _acidAmbientTimer ??= new DispatcherTimer(
             TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, OnAcidAmbientTick);
         _acidAmbientTimer.Start();
@@ -1806,6 +1810,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     private void StopAcidAmbient()
     {
+        AnimationClock.Ended(this, "auto-VJ");
         _acidAmbientTimer?.Stop();
         _acidAmbientDirector = null;
         _acidAmbientFading = false;
@@ -1821,7 +1826,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     private void OnAcidAmbientTick(object? sender, EventArgs e)
     {
-        var now = DateTime.UtcNow;
+        if (AnimationClock.IsPaused) return;   // #1245 — holds a fade too
+        var now = AnimationClock.UtcNow;
         int dtMs = (int)(now - _acidAmbientLastTick).TotalMilliseconds;
         _acidAmbientLastTick = now;
         if (dtMs <= 0) dtMs = 50;

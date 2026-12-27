@@ -65,6 +65,12 @@ namespace FracturingFog.Rendering
         }
 
         /// <inheritdoc/>
+        public void SetAnimationLookAheadPaused(bool paused)
+        {
+            lock (_lookAheadLock) if (_lookAhead != null) _lookAhead.Held = paused;
+        }
+
+        /// <inheritdoc/>
         public void StopAnimationLookAhead()
         {
             AnimationLookAheadPlayer? p;

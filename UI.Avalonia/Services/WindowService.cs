@@ -331,8 +331,17 @@ namespace FracturingFog.UI.Avalonia.Services
             win.AddHandler(InputElement.KeyDownEvent, OnUiScaleKey,
                 RoutingStrategies.Bubble, handledEventsToo: true);
 
+        /// <summary>#1245 — F8 (false: pause / resume) and Shift+F8 (true: stop) in any window; set by the shell.</summary>
+        public static Action<bool>? AnimationKey { get; set; }
+
         private static void OnUiScaleKey(object? sender, KeyEventArgs e)
         {
+            if (e.Key == Key.F8 && e.KeyModifiers is (KeyModifiers.None or KeyModifiers.Shift) && AnimationKey != null)
+            {
+                AnimationKey(e.KeyModifiers == KeyModifiers.Shift);
+                e.Handled = true;
+                return;
+            }
             if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
             switch (e.Key)
             {

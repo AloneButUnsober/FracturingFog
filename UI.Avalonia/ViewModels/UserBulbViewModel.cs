@@ -26,6 +26,7 @@
 // up a UI-thread DispatcherTimer in the VM.
 
 using System;
+using FracturingFog.UI.Avalonia.ViewModels.Animation;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -697,8 +698,13 @@ public sealed partial class UserBulbViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _isPlaying, value);
             this.RaisePropertyChanged(nameof(PlayPauseLabel));
+            if (value) AnimationClock.Started(this, "bulb", StopPlaying);   // #1245
+            else AnimationClock.Ended(this, "bulb");
         }
     }
+
+    /// <summary>#1245 — stop the time animation (also when the dialog closes).</summary>
+    public void StopPlaying() { if (_isPlaying) IsPlaying = false; }
 
     public string PlayPauseLabel => _isPlaying ? "■" : "▶";
 

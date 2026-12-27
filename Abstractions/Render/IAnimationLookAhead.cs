@@ -24,6 +24,9 @@ namespace FracturingFog.Render
         /// <summary>Stop playback and drop the cache. No-op when not playing.</summary>
         void StopAnimationLookAhead();
 
+        /// <summary>#1245 — hold playback at the frame shown (the cache keeps filling), or go on.</summary>
+        void SetAnimationLookAheadPaused(bool paused) { }
+
         /// <summary>True while an animation plays from the cache.</summary>
         bool IsAnimationLookAheadActive { get; }
     }

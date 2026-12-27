@@ -12,6 +12,7 @@
 // Design: Docs/Technical/MathPlane-ScriptedScenes-Plan.md §4.
 
 using System;
+using FracturingFog.UI.Avalonia.ViewModels.Animation;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -48,7 +49,7 @@ public sealed class MathPlaneScriptRow : ReactiveObject
 public sealed partial class MathPlaneSectionViewModel : IMathPlaneScriptStrip   // #2217: shared strip
 {
     private DispatcherTimer? _scriptTimer;
-    private readonly Stopwatch _scriptClock = new();
+    private readonly AnimationStopwatch _scriptClock = new();
     private double _scriptPlayFrom;
     private bool _scriptPlaying;
 
@@ -130,12 +131,14 @@ public sealed partial class MathPlaneSectionViewModel : IMathPlaneScriptStrip   
             _scriptTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Background,
                                                  (_, _) => AdvanceScript(_scriptClock.Elapsed.TotalSeconds));
             _scriptTimer.Start();
+            AnimationClock.Started(this, "script", PauseScript);   // #1245
         }
         RaisePlaying();
     }
 
     public void PauseScript()
     {
+        AnimationClock.Ended(this, "script");
         _scriptTimer?.Stop();
         _scriptClock.Stop();
         if (!_scriptPlaying) return;

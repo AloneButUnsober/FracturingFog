@@ -561,6 +561,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             if (_video is { IsSlideshowRunning: true }) return;
             _slideshow?.TogglePause();
             SlideshowVcr.SetPaused(_slideshow?.IsPaused ?? false);
+            if (_slideshow is { IsPaused: false }) AnimationClock.Resume();   // #1245 — paused with F8
         };
         SlideshowVcr.StopClicked += (_, _) =>
         {
@@ -669,6 +670,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         FracturingFog.UI.Avalonia.Services.WindowService.LightingFxOpenChanged += () =>
         {
             if (self.TryGetTarget(out var shell)) shell.RaisePropertyChanged(nameof(IsLightingFxVisible));
+        };
+        // #1245 — the slideshow and the cached player have a pause of their own that follows the clock's.
+        AnimationClock.PausedChanged += () =>
+        {
+            if (self.TryGetTarget(out var shell)) shell.OnAnimationsPausedChanged();
         };
         ShowRelief3DCommand       = ReactiveCommand.Create(
             () => Relief3DRequested?.Invoke(this, EventArgs.Empty));
@@ -1101,6 +1107,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         SlideshowVcr.SetPaused(false);
         IsSlideshowVcrVisible = true;
         FloatingMenu.SlideshowButtonText = "Stop";
+        AnimationClock.Resume();   // #1245
         _slideshow.Start();
         this.RaisePropertyChanged(nameof(IsSlideshowRunning));
     }
@@ -1755,6 +1762,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     private string BuildDiagnosticSuffix()
     {
         var sb = new System.Text.StringBuilder();
+        if (AnimationClock.IsPaused) sb.Append("  [PAUSED]");   // #1245
         if (Main.RenderHost.MandelbrotDisableAcceleration) sb.Append("  [ACCEL OFF]");
         if (Main.RenderHost.MandelbrotDisableSeriesApproximation) sb.Append("  [SA OFF]");
         if (Main.RenderHost.MandelbrotDisableDdBla) sb.Append("  [DD-BLA OFF]");
@@ -2646,6 +2654,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             var attachedAnim = string.IsNullOrEmpty(attachedAnimName)
                 ? null
                 : _themeService.GetAnimation(attachedAnimName);
+            if (attachedAnim != null) AnimationClock.Resume();   // #1245 — a new animation starts moving
             AnimationBusHost.LoadRegionAnimation(
                 attachedAnim,
                 Main.ViewState.FractalParameters,
@@ -3139,6 +3148,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         var anim = string.IsNullOrEmpty(shot.AnimationName)
             ? null
             : _themeService.GetAnimation(shot.AnimationName!);
+        if (anim != null) AnimationClock.Resume();   // #1245
         // #962 — JumpToRegion above began a new session; the shot's animation continues it.
         AnimationBusHost.LoadRegionAnimation(anim, Main.ViewState.FractalParameters,
             AnimationSessionMode.Continue);
@@ -3274,7 +3284,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         _sceneClock = Math.Clamp(double.IsFinite(startAt) ? startAt : 0, _sceneLoopStart, _sceneLoopEnd);
         if (_sceneClock >= _sceneLoopEnd) _sceneClock = _sceneLoopStart;
         _sceneCurrentEntry = -1;
-        _sceneLastTick = DateTime.UtcNow;
+        _sceneLastTick = AnimationClock.UtcNow;
+        AnimationClock.Resume();   // #1245
         Main.RenderHost.DraftPlayback = draft;
 
         // Apply the opening shot immediately so playback starts on-frame; a start
@@ -3351,7 +3362,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         var tl = _sceneTimeline;
         if (tl == null || tl.IsEmpty) { StopScene(); return; }
 
-        var now = DateTime.UtcNow;
+        var now = AnimationClock.UtcNow;
         double dt = (now - _sceneLastTick).TotalSeconds;
         _sceneLastTick = now;
         if (dt <= 0) return;
