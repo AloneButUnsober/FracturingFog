@@ -3114,6 +3114,17 @@ These sources are cited in the code or docs, but their publication details aren'
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
 
+- <a id="heggie-1985"></a>**Douglas C. Heggie, *Bifurcation at complex instability*** — Celestial Mechanics 35 (4), 357–382,
+  1985, DOI [10.1007/BF01227832](https://doi.org/10.1007/BF01227832). Record checked on Crossref 2026-12-27; the text was not
+  read. For the *Landing-point finder* card of the [Idea Parking Lot](Technical/Idea-Parking-Lot.md): repeating orbits whose
+  two stretches are equal because they are a complex pair. Added 2026-12-27 (after #2133).
+
+- <a id="olle-pacha-villanueva-2005"></a>**M. Ollé, J. R. Pacha, J. Villanueva, *Dynamics close to a non semi-simple 1:-1
+  resonant periodic orbit*** — Discrete and Continuous Dynamical Systems – B 5 (3), 799–816, 2005, DOI
+  [10.3934/dcdsb.2005.5.799](https://doi.org/10.3934/dcdsb.2005.5.799). Record checked on Crossref 2026-12-27; the text was not
+  read, only search summaries of this group's papers. For the same card: how a repeating orbit goes from stable to complex
+  unstable in systems with three degrees of freedom. Added 2026-12-27 (after #2133).
+
 - **Pupukuusikko, *Amazing Octahedron*** — fractalforums.org, topic 5705 (#2228, see
   [the entry](#pupukuusikko-amazing-octahedron)): the page answered 503 on 2026-12-25, so the script itself, its
   bailout value, the exact post date and the *Twistbox* link are not checked. The formula and defaults used are

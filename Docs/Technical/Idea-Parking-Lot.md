@@ -481,6 +481,43 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Cost guess:** under one batch · medium.
 - **Kill criterion:** none for the smallest slice. Drop the form-wide value if the per-step delays turn out to be enough.
 
+### Landing-point finder: deep basin views that are not stripes
+- **Added:** 2026-12-27 · **Last touched:** 2026-12-27 · **Session:** after spike #2133, the user's idea (a root finder for the
+  places of interest)
+- **Hook:** a deep view into the basins of a flow stays two-dimensional only where the flow stretches equally in two directions. The
+  launch itself need not be symmetric: it is enough that it *lands on* a repeating orbit with two equal stretches. That is two
+  equations for the two launch axes, so the places are isolated points and Newton's method finds them. It is the Misiurewicz
+  finder for differential equations.
+- **Tried (2026-12-27, throwaway code):** the tetrahedral potential V = (x² + y² + z²)/2 + xyz at E = 0.9, target: the
+  straight orbit along an axis (it stretches 2.70 times per turn in both directions).
+  - A coarse search from 14,400 starts found 335 landing points in 3 s (12 threads). Mirror-image launches came out as matching pairs.
+  - Six Newton steps took each of the first 12 to about 48 digits, 1.5 s for all.
+  - Their two stretches keep a ratio of 0.03 to 0.45 at 1e-30. A random boundary point has less than 1e-16.
+  - One picture at 1e-30, launch (−0.63007728…, 0.19747255…): islands, no stripes, very grainy. Not compared with a
+    high-precision truth.
+- **How:** let U be the two growing directions (left eigenvectors) of the target orbit's one-turn matrix. Ask that U times the state
+  at the n-th return is 0. The derivative is the matrix the deep zoom already carries (`DeepReference` in `Probes/OdeDeepZoom.cs`).
+  Each solved n gives the start for a later one, and every turn adds digits.
+- **Attaches to:** slice 5 of the [#2133 report](ODE-Deep-Zoom-Spike.md) (not filed). Needs slice 2 (Taylor series for system
+  texts) before it can ship: Hénon–Heiles (#2408) and every other flow with two degrees of freedom and a conserved energy stretch
+  in one direction only, and stay stripes.
+- **Smallest slice:** a time-boxed spike on *complex pairs*. In spatial systems the two stretches of a repeating orbit can also be
+  equal because they are a complex pair ("complex instability"), with no symmetry needed. Each turn then rotates as well as
+  stretches, so the deep view should be a spiral, as at a Misiurewicz point. Not tested. Find one such orbit, land on it, and
+  render it at 1e-30 against the quad-double truth.
+- **Then:** a first stage that finds the repeating orbits by itself (also Newton); a list ranked by stretch ratio and by the size of
+  the clean islands, since the boundary there nearly fills the plane; a "find a deep view" command beside the existing finders, with a
+  batch route.
+- **Sources to read first:** Heggie 1985 and Ollé, Pacha & Villanueva 2005 (complex instability; both under *Citations awaiting
+  verification*). Already credited: [Hénon & Heiles 1964](../Resources-Bibliography.md#henon-heiles-1964), the sources of the
+  [#2133 spike](../Resources-Bibliography.md#ode-deep-zoom), Tan Lei 1990 (self-similarity at Misiurewicz points) and Claude
+  Heiland-Allen (Newton's method for them).
+- **Prior art:** not checked. Newton's method for repeating orbits, and for orbits that run into them, is textbook dynamics. Whether
+  anyone has used it to pick deep basin views is open. Do not call it new.
+- **Cost guess:** spike 1 batch · xhigh. The finder itself 1 to 2 batches, after slice 2.
+- **Kill criterion:** no orbit with a complex pair turns up in a system worth drawing, or the 1e-30 views are too grainy to like at
+  normal screen size.
+
 ## Promoted
 
 | Card | Promoted on | Issues |
