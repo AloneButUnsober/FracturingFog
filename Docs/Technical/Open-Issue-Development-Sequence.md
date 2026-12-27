@@ -472,7 +472,7 @@ Order from the epic (#1756), with the user-visible bug first:
 - **2F:** #2199 U3 (cluster tiling for physics / basin families), then #2198 U2 (animation
   look-ahead cache). Independent of each other, both high.
 - **2G:** #2200 U4 (live cluster mode). Needs U3. Merged in PR #2340; the test on a real cluster is
-  §7.1.1, after Phase 3. #2195 closes there.
+  §8.1b, after Phase 4U. #2195 closes there.
 
 ### 2H — Physics colour I: the outcome interface (high; 1 suite)
 
@@ -516,7 +516,6 @@ C3, C4 and C5 depend on foundations F-A, F-B and F-C, so they sit in phase 3. Wi
 | **3O** Control Center and theme UI | #2111, #1245, #780, #2361 | medium / high | 1 | Moves approved 2026-12-24 (Phase 4U, §8.1a): #2118 → U30, #825 → U11, #256 → U20; #1276 closes as superseded by #2072 (one form per template). Check #780 against the Library (#2070 / #2071) and close it if covered. |
 | **3P** Forms | #872, #1438 | medium / high | 1 | Moves approved 2026-12-24 (Phase 4U, §8.1a): #2270, #1214 → 4U-D; #2096 → 4U-F; #532, #871 (U19), #256, #2220, #523 → 4U-E; #525 → U30. The design passes for #2270 / #2096 are done (boards 47–53). |
 | **3Q** Docs | #533, #1474 | medium | 0 | Suite-window fillers. |
-| **3R** Live tile cluster: test and refine | #2200 (PR #2340) | high | 0-1 | Last in Phase 3, after 3A to 3Q. See §7.1.1. Needs a master and 2 or more workers. |
 
 **Approved by the user 2026-12-24 (Phase 4U, §8.1a):** the 3O / 3P items that Phase 4U rebuilds move there, so they are
 not built twice: #1214 → 4U-D; #532, #871 → fold into U19; #2220 → after U16; #525, #2118 → U30; #825 → U11;
@@ -524,61 +523,9 @@ not built twice: #1214 → 4U-D; #532, #871 → fold into U19; #2220 → after U
 #2270 → design done, their code is U24-U27 and U7 / U9; #523 → after U22. 3O keeps #2111, #1245, #780 (check), #2361;
 3P keeps #872, #1438. Full table: [UI-Phase-4U plan](UI-Phase-4U-Avalonia-12.2-Plan.md) §8.1.
 
-#### 7.1.1 After Phase 3 — test and refine the live tile cluster (#2200; high, 1 suite if code changes)
+#### 7.1.1 Moved: test and refine the live tile cluster
 
-**When:** once every Phase 3 batch (3A to 3Q) is done, before Phase 4 (§8.1). Set by the user on
-2026-12-23: live cluster mode merged in PR #2340, but no server cluster could be set up to test it.
-It can move forward if a cluster becomes available sooner.
-
-**What is not verified yet**
-
-| Open point | Why it matters |
-|---|---|
-| Speed-up with 2 or more workers on separate machines | #2200's first done-when. The only numbers are in process on one 12-core box: 1.10x with 2 workers, 1.16x with 4. |
-| The `live.*` calls over a real TLS connection | The tests and `--liveclusterprobe` call the coordinator in process. The binary `live.poll` reply has not run through `FFServer` and `FFClientConnection`. |
-| The **Live Cluster** block in the running app | It builds; nobody has used it. |
-| Worker and connection loss on a real network | Tested in process only. |
-
-**Step 1 — one machine (needs no cluster hardware)**
-
-1. Add an automated loopback test: `FFServer` as master, one worker and `ConnectionLiveTransport` over
-   TLS on 127.0.0.1. The merged frame must equal the frame in one piece. Give it a timeout and put it in
-   the serial load-sensitive collection. This step can be done at any time.
-2. By hand: run `--master`, then `--worker --master-host 127.0.0.1`, then the app with
-   `cluster-client.pfx`. Tick the box, change the threshold, switch the connection, close and reopen the
-   form. Expect no speed-up here, because everything shares one CPU.
-
-**Step 2 — separate machines**
-
-Set-up: Distributed guide §3 to §7 and §10.1. Use the same build on every machine (the master refuses a
-worker from another build). Turn GPU render off on the viewing machine, or its frames stay local.
-
-| # | Test | Pass |
-|---|---|---|
-| 1 | Henon-Heiles, three-body, spinning-binary and Mixmaster views that take over 300 ms here; 1, then 2 or more workers; 1080p and 4K | With 2 or more workers, the median cluster time is clearly below the local time. Record both, plus each worker's ms a tile. |
-| 2 | A cheap view, under the threshold | Same frame time as with the mode off, and no network traffic. |
-| 3 | Pan and zoom during a heavy frame | No tile of the old frame appears. No worker starts another tile of it. |
-| 4 | Stop one worker during a frame; stop the master during a frame; unplug the network | The frame finishes here, without a hang. The mode recovers after the park time. |
-| 5 | One worker much slower than this machine | Never slower than local for more than two frames in a row (the park rule). |
-| 6 | Render the same view on this machine alone, at the same size and quality, without a watermark | Same pixels as the cluster frame. |
-| 7 | A batch job running on the same cluster | Live frames stay quick, and the batch job still finishes. |
-
-**Step 3 — refine from the numbers**
-
-Change only what a measurement points to:
-
-- tile size (192 px), threshold (300 ms), and the first local share (0.34);
-- the slow rule (1.1x plus 50 ms, twice in a row) and the park times (30 s and 10 s);
-- the poll wait (100 ms), the call timeout (5 s) and the reply cap (32 MB) on a slow link; raw BGRA is
-  about 8 MB for a 1080p frame and 33 MB for 4K, so check whether tiles need compression;
-- the build check: the master checks the workers' build, but not the viewing machine's, which renders
-  tiles of the same frame.
-
-**Done when:** steps 1 and 2 pass, the numbers are in the §9.1 row and in a comment on #2200, and help
-(Distributed guide §10.1) matches any changed default. Then decide the order of #2336 (classic and deep
-families) and #2337 (look-ahead cache on workers) from the measured gain, and close epic #2195.
-
-**Effort:** high for the tests; xhigh if the results call for changes to the scheduling or cancel code.
+Batch 3R now runs after Phase 4U and before Phase 5: see §8.1b (user, 2026-12-27). Phase 3 ends with 3Q.
 
 ### 7.2 Suite windows
 
@@ -638,6 +585,66 @@ the epic, U-S1, U-S2, U1 and U7 first; later batches' issues are filed one or tw
 
 About 31 issues, 8 batches (4U-A to 4U-H), about 10 full suites. Character UI: T-INF (#72, designed in boards 56–61, `Docs/Design/UI-Redesign-2026-11/15-Character-UI.md`). HW queue: U1 smoke, U-S1 and U4-U6 on the RTX 5080 and the GT 710
 (local and RDP), U2 visual sign-off.
+
+### 8.1b Batch 3R — test and refine the live tile cluster (#2200; high, 1 suite if code changes)
+
+**When:** after Phase 4U (§8.1a), before Phase 5 (§8.2). Live cluster mode merged in PR #2340, but there was no
+server cluster to test it on. The user first placed the test after Phase 3 (2026-12-23) and moved it here on
+2026-12-27, because the hardware is still being bought. It can move forward if a cluster is ready sooner.
+
+**What waits for it:** only #2336, #2337 and the close of epic #2195. No Phase 4 spike and no Phase 4U batch needs
+its result. Phase 4U changes the render surface (4U-B) and the remote forms (4U-F, U25 / U26), so this test runs on
+the new ones. Live cluster mode stays opt-in until then.
+
+**What is not verified yet**
+
+| Open point | Why it matters |
+|---|---|
+| Speed-up with 2 or more workers on separate machines | #2200's first done-when. The only numbers are in process on one 12-core box: 1.10x with 2 workers, 1.16x with 4. |
+| The `live.*` calls over a real TLS connection | The tests and `--liveclusterprobe` call the coordinator in process. The binary `live.poll` reply has not run through `FFServer` and `FFClientConnection`. |
+| The **Live Cluster** block in the running app | It builds; nobody has used it. |
+| Worker and connection loss on a real network | Tested in process only. |
+
+**Step 1 — one machine (needs no cluster hardware)**
+
+1. Add an automated loopback test: `FFServer` as master, one worker and `ConnectionLiveTransport` over
+   TLS on 127.0.0.1. The merged frame must equal the frame in one piece. Give it a timeout and put it in
+   the serial load-sensitive collection. This step can be done at any time.
+2. By hand: run `--master`, then `--worker --master-host 127.0.0.1`, then the app with
+   `cluster-client.pfx`. Tick the box, change the threshold, switch the connection, close and reopen the
+   form. Expect no speed-up here, because everything shares one CPU.
+
+**Step 2 — separate machines**
+
+Set-up: Distributed guide §3 to §7 and §10.1. Use the same build on every machine (the master refuses a
+worker from another build). Turn GPU render off on the viewing machine, or its frames stay local.
+
+| # | Test | Pass |
+|---|---|---|
+| 1 | Henon-Heiles, three-body, spinning-binary and Mixmaster views that take over 300 ms here; 1, then 2 or more workers; 1080p and 4K | With 2 or more workers, the median cluster time is clearly below the local time. Record both, plus each worker's ms a tile. |
+| 2 | A cheap view, under the threshold | Same frame time as with the mode off, and no network traffic. |
+| 3 | Pan and zoom during a heavy frame | No tile of the old frame appears. No worker starts another tile of it. |
+| 4 | Stop one worker during a frame; stop the master during a frame; unplug the network | The frame finishes here, without a hang. The mode recovers after the park time. |
+| 5 | One worker much slower than this machine | Never slower than local for more than two frames in a row (the park rule). |
+| 6 | Render the same view on this machine alone, at the same size and quality, without a watermark | Same pixels as the cluster frame. |
+| 7 | A batch job running on the same cluster | Live frames stay quick, and the batch job still finishes. |
+
+**Step 3 — refine from the numbers**
+
+Change only what a measurement points to:
+
+- tile size (192 px), threshold (300 ms), and the first local share (0.34);
+- the slow rule (1.1x plus 50 ms, twice in a row) and the park times (30 s and 10 s);
+- the poll wait (100 ms), the call timeout (5 s) and the reply cap (32 MB) on a slow link; raw BGRA is
+  about 8 MB for a 1080p frame and 33 MB for 4K, so check whether tiles need compression;
+- the build check: the master checks the workers' build, but not the viewing machine's, which renders
+  tiles of the same frame.
+
+**Done when:** steps 1 and 2 pass, the numbers are in the §9.1 row and in a comment on #2200, and help
+(Distributed guide §10.1) matches any changed default. Then decide the order of #2336 (classic and deep
+families) and #2337 (look-ahead cache on workers) from the measured gain, and close epic #2195.
+
+**Effort:** high for the tests; xhigh if the results call for changes to the scheduling or cancel code.
 
 ### 8.2 Phase 5 — balanced rotation
 
@@ -711,7 +718,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2D | active: #1769 + #1759 merged (PR #2327); #1758 measured no-go, #2328 fixed and live-traced on both machines (`perf/present-overlap-1758`) | #2327 | Live trace 2026-12-22 (GT 710): #1769 and #1759 hold; #1758 adds latency, split off by the user's choice (reverted on `perf/frame-pipeline-2d`, rework on `perf/present-overlap-1758`). Filed #2325 (final frame slow to cancel), #2326 (DynamicResolution level 0 on ~95 ms pans). Full suite after the split 2026-12-22: 12,146 passed, 0 failed, 18 skipped (51 min). Left: the PR for #1769 and #1759 (opened); #1758 rework (overlap only when calculation is the bottleneck; count only the paced frame's Present) and its own live trace. |
 | 2E | done (2026-12-22) | #2334 | #1761: orbit move 15 → 2 property changes, frame refresh 49 → 0 when nothing changed. #1760: Math Plane 3D drags skip the quality AA (AA settle after), the AA now works (it was a no-op: #2330 for two more calculators), raster in row bands (1080p Mandelbulb mesh 54 → 21 ms). #1763: per-stage `PostStage` trace; full-res snapshot swaps instead of copying (4K plain 7.5 → 4.1 ms). #1764 survey (medium): box zoom and type switch clean; grade sliders and Mandelbrot colour edits block the UI thread (#2332); colour / parameter edits trigger unpaced (#2333). Full suite: 12,164 passed, 3 failed (S2302 flake #2312; S1765 pool-starvation flake, filed #2331; MathPlane3DHeavy drag, a real regression from the parallel raster, fixed by binning triangles per band), 18 skipped (51 min). Second suite after the fix: 12,166 passed, 1 failed (S2302, #2312), 18 skipped (52 min). RTX 5080 live trace (1280x728, High): Math Plane 3D drag frames one sample (2.2-2.6 ms calc), the AA settle (torus 18-24 ms, Mandelbulb mesh 37-72 ms) starts on each landing and the next move cancels it (474 of 544; stops p50 5 ms, p95 9 ms after the move), the last one lands; UI lag p95 ~1 ms; 3440x1297 2D pan with grid + watermark 112-120/s, post pipeline 1.3 ms, no full-res snapshot copy. GT 710 trace (over RDP, High): Math Plane 3D at RDP's 30-34/s (torus calc 4.6 ms, Present 25 ms), AA settles cancelled 6.8 ms p50 / 9.7 ms p95 after the next move, mesh settle 195 ms lands when the drag pauses; 3440x1303 2D pans 27-30/s from previews with finals ~1.1 s and gaps to 341 ms (the #2325 / #2326 pattern, not new); post pipeline 3.6-4 ms there. Left: the PR. |
 | 2F | done (2026-12-22) | #2335 | #2199: exact sub-rect cluster tiles for the physics / basin families (`ISubRectRender`, `TilePlanner.PlanImageSubRect`, host policy `SubRectTiling`; worker re-checks). 11 families tile pixel for pixel (`S2199SubRectTileParityTests`, incl. High AA: AltJitter now uses the frame's pixel); refused: solid blocks, BH DD edges, ring section view, BH / Wada GPU trace, Relief 3D, adaptive AA, adaptive HE, moire, position-dependent backdrops, stereo / depth; Microlensing (ray shooting) not tileable. In-process `--cluster-scale` on the 12-core dev box: Henon-Heiles 1280x720 1.58x (2 workers) / 1.31x (4); BH shadow 1080p 1.09x / 0.88x (each render already uses every core: gains need separate machines). #2198: look-ahead frame cache for region animations (App Settings, off by default): background renders of frame k = pose at k / fps (the batch video's rule), loop = LCM of the tracks' repeats, Wait / Drop, MB budget with eviction behind the playhead, fresh cache on any change (fingerprint of the poster request + colour map; nothing old presented after a change notice). `--animcacheprobe` (Henon-Heiles 640x360, 2 s loop): cached frames equal `BatchRenderer.RenderOneFrame` exactly; warm-up 98.8 s (1.65 s a frame, 60 frames shown meanwhile); cached loop plays 29.6 frames/s at 30 against 0.61 live. Found and fixed: `FractalParameters.Clone` dropped four User Bulb non-escaping DE settings. Full suite: 12,208 passed, 1 failed (S1668: the probe's `FF_ANIMCACHE_TYPE` missing from the env-var catalog, fixed), 18 skipped (51 min). PR #2335. RTX 5080 smoke (2026-12-22): cached physics frames far slower than live (first frame ~1 min): the cache rendered through the export request (region GPU render switch off, so CPU fp64, plus temporal AA) while live playback runs fp32 on the GPU. Fixed: App Settings *Render cached frames* (As the live view, default: live precision + Ctrl+G; As a batch video: exact `--batch --animation` frames), no temporal AA in either (a video frame runs none). Probe now installs the GPU backends: Spinning Binary 160x90 on the GT 710 Live 869 ms (GPU) vs Final 2337 ms (CPU). RTX 5080 re-check: first frame quick, but Spinning Binary still crawled while Three Body was smooth. Cause: built-in animations loop every 25 s (750 frames at 30 fps, about 6 GB at 1080p), so the 1 GB budget never held the loop and the cache rendered full-size frames for ever; Wait crawled at 1/30 s of animation per render. Fixed (user chose auto-fit): budget 0 = automatic (a quarter of RAM, 512 MB to 16 GB); frames cached at the size that fits the loop (down to 25%), bilinearly scaled up on present; a loop that fits fills coarse to fine (every 32nd frame, then halves) and plays in real time showing the nearest cached frame; status shows pass, time to full speed and size; Wait / Skip only for loops that cannot fit or have none. Also fixed: straight Drop never presented (render-time average skipped dropped frames, lead stayed 0). Probe (Spinning Binary spin-up, 750 frames, 320x180, GT 710): Live 2.4 s a frame on the GPU vs Final 14.6 s on the CPU; first pass in 55.6 s, real time from there. Left: user re-check on the RTX 5080. |
-| 2G | PR #2340 merged (2026-12-23); real-cluster test pending (§7.1.1) | #2340 | #2200: live cluster mode (opt-in, Remote Render form, session only). Heavy live frames of the exact sub-rect families (#2199) go to the selected master's workers: `live.submit` / `live.poll` / `live.take` / `live.cancel`, priority tiles, raw BGRA in the poll reply; this machine renders its share with the worker's code and covers failed, unclaimed and straggling tiles (first copy wins). Only CPU frames over the threshold (this machine's last measured cost, default 300 ms); a cluster slower than this machine twice parks for 30 s, no worker or a lost connection for 10 s. Cancel drops queued tiles at once, late tiles are refused, no tile of a superseded frame is drawn (`S2200LiveCluster*Tests`). `--liveclusterprobe` (in process, 12-core dev box, Henon-Heiles 1280x720): merged frames equal the frame in one piece; speed-up 1.10x with 2 workers, 1.16x with 4 (they share this machine's cores; separate machines are the real case, not tested: no cluster available, see §7.1.1). Found by the probe and fixed: worker tiles were refused on a master with no job store. Mutation checks: every guard killed by its test (the live retry flag is moot: a failed tile is completed at once). Full suite (xunit exe, verbose) 2026-12-22: 12,269 tests, 3 failed (S2302 #2312 and S2274 #2339 load flakes, pass alone; the S2200 park test timed out under load, now in the serial collection), 18 skipped, 52 min; the first run crashed the test host (AccessViolation in LA4, #2338, not this change) and caught a WinExe glob gap (S1455, fixed). Follow-ups filed: #2336 (classic / deep families on the live cluster), #2337 (look-ahead cache on workers). |
+| 2G | PR #2340 merged (2026-12-23); real-cluster test pending (§8.1b) | #2340 | #2200: live cluster mode (opt-in, Remote Render form, session only). Heavy live frames of the exact sub-rect families (#2199) go to the selected master's workers: `live.submit` / `live.poll` / `live.take` / `live.cancel`, priority tiles, raw BGRA in the poll reply; this machine renders its share with the worker's code and covers failed, unclaimed and straggling tiles (first copy wins). Only CPU frames over the threshold (this machine's last measured cost, default 300 ms); a cluster slower than this machine twice parks for 30 s, no worker or a lost connection for 10 s. Cancel drops queued tiles at once, late tiles are refused, no tile of a superseded frame is drawn (`S2200LiveCluster*Tests`). `--liveclusterprobe` (in process, 12-core dev box, Henon-Heiles 1280x720): merged frames equal the frame in one piece; speed-up 1.10x with 2 workers, 1.16x with 4 (they share this machine's cores; separate machines are the real case, not tested: no cluster available, see §7.1.1). Found by the probe and fixed: worker tiles were refused on a master with no job store. Mutation checks: every guard killed by its test (the live retry flag is moot: a failed tile is completed at once). Full suite (xunit exe, verbose) 2026-12-22: 12,269 tests, 3 failed (S2302 #2312 and S2274 #2339 load flakes, pass alone; the S2200 park test timed out under load, now in the serial collection), 18 skipped, 52 min; the first run crashed the test host (AccessViolation in LA4, #2338, not this change) and caught a WinExe glob gap (S1455, fixed). Follow-ups filed: #2336 (classic / deep families on the live cluster), #2337 (look-ahead cache on workers). |
 | 2H | **PR #2343 merged (2026-12-23)** | - | #2261: ColorGen outcome inputs (fate, time, steps, final state, monitors, energy drift) on one per-pixel record for all ten physics types, CPU and GPU traces. #2262: shared fate shading, final angle and categorical drives. #2267: `CategoryColors` / `CategoryShade` / `PrimeBandColors` / `PeriodColors` per region and the legend with shares under Params. #1525: Billiard Rays `ray…` inputs on the same record. As built: Physics-DSL-DesignPlan §8.13-§8.16. Checks: pixel comparison per family and theme (`S2261`, `S2262`, `S2267`, `S1525` tests); 294 preset / theme renders of the categorical types hash the same after #2262 as after #1525. Full suite (xunit exe, verbose) 2026-12-23: 12,427 tests, 5 failed, 18 skipped, 53 min. The 5 are load flakes that pass alone, three runs of three: S2302 (#2312) and four S1759 pacer tests (#2342, filed). RTX 5080 smoke test green (user, 2026-12-23). |
 | 2I | **PR #2345 merged (2026-12-23)** | #2345 | #2266: *Two Channels* theme kind, shared with Dual Orbit; as built: Physics-DSL-DesignPlan §8.17. FTLE x time waits for #2149. #2268: Math Plane `cloud` statement and the shared density accumulator (F-H, `Engine/Models/DensityAccumulator.cs`); as built: §8.18. Full suite (xunit exe, verbose) 2026-12-23: 12,488 tests, 2 failed, 18 skipped, 52 min. Both pass alone, three runs of three: S2302 (#2312) and the periodic-interior early-out time limit (#2344, filed; cause not proven). RTX 5080 smoke test green (user, 2026-12-23). |
 | 3A | **PR #2346 merged (2026-12-23)** | #2346 | #2285: shared basin measures (F-B, `Engine/Models/BasinMeasures.cs`), fields, readout, `--basin-stats`; as built: Physics-DSL-DesignPlan §8.19. #2264 (C4): outline, entropy shade, three-outcome marker; §8.20. Billiard Rays left out (a pixel mixes rays of several gates). Full suite (xunit exe, verbose) 2026-12-23: 12,554 tests, 1 failed, 18 skipped, 52 min; the failure is S2302 (#2312), which passes alone three runs of three. RTX 5080 smoke green. |
@@ -731,9 +738,9 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 3O | **done** (2026-12-26) | #2400 | `feat/control-center-theme-3o`, one commit per issue. Built: #2111, #780 (the Library already exported one item; added: a .json file into one kind), #1245 (F8 pause / resume, Shift+F8 stop, one clock for every live animation), #2361 (the GPU draws the Painted themes' channel overflow, which is their look; Solar Wind MOD matches the CPU; Pastelly no longer divides by the distance). Full suite 14,345 passed, 0 failed; RTX 5080 smoke test green. |
 | 3P | **done** (2026-12-27) | #2401 | `feat/forms-3p`, one commit per issue. Built: #872 (every part of a random theme has its own switch, not just the stops), #1438 (the Julia morph path is a clickable list that can be cleared and saved with a region; a Julia morph video, slideshow and batch motion flies through it; Detect period can box the minibrot). Full suite 14,424 passed, 0 failed; RTX 5080 smoke test green. |
 | 3Q | **active** | - | `feat/docs-3q`, one commit per issue: #533, #1474. Built: #533 (audio docs checked against the code; #2402 and #2403 found on the way), #1474. The user added #2402 and #2403 to this batch, both built. |
-| 3R | waiting: after 3A-3Q, needs a cluster | - | Test and refine the live tile cluster (#2200). See §7.1.1. |
 | 4 | - | - | See §8.1. |
 | 4U-A..4U-H | confirmed (2026-12-24); after Phase 4 | - | Phase 4U, §8.1a. On "File issues": the epic, U-S1, U-S2, U1, U7; the 3O / 3P moves in the issues (labels or comments) and #1276 closed as superseded. |
+| 3R | waiting: after Phase 4U, before Phase 5; needs a cluster (hardware being bought) | - | Test and refine the live tile cluster (#2200). See §8.1b. |
 | HW | - | - | Next session on the RTX 5080 box. |
 
 ### 9.2 Intake (bugs and issues filed after 2026-12-16)
@@ -762,8 +769,8 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2325 | 2026-12-22 batch 2D live trace: a cancelled full-resolution final took ~890 ms to stop | 2E or later (high) |
 | #2326 | 2026-12-22 batch 2D live trace: DynamicResolution starts ~95 ms pan frames at level 0; the pacer cancels most | 2E or later (high) |
 | #2328 | 2026-12-22 #1758 rework: the pacer counted a follow-on stage's landing as its own (two paced jobs on 3D drags) | 2D, fixed on `perf/present-overlap-1758` |
-| #2336 | 2026-12-22 batch 2G (#2200 follow-up): live cluster mode for the classic and deep families (exact sub-rect tiles, one shared reference orbit per frame) | after §7.1.1 (order set by its numbers; xhigh) |
-| #2337 | 2026-12-22 batch 2G (#2200 follow-up): animation look-ahead cache rendering frames on workers (measure first) | after §7.1.1 (order set by its numbers; high) |
+| #2336 | 2026-12-22 batch 2G (#2200 follow-up): live cluster mode for the classic and deep families (exact sub-rect tiles, one shared reference orbit per frame) | after §8.1b (order set by its numbers; xhigh) |
+| #2337 | 2026-12-22 batch 2G (#2200 follow-up): animation look-ahead cache rendering frames on workers (measure first) | after §8.1b (order set by its numbers; high) |
 | #2338 | 2026-12-22 batch 2G full suite: test host crash, AccessViolation in `MandelbrotCalculator.LaTailStep4` (also 2026-12-12); about 690 tests never ran | next flake / deep-zoom batch (xhigh); can crash the app too |
 | #2339 | 2026-12-22 batch 2G full suite: S2274 Vulkan ODE layout parity differs under load (passes alone) | 1B-style flake work (high) |
 | #2342 | 2026-12-23 batch 2H full suite: S1759 pacer keep tests, the watchdog does not fire within 2 s under load (passes alone) | 1B-style flake work (high) |
