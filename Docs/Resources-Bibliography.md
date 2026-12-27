@@ -310,9 +310,11 @@ finite-size-Lyapunov literature, which these entries anchor.
   the arXiv abstract page 2026-12-02). The abstract page lists the related DOI
   [10.1142/S0218127425300241](https://doi.org/10.1142/S0218127425300241) but no journal reference; the
   journal details were not checked. A catalogue of ODE and map systems with fractal and Wada basins.
-  FF cites it for the ODE deep-zoom spike (#2133, `Theoretical-Fractal-RnD.md` §3.9). A web search
-  summary suggested some basins there look fractal but are smooth below ~10⁻¹⁶; that claim was **not**
-  checked against the paper and must be read before #2133 relies on it.
+  FF cites it for the ODE deep-zoom spike (#2133,
+  [ODE-Deep-Zoom-Spike.md](Technical/ODE-Deep-Zoom-Spike.md)). Read on 2026-12-27 (arXiv v2): its remark that some
+  basins look fractal but are smooth below ~10⁻¹⁶ is about dissipative systems only (magnetic pendulum, slim fractals), for
+  which it cites [Motter et al. 2013](#motter-2013-doubly-transient) and [Chen et al. 2017](#chen-2017-slim-fractals). It
+  makes no such claim for Hénon–Heiles.
 - **Helena E. Nusse, James A. Yorke.** *Wada basin boundaries and basin cells.* Physica D 90, 1996.
   Wada (three-or-more-way) exit basins.
 
@@ -1302,6 +1304,87 @@ Record checked, text not read:
   Störmer follow-up.
 
 <a id="double-slit-fractals"></a>
+
+<a id="ode-deep-zoom"></a>
+
+**Deep zoom into the fate boundaries of a flow (#2133)**
+
+Used by the spike [ODE-Deep-Zoom-Spike.md](Technical/ODE-Deep-Zoom-Spike.md) and its prototype
+`Probes/OdeDeepZoom.cs`, `Probes/OdeDeepZoomProbe.cs`. Records checked on Crossref or arXiv on 2026-12-27. The first group
+was read, wholly or in the parts named; of the second only the record was checked. The method starts from the escape-time
+one as [mathr 2021](#mathr-deep-zoom-2021) explains it, with Pauldelbrot's glitch test; the test system is
+[Hénon & Heiles 1964](#henon-heiles-1964).
+
+- <a id="chen-2017-slim-fractals"></a>**Xiaowen Chen, Takashi Nishikawa, Adilson E. Motter.** *Slim Fractals: The Geometry
+  of Doubly Transient Chaos.* Physical Review X 7 (2), 021040, 2017. DOI
+  [10.1103/PhysRevX.7.021040](https://doi.org/10.1103/PhysRevX.7.021040);
+  [arXiv:1705.02349](https://arxiv.org/abs/1705.02349). Sections III and IV and appendices D and F were read. FF use: the
+  roulette potential S2 with its friction, launch line and published lengths (1.42e-15, 1.0e-16) as the independent check of
+  the spike's numbers, and the idea of a dimension that depends on the resolution. Prior art: they follow basin boundaries to
+  1e-27, every trajectory on its own in quadruple precision.
+- <a id="motter-2013-doubly-transient"></a>**Adilson E. Motter, Márton Gruiz, György Károlyi, Tamás Tél.** *Doubly
+  Transient Chaos: Generic Form of Chaos in Autonomous Dissipative Systems.* Physical Review Letters 111 (19), 194101,
+  2013. DOI [10.1103/PhysRevLett.111.194101](https://doi.org/10.1103/PhysRevLett.111.194101);
+  [arXiv:1310.4209](https://arxiv.org/abs/1310.4209). Read. FF use: why a system with friction and no drive has a boundary
+  whose dimension falls with depth.
+- <a id="hernandez-holman-2021"></a>**David M. Hernandez, Matthew J. Holman.** *enckehh: an integrator for gravitational
+  dynamics with a dominant mass that achieves optimal error behaviour.* Monthly Notices of the Royal Astronomical Society
+  502 (1), 556–563, 2021. DOI [10.1093/mnras/staa3945](https://doi.org/10.1093/mnras/staa3945);
+  [arXiv:2010.13907](https://arxiv.org/abs/2010.13907). Equations 1–7 were read: Encke's method, the offset of a body from a
+  reference orbit integrated without subtracting nearly equal numbers. Prior art for step 2 of the spike's method.
+- <a id="bartram-wittig-2021"></a>**Peter Bartram, Alexander Wittig.** *Terrestrial exoplanet simulator: an error optimal
+  planetary system integrator that permits close encounters.* Monthly Notices of the Royal Astronomical Society 504 (1),
+  678–691, 2021. DOI [10.1093/mnras/stab896](https://doi.org/10.1093/mnras/stab896);
+  [arXiv:2102.00465](https://arxiv.org/abs/2102.00465). Section 2.1 was read: Encke's method and "rectification", replacing
+  the reference orbit when the offset has grown, the counterpart of rebasing.
+- <a id="biscani-izzo-2021"></a>**Francesco Biscani, Dario Izzo.** *Revisiting high-order Taylor methods for astrodynamics
+  and celestial mechanics.* Monthly Notices of the Royal Astronomical Society 504 (2), 2614–2628, 2021. DOI
+  [10.1093/mnras/stab1032](https://doi.org/10.1093/mnras/stab1032);
+  [arXiv:2105.00800](https://arxiv.org/abs/2105.00800). Section 2.2 was read: the order and step rules of
+  [Jorba & Zou 2005](#jorba-zou-2005), which FF uses without the safety factor.
+- <a id="altmann-portela-tel-2013"></a>**Eduardo G. Altmann, Jefferson S. E. Portela, Tamás Tél.** *Leaking chaotic
+  systems.* Reviews of Modern Physics 85 (2), 869–918, 2013. DOI
+  [10.1103/RevModPhys.85.869](https://doi.org/10.1103/RevModPhys.85.869);
+  [arXiv:1208.0254](https://arxiv.org/abs/1208.0254). Read in part. FF use: the relation it calls the Kantz–Grassberger
+  formula, dimension along the unstable direction = 1 − (escape rate) / (Lyapunov exponent on the saddle), as the check of
+  the counted dimension. That the same number is the dimension of the boundary along a line of launches is FF's reading, not
+  a statement found there.
+- <a id="nieto-2020"></a>**Alexandre R. Nieto, Euaggelos E. Zotos, Jesús M. Seoane, Miguel A. F. Sanjuán.** *Measuring the
+  transition between nonhyperbolic and hyperbolic regimes in open Hamiltonian systems.* Nonlinear Dynamics 99 (4),
+  3029–3039, 2020. DOI [10.1007/s11071-019-05433-4](https://doi.org/10.1007/s11071-019-05433-4);
+  [arXiv:1911.01756](https://arxiv.org/abs/1911.01756). Read for its energies. FF use: the energy above which Hénon–Heiles has no stable
+  islands left (about 0.2309), so which of the spike's energies lie on which side.
+- <a id="zotos-2017-henon-heiles"></a>**Euaggelos E. Zotos.** *An overview of the escape dynamics in the Hénon–Heiles
+  Hamiltonian system.* Meccanica 52 (11–12), 2615–2630, 2017. DOI
+  [10.1007/s11012-017-0647-8](https://doi.org/10.1007/s11012-017-0647-8);
+  [arXiv:1709.04360](https://arxiv.org/abs/1709.04360). Read for its dimensions. Prior art: the boundary dimension on a line
+  against energy, which goes to 1 at the escape energy; no value at E = 0.25 was found in it.
+
+Record checked, text not read:
+
+- <a id="jorba-zou-2005"></a>**Àngel Jorba, Maorong Zou.** *A Software Package for the Numerical Integration of ODEs by
+  Means of High-Order Taylor Methods.* Experimental Mathematics 14 (1), 99–117, 2005. DOI
+  [10.1080/10586458.2005.10128904](https://doi.org/10.1080/10586458.2005.10128904). Origin of the order and step rules,
+  taken here through [Biscani & Izzo](#biscani-izzo-2021).
+- <a id="kantz-grassberger-1985"></a>**H. Kantz, P. Grassberger.** *Repellers, semi-attractors, and long-lived chaotic
+  transients.* Physica D 17 (1), 75–86, 1985. DOI
+  [10.1016/0167-2789(85)90135-6](https://doi.org/10.1016/0167-2789(85)90135-6). Origin of the relation taken through
+  [Altmann, Portela & Tél](#altmann-portela-tel-2013).
+- <a id="lau-finn-ott-1991"></a>**Yun-Tung Lau, John M. Finn, Edward Ott.** *Fractal dimension in nonhyperbolic chaotic
+  scattering.* Physical Review Letters 66 (8), 978–981, 1991. DOI
+  [10.1103/PhysRevLett.66.978](https://doi.org/10.1103/PhysRevLett.66.978). [Chen et al.](#chen-2017-slim-fractals) cite it
+  for a dimension that grows with depth when stable islands are present; the spike looked for that and did not see it.
+- <a id="knuth-1975-backtrack"></a>**Donald E. Knuth.** *Estimating the efficiency of backtrack programs.* Mathematics of
+  Computation 29 (129), 122–136, 1975. DOI
+  [10.1090/S0025-5718-1975-0373371-6](https://doi.org/10.1090/S0025-5718-1975-0373371-6). The size of a tree estimated from
+  random paths down it; the spike's box count is a population version.
+- <a id="grassberger-2002-winners"></a>**Peter Grassberger.** *Go with the winners: a general Monte Carlo strategy.*
+  Computer Physics Communications 147 (1–2), 64–70, 2002. DOI
+  [10.1016/S0010-4655(02)00205-9](https://doi.org/10.1016/S0010-4655(02)00205-9). The population form of the same idea.
+- <a id="gimeno-2023"></a>**Joan Gimeno, Àngel Jorba, Marc Jorba-Cuscó, Narcís Miguel, Maorong Zou.** *Numerical
+  integration of high-order variational equations of ODEs.* Applied Mathematics and Computation 442, 127743, 2023. DOI
+  [10.1016/j.amc.2022.127743](https://doi.org/10.1016/j.amc.2022.127743). Prior art by its title: carrying a whole
+  neighbourhood along one orbit, of which the spike's matrix is the first order.
 
 ### Dynamical systems platform
 
