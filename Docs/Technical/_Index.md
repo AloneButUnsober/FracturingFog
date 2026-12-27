@@ -44,6 +44,7 @@ system. The codebase is a single .NET 10 solution.
 | Particles coloured by fate: dust, spacecraft, stars, rings (foundation F-G) | [Solar-System Fates Spike](Solar-System-Fates-Spike.md) (#2286) |
 | Zooming into the basins of a differential equation past double precision | [ODE Deep Zoom Spike](ODE-Deep-Zoom-Spike.md) (#2133) |
 | The Mandelbrot set as a gravitational lens (magnification maps, sky through the fractal) | [Mandelbrot Lens Spike](Mandelbrot-Lens-Spike.md) (#2131) |
+| A Buddhabrot with a phase per visit (period map) | [Spectral Buddhabrot Spike](Spectral-Buddhabrot-Spike.md) (#2132) |
 | Touching the calculator generator                          | [CalculatorGen Architecture](CalculatorGen-Architecture.md) and [Authoring](CalculatorGen-Authoring.md) |
 | Tracking the GPU JIT / perturbation roadmap                | [Performance Development Plan](Performance-DevelopmentPlan.md) |
 | Closing GPU/CPU parity gaps — phase/slice order            | [GPU Parity Development Plan](GPU-Parity-DevelopmentPlan.md) (tracker #1173) |

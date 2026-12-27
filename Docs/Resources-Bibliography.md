@@ -1436,6 +1436,29 @@ rebasing and bilinear steps.
   Gravitational Lensing.* Trends in Mathematics, 23–38, 2018. DOI
   [10.1007/978-3-319-70154-7_2](https://doi.org/10.1007/978-3-319-70154-7_2). Named in the prior-art notes of the spike.
 
+<a id="spectral-buddhabrot"></a>
+
+**Buddhabrot with a phase per visit (#2132)**
+
+Used by the spike [Spectral-Buddhabrot-Spike.md](Technical/Spectral-Buddhabrot-Spike.md) and its prototype `Probes/SpectralBuddhabrot.cs`,
+`Probes/SpectralBuddhabrotGpu.cs`, `Probes/SpectralBuddhabrotProbe.cs`; slice #2413. It builds on [Melinda Green's Buddhabrot](#green-buddhabrot). A
+forum post with a related proposal is listed under *Citations awaiting verification*.
+
+- <a id="levnajic-mezic-2015"></a>**Zoran Levnajić, Igor Mezić.** *Ergodic theory and visualization. II. Fourier mesochronic plots visualize
+  (quasi)periodic sets.* Chaos 25 (5), 053105, 2015. DOI [10.1063/1.4919767](https://doi.org/10.1063/1.4919767);
+  [arXiv:0808.2182](https://arxiv.org/abs/0808.2182) (2008, with *Harmonic mesochronic plots* in the title), of which the definition and the
+  convergence section were read on 2026-12-27. Journal record from Crossref. FF use: the harmonic time average, the mean of
+  exp(2πikω) f along an orbit, which vanishes where the orbit does not have that frequency. They draw it over the starting point of
+  measure-preserving maps; the spike collects the same sum where the orbits of z² + c go.
+- <a id="levnajic-mezic-2010"></a>**Zoran Levnajić, Igor Mezić.** *Ergodic theory and visualization. I. Mesochronic plots for visualization of
+  ergodic partition and invariant sets.* Chaos 20 (3), 033114, 2010. DOI [10.1063/1.3458896](https://doi.org/10.1063/1.3458896);
+  [arXiv:0805.4221](https://arxiv.org/abs/0805.4221). First part of the same work; only the record was checked.
+- <a id="vinck-2010"></a>**Martin Vinck, Marijn van Wingerden, Thilo Womelsdorf, Pascal Fries, Cyriel M. A. Pennartz.** *The pairwise phase
+  consistency: A bias-free measure of rhythmic neuronal synchronization.* NeuroImage 51 (1), 112–122, 2010. DOI
+  [10.1016/j.neuroimage.2010.01.073](https://doi.org/10.1016/j.neuroimage.2010.01.073). Record from Crossref; known from its abstract, the
+  text was not read. FF use: the squared length of a sum of N unit phases is too large by N on average, and pairs of different visits give the
+  unbiased measure ("coherence squared" in the report).
+
 ### Dynamical systems platform
 
 <a id="dynamical-systems-platform"></a>
@@ -3287,6 +3310,13 @@ entry above completed or corrected.
   978-0-321-48681-3), §6.1.1 "Directed Acyclic Graphs for Expressions". Checked 2026-12-04: the §6.1.1 title in the publisher's table of contents of the updated
   2nd edition. Not checked: the first printing's year (2006 or 2007), page numbers and the text of the
   section. FF claims nothing new here.
+
+- **FractalForums thread *Buddhabrot on GPU*** (programming board,
+  <http://www.fractalforums.com/programming/buddhabrot-on-gpu/60/>), **author not known, post not read** — a search summary says that a post of 2010 proposes
+  treating each point of the Buddhabrot as a wave, an amplitude times a complex exponential whose frequency comes from the iteration count or the
+  period, turned into a colour. This is the closest earlier idea found for the phase per visit of the spike #2132. On 2026-12-27 the forum
+  answered with a database error and the archived copy could not be reached. Read it, and credit its author, before #2413 ships.
+  Added 2026-12-27 (#2132).
 
 - **H. J. Witt, Astronomy & Astrophysics 236, 311, 1990** — used for the complex lens equation in the spike #2131 (see
   [the entry](#witt-1990)). The title and last page are not confirmed: no Crossref record was found on 2026-12-27, and the paper is
