@@ -188,17 +188,15 @@ weights. The music pacing is saved with the Fractured Waves settings when you Sa
 
 How the beats and the timer work together:
 
-- The timer stays on as an upper limit, so a silent or beatless source still moves on. A theme changes
-  at its beat count or after its share of the region time, whichever comes first. For slow counts, raise
-  **Time per region** as well (switch to On a timer to see it).
-- A region also ends after three themes (eight with **More Colors**). With 8 beats per theme that is 24
-  beats, so 32 beats per region is not reached. Lower *Beats per region*, raise *Beats per theme* or use
-  More Colors to choose which one decides.
-- The beats drive **Image** and **Animation** slideshows. A **Video** slideshow keeps its leg length and
-  does not follow the beats yet.
-- *Fade length* is saved, but fades keep the timer lengths (Theme fade / Region fade) for now.
-
-The last three are tracked in [#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403).
+- While beats arrive, the beats decide: a theme lasts its beat count and a region its beat count, however long
+  that takes. The number of themes per region (three, or eight with **More Colors**) does not count then.
+- When no beat has come for 4 seconds, the timer takes over with the lengths set under *On a timer*, so a silent
+  source still moves on. The next beat gives the lead back to the music.
+- *Fade length* (Fade × beat) times both fades from the tempo, never shorter than 120 ms. Until a tempo is known,
+  Theme fade and Region fade apply.
+- The beats drive **Image** and **Animation** slideshows. A **Video** slideshow moves on with its legs, set under
+  Motion, so the form does not offer the music there. Parameters bound to the music follow it in every type.
+- **Lock Region** holds the region; the themes go on changing on their beats.
 
 **Seed** (both modes): 0 = a fresh order every run; any other number plays the same region order
 (and the same random themes) every time, live, video and `--batch` alike.
@@ -445,7 +443,7 @@ The Fractured Waves form listens while it is open and shows the detector's **flu
 
 A region change resets the theme counter so both events never fire on the same beat.
 
-The timer and the number of themes per region can end a theme or region earlier: see [Pacing](#pacing).
+When the beats stop, the timer takes over: see [Pacing](#pacing).
 
 ### BPM
 
@@ -489,8 +487,7 @@ Steer which instruments drive the beat detector. Boost Bass to lock onto kick dr
 
 Range 0.10 – 2.00, default 0.75. Cross-fade duration as a fraction of one detected beat. Hard minimum of 120 ms even at high BPM.
 
-At present the value is saved but not used: fades keep the timer lengths, Theme fade and Region fade
-([#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403)).
+It needs a tempo: until one is known, or when the beats stop, fades last as long as Theme fade and Region fade say.
 
 ---
 
@@ -503,8 +500,7 @@ At present the value is saved but not used: fades keep the timer lengths, Theme 
 - Beats per Theme: 4 (≈ 1 bar)
 - Beats per Region: 32 (≈ 8 bars)
 - Band weights: Bass 150, others 100
-- Theme fade / Region fade: 300 ms (set under On a timer)
-- **More Colors** on (up to eight themes per region, so the 32 beats are reached)
+- Fade × beat: 0.5
 - Start Spotify, hit Slideshow.
 
 Result: theme flips every bar, region every 8 bars, all snapped to the kick.
@@ -516,8 +512,9 @@ Result: theme flips every bar, region every 8 bars, all snapped to the kick.
 - Beats per Theme: 16
 - Beats per Region: 64
 - Band weights: Bass 80, Low-Mid 120, Mid 120, High-Mid 100, High 80
-- Time per region: 120 s or more, so the timer does not cut in first
-- Theme fade / Region fade: 4000 ms (long cross-fades match the mood)
+- Fade × beat: 1.25 (long cross-fades match the mood)
+- Time per region: 120 s and Theme fade / Region fade: 4000 ms (set under On a timer). A drone can go more than 4
+  seconds without a beat, and the timer leads then.
 
 ### Scenario 3 — Showcase video that can be repeated
 
@@ -557,10 +554,11 @@ video, and use that file.
 - The detector reports onsets, not just downbeats — for pure 4/4 downbeat sync, set Beats per Theme to 4 (≈ 1 bar) rather than 1.
 
 **The region changes before its beat count is reached.**
-- It has shown its three themes, or the timer ran out. See [Pacing](#pacing).
+- No beat was heard for 4 seconds, so the timer took over. Raise the sensitivity, or Time per region. See
+  [Pacing](#pacing).
 
 **The music has no effect on a Video slideshow.**
-- Only Image and Animation slideshows follow the beats ([#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403)). Parameters bound to the music still move.
+- Only Image and Animation slideshows follow the beats; a Video slideshow moves on with its legs. Parameters bound to the music still move.
 
 **Audio cuts out mid-slideshow.**
 - File mode: end-of-file ends silently. Switch source or pick another file.
@@ -568,8 +566,8 @@ video, and use that file.
 - Mic: input device changed (e.g., headset unplugged). Reopen Fractured Waves.
 
 **Cross-fades feel wrong tempo.**
-- Set Theme fade and Region fade under **On a timer**: 300 ms is snappy, 3000 ms cinematic. *Fade × beat* is
-  meant to do this from the tempo, but is not used yet ([#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403)).
+- Set **Fade × beat**: 0.5 is snappy, 1.25 and up is cinematic. When no tempo is found, Theme fade and Region fade
+  under **On a timer** apply.
 
 **The Fractal synth makes no sound.**
 - Tick **Play fractal synth audio to speakers**. On Linux and macOS it cannot be heard, only followed.

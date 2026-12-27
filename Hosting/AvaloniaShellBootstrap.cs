@@ -923,7 +923,7 @@ namespace FracturingFog.Hosting
             s_shell.GetAudioBeatCadence = () =>
             {
                 var s = AudioSettingsStore.Load();
-                return (Math.Max(1, s.BeatsPerTheme), Math.Max(1, s.BeatsPerRegion));
+                return (Math.Max(1, s.BeatsPerTheme), Math.Max(1, s.BeatsPerRegion), Math.Clamp(s.FadeBeatFraction, 0.05, 8.0));
             };
             // #259 audio-reactive expansion — pure getter for the modulation
             // source (no side effects) plus an ensure-started hook the shell

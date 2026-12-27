@@ -258,6 +258,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         LoadWorkingIntoBindings();
         // The host seeds the toggle from the active preset (#1545); a resumed form keeps its own.
         if (resume == null) _audioReactive = audioReactive;
+        _listening = UsesMusic;
 
         OkCommand = ReactiveCommand.Create(() => { Commit(); });
         CancelCommand = ReactiveCommand.Create(() => { });
@@ -568,7 +569,9 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(TimingEnabled));
             this.RaisePropertyChanged(nameof(IsTimer));
             this.RaisePropertyChanged(nameof(IsMusic));
-            ListeningChanged?.Invoke(this, value);
+            this.RaisePropertyChanged(nameof(UsesMusic));
+            this.RaisePropertyChanged(nameof(UsesTimer));
+            SyncListening();
             MarkDirty();
         }
     }
@@ -576,6 +579,13 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     public bool IsTimer { get => !_audioReactive; set { if (value) AudioReactive = false; } }
     public bool IsMusic { get => _audioReactive; set { if (value) AudioReactive = true; } }
     public bool TimingEnabled => !_audioReactive;
+
+    /// <summary>#2403 — beats pace the Image and Animation slideshows only. A Video slideshow
+    /// keeps its leg length, so the form does not offer the music there; the preset's choice
+    /// is kept for when the type changes back.</summary>
+    public bool UsesMusic => _audioReactive && !IsVideo;
+    public bool UsesTimer => !UsesMusic;
+    public bool CanFollowMusic => !IsVideo;
 
     public int TotalDisplaySec
     {
@@ -680,6 +690,15 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     /// the music picked or cleared). The host starts capture for the mini analyzer.</summary>
     public event EventHandler<bool>? ListeningChanged;
 
+    // The type and the preset change it too, not only the Pacing switch (#2403).
+    private bool _listening;
+    private void SyncListening()
+    {
+        if (_listening == UsesMusic) return;
+        _listening = UsesMusic;
+        ListeningChanged?.Invoke(this, _listening);
+    }
+
     /// <summary>Live beat source for the mini analyzer (host-supplied).</summary>
     public Func<IBeatSource?>? LiveSource { get; set; }
 
@@ -701,7 +720,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     /// <summary>Refresh the mini analyzer (host timer, ~20 Hz, Follow the music only).</summary>
     public void TickMeters()
     {
-        if (!IsMusic) return;
+        if (!UsesMusic) return;
         IBeatSource? live;
         try { live = LiveSource?.Invoke(); } catch { live = null; }
         bool capturing;
@@ -1517,7 +1536,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         if (!_universeKnown && regions == 0) return string.Empty;
         string count = $"{regions} region{(regions == 1 ? "" : "s")}";
         if (regions == 0) return "no regions";
-        if (_audioReactive) return $"{count} · length follows the music";
+        if (UsesMusic) return $"{count} · length follows the music";
         double perRegion = IsVideo ? VideoRead.SecondsPerLeg : _totalDisplaySec;
         return $"{count} · ≈ {FormatDuration(regions * perRegion)} per cycle";
     }
@@ -1560,7 +1579,7 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
     private void RefreshStepSummaries(int regions)
     {
         Steps[(int)SlideshowStep.What].Summary = !_universeKnown && regions == 0 ? "" : $"{regions} region{(regions == 1 ? "" : "s")}";
-        Steps[(int)SlideshowStep.Pacing].Summary = _audioReactive ? $"music · {_beatsPerRegion} beats" : $"timer · {_totalDisplaySec} s";
+        Steps[(int)SlideshowStep.Pacing].Summary = UsesMusic ? $"music · {_beatsPerRegion} beats" : $"timer · {_totalDisplaySec} s";
         string speed = IsCustomVideoSpeed ? $"{VideoCustomSeconds:0.#} s" : VideoSpeedPreset;
         Steps[(int)SlideshowStep.Motion].Summary = $"{MotionShort[Math.Clamp(_videoMotionIndex, 0, MotionShort.Length - 1)]} · {speed}";
         Steps[(int)SlideshowStep.Look].Summary = (_postFxEnabled ? "snapshot on" : "snapshot off") + (_sweepEnabled ? " · sweep" : "");
@@ -1608,6 +1627,10 @@ public sealed class SlideshowSettingsViewModel : ViewModelBase
         foreach (var c in TypeCards) c.Sync(c.Index == (int)_type);
         this.RaisePropertyChanged(nameof(IsImage));
         this.RaisePropertyChanged(nameof(IsVideo));
+        this.RaisePropertyChanged(nameof(UsesMusic));
+        this.RaisePropertyChanged(nameof(UsesTimer));
+        this.RaisePropertyChanged(nameof(CanFollowMusic));
+        SyncListening();
         this.RaisePropertyChanged(nameof(IsAnimation));
         this.RaisePropertyChanged(nameof(AnimationsActive));
         this.RaisePropertyChanged(nameof(ShowEnableAnimationsToggle));

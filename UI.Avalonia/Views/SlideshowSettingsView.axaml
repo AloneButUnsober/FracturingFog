@@ -294,7 +294,9 @@
 
                         <!-- ═════ Pacing ═════ -->
                         <StackPanel IsVisible="{Binding IsStepPacing}" Spacing="12">
-                            <Border Classes="segbar" HorizontalAlignment="Left">
+                            <TextBlock Classes="note" IsVisible="{Binding !CanFollowMusic}" TextWrapping="Wrap"
+                                       Text="A Video slideshow moves on with its legs (set them under Motion), not with the beats. Parameters bound to the music still follow it." />
+                            <Border Classes="segbar" HorizontalAlignment="Left" IsVisible="{Binding CanFollowMusic}">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton Classes="seg" GroupName="SlideshowPace" Content="⏱ On a timer" IsChecked="{Binding IsTimer, Mode=TwoWay}"
                                                  ToolTip.Tip="Each region and theme shows for a set time." />
@@ -303,7 +305,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Classes="card" IsVisible="{Binding IsTimer}">
+                            <Border Classes="card" IsVisible="{Binding UsesTimer}">
                                 <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
                                     <TextBlock Grid.Row="0" Classes="label" Text="Time per region (s)" />
                                     <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="3" Maximum="600" Increment="1"
@@ -321,7 +323,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Classes="card" IsVisible="{Binding IsMusic}">
+                            <Border Classes="card" IsVisible="{Binding UsesMusic}">
                                 <StackPanel Spacing="10">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -486,7 +488,7 @@
                                         </StackPanel>
                                         <CheckBox Content="Loop at the leg boundary" IsChecked="{Binding AdaptiveSweepLoop, Mode=TwoWay}"
                                                   ToolTip.Tip="Restart the sweep at each leg instead of stopping at the end value." />
-                                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsMusic}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding UsesMusic}">
                                             <TextBlock Classes="label" Text="Beats per cycle" Width="200" />
                                             <NumericUpDown Minimum="0.0625" Maximum="32" Increment="0.25" FormatString="0.##"
                                                            Value="{Binding AdaptiveSweepBeatFraction, Mode=TwoWay}"

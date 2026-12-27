@@ -270,14 +270,15 @@ every type with, say, an angle knob.
 | Recipes | #1434 | §5.1 |
 | Live analyzer, one shared binding card | #2084 | `AudioBindingEditor`, `IBeatDetectorTuning` |
 | Recording live audio to a file | #773 | `AudioRecorder`, `AudioRecordingControl` |
+| Beats alone pace the slideshow while they arrive; fades follow the tempo | #2403 | `MusicPacing`, `SlideshowEngine` |
 | The Fractal synth source plays again, with a drum on the beat | #2402 | `FractalSynth`, `IFractalSynthPlayer`, `AudioCaptureDriver.Synth` |
 
 A new consumer must be added to `AnyAudioConsumerActive`, or capture stops while it is still listening.
 
 ### 5.3 Still open
 
-- Slideshow music pacing: Fade × beat is unused, Video slideshows ignore the beats, and the themes per region
-  end a region before its beat count (#2403).
+- A Video slideshow does not follow the beats: its legs have a set length (the form says so, #2403).
+- `--batch --slideshow --audio` keeps the preset's timer; the beats do not move the regions there.
 - System sound on macOS needs a virtual audio device.
 
 ## 6. Cross-references

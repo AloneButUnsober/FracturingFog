@@ -111,7 +111,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Beat-skip cadence pushed onto the SlideshowEngine when an
     /// audio-reactive slideshow starts. Host loads from
     /// <c>AudioSettingsStore</c>; <c>(8, 32)</c> matches the legacy default.</summary>
-    public Func<(int BeatsPerTheme, int BeatsPerRegion)>? GetAudioBeatCadence { get; set; }
+    public Func<(int BeatsPerTheme, int BeatsPerRegion, double FadeBeats)>? GetAudioBeatCadence { get; set; }
 
     /// <summary>Video Zoom engine — the same concrete object as the render
     /// host (FractalRenderHost implements both IFractalRenderHost and
@@ -1097,6 +1097,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                     var cadence = GetAudioBeatCadence();
                     _slideshow.BeatsPerTheme = cadence.BeatsPerTheme;
                     _slideshow.BeatsPerRegion = cadence.BeatsPerRegion;
+                    _slideshow.FadeBeats = cadence.FadeBeats;
                 }
                 var src = StartAudioReactive?.Invoke();
                 _slideshow.BeatSource = src;

@@ -57,14 +57,17 @@ namespace FracturingFog.UI.Avalonia.Slideshow
         private volatile bool _skipRegion;
         private volatile bool _skipTheme;
 
-        // Audio-reactive beat counters — incremented by OnBeat, drained by
-        // the slideshow loop via _skipRegion / _skipTheme. Lock guards both
-        // counters so a region-skip atomically clears the theme counter too
-        // (parity with WinForms MainForm.OnAudioBeat).
+        // Follow the music (#2403): MusicPacing counts the beats and holds the rules;
+        // the loop asks it on every 50 ms tick.
         private IBeatSource? _beatSource;
-        private int _beatsSinceTheme;
-        private int _beatsSinceRegion;
-        private readonly object _beatLock = new();
+        private readonly FracturingFog.Slideshow.MusicPacing _music = new();
+        private static double Now => System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
+
+        /// <summary>The preset follows the music and beats are arriving.</summary>
+        private bool MusicLeads => Config?.AudioReactive == true && _beatSource != null && _music.Leads(Now);
+
+        private (int Steps, int StepMs) FadeFor(int timerFadeMs)
+            => _music.Fade(timerFadeMs, _settings.FadeSteps, MusicLeads ? _beatSource?.EstimatedBpm ?? 0 : 0, Now);
 
         public SlideshowEngine(IFractalRenderHost host, IColorThemeService service, SlideshowSettings settings)
         {
@@ -98,10 +101,9 @@ namespace FracturingFog.UI.Avalonia.Slideshow
 
         /// <summary>Optional live beat source. When set together with
         /// <see cref="SlideshowConfig.AudioReactive"/>=true on
-        /// <see cref="Config"/>, each detected beat flips the engine's
-        /// <c>_skipTheme</c> / <c>_skipRegion</c> flags once
-        /// <see cref="BeatsPerTheme"/> / <see cref="BeatsPerRegion"/> have
-        /// elapsed (parity with WinForms <c>MainForm.OnAudioBeat</c>). The
+        /// <see cref="Config"/>, the beats end each theme and region after
+        /// <see cref="BeatsPerTheme"/> / <see cref="BeatsPerRegion"/> of them
+        /// (<see cref="FracturingFog.Slideshow.MusicPacing"/>). The
         /// adaptive-sweep tick rate also derives from this source's BPM when
         /// audio-reactive is on. Setting null detaches the handler.</summary>
         public IBeatSource? BeatSource
@@ -112,7 +114,7 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                 if (ReferenceEquals(_beatSource, value)) return;
                 if (_beatSource != null) _beatSource.Beat -= OnBeat;
                 _beatSource = value;
-                lock (_beatLock) { _beatsSinceTheme = 0; _beatsSinceRegion = 0; }
+                _music.Reset();
                 if (_beatSource != null) _beatSource.Beat += OnBeat;
             }
         }
@@ -120,12 +122,16 @@ namespace FracturingFog.UI.Avalonia.Slideshow
         /// <summary>Number of beats between theme advances when
         /// audio-reactive is active. Default 8 (~2 bars at 4/4). Mirrors
         /// <c>AudioSettings.BeatsPerTheme</c>; the shell pushes it on Start.</summary>
-        public int BeatsPerTheme { get; set; } = 8;
+        public int BeatsPerTheme { get => _music.BeatsPerTheme; set => _music.BeatsPerTheme = value; }
 
         /// <summary>Number of beats between region advances when
         /// audio-reactive is active. Default 32 (~8 bars). Mirrors
         /// <c>AudioSettings.BeatsPerRegion</c>; the shell pushes it on Start.</summary>
-        public int BeatsPerRegion { get; set; } = 32;
+        public int BeatsPerRegion { get => _music.BeatsPerRegion; set => _music.BeatsPerRegion = value; }
+
+        /// <summary>Length of the theme and region fades in beats, while the music leads
+        /// (#2403). Mirrors <c>AudioSettings.FadeBeatFraction</c>.</summary>
+        public double FadeBeats { get => _music.FadeBeats; set => _music.FadeBeats = value; }
 
         /// <summary>Raised on the UI thread once each leg is on screen: the
         /// region / theme transition has finished and the hold (with any leg
@@ -167,6 +173,7 @@ namespace FracturingFog.UI.Avalonia.Slideshow
             _paused = false;
             _skipRegion = false;
             _skipTheme = false;
+            _music.Reset();
 
             // Snapshot the travel course for this run so a mid-run property
             // change can't reorder the journey underneath the loop.
@@ -219,10 +226,6 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                         "[SlideshowEngine] no regions match the active filter — slideshow not started.");
                     return;
                 }
-
-                int fadeSteps = Math.Clamp(_settings.FadeSteps, 2, 200);
-                int regionStepMs = Math.Max(8, Math.Max(50, _settings.RegionFadeMs) / fadeSteps);
-                int themeStepMs = Math.Max(8, Math.Max(50, _settings.ColorThemeFadeMs) / fadeSteps);
 
                 string? heldRegion = null;
                 // #437 — regions skipped in a row because every theme probed solid.
@@ -312,7 +315,12 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                         int themesPerRegion = FocusRegion ? 3 : 8;
                         // #436 — a single-region slideshow never ends its region:
                         // keep cycling themes in place (see StaysOnRegion).
-                        if (t >= themesPerRegion && !StaysOnRegion(regionName)) break;
+                        // #2403 — while the music leads, only its beats end the region.
+                        if (t >= themesPerRegion && !MusicLeads && !StaysOnRegion(regionName))
+                        {
+                            _music.RegionEndedOtherwise();
+                            break;
+                        }
 
                         // #434 — when RandomizeThemes is on, generate a fresh random
                         // theme def for this slot instead of picking a library name;
@@ -353,15 +361,18 @@ namespace FracturingFog.UI.Avalonia.Slideshow
                         }
                         if (t == 0) solidRegionSkips = 0;
 
+                        // Taken per transition, so a beat-timed fade follows the tempo (#2403).
+                        var (fadeSteps, fadeStepMs) = FadeFor(t == 0 ? _settings.RegionFadeMs : _settings.ColorThemeFadeMs);
                         if (t == 0 && legAnimation != null)
                             animStarted = await AnimatedRegionTransitionAsync(
-                                regionName, themeName, themeDef, legAnimation, fadeSteps, regionStepMs, ct);
+                                regionName, themeName, themeDef, legAnimation, fadeSteps, fadeStepMs, ct);
                         else if (t == 0)
-                            await RegionTransitionAsync(regionName, themeName, themeDef, fadeSteps, regionStepMs, ct);
+                            await RegionTransitionAsync(regionName, themeName, themeDef, fadeSteps, fadeStepMs, ct);
                         else if (animStarted)
-                            await AnimatedThemeTransitionAsync(themeName, themeDef, fadeSteps, themeStepMs, ct);
+                            await AnimatedThemeTransitionAsync(themeName, themeDef, fadeSteps, fadeStepMs, ct);
                         else
-                            await ThemeTransitionAsync(themeName, themeDef, fadeSteps, themeStepMs, ct);
+                            await ThemeTransitionAsync(themeName, themeDef, fadeSteps, fadeStepMs, ct);
+                        if (t == 0) _music.RegionShown();
 
                         StatusChanged?.Invoke(this,
                             $"Slideshow: {regionName}{(themeName != null ? " / " + themeName : "")}");
@@ -996,7 +1007,7 @@ namespace FracturingFog.UI.Avalonia.Slideshow
 
         /// <summary>
         /// Wait <paramref name="ms"/> while honouring pause / skip-theme /
-        /// skip-region / cancel. Returns true when skip-region fired.
+        /// skip-region / beats / cancel. Returns true when the region should end.
         /// </summary>
         private Task<bool> WaitAsync(int ms, CancellationToken ct)
             => WaitAsync(() => ms, ct);
@@ -1012,11 +1023,18 @@ namespace FracturingFog.UI.Avalonia.Slideshow
         {
             const int tick = 50;
             int elapsed = 0;
-            while (elapsed < msFunc())
+            // #2403 — while the music leads the timer stands back; it still counts, so a
+            // source that falls silent is late, not stuck.
+            while (elapsed < msFunc() || MusicLeads)
             {
                 if (ct.IsCancellationRequested) return false;
-                if (_skipRegion) { _skipRegion = false; return true; }
+                if (_skipRegion) { _skipRegion = false; _music.RegionEndedOtherwise(); return true; }
                 if (_skipTheme) { _skipTheme = false; return false; }
+                if (!_paused && Config?.AudioReactive == true && _beatSource != null)
+                {
+                    if (_music.TakeRegion()) return true;
+                    if (_music.TakeTheme()) return false;
+                }
                 try { await Task.Delay(tick, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return false; }
                 if (!_paused) elapsed += tick;
@@ -1105,37 +1123,11 @@ namespace FracturingFog.UI.Avalonia.Slideshow
             return legMs;
         }
 
-        // ── Beat → skip-flag bridge ───────────────────────────────────────
-        //
-        // Fires on a capture / analyzer thread. Increments per-leg counters
-        // and trips _skipTheme / _skipRegion when the configured beat counts
-        // elapse; the slideshow loop's WaitAsync consumes those flags on its
-        // next 50 ms tick. Region-skip wins over theme-skip and clears both
-        // counters (matches WinForms MainForm.OnAudioBeat semantics).
+        // Fires on the capture thread; the loop's WaitAsync picks the change up on its
+        // next 50 ms tick.
         private void OnBeat(object? sender, BeatEventArgs e)
         {
-            if (Config?.AudioReactive != true) return;
-            int bTheme, bRegion;
-            lock (_beatLock)
-            {
-                _beatsSinceTheme++;
-                _beatsSinceRegion++;
-                bTheme = _beatsSinceTheme;
-                bRegion = _beatsSinceRegion;
-            }
-            int perRegion = Math.Max(1, BeatsPerRegion);
-            int perTheme = Math.Max(1, Math.Min(BeatsPerTheme, perRegion));
-            if (bRegion >= perRegion)
-            {
-                lock (_beatLock) { _beatsSinceRegion = 0; _beatsSinceTheme = 0; }
-                _skipRegion = true;
-                return;
-            }
-            if (bTheme >= perTheme)
-            {
-                lock (_beatLock) _beatsSinceTheme = 0;
-                _skipTheme = true;
-            }
+            if (Config?.AudioReactive == true) _music.OnBeat(Now);
         }
 
         private static Task OnUiAsync(Action action, CancellationToken ct)

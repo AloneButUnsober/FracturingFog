@@ -879,8 +879,8 @@ Click **Slideshow** to start an auto-cycle. Defaults:
 
 Configure via **Slideshow settings…** (the Slideshow form, #2082: type cards, then What plays ·
 Pacing · Motion · Look · Output, and an **Up next** strip showing the real playlist). See
-[Slideshow guide § 2](Slideshow-AudioReactive-Guide.md#2-slideshow-form). Set
-`Beats per Region = 0` (or Shift+click Slideshow) to lock the active region.
+[Slideshow guide § 2](Slideshow-AudioReactive-Guide.md#2-slideshow-form). Use
+**Lock Region** (Control Center → Capture ▸ Slideshow, or the right-click menu) while it runs to hold the region.
 
 #### Record the slideshow to video
 
@@ -981,7 +981,7 @@ A source this OS can't capture is dimmed ("Not available here"); it can still be
 - **BPM**: the estimated tempo, large ("…" while detecting, "—" with no audio). **Level** is the overall loudness.
 - **Flux graph**: the music's spectral change over the last few seconds; white ticks mark the frames that fired a beat. The yellow line is the beat threshold: drag it **down for more beats**, **up for fewer**. That sets **Sensitivity** (0–100 %, shown beside the graph). With no live audio the graph is replaced by a plain Sensitivity slider.
 - While audio is running, dragging a band handle or the threshold changes the live detector at once. **Cancel** puts the detector's previous values back; **OK** saves the new ones.
-- **Beats per theme / region** (default 8 / 32) and **Fade × beat** (cross-fade as a fraction of a beat, default 0.75) sit under the analyzer. Fade × beat is saved but not used yet, and the timer and themes per region can end a region first ([#2403](https://github.com/AloneButUnsober/FracturingFog/issues/2403)): see [Pacing](Slideshow-AudioReactive-Guide.md#pacing).
+- **Beats per theme / region** (default 8 / 32) and **Fade × beat** (cross-fade as a fraction of a beat, default 0.75) sit under the analyzer. While beats arrive they alone move the slideshow on; without them the timer does: see [Pacing](Slideshow-AudioReactive-Guide.md#pacing).
 
 Parameters are not the only thing that can follow the music: [What can follow the music](Slideshow-AudioReactive-Guide.md#what-can-follow-the-music) lists every switch (slideshow, Pulse, Acid Fog Beat, ASCII Beat, scenes, batch).
 
