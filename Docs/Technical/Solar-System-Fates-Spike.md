@@ -77,9 +77,21 @@ the `--x --y` values, whose y runs downwards: `--y -0.95` launches at y = 0.95.
   "not yet", and moves when the time limit does. The 95 % row is mostly that. S_bb leaves them out: of the
   ten maps it confirms three, two of them narrowly, all with three fates. The case for the others is D.
 - The Sun changes the picture clearly but not its dimension. It breaks the Jacobi constant.
-- Cost of these frames on the CPU: 3 to 30 s to render. The fp64 GPU route agrees on every fate compared
-  (160x90) and was four to fourteen times slower than the CPU on a GT 710; no fast
-  card was measured.
+- Cost of these frames on the CPU: 3 to 30 s to render.
+- On the GPU, single precision is the fast route and double is not. The maps' own fates were compared with the
+  CPU's: in double none differ (160x90); in single the differences inside a basin stay within what the CPU itself
+  moves at the looser tolerance (240x135: 0, 1 and 16 launches), with up to 1.2 % more at the boundaries.
+
+Speed, measured with `--odegpuprobe` on the *Three-Body Twin* preset, whose equations are those of `dust.txt`
+without radiation:
+
+| Machine | CPU, double | CPU at single's tolerance | GPU single (Vulkan) | GPU double (Vulkan) |
+|---|---|---|---|---|
+| RTX 5080, 24 threads, 1280x720 | 5,598 ms | 1,633 ms | 73 ms (77x; 22x at equal tolerance) | 10,398 ms (0.5x) |
+| GT 710, 12 threads, 160x90 | 546 ms | 96 ms | 59 ms (9x; 1.6x at equal tolerance) | 14,875 ms (0.04x) |
+
+So the particle view (#2406) should run in single precision, with double on the CPU as the reference, and a long
+run that needs double (#2150) gains nothing from either card.
 
 ## Checks against something else
 

@@ -222,11 +222,16 @@ public sealed class S2286SolarFatesTests
         Assert.InRange(stats.Alpha, 0.0, 0.8);   // a smooth boundary gives 1
     }
 
+    // Single precision is the fast route on a graphics card, double the exact one. Inside a basin a pixel may differ
+    // only as often as on the CPU at the looser tolerance that single precision runs (the pass rule of #2049).
     [Theory]
-    [InlineData("dust.txt", 0.0, 0.0, 0.9, 25.0)]
-    [InlineData("dust-release.txt", 0.0, 0.0, 0.9, 25.0)]
-    [InlineData("sun-earth-moon.txt", 3.14159, 0.0, 0.7, 12.0)]
-    public void The_Gpu_gives_the_same_fates_when_present(string file, double cx, double cy, double zoom, double time)
+    [InlineData("dust.txt", 0.0, 0.0, 0.9, 25.0, true)]
+    [InlineData("dust.txt", 0.0, 0.0, 0.9, 25.0, false)]
+    [InlineData("dust-release.txt", 0.0, 0.0, 0.9, 25.0, true)]
+    [InlineData("dust-release.txt", 0.0, 0.0, 0.9, 25.0, false)]
+    [InlineData("sun-earth-moon.txt", 3.14159, 0.0, 0.7, 12.0, true)]
+    [InlineData("sun-earth-moon.txt", 3.14159, 0.0, 0.7, 12.0, false)]
+    public void The_Gpu_gives_the_same_fates_when_present(string file, double cx, double cy, double zoom, double time, bool single)
     {
         using var probe = FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext();
         if (probe == null) return;
@@ -238,25 +243,37 @@ public sealed class S2286SolarFatesTests
             OdeTraceBackends.D3D11Factory = null;
             OdeTraceBackends.VulkanFactory = () => FracturingFog.Rendering.Vulkan.OdeVulkanKernel.TryCreateWithOwnContext();
             OdeTraceBackends.Selection = OdeTraceBackends.Choice.Vulkan;
-            const int W = 48, H = 27;   // small: fp64 on an old card is slow
-            (UserSystemCalculator Calc, double Ms) Render(OdeGpuRoute.Mode mode)
+            int W = single ? 240 : 48, H = single ? 135 : 27;   // double is slow on an old card
+            (UserSystemCalculator Calc, double Ms) Render(OdeGpuRoute.Mode mode, double tolerance = 1e-9, bool warm = false)
             {
                 UserSystemCalculator.GpuSelection = mode;
                 var p = Params(file, time);
-                p.UserSysTolerance = 1e-9;
-                p.UserSysGpuPrecision = BlackHoleGpuPrecision.Double;
+                p.UserSysTolerance = tolerance;
+                p.UserSysGpuPrecision = single ? BlackHoleGpuPrecision.Single : BlackHoleGpuPrecision.Double;
                 var fx = p.Lighting; fx.UseGpuRender = true; p.Lighting = fx;
                 var c = new UserSystemCalculator(W, H) { ColorMap = new HsvPalette(), FractalParameters = p, CenterX = cx, CenterY = cy, Zoom = zoom };
+                if (warm) c.Calculate(TestContext.Current.CancellationToken);   // the shader build is not timed
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 c.Calculate(TestContext.Current.CancellationToken);
                 return (c, sw.Elapsed.TotalMilliseconds);
             }
-            var (gpu, gpuMs) = Render(OdeGpuRoute.Mode.Gpu);
+            var (gpu, gpuMs) = Render(OdeGpuRoute.Mode.Gpu, warm: single);
             if (gpu.LastGpuBackend == null) { TestContext.Current.TestOutputHelper?.WriteLine($"{file}: {gpu.LastGpuRoute.Reason}"); return; }   // no fp64 shaders
             var (cpu, cpuMs) = Render(OdeGpuRoute.Mode.Cpu);
-            int differ = gpu.GateBuffer.Zip(cpu.GateBuffer).Count(z => z.First != z.Second);
-            TestContext.Current.TestOutputHelper?.WriteLine($"{file}: {gpu.LastGpuBackend} {gpuMs:0} ms, CPU {cpuMs:0} ms, {differ} of {W * H} fates differ");
-            Assert.True(differ <= W * H / 50, $"{differ} fates differ");   // chaotic launches on a boundary
+            var loose = single ? Render(OdeGpuRoute.Mode.Cpu, OdeTraceBackends.SingleMinRelTol * (1 + 1e-12)).Calc : cpu;
+            int interior = 0, inside = 0, edge = 0, floor = 0;
+            for (int i = 0; i < W * H; i++)
+            {
+                bool same = i % W > 0 && i % W < W - 1 && i / W > 0 && i / W < H - 1;
+                for (int k = 0; same && k < 9; k++) same = cpu.GateBuffer[i + (k / 3 - 1) * W + k % 3 - 1] == cpu.GateBuffer[i];
+                if (same) interior++;
+                if (gpu.GateBuffer[i] != cpu.GateBuffer[i]) { if (same) inside++; else edge++; }
+                if (same && loose.GateBuffer[i] != cpu.GateBuffer[i]) floor++;
+            }
+            TestContext.Current.TestOutputHelper?.WriteLine($"{file}: {gpu.LastGpuBackend} {gpuMs:0} ms{(single ? "" : " with the shader build")}, CPU {cpuMs:0} ms; " +
+                $"of {W * H} fates {inside} differ inside a basin ({interior} there; CPU floor {floor}), {edge} at a boundary");
+            Assert.True(inside <= Math.Max(interior / 10_000, 2 * floor), $"{inside} fates differ inside a basin");
+            if (!single) Assert.True(edge <= W * H / 50, $"{edge} fates differ at a boundary");   // chaotic launches
         }
         finally
         {
