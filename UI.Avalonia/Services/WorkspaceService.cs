@@ -78,6 +78,7 @@ namespace FracturingFog.UI.Avalonia.Services
                     PanelSection = panel?.PanelSection,
                     PanelScroll = panel?.PanelScroll,
                     Role = role,
+                    CardKey = role == WindowRole.DetachedCard ? WindowService.CardKeyOf(win) : null,   // #2111
                     Visible = win.IsVisible,
                     DisplayState = ToDisplayState(win.WindowState),
                     X = win.Position.X,
@@ -200,11 +201,12 @@ namespace FracturingFog.UI.Avalonia.Services
             // opened still on screen (the "jumble" when switching workspaces).
             // A role present + visible → open/place; anything else → hide.
             var byRole = new Dictionary<WindowRole, SatelliteWindowState>();
-            foreach (var s in layout.Satellites) byRole[s.Role] = s;
+            foreach (var s in layout.Satellites)
+                if (s.Role != WindowRole.DetachedCard) byRole[s.Role] = s;
 
             foreach (WindowRole role in Enum.GetValues(typeof(WindowRole)))
             {
-                if (role == WindowRole.RenderWindow) continue;
+                if (role is WindowRole.RenderWindow or WindowRole.DetachedCard) continue;
 
                 if (byRole.TryGetValue(role, out var s) && s.Visible)
                 {
@@ -218,7 +220,23 @@ namespace FracturingFog.UI.Avalonia.Services
                     HideSatellite(role, shell);
                 }
             }
+            RestoreCards(layout, shell);
         }
+
+        // #2111 — the detached cards: close those this workspace does not have, open the rest.
+        private static void RestoreCards(WorkspaceLayout layout, ShellViewModel shell)
+        {
+            var wanted = layout.Satellites.Where(s => s.Role == WindowRole.DetachedCard && s.Visible && !string.IsNullOrEmpty(s.CardKey)).ToList();
+            foreach (var (role, win) in WindowService.RegisteredWindows())
+                if (role == WindowRole.DetachedCard && !wanted.Any(s => s.CardKey == WindowService.CardKeyOf(win)))
+                    try { win.Close(); } catch { }
+            foreach (var s in wanted)
+                try { if (ControlCenterCards.Open(s.CardKey!, shell.EnsureControlCenter())) PlaceWhenReady(s, SatellitePlaceAttempts); }
+                catch { }
+        }
+
+        private static Window? WindowOf(SatelliteWindowState s)
+            => s.Role == WindowRole.DetachedCard ? (s.CardKey == null ? null : WindowService.FindCard(s.CardKey)) : WindowService.Find(s.Role);
 
         // Close/hide a satellite the target workspace does not want open.
         //
@@ -276,7 +294,7 @@ namespace FracturingFog.UI.Avalonia.Services
         {
             Dispatcher.UIThread.Post(() =>
             {
-                var win = WindowService.Find(s.Role);
+                var win = WindowOf(s);
                 if (win == null || !win.IsVisible)
                 {
                     if (attemptsLeft > 0) PlaceWhenReady(s, attemptsLeft - 1);
@@ -295,7 +313,7 @@ namespace FracturingFog.UI.Avalonia.Services
             if (left <= 0) return;
             Dispatcher.UIThread.Post(() =>
             {
-                var win = WindowService.Find(s.Role);
+                var win = WindowOf(s);
                 if (win is { IsVisible: true }) ApplyGeometry(win, s);
                 Reassert(s, left - 1);
             }, DispatcherPriority.Background);
@@ -323,6 +341,7 @@ namespace FracturingFog.UI.Avalonia.Services
                 // Manual disables the window's CenterOwner startup placement, which
                 // otherwise re-centers over the render window and clobbers X/Y.
                 win.WindowStartupLocation = WindowStartupLocation.Manual;
+                if (s.CardKey != null) win.SizeToContent = SizeToContent.Manual;   // a card opens as tall as it needs
                 if (s.Width > 0) win.Width = s.Width;
                 if (s.Height > 0) win.Height = s.Height;
                 if (s.X != 0 || s.Y != 0)

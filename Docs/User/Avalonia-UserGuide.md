@@ -306,6 +306,19 @@ as cards that use the full width:
 
 Navigate → Location also has **Turn (°)** and **Level** (#2223): the live view's turn for a flat 2D view, set by a 2-D scene shot's camera track or typed and applied with **Go**; see the [Scene Engine guide](SceneEngine-UserGuide.md#2d-camera-track).
 
+Since #2111 four sections show more at a glance:
+
+- **Home** has a small live picture of the current view, and each recent place has its own picture.
+- **Navigate → Regions** is a gallery: one card with a picture per region. The **★ Favourites** and **Mine**
+  chips work together with **All types**; right-click a card to edit, export or delete that region. See the
+  [Regions guide](Regions-Guide.md#5-sort--filter).
+- **Look** says what Relief 3D and Lighting & FX do now and how many of their settings differ from the
+  defaults, with the relief switch, Flat relief / 3D view, Draft / Preview / Final and the fog looks on the cards.
+- **Windows → Tool windows** shows whether Lighting & FX is open, like the other tool windows.
+
+The small **⧉** in a card's corner opens that card alone in its own window. It stays in sync with the
+Control Center, and a saved workspace reopens it where it was.
+
 There is no Beginner / Power mode: every section is always listed. The **Search** box at the
 top of the list filters the sections by name and contents; press **Enter** (or *Search
 everything*) to look up types, themes, regions and commands in Quick Switch (`Ctrl + K`).

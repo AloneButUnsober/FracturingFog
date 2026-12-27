@@ -27,7 +27,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -474,36 +473,12 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
 
     // ── Property access ─────────────────────────────────────────────────────
 
-    private static PropertyInfo? Prop(object? o, string? name)
-        => o == null || name == null ? null : o.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+    // The access and the changed rule live in InspectorValues: the Control Center's Look cards use the same (#2111).
+    private static object? Read(object? o, string? name) => InspectorValues.Read(o, name);
 
-    private static object? Read(object? o, string? name)
-    {
-        try { return Prop(o, name)?.GetValue(o); } catch { return null; }
-    }
+    private void Write(string name, object? value) => InspectorValues.Write(DataContext, name, value);
 
-    private void Write(string name, object? value)
-    {
-        var p = Prop(DataContext, name);
-        if (p == null || !p.CanWrite) return;
-        try
-        {
-            object? v = value;
-            if (v != null && p.PropertyType != v.GetType())
-            {
-                var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
-                v = t.IsEnum ? Enum.ToObject(t, v) : Convert.ChangeType(v, t, CultureInfo.InvariantCulture);
-            }
-            p.SetValue(DataContext, v);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"[Inspector] Could not set {name}: {ex.Message}");
-        }
-    }
-
-    private bool IsModified(InspectorRow row)
-        => row.HasValue && _defaultVm != null && !ReliefQualityLadder.SameValue(Read(DataContext, row.Prop), Read(_defaultVm, row.Prop));
+    private bool IsModified(InspectorRow row) => InspectorValues.IsChanged(row, DataContext, _defaultVm);
 
     private void ResetRow(InspectorRow r)
     {
@@ -1103,7 +1078,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
     {
         var swatch = new Button { Width = 32, Height = 26, Padding = new Thickness(0), Margin = new Thickness(0, 0, 8, 0), CornerRadius = new CornerRadius(4) };
         ToolTip.SetTip(swatch, "Pick a colour");
-        bool isUint = Prop(DataContext, r.Prop)?.PropertyType == typeof(uint);
+        bool isUint = r.Prop != null && DataContext?.GetType().GetProperty(r.Prop)?.PropertyType == typeof(uint);
         var text = new TextBox { FontFamily = new FontFamily("Consolas, monospace") };
         text.Bind(TextBox.TextProperty, new Binding(r.Prop!)
         {

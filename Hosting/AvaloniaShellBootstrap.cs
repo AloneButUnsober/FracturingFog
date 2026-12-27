@@ -827,7 +827,8 @@ namespace FracturingFog.Hosting
                 var svc = s_themeService;
                 if (svc == null) return null;
                 string theme = FracturingFog.Assets.RegionThumbnails.ThemeName;
-                return svc.RenderRegionThumbnail(r.Name, theme, null, w, h);
+                using var limit = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(20));   // #2111
+                return svc.RenderRegionThumbnail(r.Name, theme, null, w, h, limit.Token);
             };
             var themeService = s_themeService;
             // Phase X.0 / Slice 0.3b — Hardware tab probe. Windows installs
@@ -2341,6 +2342,32 @@ namespace FracturingFog.Hosting
                 catch (Exception ex)
                 {
                     Console.Error.WriteLine($"[AvaloniaShellBootstrap] ExportRegions failed: {ex.Message}");
+                }
+            };
+
+            // #2111 — one region, from its card's right-click menu.
+            shell.ExportRegionRequested += async (_, name) =>
+            {
+                try
+                {
+                    if (s_themeService == null) return;
+                    string safe = string.Concat(name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+                    string? path = await AvaloniaDialogs.PickSaveFileAsync(
+                        "Export Region",
+                        suggestedName: safe + ".json",
+                        filter: "JSON File (*.json)|*.json");
+                    if (string.IsNullOrEmpty(path)) return;
+
+                    var result = ((IColorThemeService)s_themeService).ExportRegionToFile(name, path);
+                    if (!result.Success)
+                        await AvaloniaDialogs.ShowMessageAsync(
+                            "Export Region",
+                            result.ErrorMessage ?? "Export failed.",
+                            expectsConfirmation: false);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"[AvaloniaShellBootstrap] ExportRegion failed: {ex.Message}");
                 }
             };
 

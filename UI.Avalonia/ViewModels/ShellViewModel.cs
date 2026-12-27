@@ -410,16 +410,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         // to persist. Host signals back via the args.Completion TCS pattern
         // so the editor never blocks the dispatcher.
         FloatingMenu.SaveViewClick     += (_, _) => TriggerSaveView();
-        FloatingMenu.DeleteRegionClick += (_, _) =>
-        {
-            if (string.IsNullOrEmpty(Main.SelectedRegion)) return;
-            var args = new ThemeMessageEventArgs(
-                "Delete Region",
-                $"Delete user region \"{Main.SelectedRegion}\"? This cannot be undone.",
-                MessageSeverity.Question)
-            { ExpectsConfirmation = true };
-            DeleteRegionRequested?.Invoke(this, (args, Main.SelectedRegion!));
-        };
+        FloatingMenu.DeleteRegionClick += (_, _) => RequestDeleteRegion(Main.SelectedRegion);
 
         // Reload themes — pull current names back from the service in case
         // the user edited the JSON file underneath us.
@@ -673,6 +664,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             () => AsciiFxPanelRequested?.Invoke(this, EventArgs.Empty));
         ShowLightingFxCommand     = ReactiveCommand.Create(
             () => LightingFxRequested?.Invoke(this, EventArgs.Empty));
+        // #2111 — the open state for Windows ▸ Tool windows. The event is static: hold this shell weakly.
+        var self = new WeakReference<ShellViewModel>(this);
+        FracturingFog.UI.Avalonia.Services.WindowService.LightingFxOpenChanged += () =>
+        {
+            if (self.TryGetTarget(out var shell)) shell.RaisePropertyChanged(nameof(IsLightingFxVisible));
+        };
         ShowRelief3DCommand       = ReactiveCommand.Create(
             () => Relief3DRequested?.Invoke(this, EventArgs.Empty));
         ShowBigButtonsCommand     = ReactiveCommand.Create(ShowBigButtons);
@@ -1994,6 +1991,16 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>S2 — opens the standalone Volumetric Lighting &amp; FX panel
     /// (the Lighting/FX block on its own, not buried inside Fractal Params).</summary>
     public ReactiveCommand<Unit, Unit> ShowLightingFxCommand { get; }
+
+    /// <summary>#2111 — the Lighting &amp; FX window is open; setting it opens or closes the window.</summary>
+    public bool IsLightingFxVisible
+    {
+        get => FracturingFog.UI.Avalonia.Services.WindowService.IsLightingFxOpen;
+        set
+        {
+            if (value != IsLightingFxVisible) LightingFxRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>#147 — opens the standalone Relief 3D panel from the shell
     /// (Control Center), independent of the Fractal Params dialog so closing
@@ -3586,8 +3593,15 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         // Live-view provider powers the editor's "Capture current view" (R3):
         // re-snap the region's stored geometry from the current camera on save.
         var vm = new RegionEditorViewModel(_themeService, model, () => Main.ViewState);
+        string editedName = name;
         vm.RegionSavedToLibrary += (_, savedName) =>
         {
+            // #2111 — a renamed region keeps its star (a built-in is saved as a copy, not renamed).
+            if (!model.IsBuiltIn && savedName != editedName)
+            {
+                RegionFavourites.Renamed(editedName, savedName);
+                editedName = savedName;
+            }
             // Refresh the region combo (honours the active sort + type filter)
             // and select the saved name so the toolbar reflects the edit /
             // rename / clone immediately.
@@ -4169,6 +4183,27 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// <summary>Delete an existing user region. Args carry the confirmation
     /// prompt + the region name to delete.</summary>
     public event EventHandler<(ThemeMessageEventArgs Confirm, string Name)>? DeleteRegionRequested;
+
+    /// <summary>#2111 — ask to delete the named user region (confirmed by the host first).</summary>
+    public void RequestDeleteRegion(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return;
+        var args = new ThemeMessageEventArgs(
+            "Delete Region",
+            $"Delete user region \"{name}\"? This cannot be undone.",
+            MessageSeverity.Question)
+        { ExpectsConfirmation = true };
+        DeleteRegionRequested?.Invoke(this, (args, name));
+    }
+
+    /// <summary>#2111 — export one region; the host picks the file and writes it.</summary>
+    public event EventHandler<string>? ExportRegionRequested;
+
+    /// <summary>Raises <see cref="ExportRegionRequested"/>.</summary>
+    public void RequestExportRegion(string? name)
+    {
+        if (!string.IsNullOrEmpty(name)) ExportRegionRequested?.Invoke(this, name);
+    }
 
     /// <summary>Save the most-recent rendered frame to a PNG. Host pops a
     /// SaveFilePicker and writes the BGRA buffer.</summary>

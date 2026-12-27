@@ -24,8 +24,8 @@ using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
-/// <summary>A recently visited region (Home ▸ Recent places).</summary>
-public sealed record RecentPlace(string Name, string TypeLabel);
+/// <summary>A recently visited region (Home ▸ Recent places), with its picture (#2111).</summary>
+public sealed record RecentPlace(string Name, string TypeLabel, RegionCard Card);
 
 public sealed partial class ControlCenterViewModel
 {
@@ -58,6 +58,8 @@ public sealed partial class ControlCenterViewModel
         Menu.WhenAnyValue(m => m.SelectedRegion).Subscribe(OnRegionSelected);
         Menu.RegionNames.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(RegionCount));
         Menu.ThemeNames.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(ThemeCount));
+        InitRegions();   // #2111
+        InitLook();      // #2111
         LoadRecentPlaces();
     }
 
@@ -71,6 +73,7 @@ public sealed partial class ControlCenterViewModel
     private void OnRegionSelected(string? name)
     {
         this.RaisePropertyChanged(nameof(CurrentRegionLabel));
+        MarkSelectedRegion();
         if (string.IsNullOrEmpty(name) || ComboSort.IsHeader(name)) return;
         try { PickerStateStore.Shared.AddRecent(PlacesPicker, name); } catch { }
         LoadRecentPlaces();
@@ -79,12 +82,14 @@ public sealed partial class ControlCenterViewModel
     private void LoadRecentPlaces()
     {
         RecentPlaces.Clear();
-        foreach (var name in PickerStateStore.Shared.Recents(PlacesPicker).Take(6))
+        var fav = RegionFavourites.Snapshot();
+        foreach (var name in PickerStateStore.Shared.Recents(PlacesPicker)
+                     .Where(n => _regionInfos.Count == 0 || _regionInfos.ContainsKey(n)).Take(6))   // not a deleted region
         {
             string typeName = "";
             try { typeName = Shell.ThemeService.GetRegionFractalTypeName(name); } catch { }
             string label = Enum.TryParse<FractalType>(typeName, out var t) ? FractalTypeCatalog.LabelOf(t) : typeName;
-            RecentPlaces.Add(new RecentPlace(name, label));
+            RecentPlaces.Add(new RecentPlace(name, label, NewCard(name, fav(name))));
         }
         this.RaisePropertyChanged(nameof(HasRecentPlaces));
     }

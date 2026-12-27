@@ -13,7 +13,8 @@ types: []
 The Control Center is the main menu (toolbar **Menu**, the **M** key, or right-click on
 the render). Its sidebar groups the sections below. Each section is a set of cards; the
 **?** beside **Detach section** opens help on the section showing, and **F1** on a card
-opens its part of this page. The tour of the Control Center as a whole is in the
+opens its part of this page. **⧉** in a card's corner opens just that card in its own window; a
+saved workspace remembers it (#2111). The tour of the Control Center as a whole is in the
 [user guide](../../User/Avalonia-UserGuide.md#the-control-center-2062).
 
 ## Home
@@ -22,7 +23,7 @@ opens its part of this page. The tour of the Control Center as a whole is in the
 
 The current fractal type, region and colour theme, each with **Change…** to search for
 another (Quick Switch: `t:` types, `r:` regions, `th:` themes), plus the zoom, iteration
-count and quality. On a User System view, **Edit system…** beside the type opens the Physics Lab
+count and quality, beside a small live picture of the view. On a User System view, **Edit system…** beside the type opens the Physics Lab
 (#2256) on its text.
 
 ### Workspace
@@ -31,7 +32,7 @@ Saved window layouts. **Recall** restores the chosen one; **Save…** stores the
 arrangement of windows under a name. The Library section manages them.
 
 Below the cards: **Quick actions** (Surprise me, Zoom to minibrot, Save region, Image,
-Record, Slideshow) and **Recent places**, the views you visited last.
+Record, Slideshow) and **Recent places**, the regions you visited last, each with its picture.
 
 ## Navigate
 
@@ -58,9 +59,19 @@ while the picture is turned. A still keeps it (`--view-turn`). See the
 
 ### Regions
 
-The saved places for this fractal type (**All types** lists every region). Pick one to go
-there. **Edit region metadata…**, **Export regions…**, **Import regions…** and **Delete**
-manage them; see [Regions](regions.md).
+The saved places for this fractal type, as cards with a picture. Click one to go there. The
+buttons above narrow the list: **All types** shows every region, **★ Favourites** only the ones
+with a star, **Mine** only the ones you saved or imported. Click the star on a card to add or
+remove it; the Library and Quick Switch use the same stars.
+
+Right-click a card for **Edit metadata…**, **Export…** and **Delete…** (the last two for your own
+regions only). A picture is drawn the first time its card is shown and then kept, and it is drawn
+again when the region changes. A card says *no picture* when the region needs a formula of your
+own to be compiled first, or takes more than 20 seconds to draw. Every picture uses the same
+colour theme, because regions are not tied to one.
+
+The **⋯** menu acts on the selected region or on all of them: **Edit region metadata…**, **Export regions…**, **Import regions…** and **Delete
+selected region**. See [Regions](regions.md).
 
 ## Discover
 
@@ -87,14 +98,19 @@ theme. See [Theme editor](theme-editor.md).
 
 ### Relief 3D
 
-**Open Relief 3D…** opens the Relief 3D inspector, which turns a 2D fractal into lit
-terrain. **GPU relief raymarch** (Ctrl+Shift+G) renders it on the graphics card; off uses
+The switch turns a 2D fractal into lit terrain. **Mode** is **Flat relief** (the flat picture,
+shaded as if raised) or **3D view** (a camera looking across the terrain), and **Quality** sets the
+3D view's Draft, Preview or Final step (*Custom* = your own mix). The line below counts the
+settings that differ from their defaults. **Open Relief 3D…** opens the inspector with all of them.
+**GPU relief raymarch** (Ctrl+Shift+G) renders it on the graphics card; off uses
 the CPU. Guide: [Relief 3D](../../User/Relief3D-Guide.md).
 
 ### Lighting & FX
 
-**Open Lighting & FX…** opens the lights, shadows, ambient occlusion, fog and tone-mapping
-inspector. **Lock Lighting & FX** keeps those settings when you pick another theme. Guide:
+The first line says what the lighting does now (lights, shadows, ambient occlusion, fog). **Fog
+look** sets the fog to one of the presets and leaves the other settings alone; the lit one is the
+fog in use. The line below counts the settings that differ from their defaults. **Open Lighting &
+FX…** opens the lights, shadows, ambient occlusion, fog and tone-mapping inspector. **Lock Lighting & FX** keeps those settings when you pick another theme. Guide:
 [Lights](../../User/Lights-Guide.md).
 
 ### Post-FX

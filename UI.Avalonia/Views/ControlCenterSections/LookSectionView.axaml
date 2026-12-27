@@ -12,6 +12,24 @@
             <Setter Property="Width" Value="460" />
             <Setter Property="Margin" Value="0,0,10,10" />
         </Style>
+        <Style Selector="Button.seg">
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Background" Value="#262626" />
+            <Setter Property="Foreground" Value="#DCDCDC" />
+            <Setter Property="BorderBrush" Value="#3A3A3A" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.seg.on">
+            <Setter Property="Background" Value="#C8C864" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+        <Style Selector="Button.seg.on:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C8C864" />
+            <Setter Property="Foreground" Value="Black" />
+        </Style>
+        <Style Selector="Button.fog"><Setter Property="CornerRadius" Value="10" /><Setter Property="Margin" Value="0,0,6,6" /></Style>
+        <Style Selector="TextBlock.sum"><Setter Property="Foreground" Value="#9A9A9A" /><Setter Property="FontSize" Value="11" /></Style>
     </UserControl.Styles>
     <WrapPanel Classes="cards" Orientation="Horizontal">
         <Border Classes="group" ctl:Help.Topic="cc.look#colour-theme" ctl:Help.Label="Colour theme">
@@ -45,6 +63,27 @@
                 <TextBlock Classes="section" Text="Relief 3D" />
                 <TextBlock Text="Raised relief, cast shadows and the oblique 3D raymarch for 2D fractals; mesh export."
                            TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <!-- #2111 — the same settings as the inspector, on the live view. -->
+                <ToggleSwitch IsChecked="{Binding Look.ReliefOn, Mode=TwoWay}" OnContent="Relief on" OffContent="Relief off"
+                              ToolTip.Tip="Light a flat 2D fractal as raised terrain" />
+                <Grid ColumnDefinitions="70,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+                    <TextBlock Classes="label" Text="Mode:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsEnabled="{Binding Look.ReliefOn}">
+                        <Button Classes="seg" Classes.on="{Binding Look.IsReliefFlat}" Content="Flat relief" Command="{Binding Look.UseReliefModeCommand}"
+                                CommandParameter="Flat relief" ToolTip.Tip="Shade the flat picture as if it were raised" />
+                        <Button Classes="seg" Classes.on="{Binding Look.IsReliefView}" Content="3D view" Command="{Binding Look.UseReliefModeCommand}"
+                                CommandParameter="3D view" ToolTip.Tip="Look across the terrain with a camera (oblique raymarch)" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Classes="label" Text="Quality:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="4" IsEnabled="{Binding Look.CanSetQuality}"
+                                ToolTip.Tip="Quality steps of the 3D view: anti-alias, far detail, hi-res field, bicubic sampling and settle together">
+                        <Button Classes="seg" Classes.on="{Binding Look.IsDraft}" Content="Draft" Command="{Binding Look.UseQualityCommand}" CommandParameter="Draft" />
+                        <Button Classes="seg" Classes.on="{Binding Look.IsPreview}" Content="Preview" Command="{Binding Look.UseQualityCommand}" CommandParameter="Preview" />
+                        <Button Classes="seg" Classes.on="{Binding Look.IsFinal}" Content="Final" Command="{Binding Look.UseQualityCommand}" CommandParameter="Final" />
+                        <TextBlock Text="Custom" Foreground="#C8C864" VerticalAlignment="Center" Margin="6,0,0,0" IsVisible="{Binding Look.IsCustomQuality}" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Classes="sum" Text="{Binding Look.ReliefChangedText}" />
                 <Button Classes="action help" Content="Open Relief 3D…" Command="{Binding Shell.ShowRelief3DCommand}" HorizontalAlignment="Left"
                         ToolTip.Tip="Opens the standalone Relief 3D inspector. Independent of Fractal Params — stays open when you close Params." />
                 <!-- Mirrors the Ctrl+Shift+G hotkey. On = GPU sphere-trace (default,
@@ -59,6 +98,19 @@
                 <TextBlock Classes="section" Text="Lighting &amp; FX" />
                 <TextBlock Text="Lights, shadows, AO, fog, materials, tone map, lens, stereo and the OIDN denoiser for 3D and relief renders."
                            TextWrapping="Wrap" Foreground="#9A9A9A" FontSize="11" />
+                <TextBlock Text="{Binding Look.LightSummary}" FontWeight="SemiBold" />
+                <TextBlock Classes="label" Text="Fog look:" HorizontalAlignment="Left" />
+                <ItemsControl ItemsSource="{Binding Look.FogChips}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:FogChip">
+                            <Button Classes="seg fog" Classes.on="{Binding IsOn}" Content="{Binding Name}"
+                                    Command="{Binding $parent[UserControl].((vm:ControlCenterViewModel)DataContext).Look.UseFogCommand}" CommandParameter="{Binding}"
+                                    ToolTip.Tip="Set the fog of the live view to this look; the other lighting settings stay" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="sum" Text="{Binding Look.LightingChangedText}" />
                 <Button Classes="action help" Content="Open Lighting &amp; FX…" Command="{Binding Shell.ShowLightingFxCommand}" HorizontalAlignment="Left"
                         ToolTip.Tip="Opens the Lighting &amp; FX inspector. Stays open across fractal-type changes." />
                 <CheckBox IsChecked="{Binding Menu.LightingLocked}" Content="Lock Lighting &amp; FX"

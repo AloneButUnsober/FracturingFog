@@ -91,6 +91,10 @@ public sealed class FloatingMenuViewModel : ViewModelBase
     // ── Combo data ────────────────────────────────────────────────────────
 
     public ObservableCollection<string> RegionNames { get; } = new();
+
+    /// <summary>#2111 — raised once after <see cref="RegionNames"/> was filled again (a region was saved, edited,
+    /// deleted or imported, or the type filter changed), when the collection itself raises one event per name.</summary>
+    public event EventHandler? RegionsRefreshed;
     public ObservableCollection<string> ThemeNames { get; } = new();
     public ObservableCollection<string> ResolutionNames { get; } = new();
     public ObservableCollection<string> QualityNames { get; } = new();
@@ -126,6 +130,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
         _suppressRegionChange = true;
         try { RegionNames.Clear(); foreach (var n in names) RegionNames.Add(n); }
         finally { _suppressRegionChange = false; }
+        RegionsRefreshed?.Invoke(this, EventArgs.Empty);
     }
     public void SetThemes(IEnumerable<string> names)
     {
