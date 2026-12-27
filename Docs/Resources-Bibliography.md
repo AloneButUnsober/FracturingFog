@@ -2269,6 +2269,51 @@ Crossref, 2026-12-27; what was read is said in each entry. The bench-kit minibro
   Mathematics of Computation 18 (88), 675, 1964). DOI [10.1137/1.9781611977523](https://doi.org/10.1137/1.9781611977523). Not read; named as the origin of
   backward error analysis, for which his Wikipedia article (read 2026-12-27) credits him. FF use: the name and the point of view.
 
+<a id="point-clouds"></a>
+
+**Point clouds of surfaces (#66)**
+
+Used by [Point-Cloud-Spike.md](Technical/Point-Cloud-Spike.md), `Probes/PointCloud.cs` and `Probes/PointCloudProbe.cs`. Journal records are from Crossref,
+arXiv records from arXiv, 2026-12-27; "abstract read" is meant literally.
+
+- <a id="palais-pointclouds-2016"></a>**Richard Palais, Bob Palais, Hermann Karcher.** *PointClouds: Distributing Points Uniformly on a Surface.* 2016,
+  [arXiv:1611.04690](https://arxiv.org/abs/1611.04690). Point clouds on surfaces from the Cauchy-Crofton formula of integral geometry. FF use: the method, points
+  where random lines meet the surface.
+- <a id="ling-casting-rays-2025"></a>**Selena Ling, Abhishek Madan, Nicholas Sharp, Alec Jacobson.** *Uniform Sampling of Surfaces by Casting Rays.* Computer Graphics
+  Forum 44 (5), 2025. DOI [10.1111/cgf.70202](https://doi.org/10.1111/cgf.70202), [arXiv:2506.05268](https://arxiv.org/abs/2506.05268). The same for implicit surfaces,
+  with sphere tracing, and thinning afterwards for even spacing. FF use: the method; FF's code is its own.
+- <a id="rovira-lines-2005"></a>**J. Rovira, P. Wonka, F. Castro, M. Sbert.** *Point sampling with uniformly distributed lines.* Eurographics/IEEE VGTC Symposium on
+  Point-Based Graphics, 109–118, 2005. DOI [10.1109/PBG.2005.194071](https://doi.org/10.1109/pbg.2005.194071). Record only. FF use: earlier prior art.
+- <a id="li-crofton-2003"></a>**Xueqing Li, Wenping Wang, Ralph R. Martin, Adrian Bowyer.** *Using low-discrepancy sequences and the Crofton formula to compute surface areas of
+  geometric models.* Computer-Aided Design 35 (9), 771–782, 2003. DOI [10.1016/S0010-4485(02)00100-8](https://doi.org/10.1016/s0010-4485(02)00100-8). Record only. FF use:
+  prior art for the area from the number of crossings.
+- <a id="yuksel-2015"></a>**Cem Yuksel.** *Sample Elimination for Generating Poisson Disk Sample Sets.* Computer Graphics Forum 34 (2), 25–32, 2015. DOI
+  [10.1111/cgf.12538](https://doi.org/10.1111/cgf.12538). Record only; the better way to thin a cloud, named by Ling et al. FF's prototype uses plain dart throwing.
+- <a id="kerbl-2023"></a>**Bernhard Kerbl, Georgios Kopanas, Thomas Leimkühler, George Drettakis.** *3D Gaussian Splatting for Real-Time Radiance Field Rendering.* ACM Transactions
+  on Graphics 42 (4), 1–14, 2023. DOI [10.1145/3592433](https://doi.org/10.1145/3592433). FF use: the property names, order and encoding of the PLY file, read from
+  `scene/gaussian_model.py` in <https://github.com/graphdeco-inria/gaussian-splatting> (non-commercial licence; no code copied).
+- <a id="huang-2dgs-2024"></a>**Binbin Huang, Zehao Yu, Anpei Chen, Andreas Geiger, Shenghua Gao.** *2D Gaussian Splatting for Geometrically Accurate Radiance Fields.* SIGGRAPH 2024. DOI
+  [10.1145/3641519.3657428](https://doi.org/10.1145/3641519.3657428). Record only. FF use: precedent for flat splats lying in the surface.
+- <a id="schuetz-2021"></a>**Markus Schütz, Bernhard Kerbl, Michael Wimmer.** *Rendering Point Clouds with Compute Shaders and Vertex Order Optimization.* Computer Graphics Forum
+  40 (4), 115–126, 2021. DOI [10.1111/cgf.14345](https://doi.org/10.1111/cgf.14345). Linked in #66. Not used: FF gets no point renderer.
+- <a id="menger-sponge-wikipedia"></a>**Wikipedia.** *Menger sponge.* <https://en.wikipedia.org/wiki/Menger_sponge> (read 2026-12-27): 20 of 27 cubes kept a level, dimension
+  log 20 / log 3. FF use: the check that found #2424. The corrected fold is [Knighty's](#specific-fractal-families).
+- **Mandelbulber's PLY export**, Wikibooks, *Fractals/mandelbulber*, <https://en.wikibooks.org/wiki/Fractals/mandelbulber> (read 2026-12-27). FF use: prior art. For
+  Mandelbulb3D see [Citations awaiting verification](#mb3d-point-cloud).
+- **Other sources linked in #66, looked at and not used:**
+  [joshbrew/3D_Fractals_Scale_Space](https://github.com/joshbrew/3D_Fractals_Scale_Space) (three.js points, coloured by iteration count);
+  [PabloPalaciosAlonso/Fractal-Cluster](https://github.com/PabloPalaciosAlonso/Fractal-Cluster) (spheres in a cluster of given dimension);
+  [indradhar/fractal-generation](https://github.com/indradhar/fractal-generation); [rbaravalle/imfractal](https://github.com/rbaravalle/imfractal);
+  [wanglab-georgetown/fractal](https://github.com/wanglab-georgetown/fractal); [AlfonsoLRz/PointCloudRendering](https://github.com/AlfonsoLRz/PointCloudRendering);
+  [pedrotrschneider/shader-fractals](https://github.com/pedrotrschneider/shader-fractals);
+  Jonathan Yik Chang Ting, Andrew Thomas Agars Wood, Amanda Susan Barnard, *Sphractal*, Advanced Theory and Simulations 7 (6), 2024,
+  DOI [10.1002/adts.202301227](https://doi.org/10.1002/adts.202301227) (dimension of surfaces made of atoms);
+  Zitian Huang, Yikuan Yu, Jiawen Xu, Feng Ni, Xinyi Le, *PF-Net: Point Fractal Network for 3D Point Cloud Completion*, CVPR 2020, 7659–7667,
+  DOI [10.1109/CVPR42600.2020.00768](https://doi.org/10.1109/cvpr42600.2020.00768) (neural completion of scans);
+  Yuzhe Fu et al., *FractalCloud*, 2025, [arXiv:2511.07665](https://arxiv.org/abs/2511.07665) (hardware for cloud processing);
+  Aaron M. Schinder et al., *Deterministic Global 3D Fractal Cloud Model for Synthetic Scene Generation*, Remote Sensing 16 (9), 1622, 2024,
+  <https://www.mdpi.com/2072-4292/16/9/1622> (clouds in the sky, not point clouds).
+
 ### Distance estimation, normals, shading
 
 <a id="distance-bound-koebe"></a>
@@ -3463,6 +3508,10 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
+
+- <a id="mb3d-point-cloud"></a>**Mandelbulb3D's point-cloud export** (BulbTracer in version 1.98, a Poisson cloud in 1.99, meshed in MeshLab) — known here only from
+  web search summaries; the pages could not be opened on 2026-12-27 (fractalforums.com and a user's blog). Prior art for
+  [Point clouds of surfaces](#point-clouds). Added 2026-12-27 (#66).
 
 - <a id="heiland-allen-perturbation-error"></a>**Claude Heiland-Allen, *mandelbrot-perturbation-error*** — a C program in the `fractal-bits`
   repository on code.mathr.co.uk, named by the Wikibooks page *Fractals/perturbation*

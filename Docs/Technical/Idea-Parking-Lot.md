@@ -524,6 +524,20 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Kill criterion:** no orbit with a complex pair turns up in a system worth drawing, or the 1e-30 views are too grainy to like at
   normal screen size.
 
+### Point clouds, second part: Gaussian splats and orbit clouds
+- **Added:** 2026-12-27 · **Last touched:** 2026-12-27 · **Session:** spike #66
+- **Hook:** the surface points of slice 1 can also be written as Gaussian splats, so a fractal opens in splat viewers and on web
+  pages without training. And attractors, limit sets and the Cosmic Web, which have no surface, can write their own points.
+- **Attaches to:** #2425 (Export point cloud), same writer and dialog. Prototype: `PointCloud.WriteSplats` in `Probes/PointCloud.cs`.
+- **Smallest slice:** open one probe file (`--pointcloudprobe picture`) in a real splat viewer. If it shows the right shape and
+  colours, add the format to the export dialog and the batch flag.
+- **Known so far:** best width 0.6 of the point spacing; 68 bytes a splat; 1 dB better than opaque discs on fractals, 11 dB on a sphere.
+  Light is baked in.
+- **Sources to read first:** [Kerbl et al. 2023](../Resources-Bibliography.md#kerbl-2023), [Huang et al. 2024](../Resources-Bibliography.md#huang-2dgs-2024).
+- **Prior art:** nothing found on writing a distance field straight to splats, in a short search. Do not call it new.
+- **Cost guess:** half a batch each · medium.
+- **Kill criterion:** common viewers refuse the file, or the shape looks worse there than the plain cloud.
+
 ## Promoted
 
 | Card | Promoted on | Issues |

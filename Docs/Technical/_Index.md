@@ -49,6 +49,7 @@ system. The codebase is a single .NET 10 solution.
 | End-of-the-world branes: reflections in several boundary circles, dimension of a limit set | [EOW Branes Spike](EOW-Branes-Spike.md) (#2191) |
 | Lavaurs sets and parabolic implosion for z^d + c | [Parabolic Beyond Quadratic Spike](Parabolic-Beyond-Quadratic-Spike.md) (#2183), then [Parabolic Implosion Design Plan](Parabolic-Implosion-DesignPlan.md) |
 | Touching the calculator generator                          | [CalculatorGen Architecture](CalculatorGen-Architecture.md) and [Authoring](CalculatorGen-Authoring.md) |
+| Point clouds of 3D fractals: sampling, cloud against mesh, splats | [Point Cloud Spike](Point-Cloud-Spike.md) (#66) |
 | How right the deep reference orbits are, in pixels (DD, QD, OD, BigFloat) | [OD Orbit Accuracy](OD-Orbit-Accuracy.md) (#1271) |
 | Tracking the GPU JIT / perturbation roadmap                | [Performance Development Plan](Performance-DevelopmentPlan.md) |
 | Closing GPU/CPU parity gaps — phase/slice order            | [GPU Parity Development Plan](GPU-Parity-DevelopmentPlan.md) (tracker #1173) |
