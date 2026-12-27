@@ -80,7 +80,8 @@ public sealed class LavaursEngine
     readonly double _deep;
 
     /// <param name="iterations">Fatou-coordinate orbit length (the <c>n</c> in <c>ψ(fⁿw)∓n</c>);
-    /// the parabolic <c>1/n</c> tail makes the truncation error ~<c>1/n³</c> (1500 → ~2e-10).</param>
+    /// ψ stops before its next term <c>1/(3Z²)</c>, so Φ is off by <c>1/(3n²)</c>, 1.5e-7 at 1500; one step of it by ~<c>1/n³</c>
+    /// (2e-10), which is what the Abel equation sees. Most of the error cancels in <c>g_α</c> (8e-9, measured in #2183).</param>
     /// <param name="deepOffset">How deep into the repelling petal the inverse seeds
     /// (Re <c>σ₀ ≈ −deepOffset</c>); large enough for a robust seed, small enough that the
     /// <c>fᵏ</c> continuation does not overshoot.</param>
