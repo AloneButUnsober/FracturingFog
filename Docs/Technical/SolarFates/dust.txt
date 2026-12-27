@@ -1,0 +1,33 @@
+// Dust near a planet: the restricted three-body problem with radiation pressure and drag (#2286).
+// Frame: rotating with the Sun (-mu, 0) and the planet (1 - mu, 0); unit distance, one orbit = 2*pi.
+// beta = radiation force / solar gravity. K = (1 + sw)*beta/c in units of the planet's speed.
+state x y vx vy
+param mu   = 0.2  [0, 0.5]     // planet mass / total mass
+param C    = 2.9  [0, 5]       // Jacobi constant of every launch
+param beta = 0.1  [0, 1]       // radiation pressure: solar gravity is multiplied by 1 - beta
+param K    = 0    [0, 0.01]    // Poynting-Robertson and solar-wind drag (0 = off)
+param rs   = 0.01 [0.001, 0.1] // radius of the Sun
+param rp   = 0.01 [0.001, 0.1] // radius of the planet
+let X  = x + mu
+let r1 = sqrt(X^2 + y^2)
+let r2 = sqrt((x - 1 + mu)^2 + y^2)
+let Om = (x^2 + y^2)/2 + (1 - beta)*(1 - mu)/r1 + mu/r2
+let ux = vx - y                // velocity relative to the Sun, not turning
+let uy = vy + X
+let w  = (X*ux + y*uy)/r1^2    // rate of change of the distance to the Sun, over that distance
+let D  = K*(1 - mu)/r1^2
+x'  = vx
+y'  = vy
+vx' = d(Om, x) + 2*vy - D*(w*X + ux)
+vy' = d(Om, y) - 2*vx - D*(w*y + uy)
+energy = 2*Om - vx^2 - vy^2    // the Jacobi constant; conserved when K = 0
+launch x y
+let r = sqrt(x^2 + y^2)
+let v = sqrt(2*Om - C)
+init vx = r > 0 ? v*y/r : 0    // clockwise about the centre of mass, as in Zotos 2015
+init vy = r > 0 ? -v*x/r : -v
+forbid if r1 < rs || r2 < rp
+exit if r1 < rs                // fate 0: hits the Sun
+exit if r2 < rp                // fate 1: hits the planet
+exit if x^2 + y^2 > 100        // fate 2: escapes
+maxstep = clamp(0.1*min(r1, r2), 1e-9, 0.1)

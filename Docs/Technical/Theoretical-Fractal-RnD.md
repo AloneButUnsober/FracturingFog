@@ -835,6 +835,8 @@ and help must say so. Fate colouring (A7) needs a prior-art check before it is c
 **Toolchain reach (Rule A).**
 - *CalcGen/DSL:* B1 makes chaos indicators available to user Hamiltonians / potentials once their AST
   → HLSL codegen (a #2049 follow-up) exists; until then CPU only for user systems.
+- *Test particles (#2286, 2026-12-27):* B2 and B3 are system texts of the User System family; what they
+  still need is in [Solar-System-Fates-Spike.md](Solar-System-Fates-Spike.md), *Foundation F-G*.
 - *ColorGen/Theme:* MEGNO and FLI are new scalar inputs with a natural diverging (regular vs chaotic)
   theme.
 

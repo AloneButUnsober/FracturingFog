@@ -60,9 +60,9 @@ lets written above it.
 ## State and equations
 
 `state` names the variables, in order. Each one gets an equation,
-`name' = rate`. A variable whose equation is never written does not
-change (its rate is 0): such a constant state still takes a launch
-value, which is how a launch volume sweeps a parameter.
+`name' = rate`. A variable that does not change needs its equation too,
+with the rate 0 (`name' = 0`): such a constant state still takes a launch
+value, which is how a launch axis or a launch volume sweeps a parameter.
 
 The simplest system, a harmonic oscillator:
 

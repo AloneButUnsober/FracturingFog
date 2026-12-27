@@ -1,0 +1,31 @@
+// Dust released by a parent body on a circular orbit about the Sun (#2286). Same forces as dust.txt.
+// The grain keeps the parent's velocity; radiation pressure acts from the moment of release.
+state x y vx vy
+param mu   = 0.01 [0, 0.5]     // planet mass / total mass
+param beta = 0.2  [0, 1]
+param K    = 0    [0, 0.01]
+param rs   = 0.01 [0.001, 0.1]
+param rp   = 0.005 [0.0001, 0.1]
+param Re   = 10   [2, 100]     // escape radius
+let X  = x + mu
+let r1 = sqrt(X^2 + y^2)
+let r2 = sqrt((x - 1 + mu)^2 + y^2)
+let Om = (x^2 + y^2)/2 + (1 - beta)*(1 - mu)/r1 + mu/r2
+let ux = vx - y
+let uy = vy + X
+let w  = (X*ux + y*uy)/r1^2
+let D  = K*(1 - mu)/r1^2
+x'  = vx
+y'  = vy
+vx' = d(Om, x) + 2*vy - D*(w*X + ux)
+vy' = d(Om, y) - 2*vx - D*(w*y + uy)
+energy = 2*Om - vx^2 - vy^2
+launch x y
+let vc = sqrt((1 - mu)/r1)     // the parent's circular speed, prograde
+init vx = -vc*y/r1 + y
+init vy = vc*X/r1 - X
+forbid if r1 < rs || r2 < rp
+exit if r1 < rs                // fate 0: hits the Sun
+exit if r2 < rp                // fate 1: hits the planet
+exit if x^2 + y^2 > Re^2       // fate 2: escapes
+maxstep = clamp(0.1*min(r1, r2), 1e-9, 0.1)
