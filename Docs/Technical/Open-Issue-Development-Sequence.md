@@ -129,7 +129,7 @@ starts, its first step is to read what the foundation slice built.
 | F-D | **Seeded counter-based RNG** | **#2128** (DSL `hash` / `rand`), #2129, #2130, #2240 S1 (SDE noise) | Choose one hash / RNG in #2128, interpreter and CalcGen bit-identical, credited once. S1 uses the same function for per-pixel noise, keyed by (pixel, sample, step). Don't add a second RNG. **Built by #2128**: `SeededHash` (pcg4d, Jarzynski & Olano 2020); #2129 added a run number and a random seed (`SeededHash.Draw`). The flame's chaos game (#2130) keeps its own generator. |
 | F-E | **GPU FFT and large buffers** | **#2156** A0, #2243 F3 (spectral field methods), #2142 A8, #2140 A6, #2136 A2, #2143 A9 | Build A0 as general 2D and 3D FFT infrastructure (not Cosmic-only), so F3 reuses it. If T-DYN reaches F3 first, F3 builds A0's 2D part with this rule. |
 | F-F | **Thin-lens potential ψ → inverse ray shooting** | #1948 (microlensing, done), **#2140** A6 or **#2131** (whichever comes first), Physics DSL P9 lens hook | Generalise the microlensing ray shooter to take any ψ grid. A6 (ψ from the web's κ by FFT) and #2131 (ψ = Green function of M) are two sources for one shooter. |
-| F-G | **Test-particle fate engine** (many independent particles in a time-dependent potential, coloured by fate) | **#2286** spike defines it; #2141 A7, #2144 A10, #2145 A11, #2150 B2, #2151 B3 | Do the #2286 spike before any of these slices, and have it specify the shared engine (built on the GPU ODE template, #2049). Each slice is then a potential, a launch set and a fate rule. |
+| F-G | **Test-particle fate engine** (many independent particles in a time-dependent potential, coloured by fate) | **#2286** spike defines it; #2141 A7, #2144 A10, #2145 A11, #2150 B2, #2151 B3 | **Specified by the #2286 spike** ([Solar-System-Fates-Spike.md](Solar-System-Fates-Spike.md)): the engine is User System; no second one. Each slice is a system text (potential, movers, launch set, fate rule). Still to build once: the particle view (#2406), before A7, A10, A11 and B3. B2 also needs a cheaper method for long runs, as part of its own slice. |
 | F-H | **Density accumulator** (log density, histogram equalisation, optional complex weight) | **#2268** C8, #2239 P1 (bifurcation diagrams), #2132 spike (complex weights), Buddhabrot (existing), #1529 | Build one accumulator in C8 on top of the Buddhabrot equalisation. P1 reuses it. The #2132 spike extends it with a complex weight. |
 | F-I | **Cluster statistics / percolation readout** | **#2052** P4, #2143 A9, #2238 O5 (Ising case) | #2052 owns it; A9 and O5 call it. |
 | F-J | **3D volume rendering for physics** | **#2053** P5 (Froxel3D), #2283, #2138 (dust lanes), #2167 (done) | #2053 first; #2283 renders through it. |
@@ -659,9 +659,9 @@ Rotate across the tracks below. Rules:
 
 | Track | Epic | Order |
 |---|---|---|
-| **T-PHY** Physics refinement | #2048 | #2053 P5 (F-J) → #2283 → #2051 P3 → #2052 P4 (F-I) → #2050 P2 Kerr |
-| **T-ORB** Orbital chaos | #2148 | (B1 #2149 done in 3B) → #2150 B2 → #2153 B5 → #2151 B3 → #2152 B4 → #2154 B6. B2 / B3 after spike #2286. |
-| **T-COS** Cosmic Web II | #2134 | #2156 A0 (general FFT, F-E) → #2135 A1 → #2137 A3 → #2138 A4 → #2140 A6 → #2136 A2 → #2142 A8 → #2143 A9 (after #2052) → #2139 A5 → #2141 A7 / #2144 A10 / #2145 A11 (after #2286) → #2146 A12 → #2147 A13 |
+| **T-PHY** Physics refinement | #2048 | #2053 P5 (F-J) → #2283 → #2051 P3 → #2052 P4 (F-I) → #2050 P2 Kerr → #2405 fate presets → #2406 particle view (F-G) |
+| **T-ORB** Orbital chaos | #2148 | (B1 #2149 done in 3B) → #2150 B2 → #2153 B5 → #2151 B3 → #2152 B4 → #2154 B6. B2 / B3 after spike #2286; B3 also after #2406. |
+| **T-COS** Cosmic Web II | #2134 | #2156 A0 (general FFT, F-E) → #2135 A1 → #2137 A3 → #2138 A4 → #2140 A6 → #2136 A2 → #2142 A8 → #2143 A9 (after #2052) → #2139 A5 → #2141 A7 / #2144 A10 / #2145 A11 (after #2286 and #2406) → #2146 A12 → #2147 A13 |
 | **T-DYN** Dynamical systems | #2233 | #2236 O3 → #2237 O4 → #2239 P1 (uses F-H) → #2240 S1 (uses F-D) → #2238 O5 → #2241 F1 → #2242 F2 → #2243 F3 (uses F-E) → #2244 F4 |
 | **T-GPU** GPU performance | - | #1494 → #1375 → #1371 → #1350 → #1385 → #1388 → #1390 → #1392 → #1289 → #60 → #1529 (only if measured worth it) |
 | **T-3D** 3D, scenes and stereo | #1533 | #1534 B1 → #1535 B2 → #1536 B3 → #1537 B4; #1526; #568, #706, #1279, #1280, #1281; #109, #1020; #191; #1277, #1278 |
@@ -738,7 +738,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 3O | **done** (2026-12-26) | #2400 | `feat/control-center-theme-3o`, one commit per issue. Built: #2111, #780 (the Library already exported one item; added: a .json file into one kind), #1245 (F8 pause / resume, Shift+F8 stop, one clock for every live animation), #2361 (the GPU draws the Painted themes' channel overflow, which is their look; Solar Wind MOD matches the CPU; Pastelly no longer divides by the distance). Full suite 14,345 passed, 0 failed; RTX 5080 smoke test green. |
 | 3P | **done** (2026-12-27) | #2401 | `feat/forms-3p`, one commit per issue. Built: #872 (every part of a random theme has its own switch, not just the stops), #1438 (the Julia morph path is a clickable list that can be cleared and saved with a region; a Julia morph video, slideshow and batch motion flies through it; Detect period can box the minibrot). Full suite 14,424 passed, 0 failed; RTX 5080 smoke test green. |
 | 3Q | **done** (2026-12-27) | #2404 | `feat/docs-3q`, one commit per issue. Built: #533 (audio docs checked against the code), #1474 (expansion prompts brought up to date), and two bugs found on the way and added by the user: #2402 (the Fractal synth plays again, with a drum on the beat), #2403 (the beats alone pace a slideshow that follows the music). Full suite 14,448 passed, 0 failed; RTX 5080 smoke test green. |
-| 4 | **active** | - | Spikes in the order of §8.1. First: #2286 on `feat/solar-fates-spike-2286`. |
+| 4 | **active** | - | Spikes in the order of §8.1. #2286 built on `feat/solar-fates-spike-2286` (2026-12-27): go; three prototype system texts, F-G specified, follow-ups #2405 and #2406 filed. Next: #2133. |
 | 4U-A..4U-H | confirmed (2026-12-24); after Phase 4 | - | Phase 4U, §8.1a. On "File issues": the epic, U-S1, U-S2, U1, U7; the 3O / 3P moves in the issues (labels or comments) and #1276 closed as superseded. |
 | 3R | waiting: after Phase 4U, before Phase 5; needs a cluster (hardware being bought) | - | Test and refine the live tile cluster (#2200). See §8.1b. |
 | HW | - | - | Next session on the RTX 5080 box. |
@@ -1152,3 +1152,5 @@ or tracker; closes with its slices).
 | #2378 | R&D spike: Magnet 1 as a Potts magnet (temperature plane, free energy, quantum time) | high | 4 |
 | #2380 | Credits missing or wrong for stripe average, TIA, curvature average and exponential smoothing | medium | next debt slot (proposed) |
 | #2381 | R&D spike: self-similar engraving theme (line art on the fractal's own field lines) | high | 4 |
+| #2405 | Solar-system fates 1: dust and Sun-Earth-Moon presets for User System (under #2048) | medium | T-PHY |
+| #2406 | Solar-system fates 2: draw User System particles at time t, coloured by fate (F-G, under #2048) | high | T-PHY |

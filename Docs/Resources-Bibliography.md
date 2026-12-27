@@ -1225,6 +1225,82 @@ implementing, and the "FF use" notes are the planned use, not a claim about the 
   [10.1103/PhysRev.131.435](https://doi.org/10.1103/PhysRev.131.435). Planned use: quadrupole strain and
   chirp (B6 #2154), with [Peters 1964](#peters-1964) for the coalescence time.
 
+<a id="solar-system-particle-fates"></a>
+
+**Solar-system particle fates (#2286)**
+
+Used by the spike [Solar-System-Fates-Spike.md](Technical/Solar-System-Fates-Spike.md) and its system texts in
+`Docs/Technical/SolarFates/`. Records checked on Crossref or arXiv on 2026-12-27. The first group was read, wholly or
+in the parts named; of the second only the record was checked.
+
+- <a id="zotos-2015-radiation"></a>**Euaggelos E. Zotos.** *Unveiling the influence of the radiation pressure in nature
+  of orbits in the photogravitational restricted three-body problem.* Astrophysics and Space Science 360 (1), 1, 2015.
+  DOI [10.1007/s10509-015-2513-2](https://doi.org/10.1007/s10509-015-2513-2);
+  [arXiv:1512.08676](https://arxiv.org/abs/1512.08676). Read (the later sections in summary). FF use: the potential with
+  the radiation factor q = 1 - beta, the launch rule and the mass ratio 1/5 of `dust.txt`; its Table 1 of critical Jacobi
+  constants is the independent check in `S2286SolarFatesTests`.
+- <a id="moro-martin-2013"></a>**Amaya Moro-Martín.** *Dusty Planetary Systems.* In: Planets, Stars and Stellar Systems,
+  431–487, 2013. DOI [10.1007/978-94-007-5606-9_9](https://doi.org/10.1007/978-94-007-5606-9_9);
+  [arXiv:1203.0005](https://arxiv.org/abs/1203.0005). The sections on forces were read. FF use: the first-order radiation,
+  Poynting–Robertson and solar-wind force (with the wind factor 0.35, for which it cites Gustafson 1994, not read), the
+  orbit of a released grain and the drag time.
+- <a id="burns-lamy-soter-1979"></a>**Joseph A. Burns, Philippe L. Lamy, Steven Soter.** *Radiation forces on small
+  particles in the solar system.* Icarus 40 (1), 1–48, 1979. DOI
+  [10.1016/0019-1035(79)90050-2](https://doi.org/10.1016/0019-1035(79)90050-2). Only the abstract was read; the origin of
+  the force law, taken here through [Moro-Martín](#moro-martin-2013).
+- <a id="wyatt-2006"></a>**M. C. Wyatt.** *Dust in Resonant Extrasolar Kuiper Belts: Grain Size and Wavelength
+  Dependence of Disk Structure.* The Astrophysical Journal 639 (2), 1153–1165, 2006. DOI
+  [10.1086/499487](https://doi.org/10.1086/499487); [arXiv:astro-ph/0511219](https://arxiv.org/abs/astro-ph/0511219).
+  Read in part: grains above beta = 0.5 are blown out. Background for the resonance follow-up.
+- <a id="de-almeida-junior-2021"></a>**Allan K. de Almeida Junior, Hunter Johnston, Carl Leake, Daniele Mortari.** *Fast
+  2-impulse non-Keplerian orbit transfer using the Theory of Functional Connections.* The European Physical Journal Plus
+  136 (2), 223, 2021. DOI [10.1140/epjp/s13360-021-01151-2](https://doi.org/10.1140/epjp/s13360-021-01151-2);
+  [arXiv:2102.11837](https://arxiv.org/abs/2102.11837). The model section was read. FF use: the equation of motion of the
+  bicircular Sun–Earth–Moon problem and its constants, which FF scaled to the units of `sun-earth-moon.txt`.
+- <a id="fu-2026"></a>**Fu, Wu, Gong, Shi.** *Data Mining-Based Cislunar Escape-Family Analysis in The Multi-Body Models.*
+  [arXiv:2601.11881](https://arxiv.org/abs/2601.11881), 2026 (preprint; first names not recorded here). FF use: the launch
+  map of `sun-earth-moon.txt` (departure angle against speed ratio from a 167 km Earth orbit) and the radii of the Earth
+  and the Moon. Their map shows escapes only.
+- <a id="kim-2024"></a>**Kim, Kolmanovsky, Girard.** [arXiv:2407.11170](https://arxiv.org/abs/2407.11170) (title and
+  first names not recorded here). Gives the bicircular equations in scaled units and the Sun's rate -0.9252, which agrees
+  with FF's value.
+- <a id="alessi-2010"></a>**Elisa Maria Alessi, Gerard Gómez, Josep J. Masdemont.** *A motivating exploration on lunar
+  craters and low-energy dynamics in the Earth–Moon system.* Celestial Mechanics and Dynamical Astronomy 107 (1–2),
+  187–207, 2010. DOI [10.1007/s10569-010-9272-8](https://doi.org/10.1007/s10569-010-9272-8);
+  [arXiv:1004.1516](https://arxiv.org/abs/1004.1516). Read in part: a second set of constants, close to the ones used.
+- <a id="zotos-2016-earth-moon"></a>**Euaggelos E. Zotos.** *Escape dynamics and fractal basins boundaries in the
+  three-dimensional Earth-Moon system.* Astrophysics and Space Science 361 (3), 94, 2016. DOI
+  [10.1007/s10509-016-2683-6](https://doi.org/10.1007/s10509-016-2683-6);
+  [arXiv:1604.03403](https://arxiv.org/abs/1604.03403). Read in part. Prior art: fate basins with fractal boundaries in the
+  Earth–Moon problem, without the Sun.
+- <a id="zotos-2016-four-body"></a>**Euaggelos E. Zotos.** *Escape and collision dynamics in the planar equilateral
+  restricted four-body problem.* International Journal of Non-Linear Mechanics 86, 66–82, 2016. DOI
+  [10.1016/j.ijnonlinmec.2016.08.003](https://doi.org/10.1016/j.ijnonlinmec.2016.08.003);
+  [arXiv:1608.08617](https://arxiv.org/abs/1608.08617). Read in part. Prior art: fate basins of a four-body problem; it
+  names the bicircular problem and does not study it.
+
+Record checked, text not read:
+
+- <a id="de-assis-terra-2014"></a>**de Assis, Terra.** Celestial Mechanics and Dynamical Astronomy 120 (2), 105–130,
+  2014. DOI [10.1007/s10569-014-9567-2](https://doi.org/10.1007/s10569-014-9567-2). Escape in the Earth–Moon problem, the
+  work [Zotos 2016](#zotos-2016-earth-moon) extends.
+- <a id="koon-2000"></a>**Wang Sang Koon, Martin W. Lo, Jerrold E. Marsden, Shane D. Ross.** Chaos 10 (2), 427–469, 2000.
+  DOI [10.1063/1.166509](https://doi.org/10.1063/1.166509); and *Low Energy Transfer to the Moon*, Celestial Mechanics and
+  Dynamical Astronomy 81 (1–2), 63–73, 2001. DOI [10.1023/a:1013359120468](https://doi.org/10.1023/a:1013359120468).
+  Transport through the necks at L1 and L2.
+- <a id="belbruno-miller-1993"></a>**Belbruno, Miller.** Journal of Guidance, Control, and Dynamics 16 (4), 770–775, 1993.
+  DOI [10.2514/3.21079](https://doi.org/10.2514/3.21079). Low-energy transfer to the Moon.
+- <a id="dermott-1994"></a>**Dermott, Jayaraman, Xu, Gustafson, Liou.** Nature 369, 719–723, 1994. DOI
+  [10.1038/369719a0](https://doi.org/10.1038/369719a0). The Earth's resonant dust ring; for the resonance follow-up.
+- <a id="weidenschilling-jackson-1993"></a>**Weidenschilling, Jackson.** Icarus 104 (2), 244–254, 1993. DOI
+  [10.1006/icar.1993.1099](https://doi.org/10.1006/icar.1993.1099). Dust and resonances; for the same follow-up.
+- <a id="liou-1995"></a>**Liou et al.** Icarus 116 (1), 186–201, 1995. DOI
+  [10.1006/icar.1995.1120](https://doi.org/10.1006/icar.1995.1120) (Crossref lists only J. Liou as author; the others are not
+  confirmed). Dust and resonances; for the same follow-up.
+- <a id="dragt-1965"></a>**Dragt.** Reviews of Geophysics 3 (2), 255–298, 1965. DOI
+  [10.1029/rg003i002p00255](https://doi.org/10.1029/rg003i002p00255). Charged particles in a dipole field; for a possible
+  Störmer follow-up.
+
 <a id="double-slit-fractals"></a>
 
 ### Dynamical systems platform
