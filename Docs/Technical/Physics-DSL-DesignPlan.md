@@ -305,7 +305,7 @@ Filed under epic #2159; each issue carries a `Recommended effort` line (CLAUDE.m
 | P6 #2165 | Dissipative extras: `attractor` settle detection, `section every`, `map` systems | P1 | high |
 | P7 #2166 | Math Plane: `trajectory … user`, `orbit3 … user`, `flow`; send-pixel for user systems | P1 | high |
 | P8 #2167 | 3D launch volumes through the #2024 raymarcher | P1 | high |
-| P9 (in hosts) | Scalar-function hooks for engines: user thin lens ψ (#2131 / A6), host potential Φ (A7 / A10 / A11), P(k) (A2 / A8) — each lands inside its own slice, not as a separate one | P0 | per host slice |
+| P9 (in hosts) | Scalar-function hooks for engines: user thin lens ψ (#2410, after spike #2131 / A6), host potential Φ (A7 / A10 / A11), P(k) (A2 / A8) — each lands inside its own slice, not as a separate one | P0 | per host slice |
 | P10 #2168 | Help: language reference, tagged-sample test, form pages, `Help.Topic` keys | P1, P5 | medium |
 | Later | vec3 values in system text; offset-form AST for deep zoom (#2133); symplectic integrators (#2048 follow-up) | — | — |
 

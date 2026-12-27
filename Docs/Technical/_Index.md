@@ -43,6 +43,7 @@ system. The codebase is a single .NET 10 solution.
 | Letting users write physics (ODE systems, potentials, lenses) in the equation language, and the Physics Lab UI | [Physics DSL Design Plan](Physics-DSL-DesignPlan.md) (epic #2159) |
 | Particles coloured by fate: dust, spacecraft, stars, rings (foundation F-G) | [Solar-System Fates Spike](Solar-System-Fates-Spike.md) (#2286) |
 | Zooming into the basins of a differential equation past double precision | [ODE Deep Zoom Spike](ODE-Deep-Zoom-Spike.md) (#2133) |
+| The Mandelbrot set as a gravitational lens (magnification maps, sky through the fractal) | [Mandelbrot Lens Spike](Mandelbrot-Lens-Spike.md) (#2131) |
 | Touching the calculator generator                          | [CalculatorGen Architecture](CalculatorGen-Architecture.md) and [Authoring](CalculatorGen-Authoring.md) |
 | Tracking the GPU JIT / perturbation roadmap                | [Performance Development Plan](Performance-DevelopmentPlan.md) |
 | Closing GPU/CPU parity gaps — phase/slice order            | [GPU Parity Development Plan](GPU-Parity-DevelopmentPlan.md) (tracker #1173) |

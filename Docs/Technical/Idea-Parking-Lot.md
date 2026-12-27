@@ -34,7 +34,7 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 ## Parked
 
 ### 2D gradient-map web (Zel'dovich / adhesion collapse of any 2D fractal potential)
-- **Added:** 2026-12-19 · **Last touched:** 2026-12-25 · **Session:** generalising the cosmic web to a 2D plane
+- **Added:** 2026-12-19 · **Last touched:** 2026-12-27 · **Session:** generalising the cosmic web to a 2D plane
 - **Hook:** the 2D Zel'dovich map x = q + D·∇ψ(q) is a gradient map. Its density,
   ρ(x) = Σ over preimages 1 / |det(I + D·Hess ψ)|, is the same formula as lensing magnification, so a
   2D cosmic web and a thin gravitational lens are one object. Taking ψ from any 2D fractal (Green
@@ -82,6 +82,9 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Kill criterion:** drop it if the Green-function ψ gives only smooth rings with no visible caustic
   network at usable D (the escape-time potential may be too smooth outside the set), or if the result
   cannot be told apart from #2131's lens images.
+- **After spike #2131 (2026-12-27):** the first doubt is settled: the Green function gives rich caustic networks at k = 0.1 to 3
+  ([report](Mandelbrot-Lens-Spike.md)). For a harmonic ψ the critical curves are the same for +k and −k (det = 1 − k²|Φ″|²), only their
+  images differ. The shooter comes with #2410; this card is then one more ray map with −k and a time slider.
 
 ### Overlapping shallow bands (band tails on fast GPUs)
 - **Added:** 2026-12-20 · **Last touched:** 2026-12-20 · **Session:** #2302 band-tail spike (no-go on the RTX 5080)
