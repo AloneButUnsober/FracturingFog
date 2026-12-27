@@ -1,0 +1,25 @@
+// Preheating while the universe expands (#2190): how many particles of the second field are made?
+// Kofman, Linde & Starobinsky 1997 ("stochastic resonance"), Eqs. 37-40 and the table of Sec. VI.
+// k is the wave number at the start in inflaton masses; the coupling is G = g*M_p/m = zoomG*c. Clock: inflaton mass * time.
+// Time limit: above G/3 (140 is enough up to c = 13).
+state k c x dx y dy
+param zoomG = 30 [1, 100]
+let G = zoomG*c
+let T = t + pi/2                                   // a quarter swing after inflation ends
+let w2 = k^2*(pi/2/T)^(4/3) + (G*sin(T)/(3*T))^2   // the wave stretches, the swing dies away as 1/t
+k' = 0
+c' = 0
+x' = dx
+dx' = -w2*x
+y' = dy
+dy' = -w2*y
+launch k c
+init x = 1/sqrt(2*sqrt(w2))                        // quantum vacuum: real and imaginary part
+init dx = 0
+init y = 0
+init dy = -sqrt(sqrt(w2)/2)
+let n = (dx^2 + dy^2)/(2*sqrt(w2)) + sqrt(w2)*(x^2 + y^2)/2 - 1/2
+monitor number = log(1 + max(n, 0))
+let over = T > G/3 && abs(sin(T)) > 0.99           // the swing is weaker than the mass: resonance over. Count at a turning
+exit 0 if over && n < 1e4                          // point, the number means nothing while the inflaton passes 0. Few particles
+exit 1 if over                                     // ... or many

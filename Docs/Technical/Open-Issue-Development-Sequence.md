@@ -93,7 +93,7 @@ Checkboxes in several epic bodies are stale. State checked against closed issues
 | #2195 Use the hardware | U0 #2196, U1 #2197 | U2 #2198, U3 #2199, U4 #2200 | Batches 2F, 2G. |
 | #1756 Live responsiveness | S1 #1757, S6 #1762 | S2-S5, S7, S8, #1769 | Batches 2D, 2E. |
 | #2233 Dynamical systems instrument | none | O1-O5, P1, S1, F1-F4 | Split over 3B-3D and track T-DYN. |
-| #2134 Cosmic Web II | none | A0-A13, #2190 | Track T-COS. |
+| #2134 Cosmic Web II | spike #2190 | A0-A13, #2416 | Track T-COS. |
 | #2148 Orbital chaos | none | B1-B6 | B1 in 3B; B2-B6 in track T-ORB. |
 | #1533 3D billiard scene | none | B1-B4 | Track T-3D. |
 | #850 Frontier fractals | many | #863/#868, #904, #918/#930/#931, spikes | Track T-FRO and phase 4. |
@@ -550,8 +550,8 @@ only if it changes engine code. Order by how much open work each one unblocks:
 | 2 (done, PR #2409) | #2133 perturbation deep zoom for ODE basins | #2048 follow-up "deep zoom for basins": slice 1 is #2408. |
 | 3 (done, PR #2412) | #2131 Mandelbrot gravitational lens | F-F specified; slices #2410 and #2411. |
 | 4 (done, PR #2414) | #2132 spectral Buddhabrot | F-H needs no complex weight; slice #2413. |
-| 5 (done) | #2183 parabolic implosion beyond quadratic | Go: #930 is built for z^d + c without tables (high), then #931; #918 closes with them. |
-| 6 | #2190 early universe | Feeds A0 / A2 / A8. |
+| 5 (done, PR #2415) | #2183 parabolic implosion beyond quadratic | Go: #930 is built for z^d + c without tables (high), then #931; #918 closes with them. |
+| 6 (done) | #2190 early universe | Go: slice #2416 (presets, no engine work). A physical matter spectrum goes with A2 / A8. |
 | 7 | #2191 end-of-the-world branes | Indra / Kleinian work. |
 | 8 | #1527 Billiard Rays prior-art pass | Originality wording in the Billiards docs. |
 | 9 | #1271 OD reference-orbit accuracy past 1e70 | Soft cap under the 1e100 limit. |
@@ -661,7 +661,7 @@ Rotate across the tracks below. Rules:
 |---|---|---|
 | **T-PHY** Physics refinement | #2048 | #2053 P5 (F-J) → #2283 → #2051 P3 → #2052 P4 (F-I) → #2050 P2 Kerr → #2405 fate presets → #2406 particle view (F-G) → #2408 Hénon–Heiles deep zoom |
 | **T-ORB** Orbital chaos | #2148 | (B1 #2149 done in 3B) → #2150 B2 → #2153 B5 → #2151 B3 → #2152 B4 → #2154 B6. B2 / B3 after spike #2286; B3 also after #2406. |
-| **T-COS** Cosmic Web II | #2134 | #2156 A0 (general FFT, F-E) → #2135 A1 → #2137 A3 → #2138 A4 → #2140 A6 → #2136 A2 → #2142 A8 → #2143 A9 (after #2052) → #2139 A5 → #2141 A7 / #2144 A10 / #2145 A11 (after #2286 and #2406) → #2146 A12 → #2147 A13 |
+| **T-COS** Cosmic Web II | #2134 | #2156 A0 (general FFT, F-E) → #2135 A1 → #2137 A3 → #2138 A4 → #2140 A6 → #2136 A2 → #2142 A8 → #2143 A9 (after #2052) → #2139 A5 → #2141 A7 / #2144 A10 / #2145 A11 (after #2286 and #2406) → #2146 A12 → #2147 A13 → #2416 early-universe presets (medium; can go with #2405) |
 | **T-DYN** Dynamical systems | #2233 | #2236 O3 → #2237 O4 → #2239 P1 (uses F-H) → #2240 S1 (uses F-D) → #2238 O5 → #2241 F1 → #2242 F2 → #2243 F3 (uses F-E) → #2244 F4 |
 | **T-GPU** GPU performance | - | #1494 → #1375 → #1371 → #1350 → #1385 → #1388 → #1390 → #1392 → #1289 → #60 → #1529 (only if measured worth it) |
 | **T-3D** 3D, scenes and stereo | #1533 | #1534 B1 → #1535 B2 → #1536 B3 → #1537 B4; #1526; #568, #706, #1279, #1280, #1281; #109, #1020; #191; #1277, #1278 |
@@ -738,7 +738,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 3O | **done** (2026-12-26) | #2400 | `feat/control-center-theme-3o`, one commit per issue. Built: #2111, #780 (the Library already exported one item; added: a .json file into one kind), #1245 (F8 pause / resume, Shift+F8 stop, one clock for every live animation), #2361 (the GPU draws the Painted themes' channel overflow, which is their look; Solar Wind MOD matches the CPU; Pastelly no longer divides by the distance). Full suite 14,345 passed, 0 failed; RTX 5080 smoke test green. |
 | 3P | **done** (2026-12-27) | #2401 | `feat/forms-3p`, one commit per issue. Built: #872 (every part of a random theme has its own switch, not just the stops), #1438 (the Julia morph path is a clickable list that can be cleared and saved with a region; a Julia morph video, slideshow and batch motion flies through it; Detect period can box the minibrot). Full suite 14,424 passed, 0 failed; RTX 5080 smoke test green. |
 | 3Q | **done** (2026-12-27) | #2404 | `feat/docs-3q`, one commit per issue. Built: #533 (audio docs checked against the code), #1474 (expansion prompts brought up to date), and two bugs found on the way and added by the user: #2402 (the Fractal synth plays again, with a drum on the beat), #2403 (the beats alone pace a slideshow that follows the music). Full suite 14,448 passed, 0 failed; RTX 5080 smoke test green. |
-| 4 | **active** | - | Spikes in the order of §8.1. #2286 **done** (2026-12-27, PR #2407): go; three prototype system texts, F-G specified, follow-ups #2405 and #2406 filed. #2133 **done** (2026-12-27, PR #2409): go, with a limit (deep pictures of most flows are stripes); report [ODE-Deep-Zoom-Spike.md](ODE-Deep-Zoom-Spike.md), follow-up #2408 filed. #2131 **done** (2026-12-27, PR #2412): go; report [Mandelbrot-Lens-Spike.md](Mandelbrot-Lens-Spike.md), F-F specified, slices #2410 and #2411 filed. #2132 **done** (2026-12-27, PR #2414): go, simpler (visits counted by n mod p); report [Spectral-Buddhabrot-Spike.md](Spectral-Buddhabrot-Spike.md), slice #2413 filed. #2183 **done** on `feat/parabolic-beyond-quadratic-spike-2183`: go, one engine for every cusp of z^d + c, no tables; #930 rescoped. Next: #2190. |
+| 4 | **active** | - | Spikes in the order of §8.1. #2286 **done** (2026-12-27, PR #2407): go; three prototype system texts, F-G specified, follow-ups #2405 and #2406 filed. #2133 **done** (2026-12-27, PR #2409): go, with a limit (deep pictures of most flows are stripes); report [ODE-Deep-Zoom-Spike.md](ODE-Deep-Zoom-Spike.md), follow-up #2408 filed. #2131 **done** (2026-12-27, PR #2412): go; report [Mandelbrot-Lens-Spike.md](Mandelbrot-Lens-Spike.md), F-F specified, slices #2410 and #2411 filed. #2132 **done** (2026-12-27, PR #2414): go, simpler (visits counted by n mod p); report [Spectral-Buddhabrot-Spike.md](Spectral-Buddhabrot-Spike.md), slice #2413 filed. #2183 **done** (2026-12-27, PR #2415): go, one engine for every cusp of z^d + c, no tables; #930 rescoped. #2190 **done** (2026-12-27, branch `feat/early-universe-spike-2190`): go; fractal maps of starting fields and preheating charts run as User System texts; report [Early-Universe-Spike.md](Early-Universe-Spike.md), slice #2416 filed. Next: #2191. |
 | 4U-A..4U-H | confirmed (2026-12-24); after Phase 4 | - | Phase 4U, §8.1a. On "File issues": the epic, U-S1, U-S2, U1, U7; the 3O / 3P moves in the issues (labels or comments) and #1276 closed as superseded. |
 | 3R | waiting: after Phase 4U, before Phase 5; needs a cluster (hardware being bought) | - | Test and refine the live tile cluster (#2200). See §8.1b. |
 | HW | - | - | Next session on the RTX 5080 box. |
@@ -878,6 +878,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-27 | 4: #2131 | PR #2409 (#2133) merged. #2131 at xhigh: the potential of M is a valid thin lens; checked against closed forms, the Laurent series, external angles and the star-field lens. A brightness map takes 0.3 s on the CPU. Finished frames already hold the deflection to 1e-5 at zoom 1e10 to 1e200. | Go: slices #2410 (F-F) and #2411 filed. Probe `--mandellensprobe`; targeted tests, help checks and guard, no full suite (no engine change). Next: #2132 at high. |
 | 2026-12-27 | 4: #2132 | PR #2412 (#2131) merged. #2132 at high: a phase per visit gives a period map; visits counted by n mod p give every k/p at one add per visit, on the CPU and on D3D11. Free ω is empty over the whole plane; the log-stretch phase is dropped. | Go: slice #2413 filed. Probe `--spectralbuddhaprobe`; targeted tests, help checks and guard, no full suite (no engine change). Next: #2183. |
 | 2026-12-27 | 4: #2183 | PR #2414 (#2132) merged. #2183 at xhigh: β = (d+1)/(3(d−1)); 16 series terms replace the 1500-step orbits and the tables, 0.8 µs per Lavaurs map at 1e-14. Escape step counts equal plain iteration in 99.86 % or more of the pixels for d = 2, 3, 4. The plane of α is the limit of the Multibrot set at its cusp. The shipped engine's accuracy note was wrong (1.5e-7, not 2e-10) and is corrected. | Go: #930 rescoped (xhigh → high), #931 unchanged, #918 closes with them. Probe `--parabolicgateprobe`; targeted tests, help checks and guard, no full suite (only a comment changed in the engine). Next: #2190. |
+| 2026-12-27 | 4: #2190 | PR #2415 (#2183) merged. #2190 at xhigh: hybrid inflation, closed universe and preheating billiard run as User System texts and match the papers; the hybrid border turns smooth below 1e-7 of the picture, the closed universe's does not. Resonance charts agree with DLMF to 6e-9 and with 18 printed rates. The n_s-r plane is a Math Plane figure. Planck's spectrum with Eisenstein & Hu gives sigma_8 = 0.829. | Go: slice #2416 filed (medium). Probe `--earlyuniverseprobe`; targeted tests, help checks and guard, no full suite (no engine change). Next: #2191. |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -1163,3 +1164,4 @@ or tracker; closes with its slices).
 | #2410 | Any thin lens in the magnification map: Mandelbrot and Julia potential, component-centre stars, user psi (F-F, slice 1 of the #2131 spike) | high | T-FRO |
 | #2411 | Sky through the fractal: gravitational lens view at any depth from stored frame buffers (slice 2 of the #2131 spike) | high | T-FRO |
 | #2413 | Period map for the Buddhabrot family: visits counted by n mod p, phase and share views (slice 1 of the #2132 spike) | high | T-FRO |
+| #2416 | Early-universe presets for User System: inflation starts, closed universe, preheating charts, n_s-r plane (slice 1 of the #2190 spike) | medium | T-COS |

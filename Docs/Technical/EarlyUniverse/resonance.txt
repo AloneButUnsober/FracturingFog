@@ -1,0 +1,20 @@
+// Preheating chart (#2190): for which (A, q) do waves of the second field grow? x'' + (A - 2q cos 2t) x = 0.
+// Kofman, Linde & Starobinsky 1997; Mathieu's equation, NIST DLMF 28.2. Time limit: pi/2, half a period.
+// By symmetry half a period is enough: with u(0) = 1, u'(0) = 0 and v(0) = 0, v'(0) = 1,
+// growth over a period is exp(m*pi) with sinh(m*pi)^2 = 4*u*u'*v*v' at pi/2 (above 0 = grows).
+state A q u du v dv
+let w = A - 2*q*cos(2*t)
+A' = 0
+q' = 0
+u' = du
+du' = -w*u
+v' = dv
+dv' = -w*v
+launch A q
+init u = 1
+init du = 0
+init v = 0
+init dv = 1
+let S = 4*u*du*v*dv
+monitor growth = S > 0 ? log(sqrt(S) + sqrt(S + 1))/pi : 0
+classify S <= 0 ? 0 : (u*dv + v*du > 0 ? 1 : 2)     // 0 steady; 1 and 2 growing, without and with a change of sign each period

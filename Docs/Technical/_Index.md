@@ -45,6 +45,7 @@ system. The codebase is a single .NET 10 solution.
 | Zooming into the basins of a differential equation past double precision | [ODE Deep Zoom Spike](ODE-Deep-Zoom-Spike.md) (#2133) |
 | The Mandelbrot set as a gravitational lens (magnification maps, sky through the fractal) | [Mandelbrot Lens Spike](Mandelbrot-Lens-Spike.md) (#2131) |
 | A Buddhabrot with a phase per visit (period map) | [Spectral Buddhabrot Spike](Spectral-Buddhabrot-Spike.md) (#2132) |
+| Early universe: which starts inflate, preheating charts, models against data, primordial field | [Early Universe Spike](Early-Universe-Spike.md) (#2190) |
 | Lavaurs sets and parabolic implosion for z^d + c | [Parabolic Beyond Quadratic Spike](Parabolic-Beyond-Quadratic-Spike.md) (#2183), then [Parabolic Implosion Design Plan](Parabolic-Implosion-DesignPlan.md) |
 | Touching the calculator generator                          | [CalculatorGen Architecture](CalculatorGen-Architecture.md) and [Authoring](CalculatorGen-Authoring.md) |
 | Tracking the GPU JIT / perturbation roadmap                | [Performance Development Plan](Performance-DevelopmentPlan.md) |

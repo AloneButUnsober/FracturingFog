@@ -1,0 +1,31 @@
+// A closed universe with two coupled fields (#2190): does it inflate or collapse?
+// Cornish & Levin, "Chaos, fractals, and inflation", Phys. Rev. D 53, 3022 (1996), Eqs. 7-10 and 23, both fields
+// conformally coupled. Conformal time; a is the size, u and w the fields times a. Units 4*pi*G/3 = c = 1.
+state u pu w pw a pa b
+param L  = 1e-4 [0, 1e-2]          // cosmological constant: drives the inflation
+param m1 = 0    [0, 1]
+param m2 = 0.05 [0, 1]
+param c  = 1    [0, 5]             // coupling of the two fields
+param a0 = 2    [0.1, 50]
+param w0 = 6    [-50, 50]
+param q0 = 20   [-50, 50]          // starting speed of w
+let U  = (m1^2*u^2 + m2^2*w^2)*a^2/2 + c^2*u^2*w^2 + L*a^4
+let aa = d(U, a) - a
+let burst = a*aa - pa^2            // above 0: the expansion speeds up
+u' = pu
+pu' = -u - d(U, u)
+w' = pw
+pw' = -w - d(U, w)
+a' = pa
+pa' = aa
+b' = a > a0 && burst > 0 ? 1 : 0   // time spent in bursts of inflation
+energy = pa^2 + a^2 - pu^2 - u^2 - pw^2 - w^2 - 2*U     // Einstein's constraint: stays 0
+launch u pu
+init w  = w0
+init pw = q0
+init a  = a0
+init pa = sqrt(pu^2 + u^2 + pw^2 + w^2 + 2*U - a^2)
+init b  = 0
+exit 0 if a > 5000                 // inflates for good
+exit 1 if a < 0.05 && b > 0        // collapses after a burst
+exit 2 if a < 0.05                 // collapses
