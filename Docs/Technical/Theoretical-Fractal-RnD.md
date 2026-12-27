@@ -1106,39 +1106,41 @@ ingredient separately but none of the combinations. **That is not proof of novel
 with a proper prior-art pass (Rule B, §6), and nothing here is called "new" in help or release notes
 until that pass is done. Each section says what it builds on.
 
-### 3.7 Mandelbrot gravitational lens — Green-function lensing, fractal caustics — **spike #2131**
+### 3.7 Mandelbrot gravitational lens — Green-function lensing, fractal caustics — **spike #2131 done: go**
 
 **Idea.** Use the Mandelbrot set's own potential as a thin gravitational lens. Ray-shoot a background
 through it and render magnification, critical curves and caustics.
 
-**Math (to be checked by the spike).**
+**Math (checked by the spike).**
 - Lens potential `ψ = k·G(c)`. `G` is the Green function of M: continuous, zero exactly on M, harmonic
   outside ∂M (Berteloot & Dinh 2019; Douady & Hubbard for the potential / Böttcher coordinate).
 - Outside M, `G = Re Φ` with `Φ = log Φ_M` (Böttcher map of the parameter plane). The deflection is
-  `α = k·conj(Φ′(θ))` with `Φ′ ≈ z′ₙ / (2ⁿ zₙ)`. `z′ = dz/dc` is already carried for distance estimation.
+  `α = k·conj(Φ′(θ))` with `Φ′ ≈ z′ₙ / (2ⁿ⁻¹ zₙ)` for `z₀ = 0`. (The first version of this note had `2ⁿ`, which
+  gives half the mass; corrected 2026-12-27.) `z′ = dz/dc` is already carried for distance estimation.
 - Shear needs `Φ″`: one extra recurrence `z″ₙ₊₁ = 2(z′ₙ² + zₙ z″ₙ)`.
 - Since `G` is harmonic off ∂M, convergence κ = 0 there: the lens "mass" sits only on the boundary,
-  distributed as harmonic measure, with total mass 1 (standard potential theory; textbook reference
-  under *Citations awaiting verification*). So `det A = 1 − k²|Φ″|²`, and the critical curves are the
-  level set `|Φ″(θ)| = 1/k`.
-- Far field: `G ≈ log|c|`, a unit point lens with Einstein radius `√k`. Raising k sweeps the Einstein
-  ring across ∂M.
-- Lens equation, critical curves, caustics: Schneider, Ehlers & Falco 1992; Bartelmann 2010.
+  distributed as harmonic measure, with total mass 1 (standard potential theory, Ransford 1995). So
+  `det A = 1 − k²|Φ″|²`, and the critical curves are the level set `|Φ″(θ)| = 1/k`.
+- Far field: a unit point lens at `−1/2` with Einstein radius `√k`. Raising k sweeps the Einstein ring across ∂M.
+- Stopping after step n gives exactly `2ⁿ⁻¹` equal stars at the component centres; that they tend to the harmonic
+  measure is Levin's theorem (1990).
+- Lens equation, critical curves, caustics: Schneider, Ehlers & Falco 1992; Bartelmann 2010; complex form
+  Bourassa & Kantowski 1975 and Witt 1990.
 
-**Checks the spike must run.**
-- The point-lens limit at large |θ| against the #1948 Paczyński magnification test.
-- A finite-difference Laplacian of G is ≈ 0 off ∂M.
-- `Φ″` from the recurrence vs finite differences of `Φ′`.
+**Spike done (2026-12-27): go.** Every claim above was checked against closed forms, the Laurent series, external angles and FF's own
+star-field lens. Double precision is stable, a full magnification map takes 0.3 s on the CPU, and a finished FF frame already holds
+the deflection at any depth. Slices: #2410 (any thin lens in the magnification map, shared shooter F-F) and #2411 (sky through the
+fractal). Report, pictures and prior-art notes: [Mandelbrot-Lens-Spike.md](Mandelbrot-Lens-Spike.md).
 
 **Toolchain reach (Rule A).**
-- *CalcGen/DSL:* the deflection needs `z′`, `z″` per family. DSL reach = automatic differentiation of
+- *CalcGen/DSL:* the deflection needs `z′` per family, critical curves also `z″`. DSL reach = automatic differentiation of
   the authored map (two derivative orders). First cut is hand-written for z²+c / Julia / Multibrot.
 - *ColorGen/Theme:* magnification `|1/det A|`, its sign (image parity), and the background sample are
   per-pixel inputs. Parity suits a diverging theme. The critical-curve band `||Φ″| − 1/k|` suits an
   orbit-trap-style theme.
 
-**Fit.** Reuses the #1948 inverse ray-shooting and magnification-map renderer, the #1922 sky backdrops,
-and the DE derivative path. Deep zoom needs `z′`/`z″` carried through perturbation/LA (open question).
+**Fit.** Generalises the #1948 inverse ray-shooting and magnification-map renderer; the sky view reuses the #1922 backdrops and
+the stored normal, distance and smooth count.
 
 ### 3.8 Spectral (coherent) Buddhabrot — Fourier over iteration time — **spike #2132**
 
@@ -1590,3 +1592,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-02** — §2.10 Cosmic Web II / universe zoom (epic #2134, slices #2135-#2147), §2.11 orbital dynamics and chaos maps (epic #2148, slices #2149-#2154), §2.12 fluid dynamics parked as a design note. 23 sources checked against Crossref; Sérsic 1963 and Contopoulos & Papayannopoulos 1980 awaiting verification.
 - **2026-12-02** — §2.10: added A0 #2156 (GPU FFT + large-buffer infrastructure), which A2, A6, A8 and A9 now depend on; .NET is adequate as host, the risk is FFT speed, grid memory and consumer-GPU fp64.
 - **2026-12-27** — §3.9: spike #2133 done, go ([ODE-Deep-Zoom-Spike.md](ODE-Deep-Zoom-Spike.md)); slice 1 is #2408. The "#1993 MP integrator" note corrected; the Wagemakers remark read and placed.
+- **2026-12-27** — §3.7: spike #2131 done, go ([Mandelbrot-Lens-Spike.md](Mandelbrot-Lens-Spike.md)); slices #2410 and #2411. The factor in Φ′ corrected from 2ⁿ to 2ⁿ⁻¹; Bourassa & Kantowski, Witt, Levin, Ewing & Schober, Jungreis, Khavinson & Neumann and Rhie credited.

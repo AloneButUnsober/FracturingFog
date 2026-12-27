@@ -103,6 +103,9 @@ static class Program
         if (args.Length > 0 && args[0] == "--odedeepzoomprobe")
             return OdeDeepZoomProbe.Run(args);   // #2133
 
+        if (args.Length > 0 && args[0] == "--mandellensprobe")
+            return MandelbrotLensProbe.Run(args);   // #2131
+
         if (args.Length > 0 && args[0] == "--gpudeepperiodprobe")
             return GpuDeepPeriodProbe.Run();   // #1805
 

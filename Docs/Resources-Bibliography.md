@@ -1386,6 +1386,56 @@ Record checked, text not read:
   [10.1016/j.amc.2022.127743](https://doi.org/10.1016/j.amc.2022.127743). Prior art by its title: carrying a whole
   neighbourhood along one orbit, of which the spike's matrix is the first order.
 
+<a id="mandelbrot-lens"></a>
+
+**The Mandelbrot set as a gravitational lens (#2131)**
+
+Used by the spike [Mandelbrot-Lens-Spike.md](Technical/Mandelbrot-Lens-Spike.md) and its prototype `Probes/MandelbrotLens.cs`,
+`Probes/MandelbrotLensProbe.cs`; slices #2410 and #2411. Records checked on 2026-12-27 where a DOI or arXiv number is given; the texts were
+not read unless an entry says so. The spike also builds on
+[Berteloot & Dinh 2019](#berteloot-dinh-2019) and Douady & Hubbard (the potential of M),
+[Schneider, Ehlers & Falco 1992](#schneider-ehlers-falco-1992) and [Bartelmann 2010](#bartelmann-2010) (thin lenses),
+[Kayser, Refsdal & Stabell 1986](#kayser-refsdal-stabell-1986) (ray shooting), [Paczyński 1986](#paczynski-1986) (the point lens it is checked
+against), the [exterior distance bounds](#distance-bound-koebe), Tan Lei 1990 (self-similarity at Misiurewicz points) and Zhuoran's
+rebasing and bilinear steps.
+
+- <a id="bourassa-kantowski-1975"></a>**R. R. Bourassa, R. Kantowski.** *The theory of transparent gravitational lenses.* The
+  Astrophysical Journal 195, 13, 1975. DOI [10.1086/153300](https://doi.org/10.1086/153300). The lens equation in complex numbers, as
+  credited in Weisenbach 2025 (below).
+- <a id="witt-1990"></a>**H. J. Witt.** Astronomy & Astrophysics 236, 311, 1990 (ADS 1990A&A...236..311W). The complex form, and critical
+  curves of a star field as roots followed over an angle. Details as cited in Weisenbach 2025; **title not verified**. FF use: the
+  form of the lens equation in the prototype.
+- <a id="weisenbach-2025"></a>**Luke Weisenbach.** *A GPU Code for Finding Microlensing Critical Curves and Caustics.* 2025,
+  [arXiv:2506.02121](https://arxiv.org/abs/2506.02121). The passages that cite Bourassa & Kantowski and Witt were read. Background for a
+  later slice (critical curves as lines).
+- <a id="levin-1990"></a>**G. M. Levin.** *Theory of iterations of polynomial families in the complex plane.* Journal of Soviet
+  Mathematics 52 (6), 3512–3522, 1990. DOI [10.1007/BF01095412](https://doi.org/10.1007/BF01095412). Equal masses at the component
+  centres tend to the harmonic measure of M. Known here through Gauthier & Vigny (below), who state it and give the proof idea. FF use: why the
+  lens of 2^(n−1) stars tends to the Mandelbrot lens.
+- <a id="gauthier-vigny-2016"></a>**Thomas Gauthier, Gabriel Vigny.** *Distribution of postcritically finite polynomials II: Speed of
+  convergence.* [arXiv:1505.07325](https://arxiv.org/abs/1505.07325) (v3, 2 December 2016). The introduction's statement of Levin's theorem and
+  the proof that follows him were read.
+- <a id="jungreis-1985"></a>**Irwin Jungreis.** *The uniformization of the complement of the Mandelbrot set.* Duke Mathematical Journal 52
+  (4), 935–938, 1985. DOI [10.1215/S0012-7094-85-05250-0](https://doi.org/10.1215/S0012-7094-85-05250-0). The Laurent series of the map from
+  outside the unit disc to outside M.
+- <a id="ewing-schober-1992"></a>**John H. Ewing, Glenn Schober.** *The area of the Mandelbrot set.* Numerische Mathematik 61 (1), 59–72, 1992. DOI
+  [10.1007/BF01385497](https://doi.org/10.1007/BF01385497). The recurrence for the coefficients, written down from memory in
+  `LensTruth.Laurent` and confirmed by the values on Robert Munafo's *Laurent Series* page in Mu-Ency
+  (<https://mrob.com/pub/muency/laurentseries.html>, read 2026-12-27: −1/2, 1/8, −1/4, 15/128, 0, −47/1024), which credits the definitions to
+  Ewing and Schober and its code to Gerald Edgar. FF use: 1000 terms as an independent check of the lens.
+- <a id="ransford-1995"></a>**Thomas Ransford.** *Potential Theory in the Complex Plane.* Cambridge University Press, 1995. DOI
+  [10.1017/CBO9780511623776](https://doi.org/10.1017/CBO9780511623776). Textbook for the Green function, its equilibrium measure and harmonic
+  measure. Which theorem says what is not checked (see *Citations awaiting verification*).
+- <a id="khavinson-neumann-2006"></a>**Dmitry Khavinson, Genevra Neumann.** *On the number of zeros of certain rational harmonic
+  functions.* Proceedings of the American Mathematical Society 134 (4), 1077–1085, 2006. DOI
+  [10.1090/S0002-9939-05-08058-5](https://doi.org/10.1090/S0002-9939-05-08058-5), [arXiv:math/0401188](https://arxiv.org/abs/math/0401188). At most
+  5N − 5 images for a lens of N point masses.
+- <a id="rhie-2003"></a>**Sun Hong Rhie.** *n-point Gravitational Lenses with 5(n-1) Images.* 2003,
+  [arXiv:astro-ph/0305166](https://arxiv.org/abs/astro-ph/0305166). Lenses that reach that bound.
+- <a id="beneteau-hudson-2018"></a>**Catherine Bénéteau, Nicole Hudson.** *A Survey on the Maximal Number of Solutions of Equations Related to
+  Gravitational Lensing.* Trends in Mathematics, 23–38, 2018. DOI
+  [10.1007/978-3-319-70154-7_2](https://doi.org/10.1007/978-3-319-70154-7_2). Named in the prior-art notes of the spike.
+
 ### Dynamical systems platform
 
 <a id="dynamical-systems-platform"></a>
@@ -3114,6 +3164,17 @@ These sources are cited in the code or docs, but their publication details aren'
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
 
+- <a id="heggie-1985"></a>**Douglas C. Heggie, *Bifurcation at complex instability*** — Celestial Mechanics 35 (4), 357–382,
+  1985, DOI [10.1007/BF01227832](https://doi.org/10.1007/BF01227832). Record checked on Crossref 2026-12-27; the text was not
+  read. For the *Landing-point finder* card of the [Idea Parking Lot](Technical/Idea-Parking-Lot.md): repeating orbits whose
+  two stretches are equal because they are a complex pair. Added 2026-12-27 (after #2133).
+
+- <a id="olle-pacha-villanueva-2005"></a>**M. Ollé, J. R. Pacha, J. Villanueva, *Dynamics close to a non semi-simple 1:-1
+  resonant periodic orbit*** — Discrete and Continuous Dynamical Systems – B 5 (3), 799–816, 2005, DOI
+  [10.3934/dcdsb.2005.5.799](https://doi.org/10.3934/dcdsb.2005.5.799). Record checked on Crossref 2026-12-27; the text was not
+  read, only search summaries of this group's papers. For the same card: how a repeating orbit goes from stable to complex
+  unstable in systems with three degrees of freedom. Added 2026-12-27 (after #2133).
+
 - **Pupukuusikko, *Amazing Octahedron*** — fractalforums.org, topic 5705 (#2228, see
   [the entry](#pupukuusikko-amazing-octahedron)): the page answered 503 on 2026-12-25, so the script itself, its
   bailout value, the exact post date and the *Twistbox* link are not checked. The formula and defaults used are
@@ -3227,12 +3288,16 @@ entry above completed or corrected.
   2nd edition. Not checked: the first printing's year (2006 or 2007), page numbers and the text of the
   section. FF claims nothing new here.
 
+- **H. J. Witt, Astronomy & Astrophysics 236, 311, 1990** — used for the complex lens equation in the spike #2131 (see
+  [the entry](#witt-1990)). The title and last page are not confirmed: no Crossref record was found on 2026-12-27, and the paper is
+  known here only through Weisenbach 2025. Added 2026-12-27 (#2131).
+
 - **Potential theory for the Mandelbrot lens (#2131)** — that the Laplacian of the Green function of a
   compact set is (2π times) its equilibrium measure, which for a connected set like M equals harmonic
   measure on the boundary, is standard potential theory. Intended textbook reference: Thomas Ransford,
   *Potential Theory in the Complex Plane* (London Mathematical Society Student Texts, Cambridge
-  University Press, 1995). Recalled, not checked: series number, year and the exact theorem were not
-  verified (2026-12-02). Also unchecked: which Douady–Hubbard publication first gives the conformal map
+  University Press, 1995). Title, author, year and DOI checked on Crossref 2026-12-27, see
+  [the entry](#ransford-1995). Not checked: the series and the exact theorem. Also unchecked: which Douady–Hubbard publication first gives the conformal map
   Φ_M of the parameter plane used in `Theoretical-Fractal-RnD.md` §3.7 (the Douady & Hubbard entry above
   is cited for the potential pending that check).
 
